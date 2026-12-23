@@ -195,7 +195,8 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
   /* the engine ended the stage itself (a knockout no camp took, a stage win no forest has): what the run still held is banked,
      and the party is offered the camp again or the way out. Nothing is lost by it and nothing is given for it */
   G.finish = (win, msg, data) => {
-    const L = LIVE, lines = []; let got = null; try { got = AF.loot ? AF.loot.bank(data) : null; } catch (e) { warn('finish bank', e); }
+    /* (from the live stage when there is one: takeLoot empties the run as it hands over, so the leave that follows banks nothing twice) */
+    const L = LIVE, lines = []; let got = null; try { got = L && L.begun && !L.gone ? G.sweep('finish') : AF.loot ? AF.loot.bank(data) : null; } catch (e) { warn('finish bank', e); }
     if (got) { if (got.coins) lines.push([ICON.coin, `+${fmtNum(got.coins)} coins banked`]); if (got.gems) lines.push([ICON.sparkle, `${got.gems} gemstone${got.gems > 1 ? 's' : ''} banked`]); if (got.accs) lines.push([ICON.sparkle, `${got.accs} accessor${got.accs > 1 ? 'ies' : 'y'} banked`]); if (got.mats) lines.push([ICON.sparkle, `${got.mats} smith material${got.mats > 1 ? 's' : ''} banked`]); }
     const camp = AF.camps ? AF.camps.last() : null;
     setTimeout(() => { if (typeof arc === 'undefined' || !arc.open) return; css();

@@ -205,7 +205,9 @@ const spy = (C, name, extra) => C.AF.mod(name, (X, made) => Object.assign({ star
   off(); ok(camp.services().length === 0, 'and a service can be taken down');
   E.tick(6.5); const tv = AF.game.travelHTML(); ok(/Survey Tent/.test(tv) && /Basin Camp/.test(tv) && /Unknown camp/.test(tv) && !/Sunhole Camp/.test(tv) && (tv.match(/data-af="camp"/g) || []).length === 1 && /data-arc="quit"/.test(tv), 'the travel list: found camps by name, the one not found unnamed, Go only where travel is allowed; leaving is on it too');
   me.hurtT = 0; ok(!/data-af="camp"/.test(AF.game.travelHTML()) && /Not while a fight is on/.test(AF.game.travelHTML()) && /Leave for Gaia/.test(AF.game.pauseHTML('')), 'in a fight no camp is offered, and leaving still is');
-  AF.game.close();
+  /* the engine ends the stage itself while it is live: banked once, and the leave that follows banks nothing again */
+  E.game.run.coins = 50; E.game.run.mats = ['iron']; const c0 = st.coins, snapFinish = J(E.game.run); C.forestFinish(false, 'x', JSON.parse(snapFinish)); ok(st.coins === c0 + 50 && st.wmats.iron === 1 && E.game.run.coins === 0, 'forestFinish on a live stage takes the run\'s pickings once');
+  AF.game.close(); ok(st.coins === c0 + 50 && st.wmats.iron === 1, 'and leaving afterwards banks nothing twice');
   /* no camp module: the engine ends the stage, forestFinish banks what was held */
   const C2 = boot(), A2 = C2.AF; C2.newGame(); const panel = { innerHTML: '', hidden: true }; C2.arcPanel = panel; C2.arc = { open: true }; vm.runInContext('var arcPanel = this.arcPanel, arc = this.arc;', C2);
   C2.forestFinish(false, 'x', { coins: 21, gems: [], accs: [], mats: ['iron'], kills: 2 }); ok(C2.st.coins === 321 && C2.st.wmats.iron === 1, 'forestFinish banks the result the engine hands over'); C2.advance(700);
@@ -215,19 +217,20 @@ const spy = (C, name, extra) => C.AF.mod(name, (X, made) => Object.assign({ star
 { const C = boot(), AF = C.AF; C.newGame(); const st = C.st;
   ok(Object.keys(AF.audioBeds).length === 12 && Object.values(AF.audioBeds).every(b => b.mark && b.layers.length >= 2 && b.layers.length <= 4 && b.calls.length >= 1), 'twelve beds, each keyed to its district\'s landmark');
   ok(/Sunhole/.test(AF.audioBeds[10].mark) && /surf/.test(AF.audioBeds[1].mark) && /fall/.test(AF.audioBeds[5].mark), 'the named landmarks: surf at 01, the fall at 05, the whistle through the Sunhole at 10');
-  const E = C.engine(AF.game.def()); E.attach(); AF.game.begin(); const A = E.FR.made.audio; E.tick(0.5);
+  const E = C.engine(AF.game.def()); E.attach(); AF.game.begin(); const A = E.FR.made.audio; A.life(false); E.tick(0.5);   /* (the wildlife's random calls off: node counts are exact) */
   let s = A.state(); ok(s.ctx === 'running' && s.d === 1 && s.beds === 1 && s.level > 0 && s.nodes > 6, 'playing: the bed of the district the party stands in: ' + J(s));
   ok(A.motifs.includes(AF.audioBeds[1].calls[0][0]) && Object.values(AF.audioBeds).every(b => b.calls.every(c => A.motifs.includes(c[0]))), 'every bed\'s calls are motifs that exist');
   const one = s.nodes; AF.emit('af:district', { d: 5, from: 1 }); s = A.state(); ok(s.d === 5 && s.beds === 2, 'a district crossed: the new bed comes in over the old (two alive)');
   E.tick(2.5); s = A.state(); ok(s.beds === 1 && Math.abs(s.nodes - one) <= 6, 'then one again, the old one\'s nodes let go: ' + s.nodes + ' vs ' + one);
   AF.emit('af:district', { d: 5 }); ok(A.state().beds === 1, 'the same district again changes nothing');
   /* cues */
-  A.life(false); E.tick(3); const before = A.state().nodes; ok(A.cue('call', { sp: 'brinebuck', x: E.me.x + 4, y: E.me.y }) === true && A.cue('call', { sp: 6 }) === true && A.cue('call', { sp: 'afreedvolt' }) === true && A.cue('call', { sp: 'dragon' }) === false, 'a species\' call by id, index or monster type; an unknown one is no sound');
+  E.tick(3); const before = A.state().nodes; ok(A.cue('call', { sp: 'brinebuck', x: E.me.x + 4, y: E.me.y }) === true && A.cue('call', { sp: 6 }) === true && A.cue('call', { sp: 'afreedvolt' }) === true && A.cue('call', { sp: 'dragon' }) === false, 'a species\' call by id, index or monster type; an unknown one is no sound');
   ok(A.state().nodes > before, 'a cue makes its nodes'); E.tick(4); ok(A.state().nodes === before, 'and lets them go when it has sounded');
   ok(A.cue('call', { sp: 'brinebuck', x: E.me.x + 500, y: E.me.y }) === true && A.state().nodes === before, 'out of earshot it costs nothing');
   ok(A.cue('arrive', { boss: 'thornwake' }) === true && A.state().hush === true, 'a boss\'s arrival tell: its call, and the wildlife falls silent'); E.tick(5.5); ok(A.state().hush === false, 'for five seconds');
   ok(A.cue('hush', { s: 2 }) && A.cue('chime') && A.cue('spent') && A.cue('peep') && !A.cue('nothing'), 'the named cues; an unknown name is no sound');
   let mine = 0; A.def('call:brinebuck', () => { mine++; }); A.cue('call', { sp: 0 }); A.def('arrive:raku', () => { mine += 10; }); A.cue('arrive', { boss: 1 }); ok(mine === 11, 'a workstream\'s own call replaces the place-holder (audio.def)');
+  A.life(true); const made0 = C.audio.made; E.tick(40); ok(C.audio.made > made0 + 6, 'left to itself the district\'s wildlife calls now and then (' + (C.audio.made - made0) + ' nodes in 40 s)'); A.life(false); E.tick(4);
   /* the settings */
   st.sound = false; C.advance(400); ok(A.state().level === 0 && A.cue('chime') === false, 'Sound off: silent, and cues make nothing'); st.sound = true; E.tick(0.1); C.advance(400); ok(A.state().level > 0, 'Sound on again');
   C.advance(1000); ok(A.state().level === 0, 'no updates for a moment (paused, a panel up): silent'); E.tick(0.1); C.advance(250); ok(A.state().level > 0, 'play resumes: the bed returns');
