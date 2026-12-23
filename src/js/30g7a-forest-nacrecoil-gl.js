@@ -103,17 +103,17 @@ const AF_NACRE = (() => {
     const SC = `vec2 g=vec2(s.q.x*5.4,s.q.y*9.);float d=1.,hs=0.;vec2 ci=vec2(0.);for(int k=1;k>=0;k--){float i=floor(g.x)-float(k),y=g.y-.5*mod(i,2.),j=floor(y);vec2 e=vec2(g.x-i,y-j-.5);float r=e.x*e.x/1.95+e.y*e.y/.30;if(r<1.){d=r;ci=vec2(i,j);hs=e.x;break;}}`;
     AF_ART.mat(200, { n: 'river hide: wet teal scales, a gold seam, a cream belly of broad scutes', g: `${SC}${HURT}
       float f=fine(s,5.4),v=s.q.y,nv=sat(dot(s.n,s.v)),rnd=h21(ci+3.);float bel=sm(.615,.64,v),seam=(1.-sm(.0,.022,abs(v-.615)));
-      vec3 deep=lin(vec3(.005,.11,.18)),mid=lin(vec3(.015,.27,.33)),hi=lin(vec3(.09,.60,.58));
-      float hue1=fract(rnd*1.7+s.q.x*.31);vec3 t=mix(deep,mid,sat(.35+.75*rnd*f+.35*(1.-f)-.5*v));t=mix(t,hi,.55*sm(.45,.95,sat(hs/1.35))*f*(.4+.6*rnd));t=mix(t,lin(vec3(.42,.45,.86)),.30*sm(.55,1.,sin(s.q.x*2.1+nv*4.+rnd*2.5))*f);
+      vec3 deep=lin(vec3(.0,.15,.19)),mid=lin(vec3(.0,.33,.35)),hi=lin(vec3(.03,.66,.60));
+      float hue1=fract(rnd*1.7+s.q.x*.31);vec3 t=mix(deep,mid,sat(.35+.75*rnd*f+.35*(1.-f)-.5*v));t=mix(t,hi,.55*sm(.45,.95,sat(hs/1.35))*f*(.4+.6*rnd));t=mix(t,lin(vec3(.16,.34,.66)),.22*sm(.55,1.,sin(s.q.x*2.1+nv*4.+rnd*2.5))*f);
       t*=mix(1.,.34,sm(.72,1.,d)*f);t+=lin(vec3(.35,.80,.70))*.13*sm(.42,.62,d)*(1.-sm(.66,.80,d))*f;
       float bx=fract(s.q.x*3.6);vec3 b=mix(lin(vec3(.80,.72,.60)),lin(vec3(.97,.94,.86)),sm(.0,.7,bx));b*=mix(1.,.55,1.-sm(.0,.12,bx));b=mix(b,b*vec3(1.05,.93,1.08),sm(.5,.9,vn(s.p*3.)));
       s.a=mix(t,b,bel);s.a=mix(s.a,lin(vec3(.93,.70,.30)),seam);s.me=seam*.9;float h=(1.-bel)*(hs*.030-sm(.7,1.,d)*.018)*f+bel*bx*.014;s.n=bmp(s,h);
       s.a=mix(s.a,lin(vec3(.10,.07,.09)),ck*.85);s.oc=1.-.5*sm(.7,1.,d)*f*(1.-bel)-.4*ck;
-      float run=sm(.50,.70,vn(vec2(s.q.x*2.2-s.t*1.1,v*11.))*.6+vn(vec2(s.q.x*6.-s.t*2.,v*23.))*.4)*s.f0.x;s.ro=mix(.30,.12,run)+.25*bel+.4*ck;s.a=mix(s.a,s.a*1.25+.05,run*.6);s.em=vec3(.5,.66,.66)*run*pow(nv,6.)*.22+s.f0.w*vec3(.5);s.ri=1.5;s.tr=.06;` });
+      float run=sm(.50,.70,vn(vec2(s.q.x*2.2-s.t*1.1,v*11.))*.6+vn(vec2(s.q.x*6.-s.t*2.,v*23.))*.4)*s.f0.x;s.ro=mix(.38,.12,run)+.2*bel+.4*ck;s.a=mix(s.a,s.a*1.5+vec3(.0,.02,.022),run*.6);s.em=vec3(.5,.66,.66)*run*pow(nv,6.)*.22+s.a*.10*(1.-bel)+s.f0.w*vec3(.5);s.ri=mix(.55,1.1,bel);s.tr=.06;` });
     AF_ART.mat(201, { n: 'mother of pearl: a pearl ground whose colour turns with the eye', g: `${HURT}float nv=sat(dot(s.n,s.v)),u=fract(s.q.x+.001),k=floor(s.q.x);float n1=vn(s.p*vec3(3.1,4.,4.)+k),n2=fb(s.p*6.+k*1.7);float ph=nv*1.15+n1*.75+n2*.35+k*.13+s.t*.035;
       vec3 ir=.5+.5*cos(6.283*(ph+vec3(.0,.36,.68)));vec3 base=mix(lin(vec3(.52,.56,.70)),lin(vec3(.82,.80,.84)),sm(.25,.8,n2));s.a=mix(base,base*(.36+.84*ir),.55);
       float ln=sin((u*13.+abs(s.q.y)*5.+n1*2.5)*3.14)*.5+.5;s.a*=.90+.14*ln*fine(s,14.);s.a*=mix(.28,1.,sm(.0,.55,u));s.a=mix(s.a,s.a*vec3(.66,.95,.98),sm(.5,1.,abs(s.q.y))*.5);s.n=bmp(s,ln*.004+n2*.012-abs(s.q.y)*abs(s.q.y)*.01);
-      s.a=mix(s.a,lin(vec3(.17,.24,.28)),sat(ck*1.3));s.a*=1.-.22*hk;s.ro=.20+.45*ck+.15*hk;s.em=ir*.03*(1.-hk*.7)+s.f0.w*vec3(.5);s.ri=1.6;s.tr=.12;` });
+      s.a=mix(s.a,lin(vec3(.17,.24,.28)),sat(ck*1.3));s.a*=1.-.22*hk;s.ro=.20+.45*ck+.15*hk;s.em=ir*.015*(1.-hk*.7)+s.f0.w*vec3(.5);s.ri=1.6;s.tr=.12;` });
     AF_ART.mat(202, { n: 'river gold: worn pale at its ridges, red-brown in its hollows, ringed near the root of a horn', g: `${HURT}float a=fb(s.p*5.),b=vn(vec2(s.q.x*30.,s.q.y*6.)),rn=sin(s.q.x*42.+a*3.)*fine(s,14.),e=sin(s.q.y*12.566)*.5+.5;s.a=ramp(lin(vec3(.52,.27,.08)),lin(vec3(.88,.60,.18)),lin(vec3(1.,.88,.52)),sat(a*.75+.28*e+.12*rn));s.me=.45;s.ro=.20+.24*b+.3*hk;s.n=bmp(s,b*.003+rn*.004);s.a=mix(s.a,lin(vec3(.24,.16,.10)),ck*.7);s.em=s.a*.07+s.f0.w*vec3(.5);s.ri=1.4;` });
     AF_ART.mat(203, { n: 'fin: a wet membrane between rays, teal at the root, mint, then rose at the edge', v: `float k=x.z;if(k>0.){float a=uTm*3.1+P.x*3.4+P.z*2.2;P.y+=k*(.085*sin(a)+.045*sin(a*2.1+1.7))*f1.x;}`,
       g: `${HURT}float u=sat(s.q.x),r=fract(s.q.y),m=min(r,1.-r),nv=sat(dot(s.n,s.v));float ray=1.-sm(.03,.10,m),fil=(1.-sm(.0,.5,abs(fract(s.q.y*5.)-.5)))*fine(s,9.);float w=vn(vec2(s.q.y*1.3,u*3.));
