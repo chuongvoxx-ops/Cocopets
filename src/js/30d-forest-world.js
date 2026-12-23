@@ -397,17 +397,14 @@ AF.mod('world', (X, made) => {
       if (x < 0 || y < 0 || x >= MW || y >= MH) { c.fillStyle = PAL[1].massD; c.fillRect(x * Tt, y * Tt, Tt + 0.5, Tt + 0.5); continue; }
       const kk = K[y * MW + x], s = (y >> 4) * SW + (x >> 4), d = secD[s], Pp = PAL[bandOf[d]], X0 = x * Tt, Y0 = y * Tt, r1 = hsh(x, y, 1), r2 = hsh(x, y, 2);
       if (kk === 8) continue;   /* open air: the far view shows through */
-      if (kk === 0) { c.fillStyle = r1 < 0.5 ? Pp.mass : Pp.massD; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5);
-        c.fillStyle = 'rgba(255,255,255,.05)'; c.beginPath(); c.ellipse(X0 + Tt * (0.3 + r2 * 0.4), Y0 + Tt * (0.3 + r1 * 0.4), Tt * 0.34, Tt * 0.26, r1 * 3, 0, 6.283); c.fill();
-        c.fillStyle = 'rgba(0,0,0,.10)'; c.beginPath(); c.ellipse(X0 + Tt * (0.7 - r2 * 0.3), Y0 + Tt * (0.72 - r1 * 0.2), Tt * 0.3, Tt * 0.2, r2 * 3, 0, 6.283); c.fill(); continue; }
+      if (kk === 0) { c.fillStyle = Pp.massD; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5); continue; }   /* (its crowns are laid over the tiles below) */
       if (kk === 7) { c.fillStyle = Pp.water; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5); c.fillStyle = 'rgba(255,255,255,.10)'; c.fillRect(X0 + Tt * r1 * 0.6, Y0 + Tt * (0.25 + r2 * 0.5), Tt * 0.34, Math.max(1, Tt * 0.04));
         c.fillStyle = Pp.foam; const f = Tt * 0.14; if (WK[kAt(x, y - 1)]) { c.globalAlpha = 0.75; c.fillRect(X0, Y0, Tt, f); } if (WK[kAt(x, y + 1)]) { c.globalAlpha = 0.55; c.fillRect(X0, Y0 + Tt - f, Tt, f); } if (WK[kAt(x - 1, y)]) { c.globalAlpha = 0.6; c.fillRect(X0, Y0, f, Tt); } if (WK[kAt(x + 1, y)]) { c.globalAlpha = 0.6; c.fillRect(X0 + Tt - f, Y0, f, Tt); } c.globalAlpha = 1; continue; }
       /* walkable: the band's ground, lighter the higher it stands in its district; a path's own colour and grain; a shelf's */
-      const z = D.districts[d - 1], hm = H[y * MW + x] / QM, lv = clamp(Math.round((hm - z.altM) / Math.max(4, z.riseM) * 2) + 1 + (r1 < 0.33 ? -1 : r1 > 0.8 ? 1 : 0) * 0.5, 0, 4) | 0;
+      const z = D.districts[d - 1], hm = H[y * MW + x] / QM, lv = clamp(Math.round((hm - z.altM) / Math.max(4, z.riseM) * 2) + 1, 0, 4);
       c.fillStyle = kk === 4 || kk === 5 ? Pp.p[lv] : kk === 6 ? Pp.s[lv] : Pp.g[lv]; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5);
       if (kk === 4 || kk === 5) { c.fillStyle = 'rgba(0,0,0,.10)'; c.fillRect(X0 + Tt * (0.15 + r1 * 0.5), Y0 + Tt * (0.2 + r2 * 0.55), Tt * 0.22, Tt * 0.07); c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(X0 + Tt * (0.55 - r2 * 0.4), Y0 + Tt * (0.62 - r1 * 0.4), Tt * 0.16, Tt * 0.06);
         if (kk === 5 && ((x + y) & 1)) { c.fillStyle = 'rgba(0,0,0,.05)'; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5); } }
-      else if (r2 > 0.7) { c.fillStyle = 'rgba(0,0,0,.06)'; c.beginPath(); c.ellipse(X0 + Tt * (0.3 + r1 * 0.4), Y0 + Tt * (0.35 + r2 * 0.3), Tt * 0.3, Tt * 0.2, r1 * 3, 0, 6.283); c.fill(); }
       else if (r2 < 0.12) { c.fillStyle = 'rgba(255,255,255,.10)'; c.fillRect(X0 + Tt * r1 * 0.8, Y0 + Tt * r2 * 6, Tt * 0.08, Tt * 0.16); }
       /* a pad's rim where it ends (the arena's a double one), and the ledges round the tile */
       const h0 = H[y * MW + x];
@@ -422,6 +419,14 @@ AF.mod('world', (X, made) => {
         else if ((nh !== NOH && h0 - nh > WALL) || nk === 8 || nk === 7) { c.fillStyle = 'rgba(255,255,255,.30)'; const w = Math.max(1, Tt * 0.06); if (horiz) c.fillRect(X0, q === 2 ? ey - w : ey, Tt, w); else c.fillRect(q === 1 ? ex - w : ex, Y0, w, Tt); }   /* a lip of light along a drop */
         else if (nh !== NOH && Math.abs(nh - h0) > STEP) { c.fillStyle = 'rgba(0,0,0,.22)'; const w = Math.max(1, Tt * 0.05); if (horiz) c.fillRect(X0, q === 2 ? ey - w : ey, Tt, w); else c.fillRect(q === 1 ? ex - w : ex, Y0, w, Tt); } }   /* a perch's edge */
     }
+    /* 1b. what softens the grid: slow patches of light and shade on the ground (they cross tile edges, and a neighbour chunk paints
+       the same ones), and the crowns of the forest mass, each lit from the upper left and overhanging the ground beside it a little */
+    for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) { const kk = kAt(x, y), r1 = hsh(x, y, 11), r2 = hsh(x, y, 12), X0 = x * Tt, Y0 = y * Tt;
+      if (WK[kk]) { if (r1 < 0.34) { c.fillStyle = r2 < 0.5 ? 'rgba(0,0,0,.045)' : 'rgba(255,255,255,.06)'; c.beginPath(); c.ellipse(X0 + Tt * (0.2 + r2 * 0.6), Y0 + Tt * (0.2 + r1 * 1.6), Tt * (0.7 + r2 * 0.5), Tt * (0.45 + r1 * 0.6), r2 * 3, 0, 6.283); c.fill(); } }
+      else if (kk === 0 && x >= 0 && y >= 0 && x < MW && y < MH) { const Pp = PAL[bandOf[secD[(y >> 4) * SW + (x >> 4)]]], cxp = X0 + Tt * (0.3 + r1 * 0.4), cyp = Y0 + Tt * (0.3 + r2 * 0.4), rr = Tt * (0.52 + r1 * 0.2);
+        c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.arc(cxp + rr * 0.16, cyp + rr * 0.2, rr, 0, 6.283); c.fill();
+        c.fillStyle = Pp.mass; c.beginPath(); c.arc(cxp, cyp, rr, 0, 6.283); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.07)'; c.beginPath(); c.arc(cxp - rr * 0.25, cyp - rr * 0.28, rr * 0.55, 0, 6.283); c.fill(); } }
     /* 2. cliff faces: under the southern edge of ground that drops, as long as the drop is tall (a quarter tile a metre), never
        further over walkable ground than half a tile, at most five tiles, fading into mist over open air */
     for (let y = y0 - 5; y <= y1; y++) for (let x = x0; x <= x1; x++) {

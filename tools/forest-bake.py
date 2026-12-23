@@ -457,7 +457,7 @@ class Bake:
             self.notes.append('pad rims carved for a crossing strip: %d tiles' % carved)
 
     def lay_courses(self):
-        """shelves at the survey's landing centres and open air between them. A shelf is an oval along the course, sloped so the
+        """shelves at the survey's landing centres and open air between them. A shelf is a blunt-ended oval along the course, sloped so the
         lip a hop leaves and the lip it reaches are never more than a metre apart in height (the rest of a step's rise is walked
         on the perch). On a pad's rim it stands as a perch above (or a step below) the pad: a real jump. It never takes a path's
         ground, a pad's exit or a pad's flat middle: where a course meets a path the path stays (the overlap patches of pass 1)."""
@@ -488,7 +488,8 @@ class Bake:
                     for tx in range(x0, x1 + 1):
                         dx, dy = tx + 0.5 - sh['x'], ty + 0.5 - sh['y']
                         al, ac = dx * sh['ux'] + dy * sh['uy'], -dx * sh['uy'] + dy * sh['ux']
-                        if (al / sh['hl']) ** 2 + (ac / sh['hw']) ** 2 > 1.0:
+                        qa, qc = (al / sh['hl']) ** 2, (ac / sh['hw']) ** 2
+                        if qa * qa + qc * qc > 1.0:              # a broad perch: blunt ends, so the lip a hop leaves is as wide as the shelf
                             continue
                         i = ty * MW + tx
                         if WALK[self.kind[i]] and (self.own[i] >= 0 or self.skey[i] < 1.3 or abs(self.h[i] - (sh['z'] + sh['slope'] * al)) <= 0.5):

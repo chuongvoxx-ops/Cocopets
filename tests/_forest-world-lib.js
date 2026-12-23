@@ -12,6 +12,7 @@ async function open(opts) {
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: opts.viewport || { width: 390, height: 844 }, deviceScaleFactor: process.env.SHOTS ? 2 : 1, hasTouch: true });
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push('console: ' + m.text().slice(0, 400)); });   /* (a stage that fails to build is reported on the console, not thrown) */
   await page.goto(process.env.URL || 'file://' + path.resolve(__dirname, '..', process.env.HTML || 'test.html'), { timeout: 120000 });
   await page.waitForFunction(() => window.__pp, null, { timeout: 60000 }); await page.waitForTimeout(300);
   await page.evaluate(o => { const P = window.__pp; P.quickStart('Bot'); if (o.god !== false) P.st.dun.god = true; P.st.energy = 100; P.st.dlv = o.lvl || 12; P.st.dun.best = Math.max(P.st.dun.best || 0, 10);
