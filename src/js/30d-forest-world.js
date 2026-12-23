@@ -385,6 +385,7 @@ AF.mod('world', (X, made) => {
     { ground: '#7FA256', path: '#A78C5C', rim: '#CFE090', shelf: '#8BA862', face: '#6E5538', faceD: '#3C2D1F', mass: '#2F6A3A', massD: '#24552E', water: '#5CC3DA', foam: '#EFFCFF', mist: '#A9DCCB' }];
   for (const P of PAL) { P.g = [-0.14, -0.07, 0, 0.07, 0.14].map(k => tone(P.ground, k)); P.p = [-0.12, -0.06, 0, 0.06, 0.12].map(k => tone(P.path, k)); P.s = [-0.12, -0.06, 0, 0.06, 0.12].map(k => tone(P.shelf, k)); }
   const hsh = (x, y, n) => { let h = (x * 374761393 + y * 668265263 + n * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const PROPT = new Set(); for (const q of T.raw.props) for (let i = 0; i < q[3]; i++) PROPT.add(Math.floor(q[2]) * MW + Math.floor(q[1]) + i);
   const kAt = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH ? 0 : K[y * MW + x];
   const hAt = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH ? NOH : H[y * MW + x];
   const CH = typeof DunWorld !== 'undefined' ? DunWorld.CH : 8;
@@ -398,6 +399,7 @@ AF.mod('world', (X, made) => {
       if (x < 0 || y < 0 || x >= MW || y >= MH) { c.fillStyle = PAL[1].massD; c.fillRect(x * Tt, y * Tt, Tt + 0.5, Tt + 0.5); continue; }
       const kk = K[y * MW + x], s = (y >> 4) * SW + (x >> 4), d = secD[s], Pp = PAL[bandOf[d]], X0 = x * Tt, Y0 = y * Tt, r1 = hsh(x, y, 1), r2 = hsh(x, y, 2);
       if (kk === 8) continue;   /* open air: the far view shows through */
+      if (kk === 0 && PROPT.has(y * MW + x)) { c.fillStyle = Pp.g[2]; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5); c.fillStyle = 'rgba(8,12,20,.22)'; c.beginPath(); c.ellipse(X0 + Tt * 0.5, Y0 + Tt * 0.7, Tt * 0.6, Tt * 0.3, 0, 0, 6.283); c.fill(); continue; }   /* (under a thing that stands: the tent) */
       if (kk === 0) { c.fillStyle = Pp.massD; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5); continue; }   /* (its crowns are laid over the tiles below) */
       if (kk === 7) { c.fillStyle = Pp.water; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5); c.fillStyle = 'rgba(255,255,255,.10)'; c.fillRect(X0 + Tt * r1 * 0.6, Y0 + Tt * (0.25 + r2 * 0.5), Tt * 0.34, Math.max(1, Tt * 0.04));
         c.fillStyle = Pp.foam; const f = Tt * 0.14; if (WK[kAt(x, y - 1)]) { c.globalAlpha = 0.75; c.fillRect(X0, Y0, Tt, f); } if (WK[kAt(x, y + 1)]) { c.globalAlpha = 0.55; c.fillRect(X0, Y0 + Tt - f, Tt, f); } if (WK[kAt(x - 1, y)]) { c.globalAlpha = 0.6; c.fillRect(X0, Y0, f, Tt); } if (WK[kAt(x + 1, y)]) { c.globalAlpha = 0.6; c.fillRect(X0 + Tt - f, Y0, f, Tt); } c.globalAlpha = 1; continue; }
@@ -405,7 +407,10 @@ AF.mod('world', (X, made) => {
       const z = D.districts[d - 1], hm = H[y * MW + x] / QM, lv = clamp(Math.round((hm - z.altM) / Math.max(4, z.riseM) * 2) + 1, 0, 4);
       c.fillStyle = kk === 4 || kk === 5 ? Pp.p[lv] : kk === 6 ? Pp.s[lv] : Pp.g[lv]; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5);
       if (kk === 4 || kk === 5) { c.fillStyle = 'rgba(0,0,0,.10)'; c.fillRect(X0 + Tt * (0.15 + r1 * 0.5), Y0 + Tt * (0.2 + r2 * 0.55), Tt * 0.22, Tt * 0.07); c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(X0 + Tt * (0.55 - r2 * 0.4), Y0 + Tt * (0.62 - r1 * 0.4), Tt * 0.16, Tt * 0.06);
-        if (kk === 5 && ((x + y) & 1)) { c.fillStyle = 'rgba(0,0,0,.05)'; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5); } }
+        if (kk === 5 && ((x + y) & 1)) { c.fillStyle = 'rgba(0,0,0,.05)'; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5); }
+        /* a crossing over water: planks */
+        const wv = kAt(x, y - 1) === 7 || kAt(x, y + 1) === 7, wh = kAt(x - 1, y) === 7 || kAt(x + 1, y) === 7;
+        if (wv || wh) { c.fillStyle = 'rgba(96,70,44,.55)'; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5); c.fillStyle = 'rgba(255,240,200,.16)'; for (let q = 0; q < 3; q++) { if (wv) c.fillRect(X0 + Tt * (0.06 + q * 0.33), Y0, Tt * 0.24, Tt); else c.fillRect(X0, Y0 + Tt * (0.06 + q * 0.33), Tt, Tt * 0.24); } } }
       else if (r2 < 0.12) { c.fillStyle = 'rgba(255,255,255,.10)'; c.fillRect(X0 + Tt * r1 * 0.8, Y0 + Tt * r2 * 6, Tt * 0.08, Tt * 0.16); }
       /* a pad's rim where it ends (the arena's a double one), and the ledges round the tile */
       const h0 = H[y * MW + x];
@@ -417,17 +422,25 @@ AF.mod('world', (X, made) => {
           const a = clamp(0.16 + (nh - h0) * 0.006, 0.16, 0.42), w = Tt * (q === 0 || q === 3 ? clamp(0.3 + (nh - h0) * 0.012, 0.3, 0.85) : 0.16); c.fillStyle = 'rgba(8,12,20,' + a.toFixed(3) + ')';
           if (horiz) c.fillRect(X0, q === 2 ? ey - w : ey, Tt, w); else c.fillRect(q === 1 ? ex - w : ex, Y0, w, Tt); }
         else if (nk === 0) { const w = Tt * (q === 0 || q === 3 ? 0.42 : 0.14); c.fillStyle = 'rgba(8,12,20,.26)'; if (horiz) c.fillRect(X0, q === 2 ? ey - w : ey, Tt, w); else c.fillRect(q === 1 ? ex - w : ex, Y0, w, Tt); }
-        else if ((nh !== NOH && h0 - nh > WALL) || nk === 8 || nk === 7) { c.fillStyle = 'rgba(255,255,255,.30)'; const w = Math.max(1, Tt * 0.06); if (horiz) c.fillRect(X0, q === 2 ? ey - w : ey, Tt, w); else c.fillRect(q === 1 ? ex - w : ex, Y0, w, Tt); }   /* a lip of light along a drop */
+        else if (nk === 7) { const w = Tt * 0.34; c.fillStyle = 'rgba(60,70,60,.16)'; if (horiz) c.fillRect(X0, q === 2 ? ey - w : ey, Tt, w); else c.fillRect(q === 1 ? ex - w : ex, Y0, w, Tt); }   /* wet ground at the water's edge */
+        else if ((nh !== NOH && h0 - nh > WALL) || nk === 8) { c.fillStyle = 'rgba(255,255,255,.30)'; const w = Math.max(1, Tt * 0.06); if (horiz) c.fillRect(X0, q === 2 ? ey - w : ey, Tt, w); else c.fillRect(q === 1 ? ex - w : ex, Y0, w, Tt); }   /* a lip of light along a drop */
         else if (nh !== NOH && Math.abs(nh - h0) > STEP) { c.fillStyle = 'rgba(0,0,0,.22)'; const w = Math.max(1, Tt * 0.05); if (horiz) c.fillRect(X0, q === 2 ? ey - w : ey, Tt, w); else c.fillRect(q === 1 ? ex - w : ex, Y0, w, Tt); } }   /* a perch's edge */
     }
     /* 1b. what softens the grid: slow patches of light and shade on the ground (they cross tile edges, and a neighbour chunk paints
        the same ones), and the crowns of the forest mass, each lit from the upper left and overhanging the ground beside it a little */
     for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) { const kk = kAt(x, y), r1 = hsh(x, y, 11), r2 = hsh(x, y, 12), X0 = x * Tt, Y0 = y * Tt;
       if (WK[kk]) { if (r1 < 0.34) { c.fillStyle = r2 < 0.5 ? 'rgba(0,0,0,.045)' : 'rgba(255,255,255,.06)'; c.beginPath(); c.ellipse(X0 + Tt * (0.2 + r2 * 0.6), Y0 + Tt * (0.2 + r1 * 1.6), Tt * (0.7 + r2 * 0.5), Tt * (0.45 + r1 * 0.6), r2 * 3, 0, 6.283); c.fill(); } }
-      else if (kk === 0 && x >= 0 && y >= 0 && x < MW && y < MH) { const Pp = PAL[bandOf[secD[(y >> 4) * SW + (x >> 4)]]], cxp = X0 + Tt * (0.3 + r1 * 0.4), cyp = Y0 + Tt * (0.3 + r2 * 0.4), rr = Tt * (0.52 + r1 * 0.2);
+      else if (kk === 0 && x >= 0 && y >= 0 && x < MW && y < MH && !PROPT.has(y * MW + x)) { const Pp = PAL[bandOf[secD[(y >> 4) * SW + (x >> 4)]]], cxp = X0 + Tt * (0.3 + r1 * 0.4), cyp = Y0 + Tt * (0.3 + r2 * 0.4), rr = Tt * (0.52 + r1 * 0.2);
         c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.arc(cxp + rr * 0.16, cyp + rr * 0.2, rr, 0, 6.283); c.fill();
         c.fillStyle = Pp.mass; c.beginPath(); c.arc(cxp, cyp, rr, 0, 6.283); c.fill();
         c.fillStyle = 'rgba(255,255,255,.07)'; c.beginPath(); c.arc(cxp - rr * 0.25, cyp - rr * 0.28, rr * 0.55, 0, 6.283); c.fill(); } }
+    /* 1c. an arena's ring and its four rim marks (plain standing stones for now, each its own shape) */
+    for (const a of T.raw.arenas) { const ax = a[2], ay = a[3], r = a[4]; if (ax + r + 2 < x0 || ax - r - 2 > x1 + 1 || ay + r + 2 < y0 || ay - r - 2 > y1 + 1) continue; const Pp = PAL[bandOf[a[0]]];
+      c.lineWidth = Tt * 0.14; c.strokeStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.arc(ax * Tt, ay * Tt, (r - 0.55) * Tt, 0, 6.283); c.stroke(); c.lineWidth = Tt * 0.05; c.strokeStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.arc(ax * Tt, ay * Tt, (r - 0.9) * Tt, 0, 6.283); c.stroke(); c.beginPath(); c.arc(ax * Tt, ay * Tt, r * 0.42 * Tt, 0, 6.283); c.stroke();
+      for (let q = 0; q < 4; q++) { const mx = a[5][q * 2] * Tt, my = a[5][q * 2 + 1] * Tt, w = Tt * (0.5 + 0.08 * q), hgt = Tt * (1.5 - 0.2 * q);
+        c.fillStyle = 'rgba(8,12,20,.30)'; c.beginPath(); c.ellipse(mx + w * 0.3, my + Tt * 0.1, w * 1.1, Tt * 0.28, 0, 0, 6.283); c.fill();
+        c.fillStyle = tone(Pp.face, -0.25); c.beginPath(); if (q === 0) { c.moveTo(mx - w, my); c.lineTo(mx, my - hgt); c.lineTo(mx + w, my); } else if (q === 1) { c.rect(mx - w * 0.7, my - hgt, w * 1.4, hgt); } else if (q === 2) { c.ellipse(mx, my - hgt * 0.5, w * 0.8, hgt * 0.55, 0, 0, 6.283); } else { c.moveTo(mx - w, my); c.lineTo(mx - w * 0.5, my - hgt); c.lineTo(mx + w * 0.5, my - hgt * 0.8); c.lineTo(mx + w, my); } c.closePath(); c.fill();
+        c.fillStyle = tone(Pp.rim, 0); c.globalAlpha = 0.55; c.fillRect(mx - w * 0.5, my - hgt * (q === 2 ? 0.9 : 0.8), w * 0.35, hgt * 0.5); c.globalAlpha = 1; } }
     /* 2. cliff faces: under the southern edge of ground that drops, as long as the drop is tall (a quarter tile a metre), never
        further over walkable ground than half a tile, at most five tiles, fading into mist over open air */
     for (let y = y0 - 5; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -471,6 +484,22 @@ AF.mod('world', (X, made) => {
   const onFloorNear = (p, px, py) => { const x = clamp(px, 0, p.w - 1), y = clamp(py, 0, p.h - 1); for (let r = 0; r < 3; r++) for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) if (xx >= 0 && yy >= 0 && xx < p.w && yy < p.h && p.hq[yy * p.w + xx] >= 0) return p.hq[yy * p.w + xx]; return 32767; };
   const cutaway = (x, y) => { const tx = Math.floor(x), ty = Math.floor(y); for (const p of pats) { const px = tx - p.x, py = ty - p.y; if (px >= 0 && py >= 0 && px < p.w && py < p.h && p.hq[py * p.w + px] >= 0) return p.cut; } return 0; };
 
+  /* ---------- things that stand (plain for now): the survey tent and the gold seed lantern of 01 P ---------- */
+  const propPics = new Map();
+  function propPic(kind, TS, k) { const key = kind + '|' + TS + '|' + k; let cv = propPics.get(key); if (cv) return cv; const P = TS * k;
+    cv = document.createElement('canvas'); cv.width = Math.round(P * 3); cv.height = Math.round(P * 2.6); const c = cv.getContext('2d'); c.translate(cv.width / 2, cv.height - P * 0.25);
+    if (kind === 'tent') { c.fillStyle = 'rgba(8,12,20,.28)'; c.beginPath(); c.ellipse(P * 0.15, P * 0.05, P * 1.25, P * 0.3, 0, 0, 6.283); c.fill();
+      c.fillStyle = '#F3E7C6'; c.beginPath(); c.moveTo(-P * 1.15, 0); c.lineTo(0, -P * 1.75); c.lineTo(P * 1.15, 0); c.closePath(); c.fill();
+      c.fillStyle = '#D9B45A'; c.beginPath(); c.moveTo(-P * 0.62, 0); c.lineTo(0, -P * 1.75); c.lineTo(-P * 0.3, 0); c.closePath(); c.fill(); c.beginPath(); c.moveTo(P * 0.62, 0); c.lineTo(0, -P * 1.75); c.lineTo(P * 0.3, 0); c.closePath(); c.fill();
+      c.fillStyle = '#3A2C22'; c.beginPath(); c.moveTo(-P * 0.26, 0); c.lineTo(0, -P * 0.95); c.lineTo(P * 0.26, 0); c.closePath(); c.fill();
+      c.strokeStyle = '#6B4E2E'; c.lineWidth = P * 0.05; c.beginPath(); c.moveTo(0, -P * 1.75); c.lineTo(0, -P * 2.05); c.stroke(); c.fillStyle = '#E8B84A'; c.beginPath(); c.moveTo(0, -P * 2.05); c.lineTo(P * 0.42, -P * 1.93); c.lineTo(0, -P * 1.8); c.closePath(); c.fill(); }
+    else { c.fillStyle = 'rgba(8,12,20,.25)'; c.beginPath(); c.ellipse(0, 0, P * 0.3, P * 0.1, 0, 0, 6.283); c.fill(); c.strokeStyle = '#6B4E2E'; c.lineWidth = P * 0.07; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(P * 0.05, -P * 0.8, P * 0.28, -P * 1.15); c.stroke();
+      c.fillStyle = 'rgba(255,214,110,.35)'; c.beginPath(); c.arc(P * 0.3, -P * 1.0, P * 0.42, 0, 6.283); c.fill(); c.fillStyle = '#FFD86E'; c.beginPath(); c.ellipse(P * 0.3, -P * 1.0, P * 0.17, P * 0.22, 0, 0, 6.283); c.fill(); c.fillStyle = '#FFF6CF'; c.beginPath(); c.arc(P * 0.25, -P * 1.06, P * 0.06, 0, 6.283); c.fill(); }
+    propPics.set(key, cv); return cv; }
+  const PROPS = T.raw.props.map(q => { const o = { kind: q[0], x: q[1] + (q[3] ? q[3] / 2 - 0.5 : 0), y: q[2] + 0.45, draw(c) { const TS = X.TS(), k = X.SK(), z = (g.zoom || 1), cv = propPic(o.kind, TS, k), w = cv.width / k * z, h = cv.height / k * z, sway = o.kind === 'lantern' && !calm() ? Math.sin(g.t * 1.7) * 0.05 : 0;
+      const sx = X.sx(o.x), sy = X.sy(o.y); if (sway) { c.save(); c.translate(sx, sy); c.rotate(sway); c.drawImage(cv, -w / 2, -h + TS * z * 0.25, w, h); c.restore(); } else c.drawImage(cv, sx - w / 2, sy - h + TS * z * 0.25, w, h); } }; return o; });
+  function ents() { if (!PROPS.length) return NONE; const cam = X.cam, Tz = X.TS() * (g.zoom || 1), hw = X.W() / 2 / Tz + 3, hh = X.H() / 2 / Tz + 4; let out = null; for (const o of PROPS) if (Math.abs(o.x - cam.x) < hw && Math.abs(o.y - cam.y) < hh) (out || (out = [])).push([o.y, o]); return out || NONE; }
+  const NONE = [];
   /* ---------- the module ---------- */
   const ANCH = {};
   const self = {
@@ -502,8 +531,8 @@ AF.mod('world', (X, made) => {
       else if (dropping) { if (me.jump || me.ride || me.leap || me.swIn || me.dead) dropping = false; else { dropV -= 34 * dt; me.z = Math.max(0, (me.z || 0) + dropV * dt); if (me.z <= 0) { me.z = 0; dropping = false; puff(Math.min(1.6, 0.6 - dropV * 0.06)); if (X.sfx && X.sfx.note) X.sfx.note(150, 0.07, 'sine', 0.14, 96); } } }
     },
     slow() { noteFoothold(); sectorTick(); },
-    drawGround, ents: () => [], cam: () => null,
-    destroy() { deckPics.forEach(cv => { try { cv.width = cv.height = 1; } catch (e) {} }); deckPics.clear(); lines.clear(); if (fall) { g.petK = fall.petK; fall = null; } for (let s = 0; s < lvl.length; s++) if (lvl[s]) { for (let v = lvl[s]; v > 0; v--) AF.emit('af:sector:out', { sector: s, level: LV[v] }); lvl[s] = 0; } },
+    drawGround, ents, cam: () => null,
+    destroy() { deckPics.forEach(cv => { try { cv.width = cv.height = 1; } catch (e) {} }); deckPics.clear(); propPics.forEach(cv => { try { cv.width = cv.height = 1; } catch (e) {} }); propPics.clear(); lines.clear(); if (fall) { g.petK = fall.petK; fall = null; } for (let s = 0; s < lvl.length; s++) if (lvl[s]) { for (let v = lvl[s]; v > 0; v--) AF.emit('af:sector:out', { sector: s, level: LV[v] }); lvl[s] = 0; } },
     /* for tests and the developer's overlay */
     _dbg: { best, lowest, nearest, onFloor, holds, lvl, get fall() { return fall; }, get dropping() { return dropping; }, sectorTick, noteFoothold, startFall, wall },
   };
