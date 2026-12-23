@@ -209,7 +209,7 @@ AF.mod('world', (X, made) => {
   function air(J, u) {
     sync(me);
     const tx = Math.floor(me.x), ty = Math.floor(me.y), A = me.afq + J.z * 8, b = best(tx, ty, A + LIP);
-    me.afVoid = b === NOH;
+    me.afVoid = b === NOH; if (!(J.afTop >= A)) J.afTop = A;
     if (b !== NOH && (b !== me.afq || bfl !== (me.fl | 0))) { const dz = (b - me.afq) / 8; me.afq = b; me.fl = bfl; if (dz) { if (1 - u > 0.04) J.z0 -= dz / (1 - u); J.z = Math.max(0, J.z - dz); me.z = J.z; } }
     /* a limb overhead: the hop stops a metre under it (nothing is ever entered from below) */
     const over = patchOver(tx, ty, me.afq); if (over) { const cap = (onFloor(tx, ty, over.fl) - 4 - me.afq) / 8; if (J.z > cap) { J.z = Math.max(0, cap); me.z = J.z; } }
@@ -221,8 +221,10 @@ AF.mod('world', (X, made) => {
     sync(me); dropping = false;
     const tx = Math.floor(me.x), ty = Math.floor(me.y), A = me.afq + LIP + 1, b = best(tx, ty, A);
     if (b !== NOH) { const d = me.afq - b; me.afq = b; me.fl = bfl; me.afVoid = false; if (d > STEP) drop(d / 8); return false; }
-    /* a forgiving edge: ground within three quarters of a tile at a height the hop reached */
-    for (let rr = 0.25; rr <= 0.751; rr += 0.25) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, px = me.x + Math.cos(a) * rr, py = me.y + Math.sin(a) * rr, h = best(Math.floor(px), Math.floor(py), A);
+    /* a forgiving edge: ground within three quarters of a tile, at the height it came down to first, then (a ledge it brushed
+       past) at any height the hop rose above */
+    const top = J && J.afTop > A ? J.afTop + LIP : A;
+    for (let pass = 0; pass < (top > A ? 2 : 1); pass++) for (let rr = 0.25; rr <= 0.751; rr += 0.25) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, px = me.x + Math.cos(a) * rr, py = me.y + Math.sin(a) * rr, h = best(Math.floor(px), Math.floor(py), pass ? top : A);
       if (h !== NOH && h >= me.afq - STEP) { const fl = bfl; if (canStand(px, py, fl, me.r)) { me.x = px; me.y = py; me.afq = h; me.fl = fl; me.afx = px; me.afy = py; me.afVoid = false; return false; } } }
     startFall(); return true;
   }
@@ -520,7 +522,7 @@ AF.mod('world', (X, made) => {
     arenas: () => ANCH.arenas || (ANCH.arenas = T.raw.arenas.map(q => ({ d: q[0], ix: q[1], x: q[2], y: q[3], r: q[4], marks: [0, 1, 2, 3].map(i => ({ x: q[5][i * 2], y: q[5][i * 2 + 1] })) }))),   /* the 12 arenas M and their four rim marks */
     arches: () => ANCH.arches || (ANCH.arches = T.raw.arches.map(q => ({ d: q[0], ref: q[1], fl: q[2], x: q[3], y: q[4], ux: q[5], uy: q[6], hw: q[7], z: q[8], rl: q[9], hd: q[10] }))),   /* a district's underpass: the link below, the deck's floor, where and which way */
     props: () => ANCH.props || (ANCH.props = T.raw.props.map(q => ({ kind: q[0], x: q[1], y: q[2], w: q[3] }))),
-    shelves: ix => { const c = T.raw.courses[ix]; return c ? c.slice(1).map(q => ({ x: q[0], y: q[1], z: q[2], ux: q[3], uy: q[4], hl: q[5], hw: q[6], slope: q[7] })) : null; },   /* a jump course's perches: centre, axis, half length and width, slope (m a tile along the axis) */
+    shelves: ix => { const c = T.raw.courses[ix]; return c ? c.slice(1).map(q => ({ x: q[0], y: q[1], z: q[2], ux: q[3], uy: q[4], hl: q[5], hw: q[6], slope: q[7] })) : null; },   /* a jump course's landings: centre, height, the course's direction there, half length and width, slope (m a tile along the direction) */
     socket: (ix, end) => { const d = AF.devices()[ix]; if (!d) return null; const e = d.ends[end ? 1 : 0], o = d.ends[end ? 0 : 1], dd = Math.hypot(o.x - e.x, o.y - e.y) || 1, h = nearest(Math.floor(e.x), Math.floor(e.y), e.z * QM); return { x: e.x, y: e.y, z: h === NOH ? e.z : h / QM, fl: h === NOH ? 0 : bfl, ux: (o.x - e.x) / dd, uy: (o.y - e.y) / dd, pad: e.pad }; },   /* a Traverse end: where it stands, the way it faces */
     STEP_M: STEP / QM, WALL_M: (WALL + 1) / QM, SEE_M: SEE / QM,
     /* 5.4: what the engine asks */

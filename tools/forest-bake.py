@@ -22,9 +22,9 @@ HEIGHT. One height a walkable tile, in quarter metres (Q = 4 a metre). A link ke
   exits it faces and is flat between them. The engine's step rule (30d): a neighbouring tile up to STEP (4 quarters, 1 m)
   higher or lower is walked; more is a ledge going up and a drop going down. Nothing is smoothed afterwards: where two
   strips part at different heights the seam between them is a real ledge.
-COURSES. tools/forest/courses.json, when it is there (the traversal workstream's measured numbers), sizes the jump courses:
-  { "gap": tiles of open air between lips (default 1.5), "courses": { "AF01-J1": { "gap": tiles, "shelves": { "0": { "hl":
-  half length, "hw": half width, "slope": m a tile along the course } } } } }; a shelf's centre and height stay the survey's.
+COURSES. A jump course is authored by the traversal workstream in tools/forest/courses.json (tools/forest/courses-make.js writes
+  it from the measured reach): its tiles are stamped as written (the <AF-courses> insertions below are that workstream's). A
+  course the file does not have gets the plain shelves of lay_courses: a perch a landing, 1.5 tiles of open air between lips.
 SHAPING (pass 1 and 2) replaces the skeleton's shapes through tools/forest/shape.json (per link: centre-line offsets, widths,
   shoulders, landings; shelf footprints; underpass and overlap patches; dressing) without moving any anchor: the checks
   below (and tests/_forest-terrain.js on the written file) hold for every bake.
@@ -39,6 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SRC = os.path.join(ROOT, 'src', 'js', '30a-forest-data.js')
 SHAPE = os.path.join(HERE, 'forest', 'shape.json')
+COURSES = os.path.join(HERE, 'forest', 'courses.json')      # <AF-courses> W2's authored jump courses (tools/forest/courses-make.js writes it) </AF-courses>
 DEFAULT_OUT = os.path.join(ROOT, 'src', 'js', '30c-forest-terrain.js')
 PADS = 'ABCDEFGHIJKLMNOP'
 Q = 4                      # height units a metre
@@ -217,6 +218,7 @@ class Bake:
         self.key = [9e9] * self.N          # how firmly a tile is held (a strip: distance from its centre-line over its half width)
         self.own = [-1] * self.N           # the strip that holds it
         self.notes = []
+        self.catch = []                    # <AF-courses> the authored courses' catch rectangles </AF-courses>
         self.build_features()
         self.lay_strips()
         self.lay_pads()
@@ -552,6 +554,61 @@ class Bake:
         if carved:
             self.notes.append('pad rims carved for a crossing strip: %d tiles' % carved)
 
+    @staticmethod
+    def pad_edge(pad, p):
+        """how far from a pad's centre its ground reaches toward the point p (its radius, its lobe that way)"""
+        dx, dy = p[0] - pad['x'], p[1] - pad['y']
+        d = hyp(dx, dy) or 1.0
+        return pad['R'] if pad['kind'] == K_ARENA else pad['R'] * lobe(pad['ix'], dx / d, dy / d)
+
+    def air_on(self, p, q):
+        """tiles of the straight line from p to q that have no ground under them (from the first such point to the last)"""
+        L = hyp(q[0] - p[0], q[1] - p[1])
+        m = int(L / 0.05) + 1
+        first = last = -1
+        for k in range(m + 1):
+            x, y = p[0] + (q[0] - p[0]) * k / m, p[1] + (q[1] - p[1]) * k / m
+            if not WALK[self.kind[int(y) * self.MW + int(x)]]:
+                if first < 0:
+                    first = k
+                last = k
+        return 0.0 if first < 0 else (last - first + 1) * L / m
+
+    def lay_shelf(self, c, sh):
+        """one perch's tiles (laid again when a lip grows: it only ever adds)"""
+        MW, MH = self.MW, self.MH
+        for side in 'ab':
+            if ('s' + side) not in sh or ('r' + side) in sh:
+                sh['s' + side] = max(-2 * GMAX, min(2 * GMAX, sh.get('r' + side, 0.0) / sh['l' + side]))
+        R = max(sh['la'], sh['lb'], sh['hw']) + 1
+        x0, x1 = max(0, int(sh['x'] - R)), min(MW - 1, int(sh['x'] + R))
+        y0, y1 = max(0, int(sh['y'] - R)), min(MH - 1, int(sh['y'] + R))
+        for ty in range(y0, y1 + 1):
+            for tx in range(x0, x1 + 1):
+                dx, dy = tx + 0.5 - sh['x'], ty + 0.5 - sh['y']
+                ala, alb = dx * sh['ax'] + dy * sh['ay'], dx * sh['bx'] + dy * sh['by']
+                if alb >= ala:                           # the half it leans toward
+                    al, ac, ln, sl = alb, -dx * sh['by'] + dy * sh['bx'], sh['lb'], sh['sb']
+                else:
+                    al, ac, ln, sl = ala, -dx * sh['ay'] + dy * sh['ax'], sh['la'], sh['sa']
+                qa, qc = (max(0.0, al) / ln) ** 4, (ac / sh['hw']) ** 4
+                if qa * qa + qc * qc > 1.0 or (al < 0 and dx * dx + dy * dy > sh['hw'] * sh['hw']):
+                    continue                     # a broad perch with a square lip (eighth powers), so the lip a hop leaves is as wide as the shelf
+                hh = sh['z'] + sl * max(0.0, al)
+                i = ty * MW + tx
+                if self.kind[i] == K_SHELF and self.own[i] == -1000 - c['ix']:
+                    self.h[i] = hh               # its own tile, laid before
+                    continue
+                if WALK[self.kind[i]] and (self.own[i] >= 0 or self.skey[i] < 1.3 or abs(self.h[i] - hh) <= 0.5):
+                    continue                     # a path's ground, a pad's exit, or ground already at the shelf's height: left as it is
+                if self.own[i] <= -2 and self.own[i] > -1000:
+                    pd = self.pads[-2 - self.own[i]]
+                    if hyp(tx + 0.5 - pd['x'], ty + 0.5 - pd['y']) < pd['core'] + 0.5:
+                        continue                 # never into a pad's flat middle (its seam, its pack, its sockets)
+                self.kind[i] = K_SHELF
+                self.h[i] = hh
+                self.own[i] = -1000 - c['ix']
+
     def lay_courses(self):
         """shelves at the survey's landing centres and open air between them. A shelf is a blunt-ended oval along the course, sloped so the
         lip a hop leaves and the lip it reaches are never more than a metre apart in height (the rest of a step's rise is walked
@@ -559,50 +616,48 @@ class Bake:
         ground, a pad's exit or a pad's flat middle: where a course meets a path the path stays (the overlap patches of pass 1)."""
         MW, MH = self.MW, self.MH
         self.shelves = []
-        self.courses_in = self.shape.get('_courses', {})    # tools/forest/courses.json (W2): { "gap": tiles, "courses": { id: { "gap": tiles, "shelves": { "0": { "hl", "hw", "slope" } } } } }
         for c in self.courses:
+            if self.lay_authored_course(c):              # <AF-courses> W2's authored course replaces the skeleton's shelves for this id </AF-courses>
+                continue
             pts = [(c['a']['x'], c['a']['y'], c['a']['z'])] + c['land'] + [(c['b']['x'], c['b']['y'], c['b']['z'])]
             n = len(pts)
-            cin = self.courses_in.get('courses', {}).get(c['id'], {})
             out = []
+            gap_t = 1.5                         # tiles of open air between lips
             for j in range(1, n - 1):
-                p, prev, nxt = pts[j], pts[j - 1], pts[j + 1]
-                dx, dy = nxt[0] - prev[0], nxt[1] - prev[1]
-                d = hyp(dx, dy)
-                ux, uy = dx / d, dy / d
-                gap_t = float(cin.get('gap', self.courses_in.get('gap', 1.5)))      # tiles of open air between lips (courses.json: the measured reach)
-                hl = max(1.2, min(hyp(p[0] - prev[0], p[1] - prev[1]), hyp(nxt[0] - p[0], nxt[1] - p[1])) / 2.0 - gap_t / 2.0)
-                rise = (nxt[2] - prev[2]) / 2.0                     # the climb this perch stands in the middle of
-                slope = 0.0
-                if abs(rise) > 1.0:
-                    slope = (abs(rise) - 1.0) / (2.0 * hl) * (1 if rise > 0 else -1)     # metres a tile along the course
-                    slope = max(-2 * GMAX, min(2 * GMAX, slope))
-                sh = {'x': p[0], 'y': p[1], 'z': p[2], 'ux': ux, 'uy': uy, 'hl': hl, 'hw': 2.0, 'slope': slope}
-                for k, v in (cin.get('shelves', {}).get(str(j - 1), {})).items():      # a shelf's own numbers, where the input gives them
-                    if k in ('hl', 'hw', 'slope'):
-                        sh[k] = float(v)
+                p = pts[j]
+                sh = {'x': p[0], 'y': p[1], 'z': p[2], 'hw': 2.0}
+                # a shelf is two blunt half-ovals, one reaching toward the landing before it (a) and one toward the next (b), so the
+                # open air on the line to each neighbour is the gap exactly. Each half slopes toward its neighbour by half of what
+                # the step's rise has over a metre (all of it toward a pad, which does not bend): lip to lip is a metre at the most
+                for side, q, is_pad in (('a', pts[j - 1], j == 1), ('b', pts[j + 1], j == n - 2)):
+                    dx, dy = q[0] - p[0], q[1] - p[1]
+                    d = hyp(dx, dy)
+                    ln = max(1.2, d - (self.pad_edge(c['a'] if side == 'a' else c['b'], p) if is_pad else d / 2.0) - gap_t / 2.0) if is_pad else max(1.2, d / 2.0 - gap_t / 2.0)
+                    step = q[2] - p[2]
+                    over = step - (1.0 if step > 0 else -1.0) if abs(step) > 1.0 else 0.0
+                    sh[side + 'x'], sh[side + 'y'], sh['l' + side], sh['r' + side] = dx / d, dy / d, ln, (over if is_pad else over / 2.0)
                 out.append(sh)
             c['shelves'] = out
             for sh in out:
-                x0, x1 = max(0, int(sh['x'] - sh['hl'] - 1)), min(MW - 1, int(sh['x'] + sh['hl'] + 1))
-                y0, y1 = max(0, int(sh['y'] - sh['hl'] - 1)), min(MH - 1, int(sh['y'] + sh['hl'] + 1))
-                for ty in range(y0, y1 + 1):
-                    for tx in range(x0, x1 + 1):
-                        dx, dy = tx + 0.5 - sh['x'], ty + 0.5 - sh['y']
-                        al, ac = dx * sh['ux'] + dy * sh['uy'], -dx * sh['uy'] + dy * sh['ux']
-                        qa, qc = (al / sh['hl']) ** 2, (ac / sh['hw']) ** 2
-                        if qa * qa + qc * qc > 1.0:              # a broad perch: blunt ends, so the lip a hop leaves is as wide as the shelf
-                            continue
-                        i = ty * MW + tx
-                        if WALK[self.kind[i]] and (self.own[i] >= 0 or self.skey[i] < 1.3 or abs(self.h[i] - (sh['z'] + sh['slope'] * al)) <= 0.5):
-                            continue                     # a path's ground, a pad's exit, or ground already at the shelf's height: left as it is
-                        if self.own[i] <= -2 and self.own[i] > -1000:
-                            pd = self.pads[-2 - self.own[i]]
-                            if hyp(tx + 0.5 - pd['x'], ty + 0.5 - pd['y']) < pd['core'] + 0.5:
-                                continue                 # never into a pad's flat middle (its seam, its pack, its sockets)
-                        self.kind[i] = K_SHELF
-                        self.h[i] = sh['z'] + sh['slope'] * al
-                        self.own[i] = -1000 - c['ix']
+                self.lay_shelf(c, sh)
+            # tiles are whole, so a lip falls up to half a tile either side of its reach: each lip grows by quarter tiles until the open
+            # air on the line to its neighbour is the gap or a little under (never more than a quarter over)
+            for j in range(n - 1):
+                A, B = (out[j - 1] if j >= 1 else None), (out[j] if j < n - 2 else None)
+                fa, fb = A is not None, B is not None
+                for turn in range(12):
+                    if self.air_on(pts[j], pts[j + 1]) <= gap_t + 0.25 or not (fa or fb):
+                        break
+                    if fa and (turn % 2 == 0 or not fb):
+                        A['lb'] += 0.25
+                        self.lay_shelf(c, A)
+                    else:
+                        B['la'] += 0.25
+                        self.lay_shelf(c, B)
+            for j, sh in enumerate(out):                 # what AF_TERRAIN.courses lists for a plain shelf
+                dx, dy = pts[j + 2][0] - pts[j][0], pts[j + 2][1] - pts[j][1]
+                d = hyp(dx, dy)
+                sh['ux'], sh['uy'], sh['hl'], sh['slope'] = dx / d, dy / d, max(sh['la'], sh['lb']), (sh['sb'] - sh['sa']) / 2.0
             # open air along the course, where nothing stands
             for j in range(n - 1):
                 a, b = pts[j], pts[j + 1]
@@ -614,6 +669,41 @@ class Bake:
                         for tx in range(max(0, int(x - 3)), min(MW - 1, int(x + 3)) + 1):
                             if hyp(tx + 0.5 - x, ty + 0.5 - y) <= 2.6 and self.kind[ty * MW + tx] == K_SOLID:
                                 self.kind[ty * MW + tx] = K_GAP
+
+    # <AF-courses> (W2) an authored jump course: tools/forest/courses.json, written by tools/forest/courses-make.js from the measured
+    # reach (tools/forest/reach.json). An entry { "shelves": [[x, y, z, ux, uy, hl, hw, slope], ...] (one a landing: what
+    # AF_TERRAIN.courses lists), "tiles": [[x, y, kind, hq], ...] (kind 6 a shelf tile at hq quarter metres, 8 open air),
+    # "catch": [[x0, y0, x1, y1, x, y], ...] } is stamped as it is written: every tile was chosen, and every hop proved with the
+    # world's own mover, by the author. It never takes a strip's ground (own >= 0) and takes a pad's only where the entry says
+    # "pad": true for the tile (a fifth element 1). AF_COURSE_SKIP=id,id lays nothing at all for those ids (the author's base).
+    def lay_authored_course(self, c):
+        skip = [q for q in os.environ.get('AF_COURSE_SKIP', '').split(',') if q]
+        if c['id'] in skip:
+            c['shelves'] = []
+            c['skipped'] = True
+            return True
+        spec = (self.shape.get('courses') or {}).get(c['id'])
+        if not spec:
+            return False
+        MW = self.MW
+        c['shelves'] = [{'x': q[0], 'y': q[1], 'z': q[2], 'ux': q[3], 'uy': q[4], 'hl': q[5], 'hw': q[6], 'slope': q[7]} for q in spec['shelves']]
+        refused = 0
+        for q in spec['tiles']:
+            x, y, k, hq = int(q[0]), int(q[1]), int(q[2]), int(q[3])
+            i = y * MW + x
+            if self.own[i] >= 0 or (WALK[self.kind[i]] and self.own[i] > -1000 and not (len(q) > 4 and q[4])):
+                refused += 1                             # a strip's ground, or a pad's the entry did not ask for: left as it is
+                continue
+            self.kind[i] = k
+            self.own[i] = -1000 - c['ix']
+            if k == K_SHELF:
+                self.h[i] = hq / float(Q)
+        for q in spec.get('catch', []):
+            self.catch.append(tuple(q))
+        if refused:
+            self.notes.append('authored course %s: %d tiles fell on other ground and were left' % (c['id'], refused))
+        return True
+    # </AF-courses>
 
     def lay_water(self):
         """the survey's water line: a stream 4.4 tiles wide where no ground was laid; on the Shorelines it is the shore, and
@@ -930,6 +1020,8 @@ class Bake:
                 for q in st['spine']:
                     on('spine point of ' + st['ref'], q[0], q[1], q[2])
         for c in self.courses:
+            if c.get('skipped'):                         # <AF-courses> the author's base: nothing laid for this course </AF-courses>
+                continue
             for q in c['land']:
                 hq = self.hq_at(q[0], q[1], q[2])
                 if hq is None:
@@ -1123,7 +1215,9 @@ def render(B, src_sha):
     lines.append('     strips   the walk links then the passages, in AF.graph() order of their kind: [ref, flat core at each end (tiles), bow];')
     lines.append('              a walk link\'s centre-line is pad to pad, pushed sideways by bow * 10.3923 t (1 - t) (1 - 2 t) tiles (t 0..1 along it);')
     lines.append('              lines: a passage\'s final centre-line, x10 y10 pairs (tenths of a tile) every tile or so.')
-    lines.append('     courses  [id, [x, y, z, ux, uy, half length, half width, slope m a tile along (ux, uy)] a shelf].')
+    lines.append('     courses  [id, [x, y, z, ux, uy, half length, half width, slope m a tile along (ux, uy)] a landing]. A plain shelf (lay_courses) is two')
+    lines.append('              halves, one toward each neighbour: (ux, uy) is then the way from the landing before it to the next, the length the')
+    lines.append('              longer reach, the slope the mean of the two (read the tiles for the ground itself).')
     lines.append('     gates    [passage, end 0|1, pad ix, x, y, ux, uy] the 46 gate markers, facing along the passage.')
     lines.append('     camps    [district, pad, pad ix, x, y, r]; gather [id, x, y]; footholds [x, y] fixed fallbacks for the fall rule.')
     lines.append('     arenas   [district, pad ix, x, y, r, [x, y of its four rim marks]]. props [kind, x, y, tiles taken]: things that stand (the tent).')
@@ -1132,7 +1226,7 @@ def render(B, src_sha):
     lines.append('     secD     the district of each 16 x 16 sector (symbol value 1..12), row order; secRefs: [sector, strip ix or 100000 + course ix, ...].')
     lines.append('     patches  overlap patches, a walk surface over another: [floor 1..n, x, y, w, h, the strip it belongs to, [height in 1/Q m or -1 a')
     lines.append('              cell of the rectangle, row order]]. A patch is entered only where it meets ground within a step: its two ends.')
-    lines.append('     catch    [x0, y0, x1, y1, x, y]: a fall inside the rectangle lands on the lower walkway at (x, y): none in the skeleton. ---------- */')
+    lines.append('     catch    [x0, y0, x1, y1, x, y]: a fall inside the rectangle lands on the lower walkway at (x, y) (those of the authored courses). ---------- */')
     lines.append('const AF_TERRAIN = {')
     lines.append('  v: %d, MW: %d, MH: %d, Q: %d, STEP: %d, GMAX: %s, SECTOR: %d, walk: %d,' % (VERSION, MW, MH, Q, STEP, num(GMAX), SEC, nwalk))
     lines.append('  data: "%s",' % src_sha)
@@ -1171,7 +1265,7 @@ def render(B, src_sha):
                 cells.append(str(pt['hq'].get(yy * MW + xx, -1)))
         lines.append('    [%d,%d,%d,%d,%d,"%s",[%s]],' % (pt['fl'], pt['x'], pt['y'], pt['w'], pt['h'], pt['ref'], ','.join(cells)))
     lines.append('  ],')
-    lines.append('  catch: [],')
+    lines.append('  catch: [%s],' % ','.join('[%s]' % ','.join(num(v) for v in q) for q in B.catch))      # <AF-courses> </AF-courses>
     lines.append('};')
     return '\n'.join(lines) + '\n', {'tiles': len(tiles), 'h': len(hs), 'walk': nwalk}
 
@@ -1184,10 +1278,9 @@ def main(argv):
     if os.path.exists(SHAPE):
         with open(SHAPE, encoding='utf-8') as fh:
             shape = json.load(fh)
-    cpath = os.path.join(HERE, 'forest', 'courses.json')
-    if os.path.exists(cpath):
-        with open(cpath, encoding='utf-8') as fh:
-            shape['_courses'] = json.load(fh)
+    if os.path.exists(COURSES):                          # <AF-courses>
+        with open(COURSES, encoding='utf-8') as fh:
+            shape = dict(shape, courses=json.load(fh).get('courses', {}))      # </AF-courses>
     B = Bake(D, shape)
     text, sz = render(B, D['coordSha'])
     counts = [0] * 9
