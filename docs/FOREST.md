@@ -1153,8 +1153,8 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
 4. **One reference hit.** `stats(L).dmg = 0.12 × (80 + 12 L)`: 12% of the health `petCombat` gives a stage-1 pet with no gear at
    the boss's level. A sub-hit costs `dmg × power / (number of sub-hits of the move)`; it is resolved once a cast, a victim and
    a sub-hit, at first contact, through `hurtPet(d, body, { ground, afAny })` (the floor is checked here, at the volume: the
-   victim must be on the cast's floor within 3 m of its height). `stats(L).hp = 80 s × 2.6 × (8 + 1.6 L)`: see the report for
-   what was measured. The body is made by `makeBoss(kind, { lesser: true, F: floorDef(AF.game.floorOf(L)), name })` and then
+   victim must be on the cast's floor within 3 m of its height). `stats(L).hp = 80 s × 3.6 × (8 + 1.6 L)`: measured by `tests/_forest-boss-play.js` (dps, solo);
+   The body is made by `makeBoss(kind, { lesser: true, F: floorDef(AF.game.floorOf(L)), name })` and then
    given these numbers; the director's `hpMax` is the snapshot, and the level a boss was first struck at is kept in its
    actor's saved `fx.lv` (`hunt.status`), so a reload or a stronger party changes neither.
 5. **The director owns HP.** The body reports what the engine took off it since the last frame (`af:boss:hit`) and then shows

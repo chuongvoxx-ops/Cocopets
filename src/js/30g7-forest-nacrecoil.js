@@ -60,7 +60,7 @@
     ],
     /* ---- the body: a spline through where the head has been ---- */
     spawn(b) { const m = b.m, tr = []; for (let i = 0; i < 36; i++) { const d = i * 0.22; tr.push([m.x - Math.cos(m.a) * d + Math.sin(m.a) * Math.sin(d * 1.1) * 0.6, m.y - Math.sin(m.a) * d - Math.cos(m.a) * Math.sin(d * 1.1) * 0.6]); } b.own.tr = tr; b.own.wa = m.a; },
-    frame(b, dt) { const m = b.m, tr = b.own.tr, h = tr[0]; if (hyp(m.x - h[0], m.y - h[1]) > 0.22) { tr.unshift([m.x, m.y]); if (tr.length > 36) tr.pop(); } b.own.wa += AF_BOSS.angd(m.a, b.own.wa) * Math.min(1, 3.5 * dt); },
+    frame(b, dt) { const m = b.m, tr = b.own.tr, h = tr[0]; if (hyp(m.x - h[0], m.y - h[1]) > 1.2) { AF_BOSS.DEFS.nacrecoil.spawn(b); return; }   /* (set down somewhere else: the spline is laid out afresh behind it) */ if (hyp(m.x - h[0], m.y - h[1]) > 0.22) { tr.unshift([m.x, m.y]); if (tr.length > 36) tr.pop(); } b.own.wa += AF_BOSS.angd(m.a, b.own.wa) * Math.min(1, 3.5 * dt); },
     draw(c, b, V) {
       const m = b.m, p = V.pose, t = V.t, T = V.T, tr = b.own.tr || [[m.x, m.y]], n = tr.length, tell = p.k === 'tell' ? p.ix : -1, hit = p.k === 'strike' ? p.ix : -1, u = p.u || 0;
       const px = i => V.X + (tr[i][0] - m.x) * T + (i ? Math.sin(t * 2 + i * 0.5) * 0.04 * T : 0), py = i => V.Y + (tr[i][1] - m.y) * T, wd = i => T * (0.95 - 0.7 * i / n);

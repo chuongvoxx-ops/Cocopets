@@ -1,5 +1,5 @@
 // (AF-boss) Ancient Forest: the mini-bosses on the real stage. usage: /home/claude/work/slot.sh node tests/_forest-boss-play.js
-//   env: HTML (the test build), SHOTDIR (captures; default ../shots), PART=moves,dps,hunt (default all), LVL (the pet's level, 12)
+//   env: HTML (the test build), SHOTDIR (captures; default ../shots), PART=moves,dps,solo,hunt (default all), LVL (the pet's level, 12)
 // One page session (a forest stage takes minutes to start here). The page's own loop only draws: the game is moved by the
 // test, one sixtieth of a second a step, and the forest's clock runs on the same steps, so every second below is exact.
 //   moves  each move of each boss with a body, cast on the 01 arena: wind-up, active window and recovery measured in game time;
@@ -7,13 +7,15 @@
 //          counter's place is safe; a pet 10 m above the cast's floor is not struck; a hop clears a low volume
 //   dps    what a pet of this level does to a body that stands still (normals, its Strongs and Ult as they come ready):
 //          the health of stats(L + 2) divided by it is the uninterrupted hunt the calibration aims at
+//   solo   each boss fought to its death by a scripted pet with its own health and attacks that leaves every telegraph on foot (or by
+//          the Dodge) and closes in between: the 60-100 s hunt, measured
 //   hunt   the brief's reproducible hunt in play on the slice 01-05-04, with the real director
 const fs = require('fs'), path = require('path'), os = require('os');
 const html = path.resolve(process.env.HTML || path.resolve(__dirname, '..', 'test.html')), src = fs.readFileSync(html, 'utf8'), at = src.lastIndexOf('window.__pp = {');
 const tmp = path.join(os.tmpdir(), 'af-boss-' + process.pid + '.html'); fs.writeFileSync(tmp, src.slice(0, at) + 'window.__AF = typeof AF !== "undefined" ? AF : null; window.__AFB = typeof AF_BOSS !== "undefined" ? AF_BOSS : null;\n' + src.slice(at));
 process.env.HTML = tmp;
 const { open, AF } = require('./_forest-world-lib');
-const PART = (process.env.PART || 'moves,dps,hunt').split(','), LVL = +(process.env.LVL || 12), SHOTDIR = process.env.SHOTDIR || path.resolve(__dirname, '../shots');
+const PART = (process.env.PART || 'moves,dps,solo,hunt').split(','), LVL = +(process.env.LVL || 12), SHOTDIR = process.env.SHOTDIR || path.resolve(__dirname, '../shots');
 let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FAIL ') + s); if (!c) fails++; return !!c; };
 (async () => {
   const T = await open({ lvl: LVL, god: false }), page = T.page; fs.mkdirSync(SHOTDIR, { recursive: true });
@@ -60,8 +62,8 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
         /* points of the arena inside and outside the drawn telegraph */
         const ins = [], outs = [], subs = far.sw, R = 0.3; let seed = 7 + ix; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
         for (let k = 0; k < 4000 && (ins.length < 7 || outs.length < 6); k++) { const x = M.x + (rnd() - 0.5) * 18, y = M.y + (rnd() - 0.5) * 18; if (!stand(x, y) || Math.hypot(x - M.x, y - M.y) < spec.r + 0.6) continue;
-          const inS = subs.some(s => !s.gap && BX.inAny(s.sw, x, y, R - 0.14)), near = subs.some(s => BX.inAny(s.sw, x, y, R + 1.6)), outS = !subs.some(s => BX.inAny(s.sw, x, y, R + 0.14));
-          if (inS && ins.length < 7) ins.push([x, y]); else if (outS && near && outs.length < 6) outs.push([x, y]); }
+          const inS = subs.some(s => !s.gap && BX.inAny(s.sw, x, y, R - 0.14)), near = subs.some(s => BX.inAny(s.sw, x, y, R + 1.6)), wh = far.c.wx == null ? 0 : 8 * S + 0.4, inW = wh > 0 && Math.hypot(x - far.c.px(far.c.wx, far.c.wy), y - far.c.py(far.c.wx, far.c.wy)) < wh, outS = !inW && !subs.some(s => BX.inAny(s.sw, x, y, R + 0.14));   /* (Undertow: whoever stands in its drawn whirl is dragged to the breach, so outside means outside the whirl) */
+          if (inS && ins.length < 7) ins.push([x, y]); else if (outS && (near || wh) && outs.length < 6) outs.push([x, y]); }
         o.nIn = ins.length; o.nOut = outs.length; o.inHit = 0; o.outHit = 0; o.dmgs = []; o.late = [];
         for (const p of ins) { const q = cast(ix, p[0], p[1], { d }); if (q.hit) { o.inHit++; o.dmgs.push(q.dmg); if (q.hitT < -0.02 || q.hitT > Md.a + 0.05) o.late.push(q.hitT); } }
         for (const p of outs) { const q = cast(ix, p[0], p[1], { d }); if (q.hit) o.outHit++; }
@@ -88,7 +90,7 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
     await page.evaluate(([id, M]) => { const K = window.__K, b = K.B.info('TEST-' + id); K.W.place(b.m, M.x, M.y); b.m.a = Math.PI / 2; b.R.c = null; K.put(M.x + 2.2, M.y + 1.2); K.step(2); }, [id, M1]); await shot(id + '-portrait');
     for (let ix = 0; ix < 6; ix++) { for (const ph of ['tell', 'strike']) {
       await page.evaluate(([id, M, ix, ph]) => { const K = window.__K, b = K.B.info('TEST-' + id), m = b.m, S = K.BX.S, mv = b.spec.moves[ix], Md = b.spec.data.moves[ix], d = Math.min(mv.range[1] - 0.5, Math.max(mv.range[0] + 0.5, 8));
-        if (ph === 'tell') { K.W.place(m, M.x, M.y - 3); m.a = Math.PI / 2; b.R.c = null; b.late = true; K.step(1); const tgt = { x: m.x, y: m.y + d * S, r: 0.3 }; K.put(m.x + 5.5, m.y + 6); K.heal(); K.B.cast('TEST-' + id, ix, tgt); K.step(Math.round(Md.w * 60 * 0.8)); }
+        if (ph === 'tell') { K.W.place(m, M.x, M.y - 3); m.a = Math.PI / 2; b.R.c = null; b.late = true; K.step(1); const tgt = { x: m.x, y: m.y + d * S, r: 0.3 }; K.put(m.x + 2.6, m.y + 4); K.heal(); K.B.cast('TEST-' + id, ix, tgt); K.step(Math.round(Md.w * 60 * 0.8)); }
         else K.step(Math.round((Md.w * 0.2 + Math.min(Md.a * 0.45, 0.6)) * 60)); }, [id, M1, ix, ph]);
       await shot(`${id}-${ix + 1}-${ph}`); }
       await page.evaluate(() => { const K = window.__K; K.step(60 * 6); }); }
@@ -103,8 +105,25 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
       const dps = (hp0 - m.hp) / (g.t - t0), st = K.BX.stats(B.level()), atk = D.ST.atk; B.despawn(tid); K.step(2);
       return { dps, atk, baseAtk: D.ST.base.atk, k: dps / D.ST.base.atk, hp: st.hp, ttk: st.hp / dps, lv: B.level(), marks, wamp: D.ST.wamp, stage: D.ST.stage }; }, M1);
     console.log(`  a level ${LVL} pet (stage ${r.stage}, weapon +${(r.wamp * 100).toFixed(0)}%) on a standing body for 60 s: ${r.dps.toFixed(1)} damage a second = ${r.k.toFixed(2)} x its base attack ${r.baseAtk} (by 10 s: ${r.marks.join(' ')})`);
-    ok(r.ttk >= 45 && r.ttk <= 100, `health at boss level ${r.lv} is ${r.hp}: ${r.ttk.toFixed(0)} s of that pet's uninterrupted damage (the hunt itself adds its dodges and the two flights' calls; target 60-100 s)`);
+    ok(r.ttk >= 55 && r.ttk <= 80, `health at boss level ${r.lv} is ${r.hp}: ${r.ttk.toFixed(0)} s of that pet's uninterrupted damage (the hunt itself adds its dodges and the two flights' calls; target 60-100 s)`);
   }
+
+  if (PART.includes('solo')) for (const id of ['thornwake', 'nacrecoil']) {
+    r = await page.evaluate(async ([id, M]) => { const K = window.__K, B = K.B, BX = K.BX, W = K.W, me = K.me, g = K.g, D = K.D, st = D.stick, S = BX.S, tid = 'SOLO-' + id, sp = BX.of(id).sp, hp = BX.stats(B.level()).hp;
+      for (const b of B.bodies()) B.despawn(b.id); K.step(2); K.put(M.x - 4, M.y + 1); K.heal(); me.mp = D.ST.mp; for (const k of ['cdS', 'cdS2', 'cdS3', 'cdU']) g[k] = 0;
+      B.spawn({ id: tid, sp, free: true, hp, hpMax: hp }, { x: M.x, y: M.y, z: null }); const b = B.info(tid), m = b.m, t0 = g.t, dmg0 = g.dmgTaken; let faints = 0, dodges = 0, moving = 0, steps = 0; const casts = [];
+      let lastC = null; Object.assign(st, { id: 99, ox: 0, oy: 0, x: 0, y: 0, t0: g.t, far: 99 });
+      while (B.body(tid) && steps < 60 * 240) { const c = b.R.c; if (c && c !== lastC) { casts.push(c.ix + 1); lastC = c; }
+        const ta = c ? c.t - c.M.w : 0, pend = c && c.subs ? c.subs.filter(q => ta <= q.t1 && q.t0 - ta < 1.4) : [], inside = (x, y, r) => pend.some(q => BX.inAny(q.sw, x, y, r)); let ux = 0, uy = 0;
+        const whirl = c && c.wx != null && ta < 1.4 ? [c.px(c.wx, c.wy), c.py(c.wx, c.wy)] : null;
+        if (inside(me.x, me.y, me.r + 0.15) || (whirl && Math.hypot(me.x - whirl[0], me.y - whirl[1]) < 2.4)) { let best = null, bd = 99; for (let q = 0; q < 24; q++) for (let r = 0.5; r <= 7; r += 0.5) { const x = me.x + Math.cos(q * 0.2618) * r, y = me.y + Math.sin(q * 0.2618) * r; if (r >= bd || inside(x, y, me.r + 0.2) || !W.canStand(x, y, me.fl | 0, 0.36) || (whirl && Math.hypot(x - whirl[0], y - whirl[1]) < 2.6)) continue; bd = r; best = [x, y]; } if (best) { ux = best[0] - me.x; uy = best[1] - me.y; }
+          const soon = pend.some(q => { const d = q.t0 - ta; return d < 0.12 && BX.inAny(q.s ? q.s(Math.max(0, Math.min(1, (ta + 0.1 - q.t0) / Math.max(0.01, q.t1 - q.t0)))) : q.sw, me.x, me.y, me.r + 0.3); }); if (soon && !me.dodge) { K.G.key('dodge', true); dodges++; } }
+        else { const d = Math.hypot(m.x - me.x, m.y - me.y); if (d > 3.4 && !inside(me.x + (m.x - me.x) / d * 0.5, me.y + (m.y - me.y) / d * 0.5, me.r + 0.3)) { ux = m.x - me.x; uy = m.y - me.y; } }
+        const l = Math.hypot(ux, uy); st.x = l > 0.05 ? ux / l * 46 : 0; st.y = l > 0.05 ? uy / l * 46 : 0; if (l > 0.05) moving++;
+        g.tapBuf = 1; if (steps % 30 === 0) { for (const k of ['strong', 'strong2', 'strong3']) { try { D.useStrong(k); } catch (e) {} } try { D.useUlt(); } catch (e) {} }
+        if (me.hp < D.ST.hp * 0.2) { faints++; me.hp = D.ST.hp; } K.step(1); steps++; }
+      st.id = null; st.x = st.y = 0; const alive = !!B.body(tid); if (alive) B.despawn(tid); K.step(60); return { id, hp, secs: g.t - t0, alive, faints, dodges, moving: moving / steps, taken: g.dmgTaken - dmg0, petHP: D.ST.hp, casts: casts.join(' ') }; }, [id, M1]);
+    ok(!r.alive && r.secs >= 60 && r.secs <= 100, `${r.id}, ${r.hp} health, fought to its death by a level ${LVL} pet that leaves its telegraphs: ${r.secs.toFixed(0)} s (target 60-100), ${(r.moving * 100).toFixed(0)}% of it on the move, ${r.dodges} dodge rolls, ${r.taken.toFixed(0)} damage taken by a pet of ${r.petHP} (${r.faints} refills)`); console.log('  moves it cast: ' + r.casts); }
 
   if (PART.includes('hunt')) {
     /* ---- the reproducible hunt, in play ---- */
@@ -127,17 +146,17 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
     r = await page.evaluate(async () => { const K = window.__K, H = K.H, B = K.B, W = K.W, me = K.me, g = K.g, D = K.D, A0 = window.__AF, tw = K.ids[0], nc = K.ids[1], st = D.stick, G0 = A0.graph();
       const keys = H.actor(tw).route, nodes = keys.map(k => G0.nodes.find(nn => nn.key === k)), pts = [];
       for (let i = 1; i < nodes.length; i++) { const u = nodes[i - 1].ix, v = nodes[i].ix; let e = null; for (const q of G0.adj[u]) if ((q.a === u ? q.b : q.a) === v && (q.kind === 'walk' || q.kind === 'passage') && (!e || q.len < e.len)) e = q; const L = W.line(e.ref), rev = e.a !== u; for (const p of (rev ? L.slice().reverse() : L)) pts.push(p); }
-      K.step(45); const m = B.body(tw), runPose = B.info(tw).pose.k, hpRun = H.actor(tw).hp; let i = 1, steps = 0, maxGap = 0, lostBody = 0, offMax = 0, hitOnRoad = false, stuck = 0, shotAt = -1;
+      K.step(45); const m = B.body(tw), runPose = B.info(tw).pose.k, hpRun = H.actor(tw).hp; let i = 1, steps = 0, maxGap = 0, joined = -1, lostBody = 0, offMax = 0, hitOnRoad = false, stuck = 0, shotAt = -1;
       Object.assign(st, { id: 99, ox: 0, oy: 0, x: 0, y: 0, t0: g.t, far: 99 });
       while (!K.ev.some(e => e[0] === 'af:hunt:clash:start') && steps < 60 * 200) { while (i < pts.length - 1 && Math.hypot(pts[i][0] - me.x, pts[i][1] - me.y) < 0.6) i++;
         const dx = pts[i][0] - me.x, dy = pts[i][1] - me.y, d = Math.hypot(dx, dy) || 1, bx = me.x, by = me.y; st.x = dx / d * 46; st.y = dy / d * 46; g.tapBuf = 1; K.step(1); steps++; if (Math.hypot(me.x - bx, me.y - by) < 0.02) { if (++stuck > 180) break; } else stuck = 0;
-        const bm = B.body(tw); if (!bm) lostBody++; else { const p = H.pos(tw); maxGap = Math.max(maxGap, Math.hypot(bm.x - me.x, bm.y - me.y)); if (steps > 60) offMax = Math.max(offMax, Math.hypot(bm.x - p.x, bm.y - p.y)); if (H.actor(tw).hp < hpRun) hitOnRoad = true; }
+        const bm = B.body(tw); if (!bm) lostBody++; else { const p = H.pos(tw); maxGap = Math.max(maxGap, Math.hypot(bm.x - me.x, bm.y - me.y)); const of2 = Math.hypot(bm.x - p.x, bm.y - p.y); if (joined < 0 && of2 < 0.2) joined = steps / 60; if (joined >= 0) offMax = Math.max(offMax, of2); if (H.actor(tw).hp < hpRun) hitOnRoad = true; }
         if (steps === 240) { st.x = st.y = 0; await new Promise(rr => requestAnimationFrame(() => requestAnimationFrame(rr))); K.shotReady = true; } }
       st.id = null; st.x = st.y = 0; const A = H.actor(tw), cs = K.ev.find(e => e[0] === 'af:hunt:clash:start');
-      return { runPose, steps, secs: steps / 60, maxGap, lostBody, offMax, hitOnRoad, healed: A.hp > hpRun, cs: cs && cs[1], cross: K.ev.filter(e => e[0] === 'af:hunt:cross').map(e => e[1].from + '>' + e[1].to), where: W.where(me.x, me.y), stuck, i, np: pts.length, petD: Math.hypot(me.x - A0.pad(5, 'M').x, me.y - A0.pad(5, 'M').y), bodies: B.bodies().map(b => b.spec.id) }; });
+      return { runPose, joined, steps, secs: steps / 60, maxGap, lostBody, offMax, hitOnRoad, healed: A.hp > hpRun, cs: cs && cs[1], cross: K.ev.filter(e => e[0] === 'af:hunt:cross').map(e => e[1].from + '>' + e[1].to), where: W.where(me.x, me.y), stuck, i, np: pts.length, petD: Math.hypot(me.x - A0.pad(5, 'M').x, me.y - A0.pad(5, 'M').y), bodies: B.bodies().map(b => b.spec.id) }; });
     ok(r.runPose === 'run', 'after its 1.5 s call it runs');
     ok(r.cs && r.cs.d === 5 && r.cross.includes('1>5'), `the pet follows on foot along the same road for ${r.secs.toFixed(0)} s (waypoint ${r.i} of ${r.np}); Thornwake crosses 01 > 05 and the contest with Nacrecoil starts at 05 M`);
-    ok(r.lostBody === 0 && r.offMax < 0.8 && !r.healed, `its body stayed with it all the way (never more than ${r.maxGap.toFixed(0)} tiles ahead of the pet, ${r.offMax.toFixed(2)} tiles off the director's place), nothing healed${r.hitOnRoad ? ', and the pet\'s shots struck it on the road' : ''}`);
+    ok(r.lostBody === 0 && r.joined >= 0 && r.joined < 4 && r.offMax < 2 && !r.healed, `its body stayed with it all the way (never more than ${r.maxGap.toFixed(0)} tiles ahead of the pet, on the director's line ${r.joined.toFixed(1)} s after it set off, then at most ${r.offMax.toFixed(2)} tiles behind it, where the pet's blows stun it), nothing healed${r.hitOnRoad ? ', and the pet\'s shots struck it on the road' : ''}`);
     await shot('hunt-4-on-the-road');
     /* the pet comes up to the arena: both bodies, both bars, the lane; it tips the score against Nacrecoil */
     r = await page.evaluate(async () => { const K = window.__K, H = K.H, B = K.B, me = K.me, g = K.g, A0 = window.__AF, tw = K.ids[0], nc = K.ids[1], M5 = A0.pad(5, 'M');
@@ -147,7 +166,9 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
       const two = B.bodies().map(b => b.spec.id), poses = B.bodies().map(b => b.pose.k), dmg0 = g.dmgTaken; K.heal(); K.shot1 = true;
       return { two, poses, lane: L, since: g.t - tC, inLane: B.inLane(me.x, me.y), dmg0 }; });
     ok(r.two.length === 2 && r.two.includes('thornwake') && r.two.includes('nacrecoil') && r.lane && r.inLane, `both bodies stand in 05's arena ${r.since.toFixed(1)} s into the contest; the pet is set in the safe lane`);
-    await shot('hunt-5-clash-threat');
+    await page.evaluate(() => window.__K.step(25)); await shot('hunt-5-clash-threat');
+    r = await page.evaluate(() => { const X = window.__AF.game.live().X, out = []; for (const b of window.__K.B.bodies()) out.push([b.spec.id, X.sx(b.m.x), X.sy(b.m.y)]); return { out, W: X.W(), H: X.H(), z: window.__K.g.zoom, me: [X.sx(window.__K.me.x), X.sy(window.__K.me.y)] }; });
+    ok(r.out.length === 2 && r.out.every(q => q[1] > 0 && q[1] < r.W && q[2] > 60 && q[2] < r.H) && r.me[0] > 0 && r.me[0] < r.W, `on a phone the view holds both bosses and the pet in the lane (zoom ${r.z.toFixed(2)}: ${r.out.map(q => q[0] + ' at ' + q[1].toFixed(0) + ',' + q[2].toFixed(0)).join('; ')} of ${r.W} x ${r.H})`);
     let snaps = 0;
     for (let k = 0; k < 40; k++) { const q = await page.evaluate(k => { const K = window.__K, H = K.H, B = K.B, g = K.g, nc = K.ids[1]; if (K.ev.some(e => e[0] === 'af:hunt:clash:end')) return { end: true };
         if (k === 8 && !K.tipped) { K.tipped = B.stagger(nc, 0.6, { by: 'player' }); const m = B.body(nc); if (m) K.D.hitMon(m, 30, {}); }
@@ -167,7 +188,7 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
     await shot('hunt-7-yield-and-exposed');
     r = await page.evaluate(() => { const K = window.__K, H = K.H, B = K.B, nc = K.ids[1]; K.step(60 * 4); const b = B.info(nc), A = H.actor(nc), p = H.pos(nc); return { pose: b && b.pose.k, state: A && A.state, off: b ? Math.hypot(b.m.x - p.x, b.m.y - p.y) : -1, d: A && A.d, hp: A && A.hp / A.hpMax, ids: H.roster().map(a => a.key + ':' + a.state + '@' + a.d) }; });
     ok(r.state === 'yielding' && r.pose === 'run' && r.off < 0.8, `and runs its road (${r.ids.join(', ')})`);
-    await shot('hunt-8-loser-leaves');
+    await page.evaluate(() => { const K = window.__K, m = K.B.body(K.ids[1]); if (m) K.put(m.x + 2.5, m.y + 1); K.step(3); }); await shot('hunt-8-loser-leaves');
   }
   ok(T.errors.length === 0, 'no page error' + (T.errors.length ? ': ' + T.errors.slice(0, 3).join(' | ') : ''));
   console.log(`${n - fails}/${n} checks passed`);
