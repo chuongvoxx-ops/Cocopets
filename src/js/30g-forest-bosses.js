@@ -231,7 +231,7 @@ AF.mod('bosses', (X, made) => {
   const envOf = b => ({
     now: () => g.t,
     dmg: () => b.dmg,
-    late: () => { const A = actor(b.id); return A ? A.used.includes(65) && A.hp < C.LATE * A.hpMax : !!b.fled && b.m.hp < C.LATE * b.m.maxhp; },
+    late: () => { if (b.late != null) return !!b.late; const A = actor(b.id); return A ? A.used.includes(65) && A.hp < C.LATE * A.hpMax : !!b.fled && b.m.hp < C.LATE * b.m.maxhp; },
     reach: (m, t) => sameLevel(m, t) && sight(m, t),
     floor: m => ({ fl: m.fl | 0, afq: zq(m) }),
     victims: c => { const out = []; if (!me.dead) out.push({ key: 'pet', ref: me, x: me.x, y: me.y, r: me.r, pet: true }); if (b.clash) { const ob = bodies.get(b.clash.other); if (ob && !ob.m.dead) out.push({ key: ob.id, ref: ob.m, x: ob.m.x, y: ob.m.y, r: ob.m.r, body: ob }); } return out; },
@@ -259,7 +259,7 @@ AF.mod('bosses', (X, made) => {
     if (!A || !A.id) return null; const had = bodies.get(A.id); if (had) return had.m;
     if (bodies.size >= 2) return null;                                         // two bodies at most (a clash); the third stays an actor
     const spec = AF_BOSS.of(A.sp); if (!spec || !X.makeBoss) return null;
-    const h = H(), row = (h && h.actor && h.actor(A.id)) || A, lv = (row.fx && row.fx.lv) || AF_BOSS.level(partyL()), st = AF_BOSS.stats(lv);
+    const h = A.free ? null : H(), row = (h && h.actor && h.actor(A.id)) || A, lv = (row.fx && row.fx.lv) || AF_BOSS.level(partyL()), st = AF_BOSS.stats(lv);
     const kind = { id: 'af' + spec.id, name: spec.data.name, hp: 1300, r: spec.r, spd: spec.speed || 3, color: spec.col.body, glow: spec.col.bar, dmg: st.dmg };
     const Fl = typeof floorDef === 'function' && AF.game && AF.game.floorOf ? floorDef(AF.game.floorOf(lv)) : null;
     const m = X.makeBoss(kind, { lesser: true, F: Fl, name: spec.data.name }); if (!m) return null;
@@ -268,7 +268,7 @@ AF.mod('bosses', (X, made) => {
     m.act = 'move'; m.landed = true; m.aggro = false; m.home = null; m.mv = 0; m.a = p.a || 0; m.af = { kind: 'boss', actor: A.id, sp: spec.sp, fl: p.fl | 0, z: p.z };
     m.ownBar = () => {};                                                         // (the engine's own strip stands aside: both bars are drawn here)
     if (W && W.place) W.place(m, p.x, p.y, p.z == null ? undefined : p.z); else { m.x = p.x; m.y = p.y; }
-    const b = { id: A.id, sp: spec.sp, spec, m, lv, dmg: st.dmg, hpSeen: m.hp, stunSeen: 0, by: '', aggro: false, lostT: 0, contactT: 0, home: null, flee: null, clash: null, exposed: 0, stagT: 0, fled: false, resist: {}, flex: -9, pose: { k: 'idle', ix: -1, u: 0, side: 1 }, born: g.t, moved: 0, lx: m.x, ly: m.y, show: m.hp / m.maxhp, own: {} };
+    const b = { id: A.id, sp: spec.sp, spec, m, lv, dmg: st.dmg, hpSeen: m.hp, stunSeen: 0, by: '', free: !!A.free, hold: !!A.hold, late: null, aggro: false, lostT: 0, contactT: 0, home: null, flee: null, clash: null, exposed: 0, stagT: 0, fled: false, resist: {}, flex: -9, pose: { k: 'idle', ix: -1, u: 0, side: 1 }, born: g.t, moved: 0, lx: m.x, ly: m.y, show: m.hp / m.maxhp, own: {} };
     b.R = AF_BOSS.runner(spec, m, envOf(b)); homeOf(b, row);
     if (spec.spawn) spec.spawn(b);
     bodies.set(A.id, b); if (X.mons) X.mons.push(m);
@@ -294,7 +294,7 @@ AF.mod('bosses', (X, made) => {
   /* (H6) a body's frame, in place of the engine's boss script */
   function bossTick(m, dt) {
     const b = m.af && bodies.get(m.af.actor); if (!b || m.dead) return;
-    const h = H(); let A = h && h.actor ? h.actor(b.id) : null;
+    const h = b.free ? null : H(); let A = h && h.actor ? h.actor(b.id) : null;
     /* what it lost since the last frame is the player's (or a trap's) real damage: the director is told, then mirrored */
     const lost = b.hpSeen - m.hp;
     if (lost > 0.01) { if (h) AF.emit('af:boss:hit', { id: b.id, dmg: lost, by: 'player', hp: Math.max(0, m.hp) }); else if (!b.fled && m.hp < 0.65 * m.maxhp) b.fled = true; if (!b.snap) snap(b); }
@@ -316,8 +316,8 @@ AF.mod('bosses', (X, made) => {
     if (can) { b.aggro = true; b.lostT = 0; } else if (b.aggro) { b.lostT += dt; if (safe || d > C.KEEP || b.lostT > C.LOSE_S) { b.aggro = false; b.R.retire(); } }
     m.aggro = b.aggro;
     if (b.aggro) { b.contactT -= dt; if (b.contactT <= 0) { b.contactT = 0.5; if (h && h.contact) h.contact(b.id); } }
-    const x0 = m.x, y0 = m.y; b.R.tick(dt, b.aggro ? me : null);
-    if (!b.aggro && !b.R.c) wander(b, dt);
+    const x0 = m.x, y0 = m.y; b.R.tick(dt, b.aggro && !b.hold ? me : null);
+    if (!b.aggro && !b.R.c && !b.hold) wander(b, dt);
     poseOf(b, hyp(m.x - x0, m.y - y0) > 0.002);
   }
   function snap(b) { b.snap = true; const h = H(), A = actor(b.id); if (h && h.status && A && !(A.fx && A.fx.lv)) h.status(b.id, Object.assign({}, A.fx, { lv: b.lv })); }
@@ -477,6 +477,8 @@ AF.mod('bosses', (X, made) => {
     /* (tests, the developer's panel) order a move at the pet */
     cast: (id, ix, tgt) => { const b = bodies.get(id); if (!b) return false; return !!b.R.cast(ix, tgt || me, null); },
     retire: id => { const b = bodies.get(id); if (b) b.R.retire(); },
+    /* (tests, the developer's panel) a body that stands and casts only what it is told: spawn({ id, sp, free: true, hold: true }, at) is one the director knows nothing of */
+    hold: (id, on) => { const b = bodies.get(id); if (b) { b.hold = !!on; if (on) b.R.retire(); } },
     stagger: (id, s, o) => { const b = bodies.get(id); return b ? stagger(b, s, (o && o.by) || 'player', o && o.type) : false; },
     resists: (id, type) => { const b = bodies.get(id); return !!(b && (b.resist[type] || 0) > g.t); },
     /* a clash exchange the director hands over: true only if this body will cast it and report the outcome (hunt.exchange) */
