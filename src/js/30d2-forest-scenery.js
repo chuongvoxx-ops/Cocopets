@@ -81,7 +81,7 @@ var AF_SCENERY = (() => {
 
   function make(X, T) {
     F = typeof AF_FLORA !== 'undefined' ? AF_FLORA : null; if (!F) return null;
-    const { MW, MH, SW, K, WK, secD, bandOf } = T, { D, U, W, prop } = fields(T), stats = { pics: 0, bytes: 0, bakeMs: 0, flat: 0, again: 0, plains: 0, baked: 0, peak: 0, paints: 0, paintMs: 0, plants: 0, live: 0, tall: 0, err: '' }, PX = makePics(stats, p => { for (const [ck, S2] of miss) if (S2.delete(p.k + p.v) && !S2.size) { miss.delete(ck); again(ck & 4095, ck >> 12); } }), GRD = typeof AF_GROUND !== 'undefined' && typeof AF_ART !== 'undefined' ? AF_GROUND : null;
+    const { MW, MH, SW, K, WK, secD, bandOf } = T, { D, U, W, prop } = fields(T), stats = { pics: 0, bytes: 0, bakeMs: 0, flat: 0, again: 0, ahead: 0, plains: 0, baked: 0, peak: 0, paints: 0, paintMs: 0, plants: 0, live: 0, tall: 0, err: '' }, PX = makePics(stats, p => { for (const [ck, S2] of miss) if (S2.delete(p.k + p.v) && !S2.size) { miss.delete(ck); again(ck & 4095, ck >> 12); } }), GRD = typeof AF_GROUND !== 'undefined' && typeof AF_ART !== 'undefined' ? AF_GROUND : null;
     /* ground pictures painted with stand-ins, and what each still waits for: painted once more when the last of it is there */
     const miss = new Map(), again = (cx, cy) => { stats.again++; if (GRD) GRD.dirty(cx * 8 + 4, cy * 8 + 4, cx * 8 + 4, cy * 8 + 4); else if (X.stale) X.stale(cx * 8 + 4, cy * 8 + 4); };
     if (GRD && GRD.set && !T.V) { try { GRD.set(); } catch (e) {} }   /* (T.V: where the far view shows through the wood) */
@@ -131,7 +131,7 @@ var AF_SCENERY = (() => {
           if (at(x, y + 1) === 8 && r2 < 0.5) put('vinefall', x + 0.5 + (r1 - 0.5) * 0.4, y + 1.04, 0.8 + r3 * 0.35, r1 < 0.5, { e: 1 });
           const p = kk === 3 ? (w <= 1.6 ? 0.16 : 0) : kk === 4 || kk === 5 ? (w <= 1.1 ? 0.22 : 0.015) : w <= 1.6 ? 0.34 : 0.05 * (nz(x / 4, y / 4, 61) > 0.55 ? 2.2 : 0.4);
           if (kk !== 6 && r1 < p) { const fl = r2 < 0.24; L.push({ k: fl ? F.FLW[dd] : 'tuft', v: Math.floor(r3 * (fl ? 2 : 3)) + (bn === 0 && !fl && r4 < 0.6 ? 3 - Math.floor(r3 * 3) : 0), x: x + 0.2 + r3 * 0.6, y: y + 0.35 + r4 * 0.5, s: fl ? 0.62 + r4 * 0.2 : 0.62 + r4 * 0.4, f: r4 < 0.5 ? -1 : 1, z: 0, g: 1 }); } } }
-      L.sort((a, b) => a.y - b.y); if (BL.size > 400) BL.clear(); BL.set(key, L); stats.plants += L.length; return L; }
+      L.sort((a, b) => a.y - b.y); if (BL.size > 400) for (const k2 of BL.keys()) { BL.delete(k2); if (BL.size <= 300) break; } BL.set(key, L); stats.plants += L.length; return L; }
 
     /* ---- paint one chunk's share of it (c is in tile px, the whole map's place) ---- */
     function lay(c, q, P, TS) { const w = P.w * TS * q.s, h = P.h * TS * q.s, X0 = q.x * TS, Y0 = q.y * TS; if (q.f < 0) { c.save(); c.translate(X0, 0); c.scale(-1, 1); c.drawImage(P.cv, P.x, P.y, P.w0, P.h0, P.b[0] * TS * q.s, Y0 + P.b[1] * TS * q.s, w, h); c.restore(); } else c.drawImage(P.cv, P.x, P.y, P.w0, P.h0, X0 + P.b[0] * TS * q.s, Y0 + P.b[1] * TS * q.s, w, h); }
@@ -166,7 +166,9 @@ var AF_SCENERY = (() => {
     const COL = [['#E9DFA0', '#9CB86A'], ['#7FB23E', '#C9A640'], ['#F0C8D4', '#BFD070']];
     function shed(x, y, n, z) { if (low() || calm()) return; const C = COL[bandOf[dis(x, y)]]; for (let i = 0; i < n && leaves.length < 26; i++) leaves.push({ x: x + (Math.random() - 0.5) * 1.4, y: y + (Math.random() - 0.5) * 0.6, z: z + Math.random() * 0.7, a: Math.random() * 6, v: 0.35 + Math.random() * 0.3, c: C[Math.random() < 0.7 ? 0 : 1], w: Math.random() * 6 }); }
     const ask = key => { for (const S2 of miss.values()) if (S2.has(key)) return true; return false; };
-    function update(dt) { t += dt; PX.feed(ask); if ((slow -= dt) <= 0) { slow = 0.5; plan(); }
+    /* where things stand is worked out ahead of the view, one block a frame, the nearest first (a new row of ground pictures would ask for several at once) */
+    function ahead() { const X0 = Math.floor(X.cam.x / 8), Y0 = Math.floor(X.cam.y / 8); for (let r = 0; r <= 4; r++) for (let j = -r; j <= r; j++) for (let i = -Math.min(r, 3); i <= Math.min(r, 3); i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const a = X0 + i, b = Y0 + j; if (a < 0 || b < 0 || a * 8 >= MW || b * 8 >= MH || BL.has(b * 4096 + a)) continue; block(a, b); stats.ahead++; return; } }
+    function update(dt) { t += dt; PX.feed(ask); ahead(); if ((slow -= dt) <= 0) { slow = 0.5; plan(); }
       who.length = 0; const add = (b, r, big) => { let l = LAST.get(b); if (!l) LAST.set(b, l = { x: b.x, y: b.y, v: 0 }); const dx = b.x - l.x, dy = b.y - l.y, v = Math.min(12, Math.hypot(dx, dy) / Math.max(dt, 0.004)); l.v += (v - l.v) * 0.2; l.x = b.x; l.y = b.y; who.push({ x: b.x, y: b.y, r, v: l.v, dx: Math.sign(dx) || 1, big }); };
       add(me, 0.75, false); const M = X.mons; if (M) for (let i = 0; i < M.length && who.length < 16; i++) { const m = M[i]; if (m.dead || Math.abs(m.x - X.cam.x) > 9 || Math.abs(m.y - X.cam.y) > 12) continue; const big = m.boss || (m.af && m.af.kind === 'boss'); add(m, (m.r || 0.4) + (big ? 1.4 : 0.45), big); }
       for (let i = leaves.length - 1; i >= 0; i--) { const l = leaves[i]; l.z -= l.v * dt; l.x += Math.sin(t * 1.7 + l.w) * 0.35 * dt + 0.12 * dt; l.a += dt * 1.6; if (l.z < -0.7) leaves.splice(i, 1); } }
