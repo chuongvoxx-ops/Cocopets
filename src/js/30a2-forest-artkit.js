@@ -403,7 +403,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
   function free(own) { PICS.forEach((p, k) => { if (!own || p.own === own) { PICS.delete(k); const i = Q.indexOf(p); if (i >= 0) Q.splice(i, 1); letGo(p); p.ready = false; p.fr = []; p.sf = null; } }); PG.forEach((L, k) => { if (!own || k === own) { for (const p of L) p.cv.width = p.cv.height = 1; PG.delete(k); FREE.delete(k); } }); }
   function enter(o) { o = o || {}; if (o.res) RES = o.res; if (o.light) LIGHT = o.light; dead = dead && S.why !== 'left'; if (open()) ready(o.ranges, false); return !!gl; }
   function leave() { free(); Q.length = 0; if (gl) { idle(); const x = gl.getExtension('WEBGL_lose_context'); if (x && !gl.isContextLost()) try { x.loseContext(); } catch (e) {} } if (cv) cv.width = cv.height = 1; gl = null; cv = null; MB = 0; FB = SHM = null; for (const k in progs) delete progs[k]; resP = null; gen++; }
-  const setRes = v => { if (v && Math.abs(v - RES) > 0.5) RES = v; }, setLight = b => { LIGHT = b; };
+  const setRes = v => { if (v && Math.abs(v - RES) > 0.5) RES = v; return null; }, setLight = b => { LIGHT = b; };
   const jobs = () => { const L = []; L.push(() => ready(null, false)); L.push(() => ready(null, true)); const n = Q.length; for (let i = 0; i < n; i++) L.push(() => { const p = Q[0]; if (p) finish(p); }); return L; };
   function mem() { const by = {}; let t = 0; PG.forEach((L, k) => { by[k] = L.reduce((n, p) => n + p.w * p.h * 4, 0); t += by[k]; }); const work = (FB ? FB.w * FB.h * 12 : 0) + (SHM ? SHS * SHS * 8 : 0) + (cv ? cv.width * cv.height * 4 : 0); return { pictures: t, by, meshes: MB, work, queued: Q.length, pics: PICS.size, total: t + MB + work }; }
 
