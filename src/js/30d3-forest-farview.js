@@ -280,7 +280,7 @@ var AF_FAR = (() => {
   /* z: a world tile there is z tiles on the screen; sc: how big a model unit is there; sp: the grid's spacing (the middle depth's is about one a view: its landmark, with
      quiet room round it); soft: how sharp its pictures are (1 the buffer's own); haze, its strength; w: [model, weight, ...]; land: the same inland */
   const LV = {
-    shore: { key: 's', veil: '120,170,192', va: 0.12, L: [{ z: 0.10, sc: 1.9, sp: 74, soft: 0.6, haze: '138,186,202', ha: 0.56, p: 0.7, w: ['isle0', 5, 'isle1', 4, 'stack0', 2], land: ['tops0', 5, 'isle0', 4] },
+    shore: { key: 's', veil: '74,132,164', va: 0.18, L: [{ z: 0.10, sc: 1.9, sp: 74, soft: 0.6, haze: '138,186,202', ha: 0.56, p: 0.7, w: ['isle0', 5, 'isle1', 4, 'stack0', 2], land: ['tops0', 5, 'isle0', 4] },
       { z: 0.18, sc: 1.55, sp: 66, soft: 0.7, haze: '128,180,196', ha: 0.46, p: 0.9, w: ['stack0', 5, 'stack1', 5, 'isle0', 4], land: ['isle0', 6, 'stack0', 3, 'stack1', 2] },
       { z: 0.28, sc: 1.15, sp: 62, soft: 0.8, haze: '96,150,172', ha: 0.36, p: 0.45, w: ['stack0', 4, 'isle1', 5], land: ['tops1', 5, 'isle1', 3] }] },
     lower: { key: 'l', veil: '196,220,214', va: 0.20, L: [{ z: 0.10, sc: 1.5, sp: 56, soft: 0.6, haze: '172,204,190', ha: 0.64, p: 0.9, w: ['tower0', 5, 'tops0', 6, 'terr0', 2] },
@@ -349,7 +349,7 @@ var AF_FAR = (() => {
   function band(g, o, b, a) { const { w, h, T, kb, cx, cy, t } = o, B = LV[b], S = T * kb; g.globalAlpha = a;
     const mist = (z, al, sz, dy) => { g.globalAlpha = al * a; lay(g, tile('mist'), S * sz, -cx * z * S + t * S * 0.10, -cy * z * S + dy * S, w, h); g.globalAlpha = a; };
     if (b === 'shore') { lay(g, tile('sea'), S * 9, -cx * 0.09 * S, -cy * 0.09 * S, w, h); if (!o.low) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.34 * a * FIGHT; lay(g, tile('caus'), S * 5.2, -cx * 0.10 * S + t * S * 0.05, -cy * 0.10 * S + t * S * 0.03, w, h); g.globalAlpha = 0.22 * a * FIGHT; lay(g, tile('caus'), S * 7.7, -cx * 0.10 * S - t * S * 0.04, -cy * 0.10 * S + t * S * 0.05, w, h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; }
-      g.fillStyle = vgrad(g, 's', h, [[0, 'rgba(214,240,240,.86)'], [0.16, 'rgba(188,232,236,.55)'], [0.42, 'rgba(150,220,226,.12)'], [0.7, 'rgba(6,70,104,.0)'], [1, 'rgba(6,60,96,.34)']]); g.fillRect(0, 0, w, h); }
+      g.fillStyle = vgrad(g, 's', h, [[0, 'rgba(190,222,232,.72)'], [0.16, 'rgba(150,204,220,.42)'], [0.42, 'rgba(96,172,198,.10)'], [0.7, 'rgba(6,70,104,.10)'], [1, 'rgba(6,56,92,.40)']]); g.fillRect(0, 0, w, h); }
     else if (b === 'lower') { lay(g, tile('valley'), S * 7.5, -cx * 0.09 * S, -cy * 0.09 * S, w, h); g.fillStyle = vgrad(g, 'l', h, [[0, 'rgba(232,238,206,.90)'], [0.2, 'rgba(210,230,206,.72)'], [0.5, 'rgba(178,212,202,.56)'], [1, 'rgba(148,190,188,.56)']]); g.fillRect(0, 0, w, h); }
     else { const Tz = S * 0.0205, p = pic('region', 0, Tz * RK * 0.6, REG); g.fillStyle = '#4fb0c4'; g.fillRect(0, 0, w, h); if (p) { const m = Tz * RK / p.s; g.drawImage(p.cv, w / 2 + (328 - cx) * Tz - p.foot[0] * m, h / 2 + ((352 - cy) * Tz) - p.foot[1] * m + S * 1.2, p.cv.width * m, p.cv.height * m);
         /* the split shell and the survey tent, found again on the coast far below */

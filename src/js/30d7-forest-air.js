@@ -21,9 +21,9 @@ var AF_AIR = (() => {
      twice as bright, the ground's texture kept, pale sand never burnt out; clouds' shadows, beams, mist. The walked ground is meant to stand as bright as Rift 13's
      (a mean grey of 0.42 to 0.50 in the middle of the view) */
   const BAND = {
-    shore: { shade: '30,64,92', dark: 0.02, holes: 0, sun: '255,240,196', day: 0.07, lit: 0, cloud: 0.12, beam: 0, mist: 0.10 },
-    lower: { shade: '14,44,30', dark: 0.12, holes: 0.95, sun: '255,240,190', day: 0.40, lit: 0.80, cloud: 0, beam: 0.42, mist: 0.24 },
-    high: { shade: '20,52,48', dark: 0.08, holes: 0.95, sun: '255,242,200', day: 0.24, lit: 0.62, cloud: 0.10, beam: 0.32, mist: 0.22 } };
+    shore: { shade: '30,64,92', dark: 0.02, holes: 0, sun: '255,246,218', day: 0.24, lit: 0, cloud: 0.12, beam: 0, mist: 0.10 },
+    lower: { shade: '14,44,30', dark: 0.12, holes: 0.95, sun: '255,246,214', day: 0.40, lit: 0.66, cloud: 0, beam: 0.42, mist: 0.24 },
+    high: { shade: '20,52,48', dark: 0.08, holes: 0.95, sun: '255,246,216', day: 0.28, lit: 0.56, cloud: 0.10, beam: 0.32, mist: 0.22 } };
   /* the districts: what floats there: [kind, how many of a cell in ten, colour], butterflies, birds */
   const AIR = [null, { a: [['glint', 5, '255,250,220'], ['pollen', 2, '255,232,160']], b: 0.12, f: 2 }, { a: [['glint', 6, '226,250,255']], b: 0.05, f: 2 }, { a: [['down', 3, '255,255,255'], ['pollen', 3, '255,224,170']], b: 0.08, f: 3 },
     { a: [['fly', 6, '214,255,150'], ['spore', 3, '150,255,220']], b: 0.04, f: 0 }, { a: [['pollen', 4, '255,236,150'], ['spore', 3, '190,255,226']], b: 0.3, f: 1 }, { a: [['pollen', 5, '255,206,110'], ['leaf', 2, '206,190,90']], b: 0.14, f: 1 },
@@ -58,9 +58,9 @@ var AF_AIR = (() => {
   const cells = (W, H, T, cam, S, m, fn) => { const a = Math.floor((cam.x - W / 2 / T - m) / S), b = Math.floor((cam.x + W / 2 / T + m) / S), d = Math.floor((cam.y - H / 2 / T - m) / S), e = Math.floor((cam.y + H / 2 / T + m) / S); for (let j = d; j <= e; j++) for (let i = a; i <= b; i++) fn(i, j); };
   const kindAt = (x, y) => { const T = T0(), X = Math.floor(x), Y = Math.floor(y); if (X < 0 || Y < 0 || X >= T.MW || Y >= T.MH) return 8; const i = Y * T.MW + X; return T.V && T.V[i] ? 8 : T.K[i]; };
   const walk = k => k >= 1 && k <= 6;
-  function beams(c, W, H, T, cam, t, B) { const ray = FAR.tile('ray'), gl = FAR.glowS('255,238,170'), X = x => W / 2 + (x - cam.x) * T, Y = y => H / 2 + (y - cam.y) * T; c.globalCompositeOperation = 'lighter';
+  function beams(c, W, H, T, cam, t, B) { const ray = FAR.tile('ray'), gl = FAR.glowS('255,242,196'), X = x => W / 2 + (x - cam.x) * T, Y = y => H / 2 + (y - cam.y) * T; c.globalCompositeOperation = 'lighter';
     cells(W, H, T, cam, 9, 6, (i, j) => { if (hash(i, j, 51) > 0.62) return; const x = (i + 0.15 + 0.7 * hash(i, j, 52)) * 9, y = (j + 0.15 + 0.7 * hash(i, j, 53)) * 9; if (!walk(kindAt(x, y))) return; const v = 0.55 + 0.45 * Math.sin(t * 0.17 + hash(i, j, 54) * TAU), n = 2 + (hash(i, j, 55) * 2 | 0), L = 6.5 + 2.5 * hash(i, j, 56);
-      c.globalAlpha = B.beam * 0.8 * v; c.drawImage(gl, X(x) - T * 1.7, Y(y) - T * 0.95, T * 3.4, T * 1.9);
+      c.globalAlpha = B.beam * 0.42 * v; c.drawImage(gl, X(x) - T * 1.7, Y(y) - T * 0.95, T * 3.4, T * 1.9);
       for (let q = 0; q < n; q++) { c.save(); c.translate(X(x) + (q - (n - 1) / 2) * T * 0.75, Y(y) + T * 0.2 * (q & 1)); c.rotate(-0.46 + 0.012 * Math.sin(t * 0.2 + q + i)); c.scale(1, -1); c.globalAlpha = B.beam * v * (0.5 + 0.5 * hash(i, q, j)); const bw = T * (0.7 + 0.8 * hash(q, i, j + 3)); c.drawImage(ray, 0, 38, 64, 218, -bw / 2, 0, bw, T * L); c.restore(); } STATS.drawn++; }); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
   function mists(c, W, H, T, cam, t, B) { const P = puff(), X = x => W / 2 + (x - cam.x) * T, Y = y => H / 2 + (y - cam.y) * T; cells(W, H, T, cam, 5.5, 3, (i, j) => { const h = hash(i, j, 61); if (h > 0.7) return; const x = (i + hash(i, j, 62)) * 5.5, y = (j + hash(i, j, 63)) * 5.5, k = kindAt(x, y); if (k !== 8 && k !== 7) return; const w = T * (4.5 + 3 * hash(i, j, 64)), u = t * 0.05 + h * 9; c.globalAlpha = B.mist * (k === 7 ? 0.5 : 1) * (0.6 + 0.4 * Math.sin(u * 3)); c.drawImage(P, X(x + Math.sin(u) * 0.9) - w / 2, Y(y + Math.cos(u * 1.3) * 0.25) - w * 0.25, w, w * 0.5); STATS.drawn++; }); c.globalAlpha = 1; }
 
