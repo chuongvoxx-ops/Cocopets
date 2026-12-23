@@ -1215,6 +1215,9 @@ Every one is marked `AF-int` in the code. `node tests/_forest-seams.js` runs all
   `AF.tx.flush()` writes what waits. This replaces "writes at once" in AF-stage 5.
 - **Rewards waiting (30i).** Past 40 the oldest is granted (`settle`), never dropped.
 - **Snare (30e2).** It writes the engine's own table of speed modifiers, `g.mvMods.afsnare`: `mvMod` is not offered to a stage.
+- **The first minutes (30k `TIPS`, `st.af.tips.m`).** The objective line says one thing to do until each of five has been done once, in any order; then
+  the place alone.
+- **A Traverse sign (30e `placeOf`)** names the camp, the arena, the passage at a gate, else the species whose ground it is.
 - **Engine names.** `node tests/_forest-names.js` reads what 20b really hands a stage (and the monsters' API, the sounds, what each forest module
   answers to) and looks up every use in `30*.js`; the stand-ins of the node tests may offer nothing else (`_forest-stage-names.js`). A new engine
   name: `WRITE=1`. In play `self.__afMiss` collects a name that was asked for and is not there.

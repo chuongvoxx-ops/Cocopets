@@ -130,9 +130,9 @@ const spy = (C, name, extra) => C.AF.mod(name, (X, made) => Object.assign({ star
   AF.game.begin(); ok(AF.visit.count === 1 && AF.visit.inside && J(heard) === '["enter:true:1"]' && AF.game.live().first === true, 'begin: the visit is marked, af:enter says it is the first');
   AF.game.begin(); ok(AF.visit.count === 1, 'begin twice is once');
   ok(AF.game.where().d === 1 && AF.game.where().pad === 'P', 'where, from a world that has not said: the survey\'s plots and pads');
-  E.me.x = 363.5; E.me.y = 451.5; E.tick(0.3); ok(E.FR.goal() === 'Rainbell Basin' && !heard.includes('district:5'), 'crossing into another district shows on the goal line (af:district is the world\'s to send)');
+  E.me.x = 363.5; E.me.y = 451.5; E.tick(0.3); ok(/ · Rainbell Basin$/.test(E.FR.goal()) && !heard.includes('district:5'), 'crossing into another district shows on the goal line (af:district is the world\'s to send)');
   ok(J(st.af.core.at) === '[5,363.5,451.5,0]', 'the last foothold is kept in the save: ' + J(st.af.core.at));
-  E.me.x = AF.pad(5, 'M').x; E.me.y = AF.pad(5, 'M').y; E.tick(0.3); ok(E.FR.goal() === 'Rainbell Basin · The Stone Lily', 'in an arena the goal line names it');
+  E.me.x = AF.pad(5, 'M').x; E.me.y = AF.pad(5, 'M').y; E.tick(0.3); ok(/^Mine an ore seam · Rainbell Basin · The Stone Lily$/.test(E.FR.goal()), 'in an arena the goal line names it');
   /* the sweep: every 20 s out of combat */
   E.game.run.coins = 40; E.game.run.gems = ['quartz']; E.game.run.kills = 3; E.tick(19.2); ok(st.coins === 300, 'nothing is banked before 20 s');
   E.tick(1.4); ok(st.coins === 340 && st.gems.quartz === 1 && st.dun.kills === 3 && E.game.run.coins === 0, 'at 20 s what the run holds is banked, the stage still running');
@@ -250,7 +250,7 @@ const spy = (C, name, extra) => C.AF.mod(name, (X, made) => Object.assign({ star
 }
 /* ---- the hunt director (30h, W5) in the stage: its state is the save, pursuit stops field travel, the camp lure, the arrival tell ---- */
 { const C = boot({ hunt: true }), AF = C.AF; C.newGame(); const st = C.st;
-  ok(J(Object.keys(AF.save.fresh())) === '["v","hunt","camp","core"]' && st.af.hunt && st.af.hunt.on === 0, 'the sub-tree has the hunt\'s branch: ' + J(Object.keys(AF.save.fresh())));
+  ok(J(Object.keys(AF.save.fresh())) === '["v","hunt","tips","camp","core"]' && st.af.hunt && st.af.hunt.on === 0, 'the sub-tree has the hunt\'s branch: ' + J(Object.keys(AF.save.fresh())));
   const E = C.engine(AF.game.def()); E.attach(); const hunt = E.FR.made.hunt, camp = E.FR.made.camp, A = E.FR.made.audio; A.life(false);
   ok(J(E.FR.names) === '["world","hunt","camp","audio"]', 'the director is one of the stage\'s modules: ' + J(E.FR.names));
   ok(hunt.state() === st.af.hunt, 'its live state IS st.af.hunt (the same object: saving the game saves the hunt)');

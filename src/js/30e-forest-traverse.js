@@ -123,6 +123,9 @@ AF.mod('traverse', (X, made) => {
       E.offer = { kind: 'traverse', key: 'aft' + D.ix + '_' + e, d: 0, ready: true, label: 'TRAVERSE', go() { if (!canBoard(E)) { stats.refused++; return false; } launch(E); return true; } };
       return E; }); D.ends[0].to = D.ends[1]; D.ends[1].to = D.ends[0]; ENDS.push(D.ends[0], D.ends[1]); } }
   let flight = null, lock = null, focus = null;
+  /* (AF-int) where the other end is, in words: the camp, the arena, the way into the next district, else whose ground it is (a pad's letter says nothing) */
+  function placeOf(d, k) { const z = AF.district(d); if (!z) return k; if (k === 'M') return z.arena; if (k === z.camp) { const c = AF.camps && AF.camps.of ? AF.camps.of(d) : null; return c ? c.name : 'the camp'; }
+    for (const p of AF_DATA.passages) if ((p.a === d && p.ga === k) || (p.b === d && p.gb === k)) return p.name; const h = z.habitats.find(q => q.pad === k); return h ? AF_DATA.species[h.sp].name + 's' : z.name; }
   const WAIT = { kind: 'traverse', key: 'aftwait', ready: false, d: 0, label: 'TRAVERSE', go() { stats.swallowed++; if (lock) lock.quiet = 0; return false; } };
   const busy = () => !!(me.dead || g.won || g.over || me.ride || me.jump || (me.z || 0) > 0.01 || me.dodge || me.dash || me.leap || me.ank || me.spin || me.cspin || me.beam || me.swIn || me.petAlt || me.push || me.castT > 0 || g.exitIn || (X.vehOn && X.vehOn()));
   const inFocus = E => { const d = Math.hypot(me.x - E.x, me.y - E.y); if (d > AF_TRAV.FOCUS || (me.fl | 0) !== (E.fl | 0) || Math.abs(me.afq - E.zq) > 4) return -1; return W.los(me, E.body) ? d : -1; };
@@ -209,7 +212,7 @@ AF.mod('traverse', (X, made) => {
     const art = /*<FA-props>*/ typeof AF_PK !== 'undefined' && AF_PK.drawArc(c, X, E, A.len, lift, !!flight, ready); /*</FA-props>*/
     c.save(); c.fillStyle = ready ? '#FFE9A8' : 'rgba(255,233,168,.4)';
     if (!art) for (let i = 0; i < n; i++) { const u = (i + ph) / n, px = E.x + (E.to.lx - E.x) * u, py = E.y + (E.to.ly - E.y) * u - Math.sin(Math.PI * u) * lift; const sx = X.sx(px), sy = X.sy(py); if (sx < -8 || sy < -8 || sx > X.W() + 8 || sy > X.H() + 8) continue; c.globalAlpha = flight ? 0.5 : 0.9; c.beginPath(); c.arc(sx, sy, Math.max(1.5, T * 0.06), 0, 6.2832); c.fill(); }
-    if (!flight) { c.globalAlpha = 1; const tx = X.sx(E.x), ty = X.sy(E.y) - T * 1.75, s = `${E.D.name} \u2192 ${E.to.pad}`; c.font = `700 ${Math.max(11, Math.round(T * 0.3))}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(s).width + 12;
+    if (!flight) { c.globalAlpha = 1; const tx = X.sx(E.x), ty = X.sy(E.y) - T * 1.75, s = `${E.D.name} \u2192 ${placeOf(E.D.d, E.to.pad)}`; c.font = `700 ${Math.max(11, Math.round(T * 0.3))}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(s).width + 12;
       c.fillStyle = 'rgba(16,22,30,.78)'; c.fillRect(tx - w / 2, ty - T * 0.24, w, T * 0.48); c.fillStyle = ready ? '#FFE9A8' : '#B8B09A'; c.fillText(s, tx, ty); }
     c.restore(); }
 

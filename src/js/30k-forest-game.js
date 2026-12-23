@@ -32,6 +32,12 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
   const NEED = ['block', 'blocked', 'move', 'los', 'flow'];
   const PLAIN = { petMode: () => 0, air() {}, land: () => false, holds: () => false, idle() {}, boss() {}, canHit: () => true, canHurt: () => true, sees: () => true, canPick: () => true };
   let LIVE = null, cssIn = false, told = new Set();
+  /* (AF-int) THE FIRST MINUTES: the objective line says what to do, one thing at a time, until each has been done once (in any order; st.af.tips.m, a bit
+     each); after that it is the place's name, as before */
+  const TIPS = ['Reach the Shell Ring, up the path', 'Mine an ore seam', 'Cross a jump course', 'Find a great beast on the map', 'Follow its trail when it flees'];
+  AF.save.reg('tips', { init: () => ({ m: 0 }), clean: o => ({ m: (o && o.m) & 31 }) });
+  const tipOf = () => (typeof st !== 'undefined' && st && st.af && st.af.tips) || null, tipDone = i => { const t = tipOf(); if (t) t.m |= 1 << i; }, tip = () => { const t = tipOf(); if (t) for (let i = 0; i < TIPS.length; i++) if (!(t.m >> i & 1)) return TIPS[i]; return ''; };
+  const tipsOn = () => { AF.on('af:mine:done', () => tipDone(1)); AF.on('af:course:done', () => tipDone(2)); AF.on('af:boss:hit', e => { if (e && e.by === 'player') tipDone(3); }); AF.on('af:boss:dead', () => { tipDone(3); tipDone(4); }); };
   const G = { hooked: false, SWEEP_S };
   AF.game = G;
   const warn = (k, e) => { if (told.has(k)) return; told.add(k); try { console.warn('AF.game', k, e); } catch (_) {} };
@@ -108,7 +114,7 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
       onBossDeath() { return false; },                       /* (no boss ends this stage) */
       hud() { return null; }, act() { return false; }, hintObj() { return null; },
       goal() { for (let i = 0; i < names.length; i++) if (list[i].goal) { const t = safe(names[i], 'goal'); if (typeof t === 'string') return t; }
-        const z = AF.district(L.d) || D.districts[0]; return L.pad === 'M' ? z.name + ' · ' + z.arena : z.name; },
+        const z = AF.district(L.d) || D.districts[0], q = tip(); return (q ? q + ' · ' : '') + (L.pad === 'M' ? z.name + ' · ' + z.arena : z.name); },
       /* the stage's opening card (the engine shows it over the first seconds) */
       intro() { for (let i = 0; i < names.length; i++) if (list[i].intro) { const v = safe(names[i], 'intro'); if (v) return v; }
         const z = AF.district(L.d) || D.districts[0]; return { kicker: 'ANCIENT FOREST', title: z.name.toUpperCase(), subs: [[L.pad && AF.camps && AF.camps.at(X.me.x, X.me.y) ? AF.camps.of(AF.camps.at(X.me.x, X.me.y)).name : z.arena, '#FFE9A0']], color: z.colour || '#C8B977' }; },
@@ -140,7 +146,7 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
     L.FR = FR; L.took = took;
     const lack = NEED.filter(k => typeof FR[k] !== 'function');
     if (lack.length) { G.close(); throw new Error('Ancient Forest: no module answers ' + lack.join(', ') + ' (the world module is missing)'); }
-    each('start');
+    tipsOn(); each('start');
     return FR;
   };
   const NONE = [];
@@ -159,7 +165,7 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
     const X = L.X; if (!X) return; const me = X.me;
     if (!me.dead && !L.fade) { const w = whereAt(L, me.x, me.y);
       if (w.d !== L.d) { const from = L.d; L.d = w.d; if (!L.made.world) AF.emit('af:district', { d: w.d, from }); }
-      L.pad = w.pad;
+      L.pad = w.pad; if (w.pad === 'M') tipDone(0);
       if (AF.visit && !(me.z > 0.05) && !me.ride && !me.jump) { const wm = L.made.world; let f = null; if (wm && wm.foothold) { try { f = wm.foothold(); } catch (e) {} } AF.visit.at(L.d, f ? f.x : me.x, f ? f.y : me.y, f ? f.fl : me.fl || 0); } }
     L.sweepT -= sdt; L.lootAge += sdt;
     if (L.sweepT <= 0) { const calm = !G.combat(X); if (calm || L.lootAge >= SWEEP_MAX_S) { L.sweepT = SWEEP_S; G.sweep(calm ? 'timer' : 'long'); } }

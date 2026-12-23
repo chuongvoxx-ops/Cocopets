@@ -166,16 +166,20 @@ FIEND_DEFS.bahamut = (() => {
     },
     /* ---- the fight ---- */
     init(FX) {
-      const M = FX.mem, m = FX.m, C = FX.C; m.x = C.x; m.y = C.y; m.noTouch = true;
+      const M = FX.mem, m = FX.m, C = FX.C; m.x = C.x; m.y = C.y; m.noTouch = true; holdFloor(m, M);
       Object.assign(M, { t: 0, bt: 0, intro: 0, eyes: 0, stars: 1, dawn: 0, white: 0, gap: 2.4, job: null, cyc: 0, sealCd: 13, sancCd: 9, recCd: 9, expose: 0, curl: 0, castK: 0, look: [0, 1], ghost: 0, ghostFall: 0, beams: [], lances: [], falls: [], obl: null, corr: 0, freeze: 0, rest: 0, lastLash: 0, lv: 1 });
       M.rings = RINGS.map((R, i) => ({ i, awake: 0, wake: 0, spin: i * 0.7, tumble: i * 1.3, dir: 1, aim: null, aimK: 0, quarters: [1, 1, 1, 1], stall: 0, heat: 0, pulse: 0, pulseDir: 0, stored: 0, lit: -1, blaze: [1, 1, 1, 1, 1, 1, 1, 1], draw: 0 }));
       M.tents = [];
       for (let i = 0; i < 8; i++) M.tents.push({ i, a: i * SEC_A, role: 'below', t: 0, P: null, lit: 0, alpha: 0.5, gone: 0, frz: null });
     },
     phase(FX, p, lv) {
-      const M = FX.mem, H = FX.H; M.lv = lv; endJob(FX); M.gap = 3.2; M.expose = 0; M.cyc = 0; clearWarns(FX);
-      if (lv === 2) { M.trans = { k: 'motion', t: 0 }; H.banner('THE RING OF MOTION', 'The safe ground turns: move with it, and lay its lances behind you', STAGE[1].glow, 3, true); M.sancCd = 10; }
-      if (lv === 3) { M.trans = { k: 'memory', t: 0 }; M.freeze = 2.6; H.banner('THE RING OF MEMORY', 'Gold strikes now. Violet strikes again: remember where', STAGE[2].glow, 3, true); M.recCd = 10; }
+      const M = FX.mem, H = FX.H; M.lv = lv;
+      /* (one great blow can cross several thresholds at once: the core then turns its phases one a frame. What a cut-short turn would have left behind is left behind: the first ring turned backwards,
+         and time not still frozen; and only the act it really comes to is announced, so the finale's own words are not kept waiting behind two others) */
+      if (M.trans && M.trans.k === 'motion' && !M.trans.rev) { M.rings[0].dir = -1; M.rings[0].stall = 0; } if (lv >= 4) M.freeze = 0;
+      const thru = lv < 4 && FX.m.hp / FX.m.maxhp <= [1, 0.75, 0.5, 0.25][lv]; endJob(FX); M.gap = 3.2; M.expose = 0; M.cyc = 0; clearWarns(FX);
+      if (lv === 2) { M.trans = { k: 'motion', t: 0 }; if (!thru) H.banner('THE RING OF MOTION', 'The safe ground turns: move with it, and lay its lances behind you', STAGE[1].glow, 3, true); M.sancCd = 10; }
+      if (lv === 3) { M.trans = { k: 'memory', t: 0 }; M.freeze = 2.6; if (!thru) H.banner('THE RING OF MEMORY', 'Gold strikes now. Violet strikes again: remember where', STAGE[2].glow, 3, true); M.recCd = 10; }
       if (lv === 4) { M.trans = { k: 'oblivion', t: 0 }; M.curl = 1; H.banner('THE RING OF OBLIVION', 'Every rule returns, two at a time', STAGE[3].main, 3, true); M.sancCd = 6; }
     },
     ai(FX, m, dt) {
@@ -216,7 +220,7 @@ FIEND_DEFS.bahamut = (() => {
     },
     // its rings take blows as it does; once Oblivion is cast it shrugs them off, and it cannot fall at all until its jewel is struck down the golden corridor
     dmgK(FX, m, o) { const M = FX.mem, O = M.obl; if (M.end) return 0; if (O && O.corr) return 1.6; if (FX.S.lv >= 4 && m.hp <= m.maxhp * 0.03) return 0; if (O) { if (Math.random() < 0.05) FX.H.text(m.x, m.y - HC - 1.5, 'Oblivion gathers: break the runes!', STAGE[3].main, 13); return 0.12; } return M.expose > 0 ? 1.75 : 1; },
-    onWeakHit(FX, key, dmg) { const M = FX.mem, m = FX.m; if (key === 'jewel' && M.obl && M.obl.corr) { m.hp = Math.min(m.hp, dmg * 0.5); M.finisher = true; } },
+    onWeakHit(FX, key, dmg) { const M = FX.mem, m = FX.m; if (key === 'jewel' && M.obl && M.obl.corr) { M.finisher = true; /* (first: it opens the floor below) */ m.hp = Math.min(m.hp, dmg * 0.5); } },
     draw(c, FX, m, X, Y, T, t) { if (FX.mem.end) return; drawBahamut(c, FX, m, X, Y, T, t); },
     dbgDraw(c, FX, m, X, Y, T, t) { drawBahamut(c, FX, m, X, Y, T, t); },
     drawObj(c, FX, o, X, Y, T, t) { if (o.kind === 'orune') drawRuneTarget(c, FX, o, X, Y, T, t); },
@@ -469,6 +473,10 @@ FIEND_DEFS.bahamut = (() => {
     ev.push([last - 0.4, () => { echoAt(FX, m, { shape: 'sectors', set: [skip], r0: RCORE * 0.5, r1: C.R + 0.6, label: 'LEAVE IT' }, 2.0 * k, 1.4); }]);
     return job('ruin', last + 2.6 * k, ev);
   }
+  /* IT CANNOT FALL before its jewel is struck, whatever the blow. dmgK above refuses a blow once it is at 3%; but a blow greater than all it had left went straight past that (a strong pet's Final Judgement took
+     all 91 bars at once: no phases, no finale, no ending). So its health itself has a floor at 3%: any write below it, by any source (a blow, an echo, damage over time, a helper), stops there, until M.finisher (the
+     jewel struck, onWeakHit). The damage shown is still the whole blow. Only this fiend's own record is touched */
+  function holdFloor(m, M) { let hp = m.hp; M.finisher = false; Object.defineProperty(m, 'hp', { configurable: true, enumerable: true, get: () => hp, set: v => { const f = m.maxhp * 0.03; hp = !M.finisher && v < f ? Math.min(hp, f) : v; } }); }
   /* ---- Final Judgment: Oblivion is cast; the outer ring's eight runes, two at a time, each pair with a reprise of one stage ---- */
   function startOblivion(FX, m) {
     const M = FX.mem, k = 1 / FX.S.fast; endJob(FX); clearWarns(FX);
