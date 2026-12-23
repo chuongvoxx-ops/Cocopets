@@ -1,0 +1,11 @@
+// (FA-sky) a page with the forest's files and no game: the kit, the ground's hooks, the far view, the air, and (view) the real terrain and world module.
+const { chromium } = require('/opt/npm-tools/node_modules/playwright'), fs = require('fs'), path = require('path');
+const SRC = path.resolve(__dirname, '../src/js'), rd = f => fs.readFileSync(path.join(SRC, f), 'utf8'), has = f => fs.existsSync(path.join(SRC, f));
+module.exports = async (world, gl) => {
+  let w = ''; if (world) { w = rd('30d-forest-world.js'); if (!/\.V\b/.test(w)) {   /* until the ground's painter knows the mask: the tiles it reads are given with the mask written in as open air */
+    const n0 = w.length; w = w.replace("const kAt = (x, y) =>", "const K2 = K.slice(); { const V = T.V = AF_FAR.mask(T); for (let i = 0; i < V.length; i++) if (V[i]) K2[i] = 8; }\n  const kAt = (x, y) =>").replace("? 0 : K[y * MW + x];\n  const hAt", "? 0 : K2[y * MW + x];\n  const hAt").replace("const kk = K[y * MW + x], s = (y >> 4)", "const kk = K2[y * MW + x], s = (y >> 4)"); if (w.length < n0 + 130) console.log('WARNING: the mask did not go in'); } }
+  const js = ['var clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,st={lowFx:' + !!process.env.LOW + '},reduceMotion=false;', rd('30a2-forest-artkit.js'), rd('30a-forest-data.js'), rd('30b-forest-core.js'), world ? rd('30c-forest-terrain.js') : '', rd('30d5-forest-ground.js'), rd('30d3-forest-farview.js'), w, has('30d7-forest-air.js') ? rd('30d7-forest-air.js') : '', 'window.AF=AF;window.AF_ART=AF_ART;window.AF_FAR=AF_FAR;window.AF_GROUND=AF_GROUND;'].join('\n');
+  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] }), p = await b.newPage({ viewport: { width: 1000, height: 700 } });
+  p.on('pageerror', e => console.log('ERR', e.message, (e.stack || '').split('\n').slice(0, 3).join(' '))); p.on('console', m => { if (!/GL Driver/.test(m.text())) console.log('page:', m.text().slice(0, 900)); });
+  await p.setContent('<!doctype html><body></body>'); await p.evaluate(g => { window.__AF_GL = g; }, gl == null ? 1 : gl); await p.addScriptTag({ content: js }); return { b, p };
+};
