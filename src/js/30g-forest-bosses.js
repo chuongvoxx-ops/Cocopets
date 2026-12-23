@@ -525,6 +525,7 @@ AF.mod('bosses', (X, made) => {
       /* (AF-int: the contest's frame holds on after it, on the pet and the winner, while he stands exposed: he was off the screen, seen from the safe lane, just when he may be struck) */
       let won = null; if (!CL) for (const b of bodies.values()) if (g.t < b.exposed && hyp(b.m.x - me.x, b.m.y - me.y) < 13) won = b;
       if (won || (CL && hyp(me.x - CL.x, me.y - CL.y) < 16)) { let x0 = me.x, x1 = me.x, y0 = me.y, y1 = me.y; for (const b of bodies.values()) if (b.clash || b === won) { x0 = Math.min(x0, b.m.x - 1.5); x1 = Math.max(x1, b.m.x + 1.5); y0 = Math.min(y0, b.m.y - 2); y1 = Math.max(y1, b.m.y + 2); }
+        if (me.x >= x1 - 1.5) x1 = me.x + 2.6;   /* (AF-int: the pet at the frame's right: clear of Jump, Dodge and the Ultimate) */
         return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: 1, zoom: clamp(Math.min(Wd / (x1 - x0 + 2), Hh / (y1 - y0 + 7)), 0.55, 0.86) }; }
       let q = null, bd = 13; for (const b of bodies.values()) { const d = hyp(b.m.x - me.x, b.m.y - me.y); if ((b.aggro || b.R.c || b.flee || g.t < b.exposed) && d < bd) { bd = d; q = b; } }
       return q ? { x: me.x + (q.m.x - me.x) * 0.34, y: me.y + (q.m.y - me.y) * 0.34, k: 1, zoom: Wd < 12 ? 0.7 : 0.82 } : null; },
