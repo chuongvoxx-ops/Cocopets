@@ -83,4 +83,9 @@ var AF_AIR = (() => {
   if (typeof AF_GROUND !== 'undefined') AF_GROUND.onAir('sky', 90, (c, W, H, T, cam) => { try { draw(c, W, H, T, cam, FAR.clock()); } catch (e) { if (!STATS.err) console.warn('AF_AIR', e); STATS.err = String(e); } });
   return { draw, release, dapple, BAND, AIR, get stats() { return Object.assign({ mem: mem() }, STATS); } };
 })();
+/* the stage's own hand on both: the first view's pictures made behind the loading screen, the stage's clock, everything let go on leaving */
+if (typeof AF !== 'undefined' && AF.mod && AF.ORDER.includes('sky')) AF.mod('sky', X => { let on = true; if (AF_FAR) AF_FAR.time(() => (on ? X.g.t : 0)); return {
+  far: AF_FAR, air: AF_AIR,
+  preload: () => (AF_FAR ? AF_FAR.preload({ x: X.me.x, y: X.me.y }, X.TS() * (X.g.zoom || 1), AF_FAR.kbOf(X.SK())) : []),
+  destroy() { on = false; if (AF_FAR) { AF_FAR.time(null); AF_FAR.release(); } if (AF_AIR) AF_AIR.release(); } }; });
 if (typeof window !== 'undefined') window.AF_AIR = AF_AIR;

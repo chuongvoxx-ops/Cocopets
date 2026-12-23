@@ -369,8 +369,8 @@ var AF_FAR = (() => {
     for (const k of b === 'shore' ? ['sea', 'caus', 'mist', 'ray'] : b === 'lower' ? ['valley', 'mist', 'ray', 'drop'] : ['cloud', 'shad', 'mist', 'ray', 'drop']) add(() => tile(k));
     B.L.forEach((L, li) => { L.key = B.key; if (li || !low()) for (const n of new Set((L.land && coast(cam.x) - cam.y > 60 ? L.land : L.w).filter(q => typeof q === 'string'))) add(() => pic(n, li, T * L.z * alt * kb * L.sc, L)); }); return jobs; }
   function release() { for (const k in PIC) { PIC[k].cv.width = PIC[k].cv.height = 1; delete PIC[k]; } for (const k in TILE) { TILE[k].width = TILE[k].height = 1; delete TILE[k]; } for (const k in GLOW) delete GLOW[k]; for (const k in GRAD) delete GRAD[k]; if (BUF) { BUF.width = BUF.height = 1; BUF = null; } CELL.clear(); STATS.released++; }
-  const clock = () => { try { const L = AF.game && AF.game.live && AF.game.live(); if (L && L.X && L.X.g) return L.X.g.t; } catch (e) {} return nowMs() / 1000; };
+  let TIME = null; const time = f => { TIME = f; }, clock = () => (TIME ? TIME() : nowMs() / 1000);
   if (typeof AF_GROUND !== 'undefined') AF_GROUND.onFar('sky', 0, (c, W, H, T, cam) => { try { return draw(c, W, H, T, cam, clock()); } catch (e) { if (!STATS.err) console.warn('AF_FAR', e); STATS.err = String(e); return false; } });
-  return { kbOf, blend, bandAt, MAKE, P2, HOLE, mask, render, draw, preload, release, tile, glowS, clock, LV, SET, PIC, get stats() { return Object.assign({ mem: mem(), pics: Object.keys(PIC).length }, STATS); } };
+  return { kbOf, blend, bandAt, MAKE, P2, HOLE, mask, render, draw, preload, release, tile, glowS, clock, time, LV, SET, PIC, get stats() { return Object.assign({ mem: mem(), pics: Object.keys(PIC).length }, STATS); } };
 })();
 if (typeof window !== 'undefined') window.AF_FAR = AF_FAR;
