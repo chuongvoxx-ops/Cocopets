@@ -105,6 +105,7 @@ function newState(name, genome) {
     arms: [], armV: ARM_V, armGiven: 0,   // v596 AW: a new save has the Armour slot from the start (ARM_V 2)   // v591 AR: the armour test's pieces, whether the Ring slot is Armour, whether the samples were given (03b2)   // v480 SY: forge scrap (21e-armoury), Blank / Mega Blank Cards and the kept ability cards of released pets (21f-science)
     hub: newHub(),
   });
+  if (typeof AF !== 'undefined') s.af = AF.save.fresh();   // vNEXT AF-stage: the Ancient Forest's own branch (30b AF.save, 30k3); a build without the forest has no such key
   return s;
 }
 /* the pet's current look */
@@ -290,6 +291,11 @@ function sanitize(o) {
   if (Array.isArray(o.party)) { const ok = new Set(s.others.map(p => p.uid)), seen2 = new Set(); s.party = o.party.filter(u => typeof u === 'string' && ok.has(u) && u !== s.uid && !seen2.has(u) && seen2.add(u)).slice(0, 3); }
   s.sound = o.sound !== false; s.retro = o.retro !== false; s.fast = !!o.fast; s.lowFx = !!o.lowFx; s.fps = o.fpsV ? !!o.fps : true; s.fpsV = 1; s.gq = ['high', 'balanced', 'perf'].includes(o.gq) ? o.gq : 'auto'; s.fpsD = !!o.fpsD; /* v439 SP */ /* v437 GR: the frame counter (Settings); v438: on by default, once, for every save (the user asked to see it; Settings turns it off) */ s.bellMute = !!o.bellMute; s.devMoves = !!o.devMoves; s.devFree = !!o.devFree;
   if (o.tips && typeof o.tips === 'object') for (const k in o.tips) if (o.tips[k] === true && k.length < 20) s.tips[k] = true;
+  /* vNEXT AF-stage: the Ancient Forest's branch, st.af (30k3): cleaned branch by branch by the modules that own them; a save
+     from before the forest has none and gets a fresh one (nothing else in it changes). A build without the forest (the Claude
+     artifact leaves 30*.js out) carries a branch it is given through untouched rather than dropping it */
+  if (typeof AF !== 'undefined') s.af = AF.save.clean(o.af);
+  else if (o.af && typeof o.af === 'object') { try { const j = JSON.stringify(o.af); if (j.length <= 65536) s.af = JSON.parse(j); } catch (e) {} }
   return s;
 }
 function serialize() {
