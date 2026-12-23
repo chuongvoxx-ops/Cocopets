@@ -24,7 +24,7 @@ function names() {
 }
 module.exports = { names };
 if (require.main === module) {
-  const N = names(), top = new Set(), WEB = new Set(Object.getOwnPropertyNames(globalThis).concat(['window', 'document', 'navigator', 'requestAnimationFrame', 'cancelAnimationFrame', 'self', 'AudioContext', 'webkitAudioContext', 'OffscreenCanvas', 'localStorage', 'location', 'matchMedia', 'Image', 'Path2D']));
+  const N = names(), top = new Set(), WEB = new Set(Object.getOwnPropertyNames(globalThis).concat(['window', 'document', 'navigator', 'requestAnimationFrame', 'cancelAnimationFrame', 'self', 'AudioContext', 'webkitAudioContext', 'OffscreenCanvas', 'localStorage', 'location', 'matchMedia', 'Image', 'Path2D', 'DOMMatrix', 'createImageBitmap', 'ImageBitmap', 'WebGL2RenderingContext']));
   for (const f of files) { let B; try { B = parse(f); } catch (e) { const t = rd(f); for (const m of t.matchAll(/^(?:const|let|var|function|class|async function)\s+([\w$]+)/gm)) top.add(m[1]); continue; } for (const n of B.body) { if (n.type === 'VariableDeclaration') for (const d of n.declarations) walk.simple(d.id, { Identifier(q) { top.add(q.name); }, Pattern() {} }), d.id.name && top.add(d.id.name); else if (n.id) top.add(n.id.name); } }
   const own = new Set(), uses = []; const F30 = files.filter(f => /^30/.test(f));
   /* the modules' own names, as they stand once every module is made and started (node, the seams' stand-in engine) */
