@@ -54,7 +54,7 @@ const SHOTS = process.env.SHOTS || '';
   const g0 = await E(() => ({ eco: JSON.stringify(window.__T.eco()), crystals: window.__pp.st.crystals, coins: window.__pp.st.coins }));
   await p.keyboard.press('g');
   ok(await until(() => window.__T.n('mine:start') === 1, null, 5000), 'G starts the mining');
-  await until(() => window.__T.n('mine:hit') >= 2, null, 20000); await shot('af-econ-2-mining');
+  await until(() => { const m = window.__T.EC.mining(); if (m && m.hit >= 1) { window.__pp.arc.paused = true; return true; } return window.__T.n('mine:done') > 0; }, null, 20000); await shot('af-econ-2-mining'); await E(() => { window.__pp.arc.paused = false; });
   ok(await until(() => window.__T.n('mine:done') === 1, null, 30000), 'the third strike ends it');
   const r1 = await E(i => { const T = window.__T, ev = window.__ev, s = T.AF.sites()[i], st0 = ev.find(e => e[0] === 'mine:start')[2], hits = ev.filter(e => e[0] === 'mine:hit').map(e => Math.round((e[2] - st0) * 100) / 100), e = T.eco(); return { hits, el: s.el, inv: e.inv, due: e.due[i] - T.AF.clock.now(), gen: e.gen[i], ore: e.ore, ready: T.EC.site(i).ready, done: T.last('mine:done')[1] }; }, ix);
   ok(r1.hits.length === 3 && Math.abs(r1.hits[0] - 0.2) < 0.07 && Math.abs(r1.hits[1] - 0.55) < 0.07 && Math.abs(r1.hits[2] - 0.95) < 0.07, 'three strikes at 0.20, 0.55 and 0.95 s of the stage clock (a frame\'s grain)', r1.hits);
@@ -108,15 +108,23 @@ const SHOTS = process.env.SHOTS || '';
     ok(c.got === 1 && c.left === 1 && c.picks === 7, 'a refined part chosen in the panel: granted once, the choice gone', c);
     await E(() => { const bk = document.querySelector('#arcPanel [data-af="back"]'); if (bk) bk.click(); }); await p.waitForTimeout(200); await E(() => window.__pp.togglePause(false)); await p.waitForTimeout(400); }
 
+  /* every seam of the slice, mined on the stage through the button's own press */
+  { const out = await E(async () => { const T = window.__T, E = window.__AFE, raf = () => new Promise(r => requestAnimationFrame(r)), bad = []; let done = 0, spent = 0; const byD = {};
+      for (const s of T.EC.sites()) { if (!T.EC.site(s.ix).ready) { spent++; continue; } T.at(s.ix); const b = JSON.parse(JSON.stringify(T.eco().inv)), n0 = T.n('mine:done'), g = E.gemOf(s.el, s.rich ? 2 : 1), want = s.rich ? 4 : 2;
+        for (let i = 0; i < 40; i++) { await raf(); const c = T.hud.current(); if (c && c.label === 'MINE' && c.ready) break; } T.hud.press('api'); const t0 = performance.now(); while (T.n('mine:done') === n0 && performance.now() - t0 < 25000) await raf();
+        const e = T.eco(), due = e.due[s.ix] - T.AF.clock.now(), lim = s.rich ? 360000 : 180000; if (T.n('mine:done') === n0 + 1 && (e.inv[g] || 0) - (b[g] || 0) === want && due > lim - 20000 && due <= lim) { done++; byD[s.d] = (byD[s.d] || 0) + 1; } else bad.push(s.id + ':' + T.EC.why(s.ix) + ':' + JSON.stringify(T.last('mine:cancel') || 0)); }
+      return { done, spent, byD, bad, ore: T.eco().ore, stones: T.eco().inv.af_stone }; });
+    ok(out.done + out.spent === 36 && out.bad.length === 0 && out.stones === 36 && out.byD[4] === 12 && out.byD[5] === 12, 'every seam of 01, 04 and 05 mined on the stage: its own element, its number, its timer (those already spent above were mined above)', out); }
+
   /* ---- 6 the recipes in the page are the report's; cost; a reload ---- */
   { const T = require(path.resolve(__dirname, '..', 'tools/forest-recipes.js')), node = T.build();
     const page = await E(() => { const EC = window.__T.EC, R = EC.recipes(), C = EC.coverage(); return { r: JSON.stringify(R.map(q => [q.id, q.item, q.rank, q.ids, q.needs])), problems: C.problems.length, rows: C.rows.length }; });
     ok(page.r === JSON.stringify(node.recipes.map(q => [q.id, q.item, q.rank, q.ids, q.needs])) && page.problems === 0 && page.rows === node.cov.rows.length, 'economy.recipes() in the page (the live tables themselves) is the committed report\'s list, row for row: ' + node.recipes.length + ' recipes, ' + page.rows + ' rows, no gap'); }
   { const cost = await E(() => { const T = window.__T, EC = T.EC, s = EC.sites()[0]; T.at(s.ix); const t0 = performance.now(); for (let i = 0; i < 3000; i++) { EC.update(0); EC.ents(); } const a = (performance.now() - t0) / 3000; const t1 = performance.now(); for (let i = 0; i < 3000; i++) EC.slow(0); return { updateEntsMs: Math.round(a * 1e4) / 1e4, slowMs: Math.round((performance.now() - t1) / 3000 * 1e4) / 1e4, save: JSON.stringify(window.__pp.st.af.eco).length }; });
     ok(cost.updateEntsMs < 0.2, 'the module\'s frame (update + ents beside a seam) on this machine, relative only', cost); }
-  { const before = await E(() => { const T = window.__T; window.__pp.saveLocalNow && window.__pp.saveLocalNow(); return { inv: JSON.stringify(T.eco().inv), due: Object.keys(T.eco().due).length, pend: T.eco().pend.length, kills: T.eco().kills, ore: T.eco().ore }; });
+  { const before = await E(() => { const T = window.__T; window.__pp.saveLocalNow && window.__pp.saveLocalNow(); const srt = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); return { inv: srt(T.eco().inv), due: Object.keys(T.eco().due).length, pend: T.eco().pend.length, kills: T.eco().kills, ore: T.eco().ore }; });
     await p.reload(); await p.waitForFunction(() => window.__pp && window.__pp.st, null, { timeout: 60000 }); await p.waitForTimeout(1500);
-    const after = await E(() => { const e = window.__pp.st && window.__pp.st.af && window.__pp.st.af.eco; return e ? { inv: JSON.stringify(e.inv), due: Object.keys(e.due).length, pend: e.pend.length, kills: e.kills, ore: e.ore } : null; });
+    const after = await E(() => { const e = window.__pp.st && window.__pp.st.af && window.__pp.st.af.eco; const srt = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); return e ? { inv: srt(e.inv), due: Object.keys(e.due).length, pend: e.pend.length, kills: e.kills, ore: e.ore } : null; });
     ok(after && after.inv === before.inv && after.pend === before.pend && after.kills === before.kills && after.ore === before.ore && after.due >= 1, 'after a reload of the page the bag, the choice that waits, the counters and the seams\' timers are as they were', { before, after }); }
   ok(errs.length === 0, 'no page errors', errs.slice(0, 4)); ok(warns.length === 0, 'no forest warnings', warns.slice(0, 4));
   console.log(bad ? `${bad} of ${n} FAILED` : `ok: ${n} checks`);

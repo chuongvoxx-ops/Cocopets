@@ -211,7 +211,7 @@
       return `<div class="ar-card af-pause af-travel"><p class="eyebrow">Ancient Forest \u00b7 field bag</p><h2>Field bag</h2>
         ${ch.length ? `<p class="note">Rewards waiting for your choice.</p><div class="af-camps">${ch.map(pick).join('')}</div>` : ''}
         ${inv.length ? `<div class="af-camps">${inv.map(row).join('')}</div>` : '<p class="note">Nothing gathered yet. Ore, parts and trophies from the forest are kept here.</p>'}
-        ${e && e.inbox.length ? `<p class="note">${e.inbox.length} delivery${e.inbox.length > 1 ? 'ies' : ''} waiting in the inbox for room in the bag.</p>` : ''}
+        ${e && e.inbox.length ? `<p class="note">${e.inbox.length} ${e.inbox.length > 1 ? 'deliveries' : 'delivery'} waiting in the inbox for room in the bag.</p>` : ''}
         <div class="ar-row"><button class="btn" type="button" data-af="back">Back</button></div></div>`; }
     let offClick = null;
     const api = {
