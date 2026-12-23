@@ -509,16 +509,16 @@ const AF_SPECIES_GL = (() => {
     const q = ((S.head / (PI / 4)) % 8 + 8) % 8, nd = Math.round(q) % 8; if (S.dir == null || abs(angTo(S.dir * PI / 4, S.head)) > PI / 8 + 0.10) S.dir = nd; }
 
   /* the picture of now; one not painted yet: the last one shown, or any of its kind */
-  function show(m, S) { let n = N[S.act] || 1, i = min(n - 1, Math.floor(S.u * n)); if (few() && LOOP[S.act] && n > 4) i &= ~1; const lit = m.aggro && m.mark && m.mark.el === m.afEl ? 1 : 0, dir = S.id === 'veilwing' && /^(hang|look|scratch|sleep)$/.test(S.act) ? 0 : S.dir, coat = few() ? 0 : S.coat, r = m.r, e = pic(S.id, S.form, S.act, i, dir, lit, coat, r);
+  function show(m, S, ask) { let n = N[S.act] || 1, i = min(n - 1, Math.floor(S.u * n)); if (few() && LOOP[S.act] && n > 4) i &= ~1; const lit = m.aggro && m.mark && m.mark.el === m.afEl ? 1 : 0, dir = S.id === 'veilwing' && /^(hang|look|scratch|sleep)$/.test(S.act) ? 0 : S.dir, coat = few() ? 0 : S.coat, r = m.r, e = pic(S.id, S.form, S.act, i, dir, lit, coat, r);
     if (TELL[S.act] && i + 1 < n) pic(S.id, S.form, S.act, i + 1, dir, lit, coat, r);   /* (the next one begun early: an attack never waits for its picture) */
-    if (ready(e)) return (S.last = e); if (S.last && ready(S.last) && PIX.has(S.last.key)) { S.last.t = TICK; return S.last; }
+    if (ready(e)) return (S.last = e); if (ask) return null; if (S.last && ready(S.last) && PIX.has(S.last.key)) { S.last.t = TICK; return S.last; }
     AF_ART.finish(e.p); return ready(e) ? (S.last = e) : null; }
 
   /* ---- what the engine calls ---- */
   /* once a frame, before anything is drawn (30k: ents). Two of its entries draw nothing: the first (under all) takes the canvas, the last (over all) sets the
      element balls aside while the engine paints its marks: a roused creature wears its element itself (`over`) */
   function ents(X) { if (!X || !on()) { LIST = NONE; return NONE; } XX = X; const t = X.g.t, dt = cl(t - T1, 0, 0.1), was = LIST; T1 = t; TICK++; restore(); LIST = []; const cam = X.cam, T = X.Tz(), hw = X.W() / 2 / T + 2.5, hh = X.H() / 2 / T + 3, out = [];
-    for (const m of X.mons) { if (!TY[m.type]) continue; const S = SEEN.get(m); if (m.dead) continue; const Q = S || mind(m); if (abs(m.x - cam.x) > hw || abs(m.y - cam.y) > hh) { Q.x = m.x; Q.y = m.y; Q.seen = 0; continue; } think(m, Q, dt); if (!Q.seen) { Q.seen = 1; Q.head = m.af && m.af.fa != null && !m.aggro && Q.v < 0.3 ? m.af.fa : Q.head; } LIST.push(m); }
+    for (const m of X.mons) { if (!TY[m.type]) continue; const S = SEEN.get(m); if (m.dead) continue; const Q = S || mind(m); if (abs(m.x - cam.x) > hw || abs(m.y - cam.y) > hh) { Q.x = m.x; Q.y = m.y; Q.seen = 0; continue; } think(m, Q, dt); if (!Q.seen) { Q.seen = 1; Q.head = m.af && m.af.fa != null && !m.aggro && Q.v < 0.3 ? m.af.fa : Q.head; } LIST.push(m); if (!Q.last) show(m, Q, 1); }   /* (still outside the view: its first picture is asked for ahead) */
     for (const m of was) if (m.dead && !m.afGone && m.falling == null) { const S = SEEN.get(m); if (S && !S.gone) { S.gone = 1; DEAD.push({ S, x: m.x, y: m.y, r: m.r, z: m.z || 0, t }); } }   /* (killed since the last frame: the engine has let it go already) */
     for (let i = DEAD.length - 1; i >= 0; i--) { const q = DEAD[i], u = t - q.t; if (u > 1.5 || u < 0) { DEAD.splice(i, 1); continue; } out.push([q.y - 0.15, { x: q.x, y: q.y, draw: c => fallen(c, q, u) }]); }
     if (TICK % 30 === 0) trim();
