@@ -471,6 +471,7 @@ AF.mod('world', (X, made) => {
   const cutaway = (x, y) => { const tx = Math.floor(x), ty = Math.floor(y); for (const p of pats) { const px = tx - p.x, py = ty - p.y; if (px >= 0 && py >= 0 && px < p.w && py < p.h && p.hq[py * p.w + px] >= 0) return p.cut; } return 0; };
 
   /* ---------- the module ---------- */
+  const ANCH = {};
   const self = {
     T, stats,
     /* 5.3: read by everyone */
@@ -482,6 +483,12 @@ AF.mod('world', (X, made) => {
     sameFloor, los, canStand, safe, where, band, line, along, level, sector, sectorOf, prewarm, cutaway, place, zOf,
     foothold: () => { const h = holds[holds.length - 1]; return h ? { x: h.x, y: h.y, fl: h.fl, z: h.q / QM } : null; },
     falling: () => !!fall, drop: tiles => drop(tiles),
+    /* the fixed anchors the bake places (the survey's own are AF.pad / sites / slots / traps / devices / courses) */
+    gates: () => ANCH.gates || (ANCH.gates = T.raw.gates.map(q => ({ passage: q[0], end: q[1], pad: q[2], x: q[3], y: q[4], ux: q[5], uy: q[6] }))),   /* 46: where a passage meets its gate pad's rim, facing along it */
+    camps: () => ANCH.camps || (ANCH.camps = T.raw.camps.map(q => ({ d: q[0], pad: q[1], ix: q[2], x: q[3], y: q[4], r: q[5] }))),   /* 01 P, 05 O, 10 N */
+    gather: () => ANCH.gather || (ANCH.gather = T.raw.gather.map(q => ({ id: q[0], x: q[1], y: q[2] }))),   /* the 72 patches, in AF_DATA's order */
+    shelves: ix => { const c = T.raw.courses[ix]; return c ? c.slice(1).map(q => ({ x: q[0], y: q[1], z: q[2], ux: q[3], uy: q[4], hl: q[5], hw: q[6], slope: q[7] })) : null; },   /* a jump course's perches: centre, axis, half length and width, slope (m a tile along the axis) */
+    socket: (ix, end) => { const d = AF.devices()[ix]; if (!d) return null; const e = d.ends[end ? 1 : 0], o = d.ends[end ? 0 : 1], dd = Math.hypot(o.x - e.x, o.y - e.y) || 1, h = nearest(Math.floor(e.x), Math.floor(e.y), e.z * QM); return { x: e.x, y: e.y, z: h === NOH ? e.z : h / QM, fl: h === NOH ? 0 : bfl, ux: (o.x - e.x) / dd, uy: (o.y - e.y) / dd, pad: e.pad }; },   /* a Traverse end: where it stands, the way it faces */
     STEP_M: STEP / QM, WALL_M: (WALL + 1) / QM, SEE_M: SEE / QM,
     /* 5.4: what the engine asks */
     engine: { block, blocked, move, los: losXY, flow, petMode: () => (hopping() ? 1 : 0), air, land, holds: holdsBody, canHit, canHurt, sees, hides, canPick, chunk, backdrop },
