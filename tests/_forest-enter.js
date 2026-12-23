@@ -96,11 +96,11 @@ const SHOTS = process.env.SHOTS || '';
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', bubbles: true })); document.dispatchEvent(new KeyboardEvent('keyup', { key: 'g', bubbles: true })); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true })); document.dispatchEvent(new KeyboardEvent('keyup', { key: 'm', bubbles: true }));
     const btn = (on) => ({ pressed: !!on, value: on ? 1 : 0 }); const fake = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 16 }, () => btn(false)) }; const g0 = navigator.getGamepads; navigator.getGamepads = () => [fake]; window.dispatchEvent(new Event('gamepadconnected'));
     const frames = n => new Promise(r => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }); const m = a.game._dbg.me;
-    await frames(3); const x0 = m.x; fake.axes[0] = 0.9; await frames(40); const dx = m.x - x0; fake.axes[0] = 0; await frames(4); const x1 = m.x; await frames(10); const still = Math.abs(m.x - x1) < 0.3;
+    await frames(3); const x0 = m.x; fake.axes[0] = -0.9; await frames(40); const dx = x0 - m.x; fake.axes[0] = 0;   /* (west, back the way the keys walked: open ground) */ await frames(4); const x1 = m.x; await frames(10); const still = Math.abs(m.x - x1) < 0.3;
     fake.buttons[1] = btn(true); await frames(3); fake.buttons[1] = btn(false); fake.buttons[2] = btn(true); await frames(3); fake.buttons[2] = btn(false); fake.buttons[3] = btn(true); await frames(3); fake.buttons[3] = btn(false); await frames(3);
     fake.buttons[9] = btn(true); await frames(3); const paused = a.paused; fake.buttons[9] = btn(false); await frames(2); if (a.paused) P.togglePause(false); await frames(2);
     navigator.getGamepads = g0; a.game.key = k0; return { seen, dx, still, paused, keys: Object.keys(a.keys).filter(k => a.keys[k]) }; });
-  ok(pad.seen.includes('act') && pad.seen.includes('map'), 'G and M reach the stage as the interact action and the map', pad.seen);
+  ok(pad.seen.includes('act') && pad.seen.includes('map'), 'G and M reach the stage as the interact action and the map', pad.seen); pad.seen = pad.seen.filter(k => k !== 'left');
   ok(pad.dx > 0.5 && pad.still, 'a controller\'s left stick moves the party (' + pad.dx.toFixed(2) + ' tiles) and lets go', pad);
   ok(pad.seen.includes('dodge') && pad.seen.filter(k => k === 'act').length >= 2 && pad.seen.filter(k => k === 'map').length >= 2 && pad.paused && pad.keys.length === 0, 'B dodges, X interacts, Y opens the map, Start pauses; nothing is left held', pad.seen);
 
