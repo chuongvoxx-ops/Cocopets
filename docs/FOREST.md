@@ -1284,10 +1284,12 @@ mass ('solid') the ground paints a dark floor of roots and litter up to its orga
   every body (`think`: heading, action, step), and `DunArt.monSprite`, which `drawMon` asks between the shadow and the bars, is wrapped: for a forest species it lays
   the model there and hands back a blank. 20b is untouched. Nothing here writes to a body except `drawnT`, and `mark` within one frame (next point).
 - The element ball over a head (20j `drawFx`) is not painted for a creature that carries its OWN element: its mark is set aside by the last of `ents()` and given back in
-  `drawOver` (and by the next `ents()` if a frame is cut short). It wears the element itself: the part it lives in glows and three small signs, one shape an element, turn
-  about it. Any other element's mark is the engine's ball, as everywhere.
+  `drawOver` (and by the next `ents()` if a frame is cut short). It wears the element itself: a glow is laid live on the part it lives in and three small
+  signs, one shape an element, turn about it (no second set of pictures). Any other element's mark is the engine's ball, as everywhere.
 - Attack pictures are read from the rules' own clocks (`afAtk`, its zone's life, `until`): change a number in 30f2 and the animation follows. The strike's picture is the
   tell's last step, so claw, bill and dive arrive as the blow falls.
+- Picture memory: a picture is made when a body first needs it and only then; `tests/_fa-mons-mem.js` plays each district and adds them up. A coat is a pack's, size is a
+  body's own: pictures are shared by the whole pack.
 - Cinderquill has no rules yet: actions `flare` (0.8 s tell) and `fire`; give its `afAtk.k` those names (or its `mode`) and it plays them.
 - Tests: `_fa-mons-geo.js` and `_fa-mons-live.js` (node), `_fa-mons-sheet.js` (pictures, with tools/forest/art-studio.js). `window.__FM_OFF = 1`: the 2D painters.
 ### FA-boss1 (the living bosses: Thornwake, Raku, Hollow Cantor, Vesperax)
