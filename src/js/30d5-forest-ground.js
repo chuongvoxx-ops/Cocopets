@@ -221,7 +221,7 @@ void main(){ uPx_=uP.x; vec2 p=uO.xy+vec2(vT.x,1.-vT.y)*uO.z; vec2 wp=(vec2(vn(p
   float hx=dFdx(h)*uP.x,hy=-dFdy(h)*uP.x; hx=clamp(hx,-.9,.9);hy=clamp(hy,-.9,.9); float li=1.+.48*(.62*hx+.52*hy)/sqrt(1.+hx*hx+hy*hy); li=clamp(li,.64,1.34); 
   if(al>.5||rg_==0){ float su=fb(p*.36+vec2(3.,8.)),dl=fb(p*1.05+40.); float pat=band<.5?sm(.34,.64,su):sm(.40,.64,su*.62+dl*.40); pat=mix(.5,pat,gPat); vec3 sunC=band<.5?vec3(1.05,1.025,.965):mix(vec3(1.17,1.13,.93),vec3(1.11,1.08,.96),hi_),shC=band<.5?vec3(.92,.955,1.01):mix(vec3(.84,.925,.965),vec3(.88,.94,.985),hi_); if(rg_!=2||under)col*=mix(shC,sunC,pat); col*=li; col*=mix(vec3(.55,.62,.72),vec3(1.),ao);
     if(gl>.05&&rg_==1){ float sk=sm(.62,.90,vn(vec2(p.x*1.1+hx,p.y*.42+hy*.6))+.12*li-.1); col=mix(col,band<.5?vec3(.83,.92,.93):vec3(.62,.78,.75),gl*sk*.26); col+=gl*.16*pow(sat((li-1.)*3.),2.); } }
-  if(rg_!=2||under)col*=band<.5?vec3(1.03):mix(vec3(1.15,1.15,1.13),vec3(1.07),hi_); /* (the stage lays its own shade and vignette over the forest) */
+  if(rg_!=2||under)col*=band<.5?vec3(1.03):mix(vec3(1.235,1.23,1.20),vec3(1.10),hi_); /* (the stage lays its own shade and vignette over the forest) */
   oC=vec4(clamp(col,0.,1.),1.)*al; }`;
 
   let PRG = null, PGEN = -1, TEX = null;
