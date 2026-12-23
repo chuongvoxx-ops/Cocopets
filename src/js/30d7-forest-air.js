@@ -15,13 +15,15 @@ var AF_AIR = (() => {
   const low = () => !!(typeof st !== 'undefined' && st && st.lowFx), calm = () => typeof reduceMotion !== 'undefined' && !!reduceMotion;
   const STATS = { frames: 0, ms: 0, drawn: 0 };
   /* the engine's own grade and motes belong to the land a stage began in; the forest has three lands in one stage, so its air is all here */
-  if (typeof BIOMES !== 'undefined') for (const k of ['afshore', 'aflower', 'afhigh']) if (BIOMES[k]) { BIOMES[k].grade = null; BIOMES[k].ambient = null; }
+  if (typeof BIOMES !== 'undefined') for (const k of ['afshore', 'aflower', 'afhigh']) if (BIOMES[k]) { BIOMES[k].grade = null; BIOMES[k].ambient = null; BIOMES[k].out = true; }   /* (out: under the open sky, as Rift 13's Love: the engine's corners go to 0.28 dark, not a dungeon's 0.5) */
 
-  /* the bands: shade (colour, how dark), sun (colour, how bright), clouds' shadows, beams, mist */
+  /* the bands: shade between the leaves (colour, how dark), sun: `day` over all the ground and `lit` where it falls through, both laid with 'overlay', which multiplies: up to
+     twice as bright, the ground's texture kept, pale sand never burnt out; clouds' shadows, beams, mist. The walked ground is meant to stand as bright as Rift 13's
+     (a mean grey of 0.42 to 0.50 in the middle of the view) */
   const BAND = {
-    shore: { shade: '30,64,92', dark: 0.05, holes: 0, sun: '255,236,186', lit: 0, cloud: 0.17, beam: 0, mist: 0.10 },
-    lower: { shade: '6,36,42', dark: 0.30, holes: 0.85, sun: '255,222,130', lit: 0.16, cloud: 0, beam: 0.30, mist: 0.30 },
-    high: { shade: '14,46,62', dark: 0.16, holes: 0.85, sun: '255,236,170', lit: 0.12, cloud: 0.15, beam: 0.20, mist: 0.26 } };
+    shore: { shade: '30,64,92', dark: 0.02, holes: 0, sun: '255,240,196', day: 0.07, lit: 0, cloud: 0.12, beam: 0, mist: 0.10 },
+    lower: { shade: '14,44,30', dark: 0.12, holes: 0.95, sun: '255,240,190', day: 0.40, lit: 0.80, cloud: 0, beam: 0.42, mist: 0.24 },
+    high: { shade: '20,52,48', dark: 0.08, holes: 0.95, sun: '255,242,200', day: 0.24, lit: 0.62, cloud: 0.10, beam: 0.32, mist: 0.22 } };
   /* the districts: what floats there: [kind, how many of a cell in ten, colour], butterflies, birds */
   const AIR = [null, { a: [['glint', 5, '255,250,220'], ['pollen', 2, '255,232,160']], b: 0.12, f: 2 }, { a: [['glint', 6, '226,250,255']], b: 0.05, f: 2 }, { a: [['down', 3, '255,255,255'], ['pollen', 3, '255,224,170']], b: 0.08, f: 3 },
     { a: [['fly', 6, '214,255,150'], ['spore', 3, '150,255,220']], b: 0.04, f: 0 }, { a: [['pollen', 4, '255,236,150'], ['spore', 3, '190,255,226']], b: 0.3, f: 1 }, { a: [['pollen', 5, '255,206,110'], ['leaf', 2, '206,190,90']], b: 0.14, f: 1 },
@@ -49,7 +51,7 @@ var AF_AIR = (() => {
     if (B.holes) { g.globalCompositeOperation = 'destination-out'; g.globalAlpha = B.holes; lay(g, D, S * 7, X0 + sw, Y0 + sv, w, h); g.globalAlpha = B.holes * 0.55; lay(g, D, S * 4.6, X0 - sw * 1.3 + S * 2, Y0 - sv + S, w, h); g.globalCompositeOperation = 'source-over'; }
     if (B.cloud) { const C = clouds(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = B.cloud; /* (the tile is white: tinted by laying the shade's colour through it) */ lay(g, tint(C, B.shade), S * 26, X0 + t * S * 0.45, Y0 + t * S * 0.16, w, h); }
     trim(); put('source-over', 1);
-    if (B.lit) { g.globalCompositeOperation = 'copy'; g.globalAlpha = 0; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const d2 = tint(D, B.sun); lay(g, d2, S * 7, X0 + sw, Y0 + sv, w, h); trim(); put('lighter', B.lit * (0.9 + 0.1 * Math.sin(t * 0.37))); } }
+    if (B.day + B.lit) { g.globalCompositeOperation = 'copy'; g.globalAlpha = B.day; g.fillStyle = `rgb(${B.sun})`; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; if (B.lit) { g.globalAlpha = B.lit * (0.95 + 0.05 * Math.sin(t * 0.37)); lay(g, tint(D, B.sun), S * 7, X0 + sw, Y0 + sv, w, h); } trim(); put('overlay', 1); } }
   const TN = new Map(); function tint(cv, col) { const k = col + (cv === DAP ? 'd' : 'c'); let q = TN.get(k); if (q) return q; q = mkc(cv.width, cv.height); const g = q.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = `rgb(${col})`; g.fillRect(0, 0, q.width, q.height); TN.set(k, q); return q; }
 
   /* ---- beams, mist ---- */
