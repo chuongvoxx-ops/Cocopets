@@ -60,31 +60,31 @@ vec4 flora(float m,float e,float a,vec3 P,vec3 N){
   else if(m<42.5){s=vec3(.05,.17,.12);b=vec3(.20,.43,.24);h=vec3(.56,.72,.40);t=vec3(.70,.82,.36);}
   else if(m<43.5){s=vec3(.12,.26,.18);b=vec3(.42,.58,.38);h=vec3(.82,.90,.66);t=vec3(.90,.96,.62);}
   else if(m<44.5){s=vec3(.03,.17,.08);b=vec3(.12,.42,.15);h=vec3(.42,.70,.24);t=vec3(.60,.86,.24);gl=.4;}
-  else if(m<45.5){s=vec3(.05,.17,.08);b=vec3(.22,.45,.13);h=vec3(.64,.76,.26);t=vec3(.78,.88,.28);gl=.3;}
+  else if(m<45.5){s=vec3(.05,.16,.08);b=vec3(.20,.39,.14);h=vec3(.53,.64,.28);t=vec3(.66,.74,.30);gl=.3;}
   else if(m<46.5){s=vec3(.04,.18,.07);b=vec3(.18,.46,.13);h=vec3(.52,.76,.22);t=vec3(.70,.90,.26);}
   else if(m<47.5){s=vec3(.03,.13,.11);b=vec3(.13,.33,.22);h=vec3(.42,.60,.34);t=vec3(.55,.72,.34);}
   else if(m<48.5){s=vec3(.05,.18,.12);b=vec3(.22,.44,.22);h=vec3(.62,.76,.42);t=vec3(.74,.86,.36);gl=.35;}
-  else if(m<49.5){s=vec3(.04,.16,.06);b=vec3(.20,.42,.11);h=vec3(.56,.72,.20);t=vec3(.76,.88,.24);}
+  else if(m<49.5){s=vec3(.04,.15,.06);b=vec3(.19,.36,.12);h=vec3(.47,.60,.24);t=vec3(.64,.74,.28);}
   else if(m<50.5){s=vec3(.02,.075,.055);b=vec3(.045,.16,.085);h=vec3(.10,.27,.11);t=h;}
   else if(m<51.5){s=vec3(.10,.15,.07);b=mix(vec3(.24,.46,.14),vec3(.62,.16,.16),smoothstep(.35,1.,u));h=mix(vec3(.60,.76,.26),vec3(.95,.42,.30),smoothstep(.35,1.,u));t=h;gl=.4;}
   else if(m<52.5){s=vec3(.14,.09,.05);b=vec3(.40,.27,.13);h=vec3(.74,.56,.30);t=vec3(.8,.6,.3);}
   else if(m<53.5){s=vec3(.14,.22,.16);b=vec3(.42,.52,.36);h=vec3(.76,.82,.60);t=vec3(.8,.86,.6);}
-  else if(m<54.5){s=vec3(.04,.15,.05);b=vec3(.21,.42,.10);h=vec3(.62,.74,.22);t=vec3(.82,.90,.28);}
+  else if(m<54.5){s=vec3(.04,.15,.05);b=vec3(.21,.42,.10);h=vec3(.54,.63,.25);t=vec3(.70,.76,.30);}
   else if(m<55.5){s=vec3(.10,.20,.14);b=vec3(.36,.50,.34);h=vec3(.74,.80,.58);t=vec3(.8,.86,.5);}
   else if(m<56.5){s=vec3(.06,.18,.06);b=vec3(.26,.46,.13);h=vec3(.66,.76,.28);t=vec3(.84,.90,.34);}
   else if(m<57.5){s=vec3(.07,.17,.12);b=vec3(.26,.42,.20);h=vec3(.64,.70,.34);t=vec3(.8,.84,.4);}
   else{s=vec3(.03,.19,.13);b=vec3(.13,.45,.24);h=vec3(.45,.72,.34);t=h;gl=.4;}
   vec3 hv=mix(vec3(.84,.96,1.12),vec3(1.12,1.03,.84),hu);b*=hv;h*=hv;
-  float w=clamp(nl*.5+.5,0.,1.);w=pow(w,1.38)*(.35+.65*sh);
-  c=mix(s,b,smoothstep(.04,.40,w));c=mix(c,h,smoothstep(.46,1.,w)*(.25+.75*sh));
-  c*=mix(vec3(.92,1.10,1.28),vec3(1.20,1.12,.92),smoothstep(.12,.72,w));c+=vec3(.018,.045,.028);
+  float w=clamp(nl*.5+.5,0.,1.);w=pow(w,1.55)*(.25+.75*sh);
+  c=mix(s,b,smoothstep(.04,.40,w));c=mix(c,h,smoothstep(.46,1.,w)*(.18+.54*sh));
+  c*=mix(vec3(.98,.98,.98),vec3(1.06,.94,.88),smoothstep(.12,.72,w));c+=vec3(.020,.026,.012);c=mix(vec3(dot(c,vec3(.30,.60,.10))),c,.88);
   float rib=1.-smoothstep(.0,.16,x);
   if(m<44.5&&m>43.5||m>57.5){float sv=abs(fract(u*9.-x*1.6)-.5)*2.;float ve=smoothstep(.80,.97,sv)*(1.-x*.5);c=mix(c,h*1.08,ve*.42+rib*.75);c*=.90+.18*smoothstep(.0,.8,1.-sv);}
   else if(m<45.5&&m>44.5||m<48.5&&m>46.5){c=mix(c,h,rib*.25);}
   else c=mix(c,h*1.04,rib*(m>49.5&&m<50.5?.15:.42));
   c*=.84+.30*u;c*=1.-.22*smoothstep(.7,1.,x)*(1.-sh);
-  float bk=clamp(-nl*.7+.30,0.,1.)*sh;c=mix(c,t*.92,bk*.55);          /* light through a leaf turned from the sun */
-  float rm=pow(1.-clamp(dot(N,V),0.,1.),2.5)*smoothstep(.5,1.,sh);c+=t*rm*.42;
+  float bk=clamp(-nl*.7+.30,0.,1.)*sh;c=mix(c,t*vec3(.86,.82,.80),bk*.42);          /* light through a leaf turned from the sun */
+  float rm=pow(1.-clamp(dot(N,V),0.,1.),2.5)*smoothstep(.5,1.,sh);c+=t*vec3(1.08,.96,.9)*rm*.30;
   float sp=pow(max(dot(reflect(-L,N),V),0.),18.);c+=vec3(1.,.98,.84)*sp*gl*(.3+.7*sh);
   if(m>49.5&&m<50.5){float q=qn(P*11.);c*=.5+1.*q;}
   if(m>52.5&&m<53.5){c*=.75+.5*qn(vec3(P.xy*9.,P.z*2.));}
@@ -101,11 +101,11 @@ vec4 flora(float m,float e,float a,vec3 P,vec3 N){
   else if(m<67.5){s=vec3(.13,.09,.07);b=vec3(.50,.40,.30);h=vec3(.88,.78,.62);r=r*.6+.4*smoothstep(.3,.7,qn(vec3(P.xy*8.,P.z*.7)));}
   else if(m<68.5){s=vec3(.35,.12,.01);b=vec3(.88,.42,.05);h=vec3(1.,.80,.30);r=.8;r2=.6;g=1.;em=.18;}
   else if(m<69.5){s=vec3(.09,.10,.11);b=vec3(.36,.37,.36);h=vec3(.74,.74,.68);r=qb(P*3.2);r2=qn(P*13.);mo=.6;}
-  else {s=vec3(.05,.13,.04);b=vec3(.24,.40,.10);h=vec3(.60,.72,.22);r=qb(P*9.);r2=qn(P*22.);mo=0.;}
+  else {s=vec3(.045,.11,.04);b=vec3(.21,.32,.10);h=vec3(.45,.53,.21);r=qb(P*9.);r2=qn(P*22.);mo=0.;}
   float cr=smoothstep(.30,.52,r);b*=.72+.5*r2;h*=.85+.3*r2;
   float w=clamp(nl*.55+.45,0.,1.)*(.30+.70*sh)*(.45+.55*cr);
   c=mix(s,b,smoothstep(.06,.45,w));c=mix(c,h,smoothstep(.48,.95,w));
-  float mm=smoothstep(.62-mo*.62,.86-mo*.4,N.z*.62+qb(P*2.6)*.55)*step(.01,mo);vec3 mc=mix(vec3(.05,.14,.04),vec3(.30,.47,.11),smoothstep(.05,.5,w));mc=mix(mc,vec3(.62,.74,.24),smoothstep(.5,.95,w)*.8);mc*=.7+.6*qn(P*21.);c=mix(c,mc,mm);
+  float mm=smoothstep(.62-mo*.62,.86-mo*.4,N.z*.62+qb(P*2.6)*.55)*step(.01,mo);vec3 mc=mix(vec3(.05,.14,.04),vec3(.23,.35,.11),smoothstep(.05,.5,w));mc=mix(mc,vec3(.45,.53,.22),smoothstep(.5,.95,w)*.8);mc*=.7+.6*qn(P*21.);c=mix(c,mc,mm);
   float rm=pow(1.-clamp(dot(N,V),0.,1.),3.)*sh;c+=vec3(.55,.60,.42)*rm*.28;
   float sp=pow(max(dot(reflect(-L,N),V),0.),mix(14.,40.,g));c+=vec3(1.,.96,.82)*sp*(.10+g*.7)*(1.-mm)*(.3+.7*sh);c+=b*em;
  }else{ /* flowers, fruit, fungi, small bright things */
@@ -304,7 +304,7 @@ vec4 flora(float m,float e,float a,vec3 P,vec3 N){
   const KM = new Map(), kit = (k, v) => { const key = k + '|' + (v | 0); let g = KM.get(key); if (g) return g; const m = mesh(k, v), B = AF_ART.builder(1); for (let i = 0; i < m.P.length; i += 3) { B.m(m.A[i]); B.vert([m.P[i], m.P[i + 1], m.P[i + 2]], [m.N[i], m.N[i + 1], m.N[i + 2]], m.A[i + 1], m.A[i + 2], 0, 0); } for (let i = 0; i < m.I.length; i += 3) B.tri(m.I[i], m.I[i + 1], m.I[i + 2]); g = B.done(); KM.set(key, g); return g; };
   const link = () => { if (typeof AF_ART === 'undefined' || AF_ART.MAT.has(40)) return; const run = 'floraS(s);';
     AF_ART.mat(40, { n: 'flora: the shared source', g: '}\n' + GLSL + `void floraS(inout S s){float m=floor(s.id);if(m>58.5&&m<59.5)m=40.;vec3 y=pow(flora(m,s.q.x,s.q.y,s.p,s.n).rgb,vec3(2.2)),q=1.-.42*y,c=(sqrt(q*q+.48*y)-q)/.24;s.a=c*KA;s.em=c*KE;s.ro=.62;s.ri=.4;s.tr=m<59.?.25:0.;}
-void m40b(inout S s){`.replace('KA', '.47').replace('KE', '.60') });
+void m40b(inout S s){`.replace('KA', '.43').replace('KE', '.46') });
     for (const o of [LF, WD, FL]) for (const k in o) if (o[k] !== 40) AF_ART.mat(o[k], { n: 'flora ' + k, g: run }); };
   const API = { kit, link, FB, bez, onto, rnd, nrm, add, sub, mul, mad, dot, cross, cl, lerp, LF, WD, FL, GLSL, SUN, cluster, crown, trunk, root, vine, flower, frond, bigLeaf, opens, SP, FLW, mesh, limb, drop: (k, v) => { if (k == null) { MESH.clear(); KM.clear(); } else { MESH.delete(k + '|' + (v | 0)); KM.delete(k + '|' + (v | 0)); } } };
   link(); return API;
