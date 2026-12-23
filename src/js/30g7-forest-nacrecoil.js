@@ -36,6 +36,8 @@
         safe: c => [[c.dv * Math.cos(42 * R), c.dv * Math.sin(42 * R), 'across the bounce marks, out of the fan']] },
       { range: [0, 14], tell: 'Foam draws two channels',
         subs: c => [{ g: 0, t0: 0, t1: c.M.a, fx: 'splash', push: [0, 2], sw: c.lane(-2, -3, 0, 15, 3) }, { g: 1, t0: 0, t1: c.M.a, fx: 'splash', push: [PI, 2], sw: c.lane(-2, 3, 0, 15, 3) }],
+        /* which way each current runs: chevrons along it, away from the jaw on the left, back towards it on the right */
+        mark(g2, c, V) { g2.globalAlpha = 0.95; g2.strokeStyle = '#FFFFFF'; g2.lineWidth = 3; for (const q of [-1, 1]) for (let i = 0; i < 4; i++) { const f = (V.t * 0.35 + i / 4) % 1, x = q < 0 ? -1 + 12.5 * f : 11.5 - 12.5 * f, dx = q < 0 ? -0.9 : 0.9; g2.beginPath(); g2.moveTo(V.sx(c.px(x + dx, 3 * q - 0.8)), V.sy(c.py(x + dx, 3 * q - 0.8))); g2.lineTo(V.sx(c.px(x, 3 * q)), V.sy(c.py(x, 3 * q))); g2.lineTo(V.sx(c.px(x + dx, 3 * q + 0.8)), V.sy(c.py(x + dx, 3 * q + 0.8))); g2.stroke(); } },
         safe: () => [[5, 0, 'the dry spine']] },
       { range: [0, 12], tell: 'The dragon dips its chin',
         /* the whirl stands where the pet stood when the aim locked (no farther than 10 m from the jaw) */
@@ -50,6 +52,10 @@
         begin(c) { const l = c.loc(c.tx, c.ty); c.g0 = Math.atan2(l[1], l[0]) + c.side * 1.3; },
         subs: c => [{ g: 0, t0: 0, t1: 2, gapMoves: true, sw: c.sect(0, 0, 1.4, 14), s: u => { const r1 = 14 - 11 * u; return c.sect(0, 0, r1 - 1.6, r1, 0, PI, c.g0 - c.side * 1.2 * u, 0.45); } },
           { g: 1, t0: 2.1, t1: c.M.a, fx: 'burst', sw: c.sect(0, 0, 0, 3) }],
+        /* where the gap is: a pale wedge on the ring's way, from the first moment of the tell */
+        mark(g2, c, V) { if (c.g0 == null || c.ph > 1) return; const u = c.ph ? Math.min(1, (c.t - c.M.w) / 2) : 0, ga = c.th + c.g0 - c.side * 1.2 * u, X0 = V.sx(c.ox), Y0 = V.sy(c.oy), r1 = (14 - 11 * u) * S * V.T, r0 = Math.max(0, r1 - 3 * S * V.T); if (u >= 1) return;
+          if (!c.ph) { const q = 6.4 * S * V.T, w = 0.8 * V.T, ca = Math.cos(ga), sa = Math.sin(ga), ax = X0 + ca * q, ay = Y0 + sa * q; g2.globalAlpha = 0.95; g2.fillStyle = '#F4F1E4'; g2.beginPath(); g2.moveTo(ax + ca * w, ay + sa * w); g2.lineTo(ax - sa * w * 0.8, ay + ca * w * 0.8); g2.lineTo(ax + sa * w * 0.8, ay - ca * w * 0.8); g2.closePath(); g2.fill(); g2.fillStyle = '#14506A'; g2.font = '900 ' + Math.round(V.T * 0.24) + 'px sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText('GAP', ax + ca * w * 0.3, ay + sa * w * 0.3); }      // (a phone does not see 14 m: an arrow near the jaw points at the opening)
+          g2.globalAlpha = 0.85; g2.fillStyle = '#F4F1E4'; g2.beginPath(); g2.arc(X0, Y0, r1, ga - 0.45, ga + 0.45); g2.arc(X0, Y0, r0, ga + 0.45, ga - 0.45, true); g2.closePath(); g2.fill(); g2.globalAlpha = 1; g2.fillStyle = '#14506A'; g2.font = '900 ' + Math.round(V.T * 0.32) + 'px sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText('GAP', X0 + Math.cos(ga) * (r0 + r1) / 2, Y0 + Math.sin(ga) * (r0 + r1) / 2); },
         safe: () => [[15.5, 0, 'outside the basin (inside: out through the gap)']] },
     ],
     /* ---- the body: a spline through where the head has been ---- */
@@ -59,16 +65,16 @@
       const m = b.m, p = V.pose, t = V.t, T = V.T, tr = b.own.tr || [[m.x, m.y]], n = tr.length, tell = p.k === 'tell' ? p.ix : -1, hit = p.k === 'strike' ? p.ix : -1, u = p.u || 0;
       const px = i => V.X + (tr[i][0] - m.x) * T + (i ? Math.sin(t * 2 + i * 0.5) * 0.04 * T : 0), py = i => V.Y + (tr[i][1] - m.y) * T, wd = i => T * (0.95 - 0.7 * i / n);
       c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-      for (const pass of [0, 1, 2]) { for (let i = n - 1; i > 0; i--) { c.beginPath(); c.moveTo(px(i), py(i)); c.lineTo(px(i - 1), py(i - 1)); c.lineWidth = wd(i) + (pass === 0 ? T * 0.14 : pass === 2 ? -wd(i) * 0.62 : 0); c.strokeStyle = pass === 0 ? '#14506A' : pass === 1 ? (i % 4 < 2 ? '#3FB8C9' : '#35A6BC') : '#BFF2EA'; if (pass === 2 && i % 2) continue; c.stroke(); } }
-      for (let i = 6; i < n - 1; i += 6) { const last = i + 6 >= n - 1, k = last && (tell === 1 || hit === 1) ? 2.1 : 1, a = Math.atan2(tr[i - 1][1] - tr[i][1], tr[i - 1][0] - tr[i][0]); c.save(); c.translate(px(i), py(i)); c.rotate(a); c.scale(T, T); A.poly(c, [[0.1, 0], [-0.35 * k, -0.5 * k], [-0.2, 0], [-0.35 * k, 0.5 * k]], last && k > 1 ? '#FFFFFF' : '#8FE6EF', '#14506A', 0.05); c.restore(); }
+      for (const pass of [0, 1, 2]) { for (let i = n - 1; i > 0; i--) { c.beginPath(); c.moveTo(px(i), py(i)); c.lineTo(px(i - 1), py(i - 1)); c.lineWidth = wd(i) + (pass === 0 ? T * 0.14 : pass === 2 ? -wd(i) * 0.62 : 0); c.strokeStyle = pass === 0 ? '#C9A64A' : pass === 1 ? (i % 4 < 2 ? '#1F8F96' : '#187C86') : (i % 4 < 2 ? '#EADFF2' : '#D3F1E6'); if (pass === 2 && i % 2) continue; c.stroke(); } }
+      for (let i = 6; i < n - 1; i += 6) { const last = i + 6 >= n - 1, k = last && (tell === 1 || hit === 1) ? 2.1 : 1, a = Math.atan2(tr[i - 1][1] - tr[i][1], tr[i - 1][0] - tr[i][0]); c.save(); c.translate(px(i), py(i)); c.rotate(a); c.scale(T, T); A.poly(c, [[0.1, 0], [-0.35 * k, -0.5 * k], [-0.2, 0], [-0.35 * k, 0.5 * k]], last && k > 1 ? '#FFFFFF' : '#A9EBD6', '#C9A64A', 0.05); c.restore(); }
       /* the head, the two whiskers that lag behind the turn, and the pearl leading at the jaw */
       c.translate(V.X, V.Y); c.scale(T, T); const wa = b.own.wa != null ? b.own.wa : m.a, dip = tell === 4 ? 1 - 0.25 * u : 1, v = tell === 0 ? u : 0;
       c.lineWidth = 0.09; c.strokeStyle = '#F4FBF7';
       for (const q of [-1, 1]) { const ba = m.a + q * 2.3, x0 = Math.cos(ba) * 0.55, y0 = Math.sin(ba) * 0.55, la = v > 0 ? m.a + q * 0.42 * (1 - 0.3 * v) : wa + PI - q * 0.45, L = v > 0 ? 1.2 + 1.6 * v : 1.6; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x0 + Math.cos(la) * L * 0.5 + Math.cos(ba) * 0.3, y0 + Math.sin(la) * L * 0.5 + Math.sin(ba) * 0.3, x0 + Math.cos(la) * L, y0 + Math.sin(la) * L); c.stroke(); }
       c.rotate(m.a); c.scale(dip, dip);
-      A.ell(c, 0.1, 0, 0.82, 0.58, '#49C7D6', '#14506A', 0.08); A.poly(c, [[0.5, -0.42], [1.05, -0.16], [1.05, 0.16], [0.5, 0.42]], '#6FDCE6', '#14506A', 0.06);
+      A.ell(c, 0.1, 0, 0.82, 0.58, '#1F8F96', '#C9A64A', 0.09); A.poly(c, [[0.5, -0.42], [1.05, -0.16], [1.05, 0.16], [0.5, 0.42]], '#E9F2EA', '#C9A64A', 0.06);
       A.ell(c, 0.25, -0.3, 0.1, 0.07, '#0E2B3A'); A.ell(c, 0.25, 0.3, 0.1, 0.07, '#0E2B3A');
-      A.poly(c, [[-0.5, -0.5], [-1.0, -0.75], [-0.7, -0.2]], '#8FE6EF', '#14506A', 0.05); A.poly(c, [[-0.5, 0.5], [-1.0, 0.75], [-0.7, 0.2]], '#8FE6EF', '#14506A', 0.05);
+      for (const q of [-1, 1]) A.poly(c, [[-0.5, q * 0.5], [-1.0, q * 0.75], [-0.7, q * 0.2]], '#A9EBD6', '#C9A64A', 0.05);
       const pr = tell === 5 || hit === 5 ? 0.3 + 0.16 * Math.min(1, u * 2) : 0.24, pxo = 1.22 + (tell === 5 || hit === 5 ? 0.25 : 0);
       if (tell === 2) for (const q of [-1, 1]) A.ell(c, pxo + 0.15 * u, q * 0.5 * u, 0.17, 0.17, 'rgba(255,255,255,.85)', '#7FB9C9', 0.04);
       if (tell === 5 || hit === 5) { c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 0.06; c.beginPath(); c.arc(pxo, 0, pr + 0.2 + 0.1 * Math.sin(t * 9), 0, 6.2832); c.stroke(); }

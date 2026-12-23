@@ -414,6 +414,7 @@ AF.mod('bosses', (X, made) => {
     c.beginPath();
     if (s.k === 0) { const ca = Math.cos(s.a), sa = Math.sin(s.a), hw = s.w / 2, X0 = X.sx(s.x), Y0 = X.sy(s.y); c.moveTo(X0 - sa * -hw * T, Y0 + ca * -hw * T); c.lineTo(X0 + (ca * s.len + sa * hw) * T, Y0 + (sa * s.len - ca * hw) * T); c.lineTo(X0 + (ca * s.len - sa * hw) * T, Y0 + (sa * s.len + ca * hw) * T); c.lineTo(X0 - sa * hw * T, Y0 + ca * hw * T); c.closePath(); return; }
     const X0 = X.sx(s.x), Y0 = X.sy(s.y); let a0 = s.a - s.h, a1 = s.a + s.h; if (s.h >= PI) { a0 = 0; a1 = TAU; } if (s.gh > 0) { a0 = s.ga + s.gh; a1 = s.ga - s.gh + TAU; }
+    if (a1 - a0 >= TAU - 1e-6) { c.arc(X0, Y0, Math.max(0.01, s.r1 * T), 0, TAU); c.closePath(); if (s.r0 > 0.01) { c.moveTo(X0 + s.r0 * T, Y0); c.arc(X0, Y0, s.r0 * T, TAU, 0, true); c.closePath(); } return; }   /* (a whole ring: two circles, no seam) */
     c.arc(X0, Y0, Math.max(0.01, s.r1 * T), a0, a1); if (s.r0 > 0.01) c.arc(X0, Y0, s.r0 * T, a1, a0, true); else if (a1 - a0 < TAU - 1e-6) c.lineTo(X0, Y0); c.closePath();
   }
   const each = (sh, fn) => { if (!sh) return; if (Array.isArray(sh)) sh.forEach(fn); else fn(sh); };
@@ -426,7 +427,7 @@ AF.mod('bosses', (X, made) => {
       for (const sub of cs.subs) {
         const due = cs.M.w + sub.t0, u = clamp(cs.t / Math.max(0.05, due), 0, 1), live = cs.ph === 1 && ta >= sub.t0 && ta <= sub.t1, over = ta > sub.t1;
         if (over) continue;
-        each(sub.sw, s => { pathShape(c, s, T); c.globalAlpha = 0.10 + 0.16 * u; c.fillStyle = col.tell; c.fill(); c.globalAlpha = 0.85; c.lineWidth = cs.committed ? 2.5 : 1.5; c.setLineDash(cs.committed ? [] : [7, 5]); c.strokeStyle = '#FFFFFF'; c.stroke(); c.setLineDash([]); c.globalAlpha = 0.9; c.lineWidth = 1; c.strokeStyle = col.edge; c.stroke(); });
+        each(sub.sw, s => { pathShape(c, s, T); c.globalAlpha = 0.16 + 0.26 * u; c.fillStyle = col.tell; c.fill(); c.globalAlpha = 0.85; c.lineWidth = cs.committed ? 2.5 : 1.5; c.setLineDash(cs.committed ? [] : [7, 5]); c.strokeStyle = '#FFFFFF'; c.stroke(); c.setLineDash([]); c.globalAlpha = 0.9; c.lineWidth = 1; c.strokeStyle = col.edge; c.stroke(); });
         if (live) each(sub.s ? sub.s(sub.t1 > sub.t0 ? clamp((ta - sub.t0) / (sub.t1 - sub.t0), 0, 1) : 1) : sub.sw, s => { pathShape(c, s, T); c.globalAlpha = 0.62; c.fillStyle = col.tell; c.fill(); c.globalAlpha = 1; c.lineWidth = 3; c.strokeStyle = '#FFFFFF'; c.stroke(); });
         if (sub.label && !live) each(sub.sw, s => { const lx = s.k === 0 ? s.x + Math.cos(s.a) * s.len * 0.6 : s.x + Math.cos(s.a) * (s.r0 + s.r1) * 0.5, ly = s.k === 0 ? s.y + Math.sin(s.a) * s.len * 0.6 : s.y + Math.sin(s.a) * (s.r0 + s.r1) * 0.5; c.globalAlpha = 0.95; c.font = font(Math.max(11, T * 0.42), 900); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(sub.label, X.sx(lx), X.sy(ly)); c.fillStyle = '#FFFFFF'; c.fillText(sub.label, X.sx(lx), X.sy(ly)); });
       }
@@ -450,7 +451,7 @@ AF.mod('bosses', (X, made) => {
     if (label) { c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = font(Math.max(11, T * 0.34), 900); c.lineWidth = 3.5; c.strokeStyle = 'rgba(0,0,0,.72)'; c.strokeText(label, X0, yT); c.fillStyle = '#FFFFFF'; c.fillText(label, X0, yT);
       if (sub) { c.font = font(Math.max(9, T * 0.24), 700); c.strokeText(sub, X0, yT + T * 0.36); c.fillStyle = '#FFE9A0'; c.fillText(sub, X0, yT + T * 0.36); }
       if (cs && cs.ph === 0) { const w = T * 1.6, u = clamp(cs.t / cs.M.w, 0, 1); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(X0 - w / 2 - 1, yT - T * 0.42, w + 2, 6); c.fillStyle = '#FFFFFF'; c.fillRect(X0 - w / 2, yT - T * 0.42 + 1, w * u, 4); }
-      if (p.k === 'call' || p.k === 'threat') { c.globalAlpha = 0.8 * (1 - p.u % 1); c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.beginPath(); c.arc(X0 + Math.cos(m.a) * m.r * T, Y0 + Math.sin(m.a) * m.r * T, T * (0.4 + 1.6 * (p.u % 1)), m.a - 0.9, m.a + 0.9); c.stroke(); }
+      if (p.k === 'call' || p.k === 'threat') { for (let w = 0; w < 3; w++) { const q = (p.u + w / 3) % 1; c.globalAlpha = 0.95 * (1 - q); c.strokeStyle = '#FFFFFF'; c.lineWidth = 3.5; c.beginPath(); c.arc(X0 + Math.cos(m.a) * m.r * T, Y0 + Math.sin(m.a) * m.r * T, T * (0.5 + 1.9 * q), m.a - 0.8, m.a + 0.8); c.stroke(); } }
       c.restore(); }
     return true;
   }
