@@ -225,7 +225,8 @@ The engine has one walk plane. The forest adds, as data and as small engine hook
    step down is a **drop** (walk off: a short fall onto the lower tile, no damage). A hop lands on a higher tile only
    if the pet's height at that moment clears it.
 2. **Floors.** `fl = 0` is the ground sheet (one height per tile). Where one walk surface lies over another (a bough over
-   a path, the underpass each district must have, the seven places where a jump course crosses a walk path), the upper
+   a path, the underpass each district must have, the five places where a jump course crosses a walk path and the one where two
+   courses cross: 02 DN×CE, 03 DN×CL, 04 OH×IM, 07 CK×BN, 10 MD×CL; 03 CL×EN), the upper
    surface is an **overlap patch**: a small rectangle with its own tile and height arrays and its own floor id (1…n).
    Entities carry `e.fl`. A patch is entered only across its authored end tiles (portals), never from under it. So
    "floor" means a connected walk surface under the pet's feet, and nothing ever snaps to the highest surface at an XY.
