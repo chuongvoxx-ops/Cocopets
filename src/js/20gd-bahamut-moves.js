@@ -548,13 +548,12 @@ const BAHA_MOVES = (() => {
     const H2 = Object.assign({}, H, { FX, CFG, COL, SND, blow, planOf, kOf, sizeT, szPx, liv, strikable, pullable, tid, gpu, fgOpen, fgClose, sfx, note, hiss, shk, rmo, lowFx, noFx, LQ, rnd, stOf, anW, hover, heading, faceTo, brake, drive, sx, sy, nextCast: () => CAST++, list });
 
     /* ================= drawing ================= */
-    const PET = [0, 0, 0];
     function drawGround(c) { const L = list(); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return;
       if (!gpu()) { if (FX) try { FX.draw2D(c, 0, L, CR); } catch (e) { wn('fx ground 2D', e); } if (UL) try { UL.drawGround(c, null); } catch (e) { wn('ult ground 2D', e); } return; }
       const Q = fgOpen(c); try { if (FX) FX.drawGround(Q, L, CR); if (UL) UL.drawGround(c, Q); } catch (e) { wn('drawGround', e); } fgClose(c); if (FX && FX.drawGP) try { FX.drawGP(c, 1); } catch (e) { wn('drawGP under', e); } }   // (BH-fx: the particles that pass BEHIND him, under the bodies)
     function drawFx(c) { const L = list(); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return;
       if (!gpu()) { if (FX) try { FX.draw2D(c, 1, L, CR); } catch (e) { wn('fx air 2D', e); } if (UL) try { UL.drawFx(c, null); } catch (e) { wn('ult fx 2D', e); } return; }
-      const Tz = T(); PET[0] = sx(me.x); PET[1] = sy(me.y) - 0.45 * Tz; PET[2] = Tz * 0.9; const Q = fgOpen(c, me.dead ? null : PET);   // (the pet's face kept clear of the light)
+      const Q = fgOpen(c, null);   // (no clear spot round the Cocopet, the user: "it's okay if they're being covered by the smoke or the explosion, that's how it's supposed to look")
       try { if (FX) FX.drawAir(Q, L, CR); if (UL) UL.drawFx(c, Q); } catch (e) { wn('drawFx', e); } fgClose(c); if (FX && FX.drawGP) try { FX.drawGP(c); } catch (e) { wn('drawGP', e); } }   // (BH-fx: the GPU's particles, one pass over the air layer)
     function drawBodyFx(c, a) { if (noFx() || !FX || !a.bh || !gpu()) return; const Q = fgOpen(c); try { FX.drawBody(Q, a); } catch (e) { wn('drawBodyFx', e); } fgClose(c); }
     function drawCine(c, W, Hh) { if (noFx()) return; if (UL) try { UL.drawCine(c, W, Hh); } catch (e) { wn('ult drawCine', e); } }

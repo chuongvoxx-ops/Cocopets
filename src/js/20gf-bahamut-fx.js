@@ -49,7 +49,7 @@ const BAHA_FX = (() => {
      (the cap's round its own ring, the stem's upward and twisting, the ground ring's outward), and the density rises over about half a tile, so every silhouette is soft. The march walks by
      the distance in clear air and in short steps inside. Colour is heat: near the stem, under the cap and down in the creases it burns white, gold, orange; the outer heads are dark red smoke
      lit from the fire's side. uS [cap height, cap radius, cap thickness, stem radius], uG [ground ring's radius, its height, the fireball's radius, how far it has burnt out], uH [heat, cooled
-     0..1, torn 0..1, clock since the detonation], uPet the Cocopet's clear spot (x, y, r on the screen plane, its depth). Premultiplied, laid over */
+     0..1, torn 0..1, clock since the detonation], uHim his own place (x, y, radius on the screen plane) and how much thinner the smoke is there. Nothing is kept clear for the Cocopet or anyone else: the blast covers whoever stands in it. Premultiplied, laid over */
   const FXC = (() => {
     const VS = 'attribute vec2 aP; uniform vec4 uB; varying vec2 vS; void main() { vS = mix(uB.xy, uB.zw, aP); gl_Position = vec4(aP.x * 2.0 - 1.0, 1.0 - aP.y * 2.0, 0.0, 1.0); }';
     const FS = `
@@ -58,7 +58,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec2 vS; uniform vec4 uS, uG, uH, uPet, uHim; uniform vec3 uQ;
+varying vec2 vS; uniform vec4 uS, uG, uH, uHim; uniform vec3 uQ;
 float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
 float sm(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
@@ -85,7 +85,7 @@ void main() {
   /* outside the cloud's own outline on the screen nothing is marched */
   float up = -vS.y; if (abs(vS.x) > far || up > max((zc + rl * 1.8) * 0.94 + far * 0.36, uG.z * 1.6 + 1.2) || up < -far * 0.42 - 1.0) { gl_FragColor = vec4(0.0); return; }
   float s = far * 1.02, jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), N = uQ.y; vec3 C = vec3(0.0); float A = 0.0; s -= jit * 0.24;
-  vec3 K = vec3(0.0, 0.0, zc - rl * 0.75); float pd = uPet.z > 0.0 ? smoothstep(0.55, 1.35, length((vS - uPet.xy) / vec2(uPet.z, uPet.z * 1.25))) : 1.0;
+  vec3 K = vec3(0.0, 0.0, zc - rl * 0.75);
   float him = uHim.w > 0.0 ? uHim.w * (1.0 - smoothstep(0.1, 1.5, length((vS - uHim.xy) / vec2(uHim.z * 1.25, uHim.z)))) : 0.0;   /* (his side of the blast thins first: he comes back through it) */
   for (int i = 0; i < 72; i++) { if (float(i) >= N || s < -far * 1.02 || A > 0.975) break; vec3 p = o + V * s; if (p.z < -0.6) { if (V.z * 1.0 > 0.0) break; }
     float r = length(p.xy); vec4 d0 = parts(p, r); float dm = min(min(d0.x, d0.y), d0.z), fb = d0.w;
@@ -102,11 +102,11 @@ void main() {
       if (f.z > 1.5) T = T * (1.0 - 0.5 * uH.y) + uH.y * (0.55 * (n3(vec3(p.xy * 0.55, p.z * 0.8 + uH.w * 0.4) + uQ.x) - 0.62) + 0.22 * sh);   /* (the ground ring cools to dark rolling smoke with embers of light in it) */
       T *= uH.x * (1.0 - uH.y * (0.62 - 0.3 * f.y)); lit = 0.35 + 0.65 * sh;
       vec3 smoke = mix(vec3(0.17, 0.03, 0.032), vec3(0.1, 0.036, 0.042), uH.y) * (0.35 + 1.7 * lit), c = heat(T) * (0.8 + 0.35 * lit) + smoke * (1.0 - smoothstep(0.1, 0.5, T));
-      float k = 1.0, bh = smoothstep(-0.5, 0.5, uPet.w - p.y); k = mix(mix(0.012, 0.0, bh), 1.0, pd);   /* (at every step of the march: in front of the Cocopet about a tenth is left of the whole depth) */ float a = (1.0 - exp(-dens * 3.4 * st)) * k; C += (1.0 - A) * a * c; A += (1.0 - A) * a; }
-    if (fb < 0.9 && uG.w < 0.99) { float nz = n3(p * 1.1 + vec3(uQ.x, 0.0, -uH.w * 2.2)) * 0.65 + n3(p * 2.7 - vec3(0.0, uQ.x, uH.w * 3.0)) * 0.35, e = smoothstep(0.55, -0.7, fb + (nz - 0.5) * 1.7) * (1.0 - uG.w); if (e > 0.004) { float TT = (0.58 + 0.75 * smoothstep(0.5, -0.32 * uG.z, fb + (nz - 0.5) * 2.4)) * (1.12 - 0.5 * uG.w), bh = smoothstep(-0.5, 0.5, uPet.w - p.y), k = mix(mix(0.012, 0.0, bh), 1.0, pd), a = (1.0 - exp(-e * 1.7 * st)) * k; C += (1.0 - A) * a * heat(TT); A += (1.0 - A) * a; } }
+      float a = 1.0 - exp(-dens * 3.4 * st); C += (1.0 - A) * a * c; A += (1.0 - A) * a; }
+    if (fb < 0.9 && uG.w < 0.99) { float nz = n3(p * 1.1 + vec3(uQ.x, 0.0, -uH.w * 2.2)) * 0.65 + n3(p * 2.7 - vec3(0.0, uQ.x, uH.w * 3.0)) * 0.35, e = smoothstep(0.55, -0.7, fb + (nz - 0.5) * 1.7) * (1.0 - uG.w); if (e > 0.004) { float TT = (0.58 + 0.75 * smoothstep(0.5, -0.32 * uG.z, fb + (nz - 0.5) * 2.4)) * (1.12 - 0.5 * uG.w), a = 1.0 - exp(-e * 1.7 * st); C += (1.0 - A) * a * heat(TT); A += (1.0 - A) * a; } }
     s -= st; }
   gl_FragColor = vec4(min(C, vec3(1.0)), A); }`;
-    const UN = ['uB', 'uS', 'uG', 'uH', 'uPet', 'uHim', 'uQ'], ST = { W: 0, H: 0, draws: 0 }; let gl = null, pr = null, pend = null, par = null, buf = null, U = null, bad = false;
+    const UN = ['uB', 'uS', 'uG', 'uH', 'uHim', 'uQ'], ST = { W: 0, H: 0, draws: 0 }; let gl = null, pr = null, pend = null, par = null, buf = null, U = null, bad = false;
     const ctx = () => { try { if (typeof GLM === 'undefined' || !GLM.skinOk) return null; let cv = GLM.canvas; if (!cv && typeof GLM_FXV !== 'undefined') { GLM_FXV.ok(false); cv = GLM.canvas; } if (!cv) return null; const g = cv.getContext('webgl2') || cv.getContext('webgl'); return g && !g.isContextLost() ? g : null; } catch (e) { return null; } };
     function link() { const p = pend; pend = null; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { bad = true; try { console.warn('Bahamut cloud: ' + gl.getProgramInfoLog(p) + ' | ' + String(gl.getShaderInfoLog(p.fs)).slice(0, 500)); } catch (e) {} return false; } U = {}; for (const n of UN) U[n] = gl.getUniformLocation(p, n); pr = p;
       buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); return true; }
@@ -115,10 +115,10 @@ void main() {
       if (!pend) { const sh = (t, x) => { const q = gl.createShader(t); gl.shaderSource(q, x); gl.compileShader(q); return q; }; const p = gl.createProgram(); p.fs = sh(gl.FRAGMENT_SHADER, FS); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, p.fs); gl.bindAttribLocation(p, 0, 'aP'); gl.linkProgram(p); pend = p; par = gl.getExtension('KHR_parallel_shader_compile'); if (par && !wait) return false; }
       if (!wait && par && !gl.getProgramParameter(pend, par.COMPLETION_STATUS_KHR)) return false; return link(); }
     /* one pass: W x H px of the canvas's lower left, box [x0, y0, x1, y1] the screen plane in tiles; the context's state is left as the mesh system's passes leave it */
-    function render(W, Hh, box, S, G, HH, pet, him, seed, steps, oct, wait) { if (!ok(wait)) return null; const cv = gl.canvas; if (cv.width < W || cv.height < Hh) { cv.width = max(cv.width, Math.ceil(W / 32) * 32); cv.height = max(cv.height, Math.ceil(Hh / 32) * 32); }
+    function render(W, Hh, box, S, G, HH, him, seed, steps, oct, wait) { if (!ok(wait)) return null; const cv = gl.canvas; if (cv.width < W || cv.height < Hh) { cv.width = max(cv.width, Math.ceil(W / 32) * 32); cv.height = max(cv.height, Math.ceil(Hh / 32) * 32); }
       if (typeof PERF !== 'undefined' && W > 16) PERF.copy(); gl.viewport(0, cv.height - Hh, W, Hh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pr);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      gl.uniform4fv(U.uB, box); gl.uniform4fv(U.uS, S); gl.uniform4fv(U.uG, G); gl.uniform4fv(U.uH, HH); gl.uniform4fv(U.uPet, pet); gl.uniform4fv(U.uHim, him); gl.uniform3f(U.uQ, seed, steps, oct); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.uniform4fv(U.uB, box); gl.uniform4fv(U.uS, S); gl.uniform4fv(U.uG, G); gl.uniform4fv(U.uH, HH); gl.uniform4fv(U.uHim, him); gl.uniform3f(U.uQ, seed, steps, oct); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); ST.W = W; ST.H = Hh; ST.draws++; return cv; }
     return { ok, render, stats: ST, get failed() { return bad; }, get ready() { return !!pr; }, bytes: VS.length + FS.length, VS, FS };
   })();
@@ -251,7 +251,7 @@ void main() {
       function draw(c, roomK, under) { if (!n) return false; const uf = under ? 1 : 0; const g = G(); let okp = false; try { okp = !!g && g.ok(sync()); } catch (e) {} if (!okp) return false; const M = c.getTransform(), cv0 = c.canvas, k = Math.sqrt(abs(M.a * M.d - M.b * M.c)) || 1, Tz = T();
         const sc = min(lowFx() ? 0.42 : 0.62, 1300 / max(cv0.width, cv0.height)) * (g.soft ? 0.75 : 1), W = max(8, Math.round(cv0.width * sc)), Hh = max(8, Math.round(cv0.height * sc)); let live = 0;
         for (let i = 0; i < n; i++) { const p = i * ES; D[p + 24] = E[p + 24] && (Wd[i * 4 + 3] & 1) === uf ? 1 : 0; if (!D[p + 24]) continue; live++; for (let q = 2; q < 24; q++) D[p + q] = E[p + q]; const X0 = sx(Wd[i * 4]), Y0 = sy(Wd[i * 4 + 1]); D[p] = (M.a * X0 + M.e) * sc; D[p + 1] = (M.d * Y0 + M.f) * sc; D[p + 3] = Tz * k * sc; if (Wd[i * 4 + 3] & 2) { const a = roomK == null ? 1 : roomK; for (let q = 18; q < 24; q++) D[p + q] *= a; } }
-        if (!live) return false; let pet = null; if (!H.me.dead) { PV[0] = (M.a * sx(H.me.x) + M.e) * sc; PV[1] = (M.d * (sy(H.me.y) - 0.45 * Tz) + M.f) * sc; PV[2] = 0.9 * Tz * k * sc; pet = PV; }
+        if (!live) return false; const pet = null;
         let cvs = null; try { cvs = g.render(W, Hh, D, n, ES, pet, sync()); } catch (e) { return false; } if (!cvs) return false; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.drawImage(cvs, 0, 0, W, Hh, 0, 0, cv0.width, cv0.height); c.restore();
         try { const s2 = g.stats; ST.draws = s2.draws; ST.parts = s2.parts; } catch (e) {} ST.W = W; ST.H = Hh; return true; }
       /* the program compiled as he arrives, then every shape drawn once into a 16 px pass nobody sees (no first-use stall at a burst) */
@@ -503,30 +503,30 @@ void main() {
         const c = cos(rot || 0), s = sin(rot || 0); it.mesh = MESH[mesh]; it.R0[0] = c * sx2; it.R0[1] = s * sx2; it.R0[2] = 0; it.R1[0] = -s * sy2; it.R1[1] = c * sy2; it.R1[2] = 0; it.R2[0] = 0; it.R2[1] = 0; it.R2[2] = sz2; it.T[0] = x; it.T[1] = y; it.T[2] = z;
         it.alpha = a > 1 ? 1 : a; it.kind = kind; it.glow = heat || 0; it.glow2 = glow2 || 0; it.fx = seed || 0; it.spill = spill || 0; it.wear = wear || 0; if (amp > 0) { it.D[0] = amp; it.D[1] = freq || 3; it.D[2] = roll || 0; it.D[3] = morph || 0; it.dsp = it.D; } else it.dsp = null; ITEMS.push(it); }
       /* draw the pass: (X0, Y0) the impact point on the canvas (the 2D path's coordinates), unit px a world unit, the box it may reach (world units left / right / up / down),
-         ga the whole picture's alpha, and the Cocopet's place from the impact (px, py: units right and down the screen; pr its radius, 0 none) */
-      function flush(c, X0, Y0, unit, bl, br, bu, bd, ga, px, py, pr) { if (!N || !ok() || !build()) return false; const M = c.getTransform(), cv0 = c.canvas, k = Math.sqrt(abs(M.a * M.d - M.b * M.c)) || 1;
+         ga the whole picture's alpha */
+      function flush(c, X0, Y0, unit, bl, br, bu, bd, ga) { if (!N || !ok() || !build()) return false; const M = c.getTransform(), cv0 = c.canvas, k = Math.sqrt(abs(M.a * M.d - M.b * M.c)) || 1;
         // the pass's box on the canvas (device px), cut to the canvas, drawn at a reduced scale (a soft volume: it needs no more), never over 1.1 Mpx
         let x0 = M.a * (X0 - bl * unit) + M.e, x1 = M.a * (X0 + br * unit) + M.e, y0 = M.d * (Y0 - bu * unit) + M.f, y1 = M.d * (Y0 + bd * unit) + M.f; x0 = max(0, floor(x0)); y0 = max(0, floor(y0)); x1 = min(cv0.width, Math.ceil(x1)); y1 = min(cv0.height, Math.ceil(y1)); if (x1 - x0 < 8 || y1 - y0 < 8) return false;
         const g = G(); let sc = (lowFx() ? 0.42 : 0.62) * (g.soft ? 0.6 : 1); const area = (x1 - x0) * (y1 - y0) * sc * sc; if (area > 1.1e6) sc *= sqrt(1.1e6 / area); const W = max(8, Math.round((x1 - x0) * sc)), Hh = max(8, Math.round((y1 - y0) * sc));
         const ox = (M.a * X0 + M.e - x0) * sc, oy = (M.d * Y0 + M.f - y0) * sc, ku = unit * k * sc; Sv.cl[0] = 2 * ku / W; Sv.cl[1] = 2 * ox / W - 1; Sv.cl[2] = -2 * ku / Hh; Sv.cl[3] = 1 - 2 * oy / Hh; Sv.t = tt % 1000; Sv.low = lowFx();
-        if (pr > 0) { Sv.rim[0] = px; Sv.rim[1] = py - 0.45; Sv.rim[2] = pr; Sv.amb[0] = py / SPv; Sv.amb[1] = 0.1; } else Sv.rim[2] = 0;
+        Sv.rim[2] = 0;   /* (no clear spot) */
         const t0 = typeof performance !== 'undefined' ? performance.now() : 0; let cvs = null; try { cvs = g.render(W, Hh, Sv, ITEMS, sync()); } catch (e) { failed = true; return false; } if (!cvs) return false;
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = ga == null ? 1 : cl(ga); c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = true; c.drawImage(cvs, 0, 0, W, Hh, x0, y0, x1 - x0, y1 - y0); c.restore();
         try { const s2 = g.stats; ST.tris = s2.tris; ST.calls = s2.calls; } catch (e) {} ST.passes = 1; ST.W = W; ST.H = Hh; ST.ms = typeof performance !== 'undefined' ? performance.now() - t0 : 0; return true; }
       /* the ray-marched cloud laid on the canvas (FXC above): the same box and scale as a pass of meshes, a little coarser (it is soft); o: { S, G, H (its shape and heat), seed } */
-      const BX = [0, 0, 0, 0], PT = [0, 0, 0, 0];
-      function volume(c, X0, Y0, unit, bl, br, bu, bd, ga, px, py, pr, o) { ST.vpx = 0; if (failed || H.noFx() || !FXC.ok(sync())) return false; const M = c.getTransform(), cv0 = c.canvas, k = Math.sqrt(abs(M.a * M.d - M.b * M.c)) || 1;
+      const BX = [0, 0, 0, 0];
+      function volume(c, X0, Y0, unit, bl, br, bu, bd, ga, o) { ST.vpx = 0; if (failed || H.noFx() || !FXC.ok(sync())) return false; const M = c.getTransform(), cv0 = c.canvas, k = Math.sqrt(abs(M.a * M.d - M.b * M.c)) || 1;
         let x0 = max(0, floor(M.a * (X0 - bl * unit) + M.e)), x1 = min(cv0.width, Math.ceil(M.a * (X0 + br * unit) + M.e)), y0 = max(0, floor(M.d * (Y0 - bu * unit) + M.f)), y1 = min(cv0.height, Math.ceil(M.d * (Y0 + bd * unit) + M.f)); if (x1 - x0 < 8 || y1 - y0 < 8) return true;   /* (off the screen: drawn, nothing to see) */
         const lo = lowFx(), cap = lo ? 9e4 : 2.6e5, sc = min(lo ? 0.4 : 0.55, sqrt(cap / ((x1 - x0) * (y1 - y0)))), W = max(8, Math.round((x1 - x0) * sc)), Hh = max(8, Math.round((y1 - y0) * sc)), ux = M.a * unit, uy = M.d * unit, cx = M.a * X0 + M.e, cy = M.d * Y0 + M.f;
-        BX[0] = (x0 - cx) / ux; BX[1] = (y0 - cy) / uy; BX[2] = (x1 - cx) / ux; BX[3] = (y1 - cy) / uy; PT[0] = px; PT[1] = py - 0.45; PT[2] = pr; PT[3] = py / SPv; void k;
-        let cvs = null; try { cvs = FXC.render(W, Hh, BX, o.S, o.G, o.H, PT, o.him, o.seed % 17, lo ? 34 : 70, lo ? 2 : 4, sync()); } catch (e) { return false; } if (!cvs) return false;
+        BX[0] = (x0 - cx) / ux; BX[1] = (y0 - cy) / uy; BX[2] = (x1 - cx) / ux; BX[3] = (y1 - cy) / uy;
+        let cvs = null; try { cvs = FXC.render(W, Hh, BX, o.S, o.G, o.H, o.him, o.seed % 17, lo ? 34 : 70, lo ? 2 : 4, sync()); } catch (e) { return false; } if (!cvs) return false;
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = ga == null ? 1 : cl(ga); c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(cvs, 0, 0, W, Hh, x0, y0, x1 - x0, y1 - y0); c.restore(); ST.passes = 1; ST.vpx = W * Hh; ST.calls++; return true; }
       function release() { const g = G(); if (MESH && g) for (const k2 in MESH) try { g.free(MESH[k2]); } catch (e) {} warmed = false; }   // (the GPU buffers go; the arrays stay and upload again at the next summon)
       /* as he arrives: the meshes are built and the volumes' program starts compiling (in the background where the driver can), so nothing hitches at the judgement */
       let wantWarm = false, warmed = false;
       function warm() { try { const g = G(); if (!g || failed || H.noFx()) return false; build(); wantWarm = true; const r0 = g.ok(false); FXC.ok(false); return r0 && !!MESH; } catch (e) { return false; } }
       /* once the program is there: every mesh uploaded and every kind drawn once into a 16 px pass nobody sees (drivers that finish a program at its first draw do it now, not at the detonation) */
-      function age() { if (!wantWarm || warmed || failed || !MESH) return; const g = G(); let rdy = false; try { rdy = !!g && g.ok(false) && (FXC.failed || FXC.ok(false)); } catch (e) {} if (!rdy) return; warmed = true; wantWarm = false; try { FXC.render(16, 16, [-3, -9, 3, 1], [8, 6, 2.4, 1.6], [4, 1, 2, 0.2], [1, 0, 0, 1], [0, 0, 0, 0], [0, 0, 0, 0], 0, 8, 2, false); } catch (e) {}
+      function age() { if (!wantWarm || warmed || failed || !MESH) return; const g = G(); let rdy = false; try { rdy = !!g && g.ok(false) && (FXC.failed || FXC.ok(false)); } catch (e) {} if (!rdy) return; warmed = true; wantWarm = false; try { FXC.render(16, 16, [-3, -9, 3, 1], [8, 6, 2.4, 1.6], [4, 1, 2, 0.2], [1, 0, 0, 1], [0, 0, 0, 0], 0, 8, 2, false); } catch (e) {}
         try { begin(0); add('lobe', MK.cap, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0.2, 2, 0, 0); add('ball', MK.cap, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0.2, 0, 0.2, 2, 0, 0); add('column', MK.column, 0, 0, 0, 1, 1, 1, 0, 0.99, 1, 0, 0, 0, 0, 0.05, 4, 0, 0); add('lobe', MK.plasma, 0, 0, 0, 1, 1, 1, 0, 0.99, 1, 0, 0, 0, 0, 0.1, 2, 0, 0); add('ring', MK.ring, 0, 0, 0, 1, 1, 1, 0, 0.99, 1, 0, 0, 0, 0, 0); add('dust', MK.dust, 0, 0, 0, 1, 1, 1, 0, 0.9, 1, 0, 0, 0, 0, 0.05, 7, 0, 0);
           Sv.cl[0] = 0.3; Sv.cl[1] = 0; Sv.cl[2] = -0.3; Sv.cl[3] = 0; Sv.rim[2] = 0; Sv.t = 0; g.render(16, 16, Sv, ITEMS, false); } catch (e) {} N = 0; ITEMS.length = 0; }
       return { ok, build, begin, add, flush, volume, release, warm, age, stats: ST, CP, SPv, get count() { return N; }, get meshes() { return MESH; }, get warmed() { return warmed; } };
