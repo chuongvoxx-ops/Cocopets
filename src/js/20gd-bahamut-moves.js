@@ -230,7 +230,7 @@ const BAHA_MOVES = (() => {
 
     /* ================= state ================= */
     const DEF = { bank: 0, pitch: 0, z: CFG.hover.z, s0: 0.9, s1: 0.92, s2: 0.86, beat: 0.35, brake: 0, glow: 0.2, jaw: 0.05, look: 0, roar: 0, eye: 0.6, star: 0.6, open: 0, lock: 0, joint: 0.4, tglow: 0.5, conv: 0, charge: 0.2, flash: 0, settle: 0 };
-    const RATE = { bank: 7, pitch: 6, z: 3.2, s0: 5, s1: 5.5, s2: 6, beat: 5, brake: 6, glow: 12, jaw: 14, look: 7, roar: 10, eye: 8, star: 5, open: 4, lock: 6, joint: 4, tglow: 7, conv: 9, charge: 5, flash: 12, settle: 9 };
+    const RATE = { bank: 7, pitch: 6, z: 3.2, s0: 5, s1: 5.5, s2: 6, beat: 5, brake: 6, glow: 12, jaw: 14, look: 7, roar: 10, eye: 8, star: 5, open: 4, lock: 6, joint: 4, tglow: 10, conv: 9, charge: 5, flash: 12, settle: 9 };
     function stOf(a) {
       if (!a.bh) { const td = []; for (let i = 0; i < 8; i++) td.push({ on: 0, m: null, x: 0, y: 0, z: 0, tension: 0, pulse: 0, wrap: 0 });
         a.bh = { act: null, go: null, cd: { cross: 0, bind: 0, sweep: 0, star: 0 }, thinkT: 0.2, ready: false, en: -1, beats: {}, clock: 0, fightT: 0, body: { x: a.x, y: a.y, r: CFG.move.r, mv: 1 },
@@ -458,6 +458,8 @@ const BAHA_MOVES = (() => {
       T2.bank += max(-0.22, min(0.22, -ab.shR * 0.11 - 0.035 * (ab.vx || 0) * (sp > 0.6 ? 1 : 0)));
       // the last five seconds: the star and the joints brighten, the tendrils stir (the judgement is near)
       const fin5 = a.st === 'fight' && ab.ready && a.life < 5 ? 1 - max(0, a.life) / 5 : 0; ab.fin5 = fin5;
+      /* (BH-notes: 'reduce brightness slightly during idle and intensify during attacks') the tendrils gather light with the wind-up of each move, stand at their brightest on the blow and let it go; its own clock, through the pose's springs */
+      { const A3 = ab.act; if (A3 && A3.kind !== 'bind') { const q = A3.t, C3 = CFG[A3.kind], pk = A3.kind === 'cross' ? bump(q, 0, C3.cuts[0], C3.cuts[1] + 0.06, C3.end) : A3.kind === 'sweep' ? bump(q, 0, C3.t0 + 0.08, C3.t1, C3.end) : A3.kind === 'star' ? bump(q, 0, C3.first, C3.first + C3.gap * (C3.n - 1), C3.end) : 0; if (pk > 0) { T2.tglow = max(T2.tglow, 0.5 + 0.8 * pk); T2.eye = max(T2.eye, 0.6 + 0.4 * pk); } } else if (A3) T2.eye = max(T2.eye, 0.6 + 0.4 * sstep(0, CFG.bind.wrap, A3.t) * (1 - sstep(CFG.bind.snap + 0.1, CFG.bind.end, A3.t))); }
       if (fin5 > 0) { T2.star = max(T2.star, 0.6 + 0.4 * fin5); T2.joint = max(T2.joint, 0.4 + 0.5 * fin5); T2.tglow = max(T2.tglow, 0.5 + 0.4 * fin5); T2.charge = max(T2.charge, 0.2 + 0.4 * fin5); }
       // the arrival: he comes down from above, the chest star lights, the six wings unfold in sequence; the leaving: the wings fold and he thins away
       /* (BH-anim) he comes down curled in his own wings, the tail coiled under him; the star lights, he uncurls and the pairs unfurl in turn (the model: main, upper, lower); they stretch past full, he rears and roars, and the first heavy downstroke falls as the stretch lets go (the stroke is timed to it) */
@@ -499,7 +501,7 @@ const BAHA_MOVES = (() => {
       P.star = cl(C2.star); P.starOpen = cl(C2.open); P.lock = cl(C2.lock); P.jointGlow = cl(C2.joint);
       P.tailMode = MODES[Xp.tailMode] ? Xp.tailMode : 'rest'; P.tailK = cl(Xp.tailK); P.sweep = cl(Xp.sweep); P.spin = fin0(Xp.spin);
       const oy = 0.02 + (a.dropZ || 0); for (let i = 0; i < 8; i++) { const e = ab.td[i], q = P.tendrils[i]; if (e.on) { q.x = (e.x - a.x) * Tz; q.y = (e.y - e.z - a.y + oy) * Tz; q.tension = cl(e.tension); q.pulse = cl(e.pulse); q.wrap = cl(e.wrap); } else { q.x = null; q.y = null; q.tension = 0; q.pulse = 0; q.wrap = 0; } }
-      P.converge = cl(C2.conv); P.tendrilGlow = cl(C2.tglow); P.dissolve = cl(Xp.dissolve); P.charge = cl(C2.charge);
+      P.converge = cl(C2.conv); P.tendrilGlow = max(0, min(1.5, C2.tglow)); P.dissolve = cl(Xp.dissolve); P.charge = cl(C2.charge);
       P.rear = cl(fin0(Xp.rear)); P.flare = cl(fin0(Xp.flare)); P.twist = max(-1, min(1, fin0(Xp.twist))); P.tuckL = cl(fin0(Xp.tuckL)); P.tuckR = cl(fin0(Xp.tuckR)); P.tendrilFan = cl(fin0(Xp.tfan)); P.brace = cl(fin0(Xp.brace)); P.recoil = cl(fin0(Xp.recoil)); P.shake = cl(fin0(Xp.shake)); P.flinch = cl(fin0(Xp.flinch));
       P.gust = cl(fin0(Xp.gust)); P.gustX = fin0(Xp.gx); P.gustY = fin0(Xp.gy); P.neckCoil = cl(fin0(Xp.coil)); P.bow = cl(fin0(Xp.bow)); P.lunge = max(-1, min(1, fin0(Xp.lunge))); P.windL = cl(fin0(Xp.windL)); P.windR = cl(fin0(Xp.windR)); for (let i = 0; i < 6; i++) P.wingPoint[i] = cl(fin0(Xp.pt[i]));
       // next frame's targets start from rest
