@@ -431,11 +431,11 @@ const BAHA_GL = (() => {
     [-0.45, 1.05, 0.16, 0.24, 7.6, 0.76, 0, 0.05, 0.03], [-0.6, 0.74, 0.08, 0.3, 8.0, 0.72, 0, 0.08, 0.02], [-0.6, 0.42, -0.2, 0.34, 6.2, 0.66, 0, 0.09, -0.02],
     [-0.4, 0.12, -0.5, 0.32, 4.4, 0.56, 1, 0.09, -0.02], [0.75, 0.9, 0.24, 0.36, 4.8, 0.5, 1, 0.07, 0.01],
     [-0.9, 1.36, 0.24, 0.08, 6.4, 0.6, 2, 0.05, 0.02], [0.5, 0.5, -0.02, 0.44, 4.2, 0.46, 2, 0.08, 0]];
-  /* (BH-body, as the user described them) THE TWO GREAT HORNS: out of the sides of the skull behind the eyes, straight out sideways and level for their
-     first half, then one smooth strong curve up and a little back to a fine point: from the front a wide shallow cradle round the head. HNL a horn's length
-     along its curve (1.7 of the head's, beak to jaw hinge), HNR its radius at the root (a quarter of the head across), HNB the bend: where it begins, the
-     angle it has turned by the tip, how much of the rise leans back. HNT the centre line, laid out once; HN_C / HN_R its point and radius at t */
-  const HNL = 10.0, HNR = 0.86, HNB = [0.4, 1.42, 0.3], HNN = 80, HNT = (() => { const T = [[0.1, 0.5, 0.74]], ds = HNL / HNN; for (let i = 0; i < HNN; i++) { const th = -0.04 + HNB[1] * sstep(HNB[0], 1.12, (i + 0.5) / HNN), c = T[i], up = sin(th), p2 = max(0, up); T.push([c[0] - ds * p2 * HNB[2], c[1] + ds * cos(th), c[2] + ds * up * sqrt(1 - HNB[2] * HNB[2])]); } return T; })();
+  /* (BH-body, as the user described them) THE TWO GREAT HORNS: out of the sides of the skull behind the eyes, straight out sideways and level for more than
+     half their length, then one smooth strong curve FORWARD, the way his face looks, level all along: the points lie ahead of the eyes, like a charging
+     bull's. HNL a horn's length along its curve (1.7 of the head's, beak to jaw hinge), HNR its radius at the root, HNB the bend: where it begins, where it
+     is done, the angle it has turned by then. HNT the centre line, laid out once; HN_C / HN_R its point and radius at t */
+  const HNL = 10.0, HNR = 0.86, HNB = [0.45, 0.94, 1.55], HNN = 80, HNT = (() => { const T = [[0.1, 0.5, 0.74]], ds = HNL / HNN; for (let i = 0; i < HNN; i++) { const th = HNB[2] * sstep(HNB[0], HNB[1], (i + 0.5) / HNN), c = T[i]; T.push([c[0] + ds * sin(th), c[1] + ds * cos(th), c[2] + ds * 0.02]); } return T; })();
   const HN_C = (t, sg) => { const f = max(0, min(1, t)) * HNN, i = min(HNN - 1, floor(f)), p = lerp3(HNT[i], HNT[i + 1], f - i); return [p[0], p[1] * sg, p[2]]; }, HN_R = t => HNR * (1 - 0.36 * t) * pow(max(0, 1 - sstep(0.42, 1.0, t) * 0.18 - pow(max(0, (t - 0.42) / 0.58), 1.5) * 0.82), 0.9);
   /* its growth plates, like his own scales: [where each one's lip lies, how far it stands up, its waviness' phase]: uneven, large at the root, gone before the gold */
   const HNG = [[0.075, 0.8, 0.4], [0.165, 1, 2.1], [0.235, 0.7, 4.0], [0.325, 0.85, 1.2], [0.395, 0.5, 5.3], [0.48, 0.5, 3.1], [0.575, 0.28, 0.2]];
@@ -445,7 +445,7 @@ const BAHA_GL = (() => {
     tn(Bd, 2); surfK(Bd, (t, v) => { const a = v * TAU + PI / 2, ca = cos(a), sa = sin(a); let k = 1, w = 0, p0 = 0;
         /* (the lips are not rings: each runs out in two or three blunt points round the horn, and the mesh's own rows follow it) */
         for (const q of HNG) { const d = (t - q[0]) / 0.045; w += 0.026 * q[1] * exp(-d * d) * (abs(cos(a * 1.5 + q[2])) - 0.5 + 0.35 * sin(a + q[2] * 2)); if (t > p0 && t <= q[0]) k += 0.15 * q[1] * pow((t - p0) / (q[0] - p0), 1.7); p0 = q[0]; }
-        const tt = min(1, max(0, t + w * min(1, t * 14))), c = HN_C(tt, sg), g = norm(sub(HN_C(min(1, tt + 0.012), sg), HN_C(max(0, tt - 0.012), sg))), y0 = [HNB[2], 0, 1], y = norm(sub(y0, mul(g, dot(y0, g)))), x = cross(y, g);
+        const tt = min(1, max(0, t + w * min(1, t * 14))), c = HN_C(tt, sg), g = norm(sub(HN_C(min(1, tt + 0.012), sg), HN_C(max(0, tt - 0.012), sg))), y0 = [0, 0, 1], y = norm(sub(y0, mul(g, dot(y0, g)))), x = cross(y, g);
         k += 0.08 * pow(max(0, sa), 6) * (1 - tt);   /* (a keel along the top: it carries the highlight) */
         const r = HN_R(tt) * k; return [c[0] + (x[0] * ca * 0.84 + y[0] * sa) * r, c[1] + (x[1] * ca * 0.84 + y[1] * sa) * r, c[2] + (x[2] * ca * 0.84 + y[2] * sa) * r]; },
       T, V, MT.horn, { e: (t, v) => { let l = 0; for (const q of HNG) if (abs(t + 0.004 - q[0]) < 0.002) l = 0.42 * q[1]; return max(l, pow(max(0, cos(v * TAU)), lo ? 4 : 8)); }, a: t => t, flip: sg > 0 });
