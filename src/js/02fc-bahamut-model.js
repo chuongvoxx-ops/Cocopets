@@ -440,6 +440,10 @@ const BAHA_GL = (() => {
     const ring = u => { const t = u * 0.992, c = C(t), g = norm(sub(C(t + 0.01), c)), n = norm(sub(y, mul(g, dot(y, g)))), W2 = w * (0.72 + 0.28 * sin(PI * min(1, t * 2.2 + 0.1))) * pow(1 - t, 0.72) + 0.004, T = W2 * th, at = (a, b) => [c[0] + n[0] * a * W2 + x[0] * b * T, c[1] + n[1] * a * W2 + x[1] * b * T, c[2] + n[2] * a * W2 + x[2] * b * T];
       return o.two ? [at(1, 0), at(0.74, 0.5), at(0.1, 1), at(-bv, 0.55), at(-1, 0), at(-bv, -0.55), at(0.1, -1), at(0.74, -0.5)] : [at(1, 0), at(0.1, 1), at(-bv, 0.55), at(-1, 0), at(-bv, -0.55), at(0.1, -1)]; };
     const gE = o.two ? i => i === 0 || i === 7 || i === 3 || i === 4 : i => i === 2 || i === 3; tn(Bd, o.tone); loftA(Bd, o.nu || 6, ring, i => (gE(i) ? mE : mF), i => (gE(i) ? 1 : 0.35)); }
+  /* (BH-head) a scale of the neck's and the tail's hide, on a surface F(z, a, lift): root's middle at z0, it runs toward -z over ln, a0 round, hw its half
+     width (rad), l0 / l1 the lift at root and point, rg its ridge; shaded by MT.scale like the limbs' (scaleS), but its own function: these two are placed one by one */
+  function scaleH(Bd, F, z0, a0, ln, hw, l0, l1, rg, lo) { const nu = lo ? 2 : 4, nv = lo ? 1 : 2, U = lo ? [0, 0.52, 1] : [0, 0.28, 0.56, 0.82, 1], uu = u => U[round(u * nu)], wd = u => (u < 0.5 ? 0.86 + 0.28 * u : pow(max(0, 1 - (u - 0.5) * 2), 0.62));
+    tn(Bd); for (const sg of [1, -1]) Bd.surf((u, v) => { const x = uu(u); return F(z0 - ln * x, a0 + sg * v * hw * wd(x), lerp(l0, l1, x) + rg * (1 - v * v) * (1 - 0.7 * x) - 0.03 * v); }, nu, nv, () => MT.scale, { e: (u, v) => { const x = uu(u); return max(x * x * 0.62, v * (0.35 + 0.65 * min(1, x * 1.9)), x > 0.99 ? 1 : 0); }, a: u => lerp(0.42, 1, min(1, uu(u) * 1.7)), flip: sg < 0 }); }
   function headMesh(q, lvl) { const Bd = mk(q), Q = n => max(4, round(n * q)), lo = q < 0.75, K = (n, b, g) => kn(max(2, round(n * (lo ? 0.6 : 1))), b, lo ? 0 : g);
     /* a plate on the skull: xf / tf / lf (u, v) its x, its angle (as on the left side) and its lift */
     const HP = (sg, xf, tf, lf, U, V, th, m, o) => plateS(Bd, (u, v, d) => { const t = tf(u, v); return skP(xf(u, v), sg > 0 ? t : PI - t, lf(u, v) + d); }, U, V, th, m, o);
@@ -534,7 +538,7 @@ const BAHA_GL = (() => {
     plateS(Bd, (u, v, d) => { const a = (v * 2 - 1) * 0.98 * (1 - 0.1 * u), z = lerp(0.62, -0.24, u) * H - 0.86 * H * tent(v); return F(z, a, 0.06 + 0.34 * u + d); }, lo ? [0, 0.08, 0.84, 1] : [0, 0.05, 0.3, 0.6, 0.86, 1], lo ? [0, 0.05, 0.5, 0.95, 1] : [0, 0.03, 0.07, 0.28, 0.5, 0.72, 0.93, 0.97, 1], 0.3, MT.goldEdge, { rim: MT.goldEdge, wall: MT.tiRecess, cr: 0.5, bv: 0.13, h: (u, v) => 0.1 * tent(v) });
     { const vs = lo ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]; surfK(Bd, (u, v) => F(lerp(0.98, 0.56, u) * H - 0.86 * H * tent(v), (v * 2 - 1) * 0.95, 0.1), [0, 1], vs, SEAM, { e: () => 1, flip: true }); }   /* (the bright line of the V in the recess between two of them) */
     const nr = 4; for (let row = 0; row < 2; row++) for (const sg of [1, -1]) for (let j = 0; j < nr; j++) { const a = 1.12 + (j + (row ? 0.5 : 0)) * 0.6; if (a > PI + 0.05) continue; if (row === 0 && j === nr - 1 && a > PI - 0.1 && sg < 0) continue;
-      scaleS(Bd, F, (row ? -0.06 : 0.44) * H, sg * a, 1.0 * H, 0.42, 0.04, 0.3 + 0.12 * (j > 1 ? 1 : 0), 0.1, lo, TI); }
+      scaleH(Bd, F, (row ? -0.06 : 0.44) * H, sg * a, 1.0 * H, 0.42, 0.04, 0.3 + 0.12 * (j > 1 ? 1 : 0), 0.1, lo); }
     { const up = [-0.5, 0, 0.85], L = lerp(2.7, 4.6, i / (NNK - 1)); needle(Bd, [-r * 0.86, 0, 0.1 * H], [-0.66, 0, -0.75], up, L, 0.42, { nu: lo ? 4 : 9, arch: 0.1 });
       for (const sg of [1, -1]) needle(Bd, [-r * 0.6, sg * r * 0.68, -0.15 * H], [-0.56, sg * 0.42, -0.72], [-0.5, sg * 0.3, 0.8], L * 0.86, 0.38, { nu: lo ? 4 : 9, arch: 0.1 }); }
     cnt('vertebra'); return seal(Bd); }
@@ -754,7 +758,7 @@ const BAHA_GL = (() => {
     Bd.tube([0, 0, -0.1 * L], [0, 0, 1.08 * L], 0.8, 0.76, MT.tiRecess, { seg: lo ? 6 : 12 });
     for (const b of [0, PI]) { const n = lo ? 2 : 6, U = u => u;   /* (the ridge: a lozenge, two gold faces meeting in a bright crease, each lapped over the next) */
       tn(Bd, alt ? 2 : 5); for (const sg of [1, -1]) Bd.surf((u, v) => { const t = U(u), w = 0.36 * (lo ? [0.45, 1, 0.08][round(t * 2)] : pow(sin(PI * (0.12 + 0.86 * t)), 0.7)); return F(L * lerp(-0.06, 1.16, t), b + sg * w * (1 - v), lerp(0.05, 0.2, v) + 0.1 * t); }, n, 1, () => MT.GOLD, { e: (u, v) => 0.2 + 0.8 * v, flip: sg < 0 }); }
-    for (const sg of [1, -1]) for (const b of [0, 1]) { const m = b ? PI - 0.68 : 0.68; scaleS(Bd, FT, -0.02 * L, -sg * m, 1.2 * L, 0.42, 0.04, 0.26, 0.12, lo, TI); if (!lo) scaleS(Bd, FT, -0.46 * L, -sg * (b ? PI - 0.98 : 0.98), 1.05 * L, 0.38, 0.06, 0.28, 0.12, lo, TI); }
+    for (const sg of [1, -1]) for (const b of [0, 1]) { const m = b ? PI - 0.68 : 0.68; scaleH(Bd, FT, -0.02 * L, -sg * m, 1.2 * L, 0.42, 0.04, 0.26, 0.12, lo); if (!lo) scaleH(Bd, FT, -0.46 * L, -sg * (b ? PI - 0.98 : 0.98), 1.05 * L, 0.38, 0.06, 0.28, 0.12, lo); }
     for (const sg of [1, -1]) { needle(Bd, [0, sg * 0.42, -0.25 * L], [0, sg * (alt ? 0.44 : 0.5), 0.9], [0, sg, -0.5], (alt ? 1.3 : 1.5) * L, 0.74, { nu: lo ? 3 : 8, arch: 0.04, tip: 0.07, th: 0.5, bv: 0.78 });
       needle(Bd, [alt ? 0.36 : -0.36, sg * 0.42, 0.3 * L], [alt ? 0.16 : -0.16, sg * 0.34, 0.92], [0, sg, -0.4], 1.05 * L, 0.52, { nu: lo ? 2 : 6, th: 0.5, bv: 0.76 }); }
     return seal(Bd); }
