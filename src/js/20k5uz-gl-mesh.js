@@ -8094,7 +8094,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       /* aether: a white-hot filament down the middle, a scarlet body of streams running along it, rims that fray to nothing */
       float st1=vn(vec2(s*4.0-bT*1.0*dir,e*5.0+slot*3.0)),st2=vn(vec2(s*5.0-bT*1.6*dir,e*13.0+1.7)),st3=vn(vec2(s*9.0-bT*2.4*dir,e*7.0+slot));
       float core=exp(-e*e*420.0)*(0.9+0.15*st2),body=smoothstep(1.0,0.5,e),halo=pow(1.0-e,1.5);
-      float pu=pp2>=0.0?exp(-pow((s-pp2)/0.06,2.0)):0.0,endF=smoothstep(0.0,0.05,s)*(1.0-smoothstep(0.93,1.0,s)),g=1.0+0.6*bTen;
+      float pu=pp2>=0.0?exp(-pow((s-pp2)/0.06,2.0)):0.0,endF=smoothstep(0.0,0.05,s)*(1.0-smoothstep(0.965,1.0,s)),g=1.0+0.6*bTen;
       vec3 col=(vec3(2.1,0.035,0.05)*(0.72+0.38*st1)*(0.5+0.5*body)+vec3(1.3,0.1,0.07)*pow(body,4.0)*(0.3+0.7*st3)+vec3(2.6,1.8,1.6)*core+WH*pu*1.6*(0.4+0.6*core))*g;
       {float f1=exp(-pow((e-0.34-0.1*sin(s*26.0-bT*3.0*dir+slot))*13.0,2.0)),f2=exp(-pow((e-0.62-0.08*sin(s*19.0-bT*2.2*dir+slot*2.0))*15.0,2.0));col+=vec3(1.7,0.16,0.1)*(f1+0.7*f2)*(0.35+0.3*st3)*g*(1.0-uLow);col+=vec3(2.6,0.5,0.4)*pow(max(0.0,sin(s*38.0-bT*5.0*dir+slot*2.1)),10.0)*(0.35+0.65*body)*0.6*g;}
       float a=clamp((0.2*halo+1.3*body+core)*endF+pu*0.5*endF,0.0,1.0)*(1.0-smoothstep(0.1,0.7,uSpill+0.35*uSpill*(1.0-s)));
