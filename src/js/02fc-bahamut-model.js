@@ -913,7 +913,7 @@ const BAHA_GL = (() => {
     let v = 0, y = 0, l = 0, l2 = 0; for (let c = 0; c < 40; c++) for (let i = 0; i < N; i++) { if (i === 0) y = 0; v += (CY_P[i] - mp - v) / (0.07 * N); y += v; if (c > 30) CY_H[i] = y; }
     const unit = T => { let lo = 1e9, hi = -1e9; for (let i = 0; i < N; i++) { lo = min(lo, T[i]); hi = max(hi, T[i]); } for (let i = 0; i < N; i++) T[i] = (T[i] - lo) / (hi - lo) * 2 - 1; T[N] = T[0]; }; unit(CY_H);
     for (let c = 0; c < 20; c++) for (let i = 0; i < N; i++) { l += (CY_H[i] - l) / (0.09 * N); l2 += (l - l2) / (0.06 * N); CY_L[i] = l2; } unit(CY_L); })();
-  const cyc = (T, u) => { u = (u - floor(u)) * CYN; const i = u | 0, a = T[i]; return a + (T[i + 1] - a) * (u - i); };
+  const cyc = (T, u) => { u = (u - floor(u)) * CYN; const i = u | 0; if (!(i < CYN)) return T[0];   /* (a phase a hair under a whole turn rounds up to it) */ const a = T[i]; return a + (T[i + 1] - a) * (u - i); };
   const strokeQ = a => 0.98 * (1 - exp(-pow(a > 0 ? a / 0.36 : 0, 1.6)));   // (the sweep's half angle, rad, by the stroke's strength: 0.84 in the hover, 0.97 at full beat, dying away under it: a hard beat is stronger and quicker, it does not wrap round him)
   const HQ = 1 / strokeQ(0.545);                // (the body's own share of a stroke, 1 in the hover)
   const CUPK = F64([0.08, 1, 0.45]);
@@ -1186,7 +1186,7 @@ const BAHA_GL = (() => {
     /* ---- the head: where it looks (headAim: a point on the floor; else the facing side, scanning slowly, with a quick glance now and then), the
        neck's curve to it. The head is steadier than the body (the neck takes up most of each stroke's heave); the neck coils back before the head
        drops to fire; a bow tucks it to the chest, a flinch ducks it ---- */
-    fP(CH, HJ0[0] + 2.4 * look - 0.5 * roar + 0.5 * conv - 2.5 * coil * (1 - 0.6 * look) + 0.9 * rear - 0.8 * bow - 1.2 * flinch - 0.9 * rec, HJ0[1], HJ0[2] - 1.9 * look + 0.9 * roar - 0.4 * sag - 0.5 * conv + 1.0 * coil - 2.6 * bow - 1.6 * flinch + 0.4 * rear + 0.22 * breath); const hst = 0.72 * AV[V.surge]; let jx = SV[0] - hst * cos(hdS), jy = SV[1] - hst * sin(hdS), jz = SV[2] - 0.72 * heave;   /* (BH-motion: the neck takes up most of each stroke: the head rides level) */
+    fP(CH, HJ0[0] + 2.4 * look - 0.5 * roar + 0.5 * conv - 2.5 * coil * (1 - 0.6 * look) + 0.9 * rear - 0.8 * bow - 1.2 * flinch - 0.9 * rec, HJ0[1], HJ0[2] - 1.9 * look + 0.9 * roar - 0.4 * sag - 0.5 * conv + 1.0 * coil - 2.6 * bow - 1.6 * flinch + 0.4 * rear + 0.22 * breath); const hst = 0.6 * AV[V.surge]; let jx = SV[0] - hst * cos(hdS), jy = SV[1] - hst * sin(hdS), jz = SV[2] - 0.6 * heave;   /* (BH-motion: the neck takes up most of each stroke: the head rides level) */
     /* (the skull's base is never nearer the neck's root than the neck can fold: every channel at once must not crush it) */
     { fP(CH, NB0[0], NB0[1], NB0[2]); const ex = jx - SV[0], ey = jy - SV[1], ez = jz - SV[2], el2 = hypot(ex, ey, ez); if (el2 < 9.4 * NKS) { const f = el2 > 1e-6 ? 9.4 * NKS / el2 : 1; if (el2 > 1e-6) { jx = SV[0] + ex * f; jy = SV[1] + ey * f; jz = SV[2] + ez * f; } else jz = SV[2] + 9.4 * NKS; } }   /* (BH-head: the longer neck folds no nearer than this) */
     let ax, ay, az; const hA = N[I.aim] > 0.5, chd = cos(hdS), shd = sin(hdS);
