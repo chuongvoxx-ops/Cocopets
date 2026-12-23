@@ -8264,7 +8264,7 @@ void main() {
   vec2 q = P + ax * (aC.x * ln) + pp * (aC.y * sz); gl_Position = vec4(q.x * uR.x - 1.0, 1.0 - q.y * uR.y, 0.0, 1.0); vU = aC; vS = s.z;
   vec3 col = mix(uC0, uC1, smoothstep(0.15, 0.85, k)); if (typ < 3.5) col = mix(vec3(1.0, 0.98, 0.92), col, smoothstep(0.0, 0.28, k));
   float al = smoothstep(0.0, 0.07, k) * pow(1.0 - k, 1.4) * (0.72 + 0.28 * sin(a * (9.0 + 20.0 * s.w) + s.z * 50.0));
-  if (uPet.z > 0.0) al *= mix(0.12, 1.0, smoothstep(0.5, 1.25, length(P - uPet.xy) / uPet.z));
+  if (uPet.z > 0.0) al *= mix(0.03, 1.0, smoothstep(0.55, 1.4, length(P - uPet.xy) / uPet.z));
   vC = vec4(col, al);
 }`;
   const FSP = `
