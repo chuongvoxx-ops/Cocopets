@@ -878,12 +878,15 @@ AF.mod('hunt', (X, made) => {
   });
   if (br) br.hunt = H.state();                    // the director's state is the save branch: saving st saves the hunt
   const offs = [];
-  const BODY_IN = 30, BODY_OUT = 38;              // tiles from the pet: a body is made inside, given up outside
+  const BODY_IN = 30, BODY_OUT = 38, BODY_MAX = 2;   // tiles from the pet: a body is made inside, given up outside; two bodies at most (a contest), the third stays an actor
   let acc = 0;
   function bodiesTick(pet) {
     if (!Bm || !Bm.spawn || !pet) return;
+    const rows = [];
     for (const a of H.roster()) { const p = H.pos(a.id), d = Math.hypot(p.x - pet.x, p.y - pet.y), has = !!(Bm.body && Bm.body(a.id)), keep = a.state === 'engaged' || a.state === 'clashing';
-      if (!has && d <= BODY_IN && !(a.state === 'incoming' && !a.route)) Bm.spawn(a, p); else if (has && d > BODY_OUT && !keep && Bm.despawn) Bm.despawn(a.id); }
+      rows.push({ a, p, d, has, want: !(a.state === 'incoming' && !a.route) && (keep ? d <= BODY_OUT * 2 : has ? d <= BODY_OUT : d <= BODY_IN), rank: (a.state === 'clashing' ? 0 : a.state === 'engaged' ? 1 : 2) * 1000 + d }); }
+    rows.sort((p, q) => p.rank - q.rank); let n = 0;
+    for (const r of rows) { const on = r.want && n < BODY_MAX; if (on) n++; if (on && !r.has) Bm.spawn(r.a, r.p); else if (!on && r.has && Bm.despawn) Bm.despawn(r.a.id); }
   }
   return Object.assign(H, {
     start() {
