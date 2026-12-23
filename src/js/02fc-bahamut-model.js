@@ -895,9 +895,10 @@ const BAHA_GL = (() => {
   const SPREAD0 = [0.55, 0.4, 0.34];
   /* ---- (BH-motion) the flight cycle: the wings sweep BACK TO FRONT, as a pair of arms gathers air. One stroke is one turn of the phase (S.ph, else the
      model's own clock), read from tables made once (so it is the same at any frame rate, and the phase may run at any speed):
-       0.00 .. 0.32  the POWER stroke: from drawn back behind the shoulders round to the front, slow to start, fastest at 0.6 of its way, then the follow-through
-       0.34 .. 0.78  the RECOVERY: the wing turned edge-on and half folded, back to wide open at the side
-       0.74 .. 1.00  the wide-open glide runs into the slow WIND-UP: drawn back behind him, where it hangs a moment
+       0.02 .. 0.27  the POWER stroke: from drawn back behind the shoulders round to the front, slow to start, fastest at 0.6 of its way, then the follow-through
+       0.29 .. 0.76  the RECOVERY: the wing turned edge-on and half folded, back to wide open at the side
+       0.62 .. 0.92  the wide-open glide runs into the slow WIND-UP: drawn back behind him
+       0.92 .. 1.02  the HANG: a quarter of a second quite still, before the push
      CY_E where the wing is (-1 drawn back .. +1 reaching forward), CY_P the power (0..1: its speed on the way forward), CY_F how far it is feathered and folded,
      CY_H the body's height in answer (each power stroke's push against a thick air: heaved up late, sinking slowly through the whole recovery; -1..1),
      CY_C how far the wing is cupped round to the front (the forearm and the fingers curl in as it reaches forward: two arms gathering the air).
@@ -905,10 +906,11 @@ const BAHA_GL = (() => {
      then each finger in turn): the stroke runs out along the wing and the tips trail, then whip through.
      WROLE, per pair (upper, main, lower): the sweep's share, its place in the cycle after the main pair's, the fold on the recovery, the elbow's flex, the tilt of
      its path (how much higher it is drawn back than it reaches forward), how far its outer joints trail. The main pair drives; the others support it, smaller and later ---- */
+  const PW0 = 0.02, PW1 = 0.27;
   const CYN = 512, CYT = () => new Float64Array(CYN + 1), CY_E = CYT(), CY_P = CYT(), CY_F = CYT(), CY_H = CYT(), CY_L = CYT(), CY_C = CYT();
   (function cycle() { const bump = (u, a, b, k) => { const x = (u - a) / (b - a); if (x <= 0 || x >= 1) return 0; const s = sin(PI * pow(x, k)); return s * s; }, N = CYN;
-    let ip = 0, i1 = 0, i2 = 0, mp = 0; for (let i = 0; i < N; i++) { const u = (i + 0.5) / N; ip += bump(u, 0, 0.32, 1.4); i1 += bump(u, 0.32, 0.8, 0.9); i2 += bump(u, 0.72, 1, 0.9); }
-    let e = -1; for (let i = 0; i <= N; i++) { const u = i / N, m = (i + 0.5) / N; CY_E[i] = e; CY_P[i] = bump(u, 0, 0.32, 1.4); mp += i < N ? CY_P[i] / N : 0; CY_F[i] = sstep(0.33, 0.46, u) * (1 - sstep(0.62, 0.84, u)); e += 2 * bump(m, 0, 0.32, 1.4) / ip - 1.24 * bump(m, 0.32, 0.8, 0.9) / i1 - 0.76 * bump(m, 0.72, 1, 0.9) / i2; } CY_E[N] = CY_E[0]; for (let i = 0; i <= N; i++) CY_C[i] = sstep(-0.15, 1, CY_E[i]);
+    let ip = 0, i1 = 0, i2 = 0, mp = 0; for (let i = 0; i < N; i++) { const u = (i + 0.5) / N; ip += bump(u, PW0, PW1, 1.45); i1 += bump(u, 0.29, 0.76, 0.9); i2 += bump(u, 0.62, 0.92, 0.9); }
+    let e = -1; for (let i = 0; i <= N; i++) { const u = i / N, m = (i + 0.5) / N; CY_E[i] = e; CY_P[i] = bump(u, PW0, PW1, 1.45); mp += i < N ? CY_P[i] / N : 0; CY_F[i] = sstep(0.3, 0.42, u) * (1 - sstep(0.56, 0.78, u)); e += 2 * bump(m, PW0, PW1, 1.45) / ip - 1.24 * bump(m, 0.29, 0.76, 0.9) / i1 - 0.76 * bump(m, 0.62, 0.92, 0.9) / i2; } CY_E[N] = CY_E[0]; for (let i = 0; i <= N; i++) CY_C[i] = sstep(-0.15, 1, CY_E[i]);
     /* (the push, its mean taken off, against drag: the speed follows it late (0.07 of a cycle); a few cycles until it repeats, then centred and set to -1..1) */
     let v = 0, y = 0, l = 0, l2 = 0; for (let c = 0; c < 40; c++) for (let i = 0; i < N; i++) { if (i === 0) y = 0; v += (CY_P[i] - mp - v) / (0.07 * N); y += v; if (c > 30) CY_H[i] = y; }
     const unit = T => { let lo = 1e9, hi = -1e9; for (let i = 0; i < N; i++) { lo = min(lo, T[i]); hi = max(hi, T[i]); } for (let i = 0; i < N; i++) T[i] = (T[i] - lo) / (hi - lo) * 2 - 1; T[N] = T[0]; }; unit(CY_H);
@@ -918,7 +920,7 @@ const BAHA_GL = (() => {
   const HQ = 1 / strokeQ(0.545);                // (the body's own share of a stroke, 1 in the hover)
   const CUPK = F64([0.08, 1, 0.45]);
   let FEATH = -0.55;   // (the feathering turn on the recovery, rad: the trailing edge follows)
-  const WROLE = F64([0.28, 0.17, 0.08, 0.16, 0.1, 0.7, 1, 0, 0.2, 0.42, -0.07, 1, 0.44, 0.26, 0.12, 0.28, -0.1, 0.8]);
+  const WROLE = F64([0.28, 0.17, 0.08, 0.16, 0.1, 0.7, 1, 0, 0.2, 0.42, -0.15, 1, 0.44, 0.26, 0.12, 0.28, -0.1, 0.8]);
   /* the wings' set poses, per pair (upper, main, lower): the lift of a flare, of a pointing wing, of a tucked one, of the brace against the beam;
      the shielding flinch (spread, sweep, lift); the lift of a wing the shock front blows back */
   const FLARE_F = F64([0.3, 0.16, -0.26]), POINT_F = F64([0.36, 0.4, 0.55]), TUCK_F = F64([-0.1, -0.22, 0.2]), BRACE_F = F64([0.12, 0.2, -0.06]), FLIN_SP = F64([0.5, 0.82, 0.6]), FLIN_SW = F64([-0.45, -0.3, -0.2]), FLIN_F = F64([-0.55, -0.8, 0.45])   /* (the flinch: the upper pair comes down beside the head, the main pair is drawn down and cupped across the body, the lower pair up to it; the fans stay open and face-on to the view) */, GUST_F = F64([0.3, 0.22, 0.1]);
@@ -1115,7 +1117,7 @@ const BAHA_GL = (() => {
     /* ---- the root: the heading, the hover height (each downstroke lifts him: lowest as it begins, highest a little after it ends), the lean into
        travel, the bank; a recoil throws him back and up, the shock front carries him with it, the brace against the beam trembles ---- */
     /* (BH-motion: heaved up, and a little forward, by each power stroke, late; then he sinks slowly until the next) */
-    const heave = 2.7 * qb * cyc(CY_H, wph) + 0.4 * sin(t * 0.61) * live * uf, surge = 1.2 * qb * cyc(CY_H, wph - 0.05) + 0.4 * sin(t * 0.37) * live * uf;
+    const heave = 4.7 * qb * cyc(CY_H, wph) + 0.4 * sin(t * 0.61) * live * uf, surge = 2 * qb * cyc(CY_H, wph - 0.05) + 0.4 * sin(t * 0.37) * live * uf;
     /* (a clock that runs at a changing speed is added up, never t times that speed: late in a long fight the smallest change of speed would throw it whole turns) */
     if (snap) { A[SK.brP] = t * 1.02; A[SK.srP] = t * 0.5; A[SK.cvP] = 0; A[SK.wvP] = t; } else if (dt > 0) { A[SK.brP] += dt * (1.02 + 0.9 * chg); A[SK.srP] += dt * (0.5 + 2.2 * open); A[SK.cvP] += dt * 5 * conv; A[SK.wvP] += dt * (0.9 + 0.1 * sin(t * 0.21)); }
     const breath = sin(A[SK.brP] + 0.4 * sin(t * 0.23)) * (rm ? 0.5 : 1) * uf;
@@ -1123,14 +1125,14 @@ const BAHA_GL = (() => {
     fI(HDG); fRz(HDG, hdS);
     fAt(ROOT, HDG, -3.0 * rec - 1.2 * rear + shx2 + surge, 0, BASEH + zU + heave - 2.6 * sag + 1.3 * rec + 0.9 * rear - 0.9 * flinch - 1.2 * bow + shz2);
     FR[ROOT * 12 + 9] += gwx * 3.2 * gust; FR[ROOT * 12 + 10] += gwy * 3.2 * gust; FR[ROOT * 12 + 11] += 1.1 * gust;
-    fRy(ROOT, pitch + 0.1 * sag - 0.36 * rear - 0.2 * rec + 0.2 * gf * gust + 0.22 * flinch + 0.3 * bow + 0.055 * qb * cyc(CY_E, wph - 0.05)); fRx(ROOT, bank + 0.2 * gl2 * gust);
+    fRy(ROOT, pitch + 0.1 * sag - 0.36 * rear - 0.2 * rec + 0.2 * gf * gust + 0.22 * flinch + 0.3 * bow + 0.085 * qb * cyc(CY_E, wph - 0.05)); fRx(ROOT, bank + 0.2 * gl2 * gust);
     const CH = B.CH, AB = B.AB, PV = B.PV, slL = N[I.slashL], slR = N[I.slashR];
     const shL = sL(A, SK.shd, cutS(slL), 14, dt, snap), shR = sL(A, SK.shd + 1, cutS(slR), 14, dt, snap), dropS = sstep(0.05, 0.3, N[I.sweep]) * (1 - sstep(0.8, 1, N[I.sweep])) * swK;
     /* (the body follows the head: the chest turns a sixth of the way to where he looks, late, the hips less: he faces what he fights, and his wings stay presented) */
     const cyaw = s2(A, SK.cyaw, (N[I.aim] > 0.5 ? 0.18 : 0.05) * max(-1.2, min(1.2, A[SK.hax])) * (1 - swK) * (1 - 0.7 * conv) * (1 - bow), 5, 0.8, dt, snap);
     fCp(CH, ROOT); fRz(CH, -0.36 * (shL - shR) + 0.2 * (windL - windR) + 0.55 * twist + cyaw); fRx(CH, -0.3 * dropS); fRy(CH, 0.12 * (shL + shR) + 0.1 * look - 0.12 * roar - 0.1 * rear - 0.026 * breath + 0.05 * qb * (cyc(CY_E, wph) - cyc(CY_E, wph - 0.05))); FSC[CH] = 1 + 0.026 * breath;
-    fAt(AB, CH, ABJ[0], ABJ[1], ABJ[2]); fRy(AB, -0.05 - 0.3 * pitch + 0.1 * look + 0.14 * sag + 0.2 * rear + 0.075 * qb * (cyc(CY_E, wph - 0.13) - cyc(CY_E, wph - 0.05)) + 0.015 * breath); fRx(AB, -0.3 * bank + 0.22 * dropS); fRz(AB, 0.2 * (shL - shR) - 0.05 * trn - 0.3 * twist - 0.45 * cyaw); FSC[AB] = 1 - 0.01 * breath;
-    fAt(PV, AB, PVJ[0], PVJ[1], PVJ[2]); fRy(PV, 0.07 - 0.26 * pitch + 0.16 * sag + 0.18 * rear + 0.09 * qb * (cyc(CY_E, wph - 0.23) - cyc(CY_E, wph - 0.13))); fRx(PV, -0.22 * bank + 0.12 * dropS); fRz(PV, -0.1 * trn - 0.3 * twist - 0.25 * cyaw);
+    fAt(AB, CH, ABJ[0], ABJ[1], ABJ[2]); fRy(AB, -0.05 - 0.3 * pitch + 0.1 * look + 0.14 * sag + 0.2 * rear + 0.11 * qb * (cyc(CY_E, wph - 0.13) - cyc(CY_E, wph - 0.05)) + 0.015 * breath); fRx(AB, -0.3 * bank + 0.22 * dropS); fRz(AB, 0.2 * (shL - shR) - 0.05 * trn - 0.3 * twist - 0.45 * cyaw); FSC[AB] = 1 - 0.01 * breath;
+    fAt(PV, AB, PVJ[0], PVJ[1], PVJ[2]); fRy(PV, 0.07 - 0.26 * pitch + 0.16 * sag + 0.18 * rear + 0.13 * qb * (cyc(CY_E, wph - 0.23) - cyc(CY_E, wph - 0.13))); fRx(PV, -0.22 * bank + 0.12 * dropS); fRz(PV, -0.1 * trn - 0.3 * twist - 0.25 * cyaw);
     FSC[B.CX1] = k >= 2 ? 1 : 0; FSC[B.CX2] = k >= 3 ? 1 : 0; fCp(B.CX1, CH); fCp(B.CX2, CH);
     AV[V.rear] = rear; AV[V.flare] = flare; AV[V.twist] = twist; AV[V.tuckL] = tuckL; AV[V.tuckR] = tuckR; AV[V.tfan] = tfan; AV[V.brace] = brace; AV[V.rec] = rec; AV[V.shake] = shake; AV[V.flinch] = flinch; AV[V.gust] = gust; AV[V.gwx] = gwx; AV[V.gwy] = gwy;
     AV[V.coil] = coil; AV[V.bow] = bow; AV[V.heave] = heave; AV[V.amp] = ampM; AV[V.wph] = wph; AV[V.breath] = breath; AV[V.climb] = climb; AV[V.af] = af; AV[V.al] = al; AV[V.shx] = shx; AV[V.shy] = shy; AV[V.rm] = zq; AV[V.brake] = brake; AV[V.qb] = qb; AV[V.vig] = vig; AV[V.surge] = surge;
@@ -1159,13 +1161,13 @@ const BAHA_GL = (() => {
         const tr = shake * (sin(t * 71.3 + wi * 2.3) + 0.6 * sin(t * 113.9 + wi)), fl2 = gust * 0.03 * sin(t * 23 + wi * 1.9) * (1 - zq);
         const flap = (w === 0 ? 0.08 : w === 1 ? 0.1 + 0.1 * min(1, qn) + 0.3 * (1 - spIn) : -0.08) - tilt * qr * E - 0.22 * sag * (w === 1 ? 1 : 0.6) + (w === 0 ? -0.45 : w === 2 ? 0.25 : 0.12) * bank * sgn + 0.1 * bankLead * sgn + (w === 2 ? 0.3 : 0.08) * brake + 0.6 * cwv - 1.02 * cc + 0.2 * roar * (w === 0 ? 1 : 0.4) + (1 - uk) * (w === 0 ? 0.3 : -0.2)
           + FLARE_F[w] * flare + POINT_F[w] * pt + TUCK_F[w] * tuck + BRACE_F[w] * brace + FLIN_F[w] * flinch + GUST_F[w] * gust + 0.16 * rear * (w === 2 ? -0.6 : 1) + 0.02 * tr + fl2 + 0.03 * click - 0.05 * lk3;
-        const swA = -(q - max(0, q - 0.86) * sstep(-0.6, 0.6, E)) * E - 1.2 * spIn * foldK * fe * (w === 1 ? 0.8 : 1) + (w === 1 ? 0.02 : w === 0 ? 0.09 : 0) + (w === 2 ? -0.55 : w === 1 ? -0.3 : -0.12) * brake + 0.5 * cwv - 1.72 * cc + 0.25 * pitch * (w === 1 ? 0.6 : 1) - 0.12 * roar - 0.22 * conv * (w === 1 ? 0.2 : 0.5)
+        const swA = -(q - max(0, q - 0.7) * sstep(-0.6, 0.6, E)) * E - 1.2 * spIn * foldK * fe * (w === 1 ? 0.8 : 1) + (w === 1 ? 0.02 : w === 0 ? 0.09 + 0.24 * max(shL, shR) : 0) + (w === 2 ? -0.55 : w === 1 ? -0.3 : -0.12) * brake + 0.5 * cwv - 1.72 * cc + 0.25 * pitch * (w === 1 ? 0.6 : 1) - 0.12 * roar - 0.22 * conv * (w === 1 ? 0.2 : 0.5)
           - 0.1 * flare - (w === 1 ? 0.3 : w === 0 ? 0.02 : 0.16) * pt + 0.55 * tuck - 0.26 * brace + FLIN_SW[w] * flinch + 0.75 * gf * gust * -1 + 0.2 * bow + 0.12 * sstep(1, 5, spd) * (w === 2 ? 0 : w === 1 ? 0.2 : 1) - 0.12 * rear;
         const twistW = (w === 1 ? 0.16 : 0.08) * pw * qn + (w === 1 ? FEATH : 0.5 * FEATH) * fe + (w === 2 ? 0.5 : 0.1) * brake - 0.45 * cc + 0.2 * cwv + 0.18 * brace - 0.25 * flinch + 0.25 * gf * gust + 0.03 * tr;
         const lagW = 0.34 * cwv - 0.22 * cc + 0.2 * gust, camW = 0.62 * trl * q * e2 + 0.12 * cc + 0.3 * gust * -gf;
-        WBE[0] = max(-0.36, min(0.36, 0.7 * trl * q * e1 + 0.28 * cu)); const flexW = flexK * fe + 0.3 * sag + 0.3 * cwv + 0.35 * flinch - 0.08 * ptc - 0.06 * lk2 + 0.2 * tuck, fanW = -0.16 * cc + 0.09 * pw * qn - 0.1 * fe + 0.12 * flare - 0.14 * ptc + 0.08 * lk3 + 0.08 * brace;
+        WBE[0] = max(-0.36, min(0.36, 0.7 * trl * q * e1 + 0.12 * cu)); const flexW = flexK * fe + 0.3 * sag + 0.3 * cwv + 0.35 * flinch - 0.08 * ptc - 0.06 * lk2 + 0.2 * tuck, fanW = -0.16 * cc + 0.09 * pw * qn - 0.1 * fe + 0.12 * flare - 0.14 * ptc + 0.08 * lk3 + 0.08 * brace;
         /* (each finger reads the stroke a little later than the hand, the trailing ones last: the fan ripples and the tips whip) */
-        for (let j = 0; j < nf; j++) { const kj = nf > 1 ? j / (nf - 1) : 0, e3 = (cyc(CY_E, phs - 0.075 - 0.07 * (0.35 + 0.65 * kj)) - cyc(CY_E, phs - 0.075)) * fK; WFC[j] = (0.42 * trl * q * e3 + 0.36 * cu * (1 - 0.95 * kj)) * (1 - lk3); }   /* (the cupping curls the leading blades in most, the trailing ribs hardly: the wing closes round the front like a hand, and its lower edge stays clear of his arms) */
+        for (let j = 0; j < nf; j++) { const kj = nf > 1 ? j / (nf - 1) : 0, e3 = (cyc(CY_E, phs - 0.075 - 0.07 * (0.35 + 0.65 * kj)) - cyc(CY_E, phs - 0.075)) * fK; WFC[j] = (0.42 * trl * q * e3 + 0.17 * cu * (1 - 0.95 * kj)) * (1 - lk3); if (w === 1) WFA[j] = 0.3 * cu * kj * (1 - lk3); }   /* (the cupping lifts the trailing ribs, so the wing's lower edge is drawn up clear of his arms, his legs and the star, and curls the leading blades in most, the trailing ribs hardly: the wing closes round the front like a hand, and its lower edge stays clear of his arms) */
         WFS[w] = WFORM[(k - 1) * 3 + w]; wingFK(w, si, sp, flap, swA, twistW, lagW, camW, flexW, fanW); }
       /* the membranes: they belly with the stroke (the air's push on the way down, slack on the way up), flutter in travel and in the shock front */
       const sl = st.sail; sl[w * 3] = t % 1000; sl[w * 3 + 1] = (0.1 + 0.3 * cl(spd / 5) + 0.35 * upS + 1.2 * cl(gust) + 0.5 * shake) * (rm ? 0.5 : 1); sl[w * 3 + 2] = max(-3.4, min(2.2, -3.1 * vaS * (0.35 + 0.65 * RA) + 0.7 * upS - 1.4 * brake - 1.8 * gust * gf + 0.5 * flare)); }
@@ -1186,7 +1188,7 @@ const BAHA_GL = (() => {
     /* ---- the head: where it looks (headAim: a point on the floor; else the facing side, scanning slowly, with a quick glance now and then), the
        neck's curve to it. The head is steadier than the body (the neck takes up most of each stroke's heave); the neck coils back before the head
        drops to fire; a bow tucks it to the chest, a flinch ducks it ---- */
-    fP(CH, HJ0[0] + 2.4 * look - 0.5 * roar + 0.5 * conv - 2.5 * coil * (1 - 0.6 * look) + 0.9 * rear - 0.8 * bow - 1.2 * flinch - 0.9 * rec, HJ0[1], HJ0[2] - 1.9 * look + 0.9 * roar - 0.4 * sag - 0.5 * conv + 1.0 * coil - 2.6 * bow - 1.6 * flinch + 0.4 * rear + 0.22 * breath); const hst = 0.6 * AV[V.surge]; let jx = SV[0] - hst * cos(hdS), jy = SV[1] - hst * sin(hdS), jz = SV[2] - 0.6 * heave;   /* (BH-motion: the neck takes up most of each stroke: the head rides level) */
+    fP(CH, HJ0[0] + 2.4 * look - 0.5 * roar + 0.5 * conv - 2.5 * coil * (1 - 0.6 * look) + 0.9 * rear - 0.8 * bow - 1.2 * flinch - 0.9 * rec, HJ0[1], HJ0[2] - 1.9 * look + 0.9 * roar - 0.4 * sag - 0.5 * conv + 1.0 * coil - 2.6 * bow - 1.6 * flinch + 0.4 * rear + 0.22 * breath); let jx = SV[0], jy = SV[1], jz = SV[2] + 0.7 - 0.14 * heave;   /* (BH-motion: the neck gives a little to each stroke; more than this would stretch and crush it: his head is steady because its AIM is; 0.7: so the length, 0.80 of the long neck, is the mean of a stroke) */
     /* (the skull's base is never nearer the neck's root than the neck can fold: every channel at once must not crush it) */
     { fP(CH, NB0[0], NB0[1], NB0[2]); const ex = jx - SV[0], ey = jy - SV[1], ez = jz - SV[2], el2 = hypot(ex, ey, ez); if (el2 < 9.4 * NKS) { const f = el2 > 1e-6 ? 9.4 * NKS / el2 : 1; if (el2 > 1e-6) { jx = SV[0] + ex * f; jy = SV[1] + ey * f; jz = SV[2] + ez * f; } else jz = SV[2] + 9.4 * NKS; } }   /* (BH-head: the longer neck folds no nearer than this) */
     let ax, ay, az; const hA = N[I.aim] > 0.5, chd = cos(hdS), shd = sin(hdS);
