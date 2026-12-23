@@ -225,8 +225,8 @@ const SHOTS = process.env.SHOTS || '';
     console.log('     ' + who + 'canvases that grew, cycle 5 -> ' + CYC + ': ' + (grew.length ? grew.map(e => '+' + e[1] + ' ' + e[0].split('<').map(fileOf).join(' < ')).join(' | ') : 'none'));
     console.log('     ' + who + 'per cycle (5 -> ' + CYC + '): heap ' + per('heap').toFixed(3) + ' MB, canvases ' + per('canvases').toFixed(2) + ', pixels ' + per('mpx').toFixed(3) + ' Mpx, GL ' + per('gl').toFixed(2) + ', DOM ' + per('dom').toFixed(2));
     if (tower) { RES.tower = { heap: per('heap'), canvases: per('canvases'), mpx: per('mpx') }; const f = RES.forest;
-      if (f) { ok(f.heap <= Math.max(0.05, RES.tower.heap * 1.5 + 0.03), 'the forest leaves no more heap behind a visit than a Tower floor does: ' + f.heap.toFixed(3) + ' MB a visit for ' + RES.tower.heap.toFixed(3) + ' MB a floor');
-        ok(f.canvases <= Math.max(0.3, RES.tower.canvases * 1.5 + 0.3), 'nor more canvases: ' + f.canvases.toFixed(2) + ' a visit for ' + RES.tower.canvases.toFixed(2) + ' a floor'); }
+      if (f) { ok(f.heap <= Math.max(0.05, RES.tower.heap * 1.5 + 0.03), 'the heap a visit leaves behind is of the size a Tower floor leaves (within half as much again + 0.03 MB): ' + f.heap.toFixed(3) + ' MB a visit for ' + RES.tower.heap.toFixed(3) + ' MB a floor');
+        ok(f.canvases <= Math.max(0.3, RES.tower.canvases * 1.5 + 0.3), 'and the canvases (the same tolerance): ' + f.canvases.toFixed(2) + ' a visit for ' + RES.tower.canvases.toFixed(2) + ' a floor'); }
       return; }
     RES.forest = { heap: per('heap'), canvases: per('canvases'), mpx: per('mpx') };
     ok(z.mpx <= a.mpx + 0.5, 'live canvas pixels do not grow from cycle 5 to ' + CYC + ': ' + a.mpx + ' -> ' + z.mpx + ' Mpx (' + a.canvases + ' -> ' + z.canvases + ' canvases)');
