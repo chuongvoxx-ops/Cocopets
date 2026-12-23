@@ -44,7 +44,7 @@
         begin(c) { const l = c.loc(c.tx, c.ty), d = hyp(l[0], l[1]) || 1, k = Math.min(1, 10 / d); c.wx = l[0] * k; c.wy = l[1] * k; },
         subs: c => [{ g: 0, t0: 1.4, t1: c.M.a, fx: 'burst', sw: c.sect(c.wx, c.wy, 0, 3) }],
         act(c, u, dt, env) { if (u * c.M.a >= 1.4) return; const cx = c.px(c.wx, c.wy), cy = c.py(c.wx, c.wy); for (const v of env.victims(c)) if (hyp(v.x - cx, v.y - cy) < WHIRL * S && env.level(v, c)) env.pull(v, cx, cy, PULL * dt); },
-        mark(g2, c, V) { const cx = V.sx(c.px(c.wx, c.wy)), cy = V.sy(c.py(c.wx, c.wy)), r = WHIRL * S * V.T; g2.globalAlpha = 0.8; g2.strokeStyle = '#FFFFFF'; g2.lineWidth = 2; g2.setLineDash([6, 6]); g2.beginPath(); g2.arc(cx, cy, r, 0, 6.2832); g2.stroke(); g2.setLineDash([]);
+        mark(g2, c, V) { const cx = V.sx(c.px(c.wx, c.wy)), cy = V.sy(c.py(c.wx, c.wy)), r = WHIRL * S * V.T; /* how far it pulls: a soft pale edge, no line and no dashes (FA-warn) */ { const q = g2.createRadialGradient(cx, cy, r * 0.55, cx, cy, r); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(0.86, 'rgba(236,250,252,.34)'); q.addColorStop(1, 'rgba(236,250,252,0)'); g2.globalAlpha = 1; g2.fillStyle = q; g2.beginPath(); g2.arc(cx, cy, r, 0, 6.2832); g2.fill(); }
           g2.globalAlpha = 0.55; g2.strokeStyle = '#5FD6E8'; for (let k = 0; k < 3; k++) { g2.beginPath(); for (let i = 0; i <= 24; i++) { const q = i / 24, a = k * 2.094 + q * 4 - V.t * 2.5, rr = r * (1 - q * 0.8); if (i) g2.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); else g2.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g2.stroke(); } },
         safe: c => [[c.wx + 9.5, c.wy, 'outside the whirl (inside: dodge out as the pull ends)']] },
       { range: [0, 13], aim: 'keep', tell: 'The pearl rises above a coiled ring',
