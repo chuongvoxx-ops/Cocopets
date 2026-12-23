@@ -907,3 +907,51 @@ Everything went through the two-slot lock.
   10 17, 11 23, 12 16, 13 41, 14 51, 15 48, 16 15, 17 35, 18 15, 19 32, 20 29, 21 16, 22 12, 23 32.
 - **Stage start**: the forest reached its Start panel in 129–192 s on the loaded test machine (a Rift stage took as
   long there); most of it is the engine's own loading jobs, paced by frames.
+
+### W4 (mini-bosses: `30g-forest-bosses.js`, `30g1-forest-thornwake.js`, `30g7-forest-nacrecoil.js`; pass 1)
+
+1. **Two layers.** `AF_BOSS` (pure, runs in node: shapes, the stat template, the registry, the move runner) and the module
+   `bosses` (bodies, the engine's hooks, the director's adapter, flight, the clash, bars, telegraphs). A boss file calls
+   `AF_BOSS.def(id, spec)` once at load; the per-boss contract is the comment at the top of `30g-forest-bosses.js`
+   (`r, speed, turn, far, col, policy, fallback, moves[6] { range, aim, commit, ok, begin, subs, act, mark, safe, tell },
+   draw, spawn, frame`). After the commit `AF-bossrun:` it changes only by addition.
+2. **§5.3 Bosses, as built.** `bosses.stats(L) → { L, hp, dmg }`, `level()` (clamp(party level + 2)), `spawn(actorRow, at) → body |
+   null` (null for a species with no file yet, and for a third body), `despawn(id)`, `body(id)` (the engine monster),
+   `info(id)` (the body's record: `R` the runner, `pose`, `clash`, `lv`, `dmg`), `bodies()`, `busy(id)`, `cast(id, moveIx, target)`
+   (tests and the developer's panel), `retire(id)`, `stagger(id, s, { by: 'player' | 'trap', type }) → bool`, `resists(id, type)`,
+   `rival(att, vic, moveIx, key) → bool`, `pick(id, { heavy, rival, cands }) → moveIx`, `safeLane()`, `inLane(x, y)`, `hold(id, on)`.
+   Events: `af:boss:hit { id, dmg, by, hp }`, `af:boss:stagger { id, by, type }`, `af:boss:dead { id, sp, by, x, y, fl, trophy,
+   trail, xp, xpPaid }`, `af:boss:cast { id, sp, move, name, key }`.
+3. **No shared shader was grown.** Pass 1 draws the bodies and every telegraph in Canvas 2D (a body is one small vector figure, a
+   telegraph a few paths): no GLM material and no FGFX kind is used yet; the blocks 3600–3749 / 2230–2279 stay reserved. The
+   models (pass 3) will be a forest-only GL program compiled on entry, with these figures as the fallback.
+4. **One reference hit.** `stats(L).dmg = 0.12 × (80 + 12 L)`: 12% of the health `petCombat` gives a stage-1 pet with no gear at
+   the boss's level. A sub-hit costs `dmg × power / (number of sub-hits of the move)`; it is resolved once a cast, a victim and
+   a sub-hit, at first contact, through `hurtPet(d, body, { ground, afAny })` (the floor is checked here, at the volume: the
+   victim must be on the cast's floor within 3 m of its height). `stats(L).hp = 80 s × 2.6 × (8 + 1.6 L)`: see the report for
+   what was measured. The body is made by `makeBoss(kind, { lesser: true, F: floorDef(AF.game.floorOf(L)), name })` and then
+   given these numbers; the director's `hpMax` is the snapshot, and the level a boss was first struck at is kept in its
+   actor's saved `fx.lv` (`hunt.status`), so a reload or a stronger party changes neither.
+5. **The director owns HP.** The body reports what the engine took off it since the last frame (`af:boss:hit`) and then shows
+   `hunt.actor(id).hp`. A body the engine kills reports the blow as lethal and is removed; `engine.onKill` answers for boss
+   bodies only. If another module's `onKill` is the stage's (the first in `AF.ORDER` wins), `bosses.start()` wraps the stage
+   module's so that a boss body is still answered here: pop / economy need do nothing. A dead boss body is spliced out of
+   the engine's monster list by this module (the engine keeps dead bosses).
+6. **Without the population module** the director asks `stats(1 + 2)`; until `pop.level()` exists the forest's own entry level
+   (`F.forest.L`) stands in, in `stats` and in `level()`.
+7. **Flight.** On `af:hunt:flee` the cast in hand is dropped at once, the body staggers for 0.5 s where it stands, turns to
+   its gate (`AF.pad(from, gate)`) and calls until `hunt.pos(id).pause` is no longer `'call'`, then runs at `hunt.pos(id)`
+   (up to 1.6 × the flight speed to come onto the route from where it stood in the arena; never set down). It is an
+   ordinary monster throughout. On a road it is placed by `world.place(m, x, y, pos.z)`.
+8. **The clash.** On `af:hunt:clash:start` both bodies take stations 4.5 tiles either side of the arena's centre, across
+   the safe lane (`hunt.clash().safeLane`: a strip 4 m wide from 2.5 tiles out to the rim + 4, pointing away from the
+   loser's way out), and show the threat for 1.5 s. `rival()` is answered true only if both have bodies and the
+   attacker is free; the cast is the director's own move index, aimed at the rival, after at most 0.8 s of stepping into
+   range. Its first blow on the rival is reported with `hunt.exchange(key, { landed: true, dmg: 2% × power of the victim's
+   health, stagger: the victim was winding up })`; a cast that strikes nobody, is staggered, or has not struck by the
+   director's own grace is reported `{ landed: false }`. Outside a keyed cast one boss never damages another. Nothing
+   strikes the pet inside the lane. The winner cannot act for 2.5 s after `af:hunt:clash:end`.
+9. **Traps.** `bosses.stagger(id, s, { by: 'trap', type })` staggers once and returns true; the same `type` is refused for
+   20 s (`resists`). W2 calls it at a trap's activation.
+10. **Waiting on others.** The arena's broken scenery restored at a safe respawn (W2's breakables: `af:hunt:spawn` is the
+    moment); sounds (W8 hears `af:hunt:arrive / :flee`; `af:boss:cast` is there for a tell's sound); the map's cards (W7).
