@@ -145,7 +145,7 @@ const AF_SPECIES = (() => {
       if (m.cd <= 0 && A.d < 3.6 && A.d > 0.8 && can(m) && A.los()) { const n = 4, seg = C.path * S / n, side = rnd() < 0.5 ? 1 : -1, pts = [[m.x, m.y]], zs = []; let x = m.x, y = m.y, last = null;
         for (let i = 0; i < n; i++) { const ang = A.a + side * (i % 2 ? -0.55 : 0.55), z = { shape: 'line', x, y, a: ang, len: seg, w: LANE, life: C.tell, max: C.tell, src: m }; x += Math.cos(ang) * seg; y += Math.sin(ang) * seg; pts.push([x, y]);
           if (i < n - 1) { X.warn(z); zs.push(X.zones[X.zones.length - 1]); } else last = z; }
-        const k = tell(m, X, 'mark', last, atk => { atk.k = 'slide'; atk.dir = 1; atk.i = 1; atk.pass = 0; atk.hit = false; if (X.sfx && X.sfx.zap) X.sfx.zap(); });
+        const k = tell(m, X, 'mark', last, atk => { atk.k = 'slide'; atk.dir = 1; atk.i = 1; atk.pass = 0; atk.hit = false; if (X.sfx && X.sfx.note) { X.sfx.note(880, 0.09, 'sawtooth', 0.05, 220); X.sfx.note(1480, 0.05, 'square', 0.03, 740, 0.03); }   /* (AF-int: the game has no `zap`: the slide was silent) */ });
         k.pts = pts; k.zs = zs; k.side = side; }
     },
     /* Veilwing: pink hearts ring a landing for a second, a 2.5 m dive, then it lies folded for 1.4 s */

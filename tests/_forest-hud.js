@@ -78,7 +78,7 @@ const mkEnv = () => { const env = { me: { x: 10, y: 10, dead: false, ride: null 
 /* ---- 5 the module ---- */
 { const me = { x: 5, y: 5, dead: false, fl: 0, afq: 100 }, g = { over: false, t: 0 }, calls = [];
   const X = { me, g, W: () => 390, H: () => 800, sx: x => x, sy: y => y, Tz: () => 40, vehOn: () => false, sfx: { wrong() {}, boop() {} }, text() {} };
-  const M = vm.runInContext('AF.make', C)(X).map; ok(M && M.interact && M.hud && typeof M.hud.offer === 'function' && typeof M.interact.offer === 'function', 'the module carries hud.offer and interact.offer');
+  require('./_forest-stage-names').strict(X); const M = vm.runInContext('AF.make', C)(X).map; ok(M && M.interact && M.hud && typeof M.hud.offer === 'function' && typeof M.interact.offer === 'function', 'the module carries hud.offer and interact.offer');
   let acts = 0; M.hud.offer({ id: 'ore', kind: 'mine', can: () => 0.5, act: () => { acts++; } }); M.update(0.016);
   const b = M.hud.btn();
   ok(M.key('jump', true) === false && acts === 0, 'Jump\'s key is not the interact action');

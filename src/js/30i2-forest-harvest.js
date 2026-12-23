@@ -72,7 +72,7 @@
   /* ---------- the module's harvest part ---------- */
   E.harvest = (X, made) => {
     const me = X.me, g = X.g, REACH = AF.m(Y.reachM), SITES = AF.sites(), LIVE = SITES.filter(inPlay);
-    const snd = (k, a, b) => { try { const s = (X.sfx && X.sfx[k]) ? X.sfx : typeof sfx !== 'undefined' ? sfx : null; if (s && s[k]) s[k](a, b); } catch (e) {} };
+    const snd = (k, a, b) => { try { const s = (X.sfx && X.sfx[k]) ? X.sfx : typeof sfx !== 'undefined' ? sfx : null; if (s && s[k]) s[k](a, b); else AF.miss('sfx.' + k); } catch (e) { AF.miss('sfx.' + k + ': ' + e.message); } };
     let mine = null, lastKill = new Map(), tell = 0, near = -1, nearD = 9, waiting = null, offHud = null;
     const body = new Map();
     const world = () => made.world || null;

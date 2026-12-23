@@ -27,7 +27,7 @@ function open(o) {
     // (the engine's hurtPet as far as a trap can meet it: ground harm under a jump, a roll, invulnerability, a ride)
     hurtPet(d, src, q) { if (me.dead || (q && q.ground && me.jump && me.jump.z > 0.2) || me.dodge || me.inv > 0 || me.ride) return false; me.hp -= d; me.inv = 0.55; X.hits.push(d); return true; } };
   // the factory AF.mod('world', ...) registered: build it alone
-  const made = AF.make(X), world = made.world, T = world.T;
+  require('../../tests/_forest-stage-names').strict(X, ['breakables', 'hits', 'monHits', 'mods']); const made = AF.make(X), world = made.world, T = world.T;
   AF.on('af:fall', e => events.push(['fall', e])); AF.on('af:recover', e => events.push(['recover', e]));
   const E = world.engine, trav = made.traverse || null, JUMP = C.ctx.JUMP; let slowT = 0;
   if (trav) { JUMP.reset(); C.ctx.arc.game = { key(k, on) { if (k === 'jump' && on) S.press(); } }; }

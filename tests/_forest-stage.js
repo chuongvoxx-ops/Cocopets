@@ -52,7 +52,7 @@ function boot(o) {
     const cam = { x: me.x, y: me.y };
     const game = { run, takeLoot() { const L = JSON.parse(JSON.stringify(run)); run.coins = 0; run.gems = []; run.accs = []; run.mats = []; run.kills = 0; return L; } };
     const X = { F, M: AF.game.map(F), me, g, mons: [], cam, takeLoot: () => game.takeLoot(), party: () => party, partyCur: () => cur, ST: () => party[cur].ST, banner: (a, b) => said.push(a + '|' + b), flash() {}, text: (x, y, t) => said.push(t), sfx: new Proxy({}, { get: () => () => {} }), sx: x => (x - me.x) * 40 + 195, sy: y => (y - me.y) * 40 + 422, Tz: () => 40, W: () => 390, H: () => 844 };
-    const FR = AF.game.create(X);
+    require('./_forest-stage-names').strict(X); const FR = AF.game.create(X);
     const E = { X, FR, game, me, g, party, said, cam, setCur: i => { cur = i; }, attach: () => AF.game.attach(game),
       tick(s, dt) { dt = dt || 0.05; for (let t = 0; t < s - 1e-9; t += dt) { C.advance(dt * 1000); g.t += dt; me.hurtT += dt; me.inv = Math.max(0, me.inv - dt); FR.update(dt); } },
       hurt(d) { me.hp -= d; me.hurtT = 0; if (me.hp <= 0 && g.koHook && g.koHook()) { me.hp = Math.max(1, me.hp); return 'hook'; } if (me.hp <= 0) { party[cur].down = true; return 'down'; } return 'hit'; } };

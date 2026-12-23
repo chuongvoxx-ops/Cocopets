@@ -18,7 +18,7 @@ function boot(o) {
   const st = { stage: 1, coins: 300, crystals: 77, fusionStones: 0, gems: {}, wmats: {}, af: AF.save.fresh() }; C.setSt(st); AF.clock.now();
   const log = [], ev = [];
   const me = { x: 0, y: 0, ax: 1, ay: 0, face: 1, hurtT: 9, dodge: null, dead: false, z: 0, fl: 0, ride: null, jump: null, leap: null, dash: null, zm: 0 }, g = { t: 0, over: false };
-  const X = { me, g, text: (x, y, s) => log.push(String(s)), sparks: () => { X.nSparks++; }, nSparks: 0, ring() {}, shake() {}, banner: (a, b) => log.push(a + ' ' + b), drop: (k) => { X.drops.push(k); }, drops: [], gainXP: v => { X.xp += v; }, xp: 0, sfx: { chime: f => X.chimes.push(f), pop() {}, tone() {}, wrong() {}, sparkle() {}, fanfare() {} }, chimes: [],
+  const X = { me, g, text: (x, y, s) => log.push(String(s)), sparks: () => { X.nSparks++; }, nSparks: 0, ring() {}, shake() {}, banner: (a, b) => log.push(a + ' ' + b), drop: (k) => { X.drops.push(k); }, drops: [], gainXP: v => { X.xp += v; }, xp: 0, sfx: { chime: f => X.chimes.push(f), pop() {}, wrong() {}, sparkle() {}, fanfare() {} }, chimes: [],
     sx: x => x, sy: y => y, Tz: () => 40, W: () => 400, H: () => 800, toWorld: (x, y) => [x, y], party: () => [{ p: {} }], partyCur: () => 0 };
   /* a stand-in world where a test wants floors: a body's height is its zm (metres), its floor its fl */
   const world = o.world ? { place: (b, x, y, z) => { b.x = x; b.y = y; b.zm = z; b.fl = b.fl | 0; return b; }, zOf: b => b.zm || 0 } : null;
@@ -26,7 +26,7 @@ function boot(o) {
   AF.scope.open();
   /* the neighbours a test wants are registered as modules of their own, so AF.make hands them to the economy as the stage would */
   if (world) AF.mod('world', () => world); if (o.pop) AF.mod('pop', () => o.pop); if (o.map) AF.mod('map', () => o.map);
-  const made = AF.make(X), econ = made.economy;
+  require('./_forest-stage-names').strict(X, ['nSparks', 'drops', 'xp', 'chimes']); const made = AF.make(X), econ = made.economy;
   const T = { C, AF, E, st: () => C.getSt(), me, g, X, log, ev, econ, made,
     tick(dt) { const steps = Math.max(1, Math.round(dt / (1 / 60))); for (let i = 0; i < steps; i++) { g.t += dt / steps; perf += dt / steps * 1000; wall += dt / steps * 1000; me.hurtT += dt / steps; econ.update(dt / steps); } },
     wait(s) { perf += s * 1000; wall += s * 1000; AF.clock.now(); }, wallBack(ms) { wall -= ms; }, wallFwd(ms) { wall += ms; },

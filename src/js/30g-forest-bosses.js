@@ -199,7 +199,7 @@ AF.mod('bosses', (X, made) => {
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const bodies = new Map(), gone = [];
   const H = () => made.hunt || null, camp = () => made.camp || null;
-  const call = (fn, a, b, c2, d, e, f) => { try { return typeof X[fn] === 'function' ? X[fn](a, b, c2, d, e, f) : undefined; } catch (err) { return undefined; } };
+  const call = (fn, a, b, c2, d, e, f) => { if (typeof X[fn] !== 'function') { AF.miss('X.' + fn); return undefined; } try { return X[fn](a, b, c2, d, e, f); } catch (err) { AF.miss('X.' + fn + ': ' + err.message); return undefined; } };
   const FL = () => (X.F && X.F.forest && X.F.forest.L) || 1;
   const partyL = () => (made.pop && made.pop.level ? made.pop.level() : FL());
   const zq = e => { if (W) W.zOf(e); return e.afq || 0; };

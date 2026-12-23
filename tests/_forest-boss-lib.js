@@ -59,7 +59,7 @@ function stage(o) {
   AF.scope.open();
   T.off = AF.on; for (const n of ['af:boss:hit', 'af:boss:stagger', 'af:boss:dead', 'af:boss:cast', 'af:hunt:flee', 'af:hunt:threshold', 'af:hunt:dead', 'af:hunt:clash:start', 'af:hunt:clash:cast', 'af:hunt:clash:exchange', 'af:hunt:clash:end', 'af:hunt:yield', 'af:hunt:enter', 'af:hunt:cross', 'af:hunt:spawn', 'af:hunt:hit', 'af:hunt:clash:score', 'af:hunt:rediscover'])
     AF.on(n, p => T.events.push([n, Object.assign({}, p), now, g.t]));
-  const made = T.made = AF.make(X); T.X = X; T.B = made.bosses; T.H = made.hunt; T.st = st;
+  require('./_forest-stage-names').strict(X, ['st']); const made = T.made = AF.make(X); T.X = X; T.B = made.bosses; T.H = made.hunt; T.st = st;
   for (const k of AF.ORDER) if (made[k] && made[k].start && (k !== 'hunt' || o.enter !== false)) made[k].start();
   let acc = 0;
   /* the frame loop: the director's tick, the 5 Hz pass (the bodies come and go by distance), every body's own frame */

@@ -106,7 +106,10 @@ const AF = (() => {
       int(n) { return Math.floor(d.next() * n); }, pick(list) { return list[Math.floor(d.next() * list.length)]; } };
     return d;
   }
-  return { D, S, PADS, IDS, ORDER, SAVE_V, m, M, district, pad, slots: () => index().slots, sites: () => index().sites, traps: () => index().traps, devices: () => index().devices, courses: () => index().courses,
+  /* (AF-int) an engine name a module asked for and the stage does not have: told once, and only where a test has laid out a list for it
+     (self.__afMiss = []). The names themselves are checked in node, tests/_forest-names.js */
+  const miss = n => { const l = typeof self !== 'undefined' ? self.__afMiss : null; if (l && !l.includes(n)) { l.push(n); try { console.warn('AF: the stage has no ' + n); } catch (e) {} } };
+  return { miss, D, S, PADS, IDS, ORDER, SAVE_V, m, M, district, pad, slots: () => index().slots, sites: () => index().sites, traps: () => index().traps, devices: () => index().devices, courses: () => index().courses,
     slotId: ix => (index().slots[ix] || {}).id || null, slotIx: id => { const v = index().slotIx.get(id); return v == null ? -1 : v; },
     graph, route, on, emit, scope, listeners, mod, has, make, save, clock, dice };
 })();

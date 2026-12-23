@@ -98,7 +98,7 @@ for (const [vw, vh, name] of [[390, 740, 'a phone'], [1280, 660, 'a desktop'], [
 { const L2 = load(), A = L2.AF; let clk = 9000000; A.clock.bind(() => clk);
   const P1 = A.pad(1, 'P'), me = { x: P1.x, y: P1.y, r: 0.3, z: 0, hp: 100, inv: 0, vx: 0, vy: 0, face: 1 }, g = { t: 0, zoom: 1, over: false }, cam = { x: me.x, y: me.y };
   const X = { me, g, F: { forest: {} }, M: { start: { x: me.x, y: me.y } }, zones: [], cam, mons: [], st: { af: A.save.fresh() }, TS: () => 47, W: () => 390, H: () => 756, SK: () => 1, sx: x => x, sy: y => y, Tz: () => 47, part() {}, shake() {}, text() {}, sfx: {}, warmView() {}, vehOn: () => false };
-  const FR = A.game.create(X), made = FR.made, Mm = made.map, W = made.world, Hh = made.hunt;
+  require('./_forest-stage-names').strict(X, ['st']); const FR = A.game.create(X), made = FR.made, Mm = made.map, W = made.world, Hh = made.hunt;
   ok(Mm && W && Hh && typeof FR.mini === 'function', 'the stage carries the map, and the minimap is the map\'s answer to the engine (H2)');
   Hh.force({ seed: 11, place: [{ sp: 'thornwake', d: 1, calm: 1e9 }, { sp: 'nacrecoil', d: 5, calm: 1e9 }, { sp: 'orivane', d: 11, calm: 1e9 }] });
   Mm.refresh(1000); let mk = Mm.marks(); ok(mk.bosses.length === 3 && mk.ore === 144, 'three bosses and the 144 seams are read', [mk.bosses.length, mk.ore]);

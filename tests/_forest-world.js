@@ -15,7 +15,7 @@ const { AF, AF_TERRAIN: Q } = vm.runInNewContext(rd('30a-forest-data.js') + rd('
 const T = AF.terrain.get(), { MW, K, H, NOH, WK, pats } = T, QM = T.Q;
 const me = { x: 306.5, y: 674.5, r: 0.3, z: 0, hp: 100, inv: 0 }, zones = [], g = { t: 0, zoom: 1, jLand: 0 }, cam = { x: 306.5, y: 674.5 };
 const X = { me, g, F: { forest: {} }, M: { start: { x: 306.5, y: 674.5 } }, zones, cam, TS: () => 47, W: () => 390, H: () => 844, SK: () => 1, sx: x => x, sy: y => y, part() {}, shake() {}, sfx: {}, warmView() {} };
-const FR = AF.game.create(X), W = FR.made.world, ev = []; for (const k of ['af:fall', 'af:recover', 'af:district', 'af:sector:in', 'af:sector:out']) AF.on(k, o => ev.push([k, o]));
+require('./_forest-stage-names').strict(X); const FR = AF.game.create(X), W = FR.made.world, ev = []; for (const k of ['af:fall', 'af:recover', 'af:district', 'af:sector:in', 'af:sector:out']) AF.on(k, o => ev.push([k, o]));
 const DT = 1 / 60, SP = 4.3;
 const tick = () => { g.t += DT; FR.update(DT); };
 /* the engine's frame for a pet steered by (ux, uy): the rift module's update first, then the walk, then the hop */

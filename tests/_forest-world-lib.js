@@ -15,7 +15,7 @@ async function open(opts) {
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push('console: ' + m.text().slice(0, 400)); });   /* (a stage that fails to build is reported on the console, not thrown) */
   const html = path.resolve(__dirname, '..', process.env.HTML || 'test.html'), src = fs.readFileSync(html, 'utf8'), at0 = src.lastIndexOf('window.__pp = {');
-  const tmp = path.join(os.tmpdir(), 'af-world-' + process.pid + '-' + Date.now() + '.html'); fs.writeFileSync(tmp, src.slice(0, at0) + 'window.__AF = typeof AF !== "undefined" ? AF : null;\n' + (opts.inject || '') + src.slice(at0));
+  const tmp = path.join(os.tmpdir(), 'af-world-' + process.pid + '-' + Date.now() + '.html'); fs.writeFileSync(tmp, src.slice(0, at0) + 'window.__AF = typeof AF !== "undefined" ? AF : null;\n' + 'window.__afMiss = [];\n' + (opts.inject || '') + src.slice(at0));
   browser.on('disconnected', () => { try { fs.unlinkSync(tmp); } catch (e) {} });
   await page.goto('file://' + tmp, { timeout: 1500000 });
   await page.waitForFunction(() => window.__pp, null, { timeout: 60000 }); await page.waitForTimeout(300);

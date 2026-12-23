@@ -68,7 +68,7 @@ function world(o) {
   const X = Object.assign({}, XA, { M: { start: { x: at.x, y: at.y } }, st, cam, picks, ai: XA, TS: () => 47, W: () => (o.view ? o.view[0] : 390), H: () => (o.view ? o.view[1] : 844), SK: () => 1, Tz: () => 47, sx: x => (x - cam.x) * 47 + 195, sy: y => (y - cam.y) * 47 + 422, warmView: noop,
     aggroPack, hitMon, killMon, gainXP: n => { g.xp += n; }, flowAt: (x, y) => flow[Math.floor(y) * MW + Math.floor(x)], party: () => party, partyCur: () => 0, hitstop: noop });
   if (o.tune) o.tune(X, XA, E, { mons, F });   /* (AF-int) more of the engine for a test of every module together */
-  FR = E.FR = AF.game.create(X); E.X = X; E.XA = XA; E.W = FR.made.world; E.pop = FR.made.pop; E.species = FR.made.species; E.hunt = FR.made.hunt || null;
+  require('./_forest-stage-names').strict(X, ['st'].concat(o.own || [])); require('./_forest-stage-names').strict({ ai: XA }); FR = E.FR = AF.game.create(X); E.X = X; E.XA = XA; E.W = FR.made.world; E.pop = FR.made.pop; E.species = FR.made.species; E.hunt = FR.made.hunt || null;
   E.again = () => { FR = E.FR = AF.game.create(X); E.W = FR.made.world; E.pop = FR.made.pop; E.species = FR.made.species; E.hunt = FR.made.hunt || null; return FR; };   /* (AF-int) another visit on the same page */
   E.hitMon = hitMon; E.killMon = killMon; E.aggroPack = aggroPack; E.setClock = t => { clock = t; }; E.clock = () => clock;
   let flowT = 0;
