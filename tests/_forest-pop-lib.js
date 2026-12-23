@@ -69,6 +69,7 @@ function world(o) {
     aggroPack, hitMon, killMon, gainXP: n => { g.xp += n; }, flowAt: (x, y) => flow[Math.floor(y) * MW + Math.floor(x)], party: () => party, partyCur: () => 0, hitstop: noop });
   if (o.tune) o.tune(X, XA, E, { mons, F });   /* (AF-int) more of the engine for a test of every module together */
   FR = E.FR = AF.game.create(X); E.X = X; E.XA = XA; E.W = FR.made.world; E.pop = FR.made.pop; E.species = FR.made.species; E.hunt = FR.made.hunt || null;
+  E.again = () => { FR = E.FR = AF.game.create(X); E.W = FR.made.world; E.pop = FR.made.pop; E.species = FR.made.species; E.hunt = FR.made.hunt || null; return FR; };   /* (AF-int) another visit on the same page */
   E.hitMon = hitMon; E.killMon = killMon; E.aggroPack = aggroPack; E.setClock = t => { clock = t; }; E.clock = () => clock;
   let flowT = 0;
   /* one frame of the stand-in engine: the stage module, then every monster as 20b's updMon does, then the zones */
