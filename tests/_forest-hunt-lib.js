@@ -112,7 +112,12 @@ function invariants(R, ctx, light) {
   if (c) { const A = act.find(a => a.id === c.a), B = act.find(a => a.id === c.b); if (!A || !B || A === B) bad('contest without its two'); else if (A.at !== c.d || B.at !== c.d) bad('contest participants not in the locked arena'); if (S.t > c.t0 + C.DISPLAY + C.CLASH_LIMIT + 1) bad('contest ran past its limit'); if (c.exit === c.d) bad('exit is the arena'); }
   for (const a of act) { if (a.pair) { const b = act.find(x => x.id === a.pair); if (!b) bad(`${a.id} paired with nobody`); } if (a.cl && !(c && c.id === a.cl)) bad(`${a.id} in a contest that is not there`); }
   /* holds refer to the living */
-  for (const r of S.holds) { for (const t of r[1]) { const id = t.endsWith('~') ? t.slice(0, -1) : t; if (!act.some(a => a.id === id)) bad(`hold ${r[0]} by a dead actor ${t}`); } if (!r[1].length && !(r[2] > 0)) bad(`hold ${r[0]} has neither holder nor end`); }
+  for (const r of S.holds) { const hd = T.habs[r[0]].d, hn = T.habs[r[0]].node;
+    for (const t of r[1]) { const tr = t.endsWith('~'), id = tr ? t.slice(0, -1) : t, a = act.find(x => x.id === id); if (!a) { bad(`hold ${r[0]} by a dead actor ${t}`); continue; }
+      /* an arena tag: its boss stands in that district's arena, or has been announced to it (or still stands in the one it is about to leave); a road tag: that pad is on its route */
+      if (!tr && !(a.at === hd || (a.to === hd && a.sig) || (a.r && !a.r.s0 && a.r.o === hd))) bad(`${id} holds pack ${r[0]} of district ${hd} away but is neither in nor announced to that arena`);
+      if (tr && !(a.r && a.r.n.includes(hn))) bad(`${id} keeps pack ${r[0]} off a road it is not on`); }
+    if (!r[1].length && !(r[2] > 0)) bad(`hold ${r[0]} has neither holder nor end`); }
   if (S.pin && !act.some(a => a.id === S.pin)) bad('pin on nobody');
   for (const t of S.tr) if (!Array.isArray(t.nodes) || t.nodes.length < 2) bad('broken trail');
   if (R.pop) {

@@ -210,8 +210,12 @@ const AF_HUNT = (() => {
     if (Array.isArray(o.holds)) for (const h of o.holds) { if (!Array.isArray(h) || !Number.isInteger(h[0]) || h[0] < 0 || h[0] >= D.counts.sites || hs.has(h[0])) continue; const by = Array.isArray(h[1]) ? h[1].filter((t, i, l) => typeof t === 'string' && liveIds.has(t.replace(/~$/, '')) && l.indexOf(t) === i) : []; hs.add(h[0]); S.holds.push([h[0], by, by.length ? 0 : Math.max(S.t, fin(h[2], 0), 1), fin(h[3], 0), fin(h[4], 0)]); }
     if (Array.isArray(o.cool)) for (const c2 of o.cool) if (Array.isArray(c2) && liveIds.has(c2[0]) && fin(c2[1], 0) > 0 && !S.cool.some(x => x[0] === c2[0])) S.cool.push([c2[0], c2[1]]);
     for (const k of ['paid', 'dead']) if (Array.isArray(o[k])) S[k] = o[k].filter(v => typeof v === 'string' && v.length <= 32 && !(k === 'dead' && liveIds.has(v))).slice(-32);
-    /* whoever stands in an arena (or has been announced to one) holds its packs away: a save that lost that is mended */
+    /* whoever stands in an arena (or has been announced to one) holds its packs away: a save that lost that is mended,
+       and a tag whose boss is neither there nor on that road is dropped (its packs come home after the usual wait) */
     const T = topo();
+    for (const r of S.holds) { const hd = T.habs[r[0]].d, hn = T.habs[r[0]].node, n0 = r[1].length;
+      r[1] = r[1].filter(t => { const tr = t.endsWith('~'), a = S.act.find(x => x.id === (tr ? t.slice(0, -1) : t)); return !!a && (tr ? !!(a.r && a.r.n.includes(hn)) : (a.at === hd || (a.to === hd && !!a.sig) || !!(a.r && !a.r.s0 && a.r.o === hd))); });
+      if (n0 && !r[1].length) r[2] = Math.max(S.t, 1) + C.REPOP; }
     for (const a of S.act) { const d = a.at || (a.sig ? a.to : 0); if (!d) continue; for (const h of T.sub[Mof(d)]) { let r = S.holds.find(q => q[0] === h); if (!r) { r = [h, [], 0, 0, 0]; S.holds.push(r); } if (!r[1].includes(a.id)) r[1].push(a.id); r[2] = 0; } }
     S.tr = AF_TRAILS.clean(o.tr);
     for (const a of S.act) if (a.r && a.r.tr && !S.tr.some(t => t.id === a.r.tr)) a.r.tr = '';
@@ -418,7 +422,7 @@ const AF_HUNT = (() => {
       if (!path) { if (r && i > 0) { r.w[i] = (r.w[i] || 0) + C.GATE_WAIT; r.rc = i; RP.delete(r); if (r.tr) trails.sync(r.tr, r.w); } return false; }
       const kind = r ? r.k : 'flee', v = r ? r.v : speed('flee'), was = a.to;
       if (r && r.tr) trails.end(r.tr, NOW, progress(a));
-      a.to = c.d; a.pair = c.clash ? holders(c.d)[0].id : ''; a.sig = 0;
+      a.to = c.d; a.pair = c.clash ? holders(c.d)[0].id : ''; a.sig = 0; holdDrop(a.id, null);     // (it holds no arena: an announcement already made is withdrawn)
       a.r = { k: kind, n: path, off: 0, v, w: {}, t0: NOW, ni: 0, sx: -1, rc: -1, s0: 1, o: 0, tr: '', by: c.by || [], h: r ? r.h : 0, f: 0 };
       if (kind !== 'calm') a.r.tr = trails.begin(a, a.r, ++S.tn);
       setTransit(a, [node, path[1]]);
