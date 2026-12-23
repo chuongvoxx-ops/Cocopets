@@ -380,7 +380,9 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
 
   /* ======================= bakes ======================= */
   const Q = [];
-  function bake(key, src, o) { let p = PICS.get(key); if (p) { if (p.res !== RES && !p.q && !p.o.px) queue(p); return p; }
+  /* to be painted again: at another sharpness (not one of a fixed size, o.px), or because it was let go over the ceiling (that one too: it has no picture at all) */
+  const again = p => !p.q && !p.bad && (p.fr.length ? p.res !== RES && !p.o.px : p.res !== RES);
+  function bake(key, src, o) { let p = PICS.get(key); if (p) { if (again(p)) queue(p); return p; }
     p = { key, own: ownerOf(key), src, o: o || {}, n: Math.max(1, (o && o.frames) | 0 || 1), fr: [], sf: null, ready: false, q: false, res: 0, k: 1, i: 0, bad: 0 }; PICS.set(key, p); queue(p); if (p.o.now) finish(p); return p; }
   function queue(p) { p.q = true; p.i = 0; p.nfr = []; p.nsf = p.o.shadow === 'apart' ? [] : null; const r = p.o.pri || 0; let i = Q.length; while (i > 0 && (Q[i - 1].o.pri || 0) < r) i--; Q.splice(i, 0, p); }
   const letGo = p => { p.made = null; if (p.meshes) { p.meshes.forEach(geoFree); p.meshes = null; } };   /* a picture that is painted needs its meshes no more (a mesh of yours is sent again if another picture uses it) */
@@ -404,7 +406,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
   function idle() { if (!gl || lost) return; if (FB) { gl.deleteTexture(FB.c); gl.deleteTexture(FB.n); gl.deleteRenderbuffer(FB.z); gl.deleteFramebuffer(FB.f); FB = null; } if (SHM) { gl.deleteTexture(SHM.t); gl.deleteFramebuffer(SHM.f); SHM = null; } if (cv.width > 256) { cv.width = cv.height = 256; } }
   const rectOf = (p, A, f) => { const n = A.length; return n ? A[((Math.floor(f || 0) % n) + n) % n] : null; };
   function put(c, r, k, x, y, T, a) { if (!r) return false; const s = T / k; if (a != null && a < 1) { const g = c.globalAlpha; c.globalAlpha = g * a; c.drawImage(r.cv, r.x, r.y, r.w, r.h, x - r.ax * s, y - r.ay * s, r.w * s, r.h * s); c.globalAlpha = g; } else c.drawImage(r.cv, r.x, r.y, r.w, r.h, x - r.ax * s, y - r.ay * s, r.w * s, r.h * s); return true; }
-  function draw(c, p, x, y, T, f, a) { if (!p) return false; p.at = now(); if (p.res !== RES && !p.q && !p.o.px && !p.bad) queue(p); return p.fr.length ? put(c, rectOf(p, p.fr, f), p.k, x, y, T, a) : false; }
+  function draw(c, p, x, y, T, f, a) { if (!p) return false; p.at = now(); if (again(p)) queue(p); return p.fr.length ? put(c, rectOf(p, p.fr, f), p.k, x, y, T, a) : false; }
   function shadow(c, p, x, y, T, f, a) { return p && p.sf && p.sf.length ? put(c, rectOf(p, p.sf, f), p.k, x, y, T, a) : false; }
 
   /* ======================= live ======================= */
