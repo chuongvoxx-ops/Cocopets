@@ -78,7 +78,8 @@ const SHOTS = process.env.SHOTS || '';
   ok(S.visits === 1 && S.inside, 'the visit is marked in the save');
   ok(S.party >= 1 && S.kit.length >= 2 && S.anima && !S.fiend, 'the party and its kit as in every other stage (attacks, the team\'s Anima slot); no Tower fiend, no floor boss', { kit: S.kit });
   if (hooked) {
-    ok(S.rift && S.names && S.names.includes('camp') && S.names.includes('audio'), 'the forest\'s own module is the engine\'s stage module', S.names);
+    ok(S.rift && S.names && S.names.includes('world') && S.names.includes('camp') && S.names.includes('audio'), 'the forest\'s own module is the engine\'s stage module', S.names);
+    if (S.names.includes('hunt')) { const hs = await E(() => { const A = window.__AF, h = A.game.live().made.hunt; return { ref: h.state() === window.__pp.st.af.hunt, on: h.state().on, n: h.roster().length, clock: Math.abs(h.now() - A.clock.now()) < 2000 }; }); ok(hs.ref && hs.on === 1 && hs.clock, 'the hunt director runs in the stage on the forest clock, its state the save\'s own branch', hs); }
     ok(S.MW === 656 && S.MH === 704, 'the region\'s frame is the map', [S.MW, S.MH]);
     ok(Math.abs(S.me[0] - 306.5) < 6 && Math.abs(S.me[1] - 674.5) < 6, 'the party stands at the survey tent (01 P)', S.me);
     ok(S.mons === 0 || S.names.includes('pop'), 'no Tower monsters were rolled onto it', S.mons); ok(!S.boss, 'and no floor boss');
@@ -137,7 +138,18 @@ const SHOTS = process.env.SHOTS || '';
     ok(c1.back.here === 5 && Math.hypot(c1.back.at[0] - c1.o5[0], c1.back.at[1] - c1.o5[1]) < 2.5 && c1.back.hp === c1.back.full && !c1.back.dead && c1.back.down === 0 && c1.back.state === 'play' && c1.back.camDx < 1.5, 'to the most recent safe camp (05 O), standing and whole, the view with it', c1.back);
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'af-camp05.png') });
     await until(() => window.__AF.game.live().made.camp.canTravel(1).ok, 40000);   /* (the fight's six seconds of game time pass) */
-    await p.keyboard.press('Escape'); await p.waitForTimeout(250); await click('#arcPanel [data-af="travel"]'); await p.waitForTimeout(200);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+    if (S.names.includes('hunt')) {   /* the camp lure (the hunt director) */
+      const hasLure = await click('#arcPanel [data-af="svc"][data-k="lure"]'); await p.waitForTimeout(200);
+      const l1 = await E(() => { const el = document.getElementById('arcPanel'); return { rows: el.querySelectorAll('.af-camp').length, call: el.querySelectorAll('[data-af="lure"]').length, text: el.textContent.slice(0, 60) }; });
+      const sp = await E(() => { const b = document.querySelector('#arcPanel [data-af="lure"]'); if (!b) return -9; const v = +b.dataset.sp; b.click(); return v; }); await p.waitForTimeout(200);
+      const l2 = await E(() => { const A = window.__AF, h = A.game.live().made.hunt, el = document.getElementById('arcPanel'); return { want: h.want(), saved: window.__pp.st.af.hunt.want, called: /Called/.test(el.textContent), ref: h.state() === window.__pp.st.af.hunt }; });
+      ok(hasLure && l1.rows === 7 && l1.call >= 3, 'in a camp the pause panel offers the lure: the seven great beasts', l1);
+      ok(l2.want.sp === sp && l2.want.by === 'lure' && l2.saved === sp && l2.called && l2.ref, 'Call: the hunt director holds the wish (hunt.lure), and it is in the save', l2);
+      if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'af-lure.png') });
+      await click('#arcPanel [data-af="back"]'); await p.waitForTimeout(150);
+    }
+    await click('#arcPanel [data-af="travel"]'); await p.waitForTimeout(200);
     const t2 = await E(() => { const el = document.getElementById('arcPanel'); return { rows: Array.from(el.querySelectorAll('.af-camp')).map(r => r.textContent.replace(/\s+/g, ' ').trim()), go: Array.from(el.querySelectorAll('[data-af="camp"]')).map(b => b.dataset.d) }; });
     ok(t2.rows.length === 3 && /Survey Tent/.test(t2.rows[0]) && /Go/.test(t2.rows[0]) && /Basin Camp/.test(t2.rows[1]) && /Here/.test(t2.rows[1]) && /Unknown camp/.test(t2.rows[2]) && JSON.stringify(t2.go) === '["1"]', 'Travel now offers the survey tent (Go), names the camp found (Here), keeps the third unnamed', t2.rows);
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'af-travel2.png') });

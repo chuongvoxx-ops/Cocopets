@@ -40,10 +40,11 @@ let bad = 0, n = 0; const ok = (c, m, x) => { n++; if (!c) { bad++; console.log(
     const withAf = JSON.parse(g2); withAf.af = { v: 1, core: { clk: 987654321, wall: 1766300000000, txn: 41, txl: 3, tx: ['g.loot.15', 'mine:AF01-A:7'], n: 12, in: 1, at: [5, 363.5, 451.5, 0] }, camp: { seen: [1, 5], last: 5 }, zzz: { junk: true } };
     const kept = await load(withAf), K = JSON.parse(kept);
     if (forest) { ok(JSON.stringify(K.af.core) === JSON.stringify(withAf.af.core) && JSON.stringify(K.af.camp) === JSON.stringify(withAf.af.camp), tag + 'forest state comes back as it was saved', K.af); ok(!('zzz' in K.af), tag + 'a branch nobody owns is dropped (the whitelist holds inside af too)'); }
-    else ok(JSON.stringify(K.af) === JSON.stringify(withAf.af), tag + 'a build without the forest carries the branch through untouched', K.af);
+    else { ok(typeof K.af === 'string' && K.af === JSON.stringify(withAf.af), tag + 'a build without the forest carries the branch through whole, as one string', K.af); ok((await load(K)) === kept, tag + 'and again unchanged'); }
+    if (forest) { const asStr = JSON.parse(g2); asStr.af = JSON.stringify(withAf.af); ok((await load(asStr)) === kept, tag + 'a branch that comes back as that string (by way of a build without the forest) is read as it was'); }
     const cut2 = Object.assign({}, K); delete cut2.af; ok(JSON.stringify(cut2) === fx.loaded2, tag + 'and every other key is still identical');
     /* hostile af values never break the load */
-    for (const evil of [null, 7, 'x', [], { core: null, camp: 9 }, { v: 99, core: { clk: -1, tx: 'no', at: [99, 1, 1, 0] }, camp: { seen: 'all', last: 77 } }]) { const e = JSON.parse(got); e.af = evil; const r = await load(e); const R = r && JSON.parse(r); ok(!!R && (!forest || (R.af && R.af.core && R.af.core.clk === 0 && R.af.camp.last === 1)), tag + 'a bad af (' + JSON.stringify(evil).slice(0, 40) + ') loads as a clean one'); }
+    for (const evil of [null, 7, 'x', [], { core: null, camp: 9 }, { v: 99, core: { clk: -1, tx: 'no', at: [99, 1, 1, 0] }, camp: { seen: 'all', last: 77 } }]) { const e = JSON.parse(got); e.af = evil; const r = await load(e); const R = r && JSON.parse(r); ok(!!R && (forest ? (R.af && R.af.core && R.af.core.clk === 0 && R.af.camp.last === 1) : !('af' in R)), tag + 'a bad af (' + JSON.stringify(evil).slice(0, 40) + ') loads as a clean one'); }
   }
   ok(!errs.length, 'no page errors', errs.slice(0, 3));
   console.log(bad ? `${bad} of ${n} FAILED` : `forest save fixtures: ${n} checks passed`); await b.close(); process.exit(bad ? 1 : 0);

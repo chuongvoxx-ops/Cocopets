@@ -12,6 +12,8 @@
        defeat      g.koHook (the engine's own way out of a knockout): while another member can step in, today's switch rule
                    stands; when the last one falls the party is carried to the last safe camp and stood up there (af:defeat).
                    No boss is healed, no resource reset: only the party is moved.
+       lure        camp.lure(speciesIx | -1) asks the hunt director (hunt.lure(sp, 'lure')) to bias the next free slot to one
+                   species; the camp's own service 'Set a lure' lists the seven (camp.lures()). Free, at a camp only.
        services    camp.service({ key, label, note, icon, ready(), open() }) -> off(): where the field exchange mounts (W6). They
                    are listed in the pause panel while the party stands in a camp, and offered on the interact button when the map
                    module is there. camp.host() is the element inside that panel a service may draw into.
@@ -90,6 +92,7 @@
       c.restore();
     }
     const DRAW = LIST.map(cp => ({ draw(c) { tent(c, cp); } }));
+    if (made.hunt && typeof made.hunt.lure === 'function') services.push({ key: 'lure', label: 'Set a lure', note: 'Call one kind of great beast to the forest: the next free hunting ground is its', open() { if (typeof arcPanel !== 'undefined' && arcPanel && AF.game.lureHTML) arcPanel.innerHTML = AF.game.lureHTML(); } });
     const api = {
       list: () => LIST, zone: d => BY[d] || null, at: camps.at, here: () => here,
       protect: (x, y) => camps.at(x, y) !== 0,
@@ -101,6 +104,10 @@
       services: () => services.filter(s => { try { return !s.ready || s.ready(); } catch (e) { return false; } }),
       open(key) { const s = services.find(q => q.key === key); if (!s) return false; try { s.open({ d: here, host: api.host() }); return true; } catch (e) { return false; } },
       host: () => (typeof document !== 'undefined' ? document.getElementById('afCampHost') : null),
+      /* the camp lure (the hunt director, 30h): a wish for one kind of great beast; the next free slot is biased to it. Set at a
+         camp only; one that is already in the forest is simply there (the map's pin is the way to follow it) */
+      lure(sp) { const h = made.hunt; if (!h || typeof h.lure !== 'function' || !here) return { ok: false }; let r = null; try { r = h.lure(sp == null || sp < 0 ? -1 : sp, 'lure'); } catch (e) { r = null; } if (r && r.ok) { AF.emit('af:lure', { d: here, sp: r.sp, live: r.live || null }); if (AF.tx) AF.tx.commit(); } return r || { ok: false }; },
+      lures() { const h = made.hunt; if (!h || !h.lure) return null; let want = -1, live = {}; try { const w = h.want ? h.want() : null; want = w ? w.sp : -1; for (const a of h.roster()) live[a.sp] = a; } catch (e) {} return D.bosses.map((b, i) => ({ sp: i, id: b.id, name: b.name, kind: b.kind || '', el: b.el || '', here: !!live[i], d: live[i] ? live[i].d || live[i].to || 0 : 0, wanted: want === i })); },
       art(on) { artOn = !!on; },
       start() { here = camps.at(me.x, me.y); if (here) { arrive(here); AF.emit('af:camp:enter', { d: here, first: false, start: true }); } },
       slow(dt) {

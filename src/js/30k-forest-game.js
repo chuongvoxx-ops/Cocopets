@@ -223,12 +223,19 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
     return `<div class="ar-card af-pause af-travel"><p class="eyebrow">Ancient Forest · field travel</p><h2>Travel</h2><p class="note">Between camps you have found, when no fight is on and nothing is being hunted.</p>
       <div class="af-camps">${list.map(row).join('')}</div>
       <div class="ar-row"><button class="btn" type="button" data-af="back">Back</button><button class="btn" type="button" data-arc="quit">${ICON.door}Leave for Gaia</button></div></div>`; };
+  /* the camp's lure (30k2 camp.lure -> the hunt director): the seven great beasts, which are in the forest now, which is called */
+  G.lureHTML = () => { css(); const camp = campOf(), list = camp && camp.lures ? camp.lures() || [] : [], any = list.some(b => b.wanted);
+    const row = b => `<div class="af-camp${b.here ? ' off' : ''}"><div><b>${esc(b.name)}</b><small>${b.kind ? esc(b.kind) + ' · ' : ''}${b.here ? 'In the forest now' + (b.d ? ' · ' + esc((AF.district(b.d) || {}).name || '') : '') : b.wanted ? 'Called: the next free ground is its' : 'Not in the forest'}</small></div>${b.here ? '<button class="btn" type="button" disabled aria-disabled="true">Here</button>' : b.wanted ? '<button class="btn" type="button" disabled aria-disabled="true">Called</button>' : `<button class="btn primary" type="button" data-af="lure" data-sp="${b.sp}">Call</button>`}</div>`;
+    return `<div class="ar-card af-pause af-travel"><p class="eyebrow">Ancient Forest · camp lure</p><h2>Set a lure</h2><p class="note">Three great beasts roam at a time. A lure calls one kind to the next ground that falls free. It costs nothing.</p>
+      <div class="af-camps">${list.map(row).join('')}</div>
+      <div class="ar-row"><button class="btn" type="button" data-af="back">Back</button>${any ? '<button class="btn" type="button" data-af="lure" data-sp="-1">No lure</button>' : ''}</div></div>`; };
   if (typeof arcPanel !== 'undefined' && arcPanel) arcPanel.addEventListener('click', e => {
     const b = e.target.closest('[data-af]'); if (!b || typeof arc === 'undefined' || !arc.open) return; const k = b.dataset.af;
     if (k === 'travel') { arcPanel.innerHTML = G.travelHTML(); sfx.boop(); }
     else if (k === 'back') arcPanel.innerHTML = G.pauseHTML(typeof feedMenuHTML === 'function' ? feedMenuHTML() : '');
     else if (k === 'camp') { const camp = campOf(); if (camp && camp.travel(+b.dataset.d)) { sfx.chirp(); togglePause(false); } else { arcPanel.innerHTML = G.travelHTML(); sfx.wrong && sfx.wrong(); } }
     else if (k === 'svc') { const camp = campOf(); if (camp) camp.open(b.dataset.k); }
+    else if (k === 'lure') { const camp = campOf(), r = camp && camp.lure ? camp.lure(+b.dataset.sp) : null; if (r && r.ok) sfx.chirp(); arcPanel.innerHTML = G.lureHTML(); }
     else if (k === 'again') { closeArcade(true); startForest(); }
   });
   /* the page hidden or closed: what the run holds is banked first */

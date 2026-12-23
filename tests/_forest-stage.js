@@ -38,8 +38,9 @@ function boot(o) {
     var music = { log: [], held: null, forced: undefined, has: k => k === 'explore' || k === 'triumph', hold(k) { this.held = k; this.log.push('hold:' + k); }, release(k) { if (this.held === k) this.held = null; this.log.push('release:' + k); }, duck(k, s) { this.k = k; this.log.push('duck:' + k); }, force(k) { this.forced = k; this.log.push('force:' + k); } };
     function saveLocalNow() { writes++; } var Store = { touch() {} }; function coinMul() { return 1; } function updateHud() {}
     function bankGems(g) { g.forEach(k => { st.gems[k] = (st.gems[k] || 0) + 1; }); } function accBank(l) { l.forEach(a => st.accs.push(a)); return { kept: l, scrapped: 0 }; } function wepMatLines(l) { l.forEach(m => { st.wmats[m] = (st.wmats[m] || 0) + 1; }); }`, C);
-  for (const f of ['30a-forest-data.js', '30b-forest-core.js', '30k-forest-game.js', '30k2-forest-camp.js', '30k3-forest-save.js', '30k4-forest-audio.js']) vm.runInContext(rd(f), C, { filename: f });
+  for (const f of ['30a-forest-data.js', '30b-forest-core.js'].concat(o.hunt ? ['30h-forest-hunt.js', '30h2-forest-trails.js'] : [], ['30k-forest-game.js', '30k2-forest-camp.js', '30k3-forest-save.js', '30k4-forest-audio.js'])) vm.runInContext(rd(f), C, { filename: f });
   vm.runInContext('this.AF = AF; this.startForest = startForest; this.forestFinish = forestFinish;', C);
+  if (o.hunt) C.AF.clock.src({ wall: () => 1.7e12 + now, perf: () => now });   /* (the forest clock on the test's own clock: the director's timers run with the ticks) */
   /* the ground: a stand-in for the world module (30d) and its terrain, unless the test wants none */
   if (!o.noWorld) { C.AF.terrain = { map: F => ({ MW: 656, MH: 704, start: F.forest.start, terrain: true }) };
     C.AF.mod('world', X => ({ engine: C.worldEngine = { block: () => false, blocked: () => false, move(e, dx, dy) { e.x += dx; e.y += dy; }, los: () => true, flow() {}, canHit: () => 'world' }, place(e, x, y, z) { e.x = x; e.y = y; e.placedZ = z; }, safe: (x, y) => ({ x, y }) })); }
@@ -246,6 +247,45 @@ const spy = (C, name, extra) => C.AF.mod(name, (X, made) => Object.assign({ star
   st.lowFx = false; const E3 = C.engine(AF.game.def()); E3.attach(); AF.game.begin(); const A3 = E3.FR.made.audio; E3.tick(0.3); C.advance(300); ok(lite < A3.state().nodes, 'Fewer effects: a lighter bed (' + lite + ' nodes for ' + A3.state().nodes + ')'); AF.game.close();
   /* no audio on this device */
   const C4 = boot({ noAudio: true }); C4.newGame(); const E4 = C4.engine(C4.AF.game.def()); E4.attach(); C4.AF.game.begin(); E4.tick(1); ok(E4.FR.made.audio.state().ctx === 'none' && E4.FR.made.audio.cue('chime') === false && C4.warns.length === 0, 'a device with no Web Audio: the stage runs, silently, without a complaint'); C4.AF.game.close();
+}
+/* ---- the hunt director (30h, W5) in the stage: its state is the save, pursuit stops field travel, the camp lure, the arrival tell ---- */
+{ const C = boot({ hunt: true }), AF = C.AF; C.newGame(); const st = C.st;
+  ok(J(Object.keys(AF.save.fresh())) === '["v","hunt","camp","core"]' && st.af.hunt && st.af.hunt.on === 0, 'the sub-tree has the hunt\'s branch: ' + J(Object.keys(AF.save.fresh())));
+  const E = C.engine(AF.game.def()); E.attach(); const hunt = E.FR.made.hunt, camp = E.FR.made.camp, A = E.FR.made.audio; A.life(false);
+  ok(J(E.FR.names) === '["world","hunt","camp","audio"]', 'the director is one of the stage\'s modules: ' + J(E.FR.names));
+  ok(hunt.state() === st.af.hunt, 'its live state IS st.af.hunt (the same object: saving the game saves the hunt)');
+  AF.game.begin(); E.tick(12);
+  ok(st.af.hunt.on === 1 && hunt.roster().length === 3 && new Set(hunt.roster().map(a => a.sp)).size === 3, 'a first visit fills the three slots with three species: ' + hunt.roster().map(a => a.name + '@' + (a.d || a.to)).join(', '));
+  ok(hunt.now() > 0 && Math.abs(hunt.now() - AF.clock.now()) < 300, 'the director runs on the forest clock (AF.clock, bound by 30k3): ' + hunt.now());
+  ok(J(st.af.hunt.act.map(a => a.id)) === J(hunt.roster().map(a => a.id)) && J(JSON.parse(J(st)).af.hunt) === J(hunt.state()), 'what a save would write is what the director holds');
+  const walk = (v, inArr) => { if (Array.isArray(v)) { if (inArr) return false; return v.every(x => walk(x, true)); } if (v && typeof v === 'object') return Object.values(v).every(x => walk(x, false)); return true; };
+  ok(walk(st.af.core, false) && walk(st.af.camp, false) && J(st.af).length < 24000, 'the whole sub-tree with a live hunt: ' + J(st.af).length + ' bytes of 24,000');
+  /* pursuit stops field travel */
+  const o5 = AF.camps.of(5); E.me.x = o5.x; E.me.y = o5.y; E.tick(0.4); E.me.x += 20; E.tick(0.4);
+  ok(camp.pursuit() === false && camp.canTravel(1).ok, 'nothing hunted: travel is open');
+  const r = hunt.force({ place: [{ sp: 'thornwake', d: 1 }, { sp: 'nacrecoil', d: 5 }, { sp: 'orivane', d: 11 }] }), id = r.ids[0], a0 = hunt.actor(id);
+  hunt.damage(id, Math.round(a0.hpMax * 0.1), { by: 'player' }); hunt.contact(id); E.tick(0.3);
+  ok(!!hunt.pursuit() && camp.pursuit() === true && camp.canTravel(1).why === 'pursuit' && camp.travel(1) === false, 'a boss the party has hurt and is fighting: field travel is refused (' + J(hunt.pursuit()) + ')');
+  ok(/Not during a pursuit/.test(AF.game.travelHTML()) && !/data-af="camp"/.test(AF.game.travelHTML()) && /Leave for Gaia/.test(AF.game.travelHTML()), 'the travel page says so, and leaving is still offered');
+  /* the camp lure */
+  ok(camp.lure(1).ok === false, 'no lure away from a camp');
+  E.me.x = o5.x; E.me.y = o5.y; E.tick(0.4);
+  const L0 = camp.lures(); ok(L0.length === 7 && L0.filter(b => b.here).length === 3 && L0[0].name === 'Thornwake' && L0[0].here && !L0[1].here && !L0.some(b => b.wanted), 'the lure list: the seven great beasts, the three in the forest marked');
+  ok(camp.services().some(s2 => s2.key === 'lure') && /Set a lure/.test(AF.game.pauseHTML('')), 'the camp offers the lure in the pause panel');
+  const lr = camp.lure(1); ok(lr.ok && lr.sp === 1 && lr.live === null && hunt.want().sp === 1 && hunt.want().by === 'lure' && st.af.hunt.want === 1, 'calling Raku: the director\'s wish for the next free slot (hunt.lure(sp, \'lure\')), in the save: ' + J(hunt.want()));
+  const h1 = AF.game.lureHTML(); ok(/Raku/.test(h1) && /Called/.test(h1) && /In the forest now/.test(h1) && (h1.match(/data-af="lure" data-sp="\d"/g) || []).length === 3 && /data-sp="-1"/.test(h1), 'the lure page: the one called, the three here, Call for the other three, and No lure');
+  ok(camp.lure(0).live === id && hunt.want().sp === 1, 'a beast already in the forest is simply reported there; the wish stands');
+  ok(camp.lure(-1).ok && hunt.want().sp === -1, 'No lure: the wish is withdrawn');
+  /* the arrival tell */
+  const m1 = AF.pad(1, 'M'); AF.emit('af:hunt:arrive', { id: 'x', sp: 5, d: 0, to: 9, in: 5000, flock: { x: AF.pad(9, 'M').x, y: AF.pad(9, 'M').y, z: 0 }, call: 'sirocca', banner: 'AF09' });
+  ok(A.state().hush === false, 'an arrival in a far district is not heard');
+  AF.emit('af:hunt:arrive', { id: 'y', sp: 6, d: 0, to: 5, in: 5000, flock: { x: AF.pad(5, 'M').x, y: AF.pad(5, 'M').y, z: 25 }, call: 'nacrecoil', banner: 'AF05' });
+  ok(A.state().hush === true, 'one in the party\'s district is: the wildlife falls silent, the call follows'); E.tick(5.6); ok(A.state().hush === false, 'for the five seconds before it arrives');
+  /* saved, reloaded: the same hunt */
+  const saved = JSON.parse(J(st)), ids = hunt.roster().map(a => a.id).sort(), hp = hunt.actor(id).hp; AF.game.close();
+  const C2 = boot({ hunt: true }), F2 = C2.AF; C2.st = Object.assign(saved, { af: F2.save.clean(saved.af) }); const E2 = C2.engine(F2.game.def()); E2.attach(); F2.game.begin(); const h2 = E2.FR.made.hunt;
+  ok(J(h2.roster().map(a => a.id).sort()) === J(ids) && h2.actor(id).hp === hp && h2.state() === C2.st.af.hunt && C2.st.af.core.n === 2, 'after a save and a load the roster and the hurt boss\'s health are the same, and the branch is live again');
+  F2.game.close(); ok(F2.listeners() === 0 || F2.listeners() < 3, 'and nothing of it is left listening after the visit: ' + F2.listeners());
 }
 console.log(bad ? `${bad} of ${n} FAILED` : `forest stage: ${n} checks passed`);
 process.exit(bad ? 1 : 0);

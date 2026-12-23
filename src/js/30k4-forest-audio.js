@@ -8,7 +8,8 @@
               source a bed, at most two beds alive.
      cues     audio.cue(name, o) plays a named cue; o = { x, y (tiles: heard by distance from the pet, panned), vol, sp | boss, s }.
               Built in: 'call' (a species' call: o.sp = species id or index), 'arrive' (a boss's arrival tell: the wildlife falls
-              silent for 5 s, the ground rumbles, then that boss's call), 'hush' (o.s seconds of silence from the wildlife),
+              silent for 5 s, the ground rumbles, then that boss's call; sent by itself on the hunt's af:hunt:arrive where the
+              party can hear it), 'retreat' (a boss's retreat call, on af:hunt:flee), 'hush' (o.s seconds of silence from the wildlife),
               'chime', 'spent' (a seam's bright chime, a spent one's deep one), 'camp', 'thud'.
               audio.def(name, fn(A, o)) adds or replaces one: A = { ctx, out, t, tone, hiss, vol } (a workstream's own sound).
               audio.hush(s) and audio.life(on) quiet the wildlife; audio.bed(d) sets the bed; audio.state() says what is playing.
@@ -138,6 +139,7 @@
       const own = DEFS[name] || (name === 'call' && DEFS['call:' + spId(o.sp)]) || (name === 'arrive' && DEFS['arrive:' + bossId(o.boss)]); if (own) return play(own, o);
       if (name === 'call') { const f = CALL[spId(o.sp)]; return f ? play(f, o) : false; }
       if (name === 'arrive') { hush(o.s || 5); dipSong(0.12, o.s || 5); const f = ARRIVE[bossId(o.boss)]; return play(A => { A.hiss(70, 0.7, 2.6, 0.9); A.tone(46, 38, 2.4, 'sine', 0.5, 0.2); if (f) { const B = Object.assign({}, A, { tone: (a, b, c, d2, e, dl) => A.tone(a, b, c, d2, e, (dl || 0) + 1.6), hiss: (a, b, c, d2, dl) => A.hiss(a, b, c, d2, (dl || 0) + 1.6) }); f(B); } }, Object.assign({ reach: 90 }, o)); }
+      if (name === 'retreat') { const f = ARRIVE[bossId(o.boss)]; return f ? play(f, o) : false; }
       if (name === 'chime') return play(A => { A.tone(1568, 1568, 0.7, 'sine', 0.35); A.tone(2349, 2349, 0.5, 'sine', 0.16, 0.05); }, o);
       if (name === 'spent') return play(A => { A.tone(196, 185, 1.2, 'sine', 0.45); A.tone(98, 98, 1.4, 'sine', 0.25); }, o);
       if (name === 'camp') return play(A => { A.tone(523, 523, 0.3, 'sine', 0.3); A.tone(659, 659, 0.3, 'sine', 0.3, 0.12); A.tone(784, 784, 0.6, 'sine', 0.3, 0.24); }, o);
@@ -174,6 +176,11 @@
     AF.on('af:district', o => { if (o && o.d) setBed(o.d); });
     AF.on('af:enter', o => { const m = MU(); if (m && m.force) m.force(undefined); setSong(song); if (o && o.d) setBed(o.d); });
     AF.on('af:camp:enter', o => { if (o && o.first) cue('camp'); });
+    /* the hunt director (30h): an arrival is told 5 s ahead where the party can hear it (its district, or within earshot of the
+       flock that bolts from the arena): the wildlife falls silent, the ground rumbles, the species calls. A retreat is its call */
+    const near = (e, f) => { const here = AF.game && AF.game.where ? AF.game.where().d : 0; return (e.to && e.to === here) || (e.d && e.d === here) || (f && Math.hypot(f.x - me.x, f.y - me.y) < 90); };
+    AF.on('af:hunt:arrive', e => { if (!e) return; const f = e.flock || null; if (!near(e, f)) return; const s = Math.max(2, Math.min(8, (e.in > 0 ? e.in : 5000) / 1000)); cue('arrive', { boss: e.call != null ? e.call : e.sp, x: f ? f.x : undefined, y: f ? f.y : undefined, s, reach: 240 }); });
+    AF.on('af:hunt:flee', e => { if (!e || !near(e, null)) return; cue('retreat', { boss: e.key != null ? e.key : e.sp }); });
     return api;
   });
   AF.audioBeds = BEDS;

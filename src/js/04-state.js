@@ -293,10 +293,11 @@ function sanitize(o) {
   if (o.tips && typeof o.tips === 'object') for (const k in o.tips) if (o.tips[k] === true && k.length < 20) s.tips[k] = true;
   /* vNEXT AF-stage: the Ancient Forest's branch, st.af (30k3): cleaned branch by branch by the modules that own them; a save
      from before the forest has none and gets a fresh one (nothing else in it changes). A build without the forest (the Claude
-     artifact leaves 30*.js out) carries a branch it is given through untouched rather than dropping it */
+     artifact leaves 30*.js out) cannot clean a branch it is given (a save moved over by its code): it keeps it, as one string
+     (whatever shapes the modules save, a string is safe in the account's document store), and the forest reads it back */
   delete s.af;   // (added last: a save from before the forest loads as exactly the bytes it always did, with this one key after them)
-  if (typeof AF !== 'undefined') s.af = AF.save.clean(o.af);
-  else if (o.af && typeof o.af === 'object') { try { const j = JSON.stringify(o.af); if (j.length <= 65536) s.af = JSON.parse(j); } catch (e) {} }
+  if (typeof AF !== 'undefined') { let a = o.af; if (typeof a === 'string') { try { a = JSON.parse(a); } catch (e) { a = null; } } s.af = AF.save.clean(a); }
+  else if (o.af && (typeof o.af === 'object' || typeof o.af === 'string')) { try { const j = typeof o.af === 'string' ? o.af : JSON.stringify(o.af); if (j.length <= 65536 && j[0] === '{') s.af = j; } catch (e) {} }
   return s;
 }
 function serialize() {

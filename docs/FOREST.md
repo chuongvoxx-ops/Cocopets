@@ -766,10 +766,10 @@ machine, with other workstreams testing, a stage takes longer to load than sever
    `'g.<tag>.<n>'` from a saved counter; `AF.tx.grant(id, apply)` runs `apply(st)` at most once per id, records it, writes at once
    (`saveLocalNow` + `Store.touch`); an id pushed out of the ring of 64 is still refused through the low-water mark `txl`. Ids
    beginning `g.` belong to `next()`; a module may name its own (a seam and its generation). `economy.grant` should be built on it.
-   **No array directly inside another array** in anything saved (the account store is a document database): the population's
-   suggested `[ix, state, dueAt, gen, hp]` rows must be flattened or made objects.
-   A build without the forest (the artifact) carries `o.af` through `sanitize` untouched (to 64 KB) and adds no key to a save
-   that has none.
+   The account store (the artifact's) is a document database and may refuse an array directly inside an array; `core` and
+   `camp` have none, the hunt's `holds` does. It does not matter where the forest runs (the website saves JSON in this browser),
+   and a build without the forest (the artifact), which could only meet a forest branch in a save moved over by its code, keeps
+   `af` as one JSON string (to 64 KB; `sanitize` in a forest build reads the string back) and adds no key to a save that has none.
 6. **H9, the loot.** `takeLoot` is on `X` as well as on the game object; the sweep is `AF.loot.sweep` (30k3), driven by the
    composer every 20 s out of combat (after 90 s even in one), at a camp, on travel, on defeat, on leaving, on a page hide.
    It banks coins (× the game's own `coinMul`), gems, accessories, smith's materials and kills through the game's own bankers,
