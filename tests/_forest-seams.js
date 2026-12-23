@@ -150,5 +150,10 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
 /* ---------- L: the first roster is drawn when play begins ---------- */
 { let far = 0, none = 0; for (let k = 1; k <= 12; k++) { const T = open({ seed: k, load: 600000 }); if (!T.early) none++; const r = T.hunt.roster(); if (r.length === 2 && r.every(a => a.state === 'incoming' && a.to !== 1) && r[0].to !== r[1].to) far++; T.leave(); }
   ok(none === 12 && far === 12, `ten minutes behind the loading picture: no beast yet (${none} of 12); then two on their way into two districts, neither the entry's (${far} of 12)`); }
+
+/* ---------- M: the frame after a contest, from the safe lane ---------- */
+{ const T = open(), Bz = T.made.bosses, id = T.hunt.force({ seed: 3, place: [{ sp: 'thornwake', d: 1 }] }).ids[0], M = T.AF.pad(1, 'M'); at(T, M, 5); T.run2(1.5); T.me.inv = 1e9; const b = Bz._dbg.bodies.get(id), W = 390 / 47, H = 844 / 47, seen = () => { const c = Bz.cam(); if (!c) return false; const w = W / c.zoom / 2, h = H / c.zoom / 2; return Math.abs(b.m.x - c.x) + 1 < w && Math.abs(T.me.x - c.x) < w && Math.abs(b.m.y - c.y) + 1 < h && Math.abs(T.me.y - c.y) < h; };
+  let all = true; for (const [dx, dy] of [[8.5, 0], [-8.5, 0], [6, 6], [0, 9], [0, -9]]) { T.me.x = b.m.x + dx; T.me.y = b.m.y + dy; b.exposed = T.g.t + 4; if (!seen()) all = false; } ok(all, 'the exposed winner and the pet are both on a phone, from nine tiles off on every side');
+  T.me.x = b.m.x + 14; ok(!Bz.cam() || !seen(), 'and the frame lets go once the pet has moved off'); T.leave(); }
 console.log(bad ? `${bad} of ${n} checks FAILED` : `forest seams: ${n} checks passed`); process.exit(bad ? 1 : 0);
 })();
