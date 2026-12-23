@@ -7942,6 +7942,9 @@ void main() {
   if (uSk.x > 0.5) {   // (BH) a skinned mesh: aB = bone a, bone b, the weight of b, the sail's free-span weight (0 pinned to its spar)
     int ia = int(aB.x + 0.5) * 2, ib = int(aB.y + 0.5) * 2; vec4 qa = uBn[ia], ta = uBn[ia + 1], qb = uBn[ib], tb = uBn[ib + 1]; if (dot(qa, qb) < 0.0) qb = -qb;
     P = mix(bq(qa, aP * ta.w) + ta.xyz, bq(qb, aP * tb.w) + tb.xyz, aB.z); vQ = normalize(mix(qa, qb, aB.z)); Nn = bq(vQ, aN); vO = max(0.0, -aB.w);
+    if (aB.w < -50.0) {   // (BH-body) a tendril's ring: its centre on the smooth curve through the knots (a Hermite span, each knot's own axis its tangent), not on the straight line between two of them
+      float t = aB.z, s = 1.0 - t, l = length(tb.xyz - ta.xyz); vec3 az = vec3(0.0, 0.0, l); vO = 0.0;
+      P = ta.xyz * ((1.0 + 2.0 * t) * s * s) + bq(qa, az) * (t * s * s) + tb.xyz * (t * t * (3.0 - 2.0 * t)) - bq(qb, az) * (t * t * s) + bq(vQ, aP * mix(ta.w, tb.w, t)); }
     if (aB.w > 0.0) { float ph = dot(aP, vec3(0.23, 0.31, 0.17)), rp = sin(ph * 2.1 - uSk.y * 2.6) * 0.6 + sin(ph * 4.7 + aP.y * 0.4 - uSk.y * 4.1) * 0.4; P += Nn * aB.w * (uSk.w + uSk.z * rp); }
   }
   vec3 w = uR0 * P.x + uR1 * P.y + uR2 * P.z + uT;

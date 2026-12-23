@@ -685,7 +685,7 @@ const BAHA_GL = (() => {
   function limbMesh(q, L, r0, r1, kind) { const Bd = mk(q), Q = n => max(4, round(n * q)), lo = q < 0.75, K = (n, b, g) => kn(max(2, round(n * (lo ? 0.6 : 1))), b, lo ? 0 : g), tent = v => 1 - abs(v * 2 - 1);
     const rr = u => lerp(r0, r1, u) * (1 + 0.1 * sin(PI * u));
     const ring = u => { const z = -L * lerp(0.015, 0.985, u), a = rr(u) * 0.86, b = rr(u) * 0.8, c = a * 0.42; return [[a, -(b - c), z], [a, b - c, z], [a - c, b, z], [-(a - c), b, z], [-a, b - c, z], [-a, -(b - c), z], [-(a - c), -b, z], [a - c, -b, z]]; };
-    tn(Bd); loftA(Bd, Q(9), ring, i => (i & 1 ? TI : MT.tiRecess), i => (i & 1 ? 0.9 : 0.1));
+    tn(Bd); loftA(Bd, lo ? 1 : 4, ring, i => (i & 1 ? TI : MT.tiRecess), i => (i & 1 ? 0.9 : 0.1));
     Bd.sph([0, 0, 0], r0 * 1.12, MT.GOLD, Q(10)); Bd.torY([0, 0, 0], r0 * 0.98, 0.08, MT.SEAM, { seg: Q(14), rseg: 5 });
     const LP = (af, zf, lf, U, V, th, m, o) => plateS(Bd, (u, v, d) => { const z = zf(u, v), a = af(u, v), r = rr(cl(-z / L)) + lf(u, v) + d; return [r * cos(a), r * sin(a) * 0.92, z]; }, U, V, th, m, o);
     const spike = (z, l, w, g) => fin(Bd, [-rr(cl(-z / L)) * 0.8, 0, z], [-0.62, 0, -0.78], l, w, { sec: FEA, mF: g ? MT.GOLD : TI, mE: MT.goldEdge, mS: TI, nu: Q(5), bend: 0.22, th: 0.36 * w, nrm: [0, 1, 0], lead: [0, 0, 1] });
@@ -787,13 +787,13 @@ const BAHA_GL = (() => {
       M.nv += (nu + 1) * (nv + 1); cnt('sailPanel'); } }
   /* a tendril's tube: rings along it bound to its knots (two neighbours, blended), a flat ellipse across (the ribbon); edge = across (0 the middle
      of its broad face, 1 its rims), aux = along */
-  function tubeInto(M, slot0, nk, nr, ns) { const base = M.nv;
+  function tubeInto(M, slot0, nk, nr, ns, nr2) { const base = M.nv;
     for (let j = 0; j < nr; j++) { const s = j / (nr - 1), f = s * (nk - 1), a = min(nk - 2, floor(f)), wt = f - a;
-      for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph), nl = hypot(0.14 * c, sn) || 1; M.P.push(c * 1.12, 0.18 * sn, 0); M.N.push(0.14 * c / nl, sn / nl, 0);   /* (a flat ribbon: its two faces lie together, so the translucent rims never show the far face through the near one) */ M.A.push(AETH, abs(c), s); M.W.push(slot0 + a, slot0 + a + 1, wt, 0); } }
+      for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph), nl = hypot(0.14 * c, sn) || 1; M.P.push(c * 1.12, 0.18 * sn, 0); M.N.push(0.14 * c / nl, sn / nl, 0);   /* (a flat ribbon: its two faces lie together, so the translucent rims never show the far face through the near one) */ M.A.push(AETH, abs(c), s); M.W.push(slot0 + a, slot0 + a + 1, wt, -100); } }   /* (BH-body: weight four at -100: the vertex shader lays this ring on the smooth curve through the knots) */
     for (let j = 0; j < nr - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; M.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
     M.nv += nr * (ns + 1); cnt('tendril');
     { const b2 = M.nv, n2 = 6, HI = M.HI || (M.HI = []);   /* the glow shell: a fat soft tube round the ribbon (material .47), six sides */
-      for (let j = 0; j < nr; j++) { const s = j / (nr - 1), f = s * (nk - 1), a = min(nk - 2, floor(f)), wt = f - a; for (let i = 0; i <= n2; i++) { const ph = i / n2 * TAU, c = cos(ph), sn = sin(ph), nl = hypot(c / 2.3, sn / 1.05) || 1; { const k = 1.35 - 0.35 * s; M.P.push(c * 2.0 * k, 1.1 * sn * k, 0); M.N.push(c / 2.3 / nl, sn / 1.05 / nl, 0); } M.A.push(AETH + 0.47, 0, s); M.W.push(slot0 + a, slot0 + a + 1, wt, 0); } }
+      nr = nr2 || nr; for (let j = 0; j < nr; j++) { const s = j / (nr - 1), f = s * (nk - 1), a = min(nk - 2, floor(f)), wt = f - a; for (let i = 0; i <= n2; i++) { const ph = i / n2 * TAU, c = cos(ph), sn = sin(ph), nl = hypot(c / 2.3, sn / 1.05) || 1; { const k = 1.35 - 0.35 * s; M.P.push(c * 2.0 * k, 1.1 * sn * k, 0); M.N.push(c / 2.3 / nl, sn / 1.05 / nl, 0); } M.A.push(AETH + 0.47, 0, s); M.W.push(slot0 + a, slot0 + a + 1, wt, -100); } }
       for (let j = 0; j < nr - 1; j++) for (let i = 0; i < n2; i++) { const a = b2 + j * (n2 + 1) + i; HI.push(a, a + 1, a + n2 + 2, a, a + n2 + 2, a + n2 + 1); }
       M.nv += nr * (n2 + 1); } }
   /* limb pistons (elbows, knees, hocks): the anchors in their two bones' frames; lengths fitted to the range each joint is driven through */
@@ -840,7 +840,7 @@ const BAHA_GL = (() => {
         for (let j = 0; j < tot - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; Mg.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
         Mg.nv += tot * (ns + 1); cnt('tailTrail'); } }
     /* the tendrils */
-    for (const g of GROUPS) { if (!g.trans || g.glow || g.lod !== (lo ? 1 : 0)) continue; const nk = lo ? NKL : NKF, per = lo ? 4 : 2; for (let k = 0; k < per; k++) tubeInto(M[g.name], k * nk, nk, lo ? 34 : 72, lo ? 8 : 12); }
+    for (const g of GROUPS) { if (!g.trans || g.glow || g.lod !== (lo ? 1 : 0)) continue; const nk = lo ? NKL : NKF, per = lo ? 4 : 2; for (let k = 0; k < per; k++) tubeInto(M[g.name], k * nk, nk, lo ? 45 : 93, lo ? 8 : 12, lo ? 34 : 70); }   /* (whole numbers of rings a link: four, the glow three) */
     d.G = {}; d.nt = 0; d.nv = 0; d.bytes = 0;
     for (const g of GROUPS) { const m = M[g.name]; if (!m.nv) continue; const mesh = doneM(m); d.G[g.name] = mesh; d.nt += mesh.ntri; d.nv += mesh.nv; d.bytes += mesh.pos.byteLength + mesh.nrm.byteLength + mesh.att.byteLength + mesh.bw.byteLength + mesh.idx.byteLength; yield; }
     d.parts = Object.assign({}, PARTS); d.ready = true; AOA = AOB = null; }
