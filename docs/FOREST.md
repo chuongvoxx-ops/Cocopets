@@ -936,6 +936,31 @@ Everything went through the two-slot lock.
 9. **Events added**: `af:trap:cut { was, burst }`, `af:trap:delay { secs }`, `af:device:back` (an interrupted flight). `af:jump:land` carries `{ course,
    id, hop, shelf, dir }`. `af:device:land.end` is the end arrived at.
 10. **No GPU code in pass 1**: no material, no effect kind, no change to the shared shaders. Everything is a few Canvas 2D shapes.
+### W3 (population and species, `30f-forest-pop.js`, `30f2-forest-species.js`): pass 1
+
+1. **What pass 1 populates.** All 880 slots are records with timers, health and generations; only districts 01, 04 and 05 have
+   bodies (`AF_POP.C.PASS`; `null` opens all twelve). Cinderquill has no `MON` entry yet, and none of its packs are in those three.
+2. **§5.3 Events.** A kill is `af:pop:dead { tx, slot, id, sp, mon, species, part, el, hab, key, d, x, y, z, fl, gen, seq, due, L, how, t }`;
+   `af:kill` carries the same payload (listen to one of them). `tx = 'pk<slot>g<gen>'` names one life of one slot, so a save
+   rolled back to before the kill repeats the same id and a transaction ledger pays it once. The save branch already holds the
+   defeat when the event goes out. Also `af:pop:arrive`, `af:evac:start / done / back`, `af:pack:aggro / calm`, `af:level { L, was, t }`.
+3. **`onKill`.** The population answers the hook and returns false for a valid kill, so the engine's own rules pay experience
+   and soft currency; it returns true (nothing paid) for a body that is no longer its slot's life. The economy pays parts from the event.
+4. **§5.3 Population, as built.** `level() pack(hab) packs() where(sp) displaced() slot(ix) census() bodies() bodyOf(ix) count()
+   evacuate(d, o) resume(d) hold(d, on) canAct(m)`. `pack().state` is `home | engaged | fleeing | away`; an away pack's x, y are its
+   refuge. The authority for leaving and returning is `af:hunt:hold`; `evacuate()` only brings the lanes and the entrant.
+5. **Returns.** Due times never move while a slot waits. A return in sight, within 15 m, in a hitbox or in a held territory is
+   tried again every 2 s, three a pack at most; where a hidden spot exists the body is set down there and walks home.
+6. **The clock.** If it runs backwards (or a save comes from a later one), a due time further away than one refill is brought to
+   one refill from now: nothing returns twice and nothing waits for a week.
+7. **Element.** Monsters have no element field in this engine. A forest creature is born carrying its element as the mark of the
+   reaction system (20j) and takes it again six seconds after a reaction spends it.
+8. **Tells** are engine warn zones whose own end is the strike, in the game's tell red, with a pose and a ground shape of the
+   species' own. Chill slows a monster's walk, not its tell. A stunned or frozen monster does not strike.
+9. **Habits on the baked ground.** Few packs have a survey water point or mushroom pad in reach: fishers use a bank of the baked
+   water where a straight walk leads to one, else their patrol path; a Capback pack with no pad has two small fixed beds of its own.
+10. **The bodies are plain 2D pictures** in the engine's monster cache: no GLM material and no FGFX kind is used, and the shared
+    shaders are untouched. Models, LODs and the bake are later passes (`30f3`).
 
 ### C6. Measured facts for the other workstreams
 
