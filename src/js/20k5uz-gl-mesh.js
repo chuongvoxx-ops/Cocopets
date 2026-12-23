@@ -7994,12 +7994,13 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       float lac=(id==2500&&bF>0.25)?1.0:0.0,rec=(id==2500&&bF>0.15&&bF<0.25)?1.0:0.0,pol=(id!=2500&&id!=2509&&bF>0.25)?1.0:0.0,v2=(id!=2500&&bF>0.15&&bF<0.25)?1.0:0.0;
       vec3 F0=vec3(0.16,0.156,0.182)*mix(0.7,1.4,tH)*(0.74+0.52*g2);float rough=0.36+0.12*(g2*2.0-1.0)+0.1*(tH-0.5),anis=0.7,dfk=0.3;
       if(rec>0.5){F0=vec3(0.035,0.035,0.04);rough=0.62;anis=0.0;}
-      if(lac>0.5){F0=vec3(0.05,0.05,0.06);rough=0.1;anis=0.0;}
+      if(lac>0.5){   /* (BH-body) a scale of the hide: a solid plate, near black at its root, warm bronze toward its free edge, that edge a thin soft gold, uneven */
+        float rg=smoothstep(0.8,1.0,edge+(g2-0.5)*0.3+(tH-0.5)*0.12),bd=smoothstep(0.05,0.85,edge);F0=mix(vec3(0.15,0.125,0.125),vec3(0.46,0.3,0.16),bd*mix(0.35,1.0,tH))*(0.7+0.6*g2)*mix(0.75,1.3,tH);F0=mix(F0,vec3(1.0,0.7,0.32),rg*0.9);rough=mix(0.36,0.22,rg);anis=0.5;}
       if(id==2501){F0=vec3(1.0,0.55,0.16)*mix(vec3(0.78,0.75,0.7),vec3(1.05,1.07,1.1),tH)*(0.82+0.36*g2);rough=0.3+0.12*(g2*2.0-1.0)+0.06*(tH-0.5);anis=0.75;dfk=0.1;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.76,0.38);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
       if(id==2502){F0=vec3(0.6,0.61,0.67)*(0.8+0.4*g2);rough=0.26;anis=0.4;if(v2>0.5){F0=mix(vec3(0.34,0.34,0.36),vec3(0.95,0.95,0.97),smoothstep(0.6,0.95,edge));rough=0.22+0.05*(g2*2.0-1.0);anis=0.8;dfk=0.04;}if(pol>0.5){F0=vec3(0.95,0.95,0.97);rough=0.09;anis=0.15;}}
       if(id==2509){F0=bF>0.15?vec3(0.95,0.7,0.3):vec3(0.74,0.72,0.68);rough=bF>0.15?0.2:0.26;anis=0.3;}
       /* the bevel: black titanium's rims and cutting edges are silver, polished */
-      float bev=id==2500?smoothstep(0.8,0.94,edge)*(1.0-rec):0.0;F0=mix(F0,vec3(0.74,0.75,0.82),bev);rough=mix(rough,0.2,bev);
+      float bev=id==2500?smoothstep(0.8,0.94,edge)*(1.0-rec)*(1.0-lac):0.0;F0=mix(F0,vec3(0.74,0.75,0.82),bev);rough=mix(rough,0.2,bev);
       if(id==2501&&pol<0.5){float gb=smoothstep(0.72,0.95,edge)*(1.0-bWing);F0=mix(F0,vec3(1.0,0.8,0.46),gb*0.7);rough=mix(rough,0.15,gb);}
       /* wear only where moving surfaces meet (the occluded seams near joints): fine bright scuffs */
       float wr=(id==2501?0.0:0.4)*(1.0-bWing)*(1.0-bAO)*smoothstep(0.55,0.75,dU.b)*(1.0-rec)*bDet;rough=mix(rough,0.5,wr*0.5);rough=max(0.1,rough-0.12*dSc);
