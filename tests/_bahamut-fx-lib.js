@@ -38,6 +38,7 @@ async function open(o) {
         else { x = Math.sin(u * 4 + t) * 0.6 * u; y = -z + 0.4 + u * 2.6; } }
       else if (/^tendrilRoot/.test(n)) { const i = +n.slice(11); x = (i < 4 ? -1 : 1) * 0.3; y = -z - 0.3 + (i % 4) * 0.15; }
       else if (/^tendrilTip/.test(n)) { const i = +n.slice(10); x = (i < 4 ? -1 : 1) * (1.5 + (i % 4) * 0.5); y = -z - 1.2 + (i % 4) * 0.9 + 0.2 * Math.sin(t * 2 + i); }
+      { const kB = (window.BAHA_MOVES && window.BAHA_MOVES.BIG || 0.73) / 0.73; x *= kB; y = -z + (y + z) * kB; }   /* (the stand-in grows with his size) */
       o.x = a.x + x; o.y = a.y + y; o.z = 0; return true; }
     const X = { light() { S.lights++; }, flash(a, col) { S.flashes.push([+a.toFixed(3), col]); }, shake() { S.shakes++; }, W: () => W, H: () => H, mons: [], sx, sy, walkPoint: () => null };
     const Hh = { X, g: S.g, T: Tz, sx, sy, me: S.me, lowFx: () => S.low, rmo: () => S.rm, gpu: () => !!(F && F.usable()), noFx: () => S.noFx, COL, CFG, rnd, anW };
@@ -58,7 +59,7 @@ async function open(o) {
     function frame(o) { o = o || {}; bg(o); c.setTransform(dpr, 0, 0, dpr, 0, 0); const L = S.list, gpu = Hh.gpu(), CR = []; let err = null;
       try { if (gpu) { const Q = F.begin(c, null); FX.drawGround(Q, L, CR); UL.drawGround(c, Q); F.flush(c); F.begin(c, null); F.flush(c); } else { FX.draw2D(c, 0, L, CR); UL.drawGround(c, null); }
         if (!o.noEnts) ents(); if (o.rig) for (const q of L) rig(q);
-        if (gpu) { for (const q of L) { const Q = F.begin(c, null); FX.drawBody(Q, q); F.flush(c); } const T = Tz(), Q = F.begin(c, S.me.dead || o.noPet ? null : [sx(S.me.x), sy(S.me.y) - 0.45 * T, T * 0.9]); FX.drawAir(Q, L, CR); UL.drawFx(c, Q); F.flush(c); F.begin(c, null); F.flush(c); } else { FX.draw2D(c, 1, L, CR); UL.drawFx(c, null); }
+        if (gpu) { for (const q of L) { const Q = F.begin(c, null); FX.drawBody(Q, q); F.flush(c); } const T = Tz(), Q = F.begin(c, S.me.dead || o.noPet ? null : [sx(S.me.x), sy(S.me.y) - 0.45 * T, T * 0.9]); FX.drawAir(Q, L, CR); UL.drawFx(c, Q); F.flush(c); F.begin(c, null); F.flush(c); if (FX.drawGP) FX.drawGP(c); } else { FX.draw2D(c, 1, L, CR); UL.drawFx(c, null); }
         c.setTransform(dpr, 0, 0, dpr, 0, 0); UL.drawCine(c, W, H); } catch (e) { err = String(e && e.message) + ' ' + String((e && e.stack) || '').split('\n').slice(1, 3).join(' '); }
       c.setTransform(1, 0, 0, 1, 0, 0); return err; }
     /* a director for the stand-in fight: each cast told to the engine as the moves (20gd) tell it, from the same ability data (CFG), so every hook, pool and

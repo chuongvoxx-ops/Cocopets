@@ -523,7 +523,7 @@ const BAHA_MOVES = (() => {
     function drawFx(c) { const L = list(); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return;
       if (!gpu()) { if (FX) try { FX.draw2D(c, 1, L, CR); } catch (e) { wn('fx air 2D', e); } if (UL) try { UL.drawFx(c, null); } catch (e) { wn('ult fx 2D', e); } return; }
       const Tz = T(); PET[0] = sx(me.x); PET[1] = sy(me.y) - 0.45 * Tz; PET[2] = Tz * 0.9; const Q = fgOpen(c, me.dead ? null : PET);   // (the pet's face kept clear of the light)
-      try { if (FX) FX.drawAir(Q, L, CR); if (UL) UL.drawFx(c, Q); } catch (e) { wn('drawFx', e); } fgClose(c); }
+      try { if (FX) FX.drawAir(Q, L, CR); if (UL) UL.drawFx(c, Q); } catch (e) { wn('drawFx', e); } fgClose(c); if (FX && FX.drawGP) try { FX.drawGP(c); } catch (e) { wn('drawGP', e); } }   // (BH-fx: the GPU's particles, one pass over the air layer)
     function drawBodyFx(c, a) { if (noFx() || !FX || !a.bh || !gpu()) return; const Q = fgOpen(c); try { FX.drawBody(Q, a); } catch (e) { wn('drawBodyFx', e); } fgClose(c); }
     function drawCine(c, W, Hh) { if (noFx()) return; if (UL) try { UL.drawCine(c, W, Hh); } catch (e) { wn('ult drawCine', e); } }
     /* the summon button: the time left (a scarlet arc), and four pips for the attacks' readiness */

@@ -8148,19 +8148,20 @@ attribute vec3 aP; attribute vec3 aN; attribute vec3 aA;
 uniform vec3 uR0, uR1, uR2, uT, uPX, uPY, uPD; uniform vec4 uCl, uDsp; uniform float uFx, uLow;
 varying vec3 vW, vN, vL, vD; varying vec2 vS;
 vec3 fh3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
-float fcel(vec3 p) { vec3 i = floor(p), f = fract(p); float d = 4.0;
-  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 g = vec3(float(x), float(y), float(z)), r = g + 0.5 + 0.4 * sin(6.2831853 * fh3(i + g) + uDsp.w) - f; d = min(d, dot(r, r)); }
-  return sqrt(d); }
-float fbil(vec3 q) { float a = 1.0 - fcel(q); if (uLow > 0.5) return clamp(a * 1.3 - 0.22, 0.0, 1.0); float b = 1.0 - fcel(q * 2.7 + 11.3); return clamp((a * 0.72 + b * 0.28 * (0.4 + a)) * 1.32 - 0.24, 0.0, 1.0); }
+float fcel(vec3 p, out float f2) { vec3 i = floor(p - 0.5), f = p - i; float d = 4.0; f2 = 4.0;
+  for (int x = 0; x <= 1; x++) for (int y = 0; y <= 1; y++) for (int z = 0; z <= 1; z++) { vec3 g = vec3(float(x), float(y), float(z)), r = g + 0.5 + 0.3 * sin(6.2831853 * fh3(i + g) + uDsp.w) - f; float q = dot(r, r); if (q < d) { f2 = d; d = q; } else f2 = min(f2, q); }
+  f2 = sqrt(f2); return sqrt(d); }
+/* the billows: big round domes with sharp creases between them (cr: 1 on a crease, the gap between the nearest dome and the next), smaller ones riding on them */
+float fbil(vec3 q, out float cr) { float f2, g2, a = 1.0 - fcel(q, f2), big = clamp(a * 1.6 - 0.42, 0.0, 1.0); cr = 1.0 - smoothstep(0.0, 0.3, f2 - (1.0 - a)); if (uLow > 0.5) return big; float b = 1.0 - fcel(q * 2.7 + 11.3, g2); return clamp((a * 0.7 + b * 0.3 * (0.4 + a)) * 1.45 - 0.34, 0.0, 1.0); }
 vec3 fdom(vec3 p) { float c = cos(uDsp.z), s = sin(uDsp.z); return vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s) * uDsp.y + uFx * 3.7; }
 void main() {
-  vec3 ap = aP, an = aN; float h = 0.5;
-  if (uDsp.x > 0.0) { h = fbil(fdom(aP));
+  vec3 ap = aP, an = aN; float h = 0.5, hb = 0.5, hx = 0.0;
+  if (uDsp.x > 0.0) { h = fbil(fdom(aP), hb);
     vec3 t1 = normalize(cross(aN, abs(aN.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0))), t2 = cross(aN, t1); float e = 0.06;
-    float h1 = fbil(fdom(aP + t1 * e)), h2 = fbil(fdom(aP + t2 * e));
+    float h1 = fbil(fdom(aP + t1 * e), hx), h2 = fbil(fdom(aP + t2 * e), hx);
     ap += aN * (uDsp.x * (h - 0.45)); an = normalize(aN - (t1 * (h1 - h) + t2 * (h2 - h)) * (uDsp.x / e * 0.85)); }
   vec3 w = uR0 * ap.x + uR1 * ap.y + uR2 * ap.z + uT;
-  vW = w; vN = uR0 * (an.x / dot(uR0, uR0)) + uR1 * (an.y / dot(uR1, uR1)) + uR2 * (an.z / dot(uR2, uR2)); vL = aP; vD = vec3(h, aA.y, aA.z);
+  vW = w; vN = uR0 * (an.x / dot(uR0, uR0)) + uR1 * (an.y / dot(uR1, uR1)) + uR2 * (an.z / dot(uR2, uR2)); vL = aP; vD = vec3(h, aA.y, hb);
   vS = vec2(dot(w, uPX), dot(w, uPY));
   gl_Position = vec4(vS.x * uCl.x + uCl.y, vS.y * uCl.z + uCl.w, 0.5 - dot(w, uPD) * 0.06, 1.0);
 }`;
@@ -8186,17 +8187,23 @@ void main() {
     c = heat(T); a *= smoothstep(0.0, 0.5, nv) * er * clamp(0.25 + T * 1.6, 0.0, 1.0); }
   else if (uKind < 1.5) {
     float an = atan(vL.y, vL.x); vec3 q = vec3(cos(an) * 1.6, sin(an) * 1.6, vD.y * 3.0 - t * 2.4);
-    float st = f3(q * vec3(2.2, 2.2, 0.7) + sd), st2 = n3(q * vec3(6.0, 6.0, 1.3) + 3.0 + sd), T = uGlow * (0.42 + 0.85 * st) * (0.3 + 0.7 * nv) + 0.16 * (st2 - 0.5);
+    float st = f3(q * vec3(2.2, 2.2, 0.55) + sd), st2 = n3(q * vec3(7.0, 7.0, 0.9) + 3.0 + sd), T = uGlow * (0.4 + 0.9 * st) * (0.3 + 0.7 * nv) + 0.3 * (st2 - 0.5);
     float er = smoothstep(uSpill * 1.3 - 0.15, uSpill * 1.3 + 0.12, st * 0.8 + nv * 0.4), ends = smoothstep(0.0, 0.06, vD.y) * (1.0 - smoothstep(0.9, 1.0, vD.y));
     c = heat(T); a *= smoothstep(0.02, 0.55, nv) * clamp(0.3 + T * 1.5, 0.0, 1.0) * er * ends; }
   else if (uKind < 2.5) {
-    float fine = f3(vL * 3.6 + sd * 1.7 + vec3(0.0, 0.0, t * 0.12)), hh = vD.x + 0.14 * (fine - 0.5), crease = smoothstep(0.58, 0.12, hh), g2 = uGlow2;
-    vec3 ld = vec3(0.0, 0.0, uGlow) - vW; float dl = length(ld), lam = max(0.0, dot(n, ld / dl)), fall = 1.0 / (1.0 + dl * dl * 0.02), top = smoothstep(-0.2, 0.8, n.z), limb = pow(1.0 - nv, 2.0);
-    vec3 body = mix(vec3(0.66, 0.04, 0.05), vec3(0.2, 0.01, 0.032), clamp(top * 0.7 + limb * 0.3 + (1.0 - hh) * 0.25, 0.0, 1.0)) * (0.55 + 0.75 * hh);
-    vec3 lit = mix(vec3(1.0, 0.2, 0.05), vec3(1.0, 0.74, 0.3), clamp(g2 * 0.6 - 0.25 + lam * 0.5, 0.0, 1.0)) * lam * fall * 2.8 * (0.35 + 0.65 * hh) * (0.35 + 0.65 * g2);
-    float ch = crease * g2 * (0.35 + 1.1 * fall * (0.45 + 0.55 * lam)) * (1.0 - top * uWear * 0.75);
-    c = body * (0.7 + 0.3 * g2) + lit + heat(ch * 0.9 + 0.04) * smoothstep(0.02, 0.3, ch) + vec3(1.0, 0.22, 0.08) * pow(1.0 - nv, 3.0) * 0.4 * g2 * (1.0 - top * 0.6);
-    float ev = hh * 0.75 + nv * 0.35, e0 = uSpill * 1.3 - 0.12; if (ev < e0) discard; c += vec3(1.0, 0.3, 0.06) * smoothstep(0.07, 0.0, ev - e0) * step(0.001, uSpill) * 0.8; }
+    /* fire-lit smoke: crimson where the fire below lights it, maroon on its crown; the creases BETWEEN the billows glow (gold near the stem's fire,
+       orange to scarlet out at the crown's rim) with a red flush round them; cooled, it greys and darkens; thinned (uSpill), it tears into wisps */
+    float fine = f3(vL * 4.2 + sd * 1.7 + vec3(0.0, 0.0, t * 0.12)), fine2 = n3(vL * 11.0 - sd + vec3(t * 0.2, 0.0, 0.0)), hh = vD.x, g2 = uGlow2;
+    vec3 ld = vec3(0.0, 0.0, uGlow) - vW; float dl = length(ld), lam = dot(n, ld / dl), fall = 1.0 / (1.0 + dl * dl * 0.04), top = smoothstep(-0.1, 0.9, n.z), wrap = clamp(lam * 0.6 + 0.4, 0.0, 1.0), under = smoothstep(0.25, -0.75, n.z);
+    float cr = clamp(vD.z + 0.3 * (fine - 0.5) + 0.25 * (0.5 - hh), 0.0, 1.0), core = cr * cr, lit = wrap * wrap * fall, cm = (0.3 + 0.7 * smoothstep(0.3, 0.65, n3(vW * 0.42 + sd * 0.3 + vec3(0.0, 0.0, t * 0.15)))) * (1.0 - 0.62 * top);   /* (cm: where the fire shows through: in patches, and under the billows more than on the crown) */
+    float hv = g2 * (core * cm * (0.5 + 1.0 * fall) + cr * 0.1 + lit * 0.5 + under * fall * 0.4) * (1.0 - 0.7 * top * uWear) * (1.0 - 0.4 * uWear);
+    vec3 smoke = mix(vec3(0.66, 0.06, 0.06), vec3(0.3, 0.028, 0.055), clamp(top * 0.75 + (1.0 - wrap) * 0.35, 0.0, 1.0)) * (0.66 + 0.5 * hh) * (0.62 + 0.42 * fine2) * (0.72 + 0.56 * fine);
+    smoke = mix(smoke, vec3(0.98, 0.26, 0.06) * (0.75 + 0.35 * fine), clamp(lit * 1.1 * g2 - 0.08, 0.0, 0.8) * (1.0 - 0.5 * uWear));
+    smoke += vec3(0.75, 0.07, 0.03) * cr * (0.3 + 0.7 * cm) * (0.35 + 0.5 * fall) * g2 * 0.6 * (1.0 - 0.6 * uWear);
+    smoke = mix(smoke, vec3(0.2, 0.065, 0.08) * (0.55 + 0.6 * hh) * (0.75 + 0.5 * fine), uWear * 0.6);
+    c = smoke * (0.8 + 0.25 * g2) + heat(hv) * smoothstep(0.04, 0.32, hv) * (0.85 + 0.3 * fine2) + vec3(1.0, 0.24, 0.08) * pow(1.0 - nv, 2.5) * 0.6 * g2 * (0.25 + 0.75 * fall) * (1.0 - 0.6 * uWear);
+    float sil = nv * (1.0 - 0.4 * uSpill) + (0.5 + 0.8 * uSpill) * (fine - 0.5) + 0.25 * (hh - 0.5) - uSpill * 0.35 * cr, e0 = 0.12 + uSpill * 0.62; if (sil < e0) discard;
+    a *= smoothstep(e0, e0 + 0.24 + 0.4 * uSpill, sil) * (1.0 - 0.45 * uSpill); c += vec3(1.0, 0.35, 0.1) * (1.0 - smoothstep(e0, e0 + 0.14, sil)) * 0.4 * g2 * (1.0 - uWear) * (1.0 - uSpill); }
   else if (uKind < 3.5) {
     c = mix(mix(vec3(1.0, 0.12, 0.16), vec3(1.0, 0.8, 0.8), uWear), vec3(1.0, 0.96, 0.9), clamp(uGlow - 0.6, 0.0, 1.0) * 0.85);
     a *= clamp((0.3 + 0.7 * nv) * uGlow, 0.0, 1.0) * (0.72 + 0.28 * n3(vL * 9.0 + vec3(sd, -t, 0.0))); }
@@ -8229,6 +8236,70 @@ void main() {
   /* renderFx: render() with the volumes' program (S.rim / S.amb the Cocopet's clear spot; items carry kind, glow, glow2, fx, spill, wear, dsp) */
   function renderFx(W, H, S, items, wait) { if (!fxOk(!!wait)) return null; const p0 = prog, u0 = U; prog = progF; U = UF; INF = true; DSPON = true; try { return render(W, H, S, items); } finally { prog = p0; U = u0; INF = false; DSPON = true; } }
   if (typeof self !== 'undefined') self.GLM_FXV = { ok: fxOk, render: renderFx, free: M => free(M), get soft() { return soft; }, get stats() { return { calls, tris }; }, get info() { return { ready: !!progF && genF === gen, failed: failF, ms: progF ? msF : 0, pending: !!PENDF, renderer: RN, backend: gl ? (isGL2 ? 'WebGL2' : 'WebGL1') : 'none', soft, bytes: VSF.length + FSF.length }; } };
+  /* (BH-fx) ---- GLM_FXP: Bahamut's particles, moved on the GPU ----
+     One static buffer of 4096 quads (four random numbers and a corner a vertex) and a small program; an EMITTER is a draw call: its uniforms say where and
+     when it burst, and the vertex stage finds each particle's place from its seed and the emitter's age (staggered birth, a shaped launch, drag, gravity
+     with a bounce off the floor, a curl of air, or a slow eddy that turns round its origin), draws it out along its motion, and ramps it from white-hot
+     through its colour to its ember; the fragment stage is a soft sprite eroded by a little noise. Added light on a clear pass (alpha = brightest
+     channel), laid 'lighter' by its caller. Shapes (E[8]): 0 a crown (radial, rising), 1 a fan (round a direction), 2 a plume (rising, curling),
+     3 ejecta (thrown, falling, bouncing), 4 an eddy (slow motes turning and rising, born again and again while the emitter lives).
+     renderP(W, H, E, n, stride, pet): E the emitters' records (see BAHA_FX.GP), pet [x, y, r] in pass px (particles thin out there). */
+  const VSP = `
+attribute vec4 aS; attribute vec2 aC;
+uniform vec4 uO, uA, uB, uD, uR, uPet; uniform vec3 uC0, uC1;
+varying vec2 vU; varying vec4 vC; varying float vS;
+void main() {
+  vec4 s = fract(aS + uD.z * vec4(0.37, 0.71, 0.13, 0.57)); float typ = uB.x, life = uA.y * (0.45 + 0.55 * s.y), a = uA.x - s.x * uB.w, k = a / life;
+  if (typ > 3.5) { k = fract(uA.x / life + s.x); a = k * life; }
+  if (a < 0.0 || k > 1.0 || aS.x > uR.z) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vU = vec2(0.0); vC = vec4(0.0); vS = 0.0; return; }
+  float az = 6.2831853 * s.z, sp = uA.z, vh = sp * (0.45 + 0.55 * s.w), vz = sp * (0.4 + 0.8 * s.y), g = uB.z, dr = max(uD.w, 0.05), ed = exp(-dr * a), dd = (1.0 - ed) / dr; vec2 dir = vec2(cos(az), sin(az) * 0.6);
+  if (typ > 0.5 && typ < 1.5) { az = atan(uD.y, uD.x) + (s.z - 0.5) * uB.y; dir = vec2(cos(az), sin(az)); vz = sp * 0.3 * s.y; }
+  else if (typ > 1.5 && typ < 2.5) { vh = sp * 0.28 * s.w; vz = sp * (0.5 + 0.7 * s.y); }
+  vec2 ph = dir * vh * dd; float z = uO.z + vz * dd - 0.5 * g * a * a, vzn = vz * ed - g * a;
+  if (typ > 2.5 && typ < 3.5 && z < 0.0) { z = -0.35 * z; vzn = -0.35 * vzn; }
+  if (typ > 3.5) { float r0 = uB.y * sqrt(s.z) * (0.25 + 0.75 * k), th = 6.2831853 * s.w + a * (0.5 + 0.6 * s.y) * (s.x > 0.5 ? 1.0 : -1.0) / (0.6 + r0); ph = vec2(cos(th), sin(th) * 0.5) * r0; z = 0.15 + (0.4 + 3.2 * s.y) * k; vzn = 0.6; dir = vec2(-sin(th), cos(th) * 0.5); vh = 0.5; ed = 1.0; }
+  ph += vec2(sin(a * 1.7 + s.z * 40.0), cos(a * 1.3 + s.w * 40.0)) * (0.22 * a * uR.w);
+  vec2 P = uO.xy + (ph + vec2(0.0, -z)) * uO.w, vs = vec2(dir.x * vh * ed, dir.y * vh * ed - vzn); float spd = length(vs); vec2 ax = spd > 0.02 ? vs / spd : vec2(1.0, 0.0), pp = vec2(-ax.y, ax.x);
+  float sz = uA.w * uO.w * (0.55 + 0.9 * s.w) * (1.0 - 0.45 * k), ln = sz * (1.0 + spd * 0.22 * step(typ, 3.5) * (typ > 1.5 && typ < 2.5 ? 0.4 : 1.0));
+  vec2 q = P + ax * (aC.x * ln) + pp * (aC.y * sz); gl_Position = vec4(q.x * uR.x - 1.0, 1.0 - q.y * uR.y, 0.0, 1.0); vU = aC; vS = s.z;
+  vec3 col = mix(uC0, uC1, smoothstep(0.15, 0.85, k)); col = mix(vec3(1.0, 0.98, 0.92), col, smoothstep(0.0, 0.28, k));
+  float al = smoothstep(0.0, 0.07, k) * pow(1.0 - k, 1.4) * (0.72 + 0.28 * sin(a * (9.0 + 20.0 * s.w) + s.z * 50.0));
+  if (uPet.z > 0.0) al *= mix(0.12, 1.0, smoothstep(0.5, 1.25, length(P - uPet.xy) / uPet.z));
+  vC = vec4(col, al);
+}`;
+  const FSP = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 vU; varying vec4 vC; varying float vS;
+void main() { float r2 = dot(vU, vU), g = exp(-r2 * 3.6) * (1.0 - smoothstep(0.7, 1.0, sqrt(r2))) * (0.78 + 0.22 * sin(vU.x * 9.0 + vS * 40.0) * sin(vU.y * 7.0 - vS * 23.0));
+  vec3 c = vC.rgb * (g * vC.a) + vec3(1.0) * (exp(-r2 * 14.0) * vC.a * 0.35); gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }`;
+  const NPART = 4096, UPN = ['uO', 'uA', 'uB', 'uD', 'uR', 'uPet', 'uC0', 'uC1'];
+  let progP = null, UP = null, genP = -1, PENDP = null, PARP = null, failP = false, bufP = null, bufPG = -1, drawsP = 0, partsP = 0;
+  function compileP(p) {
+    if (!p) { const sh = (t, x) => { const o = gl.createShader(t); gl.shaderSource(o, x); gl.compileShader(o); return o; };
+      p = gl.createProgram(); p.fsP = sh(gl.FRAGMENT_SHADER, FSP); p.vsP = sh(gl.VERTEX_SHADER, VSP); gl.attachShader(p, p.vsP); gl.attachShader(p, p.fsP); gl.bindAttribLocation(p, 0, 'aS'); gl.bindAttribLocation(p, 1, 'aC'); gl.linkProgram(p);
+      PARP = gl.getExtension('KHR_parallel_shader_compile'); if (PARP) { PENDP = { p, gen }; return false; } }
+    PENDP = null; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('GLM particles link: ' + gl.getProgramInfoLog(p) + ' | ' + gl.getShaderInfoLog(p.vsP) + ' | ' + String(gl.getShaderInfoLog(p.fsP)).slice(0, 400));
+    UP = {}; for (const n of UPN) UP[n] = gl.getUniformLocation(p, n); progP = p; genP = gen; return true; }
+  function fxpOk(wait) { if (failP || !ctx()) return false; if (progP && genP === gen) return true;
+    try { if (PENDP && PENDP.gen === gen) { if (!wait && PARP && !gl.getProgramParameter(PENDP.p, PARP.COMPLETION_STATUS_KHR)) return false; return compileP(PENDP.p); } if (!compileP(null)) return wait ? compileP(PENDP.p) : false; return true; }
+    catch (e) { PENDP = null; if (gl && !gl.isContextLost()) { failP = true; try { console.warn(String((e && e.message) || e)); } catch (e2) {} } return false; } }
+  function bufOfP() { if (bufP && bufPG === gen) return bufP; const A = new Float32Array(NPART * 36); let sd = 12345; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647, CQ = [-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1];
+    for (let i = 0; i < NPART; i++) { const a = (i + 0.5) / NPART, b = rn(), c = rn(), d = rn(); for (let j = 0; j < 6; j++) { const o = (i * 6 + j) * 6; A[o] = a; A[o + 1] = b; A[o + 2] = c; A[o + 3] = d; A[o + 4] = CQ[j * 2]; A[o + 5] = CQ[j * 2 + 1]; } }   /* (aS.x runs evenly 0..1 through the buffer: an emitter of n particles draws the first n quads, its births spread evenly) */
+    bufP = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufP); gl.bufferData(gl.ARRAY_BUFFER, A, gl.STATIC_DRAW); bufPG = gen; return bufP; }
+  /* E: per emitter (stride floats) 0 x 1 y (pass px) 2 z (tiles) 3 unit (px a tile) 4 age 5 life 6 speed 7 size 8 shape 9 spread 10 gravity 11 stagger (s) 12 dx 13 dy 14 seed 15 drag 16 count 17 curl 18..20 hot colour 21..23 cool colour 24 on */
+  function renderP(W, H, E, n, stride, pet, wait) { if (!fxpOk(!!wait)) return null; if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, Math.ceil(W / 32) * 32); cv.height = Math.max(cv.height, Math.ceil(H / 32) * 32); }
+    if (typeof PERF !== 'undefined') PERF.copy(); gl.viewport(0, cv.height - H, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(progP);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufOfP()); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 16);
+    if (pet) gl.uniform4f(UP.uPet, pet[0], pet[1], pet[2], 0); else gl.uniform4f(UP.uPet, 0, 0, 0, 0); drawsP = 0; partsP = 0;
+    for (let i = 0; i < n; i++) { const o = i * stride; if (!E[o + 24]) continue; const cnt = Math.max(1, Math.min(NPART, E[o + 16] | 0));
+      gl.uniform4f(UP.uO, E[o], E[o + 1], E[o + 2], E[o + 3]); gl.uniform4f(UP.uA, E[o + 4], E[o + 5], E[o + 6], E[o + 7]); gl.uniform4f(UP.uB, E[o + 8], E[o + 9], E[o + 10], E[o + 11]); gl.uniform4f(UP.uD, E[o + 12], E[o + 13], E[o + 14], E[o + 15]); gl.uniform4f(UP.uR, 2 / W, 2 / H, cnt / NPART, E[o + 17]);
+      gl.uniform3f(UP.uC0, E[o + 18], E[o + 19], E[o + 20]); gl.uniform3f(UP.uC1, E[o + 21], E[o + 22], E[o + 23]); gl.drawArrays(gl.TRIANGLES, 0, cnt * 6); drawsP++; partsP += cnt; }
+    gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enableVertexAttribArray(2); return cv; }
+  if (typeof self !== 'undefined') self.GLM_FXP = { ok: fxpOk, render: renderP, NPART, get soft() { return soft; }, get stats() { return { draws: drawsP, parts: partsP }; }, get info() { return { ready: !!progP && genP === gen, failed: failP, bytes: VSP.length + FSP.length }; } };
   function upload(M) {
     if (M.gl && M.gl.gen === gen) return M.gl;
     if (M.idx instanceof Uint32Array && !ext32) return null;

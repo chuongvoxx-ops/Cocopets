@@ -46,7 +46,7 @@ const BAHA_FX = (() => {
     const T = H.T, sx = H.sx, sy = H.sy, lowFx = H.lowFx, rmo = H.rmo, X = H.X, COL = H.COL, CFG = H.CFG;
     const LQ = () => (lowFx() ? 0.5 : 1);
     /* his drawn size against the size these pictures were first tuned beside (BAHA_MOVES.BIG 0.73): what hangs on his body (sigils, flares, the sphere, the beam) grows with him; what marks the floor (hit circles, the rune) keeps the fight's own measures */
-    const SK = () => { try { const b = typeof BAHA_MOVES !== 'undefined' && BAHA_MOVES.BIG; return b > 0 ? max(0.6, min(2.4, b / 0.73)) : 1; } catch (e) { return 1; } }, SKs = () => 0.5 + 0.5 * SK();   // (SKs: half as fast, for what must not crowd the screen)
+    const SK = () => { try { const b = typeof BAHA_MOVES !== 'undefined' && BAHA_MOVES.BIG; return b > 0 ? max(0.6, min(2.4, b / 0.73)) : 1; } catch (e) { return 1; } }, SKs = () => 0.35 + 0.65 * SK();   // (SKs: two thirds as fast, for what must not crowd the screen)
     let RS = 1 + ((Math.random() * 2147483640) | 0); const rnd = () => (RS = RS * 16807 % 2147483647) / 2147483647;   // (the pictures' own dice)
     const AW = { x: 0, y: 0, z: 0 }, AW2 = { x: 0, y: 0, z: 0 };
     const WNM = ['wingTip0L', 'wingTip0R', 'wingTip1L', 'wingTip1R', 'wingTip2L', 'wingTip2R'], SHN = ['shoulderL', 'shoulderR'], TRN = [], TTN = [], TNAME = [];
@@ -87,12 +87,13 @@ const BAHA_FX = (() => {
           const ax = EDP[i * 2] - x, ay = EDP[i * 2 + 1] - y, bx = EDG[i * 2] - x, by = EDG[i * 2 + 1] - y, ra = hypot(ax, ay), rb = hypot(bx, by); let d = atan2(by, bx) - atan2(ay, ax); while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI;
           const an = atan2(ay, ax) + d * f, rr = ra + (rb - ra) * f; B.P[o + i * 2] = x + cos(an) * rr; B.P[o + i * 2 + 1] = y + sin(an) * rr; }
         B.born[B.h] = pb + (clock - pb) * f; B.h = (B.h + 1) % TS; if (B.n < TS) B.n++; }
+      B.gpA = (B.gpA || 0) + abs(th1 - th0); if (B.gpA > 0.42) { B.gpA = 0; const an = th1, px = x + cos(an) * R * 0.85, py = y + sin(an) * R * 0.85; GP.emit(1, px, py, 0.15, -sin(an) * A.dir * 0.6 + cos(an), cos(an) * A.dir * 0.6 + sin(an), 80, 5.5, 0.5, 0.05, 0, O_SWEEP); }   /* (gold thrown off the passing edge, outward and along the turn) */
       // the skirt: dust, grit and pebbles lifted along the edge that just passed, thrown outward and a little along the turn; gold motes left hanging
       const dth = abs(th1 - th0), n = Math.round(dth * 7 * LQ() + rnd() * 0.7); for (let k = 0; k < n; k++) { const an = lerp(th0, th1, rnd()), rr = R * (0.35 + 0.65 * sqrt(rnd())), px = x + cos(an) * rr, py = y + sin(an) * rr, tx = -sin(an) * A.dir, ty = cos(an) * A.dir, v = 1.2 + rnd() * 2.2, w = rnd();
         if (w < 0.5) part(1, px, py, 0.05, cos(an) * v * 0.6 + tx * 0.8, sin(an) * v * 0.6 + ty * 0.8, 0.4 + rnd() * 0.5, 0.6 + rnd() * 0.5, 0.2 + rnd() * 0.18);
         else if (w < 0.8) part(2, px, py, 0.05, cos(an) * v + tx * 1.4, sin(an) * v + ty * 1.4, 1.6 + rnd() * 2.2, 0.5 + rnd() * 0.35, 0.05 + rnd() * 0.05);
         else part(7, px, py, 0.1 + rnd() * 0.4, cos(an) * v * 0.5 + tx, sin(an) * v * 0.5 + ty, 0.5 + rnd() * 0.8, 0.5 + rnd() * 0.5, 0.6 + rnd() * 0.6); } }
-    function flick(a) { if (!H.anW(a, 'tailTip', AW)) return; ev(4, AW.x, AW.y, 0.35, 0.6, 0, 0, 0); TT.a = a; TT.until = clock + 0.3; for (let i = 0; i < 12 * LQ(); i++) { const an = rnd() * TAU, v = 2 + rnd() * 4; part(i % 3 ? 0 : 7, AW.x, AW.y, 0, cos(an) * v, sin(an) * v * 0.6, 0, 0.2 + rnd() * 0.25, 0.8 + rnd() * 0.6); } }
+    function flick(a) { if (!H.anW(a, 'tailTip', AW)) return; GP.emit(0, AW.x, AW.y, 0, 0, 0, 160, 5, 0.5, 0.05, 0, O_CROWN); ev(4, AW.x, AW.y, 0.35, 0.6, 0, 0, 0); TT.a = a; TT.until = clock + 0.3; for (let i = 0; i < 12 * LQ(); i++) { const an = rnd() * TAU, v = 2 + rnd() * 4; part(i % 3 ? 0 : 7, AW.x, AW.y, 0, cos(an) * v, sin(an) * v * 0.6, 0, 0.2 + rnd() * 0.25, 0.8 + rnd() * 0.6); } }
     function sweepHit(x, y, nx, ny) { for (let i = 0; i < 7 * LQ(); i++) { const v = 2 + rnd() * 4; part(0, x, y - 0.4, 0, nx * v + (rnd() - 0.5) * 2, ny * v * 0.7 + (rnd() - 0.5) * 2, 0, 0.18 + rnd() * 0.16, 0.8 + rnd() * 0.5); } ev(4, x, y - 0.4, 0.22, 0.5, 0, 0, 0); }
 
     /* ===== events (pooled): 0 kind 1 x 2 y 3 t 4 life 5 r 6..9 a b c d 10 seed =====
@@ -102,24 +103,24 @@ const BAHA_FX = (() => {
     const NE = 56, EF = 11, ED = new Float32Array(NE * EF); let EC = 0;
     function ev(kind, x, y, life, r, a, b, c, d) { if (!(x === x && y === y)) return; if (EC >= NE) { ED.copyWithin(0, EF, EC * EF); EC--; } const j = EC * EF; ED[j] = kind; ED[j + 1] = x; ED[j + 2] = y; ED[j + 3] = 0; ED[j + 4] = life; ED[j + 5] = r; ED[j + 6] = a || 0; ED[j + 7] = b || 0; ED[j + 8] = c || 0; ED[j + 9] = d || 0; ED[j + 10] = rnd() * 40; EC++; }
     function xflash(x, y, ux, uy, ex2, ey2) { // (x, y on the floor; the strokes hang at the target's height: the two edges' own directions, the sparks along the second cut's travel)
-      const px = -uy, py = ux, c = cos(CFG.cross.ang), s = sin(CFG.cross.ang), e1x = px * c + ux * s, e1y = py * c + uy * s; ev(0, x, y - 0.5, 0.46, CFG.cross.half * 1.2, e1x, e1y, ex2, ey2); ev(1, x, y - 0.5, 0.34, 1.9, ux, uy); ev(8, x, y - 0.5, 0.2, 0.9); ev(10, x, y, 1.5, CFG.cross.half * 1.05, e1x, e1y, ex2, ey2);
+      const px = -uy, py = ux, c = cos(CFG.cross.ang), s = sin(CFG.cross.ang), e1x = px * c + ux * s, e1y = py * c + uy * s; GP.emit(1, x, y, 0.5, ux, uy, 260, 10, 0.55, 0.065, 0, O_FAN); GP.emit(0, x, y, 0.5, 0, 0, 150, 4.5, 0.6, 0.055, 1, O_CROWN); ev(0, x, y - 0.5, 0.46, CFG.cross.half * 1.2, e1x, e1y, ex2, ey2); ev(1, x, y - 0.5, 0.34, 1.9, ux, uy); ev(8, x, y - 0.5, 0.2, 0.9); ev(10, x, y, 1.5, CFG.cross.half * 1.05, e1x, e1y, ex2, ey2);
       for (let i = 0; i < 12 * LQ(); i++) { const sp = 0.8 * (rnd() - 0.5), v = 4 + rnd() * 6, cx2 = ux * cos(sp) - uy * sin(sp), cy2 = ux * sin(sp) + uy * cos(sp); part(0, x, y - 0.5, 0, cx2 * v, cy2 * v, 0, 0.18 + rnd() * 0.24, 0.9 + rnd() * 0.6); }
       for (let i = 0; i < 8 * LQ(); i++) { const q = i & 1, u = (rnd() * 2 - 1) * CFG.cross.half, ex = q ? ex2 : e1x, ey = q ? ey2 : e1y; part(5, x + ex * u, y + ey * u, 0.1 + rnd() * 0.5, (rnd() - 0.5) * 0.8, (rnd() - 0.5) * 0.5, 0.5 + rnd() * 0.8, 0.5 + rnd() * 0.6, 0.6 + rnd() * 0.6); } }
     function wrapped(a, i, e) { const x = e.x, y = e.y - e.z; ev(7, x, y, 0.22, 0.55); for (let k = 0; k < 3 * LQ(); k++) { const an = rnd() * TAU, v = 1.2 + rnd() * 2.4; part(4, x + cos(an) * 0.3, y + sin(an) * 0.2, 0, cos(an) * v, sin(an) * v * 0.6, 0, 0.22 + rnd() * 0.2, 0.6 + rnd() * 0.5); } }
-    function snap(x, y, r) { ev(2, x, y - r * 0.8, 0.32, r + 0.6); for (let i = 0; i < 9 * LQ(); i++) { const an = rnd() * TAU, v = 1.8 + rnd() * 3.6; part(i % 3 ? 4 : 0, x, y - r * 0.8, 0, cos(an) * v, sin(an) * v * 0.7, 0, 0.25 + rnd() * 0.25, 0.7 + rnd() * 0.6); }
+    function snap(x, y, r) { GP.emit(0, x, y, r * 0.8, 0, 0, 90, 3.6, 0.5, 0.05, 1, O_SNAP); ev(2, x, y - r * 0.8, 0.32, r + 0.6); for (let i = 0; i < 9 * LQ(); i++) { const an = rnd() * TAU, v = 1.8 + rnd() * 3.6; part(i % 3 ? 4 : 0, x, y - r * 0.8, 0, cos(an) * v, sin(an) * v * 0.7, 0, 0.25 + rnd() * 0.25, 0.7 + rnd() * 0.6); }
       // the line recoils: streaks run back up it toward him
       const a = ANI; if (a && H.anW(a, 'tailRoot', AW)) { const dx = AW.x - x, dy = AW.y - (y - r * 0.8), d = hypot(dx, dy) || 1; for (let i = 0; i < 3 * LQ(); i++) { const v = 9 + rnd() * 9; part(6, x + dx / d * rnd() * 0.6, y - r * 0.8 + dy / d * rnd() * 0.6, 0, dx / d * v + (rnd() - 0.5) * 1.5, dy / d * v + (rnd() - 0.5) * 1.5, 0, 0.16 + rnd() * 0.14, 0.9 + rnd() * 0.6); } } }
-    function bindPulse(x, y) { ev(3, x, y, 0.85, 3.4); ev(8, x, y - 0.3, 0.16, 0.45); }
+    function bindPulse(x, y) { GP.emit(0, x, y, 0.2, 0, 0, 320, 6.5, 0.7, 0.06, 1, O_BIG); GP.emit(2, x, y, 0.2, 0, 0, 160, 2.8, 1.0, 0.05, 3, O_PLUME); ev(3, x, y, 0.85, 3.4); ev(8, x, y - 0.3, 0.16, 0.45); }
     function marks() {}
     /* where Starfall's sigil i hangs: over its own wing tip of the drawn body (0L 0R 1L 1R 2L 2R), a little outward; without a body, above the target */
     const SG = { x: 0, y: 0 };
     function sigAt(a, i, cx, cy, out) { if (H.anW(a, WNM[i], AW)) { out.x = AW.x + (AW.x - a.x) * (i < 4 ? 0.08 : 0.3); out.y = AW.y - (i < 2 ? 0.8 : i < 4 ? 0.95 : 1.3) * SKs(); } else { const an = i * TAU / 6 + 0.52; out.x = cx + cos(an) * 2.0; out.y = cy + sin(an) * 1.0 - CFG.star.zSig; } return out; }
-    function impact(x, y, R, i, last, n) { ev(5, x, y, last ? 0.5 : 0.34, R * (last ? 2.1 : 1.2), i, last ? 1 : 0); ev(12, x, y, last ? 0.7 : 0.5, R * (last ? 1.7 : 1.15), i, last ? 1 : 0); try { if (X.light) X.light(x, y, last ? 4.4 : 3, last ? 0.4 : 0.22); } catch (e) {}   // (a brief light on the armour and floor about it: the game's own light)
+    function impact(x, y, R, i, last, n) { GP.emit(0, x, y, 0.1, 0, 0, last ? 420 : 170, last ? 7.5 : 5.5, 0.6, 0.06, 0, O_LANCE); GP.emit(2, x, y, 0.1, 0, 0, last ? 220 : 90, 3.2, 0.9, 0.05, 3, O_PLUME); ev(5, x, y, last ? 0.5 : 0.34, R * (last ? 2.1 : 1.2), i, last ? 1 : 0); ev(12, x, y, last ? 0.7 : 0.5, R * (last ? 1.7 : 1.15), i, last ? 1 : 0); try { if (X.light) X.light(x, y, last ? 4.4 : 3, last ? 0.4 : 0.22); } catch (e) {}   // (a brief light on the armour and floor about it: the game's own light)
       const k = (last ? 16 : 7) * LQ(); for (let q = 0; q < k; q++) { const an = rnd() * TAU, v = 2 + rnd() * (last ? 6 : 4); if (q % 3 === 2) part(2, x, y, 0.05, cos(an) * v * 0.7, sin(an) * v * 0.7, 2 + rnd() * 2.5, 0.45 + rnd() * 0.3, 0.045 + rnd() * 0.04); else part(3, x, y, 0.1, cos(an) * v, sin(an) * v, 1.5 + rnd() * 3, 0.3 + rnd() * 0.3, 0.6 + rnd() * 0.7); }
       if (last) for (let q = 0; q < 5 * LQ(); q++) part(1, x + (rnd() - 0.5) * R, y + (rnd() - 0.5) * R * 0.6, 0.05, (rnd() - 0.5) * 1.6, (rnd() - 0.5), 0.5 + rnd() * 0.5, 0.6 + rnd() * 0.4, 0.3 + rnd() * 0.25); void n; }
     /* the arrival's two beats (the rest of its light is read from his arrival clock in drawBody): 0 the Star Core lights, 1 the roar as the wings are out */
     function arrive(a, stage) { ANI = a; if (stage === 0) { if (H.anW(a, 'star', AW)) { for (let i = 0; i < 10 * LQ(); i++) { const an = rnd() * TAU, v = 1 + rnd() * 3; part(4, AW.x, AW.y, 0, cos(an) * v, sin(an) * v, 0, 0.4 + rnd() * 0.4, 0.6 + rnd() * 0.6); } } }
-      else { ev(11, a.x, a.y, 0.8, 5.2); ev(9, a.x, a.y, 0.7, 4.2); ev(7, a.x, a.y - CFG.hover.z, 0.45, 2.6);
+      else { GP.emit(0, a.x, a.y, 0.2, 0, 0, 280, 6.5, 0.8, 0.06, 1, O_BIG); ev(11, a.x, a.y, 0.8, 5.2); ev(9, a.x, a.y, 0.7, 4.2); ev(7, a.x, a.y - CFG.hover.z, 0.45, 2.6);
         for (let i = 0; i < 6; i++) if (H.anW(a, WNM[i], AW)) for (let k = 0; k < 3 * LQ(); k++) { const an = rnd() * TAU, v = 1 + rnd() * 3; part(4, AW.x, AW.y, 0, cos(an) * v + (AW.x - a.x) * 0.8, sin(an) * v, 0, 0.5 + rnd() * 0.5, 0.6 + rnd() * 0.6); } } }
 
     /* ===== particles: 0 x 1 y (floor) 2 z 3 vx 4 vy 5 vz 6 t 7 life 8 size 9 kind 10 seed =====
@@ -129,6 +130,37 @@ const BAHA_FX = (() => {
     const pcap = () => (lowFx() ? 150 : NP);
     function part(kind, x, y, z, vx, vy, vz, life, s) { if (PC >= pcap() || !(x === x && y === y)) return; const j = PC * PF; PD[j] = x; PD[j + 1] = y; PD[j + 2] = z; PD[j + 3] = vx; PD[j + 4] = vy; PD[j + 5] = vz; PD[j + 6] = 0; PD[j + 7] = life; PD[j + 8] = s; PD[j + 9] = kind; PD[j + 10] = rnd() * 40; PC++; }
 
+    /* ===== GP: particles moved on the GPU (GLM_FXP, 20k5uz). Here only EMITTERS live (a pool of 28 records in one typed array): where and when a burst
+       began, its shape, speed, life, size and colours; the thousands of particles themselves are never stored: the vertex stage places each from its seed
+       and the emitter's age. Shapes: 0 a crown (radial, rising), 1 a fan round a direction, 2 a plume, 3 ejecta (thrown, falling, bouncing), 4 an eddy
+       (slow motes turning round their origin, for as long as the emitter lives). One added pass a frame while any lives, laid 'lighter'; the Cocopet's
+       place thinned. Fewer effects: about a third of the particles, a coarser pass. Flag room: owned by the room (the aftermath, his last embers): kept
+       through clear(), not counted as his. Without the program (no WebGL): nothing, the pooled particles below stay as they are. */
+    const GP = (() => { const NEm = 28, ES = 26, E = new Float32Array(NEm * ES), D = new Float32Array(NEm * ES), Wd = new Float32Array(NEm * 4), ST = { draws: 0, parts: 0, W: 0, H: 0 }, PV = [0, 0, 0], EMO = {}; let n = 0;
+      const PAL = [[1, 0.8, 0.3, 1, 0.3, 0.08], [1, 0.25, 0.3, 0.55, 0.02, 0.06], [1, 0.55, 0.15, 0.6, 0.06, 0.03], [1, 0.9, 0.6, 1, 0.45, 0.1]];   // gold, scarlet, ember, pale gold: hot then cool
+      const G = () => (typeof GLM_FXP !== 'undefined' ? GLM_FXP : null), sync = () => typeof window !== 'undefined' && window.__BH_SYNC === 1;
+      function emit(shape, x, y, z, dx, dy, count, speed, life, size, pal, o) { if (!(x === x && y === y) || H.noFx()) return -1; o = o || EMO; let i = -1; for (let k = 0; k < NEm; k++) if (!E[k * ES + 24]) { i = k; break; }
+        if (i < 0) { i = 0; for (let k = 1; k < NEm; k++) if (!(Wd[k * 4 + 3] & 2) && (Wd[i * 4 + 3] & 2 || E[k * ES + 4] > E[i * ES + 4])) i = k; }   // (a full pool: the oldest burst of his gives way)
+        const p = i * ES, c = PAL[pal || 0]; E[p + 2] = z || 0; E[p + 4] = 0; E[p + 5] = life; E[p + 6] = speed; E[p + 7] = size; E[p + 8] = shape; E[p + 9] = o.spread == null ? 1 : o.spread; E[p + 10] = o.g || 0; E[p + 11] = o.stag || 0; E[p + 12] = dx || 1; E[p + 13] = dy || 0; E[p + 14] = rnd() * 9; E[p + 15] = o.drag == null ? 2.2 : o.drag;
+        E[p + 16] = max(8, Math.round(count * (lowFx() ? 0.35 : 1))); E[p + 17] = o.curl == null ? 1 : o.curl; for (let q = 0; q < 6; q++) E[p + 18 + q] = c[q]; E[p + 24] = 1; Wd[i * 4] = x; Wd[i * 4 + 1] = y; Wd[i * 4 + 2] = o.total || (life + (o.stag || 0)); Wd[i * 4 + 3] = o.room ? 2 : 0; if (i >= n) n = i + 1; return i; }
+      function update(dt) { for (let i = 0; i < n; i++) { const p = i * ES; if (!E[p + 24]) continue; E[p + 4] += dt; if (E[p + 4] >= Wd[i * 4 + 2]) E[p + 24] = 0; } while (n > 0 && !E[(n - 1) * ES + 24]) n--; }
+      const count = () => { let k = 0; for (let i = 0; i < n; i++) if (E[i * ES + 24] && !(Wd[i * 4 + 3] & 2)) k++; return k; }, any = () => n > 0;
+      function clear(all) { for (let i = 0; i < n; i++) if (all || !(Wd[i * 4 + 3] & 2)) E[i * ES + 24] = 0; while (n > 0 && !E[(n - 1) * ES + 24]) n--; }
+      /* the pass: the game canvas's own view at a reduced scale; roomK the strength of the room's own emitters (the aftermath fading) */
+      function draw(c, roomK) { if (!n) return false; const g = G(); let okp = false; try { okp = !!g && g.ok(sync()); } catch (e) {} if (!okp) return false; const M = c.getTransform(), cv0 = c.canvas, k = Math.sqrt(abs(M.a * M.d - M.b * M.c)) || 1, Tz = T();
+        const sc = min(lowFx() ? 0.42 : 0.62, 1300 / max(cv0.width, cv0.height)) * (g.soft ? 0.75 : 1), W = max(8, Math.round(cv0.width * sc)), Hh = max(8, Math.round(cv0.height * sc)); let live = 0;
+        for (let i = 0; i < n; i++) { const p = i * ES; D[p + 24] = E[p + 24]; if (!E[p + 24]) continue; live++; for (let q = 2; q < 24; q++) D[p + q] = E[p + q]; const X0 = sx(Wd[i * 4]), Y0 = sy(Wd[i * 4 + 1]); D[p] = (M.a * X0 + M.e) * sc; D[p + 1] = (M.d * Y0 + M.f) * sc; D[p + 3] = Tz * k * sc; if (Wd[i * 4 + 3] & 2) { const a = roomK == null ? 1 : roomK; for (let q = 18; q < 24; q++) D[p + q] *= a; } }
+        if (!live) return false; let pet = null; if (!H.me.dead) { PV[0] = (M.a * sx(H.me.x) + M.e) * sc; PV[1] = (M.d * (sy(H.me.y) - 0.45 * Tz) + M.f) * sc; PV[2] = 0.9 * Tz * k * sc; pet = PV; }
+        let cvs = null; try { cvs = g.render(W, Hh, D, n, ES, pet, sync()); } catch (e) { return false; } if (!cvs) return false; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.drawImage(cvs, 0, 0, W, Hh, 0, 0, cv0.width, cv0.height); c.restore();
+        try { const s2 = g.stats; ST.draws = s2.draws; ST.parts = s2.parts; } catch (e) {} ST.W = W; ST.H = Hh; return true; }
+      const warm = () => { try { const g = G(); return !!g && g.ok(false); } catch (e) { return false; } };
+      return { emit, update, count, any, clear, draw, warm, stats: ST, get n() { return n; } }; })();
+    /* shared option records for the bursts (no object made while a fight plays) */
+    const O_FAN = { spread: 1.1, g: 2.5, drag: 3 }, O_CROWN = { g: 2, drag: 2.6 }, O_SNAP = { g: 0.6, drag: 3 }, O_BIG = { g: 3, drag: 2.4 }, O_PLUME = { drag: 1.2, curl: 1.6, stag: 0.25 }, O_LANCE = { g: 7, drag: 2.2 }, O_SWEEP = { spread: 0.9, g: 2.5, drag: 2.6 },
+      O_EJ = { g: 9, drag: 0.9, stag: 0.1 }, O_RISE = { drag: 0.8, curl: 1.5, stag: 1.3 }, O_EDDY = { spread: 5.5, room: true, curl: 0.6, total: 13 }, O_EDDY2 = { spread: 2.6, room: true, curl: 0.5, total: 13 }, O_LEAVE = { drag: 1.0, curl: 1.8, stag: 0.7, room: true, total: 2.6 };
+    /* the detonation's ejecta: a crown of white-gold sparks, chunks of light thrown high that fall and bounce, embers drawn up the stem */
+    function blast(x, y) { GP.emit(0, x, y, 0.3, 0, 0, 900, 15, 0.9, 0.075, 0, O_BIG); GP.emit(3, x, y, 0.2, 0, 0, 1500, 12, 1.9, 0.07, 2, O_EJ); GP.emit(2, x, y, 0.5, 0, 0, 700, 6.5, 2.4, 0.07, 2, O_RISE); }
+
     /* ===== the aftermath of Final Judgement: embers adrift, slow motes, falling cinders, thin smoke, the scorched floor's glow and its cooling cracks =====
        One state, owned by the room the judgement fell in: it outlives the cloud, the ultimate's 6 s and Bahamut himself (clear() leaves it; the moves
        keep drawing while after() says so), holds no pool and no hit, fades over its last seconds, goes quickly once the Cocopet is in another room and
@@ -136,16 +168,16 @@ const BAHA_FX = (() => {
        hundred of them for one quad). Fewer effects: a shorter life, a smaller field. */
     const AF = { on: 0, x: 0, y: 0, t: 0, seed: 0, room: -9, out: 0, cs: 0 }, AFL = () => (lowFx() ? 8 : 13);
     const roomAt = (x, y) => { try { const M = X.M; if (!M || !M.RM || !M.MW) return -2; const tx = floor(x), ty = floor(y); if (tx < 0 || ty < 0 || tx >= M.MW || (M.MH && ty >= M.MH)) return -1; const r = M.RM[ty * M.MW + tx]; return r == null ? -1 : r; } catch (e) { return -2; } };
-    function aftermath(x, y, crackSeed) { if (!(x === x && y === y)) return; AF.on = 1; AF.x = x; AF.y = y; AF.t = 0; AF.seed = rnd() * 40; AF.cs = crackSeed || 0; AF.room = roomAt(x, y); AF.out = 0; }
+    function aftermath(x, y, crackSeed) { if (!(x === x && y === y)) return; O_EDDY.total = O_EDDY2.total = AFL(); GP.emit(4, x, y, 0, 0, 0, 1300, 0, 5.5, 0.05, 2, O_EDDY); GP.emit(4, x, y, 0, 0, 0, 700, 0, 4, 0.045, 3, O_EDDY2);   /* (slow eddies of embers and pale motes, dense by the crater) */ AF.on = 1; AF.x = x; AF.y = y; AF.t = 0; AF.seed = rnd() * 40; AF.cs = crackSeed || 0; AF.room = roomAt(x, y); AF.out = 0; }
     const afterK = () => (AF.on ? sstep(0.7, 2.3, AF.t) * (1 - sstep(AFL() - 5, AFL(), AF.t)) * (1 - AF.out) : 0);
     function afterGround(Q, Tz) { const k = afterK(); if (k < 0.01) return; const x = sx(AF.x), y = sy(AF.y), cool = 1 - sstep(2, AFL() - 2, AF.t);
       Q.glow(x, y, Tz * 7.5, COL.ember, 0.34 * k * (0.35 + 0.65 * cool), 0.5); Q.glow(x, y, Tz * 3, COL.gold, 0.3 * k * cool * cool, 0.5); Q.shape(K.CRACK, x, y, Tz * 8.5, 0, 0, Tz * 8.5 * 0.5, COL.scarlet, min(1, 0.55 * k * (0.2 + 0.8 * cool)), 1, AF.cs, 1, 0, 1); }
     function afterAir(Q, Tz) { const k = afterK(); if (k < 0.01) return; const R = Tz * (lowFx() ? 6 : 8.5); Q.shape(K.BLOOM, sx(AF.x), sy(AF.y) - Tz * 2.6, R, 0, 0, R * 0.78, COL.ember, min(1, k), 2, AF.seed, AF.t, 0, 1); }
 
     /* ===== aging: the fight's own time (it pauses, slows and stops with the game) ===== */
-    let flashT = 0, ANI = null, lingerT = 0, emAcc = 0, moteAcc = 0, lvPrev = -1;
+    let flashT = 0, ANI = null, lingerT = 0, emAcc = 0, moteAcc = 0, lvPrev = -1, lvPrevG = null;
     function flash(a, col, cap) { if (rmo() || flashT > 0) return; flashT = 0.4; try { X.flash(min(a, cap == null ? 0.25 : cap), col || '#FFE9E0'); } catch (e) {} }   // (the flash limiter: one a while, never bright, none with reduced motion)
-    function update(dt) { if (!(dt > 0)) return; clock += dt; if (flashT > 0) flashT -= dt;
+    function update(dt) { if (!(dt > 0)) return; clock += dt; if (flashT > 0) flashT -= dt; GP.update(dt);
       if (AF.on) { AF.t += dt; if (AF.room >= 0) { const rp = roomAt(H.me.x, H.me.y); if (rp >= 0 && rp !== AF.room) AF.out = min(1, AF.out + dt * 2); else AF.out = max(0, AF.out - dt * 2); } if (AF.t >= AFL() || (AF.out >= 1 && AF.room >= 0 && roomAt(H.me.x, H.me.y) !== AF.room && AF.t > 3)) AF.on = 0; }
       // the blades' edges while they swing toward the cut (the ribbon's beginning), then each crescent's edge as it travels
       const a = bladeA; if (a && a.bhS && a.bh && a.bh.act && a.bh.act.kind === 'cross') { for (let q = 0; q < 2; q++) { const ph = q ? a.bhS.slashR : a.bhS.slashL; if (ph > 0.1 && ph <= 0.62) { H.anW(a, q ? 'bladeRootR' : 'bladeRootL', AW); H.anW(a, q ? 'bladeTipR' : 'bladeTipL', AW2); push(BT[q], AW.x, AW.y, AW2.x, AW2.y); } } } else bladeA = null;
@@ -163,6 +195,7 @@ const BAHA_FX = (() => {
       // he sheds: scarlet motes from the wing tips as he arrives and unfolds; embers from every joint as he goes
       const A0 = ANI; let going = false; if (A0 && A0.bh && A0.bhS) { const ab = A0.bh, lv = A0.lv || 0; going = A0.st === 'leave' && lv !== lvPrev; lvPrev = lv;   /* (going: his leaving clock is running; once he is off the list it stands still) */
         if (ab.en >= 0 && ab.en < CFG.enter && A0.st === 'enter') { moteAcc += dt * 26 * LQ() * sstep(0.1, 0.5, ab.en / CFG.enter); while (moteAcc >= 1) { moteAcc -= 1; const i = (rnd() * 6) | 0; if (cl(A0.bhS.unfold) * 3 > (i >> 1) * 0.8 && H.anW(A0, WNM[i], AW)) part(4, AW.x + (rnd() - 0.5) * 0.3, AW.y + (rnd() - 0.5) * 0.3, 0, (rnd() - 0.5) * 1.2, 0.4 + rnd() * 1.2, 0, 0.5 + rnd() * 0.6, 0.5 + rnd() * 0.6); } }
+        if (going && lvPrevG !== A0) { lvPrevG = A0; if (H.anW(A0, 'star', AW)) GP.emit(2, AW.x, AW.y + CFG.hover.z * 0.5, CFG.hover.z * 0.5, 0, 0, 520, 2.4, 1.7, 0.06, 2, O_LEAVE); }   /* (his last embers, a plume of them: the room's) */
         if (going) { lingerT = 1.5; emAcc += dt * 190 * LQ(); while (emAcc >= 1) { emAcc -= 1; if (H.anW(A0, EMB[(rnd() * EMB.length) | 0], AW)) { const w = rnd(); part(w < 0.6 ? 5 : w < 0.85 ? 4 : 7, AW.x + (rnd() - 0.5) * 0.5, AW.y + (rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 1.4, (rnd() - 0.5) * 0.6, 0.6 + rnd() * 1.6, 0.8 + rnd() * 0.7, 0.9 + rnd() * 1.1); } } } }
       gone = lingerT > 0 && !going && !(A0 && A0.st !== 'leave');   /* (not while a new summon is here) */
       if (lingerT > 0 && !going) { lingerT -= dt; if (lingerT <= 0 || !PC) { lingerT = 0; ANI = null; gone = false; } }
@@ -177,14 +210,15 @@ const BAHA_FX = (() => {
         else { PD[j + 3] *= dr; PD[j + 4] *= dr; PD[j + 5] *= dr; }
         PD[j] += PD[j + 3] * dt; PD[j + 1] += PD[j + 4] * dt; PD[j + 2] += PD[j + 5] * dt; if (PD[j + 2] < 0 && (k === 2 || k === 3 || k === 9)) { PD[j + 2] = 0; PD[j + 5] *= -0.32; PD[j + 3] *= 0.5; PD[j + 4] *= 0.5; } else if (PD[j + 2] < 0 && k === 8) { PD[j + 2] = 0; PD[j + 3] = 0; PD[j + 5] = 0; } }
       if (M3) M3.age(dt); }
-    function clearAll() { clear(); AF.on = 0; }   // (the stage ends, the room is left for good: the aftermath too)
-    function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; EC = 0; PC = 0; flashT = 0; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; lvPrev = -1; gone = false; }
+    function clearAll() { clear(); AF.on = 0; GP.clear(true); }   // (the stage ends, the room is left for good: the aftermath too)
+    function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; EC = 0; PC = 0; flashT = 0; GP.clear(false); lvPrevG = null; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; lvPrev = -1; gone = false; }
     /* what the engine holds of his casts. The embers he leaves as he goes (gone: his leaving clock has stopped, they are still in the air) and the judgement's
        aftermath are not his any more: they belong to the room, are kept drawn through after(), and count for nothing here */
     let gone = false; const off = () => gone || !!(ANI && ANI.st === 'leave' && (ANI.lv || 0) >= 0.8);   /* (0.8: where 20g takes a leaving Anima off its list; from that same frame on) */
-    const count = () => { if (off()) return 0; let n = EC + PC + (TB.on ? 1 : 0) + (TT.a ? 1 : 0); for (const R of RB) if (R.on) n++; return n; };
+    const count = () => { if (off()) return 0; let n = EC + PC + GP.count() + (TB.on ? 1 : 0) + (TT.a ? 1 : 0); for (const R of RB) if (R.on) n++; return n; };
     /* embers still in the air after he has gone: the moves keep the engine a moment for them (never past 1.5 s) */
-    const linger = () => lingerT > 0 && PC > 0, after = () => !!AF.on || (off() && PC > 0);
+    const CLOUD_T = 4.7   /* (s after the detonation the cloud's last wisps are gone: 20ge draws them from the aftermath's clock) */, afterT = () => (AF.on ? AF.t : -1), cloudLeft = () => (AF.on ? CLOUD_T - AF.t : 0), afterIn = () => 1 - AF.out;
+    const linger = () => (lingerT > 0 && PC > 0) || cloudLeft() > 0, after = () => !!AF.on || GP.any() || (off() && PC > 0);
 
     /* ===== the strips ===== */
     /* a ribbon: ONE triangle strip through its edge samples, newest (the leading edge) to oldest */
@@ -398,7 +432,7 @@ const BAHA_FX = (() => {
       return { ok, build, begin, add, flush, release, warm, age, stats: ST, CP, SPv, get count() { return N; }, get meshes() { return MESH; }, get warmed() { return warmed; } };
     })();
 
-    return { cut, loose, xflash, wrapped, snap, bindPulse, front, flick, sweepHit, marks, impact, arrive, aftermath, after, afterK, SK, SKs, ev, part, flash, update, clear, clearAll, count, linger, drawGround, drawAir, drawBody, draw2D, P, K, MK, M3, solidQuad, litQuad, release: () => M3.release(), warm: () => M3.warm(), rnd,
+    return { cut, loose, xflash, wrapped, snap, bindPulse, front, flick, sweepHit, marks, impact, arrive, blast, GP, afterT, cloudLeft, afterIn, drawGP: c => GP.draw(c, AF.on ? afterK() : 1), aftermath, after, afterK, SK, SKs, ev, part, flash, update, clear, clearAll, count, linger, drawGround, drawAir, drawBody, draw2D, P, K, MK, M3, solidQuad, litQuad, release: () => M3.release(), warm: () => { GP.warm(); return M3.warm(); }, rnd,
       get events() { return EC; }, get parts() { return PC; }, get ribbons() { let n = 0; for (const R of RB) if (R.on) n++; return n; }, get tail() { return TB.on ? TB.n : 0; }, get clock() { return clock; }, NP, NE };
   }
   return { create, K, MK };
