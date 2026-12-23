@@ -1464,7 +1464,7 @@ GAMES.dungeon = {
        rule must read (zones, enemy shots, pickups), the monsters' own API (ai), boss making with a level's floor (makeBoss(B, { lesser, F, name })),
        the ground painter's cache (warmView, stale), the flow field (flowAt), the run's loot (takeLoot) and the stage's end (finish, result) */
     RIFT = F.rift ? DunRift.create(RIFTX) : F.forest ? (FR = AF.game.create(Object.assign(RIFTX, { api, cam, keys: api.keys, stick: () => stickVec(), zones, eshots, picks, ai: X, makeBoss, nearestMon, aggroPack, gainXP, hitstop,
-      jumpAir, size: () => SIZE, TS: () => TS, SK: () => SK(), toWorld: (x, y) => toWorld(x, y), warmView: (z, x, y, secs) => warmView(z, x, y, secs), stale: () => staleChunks(), flowAt: (x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return inMap(tx, ty) ? flow[ty * MW + tx] : 9999; },
+      jumpAir, size: () => SIZE, TS: () => TS, SK: () => SK(), toWorld: (x, y) => toWorld(x, y), warmView: (z, x, y, secs) => warmView(z, x, y, secs), stale: (x, y) => { if (x != null) dirtyTile(x, y); staleChunks(); } /* FA: with a tile, only the pictures it touches */, flowAt: (x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return inMap(tx, ty) ? flow[ty * MW + tx] : 9999; },
       takeLoot: () => takeLoot(), collectAll: () => collectAll(), hud: o => api.hud(o), finish: (win, msg) => api.finish(!!win, result(!!win, msg || '')), anima: () => AN, vehOn: () => vehOn() }))) : null;
     if (RULES && RULES.blocks('nosummon') && AN) { AN.ready = () => false; AN.summon = () => { text(me.x, me.y - 1.1, 'Cursed: no summons', '#E07BF0', 13); api.sfx.wrong(); }; }
     const FD = F.fiend ? DunFiend.create({ F, M, me, g, mons, eshots, ST: () => ST, AB: () => AB, e8Of, zone: z => zones.push(z), sfx: api.sfx, spawnMon, walkPoint, moveEnt, blocked, los, hurtPet, wipeParty, hitMon, eshot, banner, flash, shake, boom, ring, sparks, part, text, light, drop, heal, gainMP, after, zap,
@@ -2367,7 +2367,7 @@ GAMES.dungeon = {
       let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
       const box = (ax, ay, bx, by) => { if (ax < bx0) bx0 = ax; if (ay < by0) by0 = ay; if (bx > bx1) bx1 = bx; if (by > by1) by1 = by; };
       if (x0 < 0) box(x0, y0, -1, y1); if (x1 >= MW) box(MW, y0, x1, y1); if (y0 < 0) box(x0, y0, x1, -1); if (y1 >= MH) box(x0, MH, x1, y1);
-      for (let ty = Math.max(0, y0); ty <= Math.min(MH - 1, y1); ty++) for (let tx = Math.max(0, x0); tx <= Math.min(MW - 1, x1); tx++) if (G[ty * MW + tx] === T_GAP) box(tx, ty, tx, ty);
+      for (let ty = Math.max(0, y0); ty <= Math.min(MH - 1, y1); ty++) for (let tx = Math.max(0, x0); tx <= Math.min(MW - 1, x1); tx++) if (G[ty * MW + tx] === T_GAP || (FR && FR.open && FR.open(tx, ty)) /* FA: ground the forest does not paint, though it stops a walker */) box(tx, ty, tx, ty);
       const open = bx1 >= bx0;
       if (open) {
         const rl = g.roll.a ? 1 : 0, X0 = Math.max(rl ? -W : 0, Math.floor(sx(bx0 - 1))), Y0 = Math.max(rl ? -H : 0, Math.floor(sy(by0 - 1))), X1 = Math.min(rl ? 2 * W : W, Math.ceil(sx(bx1 + 2))), Y1 = Math.min(rl ? 2 * H : H, Math.ceil(sy(by1 + 2)));
@@ -3419,7 +3419,7 @@ GAMES.dungeon = {
       { const M = c.getTransform(); snOn = !M.b && !M.c && M.a === M.d && M.a >= 1.5; snK = M.a; snE = M.e; snF = M.f; }
       shX = cam.sm ? (Math.random() - 0.5) * cam.sm * 2 : 0; shY = cam.sm ? (Math.random() - 0.5) * cam.sm * 2 : 0;
       const rolled = Math.abs(g.roll.a) > 1e-4; if (rolled) { c.save(); c.translate(W / 2, H / 2); c.rotate(-g.roll.a); c.translate(-W / 2, -H / 2); }   /* v571 R13: the camera's roll (Rift 13's ceilings and walls): the world turns about the screen's centre; the HUD stays upright */
-      drawWorld(c); if (PF) PF('world');
+      drawWorld(c); if (FR && FR.lay) FR.lay(c); /* FA: light and mist lying on the forest's ground, under every warning */ if (PF) PF('world');
       if (ELEM) ELEM.draw(c, 'floor');   /* v450 MD: an elemental move's own floor (Moby Dick's ocean), under every warning, trap and pickup */
       // fog over the unexplored
       drawZones(c, false);
