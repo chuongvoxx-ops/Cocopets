@@ -8143,7 +8143,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       float st=0.0;if(uLow<0.5){float d1=X0-sin(z*13.0-t*1.3+q)*(0.6+0.95*s),d2=X-sin(z*19.0-t*1.9+q*2.0)*(0.8+1.1*s)-0.3*(w1-0.5);st=(exp(-d1*d1*26.0)+0.8*exp(-d2*d2*34.0))*(0.3+0.7*s)*(0.15+1.05*n2);}
       float tip=smoothstep(0.0,tl?0.3:0.03,s)*(1.0-smoothstep(tl?0.55:0.8,1.0,s)*(0.55+0.45*smoothstep(0.35,0.65,n2)))*(1.0-smoothstep(0.93,1.0,s));
       /* the bloom in the air: wide and soft, to the tube's rim (three stream widths), strongest at the root and round a surge */
-      float halo=rim*(0.55+0.45*exp(-X*X*0.18))*(0.36+0.3*atk+0.4*root+0.6*pu)*(0.8+0.4*g1);
+      float halo=rim*(0.55+0.45*exp(-X*X*0.18))*(0.36+0.1*atk+0.4*root+0.5*pu)*(0.8+0.4*g1);
       /* one heat, one colour of it, as a fire's: deep crimson, pure scarlet, a narrow hot orange-red, warm white. Never white laid into red (that is pink, another element's) */
       float kx=dv*tip*rim*fd*(1.0-smoothstep(0.1,0.7,0.35*uSpill*(1.0-s)))*cw,ht=(ae1*(0.42+0.3*pu)+th*(0.42+0.25*pu)*mix(0.82,1.0,atk)+st*0.34+wm*(0.14+0.35*pu)+core*(1.35+0.5*pu)*mix(0.62,1.0,atk))*kx,hr=ht+halo*kx*0.5;if(hr<0.004)discard;
       vec3 c2=vec3(1.0-exp(-hr*2.6),0.0,0.0);c2.g=0.03*c2.r+0.92*smoothstep(0.5,1.45,ht);c2.b=0.035*c2.r*c2.r+0.85*smoothstep(0.68,1.5,ht);
