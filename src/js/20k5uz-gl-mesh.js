@@ -7968,7 +7968,7 @@ vec3 bhEnv(vec3 r, float rough) { float up = dot(r, uUP), w = 0.05 + rough * 0.5
   float hz = up - 0.02; e += vec3(0.55, 0.32, 0.16) * exp(-hz * hz / (0.004 + rough * 0.06)) * 0.3;
   return e * uAmb; }
 /* (BH-body) the core's heartbeat p 0..1: how strongly it glows (x), and the light that ring round it carries at a distance d (y): each beat sends one out */
-vec2 bhBeat(float p, float d, float still) { float q = fract(p - 0.24), b = smoothstep(0.0, 0.035, p) * exp(-p * 8.5) + 0.5 * smoothstep(0.0, 0.035, q) * exp(-q * 9.5);
+vec2 bhBeat(float p, float d, float still) { float q = fract(p - 0.24), b = smoothstep(0.0, 0.035, p) * exp(-p * 5.6) + 0.5 * smoothstep(0.0, 0.035, q) * exp(-q * 7.5);
   float r1 = 0.9 + p * 21.0, r2 = 0.9 + q * 21.0, w = 0.55 + 0.05 * d, a = (d - r1) / w, c = (d - r2) / w, g = exp(-a * a) * exp(-r1 * 0.19) + 0.5 * exp(-c * c) * exp(-r2 * 0.19);
   return mix(vec2(b, g), vec2(0.3 + 0.2 * sin(p * 6.2831853), 0.0), still); }
 float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0.0, 1.0 - th * th), 0.5 / (rough * rough + 0.002)); }
@@ -7992,7 +7992,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
     /* the detail texture (generated, tiling, mipmapped: r brushed streaks, g a soft mottle, b grain, a sparse scratches): once coarse, once fine along the grain */
     vec4 dT=vec4(0.5,0.5,0.5,0.0),dU=dT;if(uLow<0.5){dT=texture2D(uDT,gq*0.17);dU=texture2D(uDT,vec2(gAl,gAc)*0.83+0.37);}
     float bDet=smoothstep(1.2,3.6,0.1*bPx)*(1.0-uLow),g1=dU.r,g2=mix(0.5,dT.g,0.4+0.6*bDet),dSc=dU.a*bDet;
-    vec3 sd=uOcc[11].xyz-vW;float sl=length(sd)/0.06,sA=bStar*uOcc[11].w/(1.0+sl*sl*0.045)*max(0.0,dot(n,sd/max(1e-5,length(sd)))*0.75+0.25);vec3 starL=BL*sA;
+    vec3 sd=uOcc[11].xyz-vW;float sl=length(sd)/0.06,sA=min(bStar,0.9+0.12*bStar)*uOcc[11].w/(1.0+sl*sl*0.045)*max(0.0,dot(n,sd/max(1e-5,length(sd)))*0.75+0.25);vec3 starL=BL*sA;
     float pp=mix(xc.x,xc.y,bRt),pul=bWing*step(0.002,pp)*sin(3.14159*clamp(pp,0.0,1.0))*exp(-pow((bS-pp)/0.07,2.0));
     if(id==2500||id==2501||id==2502||id==2509){
       float lac=(id==2500&&bF>0.25)?1.0:0.0,rec=(id==2500&&bF>0.15&&bF<0.25)?1.0:0.0,pol=(id!=2500&&id!=2509&&bF>0.25)?1.0:0.0,v2=(id!=2500&&bF>0.15&&bF<0.25)?1.0:0.0;
@@ -8025,7 +8025,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       c+=F0*(vec3(0.3,0.31,0.36)*bev*(0.35+0.65*bFar)+step(2500.5,float(id))*step(float(id),2501.5)*(0.1+0.3*bFar))*cav;if(id==2501)c=mix(c,c*vec3(1.45,1.1,0.66)+vec3(0.1,0.04,0.0)*cav,bFar);
       c+=vec3(1.0,0.09,0.05)*pow(1.0-nv,2.6)*(0.3+0.2*F0.r)*cav*(1.0-bWing)*(0.7+0.8*bTen);
       c+=(F0*0.35+0.05)*min(starL,vec3(0.45,0.6,1.1))*(0.6+1.1*(1.0-rough));
-      c+=vec3(0.05,0.15,0.55)*bStar*(1.0+0.6*bChg)*exp(-sl*sl*0.028)*(0.35+0.65*max(0.0,dot(n,sd/max(1e-5,length(sd)))))*uOcc[11].w*(1.0-bWing)*(0.75+0.9*hb.x);c+=vec3(0.16,0.42,1.25)*hb.y*(0.6+0.8*bStar)*(1.0+0.8*bChg)*(0.3+F0*0.9)*(0.4+0.6*max(0.0,dot(n,sd/max(1e-5,length(sd)))))*uOcc[11].w;   /* (BH-body: its soft blue spill on what stands nearest: the frame, the first chevrons, the neck's base) */
+      c+=vec3(0.05,0.15,0.55)*bStar*(1.0+0.6*bChg)*exp(-sl*sl*0.028)*(0.35+0.65*max(0.0,dot(n,sd/max(1e-5,length(sd)))))*uOcc[11].w*(1.0-bWing)*(0.75+0.9*hb.x)/(1.0+0.75*max(0.0,bStar-0.7)+0.7*bChg);c+=vec3(0.18,0.48,1.4)*hb.y*(1.2+0.4*bStar)*(1.0+0.15*bChg)*(0.3+F0*0.9)*(0.4+0.6*max(0.0,dot(n,sd/max(1e-5,length(sd)))))*uOcc[11].w;   /* (BH-body: its soft blue spill on what stands nearest: the frame, the first chevrons, the neck's base) */
       if(id==2501&&bF>0.35)c*=vec3(0.42,0.37,0.34);   /* (BH-body: the wing hubs beside his head: old bronze) */
       if(id==2509&&bF<0.15){vec3 fg=vec3(1.0,0.42,0.07)*(0.3+bThr)*(0.25+0.6*smoothstep(0.12,0.7,bOc));c+=fg;em+=fg*0.5;}   /* (the fangs' roots catch the throat's fire) */
       em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bWing*smoothstep(0.75,1.0,edge)*0.9;
@@ -8066,14 +8066,14 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       em=vec3(2.2,0.17,0.2)*(vein*(0.55+0.1*bTen+0.3*bChg)+cur*(0.45+0.22*bTen+0.5*bChg))+mix(GW,WH,0.3)*pul*(0.7+0.6*vein);c+=em;}
     if(id==2505&&bF>0.25){   /* (BH-body) THE CORE: a ball of plasma seen into. Four shells at falling depth along the eye's own ray, each turning its own way: dark blue between, threads of light on them, a white heart that the nearer threads cross */
       vec3 Q=(L-vec3(0.42,0.0,0.0))/0.94,V=bhQ(vec4(-vQ.xyz,vQ.w),uV);float st=1.0-xc.x,nvO=max(0.0,dot(normalize(Q),V)),tt=bT*(1.0+0.9*bChg)*mix(0.35,1.0,st);vec2 hb=bhBeat(xc.y,0.0,xc.x);
-      float pw=(0.62+0.5*min(1.6,bStar))*(0.8+0.75*hb.x+0.5*bChg),thr=0.0,deep=0.0;
+      float pw=min(2.15,(0.62+0.5*min(1.6,bStar))*(0.66+2.0*hb.x+0.35*bChg)),thr=0.0,deep=0.0;
       for(int i=0;i<4;i++){float fi=float(i),a=tt*(0.32-0.17*fi)+fi*1.7,ca=cos(a),sa=sin(a);vec3 p=Q-V*nvO*0.42*fi;p=vec3(p.x,p.y*ca-p.z*sa,p.y*sa+p.z*ca);
         vec2 u=p.yz*(2.3+0.5*fi)+p.x*vec2(1.7,-1.3)+vec2(fi*5.3,-tt*0.22);u+=(vec2(vn(u*1.3+tt*0.2),vn(u*1.3+9.7-tt*0.17))-0.5)*1.5;
         float r1=1.0-abs(2.0*vn(u*1.6)-1.0),r2=1.0-abs(2.0*vn(u*3.4+3.1)-1.0);thr+=(pow(r1,7.0)+0.45*pow(r2,9.0))*(1.0-0.17*fi);deep+=vn(u*0.9+7.0)*0.25;}
       float heart=pow(nvO,3.4),shade=smoothstep(0.28,0.72,deep);
       c=mix(vec3(0.015,0.05,0.34),vec3(0.07,0.27,1.25),shade)*(0.55+0.6*nvO)*pw;
       c+=vec3(0.3,0.72,1.9)*thr*0.62*pw;
-      c+=vec3(1.0,1.25,1.7)*heart*(0.42+0.95*shade)*(0.75+0.5*hb.x)*pw;c+=vec3(1.5,1.6,1.8)*pow(heart,3.0)*(0.35+0.5*hb.x+0.35*bChg);
+      c+=vec3(1.0,1.25,1.7)*heart*(0.42+0.95*shade)*(0.75+0.5*hb.x)*pw;c+=vec3(1.5,1.6,1.8)*pow(heart,3.0)*(0.32+0.95*hb.x+0.1*bChg)*(0.55+0.45*shade);
       c+=vec3(0.25,0.6,1.9)*pow(1.0-nvO,2.0)*(0.8+0.8*hb.x)*pw;c*=1.0+0.35*bFar;em=c*0.8;}
     else if(id==2505){float lens=step(0.15,bF),fl=0.5+0.5*vn(L.yz*3.1+vec2(bT*0.9,-bT*0.6)),fc=pow(nv,1.6),k=(0.9+1.25*min(1.6,bStar))*(1.0+0.3*bFar);float fy=abs(L.y),fz=abs(L.z),flr=max(exp(-fy*9.0)*exp(-fz*0.7),exp(-fz*9.0)*exp(-fy*1.1));
       if(lens>0.5){float r=length(L.yz);c=vec3(0.02,0.035,0.09)+BL*(0.1+0.9*bStar)*exp(-r*r*1.3)*(0.7+0.3*fl)+vec3(0.04,0.15,0.62)*(0.35+0.6*bStar+0.4*bChg)*exp(-r*r*0.14)*(0.55+0.45*fl);em=c*0.6;}
@@ -8093,17 +8093,17 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       if(dot(vN,uV)<0.0)discard;float r=length(L.yz*vec2(0.125,0.1136))*1.09,st=1.0-xc.x;vec2 dr=L.yz/max(0.05,length(L.yz));
       vec3 V=bhQ(vec4(-vQ.xyz,vQ.w),uV);float vx=max(0.2,V.x),on=smoothstep(0.12,0.4,V.x);vec2 P=L.yz-V.yz*((L.x-0.6)/vx);float rp=length(P);vec2 hb=bhBeat(xc.y,rp,xc.x);
       float w1=vn(dr*2.6+vec2(r*4.2-bT*0.3*st,bT*0.05*st)),w2=vn(dr*5.0+vec2(bT*0.04*st,r*6.0-bT*0.42*st)),wp=pow(w1,2.2)*1.5*(0.45+0.9*w2);
-      float cl1=smoothstep(0.03,0.3,r),fog=pow(max(0.0,1.0-r),2.2),far=max(0.0,1.0-r);float k=min(1.9,bStar*(0.95+0.3*bFar)+0.75*bChg)*(0.86+0.5*hb.x);
+      float cl1=smoothstep(0.03,0.3,r),fog=pow(max(0.0,1.0-r),2.2),far=max(0.0,1.0-r);float k=min(1.2+0.25*bFar,(bStar*(0.95+0.3*bFar)+0.35*bChg)*(0.72+0.95*hb.x));   /* (held: at full charge the gold round it must still be gold, and its own face still show its threads) */
       float a=(fog*0.46*(0.3+0.7*cl1)+wp*far*sqrt(far)*0.85*cl1)*k;vec3 col=mix(vec3(0.1,0.34,1.5),vec3(0.5,0.95,1.9),clamp(fog*0.9+wp*0.35,0.0,1.0))*a;
       /* the corona: close, soft, thinner over the orb's own face so its detail stays */
-      float co=exp(-rp*rp*mix(0.34,0.2,bFar))*(0.22+0.78*smoothstep(0.55,1.15,rp))*k*on;col+=vec3(0.3,0.72,1.9)*co*(0.55+0.75*hb.x);a+=co*0.5;
+      float co=exp(-rp*rp*mix(0.34,0.2,bFar))*(0.22+0.78*smoothstep(0.55,1.15,rp))*k*on;col+=vec3(0.3,0.72,1.9)*co*(0.46+1.5*hb.x);a+=co*0.5;
       /* the arcs: five, each wandering, flickering out and striking again elsewhere */
       if(bPx>5.0){vec2 q=vec2(P.x/1.02,P.y/(P.y<0.0?1.1:1.45));float rr=length(q),an=atan(q.x,q.y),ca=abs(cos(an)),sa=abs(sin(an)),eg=2.1*(0.27+pow(pow(ca,0.62)+pow(sa,0.62)+1e-4,-1.613)),arc=0.0,tm=bT*mix(0.25,1.0,st)*(1.0+0.8*bChg);
         for(int i=0;i<5;i++){float fi=float(i),ep=floor(tm*0.55+fi*0.37),lf=fract(tm*0.55+fi*0.37),a0=fi*1.2566+(vn(vec2(ep*3.7,fi*5.1))-0.5)*1.5+(vn(vec2(rr*2.6-tm*1.7,fi*7.3+ep))-0.5)*0.9*smoothstep(0.7,1.8,rr)+(vn(vec2(rr*8.0+tm*4.0,fi*3.1))-0.5)*0.16;
           float dl=an-a0;dl-=6.2831853*floor(dl/6.2831853+0.5);float ds=abs(dl)*rr;arc+=(exp(-ds*ds*260.0)+0.3*exp(-ds*ds*26.0))*smoothstep(0.0,0.12,lf)*(1.0-smoothstep(0.5,0.95,lf));}
         arc*=smoothstep(0.78,1.0,rr)*(1.0-smoothstep(eg-0.12,eg+0.1,rr))*on*smoothstep(5.0,12.0,bPx)*(0.55+0.45*min(1.5,bStar)+0.6*hb.x+0.6*bChg);col+=vec3(0.75,1.15,2.0)*arc*0.95;a+=arc*0.5;}
       /* the ring of each beat */
-      float rg=hb.y*on*(0.5+0.6*min(1.5,bStar)+0.7*bChg)*(1.0-smoothstep(5.5,7.8,rp));col+=vec3(0.28,0.66,1.9)*rg*0.8;a+=rg*0.4;
+      float rg=hb.y*on*(1.3+0.5*min(1.5,bStar)+0.2*bChg)*(1.0-smoothstep(5.5,7.8,rp));col+=vec3(0.34,0.78,2.0)*rg*0.95;a+=rg*0.4;
       float fd=1.0-smoothstep(0.2,0.8,uSpill);col=vec3(tone(col.r),tone(col.g),tone(col.b))*fd;gl_FragColor=vec4(col*uAlpha,min(1.0,a*fd)*uAlpha*0.1);return;}
     if(id==2512){float k=bF>0.35?smoothstep(0.17,0.45,bThr)*(0.5+1.2*bThr):bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.35?vec3(1.9,0.5,0.07):bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.8,0.6,0.12):vec3(0.4,0.66,2.0);float a=pow(nv,2.6)*(bF>0.35?0.9:bF>0.25?0.26:bF>0.15?0.6+0.4*bFar:0.28+0.66*bFar)*min(1.6,k)*(0.92+0.08*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*(bF>0.35?0.3:bF>0.25?0.75:0.25));return;}
     if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5);
