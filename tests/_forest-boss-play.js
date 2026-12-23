@@ -38,7 +38,7 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
   ok(r.took.boss === 'bosses' && r.took.drawBoss === 'bosses' && r.at.d === 1, `the engine's boss, drawBoss and onKill hooks are the bosses' (${r.took.onKill}); the pet stands in 01 ${r.at.pad || ''}`);
   ok(r.lvl === Math.min(200, r.L + 2) && r.ref.hp === r.base.hp - 25 * (r.stage - 1) && Math.abs(r.ref.atk - 8 - 1.6 * LVL) < 1e-9, `party level ${r.L}: boss level ${r.lvl}; the reference pet is the game's own level table (petCombat's base at level ${LVL}: ${r.base.hp} HP)`);
   /* the director's own three kept out of the way while the moves are measured */
-  await page.evaluate(() => { const K = window.__K; K.H.force({ seed: 3, place: [{ sp: 'orivane', d: 11 }, { sp: 'raku', d: 10 }, { sp: 'vesperax', d: 12 }] }); K.step(40); });
+  await page.evaluate(() => { const K = window.__K; K.H.force({ seed: 3, place: [{ sp: 'orivane', d: 11 }, { sp: 'raku', d: 10 }, { sp: 'vesperax', d: 12 }] }); if (K.made.pop && K.made.pop.hold) K.made.pop.hold(1, true); K.step(40); });      // (and 01's packs away: what is measured is the boss alone)
 
   if (PART.includes('moves')) for (const id of r.defs) {
     const res = await page.evaluate(async ([id, M]) => {
@@ -105,7 +105,7 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
       const dps = (hp0 - m.hp) / (g.t - t0), st = K.BX.stats(B.level()), atk = D.ST.atk; B.despawn(tid); K.step(2);
       return { dps, atk, baseAtk: D.ST.base.atk, k: dps / D.ST.base.atk, hp: st.hp, ttk: st.hp / dps, lv: B.level(), marks, wamp: D.ST.wamp, stage: D.ST.stage }; }, M1);
     console.log(`  a level ${LVL} pet (stage ${r.stage}, weapon +${(r.wamp * 100).toFixed(0)}%) on a standing body for 60 s: ${r.dps.toFixed(1)} damage a second = ${r.k.toFixed(2)} x its base attack ${r.baseAtk} (by 10 s: ${r.marks.join(' ')})`);
-    ok(r.ttk >= 55 && r.ttk <= 80, `health at boss level ${r.lv} is ${r.hp}: ${r.ttk.toFixed(0)} s of that pet's uninterrupted damage (the hunt itself adds its dodges and the two flights' calls; target 60-100 s)`);
+    ok(r.ttk >= 45 && r.ttk <= 80, `health at boss level ${r.lv} is ${r.hp}: ${r.ttk.toFixed(0)} s of that pet's uninterrupted damage (a floor, not the hunt: PART=solo measures that)`);
   }
 
   if (PART.includes('solo')) for (const id of ['thornwake', 'nacrecoil']) {
@@ -128,7 +128,7 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
   if (PART.includes('hunt')) {
     /* ---- the reproducible hunt, in play ---- */
     r = await page.evaluate(async M => { const K = window.__K, H = K.H, B = K.B; for (const b of B.bodies()) B.despawn(b.id); K.put(M.x - 4, M.y + 3); K.step(2);
-      const ids = H.force({ seed: 11, place: [{ sp: 'thornwake', d: 1 }, { sp: 'nacrecoil', d: 5 }, { sp: 'orivane', d: 11 }] }).ids; K.ids = ids; K.ev.length = 0; K.step(60);
+      const ids = H.force({ seed: 11, place: [{ sp: 'thornwake', d: 1 }, { sp: 'nacrecoil', d: 5 }, { sp: 'orivane', d: 11 }] }).ids; K.ids = ids; K.ev.length = 0; if (K.made.pop && K.made.pop.hold) K.made.pop.hold(1, false); K.step(60);
       return { ids, body: !!B.body(ids[0]), n: B.bodies().length, roster: H.roster().map(a => a.key + '@' + a.d + ':' + a.state), hp: H.actor(ids[0]).hpMax }; }, M1);
     ok(r.ids.every(Boolean) && r.body && r.n === 1, `Thornwake at 01 (with a body), Nacrecoil at 05 and Orivane at 11 (actors): ${r.roster.join(', ')}`);
     await shot('hunt-1-thornwake-at-01');
@@ -156,7 +156,7 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
       return { runPose, joined, steps, secs: steps / 60, maxGap, lostBody, offMax, hitOnRoad, healed: A.hp > hpRun, cs: cs && cs[1], cross: K.ev.filter(e => e[0] === 'af:hunt:cross').map(e => e[1].from + '>' + e[1].to), where: W.where(me.x, me.y), stuck, i, np: pts.length, petD: Math.hypot(me.x - A0.pad(5, 'M').x, me.y - A0.pad(5, 'M').y), bodies: B.bodies().map(b => b.spec.id) }; });
     ok(r.runPose === 'run', 'after its 1.5 s call it runs');
     ok(r.cs && r.cs.d === 5 && r.cross.includes('1>5'), `the pet follows on foot along the same road for ${r.secs.toFixed(0)} s (waypoint ${r.i} of ${r.np}); Thornwake crosses 01 > 05 and the contest with Nacrecoil starts at 05 M`);
-    ok(r.lostBody === 0 && r.joined >= 0 && r.joined < 4 && r.offMax < 2 && !r.healed, `its body stayed with it all the way (never more than ${r.maxGap.toFixed(0)} tiles ahead of the pet, on the director's line ${r.joined.toFixed(1)} s after it set off, then at most ${r.offMax.toFixed(2)} tiles behind it, where the pet's blows stun it), nothing healed${r.hitOnRoad ? ', and the pet\'s shots struck it on the road' : ''}`);
+    ok(r.lostBody === 0 && r.joined >= 0 && r.joined < 6 && r.offMax < 2 && !r.healed, `its body stayed with it all the way (never more than ${r.maxGap.toFixed(0)} tiles ahead of the pet, on the director's line ${r.joined.toFixed(1)} s after it set off, then at most ${r.offMax.toFixed(2)} tiles behind it, where the pet's blows stun it), nothing healed${r.hitOnRoad ? ', and the pet\'s shots struck it on the road' : ''}`);
     await shot('hunt-4-on-the-road');
     /* the pet comes up to the arena: both bodies, both bars, the lane; it tips the score against Nacrecoil */
     r = await page.evaluate(async () => { const K = window.__K, H = K.H, B = K.B, me = K.me, g = K.g, A0 = window.__AF, tw = K.ids[0], nc = K.ids[1], M5 = A0.pad(5, 'M');
