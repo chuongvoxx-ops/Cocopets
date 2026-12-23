@@ -1,0 +1,637 @@
+# Ancient Forest: engineering architecture
+
+What the engine really is, how the Ancient Forest survey maps onto it, and how the region's files fit together.
+(The engineering copy kept with the code; the design brief and the atlas are not in the repository.) Line numbers are those of `main` at v628 (`ebe9036`); they drift, the function
+names do not. 
+What exists after stage A (all inert: nothing in the game calls it yet):
+
+| File | What |
+| --- | --- |
+| `tools/forest/Ancient_Forest.json` | the survey, the user's design data, byte for byte (sha256 `e997417a…c4ed`) |
+| `tools/forest-import.py` | survey → runtime dataset; re-runs the kit's verifier; deterministic |
+| `src/js/30a-forest-data.js` | `AF_DATA`, generated, 90 KB: every anchor in final map coordinates |
+| `src/js/30b-forest-core.js` | `AF`: units, indices, the fixed graph and routes, events, module/save registries, clock, dice, reserved id blocks |
+| `tests/_forest-data.js` | node, 12,846 checks: the kit's invariants on the generated data, number for number against the survey, byte stability |
+| `tests/_forest-core.js` | node, 38 checks: indices, routes (incl. the reproducible hunt's path), bus, registries, clock, dice |
+
+---
+
+## 1. Engine facts
+
+### 1.1 What kind of engine this is
+
+- **One page, one script.** `src/build.py` joins `src/js/*.js` in filename order inside one `(() => { 'use strict'; … })()`;
+  `05a-music-data.js` is left out. A top-level `const` of a later file is visible to earlier files' functions at run time,
+  not while the earlier file is being evaluated. `--test-only /abs/name.html` writes a test build with `window.__pp`
+  (the `HOOK` string in build.py); production asserts `__pp` is absent. The website build (`--web`, GitHub Pages) is the
+  product; the Claude artifact build has a 16 MB limit and a skip list (`src/artifact-skip.txt`).
+- **A top-down 2D tile game on Canvas 2D.** Everything that fights is inside one closure,
+  `GAMES.dungeon.create(api)` (`20b-game-dungeon.js:12`, 456 KB). The Tower, every Rift and every Anima gate are "floors"
+  of this one engine. There is no scene graph, no 3D world and no depth buffer for the world: the GPU is used as
+  off-screen painters whose pictures are copied onto the 2D canvas:
+  - **GLM** (`20k5uz-gl-mesh.js`, `GLM.builder / render / touch / free`): procedural meshes with a material id per vertex,
+    one big fragment shader with a marked block per material family (`/*<NAME-MAT a..b>*/ … /*</NAME-MAT>*/`), rendered
+    to an off-screen WebGL canvas. Used live for Animas and big bosses (18–39k triangles), and **baked once into sprite
+    pictures** for every Rift's brood (`20zzk5-cath-brood-gl.js` header: "never drawn live … one drawImage a monster a frame").
+  - **FGFX** (`20k6h-fire-nidhogg-moves.js:5709`, `NM.FGFX`): the shared effect painter, quads of numbered *kinds*
+    (blocks `/*<XX-FX a..b>*/`), flushed in merged passes (`dqBegin/dqEnd` in 20b).
+  - **PetGL** (`02h-pet-gl.js`): the pet, its armour (`03b2/03b2b`) and headgear (`03b3/03b3b`) on the GPU; 2D rig fallback
+    in `12-arcade.js drawPetRig`.
+- **Projection**: orthographic, straight down, square tiles, no foreshortening. `sx(x) = (x - cam.x) * TS * g.zoom + W/2`
+  (`20b:2229`). `TS = round(clamp(min(W/9.6, H/12.5), 28, 64) * 1.15)` px a tile (`20b:38`): 47 px on a 390×844 phone
+  (8.3 × 18 tiles in view), 74 px on a desktop (≈26 × 14.6 tiles). `g.zoom` eases to 1, 0.86 with a boss up, 0.66–0.78 in
+  a Super Fiend arena (`20b:1869`); a module can frame through `RIFT.cam()` / `camPick()` (`20b:2174`).
+  Height is drawn only as an upward screen offset (`me.z`, `m.z`: hops, leaps, flights).
+- **The map** is one `Uint8Array G[MW*MH]` of tile types `T_SOLID 0, T_FLOOR 1, T_GAP 2, T_MUD 3, T_ICE 4, T_BRIDGE 5`
+  (`20-dun-data.js:3`), plus `BI` (biome per tile), `RM` (room), `props` (a Map), made by `genFloor` (rolled, or
+  hand-designed through `F.layout.plan`, v619, maps up to ~106×112) or `genRift` (drawn rows of characters,
+  `20m-rift-core.js:82`). Walls block everything, gaps block walkers only (`blocked(x, y, r, mode)`, `20b:74`:
+  mode 0 walker, 1 flier, 2 ghost). **There is no elevation**: v488's islands "at three levels" say so in their own header
+  (`20zzk3d-cath-isles.js`): "The level is a look only: every island stays on the one tile plane". Rift 13's ceilings and
+  walls are the same plane with a per-tile orientation and a camera roll (`RIFT.surfAt`, `g.roll`).
+- **Ground art**: `DunWorld.chunk(M, cx, cy, T, k)` paints 8×8-tile chunks (`20e-dun-world.js:184`), cached LRU
+  (`CHUNK_MAX = 40`, `20b:2235`), at most 3 new chunks a frame, a ring pre-painted, `warmView(z, x, y, secs)` for a view
+  about to widen. The backdrop (`DunWorld.backdrop`, `GAP_EXT`) shows through gap tiles only. Lands plug in by extending
+  tables at load: `BIOMES`, `PROP_EXT`, `DECAL_EXT`, `GAP_EXT`, `DunWorld.PROPS`, `DunArt.MP` (monster painters).
+- **Whole-map costs that a big map would hit** (all sized `MW*MH`, all unconditional today): the fog canvas and its
+  ImageData at 4×4 px a tile plus two Float32 arrays (`20b:2303`), the minimap picture at ~7 px a tile (`20b:3213`),
+  `flow` (Int16) and a fresh `Int32Array(MW*MH)` on every `buildFlow` (`20b:129`), `explored`. Per-frame loops run over
+  the *whole* lists `propList`, `pots`, `mons`, `picks`, `stones` (`draw`, `20b:3385`).
+
+### 1.2 The pet, movement, jump, dodge
+
+- Collider: a circle `me.r = 0.2 + 0.1 * SIZE` tiles, `SIZE = dunPetSize()` 0.66–1.5 (`20b:10, 33`): radius 0.27–0.35,
+  **diameter 0.53–0.70 tiles**. Drawn about one tile tall (`T * 1.02 * SIZE * PET_K`).
+- Run speed: **4.3 tiles/s** times accessories, haste, mud 0.62, chill 0.6 (`20b:1925`). Stick (`stickVec`), arrow keys.
+  `moveEnt(e, dx, dy, mode)` steps of ≤0.2 tile, axis-separated, `settle`/`unstick` push an overlapping body out.
+- Jump (`20b:915–1157`, v490–v493): `JHOP = { dur 0.55, h 1.0, dur2 0.62, h2 1.55 }`: a hop of 0.55 s, one tile high; a
+  second press in the air is a double jump (0.62 s more, from the height it has); a third press is SMASH; Dodge in a
+  double jump is the dive bomb. **A hop is steered like walking and collides like walking**: it cannot cross a gap today.
+  In the air (`jumpAir()`: z > 0.2) the pet clears ground-only harm (`hurtPet` with `o.ground`). No cooldown.
+  At full speed a hop covers 2.37 tiles, a late double jump about 5.0.
+- The Jump button morphs through `JUMP.offer({ kind, go, d, key, ready, label })` (`20b4j-jump.js`), called every frame by
+  a device's owner; kinds `launch | zip | zoom | traverse` exist; `JUMP.leap(x, y, { dur, h, z1, done })` is the boarding
+  leap; `me.ride` marks a pet being carried (safe, no orders). **TRAVERSE already exists** for Rift 13's gravity wells
+  (v586: fresh press only, pad re-arms once stepped off, controller A).
+- Dodge: a roll with i-frames (`dodge()`, `20b:898`), perfect dodge inside 0.24 s.
+- Falls: monsters knocked over a gap fall and die (`m.falling`); the pet cannot leave walkable tiles, so there is no
+  fall handling for it at all.
+
+### 1.3 Monsters, bosses, the attack resolver
+
+- A monster is a plain object from `spawnMon(type, x, y, o)` (`20b:213`) with stats from `MON[type]`
+  (`20-dun-data.js:103`: hp, spd, r 0.26–0.46, dmg, xp, kit) scaled by the floor (`F.hpMul, F.monHp, F.dmgMul, F.monDmg`).
+  AI: `updMon` (`20b:1447`) → `DunAI.kit(m, A, X)` (shared move library) then `DunAI.mon[type](m, A, X)` (`20d-dun-ai.js`).
+  A Rift adds species by writing `MON.x = {…}`, `DunAI.mon.x = fn`, `DunArt.MP.x = painter` from its own file
+  (Rift 13: `20zzm-rift-13-rlyeh.js:230`). Unroused monsters do nothing until the pet is within 7 tiles with line of
+  sight (`aggroPack`); a roused one out of reach for 5 s is teleported beside the pet (`m.lostT`, `20b:1466`).
+- Pathing: a flow field from the pet, BFS over the grid capped at 45 steps (`buildFlow`/`flowStep`), plus `los()`
+  (wall tiles only, `20b:123`).
+- Population precedent: Rift 13 runs 200 monsters with stable ids under a live cap of 48 (`F.liveCap`, `g.reserve`,
+  `liveCapTick`, `20b:1717`).
+- Drawing: `drawMon` → `DunArt.monSprite(type, rpx, ph, color, mode, flash)` (`20c-dun-art.js:496`), a cache of pictures
+  by type × size × frame × colour × mode. GL broods wrap `MP[type]` to render the GLM model into that cache.
+- Bosses: `makeBoss(B, o)` (`20b:275`); the **mini-boss stat template** is the `lesser` path
+  (`hp = 4 * F.monHp * 0.42 * BOSS_HP_MEAN(1300) * F.hpMul * kindK * hpK`, `dmg = 1.3 * F.monDmg * 15 * F.dmgMul * 0.85`);
+  `lesserBoss(x, y, hpK, name, kind)` (`20b:317`). `killMon` (`20b:429`) ends the floor for a main boss (`bossDeath`) and
+  not for a lesser one. Super Fiends are a separate module (`DunFiend`, `20h-fiend-core.js`: bars, phases, own arena).
+  The engine knows **one** `g.boss` (camera pull, intro, boss bar); extra bars are placed with `hudBarPos/hudClear`
+  (`12b-hud-pill.js:43`).
+- **Resolver**: every hit on a monster goes through `hitMon(m, dmg, o)` (`20b:335`; crits, buffs, Anima `outK`, reactions,
+  armour, guard, shield, statuses, kill) and `hitArea(x, y, r, dmg, o)`; every hit on the pet through
+  `hurtPet(d, src, o)` (`20b:591`; jump-clears-ground, dodge, i-frames, defence, wards, guard, KO → next party member or
+  the stage's end, `g.koHook` lets a stage turn a knockout into its own retry).
+  Enemy shapes: `warnZone({ shape: circle | 'cone' | 'line', … , fn })`, `zones` (poison, fire, ring waves), `eshot`,
+  `lob`, `slam`, `ringWave`, `inCone`, `inLine` (`20b:1315–1345`). Tells are red (`TELL_RED`, v621).
+- Statuses on monsters: `burn, venom, chill, freeze, stun, kb`, fear, marks/reactions (`20j-dun-react.js`).
+  **Boss CC resistance is built in**: stun ×0.25, freeze becomes a 1.5 s chill, knock-back ×0.12, chill 1 s
+  (`hitMon`, `20b:398–405`); a stunned boss takes ×1.5.
+- Level scaling: difficulty is a function of the floor `n` (`floorDef(n)`, `20-dun-data.js:260`): `hpMul = (1 + 0.26k +
+  0.012k²) * 0.9`, `dmgMul = (1 + 0.13k) * 1.1`, `monHp`, `monDmg`. Pets have a level `dlv` 1..`DLV_MAX` 200
+  (`02d-cards.js:85`), `petCombat(p)` gives hp/mp/atk. The link between the two is the recommended level
+  `rec(n) = 2n` up to floor 50, then linear to 200 at floor 120 (`riftFiend`, `20m:50`).
+
+### 1.4 Party, weapons, Animas
+
+- Up to four pets (`partyPets()`, `PARTY_MAX 4`, `07b-pets.js:114`); one is played, `switchTo/switchNext` (`20b:644`),
+  each keeps hp, mp, cooldowns; a knocked-out member stays down for the stage.
+- Weapons: six families of ten (`03c-weapons.js`: `bs cl dd sp sa an`), run by `20b5-dun-weapon.js` / `20b5b-dun-anklets.js`.
+- Animas: `DunAnima.create` (`20g-dun-anima.js`), the kit from `animaKitFor(party)` (`07e-animas.js:14`); the second
+  Anima ("Dual Binding") needs every party member at stage ≥ `RESONANCE_STAGE`. Elemental moves `DunElem` (20k*), star
+  moves `DunStar`, reactions `DunReact`, residue/breakable props `DunResidue` (`RES`), `BREAK_FX` (`20b2-break-fx.js`).
+
+### 1.5 Items, upgrades, currencies (the real recipe list)
+
+Everything is banked into `st` (the save). There is no generic inventory: each kind has its own table and whitelist.
+
+| System | Where | Consumes | Source today |
+| --- | --- | --- | --- |
+| Pet level (`dlv`) | `gainXP` 20b:550, `dunXpNeed` | XP; foods `st.pantry` (`SNACKS`, 03-items) | fights, food drops, shop |
+| Pet evolution, stages 1→7 | `evolve` 09-ui:440, `evoStatusOf` 04-state:407 | bond level, 1 gem `GEMS[nx.gem]` (quartz, amethyst, citrine, emerald, sapphire, starstone: by stage, not by element), **500 crystals** | gems: stage clears 40%, bosses, gates (`gemDrops`, 11-map:51) |
+| Fusion | `07c-fusion.js` | Fusion Stones (`st.fusionStones`, 500 crystals each or packs), `fuseUpChance` | crystals |
+| Ability cards | `02d-cards.js` (`CARD_MAX_LV 5`), `21f-science.js` | duplicate cards; Blank / Mega Blank Cards (150 / 500 crystals) | gift boxes, boss chests |
+| Weapons +1..+10 | `wepUpgrade` 03c:317, `WEP_MAT_NEED` 03c:253 | 1000 coins, **10 × rank crystals**, `st.wmats`: `iron, moon, sky, ember, star` (a six-star asks more) | `wepMatRoll(level, who)`: monsters 10%, elites, mini bosses 2–3, bosses 3–5 |
+| Accessories (ring, bracelet) | `03b-accessories.js`, forge `21e-armoury.js` | forge: scrap + coins | drops, forge; salvage gives scrap |
+| Armour (3 + 30 + 40 designs) | `03b2*.js`, instance `{ u, d, r, q }` | **no upgrade exists** (rarity `r`, roll `q` fixed at drop) | drops |
+| Headgear (32 + 40) | `03b3*.js`, an accessory of type `necklace` with a design | **no upgrade exists** | drops |
+| Anima ascension | `ascendCost` 07e:39, `ASCEND` 02e:126 | the Anima's gem ×3/×5, starstones, 500/1000 crystals | gates, bosses |
+| Town upgrades | `buyUpgrade` 24d:199 | coins/pearls | play |
+
+Crystals are both earned (5 a cleared stage, first clears, rewards) and bought (`07h-checkout.js`, `CRYSTAL_PACKS`): the
+paid currency. Coins and pearls are soft. There are **no gem inlays and no armour/headgear ranks to raise** in the live game.
+Loot picked up in a fight is held in the run (`g.coins, g.gems, g.accs, g.mats`) and banked only at the stage's end
+(`dunFinish`, `21-dungeon.js:339`; `riftFinish`, `21b-rift-ui.js:119`); XP is written to the pets at once.
+
+### 1.6 Travel, HUD, input
+
+- Screens: the town hub (24*), the Adventure overlay (`openMap`, tabs `world | dungeon | rift`, `setMapTab`,
+  `21-dungeon.js:10`). **Gaia** is `WorldMap` (`23b-world-map.js`): a painted 1200×1500 chart, `PLACES` (town, tower,
+  rifts, gates, extras), `ICONS` painters, taps → `worldCard(wm, id)` (`23-town.js:68`). A stage starts through
+  `startDungeon(n)` / `startRift(id, stage, auto)` → `launchArc(DUN_W, S, …)` (`12-arcade.js:560`) with the floor
+  definition `S` (party, kit, Anima); entering costs 3 energy unless `S.autoGo` and needs energy ≥ 8.
+- The stage shell (`12-arcade.js`): loading screen (`StageLoad`), Start panel, `arcFrame` (dt capped at 0.05 s),
+  pause panel (Resume / Restart / Quit, `togglePause`), auto-pause when the page is hidden, `arcFinish` → `dunFinish`.
+- HUD is drawn on the canvas (`drawHUD`, `20b:3175`): party portraits top left, Team button, minimap top right (88 px, a
+  26-tile window cut from one picture of the whole floor), Ult / Strong ×1–3 / Dodge / Jump / Switch bottom right
+  (`btnU, btnSs, btnD, btnJ, btnSw`, `20b:1760`), the stick bottom left (`inStickZone`: left half of the screen).
+  A stage module can take taps first (`RIFT.tap(x, y)`), show one button of its own (`RIFT.hud/act`) or hide the HUD.
+  There is **no contextual interact button**: rift objects are used by standing still beside them for 0.75 s.
+- Keys (`DUN_KEYMAP`, `12-arcade.js:450`): arrows, F attack, D/S Strong, A Ult, Shift dodge, Space jump, W/Tab switch,
+  E Anima, Esc pause. **Gamepad support is one button**: A = Jump (`arcPad`, `12-arcade.js:443`); no stick.
+
+### 1.7 Save, clock, pause
+
+- `st` is one JSON object (`newState`, `04-state.js:93`, `v: 4`), written to `localStorage['pocket-pet-v1']` and to the
+  account document where there is one (`Store`). **`sanitize(o)` is a whitelist**: it builds a fresh state and copies
+  what it knows; an unknown key is dropped on load. Migrations are per-feature version fields (`armV, hgV, wepV,
+  skillsV, rift.ver`) run inside `sanitize`.
+- Time: wall clock (`Date.now()`), `savedAt`, away time caught up on load (`catchUp`). In a stage, `g.t` advances with
+  real time and stops on pause; `arc.paused`; the page hidden pauses. There is no persistent game clock yet.
+- Defeat: the party falls → `api.finish(false, …)` → results → back to the map. `g.koHook` is the existing way out.
+
+### 1.8 Audio, quality, measuring, tests
+
+- Sound effects are synthesised (`sfx.tone/noise`, named blips, `api.sfx.note`); music is the user's own songs by
+  context (`05b-music.js`). There are no sound files to add to.
+- `st.lowFx` (Fewer effects), `reduceMotion` (system), `st.retro` (film look), `buzz()` (vibration).
+- `GQ` (`09c-perf-quality.js:27`): Auto / High / Balanced / Performance: canvas px ratio 2 / 1.5 / 1.25, painter and
+  model resolution, 30 fps pacing as the last step. `PERF` (`:63`): frame interval median and p95 over 5 s, frames over
+  33/50 ms, JS time of update / draw / lens, counts, GPU layers copied a frame; **no GPU time** (the browser gives none).
+  `FPSM` the frame counter. `g.prof` / `profPieces` time the draw's pieces. `PERF.bench()` a fixed stress run.
+- Tests: `tests/*.js` drive a test build in Chromium through Playwright (`process.env.HTML`), software GL
+  (`--use-gl=swiftshader`), through `window.__pp` (`P.quickStart`, `P.arc.game._dbg`). The machine has two browser
+  slots: `/home/claude/work/slot.sh <cmd>`; `/home/claude/work/loadchk.js file` prints page errors and whether `__pp`
+  exists. `runbat.sh` runs the battery. Node-only tests need no slot.
+
+---
+
+## 2. The mapping: design metres onto this engine
+
+### 2.1 Scale, calibrated
+
+One number decides everything: **S = 0.5 tiles a metre (1 tile = 2 m)**, the same up as across.
+
+| Check | At S = 0.5 | At S = 1 (rejected) |
+| --- | --- | --- |
+| Pet collider diameter 0.53–0.70 tiles | 1.1–1.4 m | 0.5–0.7 m |
+| Run 4.3 tiles/s | 8.6 m/s; a district lap (≈600 m of path) in ~70 s, so a seam is back after 2–3 laps | 4.3 m/s; one lap ≈ one ore timer |
+| Phone view 8.3 × 18 tiles | 17 × 36 m: the brief's "in sight" distances (15 m, 18 m) are the screen | 8 × 18 m: a 14 m path is wider than the screen |
+| Pad radius 18 m, arena 21 m | 9 and 10.5 tiles: the size of today's rooms and arenas | 18 and 21 tiles: an arena five phone-widths across |
+| Path 8–14 m, narrow 5 m | 4–7 tiles, 2.5 narrow (Rift 13's walks are 2–4) | 8–14 tiles of floor, no scenery in a portrait view |
+| Boss shapes 11–18 m | 5.5–9 tiles: inside the boss camera's view, as today's fiends' are | 11–18 tiles: the safe gap is never on a phone's screen |
+| Mine 2.25 m, focus 2.5 m | 1.1 / 1.25 tiles from centre: beside it (today's "use" reach is ~1.45) | 2.25 / 2.5 tiles: across a path |
+| Boss flight at 1.15× pet, longest passage 430 m | 215 tiles in 43 s | 87 s of pure running |
+| Tent to the crown on foot (measured on the graph) | 1,015 tiles, about 4 minutes | 8 minutes |
+| Map | 656 × 704 tiles (0.46 M cells) | 1,312 × 1,408 (1.85 M cells) |
+
+The mapping is done once, in the importer: `tile = (metre + OFF) * S`, `OFF = (26, 35)` m; +X east is +x, +Y south is +y
+(down the screen), Z stays in metres as data. `AF.m(v)` / `AF.M(t)` convert lengths in code; every shape quoted in metres
+in the survey (move sizes, trap radii, reaches) is multiplied by `AF.S` where it is used, never retyped.
+S lives in one constant of the importer. Changing it before release is a re-import and a re-bake; after release the
+layout is fixed forever, so it must be settled in pass 1.
+
+Jump numbers in the same units (to be measured by W2's test, not assumed): hop 0.55 s, apex 1 tile = 2 m, reach ≤ 2.37
+tiles = 4.7 m; double jump apex about 2.5 tiles = 5 m, reach ≤ 5 tiles = 10 m. Survey courses step 11.5–19 m between
+landing centres (5.8–9.5 tiles) and rise up to 2.8 m a step.
+
+### 2.2 Height, floors, falls: what the world is made of
+
+The engine has one walk plane. The forest adds, as data and as small engine hooks (§5.4), exactly three things:
+
+1. **A height field.** Every walkable tile carries an absolute height in quarter metres (`AF_TERRAIN.h`, Int16). Walking
+   between neighbouring tiles is allowed when the step is ≤ 0.75 m (ramps are graded tiles: the survey's steepest
+   passage is 0.311 and its steepest path 0.29, i.e. at most 0.62 m a tile, so every authored grade walks; the 5-point
+   spines get their switchback landings at the bends). A bigger step up is a **ledge** (a wall to a walker), a bigger
+   step down is a **drop** (walk off: a short fall onto the lower tile, no damage). A hop lands on a higher tile only
+   if the pet's height at that moment clears it.
+2. **Floors.** `fl = 0` is the ground sheet (one height per tile). Where one walk surface lies over another (a bough over
+   a path, the underpass each district must have, the seven places where a jump course crosses a walk path), the upper
+   surface is an **overlap patch**: a small rectangle with its own tile and height arrays and its own floor id (1…n).
+   Entities carry `e.fl`. A patch is entered only across its authored end tiles (portals), never from under it. So
+   "floor" means a connected walk surface under the pet's feet, and nothing ever snaps to the highest surface at an XY.
+   The survey's path links never cross each other in plan (checked: 0 crossings in 12 districts); crossings exist only
+   between jump courses, Traverse arcs and paths, which is what makes patches few (est. 2–5 a district).
+3. **Air.** In a hop the pet moves as a flier (gaps do not block it) and lands by rule: on a tile it clears → fine; over
+   a lower walk surface → it drops there; over nothing → the fall rule: a real lower walkway under it if the bake lists
+   one, else back to the last stable foothold on its floor (recorded every time it stands on plain ground outside any
+   hitbox), with 1 s of recovery; no reset, no heal, no teleport forward.
+
+Combat respects floors through two gates in the resolver (`canHit`, `canHurt`) and a floor-aware `los`: no damage, no
+targeting, no pickup and no aggro between different floors or across a ledge taller than 3 m (the number is W1's to tune).
+
+How it is drawn (the engine's own "height the cheap believable way", `20zzk3e`): nothing is shifted on screen. A terrace
+shows its height by the cliff face hanging under its southern edge (depth from the height difference to what is in front
+of it, capped at ~5 tiles, fading into mist), by contact and cast shadows, by height tint and haze, and by a far view
+seen through the gaps. An overlap patch is drawn over the ground sheet, with what is under it darkened; when the pet is
+under a patch the patch is cut away (drawn as a faint outline and its shadow), and what stands on it is hidden.
+
+### 2.3 Brief says / engine reality / what we build
+
+| Brief says | Engine reality | What we build |
+| --- | --- | --- |
+| Real 3D: true depth, undersides, overlapping levels | 2D canvas, one tile plane, no depth buffer; height is a look | Height field + overlap patches + floor ids (above). Undersides and depth are painted: cliff faces, underside rims, shadows, cutaway. Real for rules, painted for the eye |
+| 1.26 × 1.36 km, 246 m climb | Largest map today ~106×112 tiles | One 656×704 map at 1 tile = 2 m, streamed by sectors. Heights kept in metres as data; cliff faces drawn up to ~5 tiles, the rest is haze and far view |
+| No loading door, 23 passages part of the forest | A stage is one game instance behind a loading screen | The whole region is **one stage**: one load on entry (Gaia → forest), none inside. Passages are ordinary terrain |
+| From the top of 10 the shell and tent are recognisable far below; paired landmark sight lines | The camera looks straight down, ~17×36 m on a phone | A **far-view layer** in the gaps: world-anchored parallax pictures of the lower districts' landmarks (the technique of Rift 13's folded cities), placed by true bearing and height difference; at authored overlooks the camera eases out and toward the landmark. The Sunhole/ancient tree is a far-view landmark from 01 and a place in 10. Literal line of sight across a kilometre is not possible |
+| See silhouettes overhead from below, herds through breaks from above | Nothing is drawn above the pet's plane | Overhead: patch outlines, canopy shadow masks and drifting light patches on the ground. Below: the far view shows the district below with herd dots moving from the distant simulation (cheap sprites, 5 Hz) |
+| Camera occlusion, canopy cutaways | No occlusion system | Per-patch and per-canopy-prop cutaway alpha when the pet (or a pinned boss) is under it |
+| Jump courses with real gaps, 54 / 68 / 78 % of reliable distance; no invisible wall | A hop cannot cross a gap; no pet fall | Hook: flier mode while in a hop + landing/fall rule. Gaps are sized by the bake from W2's measured reliable distance; a rise above 1.2 m (60% of the hop's apex) is absorbed by a sloped perch or split into steps; every course has a lower catch route in the bake |
+| Jump onto stumps, tables, over low attacks | Hops already clear ground-only harm | Low props are height-field bumps ≤ 2 m; low boss/trap shapes are flagged `ground` so the existing rule applies |
+| Traverse: press, locked target, swept arc, banked camera, clear pads by two collider heights | TRAVERSE exists (Rift 13 wells; v619 rides fly up to 23 tiles) | Reuse `JUMP.offer('traverse')` + `me.ride`. Arcs are 35–117 tiles: flight time 1.6–4 s on an authored speed curve, `warmView` along the arc before launch, the camera leads and rolls a few degrees (`g.roll`). Clearance is checked in the bake against the height field in metres |
+| Separate contextual interact so Mine never steals Jump | No interact button; rift objects use stand-still channels | A new canvas button above the stick's side of the action cluster (W7), `AF.map.interact.offer()`, key G, pad X. Mining is press-to-start with three timed strikes |
+| Stop attacks, targeting, loot, aggro through ceilings | `los` knows walls only; hits ignore everything but distance | The two resolver gates and floor-aware `los` (§5.4 H7) |
+| Show current height on both maps | Minimap has no such thing | Height chip (metres) + floor chevrons on minimap and big map (W7) |
+| 880 persistent home slots, GPU instancing with animation textures | Monsters are sprites from a baked cache, one `drawImage` each; live cap precedent 48 | Slots are data records (typed arrays). Only packs in awake sectors are bodies (pool ≤ 48). Models are GLM meshes baked to sprite sheets: that *is* this engine's instancing (a herd costs one blit a head, no GL per monster). Three mesh LODs choose what is baked for the on-screen pixel size (zoom changes, map previews), with hysteresis |
+| 10–16 bones, skinning | GLM poses rigid parts, no skinning | Rigid-part rigs (10–16 parts) with authored pose keys per frame; tells are pose frames + FGFX marks |
+| Under 2 ms GPU / 1.5 ms CPU for the population; async GPU timing | No GPU timing in the browser; SwiftShader in tests | Report CPU ms (update, draw), draw calls, sprites blitted, pictures held, on the test machine and the user's phone and iMac through `PERF`; GPU time reported as unavailable. Targets stay targets |
+| Mini-bosses flee, are chased across districts, clash | One `g.boss`, bosses are stage-bound | Bosses are forest actors (W5 state on the graph) with engine bodies only when near; built on the `lesser` boss path so a kill never ends the stage; own bars |
+| Ordinary monsters flee an arriving boss to off-map refuges | Monsters only chase or stand | W3 `evacuate`: packs run the authored exit lanes, then become records again ("away" state, not counted next door) |
+| Persistent game clock; timers survive reload, rollback, fast travel | Wall clock, per-stage `g.t` | `AF.clock`: a saved, monotonic forest clock (ms). It advances in the forest and by wall time while away, never backwards. All timers are absolute values of it |
+| Atomic grants, overflow inbox, transaction ids | Loot banked at the stage's end | W6 `grant(tx, …)` writes `st` and saves at once, keeps the last 64 tx ids; the run's own coins/gems/mats are swept into the save every 20 s out of combat, at camps, on leave and on page hide (`takeLoot`) |
+| Defeated pets dropped at the last safe camp | Party wipe ends the stage | `g.koHook`: the last pet's knockout plays the camp return instead; individual knockouts keep today's switch rule |
+| Leave any time by the travel menu | Pause panel: Resume / Restart / Quit | Pause panel in the forest: Resume / Travel (discovered camps, out of combat) / Leave for Gaia. No Restart |
+| Gems of eight elements for pet development and inlays; armour and headgear upgrades through every rank | Evolution gems are six, by stage; no inlays; armour/headgear cannot be upgraded at all | New forest items exchange into the real inputs (existing gems, `wmats`, fusion stones). For armour and headgear the smallest honest recipe is a **refit** that raises a piece's own roll `q` inside its rarity band (never its rarity). These are decisions for the user; the defaults are the ones named here |
+| Every recipe's inputs farmable in the forest | Weapon ranks and evolutions cost crystals, the paid currency | Crystals are listed in the coverage report as an existing currency with existing sources; the forest neither grants nor sells them |
+| District soundscapes | Synthesised blips and the user's songs only | Synthesised beds (filtered noise surf, falls, wind; chirp patterns) per district, cross-faded by sector; boss calls as synthesised motifs |
+| Touch, keyboard, gamepad parity | Gamepad = A button | New actions get key + pad button + touch at once (G / X interact, M / Y map, B dodge); a left stick for movement is added in the same place (`arcPad`). Full pad menus are out of scope |
+| 60 fps targets on capable devices | The user's iMac and iPhone sit at 30–60 with heavy effects | Budgets in §3.4; `GQ` untouched |
+
+---
+
+## 3. Streaming and performance design
+
+### 3.1 Static world
+
+- `AF_TERRAIN` (W1's bake, §4.2) is decoded once when the stage is created: tile types, biome, height, floor patches.
+  0.46 M cells: about 3 MB of typed arrays, a few ms to decode. Nothing is generated: decode only.
+- The engine's chunk cache already streams the ground picture (40 chunks of 8×8 tiles, 3 paints a frame).
+  A Traverse launch or a boss camera calls `warmView` along what it is about to show; a chunk is never painted
+  synchronously beyond the 3-a-frame budget, so a dash never stalls on terrain.
+- The engine's whole-map helpers are switched off or windowed for the forest (§5.4 H2): no fog buffers, no whole-floor
+  minimap picture, a flow field cleared and searched only in a 96×96 window round the pet with a reused queue.
+
+### 3.2 Sectors
+
+- A sector is 16×16 tiles (2×2 chunks): 41 × 44 = 1,804 of them, 70–90 touched by each district. The bake writes, per
+  sector, the ids of everything anchored in it: dressing props, breakables, seams, gather patches, traps, device ends,
+  course shelves, slot homes, trail segments, footholds.
+- Rings round the camera: **live** (the view + 1 sector: bodies, exact collision, drawn), **awake** (+2 more: packs think
+  at 5 Hz as records with positions, traps keep their phase, nothing drawn), **asleep** (the rest: timestamps only).
+  The rings lean one sector further in the direction of travel and cover a Traverse's whole arc before launch.
+- `AF.world` emits `af:sector:in / af:sector:out` (level live | awake); every module materialises and retires its own
+  things on those events. The engine's per-frame lists stay small: `propList` is not used for the forest; W1 keeps a
+  pooled live-prop list and hands the visible ones to the depth sort through `ents()`.
+
+### 3.3 Population
+
+- 880 slot records in typed arrays (`state` Uint8, `dueAt` Float64, `hp` Uint8 fraction, `gen` Uint16): nothing per slot
+  per frame. A pack (144 of them) is the unit that thinks: one group path round its patrol triangle with local
+  avoidance, roles (feed, drink, rest, sentry) as offsets.
+- Bodies: an engine monster is made when its pack's sector goes live and returned when it leaves (hp fraction and status
+  kept on the record). Pool ≤ 48 bodies (the Rift 13 number); a district holds 67–80 slots in 12 packs, the view holds
+  1–3 packs, so the cap is reached only in an evacuation, where the furthest fleeing bodies become records first.
+- Drawing: one cached sprite blit a body (plus shadow). Baked frames: 7 species × modes (idle, walk, tell, strike,
+  recover, hit, die) × 4–8 frames × 2 sizes ≈ 500 pictures of ~128 px ≈ 30 MB at most if all were held; held per species
+  only while a pack of it is awake, capped and freed on leave (as the broods do today).
+- Bosses: three actors always simulated (a state machine on the graph, 2 Hz when unseen, real route distance × real
+  elapsed time). A body exists while the actor is within ~30 tiles of the camera or engaged; at most two bodies (a
+  clash) plus the detached third as an actor only. Live GLM model: ≤ 12k triangles each, the size of today's lesser
+  horrors, far under the 18–39k of Rift 13's guardians.
+- Never-hit rule: only a body can hurt the pet; a record cannot. Damage between two unseen bosses in a clash is applied
+  by the serialised exchange schedule exactly once (W5), never by both the body and the record.
+
+### 3.4 Budgets (targets to measure against, per frame, phone at Balanced)
+
+| Piece | Budget | Counter |
+| --- | --- | --- |
+| Forest update (all modules, no fight) | ≤ 1.0 ms | `AF.dev` per-module timers |
+| Population update with 3 live packs | ≤ 1.5 ms (the brief's CPU target) | same |
+| Ground + cliffs + far view | no more than a Rift 8–10 big-area stage costs today | `g.prof` pieces |
+| Bodies drawn | ≤ 48 blits + shadows | `PERF` enemies on screen |
+| GPU layers copied a frame | ≤ 4 in travel, ≤ 7 with two bosses | `PERF` layers |
+| New chunks painted | ≤ 3 a frame (engine rule) | chunk paints |
+| Allocation in steady travel | none per frame in forest code | heap sampling in the 20-cycle leak test |
+| Save sub-tree | ≤ 24 KB JSON | `tests/_forest-save.js` |
+
+Profiling (W9) runs the same build, device, camera, resolution, warm-up and seed before and after, three warm 60 s runs
+each: terrain alone, a full grazing district, an evacuation, a crossing, two duelling bosses, a detached third, a full
+party with dual summons and overlapping Strongs and Ults. Reported: median and p95 frame interval, JS ms (update, draw),
+blits, GPU layers, pictures held, heap. GPU time, triangles on screen for baked sprites and transparent coverage are
+reported as "not measurable here" unless the device exposes them.
+
+---
+
+## 4. The runtime dataset
+
+### 4.1 `AF_DATA` (done)
+
+`tools/forest-import.py tools/forest/Ancient_Forest.json` → `src/js/30a-forest-data.js`. One dataset; the survey JSON is
+never read by the game. The importer first re-runs every check of the kit's verifier, then maps, names and indexes:
+
+- header: `S, OFF, MW 656, MH 704, SECTOR 16, counts, defaults` (the survey's timings), `elements` (the engine's eight
+  keys), `gems`, `coordSha`;
+- `species[7]` `{ id, mon: 'af' + id, name, el, part, slot, behaviour }`; `trapTypes{8}`; `bosses[7]` with `moves[6]`
+  `{ id, ix 0..41, name, w, a, r, cd, p, tell, attack, counter }`;
+- `districts[12]` `{ id, key 'AF01', name, band, plot, centre, altM, riseM, arena, arenaR, camp, colour, texts, bosses,
+  gates, pop, pad0, pads{A..P: [x, y, z]}, links[], habitats[12], traps[6], gather[6], water[] }`;
+  a link is `{ ab, k: 'p', len }`, `{ ab, k: 'j', id 'AF01-J1', ix, gap, len, land[] }` or
+  `{ ab, k: 't', id 'AF01-V1', ix, name, len, apexZ, sock[2] }`;
+  a habitat is `{ id 'AF01-A', ix 0..143, pad, sp, el, rich, ore, pack, s0, slots: [[dx, dy, refillS], …] }`;
+- `passages[23]` `{ id 'AFP01', ix, name, a, b, ga, gb, grade, len, spine[] }`.
+
+Ids are the survey's own where it has them and positional where it has none (`AF01-T1..6`, `-G1..6`, `-J1..3`, `-V1..3`,
+`AFP01..23`); a slot's id is `habitat.id + '-' + NN` and its index `habitat.s0 + n` (0..879), rebuilt, never stored.
+Determinism: survey numbers are parsed as decimals into whole centimetres, become whole thousandths of a tile, and are
+printed from integers; lengths use integer square roots; the output order is the survey's. `--check` compares with the
+committed file. `tests/_forest-data.js` repeats the verifier on the generated data, compares every number with the
+survey through the mapping, recomputes the coordinate fingerprint from the parsed numbers and runs the importer twice
+for byte identity.
+
+### 4.2 `AF_TERRAIN` (W1's bake, pass 1)
+
+`tools/forest-bake.py` (stdlib, deterministic like the importer) reads `AF_DATA` and W1's authored shaping file
+(`tools/forest/shape.json`: per link a centre-line with curve offsets, widths, shoulders, switchback landings, shelf
+footprints, underpass and patch rectangles, dressing lists) and writes `src/js/30c-forest-terrain.js`:
+
+- `rows`: tile type + biome, run-length rows (est. 250–400 KB of text for 0.46 M cells; base-93 packed if it must shrink);
+- `h`: height in quarter metres, run-length by row for walkable tiles only;
+- `patches[]`: `{ id, d, fl, x, y, w, h, tiles, heights, portals[] }`;
+- `lines[]`: the final centre-line of every walk link and passage (what bosses, herds and pin guidance follow) and the
+  final shelves of every course, with `{ gapT, riseM, catch }` a hop;
+- `sectors[]`: the anchored ids of §3.2; `footholds[]`; `colliders[]` for props (circle or box, floor, height);
+  `dress[]`: `[kind, x, y, rot, scale, variant]` transforms; `gather[]` positions for the 72 patches; `camps[3]`,
+  `gates[46]` gate markers; `overlooks[]`; `farview[]` landmark anchors.
+
+The bake asserts: every survey anchor stands on walkable ground of the stated height (±0.25 m); every walk link and
+passage is walkable both ways within the step rule; every course is hoppable both ways at the stated gap fractions of
+the measured reliable distance; every Traverse arc clears the height field by two collider heights; every trap leaves a
+3 m dry bypass; each district has ≥ 1 underpass with two exits; region connectivity equals the graph's; nothing changes
+when run twice. `tests/_forest-terrain.js` (node) re-checks all of it on the generated file.
+
+**Wave 0 ships a skeleton bake first** (discs for pads, straight strips for links and spines, flat shelves, no dressing)
+so every other workstream has ground to stand on the first day; shaping replaces it without moving any anchor.
+
+---
+
+## 5. Module plan
+
+### 5.1 Files, in build order
+
+Every forest file is `src/js/30*.js`: after everything else, so `MON`, `DunAI`, `DunArt`, `DunWorld`, `GLM`, `BIOMES`,
+`JUMP` exist when a forest file extends them at load. One owner a file; nobody edits another workstream's file.
+
+| File | Owner | Holds |
+| --- | --- | --- |
+| `30a-forest-data.js` | generated (importer; W9 keeps it) | `AF_DATA` |
+| `30b-forest-core.js` | W8 (exists; additions by request) | `AF` core (§5.3) |
+| `30c-forest-terrain.js` | generated (W1's bake) | `AF_TERRAIN` |
+| `30d-forest-world.js` | W1 | module `world`: map, height, floors, collision rules, falls, sectors, camera hints, ground and cliff art, biomes |
+| `30d2-forest-scenery.js`, `30d3-forest-farview.js` | W1 | dressing props (GLM-baked), water, canopy masks, cutaway; far-view layers and overlooks |
+| `30e-forest-traverse.js` | W2 | module `traverse`: 36 courses, 36 devices (72 ends), fall catch routes |
+| `30e2-forest-traps.js`, `30e3-forest-breakables.js`, `30e9-forest-traverse-gl.js` | W2 | 72 traps of 8 kinds; breakables and the 12 bonus interactions; device/trap/breakable models and marks |
+| `30f-forest-pop.js` | W3 | module `pop`: slot records, packs, respawn, adaptive level L, evacuation, body pool |
+| `30f2-forest-species.js`, `30f3-forest-species-gl.js` | W3 | module `species`: 7 `MON` entries, `DunAI.mon` behaviours and tells; models, LODs, sprite bake |
+| `30g-forest-bosses.js` | W4 | module `bosses`: body, stat template, move runner, bars, stagger, hazard retirement |
+| `30g1-forest-thornwake.js` … `30g7-forest-nacrecoil.js` | W4 (one sub-helper each) | a boss's model and its six moves |
+| `30h-forest-hunt.js`, `30h2-forest-trails.js` | W5 | module `hunt`: roster of three, arrivals, flights, clashes, distant simulation, persistence; trail data and drawing |
+| `30i-forest-items.js`, `30i2-forest-harvest.js`, `30i3-forest-exchange.js` | W6 | module `economy`: item table and transactions; mining, gathering, drops; recipes, exchanges, coverage, pins |
+| `30j-forest-map.js`, `30j2-forest-hud.js` | W7 | module `map`: minimap, big map, filters, lists, boss cards; interact button, height chip, banners |
+| `30k-forest-game.js` | W8 | `AF.game`: composes the modules behind the engine's stage-module interface; enter and leave |
+| `30k2-forest-camp.js`, `30k3-forest-save.js`, `30k4-forest-audio.js` | W8 | modules `camp`, `audio`; `st.af` schema, migration, clock binding, loot sweep |
+| `30z-forest-dev.js` | W9 | module `dev`: timers, overlays, the seeded simulation harness (behind `st.dev` / `window.__AF_DEV`) |
+
+Tools and tests: `tools/forest-import.py` (done), `tools/forest-bake.py` + `tools/forest/shape.json` (W1),
+`tools/forest-recipes.js` (W6: the coverage report), `tools/forest-prof.js` (W9); `tests/_forest-<area>-*.js`,
+shared helpers in `tests/_forest-lib.js` (W9; others add, never rewrite).
+
+### 5.2 A module
+
+```js
+AF.mod('pop', (X, made) => ({          // X: the engine's stage API (what rifts get) + §5.4's additions; made: modules built so far
+  start() {}, destroy() {},
+  update(dt) {},                       // every frame (dt is game time, 0 while paused)
+  slow(dt) {},                         // 5 Hz: thinking that need not be per frame
+  drawGround(c) {}, drawOver(c) {}, drawHud(c) {},
+  ents() { return []; },               // [[y, { draw(c) }], …] for the depth sort
+  tap(x, y) { return false; }, key(k) { return false; },
+  cam() { return null; },              // { x, y, k, zoom } or null
+  preload() { return []; },            // loading-screen jobs
+}));
+```
+
+Every method is optional. `AF.game` (30k) builds the modules present in `AF.ORDER`
+(`world, traverse, pop, species, bosses, hunt, economy, map, camp, audio, dev`) and fans the engine's calls out in that
+order (`tap`/`key` stop at the first `true`; `cam` takes the first non-null in the order `hunt, traverse, world`).
+A module reaches another only through `made.<name>` or the bus, and must run with any other module absent
+(`AF.has('hunt')`): that is what lets nine workstreams test alone.
+
+### 5.3 Shared interfaces
+
+**Core (`AF`, exists):** `S, m(), M()`, `district(id)`, `pad(d, k)`, `slots() sites() traps() devices() courses()`,
+`slotId/slotIx`, `graph()`, `route(a, b, { kinds, skip })`, `on/emit`, `mod/has/make`, `save.reg/fresh/clean`,
+`clock.now/bind`, `dice(seed)`, `IDS`, `ORDER`.
+
+**Positions.** Any forest thing that can be hit, used or shown has `{ id, x, y, z (metres), fl }`. Engine bodies get
+`m.af = { kind: 'mon' | 'boss', slot | actor, fl }`.
+
+**World (W1), read by everyone:**
+
+```
+world.tile(x, y) → T_*            world.h(x, y, fl) → metres         world.floorAt(x, y, zHint) → fl
+world.sameFloor(a, b) → bool      world.los(a, b) → bool             world.canStand(x, y, fl, r) → bool
+world.where(x, y) → { d, pad|null, passage|null, sector }            world.band(d) → 'shore' | 'lower' | 'high'
+world.line(ref) → [[x, y, z, fl], …]   (a link's or passage's final centre-line: ref from AF.graph().edges[i].ref)
+world.along(ref, dist) → { x, y, z, fl, a }                           world.safe(x, y, fl, r) → { x, y } | null
+world.foothold() → { x, y, fl }   world.level(sector) → 'live' | 'awake' | 'asleep'
+world.prewarm(points, secs)       world.cutaway(x, y) → 0..1
+```
+
+**Traversal (W2):** `traverse.device(ix)`, `traverse.course(ix)`, `traverse.trap(ix) → { state, t }`,
+`traverse.delay(ix, s)`, `traverse.resist(actorId, type) → bool`, `traverse.bonus(d) → { done, used }`.
+
+**Population (W3):** `pop.level() → L`, `pop.pack(hab) → { state: 'home' | 'engaged' | 'fleeing' | 'away', x, y, alive }`,
+`pop.where(speciesIx) → [district ids with a living, present pack]`, `pop.evacuate(d, { from, by })`,
+`pop.resume(d)`, `pop.hold(d, on)`, `pop.bodies() → live engine monsters`, `pop.slot(ix) → { state, dueAt, hp, gen }`.
+
+**Bosses (W4):** `bosses.stats(L) → { hp, dmg }`, `bosses.spawn(actor, at) → body`, `bosses.despawn(id)`,
+`bosses.body(id)`, `bosses.cast(id, moveIx, aim) → bool`, `bosses.busy(id)`, `bosses.retire(id)` (stale hazards off),
+`bosses.stagger(id, s)`, `bosses.rival(id, otherId, moveIx)` (a clash exchange through the same resolver, capped by W5).
+
+**Hunt (W5):** `hunt.roster() → [{ id, serial, sp, state, d, pad, hp, hpMax, used: [65, 30], route, prog, clash, pinned }]`
+(states `incoming | patrol | engaged | fleeing | hiding | clashing | yielding`), `hunt.pin(id | null)`,
+`hunt.lure(speciesIx)`, `hunt.trail(id) → { pts, head, last }`, `hunt.at(d) → actor | null`, `hunt.force(script)` (tests).
+
+**Economy (W6):** `economy.items` (the table), `economy.have(id)`, `economy.grant(tx, [[id, n], …], { inbox }) →
+{ ok, queued }`, `economy.spend(tx, [[id, n], …]) → bool`, `economy.site(ix) → { ready, dueAt, bonus }`,
+`economy.mine(ix)`, `economy.patch(id)`, `economy.recipes()`, `economy.coverage()`, `economy.exchange(id, choice)`,
+`economy.pin(target | null)`, `economy.pinned() → { target, needs: [{ id, sources }] }`.
+
+**Map and HUD (W7):** `map.interact.offer({ key, kind, label, icon, d, ready, go })` (every frame while it applies; the
+nearest wins, as `JUMP.offer`), `map.open() close() isOpen()`, `map.banner(o)`, `map.mark(o)` (a module's own marker).
+The map *reads* the other modules' getters at 5–10 Hz; nobody pushes icons into it.
+
+**Camp, audio (W8):** `camp.lastSafe()`, `camp.discovered(d)`, `camp.travel(d) → bool`, `camp.inCombat()`;
+`audio.cue(name, o)`.
+
+**Events** (payload is one object; add fields, never rename):
+
+| Event | From | Payload |
+| --- | --- | --- |
+| `af:enter`, `af:leave` | game | `{ first }` |
+| `af:sector:in`, `af:sector:out` | world | `{ sector, level }` |
+| `af:district` | world | `{ d, from }` (the pet crossed a seam) |
+| `af:fall`, `af:recover` | world | `{ x, y, fl, to }` |
+| `af:jump:land`, `af:course:done` | traverse | `{ course, shelf, dir }` |
+| `af:device:launch`, `af:device:land` | traverse | `{ device, end }` |
+| `af:trap:warn`, `af:trap:fire`, `af:trap:hit` | traverse | `{ trap, victim }` |
+| `af:break`, `af:bonus:done` | traverse | `{ id, d }` |
+| `af:level` | pop | `{ L, was }` |
+| `af:pack:aggro`, `af:pack:calm`, `af:evac:start`, `af:evac:done` | pop | `{ hab, d }` |
+| `af:kill` | pop | `{ slot, sp, x, y, fl }` |
+| `af:boss:hit`, `af:boss:stagger`, `af:boss:dead`, `af:boss:cast` | bosses | `{ id, dmg, hp, by, move }` |
+| `af:hunt:spawn`, `:arrive` (5 s before), `:enter`, `:flee`, `:rediscover`, `:dead` | hunt | `{ id, sp, d, to, gate }` |
+| `af:hunt:clash:start`, `:exchange`, `:end`, `af:hunt:yield` | hunt | `{ id, other, d, score }` |
+| `af:mine:start`, `:hit`, `:done`, `:cancel`, `af:site:ready`, `af:grant` | economy | `{ site, tx, list }` |
+| `af:pin`, `af:map:open`, `af:map:close` | map | `{ target }` |
+| `af:camp:enter`, `af:camp:leave`, `af:rest`, `af:travel`, `af:defeat` | camp | `{ d }` |
+
+**Clocks.** `AF.clock.now()` (ms, saved, monotonic) for anything that must survive a reload: respawns, seams, patches,
+boss timers, trails, cooldowns of clashes. `X.g.t` (s) for what dies with the session: animation, tells in flight.
+**Dice.** One saved stream a concern: `hunt`, `drops`; cosmetic randomness uses `Math.random`.
+
+**Save sub-tree `st.af`** (one key, whitelisted through `AF.save`): each module registers a branch
+`AF.save.reg(key, { init, clean })` with a 2–10 letter key: `core` (clock, position as district + foothold, version),
+`world` (seams discovered), `trav` (bonus state, breakables broken), `pop` (non-default slots only: `[ix, state, dueAt,
+gen, hp]`), `hunt` (the three actors and the dice), `eco` (inventory, timers, tx ring, kill counters, inbox), `map`
+(pins, filters), `camp` (discovered, last safe). An old save has no `st.af`: `AF.save.clean(undefined)` gives a fresh
+one; nothing else in the save changes.
+
+**Id namespaces** (checked free at v628 and against the Bahamut branch, which adds materials 2500–2519 and kinds 1380–1409):
+
+| Namespace | world W1 | traverse W2 | species W3 | bosses W4 | hunt W5 | economy W6 | ui W7/W8 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GLM material ids (`AF.IDS.mat`) | 3000–3199 | 3200–3399 | 3400–3599 (20 a species) | 3600–3899 (40 a boss) | 3900–3919 | 3920–3959 | 3960–3999 |
+| FGFX kinds (`AF.IDS.fx`) | 2000–2079 | 2080–2159 | 2160–2229 | 2230–2329 | 2330–2359 | 2360–2379 | 2380–2399 |
+| shader block tag | `AFW-MAT/-FX` | `AFT-` | `AFS-` | `AFB-` | `AFH-` | `AFE-` | `AFU-` |
+| insert after (20k5uz) | `/*</DOORS-MAT>*/` | `/*</LP-LOVE-PROPS-MAT>*/` | `/*</RL-LOVE-MAT>*/` | `/*</VO-VOICES-MAT>*/` | through W9 | through W9 | through W9 |
+| insert after (20k6h) | `/*</WV-FX>*/` | `/*</PG-FX>*/` | `/*</XM-FX>*/` | `/*</CT-FX>*/` | through W9 | through W9 | through W9 |
+
+Names: monster types `af` + species id, letters only (`afbrinebuck`: the save's monster book accepts `/^[a-z]{2,24}$/`);
+boss kinds `af` + boss id; `BIOMES` keys `afshore, aflower, afhigh` (+ variants); prop, decal and gap kinds `af_*`;
+items `af_*`; events `af:*`; CSS `.af-*`, DOM ids `af*`; test switches `window.__AF_*`; saves only under `st.af`.
+
+### 5.4 Engine hooks (wave 0, one patch, owner W1, reviewed by W8)
+
+All in `20b-game-dungeon.js` unless said. `FR` below is the forest's stage module (`AF.game.create(X)`), held in the
+engine's existing `RIFT` variable so every `RIFT.*` call site serves it unchanged; `F.forest` is the floor definition's flag.
+
+| # | Where | Hook |
+| --- | --- | --- |
+| H1 | `create`, the `const M =` line (24) | `F.forest ? AF.game.map(F) : …`: the map object from `AF_TERRAIN` (same fields as `genRift`'s) |
+| H2 | 59, 129, 2303, 3211 | Big-map guards: `explored.fill(1)`; no fog buffers or fog pass; no whole-floor minimap picture (`FR.mini(c, box)` draws it); `buildFlow` clears and searches a window with a reused queue (good for every mode) |
+| H3 | `blockT` 73, `moveEnt` 83, `los` 123 | `moveEnt` notes the mover; `blockT` asks `FR.block(tx, ty, mode, mover)` (height step, floor); `los` asks `FR.los` |
+| H4 | the walking branch (1959) and `jumpTick` (1137) | the pet's move mode from `FR.petMode()` (flier while in a hop); `FR.land(J)` at touch-down decides stand / drop / fall |
+| H5 | `key()` (3638); `12-arcade.js` `DUN_KEYMAP`, `arcPad` | unknown keys go to `FR.key(k)`; `g: 'act'`, `m: 'map'`; pad X, Y, B and the left stick |
+| H6 | `updMon` 1447/1466/1478, `updBoss` 1513, `drawBoss` 2529 | a forest body (`m.af`): idle behaviour from `FR.idle(m, dt, d)` instead of the 7-tile auto-aggro; no lost-teleport; a forest boss updates and draws through `FR.boss(m, dt)` / `FR.drawBoss(c, m)` |
+| H7 | `hitMon` 335, `hurtPet` 591, `nearestMon` 330, pickups 2142 | `FR.canHit(m, o)`, `FR.canHurt(src, o)`, `FR.sees(m)`, `FR.canPick(p)`: floors and ceilings |
+| H8 | `makeBoss` 275 | `F.forest` uses the Tower's (not the rifts') health formula on the `lesser` path with the floor from L |
+| H9 | the returned game object (3568) | `takeLoot()` → the run's `{ coins, gems, accs, mats, kills }`, zeroed; `warmView`, `flowBox` exposed on X |
+| H10 | none | `g.koHook` (exists) set by `camp` |
+| H11 | `12-arcade.js` `togglePause`, `beginPlay`; `21-dungeon.js` `dunFinish` | the forest's pause panel; no energy fee; `def.forest` → `forestFinish` |
+| H12 | the 22 `F.rift` tests in 20b | audited one by one: the forest takes the rift branch for shields and `matLv`, the Tower branch for boss names; none for `foeK` |
+
+The patch must leave every other mode byte-identical in behaviour (the hooks are `FR &&` guarded) and is proved by the
+existing battery (`runbat.sh`) before anyone builds on it.
+
+### 5.5 Existing files that change, and who changes them
+
+| File | Change | Owner |
+| --- | --- | --- |
+| `src/js/20b-game-dungeon.js` | H1–H9, H12 | W1 (wave 0); later hooks only through W1 |
+| `src/js/12-arcade.js` | keys, pad, pause panel, no energy fee | W8 (keys with W7) |
+| `src/js/21-dungeon.js` | `dunFinish` → `forestFinish` | W8 |
+| `src/js/23b-world-map.js`, `23-town.js` | `PLACES.forest`, its miniature, tap → card → enter | W8 |
+| `src/js/04-state.js` | `newState`: `af: AF.save.fresh()`; `sanitize`: `s.af = AF.save.clean(o.af)` | W8 |
+| `src/js/20k5uz-gl-mesh.js`, `20k6h-fire-nidhogg-moves.js` | one marked block a workstream, a pure insertion at its own anchor (table above) | W1–W4 directly; W5–W8 through W9 |
+| `src/js/03c-weapons.js`, `03b2-armour.js`, `03b3-headgear.js`, `21b`, `21g` UI | only if the user accepts new recipes: a refit action | W6 |
+| `src/js/09b-dev.js` | Developer tools: enter the forest, give items, place bosses | W9, after the Bahamut merge |
+| `src/js/09-ui.js` | Settings: haptics and reduced flash for trails | W8 |
+| `src/styles.css`, `src/body.html` | the big map sheet | W7 |
+| `src/build.py` | `AF` on the test hook | W9 |
+| `runbat.sh`, `docs/NOTES.md`, `docs/FOREST.md` | tests listed; one NOTES line each at the end; this document kept true | everyone (append only) |
+
+The Bahamut branch touches `02e/02f/02g`, `07e`, `09b-dev`, `20g`, `20k5uz`, `20k6h` and adds `02fc`, `20gd–20gg`:
+the forest's anchors above are far from its insertions (its material block sits at the end of the shader, its kinds
+near `PB-FX`), and `09b-dev` waits for its merge.
+
+---
+
+## 6. Build order
+
+```
+wave 0 (serial, 1–2 helpers, ~1 day):  W1 hooks patch + skeleton bake + world module (walk, heights, floors, sectors)
+                                        W8 enter/leave from Gaia, AF.game composer, st.af + clock
+          │
+pass 1 (parallel, the 01–05–04 slice):  W2 3 courses + 3 devices + traps of 01, 04, 05     W3 pop + Brinebuck, Lockclaw, Reedvolt
+          │                             W4 Thornwake + Nacrecoil on the move runner         W5 roster, one flight, one clash
+          │                             W6 items, mining, drops, tx                         W7 minimap, interact button
+          │                             W1 shaping of 01, 05, 04 + their passages           W9 harness, sim, first profile
+          ▼   gate: the reproducible hunt test passes in play (Thornwake 01 → Lily Beck → 05, the clash, Nacrecoil to 04)
+pass 2 (parallel):                      W1 nine more districts + all passages   W2 all courses, devices, traps, bonuses
+                                        W3 four more species, evacuation        W4 five more bosses (one sub-helper each)
+                                        W5 full director + distant simulation   W6 exchanges, coverage report, pins
+                                        W7 big map, filters, lists, boss cards  W8 camps, travel, defeat, audio, migration
+          ▼   gate: every invariant test, the seeded long simulation, the coverage report with no gaps
+pass 3:                                 art passes (W1–W4), regression battery, profiling on the phone and the iMac (W9),
+                                        screenshots of 12 districts, the phone captures
+```
+
+Dependencies: everything in play needs wave 0. W5 needs W4's `spawn/cast` and W3's `evacuate` (stubs until then: an
+actor without a body still runs the whole state machine, which is also the distant simulation). W6's drops need W3's
+`af:kill` and W5's `af:hunt:dead`. W7 needs only getters. W2's gap sizes need its own reliable-jump measurement, which
+needs H4; W1's final bake needs that number.
+
+Rough sizes (new code, by the measure of comparable work in this repository): W1 250–400 KB + terrain data 300–500 KB;
+W2 150–250 KB; W3 200–300 KB; W4 7 × 80–120 KB; W5 80–120 KB; W6 80–120 KB; W7 100–150 KB; W8 80–120 KB; W9 tests.
+About 2–2.5 MB of source in all: the website build grows by ~6%; the Claude artifact build cannot take it (see risk 1).
+
+---
+
+## 7. Risks
+
+1. **Artifact build size.** The single-file Claude build has a 16 MB cap and sits near it. Default: add every `30*.js`
+   to `src/artifact-skip.txt` (the forest shows as "not built yet" there), as Rifts 03–11 once were.
+2. **20b is one 456 KB closure every mode shares.** The hooks are small but touch the hottest paths (`blockT`,
+   `hitMon`). Mitigation: one owner, one patch, the full battery before and after, an A/B frame-time run in a Rift.
+3. **The look.** "Real for rules, painted for the eye" depends on W1's cliff, shadow and far-view painting reading as
+   height in a straight-down view. It should be judged on the phone at the end of pass 1 on district 05 (four levels,
+   a waterfall), before nine more districts are shaped.
+4. **Memory on the iPhone.** WebKit caps canvas memory (v404). Sprite sheets for 7 species and 2 live bosses, the far
+   view and 40 chunks must be budgeted and freed on leave; the 20-cycle leak test is in pass 1, not pass 3.
+5. **Shared shader files.** `20k5uz` (1.2 MB) and `20k6h` (1 MB) are edited by other live branches. Pure insertions at
+   distinct anchors merge cleanly; anything else must go through one hand.
+6. **Scale is forever.** S = 0.5 and the 656×704 frame are baked into every coordinate. The user should see the slice
+   before pass 2.
+7. **SwiftShader hides GPU cost.** The test machine renders in software; frame numbers there rank changes, they do not
+   predict the phone. Real numbers need the user's devices.
+
