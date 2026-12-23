@@ -902,7 +902,7 @@ const BAHA_GL = (() => {
     const unit = T => { let lo = 1e9, hi = -1e9; for (let i = 0; i < N; i++) { lo = min(lo, T[i]); hi = max(hi, T[i]); } for (let i = 0; i < N; i++) T[i] = (T[i] - lo) / (hi - lo) * 2 - 1; T[N] = T[0]; }; unit(CY_H);
     for (let c = 0; c < 20; c++) for (let i = 0; i < N; i++) { l += (CY_H[i] - l) / (0.09 * N); l2 += (l - l2) / (0.06 * N); CY_L[i] = l2; } unit(CY_L); })();
   const cyc = (T, u) => { u = (u - floor(u)) * CYN; const i = u | 0, a = T[i]; return a + (T[i + 1] - a) * (u - i); };
-  const strokeQ = a => 1.56 * a / (a + 0.45);   // (the sweep's half angle, rad, by the stroke's strength: 0.85 in the hover, 1.08 at full beat: a soft beat still shows, a hard one does not wrap round him)
+  const strokeQ = a => 0.98 * (1 - exp(-pow(a > 0 ? a / 0.36 : 0, 1.6)));   // (the sweep's half angle, rad, by the stroke's strength: 0.84 in the hover, 0.97 at full beat, dying away under it: a hard beat is stronger and quicker, it does not wrap round him)
   const HQ = 1 / strokeQ(0.545);                // (the body's own share of a stroke, 1 in the hover)
   const CUPK = F64([0.35, 1, 0.45]);
   let FEATH = -0.55;   // (the feathering turn on the recovery, rad: the trailing edge follows)
@@ -1145,10 +1145,10 @@ const BAHA_GL = (() => {
         sp = lerp(sp, 1.1, ptc * uk); sp += 0.13 * flare * uk; sp *= (1 - 0.55 * tuck) * (1 - 0.45 * bow); sp = lerp(sp, FLIN_SP[w], flinch); sp = lerp(sp, 1.08, brace * uk);
         sp = s2(A, SK.sp + wi * 2, sp, 12, 0.72 + 0.2 * zq, dt, snap); sp *= 1 - foldK * fe;
         const tr = shake * (sin(t * 71.3 + wi * 2.3) + 0.6 * sin(t * 113.9 + wi)), fl2 = gust * 0.03 * sin(t * 23 + wi * 1.9) * (1 - zq);
-        const flap = (w === 0 ? 0.08 : w === 1 ? 0.2 + 0.3 * (1 - spIn) : -0.08) - tilt * qr * E - 0.22 * sag * (w === 1 ? 1 : 0.6) + (w === 0 ? -0.45 : w === 2 ? 0.25 : 0.12) * bank * sgn + 0.1 * bankLead * sgn + (w === 2 ? 0.3 : 0.08) * brake + 0.6 * cwv - 1.02 * cc + 0.2 * roar * (w === 0 ? 1 : 0.4) + (1 - uk) * (w === 0 ? 0.3 : -0.2)
+        const flap = (w === 0 ? 0.08 : w === 1 ? 0.1 + 0.1 * min(1, qn) + 0.3 * (1 - spIn) : -0.08) - tilt * qr * E - 0.22 * sag * (w === 1 ? 1 : 0.6) + (w === 0 ? -0.45 : w === 2 ? 0.25 : 0.12) * bank * sgn + 0.1 * bankLead * sgn + (w === 2 ? 0.3 : 0.08) * brake + 0.6 * cwv - 1.02 * cc + 0.2 * roar * (w === 0 ? 1 : 0.4) + (1 - uk) * (w === 0 ? 0.3 : -0.2)
           + FLARE_F[w] * flare + POINT_F[w] * pt + TUCK_F[w] * tuck + BRACE_F[w] * brace + FLIN_F[w] * flinch + GUST_F[w] * gust + 0.16 * rear * (w === 2 ? -0.6 : 1) + 0.02 * tr + fl2 + 0.03 * click - 0.05 * lk3;
-        const swA = -q * E - 1.2 * spIn * foldK * fe * (w === 1 ? 0.8 : 1) + (w === 1 ? 0.02 : 0) + (w === 2 ? -0.55 : w === 1 ? -0.3 : -0.12) * brake + 0.5 * cwv - 1.72 * cc + 0.25 * pitch * (w === 1 ? 0.6 : 1) - 0.12 * roar - 0.22 * conv * (w === 1 ? 1 : 0.5)
-          - 0.1 * flare - 0.16 * pt + 0.55 * tuck - 0.26 * brace + FLIN_SW[w] * flinch + 0.75 * gf * gust * -1 + 0.2 * bow + 0.12 * sstep(1, 5, spd) * (w === 2 ? 1.6 : 1) - 0.12 * rear;
+        const swA = -(q - max(0, q - 0.86) * sstep(-0.6, 0.6, E)) * E - 1.2 * spIn * foldK * fe * (w === 1 ? 0.8 : 1) + (w === 1 ? 0.02 : 0) + (w === 2 ? -0.55 : w === 1 ? -0.3 : -0.12) * brake + 0.5 * cwv - 1.72 * cc + 0.25 * pitch * (w === 1 ? 0.6 : 1) - 0.12 * roar - 0.22 * conv * (w === 1 ? 1 : 0.5)
+          - 0.1 * flare - (w === 1 ? 0.3 : w === 0 ? 0.02 : 0.16) * pt + 0.55 * tuck - 0.26 * brace + FLIN_SW[w] * flinch + 0.75 * gf * gust * -1 + 0.2 * bow + 0.12 * sstep(1, 5, spd) * (w === 2 ? 1.6 : w === 1 ? 0.2 : 1) - 0.12 * rear;
         const twistW = (w === 1 ? 0.16 : 0.08) * pw * qn + (w === 1 ? FEATH : 0.5 * FEATH) * fe + (w === 2 ? 0.5 : 0.1) * brake - 0.45 * cc + 0.2 * cwv + 0.18 * brace - 0.25 * flinch + 0.25 * gf * gust + 0.03 * tr;
         const lagW = 0.34 * cwv - 0.22 * cc + 0.2 * gust, camW = 0.62 * trl * q * e2 + 0.12 * cc + 0.3 * gust * -gf;
         WBE[0] = max(-0.36, min(0.36, 0.7 * trl * q * e1 + 0.28 * cu)); const flexW = flexK * fe + 0.3 * sag + 0.3 * cwv + 0.35 * flinch - 0.08 * ptc - 0.06 * lk2 + 0.2 * tuck, fanW = -0.16 * cc + 0.09 * pw * qn - 0.1 * fe + 0.12 * flare - 0.14 * ptc + 0.08 * lk3 + 0.08 * brace;
@@ -1222,7 +1222,7 @@ const BAHA_GL = (() => {
     const tuckF = sstep(1.4, 5.2, spd), legSw = clr(-0.03 * af, -0.5, 0.5);
     for (let si = 0; si < 2; si++) { const sl = N[si ? I.slashR : I.slashL], cs = sstep(0.1, 0.4, sl) * (1 - sstep(0.6, 1, sl)), ph = t * 0.46 + si * 1.9, idl = live * (1 - conv), gth = 1.15 * min(1.2, qb) * cyc(CY_C, wph + 0.03 - 0.02 * si) * (1 - conv), bob = 2.4 * qb * (cyc(CY_H, wph - 0.1 - 0.05 * si) - cyc(CY_H, wph)), fx = hash(floor(t * 0.2 + si * 0.37) + si * 3.1) > 0.6 ? sin(PI * ((t * 0.2 + si * 0.37) % 1)) * live : 0;
       ARMG[0] = cl(gth); armFK(si, clr(3.0 + 0.3 * sin(ph) * idl + 1.6 * conv + 1.0 * look + 0.9 * cs - 0.5 * roar - 0.9 * pitch - 0.5 * tuckF + 0.6 * rear + 1.3 * brace + 1.5 * flinch + 0.3 * bow - 0.04 * af + (si ? 0.45 : -0.3) * idl + 0.9 * gth, 1.5, 5.1),
-        clr(6.9 + 0.25 * cos(ph * 0.8) * idl - 1.6 * conv - 0.8 * look - 1.7 * cs + 1.5 * roar - 1.3 * tuckF + 1.2 * rear * (1 - conv) - 1.6 * flinch - 2.2 * bow + 0.5 * brace - 2.4 * gth, 4.2, 8.7),
+        clr(6.9 + 0.25 * cos(ph * 0.8) * idl - 1.6 * conv - 0.8 * look - 1.7 * cs + 1.5 * roar - 1.3 * tuckF + 1.2 * rear * (1 - conv) - 1.6 * flinch - 2.2 * bow + 0.5 * brace - (2.4 + 1.2 * rear * (1 - conv)) * gth, 4.2, 8.7),
         clr(-5.0 + 0.3 * sin(ph * 1.3) * idl + 2.2 * conv + 0.9 * look + 0.6 * cs + 1.1 * roar - 0.9 * sag + 1.5 * tuckF + 1.4 * rear - 0.5 * brace + 3.0 * flinch + 1.5 * bow + 0.3 * bob + 0.2 * breath + (si ? -0.35 : 0.75) * idl, -7, -1),
         0.3 + 0.25 * idl * (1 - 0.7 * cl(roar + rear)) + 0.35 * cs + 0.25 * sin(ph * 0.9) * idl - 0.25 * roar + 0.3 * chg + 0.35 * tuckF - 0.3 * rear + 0.4 * bow + 0.5 * fx + 0.3 * brace, 0.08 * idl + 0.14 * roar + 0.1 * conv + 0.16 * rear + 0.12 * brace,
         (1 - conv) * (1 - flinch) * (1 - cl(bow)) * (1 - tuckF) * (1 - 0.6 * cs) * (1 - 0.5 * cl(brace)) * (1 - 0.4 * cl(gth)), conv);   /* (BH-motion: gth: the arms are drawn in as the main wings come round in front of him: they gather with the wings, inside them, and open again after) */

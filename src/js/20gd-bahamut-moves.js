@@ -36,7 +36,7 @@
    Effects: BAHA_FX (20gf) on the shared FGFX painter and the GL mesh system, from his real joints (anchor()); pooled, bounded, nothing allocated a
    frame; Fewer effects thins them, reduced motion removes shakes and flashes. */
 const BAHA_MOVES = (() => {
-  const { sin, cos, hypot, max, min, abs, exp, pow, atan2, sqrt, floor, round, asin, PI } = Math, TAU = PI * 2;
+  const { sin, cos, hypot, max, min, abs, exp, pow, atan2, sqrt, floor, ceil, round, asin, PI } = Math, TAU = PI * 2;
   const cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), cl1 = u => (u < -1 ? -1 : u > 1 ? 1 : u), lerp = (a, b, u) => a + (b - a) * u, fin0 = v => (v === v && v !== Infinity && v !== -Infinity ? v : 0);
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - pow(1 - cl(u), 3);
   const bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t)), ex = (r, dt) => 1 - exp(-r * dt);
@@ -46,7 +46,12 @@ const BAHA_MOVES = (() => {
   const CFG = {
     life: 30, enter: 2.9,
     hover: { z: 2.1, side: 2.3, back: 1.5, zAtk: 1.7 },
-    move: { cruise: 4.2, max: 10.5, acc: 16, dec: 20, turn: 4.4, r: 0.42 },
+    move: { cruise: 4.2, max: 10.5, acc: 16, dec: 20, turn: 4.4, r: 0.42 },   // (acc, dec: his flight into reach of an attack)
+    /* (BH-motion) following the pet: many tons on a long spring. w: how eagerly he comes to his place (1/s), z: its damping (under 1: he runs a little past it and
+       settles back), jerk: how fast his push may build (a start and a stop swell, they never snap), acc: the most he can push (tiles/s2; more when the pet is far ahead) */
+    follow: { w: 2.5, z: 0.9, acc: 10, far: 18, jerk: 8, stop: 2.2 },   // (stop: how much harder he can brake than push: six wings opened against the air)
+    /* his stroke's clock, strokes a second: the hover; more with speed, in a climb, when he beats hard; less with the wings open against the air */
+    stroke: { hover: 0.4, run: 0.16, climb: 0.1, beat: 0.1, brake: 0.08, rm: 0.7 },
     cd0: { cross: 0.35, bind: 0.15, sweep: 0, star: 0.9 },   // (readiness as the fight begins: a pack is bound, then struck)
     cross: { cd: 1.8, cuts: [0.24, 0.46], end: 0.86, reach: 8.6, half: 1.55, ang: 0.66, spd: 17, s0: 0.7, over: 2.2, minS: 4.2, maxS: 11, swing: 0.36 },
     bind: { cd: 7, fan: 0.20, wrap: 0.45, pull: 0.55, snap: 1.00, end: 1.46, max: 8, reach: 10.5, ring: 0.55, lead: 0.03 },
@@ -68,13 +73,14 @@ const BAHA_MOVES = (() => {
       spread: [0.9, 0.92, 0.86], beat: 0.35, ph: 0, brake: 0, unfold: 1, wingPulse: [0, 0, 0, 0, 0, 0], slashL: 0, slashR: 0, bladeGlow: 0.2, headAim: null, jaw: 0.05, lookDown: 0, roar: 0, eye: 0.6,
       star: 0.6, starOpen: 0, lock: 0, jointGlow: 0.4, tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, tendrils: T8, converge: 0, tendrilGlow: 0.5, dissolve: 0, charge: 0.2, _ha: { x: 0, y: 0 },
       /* (BH-anim) the choreography's own fields (POSE_CONTRACT.md, all 0 at rest): the body rears / flares its wings / twists, a side's wings tuck, the tendrils fan, the brace, recoil and tremble against the beam, the shielding flinch, the shock front (and where it blows to), the neck's coil, the bow, each blade cocked, each wing pointing */
-      rear: 0, flare: 0, twist: 0, tuckL: 0, tuckR: 0, tendrilFan: 0, brace: 0, recoil: 0, shake: 0, flinch: 0, gust: 0, gustX: 0, gustY: 0, neckCoil: 0, bow: 0, windL: 0, windR: 0, wingPoint: [0, 0, 0, 0, 0, 0] }; }
+      rear: 0, flare: 0, twist: 0, tuckL: 0, tuckR: 0, tendrilFan: 0, brace: 0, recoil: 0, shake: 0, flinch: 0, gust: 0, gustX: 0, gustY: 0, neckCoil: 0, bow: 0, windL: 0, windR: 0, wingPoint: [0, 0, 0, 0, 0, 0],
+      /* (BH-motion) vigor: 0 his calm, slow ease in everything .. 1 a cast's own quickness; stroke (-1 drawn back .. 1 reaching forward) with strokeK 0..1: the wings held at that place of the stroke (a gathering before a blow) */ vigor: 0, stroke: 0, strokeK: 0 }; }
   /* a pose for menus, cards and portraits (no fight): a slow hover, the wings out, the tail in its S, the tendrils adrift */
   const IDLE = newPose();
-  function idlePose(k, t, size) { const S = IDLE; S.t = t; S.dt = 0; S.form = max(0, min(2, (k | 0) - 1)); S.tile = size ? size / 2.4 : 40; S.alpha = 1; S.lowFx = lowFx(); S.rm = rmo(); S.flash = 0; S.face = 1; S.yaw = 0.88; S.hd = 0.88 * PI / 2; S.bank = 0.03 * sin(t * 0.7); S.pitch = 0.03 * sin(t * 0.9 + 1);
-    S.z = 0.35 + 0.05 * sin(t * 1.3); S.ground = 0 /* (BH-body: no floor in a menu: the legs hang at their length instead of folding for a landing) */; S.vx = 0; S.vy = 0; S.speed = 0; S.turnRate = 0; S.settle = 0; S.spread[0] = 0.9 + 0.03 * sin(t * 1.1); S.spread[1] = 0.94 + 0.03 * sin(t * 0.9 + 1); S.spread[2] = 0.86 + 0.04 * sin(t * 1.3 + 2);
-    S.beat = 0.32; S.ph = (t * 0.42) % 1; S.brake = 0.1; S.unfold = 1; for (let i = 0; i < 6; i++) S.wingPulse[i] = 0; S.slashL = 0; S.slashR = 0; S.bladeGlow = 0.25 + 0.1 * sin(t * 1.7); S.headAim = null; S.jaw = 0.06 + 0.04 * sin(t * 1.1); S.lookDown = 0; S.roar = 0; S.eye = 0.7;
-    S.star = 0.7 + 0.15 * sin(t * 2.1); S.starOpen = 0; S.lock = 0; S.jointGlow = 0.45; S.tailMode = 'rest'; S.tailK = 0; S.sweep = 0; S.spin = 0; for (const e of S.tendrils) { e.x = null; e.y = null; e.tension = 0; e.pulse = 0; e.wrap = 0; } S.converge = 0; S.tendrilGlow = 0.55; S.dissolve = 0; S.charge = 0.25; S.beat = 0.3; S.ph = (t * (S.rm ? 0.5 : 0.8)) % 1; return S; }
+  function idlePose(k, t, size) { const S = IDLE; S.t = t; S.dt = 0; S.form = max(0, min(2, (k | 0) - 1)); S.tile = size ? size / 2.4 : 40; S.alpha = 1; S.lowFx = lowFx(); S.rm = rmo(); S.flash = 0; S.face = 1; S.yaw = 0.88; S.hd = 0.88 * PI / 2; S.bank = 0.03 * sin(t * 0.37); S.pitch = 0.025 * sin(t * 0.43 + 1);
+    S.z = 0.35 + 0.04 * sin(t * 0.5); S.ground = 0 /* (BH-body: no floor in a menu: the legs hang at their length instead of folding for a landing) */; S.vx = 0; S.vy = 0; S.speed = 0; S.turnRate = 0; S.settle = 0; S.spread[0] = 0.9 + 0.03 * sin(t * 0.5); S.spread[1] = 0.94 + 0.02 * sin(t * 0.41 + 1); S.spread[2] = 0.86 + 0.03 * sin(t * 0.57 + 2);
+    S.brake = 0; S.unfold = 1; for (let i = 0; i < 6; i++) S.wingPulse[i] = 0; S.slashL = 0; S.slashR = 0; S.bladeGlow = 0.25 + 0.1 * sin(t * 0.9); S.headAim = null; S.jaw = 0.06 + 0.02 * sin(t * 0.6); S.lookDown = 0; S.roar = 0; S.eye = 0.7;
+    S.star = 0.7 + 0.15 * sin(t * 1.2); S.starOpen = 0; S.lock = 0; S.jointGlow = 0.45; S.tailMode = 'rest'; S.tailK = 0; S.sweep = 0; S.spin = 0; for (const e of S.tendrils) { e.x = null; e.y = null; e.tension = 0; e.pulse = 0; e.wrap = 0; } S.converge = 0; S.tendrilGlow = 0.55; S.dissolve = 0; S.charge = 0.25; S.beat = 0.42; S.ph = (t * CFG.stroke.hover * (S.rm ? CFG.stroke.rm : 1)) % 1; return S; }
 
   /* ================= the stand-in rig =================
      A cheap proxy of the dragon with the model's anchors (the contract's names), computed from the pose alone: body space (F forward, D to his
@@ -101,8 +107,8 @@ const BAHA_MOVES = (() => {
     // the six wings (0 the upper crown, 1 the main pair, 2 the lower): the chest star lights first, then they unfold in sequence; the main pair drives the stroke
     const ph = (S.ph || 0) * TAU, beat = S.beat || 0, brake = S.brake || 0;
     for (let p = 0; p < 3; p++) for (let q = 0; q < 2; q++) { const s = q ? 1 : -1, i = p * 2 + q, uf = cl((un - 0.22 - [0.12, 0, 0.26][p] - q * 0.04) / 0.42), spv = cl(S.spread ? S.spread[p] : 0.9) * (0.16 + 0.84 * uf);
-      const str = p === 1 ? sin(ph) * 0.42 * beat : p === 0 ? sin(ph - 0.9) * 0.1 * beat : sin(ph - 1.6) * 0.16 * beat + 0.3 * brake, e = WE[p] + str - (1 - uf) * (p === 2 ? -0.5 : 0.9), L = WL[p] * (0.3 + 0.7 * spv), W = WROOT[p];
-      bp(R.wr[i], W[0], s * W[1], W[2]); bp(R.wt[i], W[0] - L * 0.12 - 10 * brake * (p === 2 ? 1 : 0), s * (W[1] + L * cos(e)), W[2] + L * sin(e)); }
+      const str = (p === 1 ? -cos(ph - 0.3) * 1.5 : p === 0 ? -cos(ph - 1.1) * 0.4 : -cos(ph - 1.7) * 0.6) * beat, e = WE[p] + (p === 2 ? 0.3 * brake : 0) - (1 - uf) * (p === 2 ? -0.5 : 0.9), L = WL[p] * (0.3 + 0.7 * spv), W = WROOT[p];
+      bp(R.wr[i], W[0], s * W[1], W[2]); bp(R.wt[i], W[0] - L * 0.12 - 10 * brake * (p === 2 ? 1 : 0) + L * cos(e) * sin(str), s * (W[1] + L * cos(e) * cos(str)), W[2] + L * sin(e)); }   // (BH-motion: they sweep back to front, as the model's do)
     // the two long gold leading blades (the main pair's): folded forward through a cut (0 rest, 0.5 contact, 1 recovered)
     for (let q = 0; q < 2; q++) { const s = q ? 1 : -1, sl = cl(q ? S.slashR || 0 : S.slashL || 0), w = pow(sin(PI * sl), 0.8), r = R.wr[2 + q], tp = R.wt[2 + q], rt = q ? Q.bladeRootR : Q.bladeRootL, tt = q ? Q.bladeTipR : Q.bladeTipL;
       rt[0] = lerp(r[0], tp[0], 0.45); rt[1] = lerp(r[1], tp[1], 0.45); rt[2] = lerp(r[2], tp[2], 0.45); tt[0] = tp[0]; tt[1] = tp[1]; tt[2] = tp[2];
@@ -229,7 +235,7 @@ const BAHA_MOVES = (() => {
       if (!a.bh) { const td = []; for (let i = 0; i < 8; i++) td.push({ on: 0, m: null, x: 0, y: 0, z: 0, tension: 0, pulse: 0, wrap: 0 });
         a.bh = { act: null, go: null, cd: { cross: 0, bind: 0, sweep: 0, star: 0 }, thinkT: 0.2, ready: false, en: -1, beats: {}, clock: 0, fightT: 0, body: { x: a.x, y: a.y, r: CFG.move.r, mv: 1 },
           vx: 0, vy: 0, sp: 0, sp0: 0, accS: 0, hd: a.side < 0 ? 0.9 : PI - 0.9, face: a.side < 0 ? 1 : -1, trS: 0, faceAt: null, fa: { x: 0, y: 0 }, wph: rnd(),
-          T: Object.assign({}, DEF), C: Object.assign({}, DEF), X: { slashL: 0, slashR: 0, tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, wp: [0, 0, 0, 0, 0, 0], unfold: 0, dissolve: 0, rear: 0, flare: 0, twist: 0, tuckL: 0, tuckR: 0, tfan: 0, brace: 0, recoil: 0, shake: 0, flinch: 0, gust: 0, gx: 0, gy: 0, coil: 0, bow: 0, windL: 0, windR: 0, pt: [0, 0, 0, 0, 0, 0] }, syT: 0, syP: 0, zHud: 0, env: null, td,
+          T: Object.assign({}, DEF), C: Object.assign({}, DEF), X: { slashL: 0, slashR: 0, tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, wp: [0, 0, 0, 0, 0, 0], unfold: 0, dissolve: 0, rear: 0, flare: 0, twist: 0, tuckL: 0, tuckR: 0, tfan: 0, brace: 0, recoil: 0, shake: 0, flinch: 0, gust: 0, gx: 0, gy: 0, coil: 0, bow: 0, windL: 0, windR: 0, pt: [0, 0, 0, 0, 0, 0] }, syT: 0, syP: 0, hur: 0, gK: 0, gOn: 0, vg: 0, ax: 0, ay: 0, lkT: 0, lkx: 0, lky: 0, lko: 0, veilH: 0, zHud: 0, env: null, td,
           aim: { x: 0, y: 0, on: 0 }, lk: null, lookT: 0, veil: 1, veilT: 0, veilW: 1, dealt: 0, blows: 0, casts: { cross: 0, bind: 0, sweep: 0, star: 0 }, last: null, fin5: 0, hit: new Set(), tg: [], sp8: new Float32Array(12), chainN: 0, pvx: 0, pvy: 0, pmx: null, pmy: null, readyT: { star: 0 } };
         a.bhS = newPose(); a.bhInst = INST++; }
       return a.bh; }
@@ -251,23 +257,26 @@ const BAHA_MOVES = (() => {
     function faceTo(a, x, y) { const ab = a.bh; ab.fa.x = x; ab.fa.y = y; ab.faceAt = ab.fa; }
     /* the heading turns toward the travel (or what he faces), never faster than he can bank; at rest he hangs three-quarters toward the view, his wings across it */
     function heading(a, dt) { const ab = a.bh; let want; if (ab.faceAt && hypot(ab.faceAt.x - a.x, ab.faceAt.y - a.y) > 0.3) want = atan2(ab.faceAt.y - a.y, ab.faceAt.x - a.x); else if (ab.sp > 1.2) want = atan2(ab.vy, ab.vx); else want = (a.side || -1) < 0 ? 1.25 : PI - 1.25;
-      const d = angD(want, ab.hd), mxd = CFG.move.turn * (ab.faceAt ? 1.8 : 1) * dt, st2 = max(-mxd, min(mxd, d)); ab.hd += st2; ab.trS += ((dt > 0 ? st2 / dt : 0) - ab.trS) * ex(8, dt);
+      const d = angD(want, ab.hd), mxd = CFG.move.turn * (ab.faceAt ? 1.8 : 0.5) * dt, st2 = max(-mxd, min(mxd, d)); ab.hd += st2; ab.trS += ((dt > 0 ? st2 / dt : 0) - ab.trS) * ex(8, dt);
       const c = cos(ab.hd); if (c > 0.12) ab.face = 1; else if (c < -0.12) ab.face = -1; ab.faceAt = null; }
     /* his place: above and behind the pet, on his own side (the other Anima keeps the other), inside the view by his real extents, behind the pet in the draw order */
     const SP = { x: 0, y: 0 };
     function spot(a) { const ab = a.bh, Hv = CFG.hover, side = a.side || -1; let tx = me.x + side * Hv.side + ab.pvx * 0.22, ty = me.y - Hv.back + ab.pvy * 0.22;
       try { const W = X.W ? X.W() : 0, Hh = X.H ? X.H() : 0, s0 = sx(me.x), kx = sx(me.x + 1) - s0, y0 = sy(me.y);
         /* (BH-anim: at twice the size his wings pass the screen's edges by design, so his place is kept by his BODY: the chest inside the middle third of the view (both wings then show), the horn crest under the top bar; the crest's height is taken as an envelope so his place does not ride his own strokes) */
-        if (W > 0 && Hh > 0 && kx > 1 && a.bhS) { anchor(a.bhS, 'hornCrest', szPx(a), AO); const k = 1 - Math.exp(-max(0, min(0.1, g.t - (ab.crT || 0))) * 0.9); ab.crT = g.t; ab.crY = ab.crY == null || !(ab.crY === ab.crY) || AO.y < ab.crY ? AO.y : ab.crY + (AO.y - ab.crY) * k;
+        if (W > 0 && Hh > 0 && kx > 1 && a.bhS) { anchor(a.bhS, 'hornCrest', szPx(a), AO); const k = 1 - Math.exp(-max(0, min(0.1, g.t - (ab.crT || 0))) * 0.22); ab.crT = g.t; ab.crY = ab.crY == null || !(ab.crY === ab.crY) || AO.y < ab.crY ? AO.y : ab.crY + (AO.y - ab.crY) * k;
           const xl = me.x + (W * 0.36 - s0) / kx, xr = me.x + (W * 0.64 - s0) / kx, yt = me.y + (Hh * 0.115 - ab.crY - y0) / kx; tx = max(xl, min(xr, tx)); if (ty < yt) ty = min(yt, me.y - 0.25); } } catch (e) {}
       if (ty > me.y - 0.25) ty = me.y - 0.25;   // (never in front of the pet: he is drawn before it, so the pet stays in sight)
       SP.x = tx; SP.y = ty; return SP; }
     function hover(a, dt) { const ab = a.bh, dp = hypot(me.x - a.x, me.y - a.y);
-      if (dt > 0 && ab.pmx != null) { ab.pvx = lerp(ab.pvx, (me.x - ab.pmx) / dt, ex(4, dt)); ab.pvy = lerp(ab.pvy, (me.y - ab.pmy) / dt, ex(4, dt)); } ab.pmx = me.x; ab.pmy = me.y;
+      if (dt > 0 && ab.pmx != null) { ab.pvx = lerp(ab.pvx, (me.x - ab.pmx) / dt, ex(6, dt)); ab.pvy = lerp(ab.pvy, (me.y - ab.pmy) / dt, ex(6, dt)); } ab.pmx = me.x; ab.pmy = me.y;
       if (dp > 16) { const p = spot(a); a.x = p.x; a.y = p.y; ab.vx = ab.vy = 0; return; }   // (the pet was carried far off: he is there at once, as every Anima is)
-      const p = spot(a), psp = min(14, hypot(ab.pvx, ab.pvy)), d = hypot(p.x - a.x, p.y - a.y);
-      if (ab.sp < 0.2 && d < 0.3) { brake(a, dt); return; }
-      drive(a, dt, p.x, p.y, max(CFG.move.cruise, psp * 1.2 + 0.8 * max(0, d - 2)) * (d > 6 ? 1.6 : 1), 0.12); }
+      /* (BH-motion: he comes to his place on a long, slightly loose spring that knows how fast the pet goes: his push builds and dies away smoothly, he runs a
+         little past where he stops and settles back; the further he is left behind, the harder he may push, so he always keeps up. Stepped in slices, the same at any frame rate) */
+      const p = spot(a), M = CFG.follow; if (!(dt > 0)) return; const n = max(1, ceil(dt * 120)), h = dt / n, x0 = a.x, y0 = a.y; let x = a.x, y = a.y, vx = ab.vx, vy = ab.vy, ax = ab.ax, ay = ab.ay;
+      const d = hypot(p.x - x, p.y - y), far = sstep(2, 5, d), lim0 = lerp(M.acc, M.far, far), w = M.w * (1 + 0.45 * far), pvx = ab.pvx, pvy = ab.pvy, mx = CFG.move.max * (1 + 0.25 * far);
+      for (let i = 0; i < n; i++) { const br = cl(((vx - pvx) * vx + (vy - pvy) * vy) * 0.5), dk = 2 * M.z * w * (1 + (M.stop - 1) * br), lim = lim0 * (1 + (M.stop - 1) * br), jk = 1 - exp(-h * M.jerk * (1 + far + br)); let wx = w * w * (p.x - x) + dk * (pvx - vx), wy = w * w * (p.y - y) + dk * (pvy - vy); const wl = hypot(wx, wy); if (wl > lim) { wx *= lim / wl; wy *= lim / wl; } ax += (wx - ax) * jk; ay += (wy - ay) * jk; vx += ax * h; vy += ay * h; const vl = hypot(vx, vy); if (vl > mx) { vx *= mx / vl; vy *= mx / vl; } x += vx * h; y += vy * h; }
+      ab.ax = ax; ab.ay = ay; ab.vx = (x - x0) / dt; ab.vy = (y - y0) / dt; if (step(a, dt)) { ab.ax *= 0.5; ab.ay *= 0.5; } else { ab.vx = vx; ab.vy = vy; ab.sp = hypot(vx, vy); } }
 
     /* ================= the mind ================= */
     const DUR = { cross: CFG.cross.end, bind: CFG.bind.end, sweep: CFG.sweep.end, star: CFG.star.end };
@@ -307,7 +316,7 @@ const BAHA_MOVES = (() => {
       return null; }
 
     /* ================= the attacks ================= */
-    function start(a, kind, o) { const ab = a.bh, k = kOf(a); o = o || CH; ab.go = null; const A = ab.act = { kind, t: 0, k, id: CAST++, plan: planOf(a), hits: 0, m: null, tx: a.x, ty: a.y, end: DUR[kind] }; ab.cd[kind] = CFG[kind].cd; ab.casts[kind]++; ab.last = kind;
+    function start(a, kind, o) { const ab = a.bh, k = kOf(a); o = o || CH; ab.go = null; const A = ab.act = { kind, t: 0, k, id: CAST++, plan: planOf(a), hits: 0, m: null, tx: a.x, ty: a.y, end: DUR[kind] }; ab.cd[kind] = CFG[kind].cd; ab.casts[kind]++; ab.last = kind; ab.ax = ab.ay = 0;
       if (kind === 'cross') { const m = o.m || null; A.m = m; A.tx = m ? m.x : a.x + ab.face * 3; A.ty = m ? m.y : a.y + 1; A.sd = (A.tx >= a.x ? 1 : -1); A.c0 = -1; A.c1 = -1; A.D = 0; A.xf = 0; const f = fx(); if (f) f.cut(a); SND.cut(); }
       else if (kind === 'bind') bindStart(a, A, o);
       else if (kind === 'sweep') { A.dir = (a.side || -1) < 0 ? 1 : -1; A.pu = 0; A.u = 0; A.th0 = ab.hd + PI; A.done = 0; ab.hit.clear(); SND.draw(); }
@@ -367,7 +376,7 @@ const BAHA_MOVES = (() => {
       /* (BH-anim) the body through the Bind: he rears and flares all six wings while the eight tendrils stand out in a fan; throws them with one heavy downstroke (the stroke is timed to it); leans back against the reel, wings drawing in; at the snap the wings cinch with the tendrils and he recoils, then opens again */
       { Xp.rear = 0.85 * bump(t, 0, C.fan * 0.6, C.fan + 0.02, C.wrap) + 0.4 * reel * (1 - sstep(C.snap - 0.05, C.snap + 0.05, t)); Xp.flare = bump(t, 0, C.fan * 0.7, C.fan + 0.04, C.wrap + 0.05) + 0.6 * bump(t, C.snap + 0.12, C.snap + 0.25, C.end - 0.15, C.end); Xp.tfan = bump(t, 0, C.fan * 0.55, C.fan, C.fan + 0.1);
         const cin = bump(t, C.snap - 0.07, C.snap, C.snap + 0.1, C.snap + 0.34); Xp.tuckL = Xp.tuckR = 0.25 * reel * (1 - rec) + 0.55 * cin; Xp.recoil = 0.8 * bump(t, C.snap - 0.01, C.snap + 0.04, C.snap + 0.12, C.snap + 0.45); Xp.twist = 0; Xp.shake = 0.3 * reel * (1 - sstep(C.snap - 0.03, C.snap, t));
-        if (t < C.fan) { ab.syT = C.fan - t; ab.syP = 0; T2.beat = 0.9; } else if (t < C.wrap) T2.beat = 0.9; }
+        if (t < C.fan) { ab.syT = C.fan - t; ab.syP = 0; T2.beat = 0.9; } else if (t < C.wrap + 0.12) { T2.beat = 0.9; ab.hur = 0.95; } }   /* (BH-motion: all the wings are swept back as he rears, and swung round to the front with the throw) */
       if (cross(C.wrap)) { A.teth = 1; SND.wrap(); const f = fx(); if (f) for (let i = 0; i < 8; i++) if (ab.td[i].on) f.wrapped(a, i, ab.td[i]); }
       // the pull: each eligible captive toward its place round the centre, arriving as the tendrils tighten (the game's mover: walls and edges hold)
       if (t > C.wrap && t0 < C.snap && A.pn > 0) { const te = min(t, C.snap), ts = max(t0, C.wrap), rem = C.snap - ts, fr = rem > 1e-4 ? min(1, (te - ts) / rem) : 1; let j = 0;
@@ -425,19 +434,21 @@ const BAHA_MOVES = (() => {
 
     /* ================= the pose: every field, every frame, from the simulation ================= */
     const MODES = { rest: 1, draw: 1, sweep: 1, flick: 1 };
+    const en1 = ab => ab.en >= 0 && ab.en < CFG.enter + 0.4;
     function poseOf(a, dt) {
       const ab = a.bh, P = a.bhS, T2 = ab.T, C2 = ab.C, Xp = ab.X, k = kOf(a), Tz = T(); if (!P) return;
       ab.clock += dt;
       // flight's own share: the stroke quickens with speed, the lower pair brakes when he slows, he banks into his turns, the nose dips into a run
-      const sp = ab.sp, accl = dt > 0 ? (sp - ab.sp0) / dt : 0; ab.sp0 = sp; ab.accS = lerp(ab.accS, max(-30, min(30, accl)), ex(6, dt)); const run = cl(sp / 6);
+      const sp = ab.sp, accl = dt > 0 ? (sp - ab.sp0) / dt : 0; ab.sp0 = sp; ab.accS = lerp(ab.accS, max(-30, min(30, accl)), ex(6, dt)); const run = sstep(0.4, 6.5, sp);
+      { const vw = ab.act || a.bhUlt || (en1(ab) && ab.en > CFG.enter * 0.6) ? 1 : 0; ab.vg += (vw - ab.vg) * ex(vw > ab.vg ? 24 : 2.2, dt); }
       if (!ab.act && !a.bhUlt && ab.lift > 0.01) { T2.z += 0.9 * ab.lift; T2.s2 -= 0.3 * ab.lift; T2.s1 -= 0.08 * ab.lift; }   // (an enemy's warning under his wings: he rises and draws the lower pair in, so the telegraph reads)
       const clm = cl((T2.z - C2.z) * 1.3);   // (a climb under way: the height he is asked for is above him)
-      if (!ab.act && !a.bhUlt) { T2.beat += 0.07 + 0.36 * run + 0.3 * clm; T2.brake += cl(-ab.accS / 14); T2.pitch += 0.1 * run - 0.012 * ab.accS; T2.s0 -= 0.05 * run; T2.s1 -= 0.1 * run; T2.s2 -= 0.14 * run; }
+      if (!ab.act && !a.bhUlt) { T2.beat += 0.07 + 0.36 * run + 0.3 * clm; T2.brake += cl(-ab.accS / 6); T2.pitch += 0.1 * run + 0.014 * max(-7, min(5, ab.accS)); T2.s0 -= 0.05 * run; T2.s1 -= 0.1 * run; T2.s2 -= 0.14 * run; }
       /* the heading he SHOWS. His spread wings are presented to the camera in every state (the model: yaw 1 = facing the view, 0 = side-on, where six
          wings are a line): the heading he fights on (ab.hd) only leans him toward his target, 5 to 15 degrees off the view, to its side of the screen.
          The Eclipse Sweep's full turn is the one exception (spin). His banking follows the turn he shows, as an accent. */
       { const cxh = cos(ab.hd), lat = sstep(0.12, 0.92, abs(cxh)); if (ab.shF == null) { ab.shF = cxh >= 0 ? 1 : -1; ab.shY = 0.95 - 0.12 * lat; ab.shH = PI / 2; ab.shR = 0; } if (cxh > 0.2) ab.shF = 1; else if (cxh < -0.2) ab.shF = -1;
-        ab.shY += (0.95 - 0.12 * lat - ab.shY) * ex(5, dt); const hs = ab.shF > 0 ? ab.shY * PI / 2 : PI - ab.shY * PI / 2, rr = dt > 0 ? (hs - ab.shH) / dt : 0; ab.shH = hs; ab.shR = lerp(ab.shR, max(-3, min(3, rr)), ex(8, dt)); }
+        ab.shY += (0.95 - 0.12 * lat - ab.shY) * ex(1.8 + 3.2 * ab.vg, dt); const hs = ab.shF > 0 ? ab.shY * PI / 2 : PI - ab.shY * PI / 2, rr = dt > 0 ? (hs - ab.shH) / dt : 0; ab.shH = hs; ab.shR = lerp(ab.shR, max(-3, min(3, rr)), ex(8, dt)); }
       T2.bank += max(-0.22, min(0.22, -ab.shR * 0.11 - 0.035 * (ab.vx || 0) * (sp > 0.6 ? 1 : 0)));
       // the last five seconds: the star and the joints brighten, the tendrils stir (the judgement is near)
       const fin5 = a.st === 'fight' && ab.ready && a.life < 5 ? 1 - max(0, a.life) / 5 : 0; ab.fin5 = fin5;
@@ -455,17 +466,24 @@ const BAHA_MOVES = (() => {
       /* (BH-anim) the judgement's rise stops under the top bar: what his crown would pass it by is taken off the height he is asked for (eased, on the clock) */
       { let want = 0; if (a.bhUlt) { try { const Hh = X.H ? X.H() : 0; if (Hh > 0) { anchor(P, 'hornCrest', szPx(a), AO); const top = sy(a.y) + AO.y, lim = Hh * 0.1; want = max(0, min(1.8, ab.zHud + (lim - top) / Tz)); } } catch (e) {} } ab.zHud += (want - ab.zHud) * ex(a.bhUlt ? 5 : 2, dt); if (ab.zHud > 0.005) T2.z -= ab.zHud; }
       // a little life in the hover: breathing, the wings' small independent adjustments, the star's slow pulse
-      const t = ab.clock; T2.s0 += 0.025 * sin(t * 1.31); T2.s1 += 0.02 * sin(t * 1.07 + 1); T2.s2 += 0.03 * sin(t * 1.53 + 2); T2.star += 0.08 * sin(t * 2.3); T2.pitch += 0.025 * sin(t * 0.83 + 1); T2.tglow += 0.06 * sin(t * 1.9);
-      for (const kk in DEF) C2[kk] += (T2[kk] - C2[kk]) * ex(RATE[kk], dt);
-      /* (BH-anim) the stroke's clock: just under one stroke a second in the hover, quicker in travel, in a climb, braking and when he beats hard; an attack may time a downstroke (syT s from now the phase is syP: the clock hurries or waits, it never jumps); calmer with reduced motion */
-      { let rate = (0.84 + 0.4 * run + 0.3 * clm + 0.2 * cl(C2.brake) + 0.3 * cl(C2.beat - 0.45)) * (rmo() ? 0.6 : 1); if (ab.syT > 0.001) { let d = ab.syP - ab.wph; d -= floor(d); if (d / ab.syT < rate * 0.55) d += 1; rate = max(0.45, min(3.4, d / ab.syT)); } ab.wph = (ab.wph + dt * rate) % 1; ab.syT = 0; }
+      const t = ab.clock; T2.s0 += 0.025 * sin(t * 0.47); T2.s1 += 0.02 * sin(t * 0.39 + 1); T2.s2 += 0.03 * sin(t * 0.55 + 2); T2.star += 0.08 * sin(t * 1.2); T2.pitch += 0.02 * sin(t * 0.41 + 1); T2.tglow += 0.06 * sin(t * 1.0);
+      { const cm = 0.5 + 0.5 * ab.vg; for (const kk in DEF) C2[kk] += (T2[kk] - C2[kk]) * ex(RATE[kk] * cm, dt); }   /* (BH-motion: calm in flight, quick in a cast) */
+      /* (BH-motion) the stroke's clock: CFG.stroke, about one stroke in two and a half seconds in the hover, a little quicker in travel, in a climb and when he beats hard, slower with the
+         wings open against the air; it only ever changes its speed. An attack may time a power stroke (syT s from now it must begin; ab.hur: its own speed): the wings are then drawn back from
+         wherever they are (strokeK, the hold) while the clock underneath is brought to the stroke's start, and they swing from there */
+      { const R = CFG.stroke; let rate = (R.hover + R.run * run + R.climb * clm + R.beat * cl((C2.beat - 0.45) * 2) - R.brake * cl(C2.brake)) * (rmo() ? R.rm : 1); if (ab.hur > 0) { rate = max(rate, ab.hur); ab.hur = 0; }
+        if (ab.syT > 0.001 && ab.syT < 0.6) { ab.gOn = 1; ab.gK += (1 - ab.gK) * (1 - exp(-dt * max(9, 3 / max(0.02, ab.syT)))); ab.wph = (ab.wph + dt * rate * (1 - ab.gK)) % 1; }
+        else { if (ab.gOn) { ab.gOn = 0; ab.wph = 0; } ab.gK = ab.gK > 0.001 ? ab.gK * exp(-dt * 16) : 0; ab.wph = (ab.wph + dt * rate) % 1; } ab.syT = 0; }
       // the head: an attack's aim wins; else the nearest enemy the game's targeting gives (looked for a few times a second)
       ab.lookT -= dt; if (ab.lookT <= 0) { ab.lookT = 0.3; let f = null; try { f = H.near(a.x, a.y, 9)[0] || null; } catch (e) {} ab.lk = f; }
-      const ha = P._ha; let aim = false; if (ab.aim.on) { ha.x = (ab.aim.x - a.x) * Tz; ha.y = (ab.aim.y - 0.5 - a.y) * Tz; aim = true; } else if (ab.lk && !ab.lk.dead) { ha.x = (ab.lk.x - a.x) * Tz; ha.y = (ab.lk.y - 0.5 - a.y) * Tz; aim = true; }
+      const ha = P._ha; let aim = false;
+      /* (BH-motion: he looks at a place, not after every step an enemy takes: the look moves on when the one he watches has gone a tile and a half from it, or is another, and never twice within a second) */
+      ab.lkT -= dt; if (ab.lk && !ab.lk.dead) { if (ab.lkT <= 0 && (ab.lko !== ab.lk || hypot(ab.lk.x - ab.lkx, ab.lk.y - ab.lky) > 1.5)) { ab.lko = ab.lk; ab.lkx = ab.lk.x; ab.lky = ab.lk.y; ab.lkT = 1.1; } } else if (ab.lkT <= 0) ab.lko = 0;
+      if (ab.aim.on) { ha.x = (ab.aim.x - a.x) * Tz; ha.y = (ab.aim.y - 0.5 - a.y) * Tz; aim = true; } else if (ab.lko) { ha.x = (ab.lkx - a.x) * Tz; ha.y = (ab.lky - 0.5 - a.y) * Tz; aim = true; }
       // write the contract's object (exact where a hit is timed by it: the blades, the sweep, the wing pulses, the tendrils)
       P.t = g.t; P.dt = dt; P.form = k - 1; P.tile = Tz; P.alpha = a.alpha == null ? 1 : a.alpha; P.lowFx = lowFx(); P.rm = rmo(); P.flash = cl(C2.flash);
       P.face = ab.shF; P.yaw = cl1(fin0(ab.shY)); P.hd = fin0(ab.shH); P.bank = max(-0.34, min(0.34, fin0(C2.bank))); P.pitch = max(-0.22, min(0.36, fin0(C2.pitch))); P.z = max(0, fin0(C2.z)); P.vx = fin0(ab.vx); P.vy = fin0(ab.vy); P.speed = fin0(sp); P.turnRate = fin0(ab.shR); P.settle = cl(C2.settle);
-      P.spread[0] = cl(C2.s0); P.spread[1] = cl(C2.s1); P.spread[2] = cl(C2.s2); P.beat = cl(C2.beat); P.ph = ab.wph; P.brake = cl(C2.brake); P.unfold = cl(Xp.unfold); for (let i = 0; i < 6; i++) P.wingPulse[i] = cl(Xp.wp[i]);
+      P.spread[0] = cl(C2.s0); P.spread[1] = cl(C2.s1); P.spread[2] = cl(C2.s2); P.beat = cl(C2.beat); P.ph = ab.wph; P.vigor = cl(ab.vg); P.strokeK = cl(ab.gK); P.stroke = -1; P.brake = cl(C2.brake); P.unfold = cl(Xp.unfold); for (let i = 0; i < 6; i++) P.wingPulse[i] = cl(Xp.wp[i]);
       P.slashL = cl(Xp.slashL); P.slashR = cl(Xp.slashR); P.bladeGlow = cl(C2.glow); P.headAim = aim ? ha : null; P.jaw = cl(C2.jaw); P.lookDown = cl(C2.look); P.roar = cl(C2.roar); P.eye = cl(C2.eye);
       P.star = cl(C2.star); P.starOpen = cl(C2.open); P.lock = cl(C2.lock); P.jointGlow = cl(C2.joint);
       P.tailMode = MODES[Xp.tailMode] ? Xp.tailMode : 'rest'; P.tailK = cl(Xp.tailK); P.sweep = cl(Xp.sweep); P.spin = fin0(Xp.spin);
@@ -478,10 +496,10 @@ const BAHA_MOVES = (() => {
       for (const kk in DEF) T2[kk] = DEF[kk]; ab.aim.on = 0; if (!ab.act) { Xp.slashL = 0; Xp.slashR = 0; if (!a.bhUlt) { Xp.tailMode = 'rest'; Xp.tailK = 0; Xp.sweep = 0; Xp.spin = 0; } for (let i = 0; i < 6; i++) Xp.wp[i] = 0; }
       // the veil: he thins while his wings would cover the pet or an enemy's warning (looked at a few times a second)
       /* (BH-anim: at his size the question is what his body or a wing's membrane actually hides (BAHA_GL.covers), not his extents: the pet under a membrane thins him a little, under his body more; an enemy's warning under him thins him and lifts him, the lower pair drawn in) */
-      ab.veilT -= dt; if (ab.veilT <= 0) { ab.veilT = 0.15; let w = 1, zn = 0; try { const G = GLB(), sz = szPx(a), X0 = sx(a.x), Y0 = sy(a.y);
+      ab.veilH -= dt; ab.veilT -= dt;   /* (BH-motion: held over a whole stroke: his wings now sweep over the pet and back, and he must not flicker with them) */ if (ab.veilT <= 0) { ab.veilT = 0.15; let w = 1, zn = 0; try { const G = GLB(), sz = szPx(a), X0 = sx(a.x), Y0 = sy(a.y);
           if (G && G.covers) { const cv = G.covers(sz, P, sx(me.x) - X0, sy(me.y) - 0.5 * Tz - Y0, 0.45 * Tz); if (cv) w = cv > 1 ? 0.45 : 0.62; for (const z of X.zones) { if (z.own !== 'enemy' || !(z.r > 0)) continue; if (G.covers(sz, P, sx(z.x) - X0, sy(z.y) - Y0, min(1.2, z.r) * 0.6 * Tz)) { w = min(w, 0.55); zn = 1; break; } } }
-          else { const bb = bounds(sz, P), mx = (bb.x1 - bb.x0) * 0.3, my = (bb.y1 - bb.y0) * 0.3, x0 = X0 + bb.x0 + mx, x1 = X0 + bb.x1 - mx, y0 = Y0 + bb.y0 + my, y1 = Y0 + bb.y1 - my, px = sx(me.x), py = sy(me.y) - 0.5 * Tz; if (px > x0 && px < x1 && py > y0 && py < y1) w = 0.62; } } catch (e) {} ab.veilW = w; ab.liftW = zn; }
-      ab.veil += (ab.veilW - ab.veil) * ex(6, dt); ab.lift = (ab.lift || 0) + ((ab.liftW || 0) - (ab.lift || 0)) * ex(4, dt);
+          else { const bb = bounds(sz, P), mx = (bb.x1 - bb.x0) * 0.3, my = (bb.y1 - bb.y0) * 0.3, x0 = X0 + bb.x0 + mx, x1 = X0 + bb.x1 - mx, y0 = Y0 + bb.y0 + my, y1 = Y0 + bb.y1 - my, px = sx(me.x), py = sy(me.y) - 0.5 * Tz; if (px > x0 && px < x1 && py > y0 && py < y1) w = 0.62; } } catch (e) {} if (w <= ab.veilW) { ab.veilW = w; ab.veilH = 2.6; } else if (ab.veilH <= 0) ab.veilW = w; ab.liftW = zn; }
+      ab.veil += (ab.veilW - ab.veil) * ex(ab.veilW < ab.veil ? 5 : 1.6, dt); ab.lift = (ab.lift || 0) + ((ab.liftW || 0) - (ab.lift || 0)) * ex(4, dt);
     }
 
     /* ================= the fighter's loop (20g's tick in 'fight'); his time counts only from combat-ready ================= */
