@@ -300,7 +300,7 @@ var AF_FAR = (() => {
   /* the overlooks: stand at a pad, and the piece is where it says (tiles off the middle of the view): [district, pad or place, depth, model, right, down, flipped] */
   const OVER = [[1, 'O', 1, 'stack1', -2.4, -3.6], [1, 'M', 2, 'stack0', 3.4, 6.4], [2, 'M', 1, 'colm', -2.6, 6.2], [2, 'P', 1, 'colm', 2.8, -4.2], [3, 'M', 1, 'fins', 3.0, 6.0], [3, 'J', 1, 'fins', -2.8, -4.4], [4, 'M', 1, 'mangr', 3.0, 6.6], [4, 'P', 1, 'mangr', -2.8, -3.2], [5, 'M', 1, 'terr0', -3.2, 7.4], [5, 'O', 1, 'terr1', 2.8, -2.6], [6, 'M', 1, 'fig', -3.0, 7.2], [6, 'P', 1, 'fig', 2.6, -3.0], [7, 'M', 1, 'geode', 3.0, 6.8], [7, 'P', 1, 'geode', -2.6, -4.0],
     [8, 'M', 1, 'veil', -3.0, 7.4], [8, 'P', 1, 'veil', 2.8, -2.4], [9, 'M', 1, 'nest0', 3.0, 6.4], [9, 'P', 1, 'nest0', -2.6, -4.2], [10, 'N', 2, 'limb0', 1.0, 7.0], [11, 'M', 1, 'nest1', -3.0, 6.8], [11, 'P', 1, 'nest1', 2.6, -3.4], [12, 'M', 1, 'lake', 3.0, 5.8], [12, 'P', 1, 'lake', -2.8, -4.6],
-    [9, [125.5, 186.5], 1, 'nest0', -0.8, -4.4], [9, [137.5, 162.5], 1, 'nest0', 1.2, -4.6]], SET = [];
+    [9, [125.5, 186.5], 1, 'nest0', -0.8, -4.4]], SET = [];
   function authored() { if (SET.length) return SET; for (const [d, k, li, n, rx, dn, fl] of OVER) { const p = Array.isArray(k) ? { x: k[0], y: k[1] } : AF.pad(d, k), B = LV[bandAt(p.x, p.y)]; SET.push({ b: B.key, li: 1, px: p.x, py: p.y, rx, dn, x: 0, y: 0, n, fl: !!fl }); } return SET; }
   function pickOf(W, h) { let t = 0; for (let i = 1; i < W.length; i += 2) t += W[i]; h *= t; for (let i = 0; i < W.length; i += 2) if ((h -= W[i + 1]) < 0) return W[i]; return W[0]; }
   const CELL = new Map();
