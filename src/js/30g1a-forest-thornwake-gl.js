@@ -236,8 +236,8 @@ if (typeof AF_ART !== 'undefined') { const M = (id, n, g) => AF_ART.mat(id, { n,
 
     yield;
     /* moss in every joint of the wedge, a thick ridge of it behind the horns with ferns standing in it */
-    M.comb(F, V, (v, q) => { const w = wedge(v.p), rd = v.p[0] > 0.75 && v.p[0] < 1.62 && abs(v.p[1]) < 0.24 && v.n[2] > 0.45; if (!rd && (w < 0.22 || v.n[2] < -0.1)) return null; return { gap: rd ? 0.1 : 0.17, len: rd ? 0.2 : 0.17, w: 0.075, dir: [-0.7, v.p[1] * 1.5, -0.35], lift: 0.8, tone: q(), seg: 2, m: 166, ao: 0.85 }; }, 5);
-    for (let i = 0; i < 9; i++) { const x = 1.5 - i * 0.1, s = on([x, (i % 3 - 1) * 0.13, 3], [0, 0, -1]), a = (r() - 0.5) * 2.4 + (i % 2 ? 1.5 : -1.5); M.hold(ix.neck, ix.chest, x < 1.15 ? 0.8 : 0.2); M.fern(s.p, nrm([-0.55 + 0.25 * cos(a), sin(a), 0.7]), 0.44 + r() * 0.16, 167.1, 0.4 + r() * 0.4, 6); }
+    M.comb(F, V, (v, q) => { const w = wedge(v.p), rd = v.p[0] > 0.75 && v.p[0] < 1.62 && abs(v.p[1]) < 0.24 && v.n[2] > 0.45; if (!rd && (w < 0.22 || v.n[2] < -0.1)) return null; return { gap: rd ? 0.12 : 0.185, len: rd ? 0.2 : 0.17, w: 0.075, dir: [-0.7, v.p[1] * 1.5, -0.35], lift: 0.8, tone: q(), seg: 2, m: 166, ao: 0.85 }; }, 5);
+    for (let i = 0; i < 8; i++) { const x = 1.5 - i * 0.1, s = on([x, (i % 3 - 1) * 0.13, 3], [0, 0, -1]), a = (r() - 0.5) * 2.4 + (i % 2 ? 1.5 : -1.5); M.hold(ix.neck, ix.chest, x < 1.15 ? 0.8 : 0.2); M.fern(s.p, nrm([-0.55 + 0.25 * cos(a), sin(a), 0.7]), 0.44 + r() * 0.16, 167.1, 0.4 + r() * 0.4, 6); }
     for (let i = 0; i < 3; i++) { const c = CO[Math.floor(r() * CO.length)]; if (!c) break; M.hold(ix.rock); for (let j = 0; j < 1; j++) { const a = r() * TAU; M.fern(add(c[0].p, [0.08 * cos(a), 0.08 * sin(a), 0.04]), nrm([cos(a), sin(a), 0.7]), 0.3 + r() * 0.12, 167.1, r(), 5); } }
 
     yield;
