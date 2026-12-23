@@ -198,9 +198,16 @@ AF.mod('pop', (X, made) => {
     if (W && sp && sp.habit) {   /* the places its habit needs: the water's edge, the mushroom beds */
       const z = AF.district(H.d);
       if (z.water) { let bd = 12; for (const q of z.water) { const dd = hyp(q[0] - H.x, q[1] - H.y); if (dd < bd) { bd = dd; P.water = edge(q[0], q[1], H); } } }
-      if (sp.habit === 'forage') { P.beds = []; z.gather.forEach((q, i) => { if (q.type !== 'mushroom') return; const G = W.gather().find(r => r.id === q.id); if (G && hyp(G.x - H.x, G.y - H.y) < 16 && Math.abs((W.h(G.x, G.y, 0) || 0) - H.z) <= 3) P.beds.push([G.x, G.y]); }); }
+      if (!P.water && (sp.habit === 'fish' || sp.habit === 'graze')) P.water = shore(H, sp.habit === 'fish' ? 13 : 9);
+      if (sp.habit === 'forage') { P.beds = []; z.gather.forEach((q, i) => { if (q.type !== 'mushroom') return; const G = W.gather().find(r => r.id === q.id); if (G && hyp(G.x - H.x, G.y - H.y) < 16 && Math.abs((W.h(G.x, G.y, 0) || 0) - H.z) <= 3) P.beds.push([G.x, G.y]); });
+        /* (the survey's mushroom patches are few: a pack with none in reach has two small beds of its own, fixed, on its own ground) */
+        if (!P.beds.length) for (let k = 0; k < 2; k++) for (let R = 4.6; R >= 2; R -= 0.6) { const a = H.ix * 1.7 + 0.9 + k * 2.6, x = H.x + Math.cos(a) * R, y = H.y + Math.sin(a) * R; if (W.canStand(x, y, 0, 0.5) && Math.abs((W.h(x, y, 0) || 0) - H.z) <= 1.5 && hyp(x - H.ox, y - H.oy) > 2) { P.beds.push([x, y]); (P.ownBeds = P.ownBeds || []).push([x, y]); break; } } }
     }
     packs.set(hab, P); return P; }
+  /* the nearest water of the baked ground (kind 7) with standable ground beside it at the pack's height, walked out to in a
+     straight line from the pack (so it can be reached): the bank, or null */
+  function shore(H, R) { for (let r = 2; r <= R; r += 0.5) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832 + H.ix, ca = Math.cos(a), sa = Math.sin(a); if (W.kind(H.x + ca * r, H.y + sa * r) !== 7) continue;
+      let q = null, z = H.z; for (let d = 0.5; d < r; d += 0.5) { const x = H.x + ca * d, y = H.y + sa * d, h = W.h(x, y, 0); if (h == null || Math.abs(h - z) > 1) break; z = h; if (Math.abs(h - H.z) <= 2 && W.canStand(x, y, 0, 0.45)) q = [x, y, d]; } if (q && r - q[2] < 1.6) return [q[0], q[1]]; } return null; }
   /* the walkable spot nearest a water point, on the pack's side */
   function edge(wx, wy, H) { const dx = H.x - wx, dy = H.y - wy, d = hyp(dx, dy) || 1; for (let r = 0; r <= Math.min(d, 9); r += 0.5) { const x = wx + dx / d * r, y = wy + dy / d * r; if (W.canStand(x, y, 0, 0.45) && Math.abs((W.h(x, y, 0) || 0) - H.z) <= 2) return [x, y]; } return null; }
   /* where the pack's anchor is on its triangle at a clock time (ms): a walk along a side, then a stay at the corner */

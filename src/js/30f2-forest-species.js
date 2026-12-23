@@ -303,6 +303,8 @@ const AF_SPECIES = (() => {
       if (m.type === 'aflockclaw' && m.aggro && m.afA != null) {   /* its armour: a thick arc on the ground, open on the small claw's side */
         const cl = m.afClaw || 1, a0 = m.afA - cl * 0.6, a1 = a0 + cl * (TAU - 1.9); c.save(); c.strokeStyle = 'rgba(70,68,76,.75)'; c.lineWidth = Math.max(2.5, T * 0.09); c.beginPath(); c.arc(X.sx(m.x), X.sy(m.y), m.r * 1.35 * T, Math.min(a0, a1), Math.max(a0, a1)); c.stroke(); c.restore(); }
     }
+    /* a Capback pack's own mushroom beds: little shelf caps on the ground, fixed */
+    for (const [, P] of pop._dbg.packs) if (P.ownBeds) P.ownBeds.forEach((q, k) => { if (!pop.inView(q[0], q[1], 1)) return; c.save(); c.strokeStyle = LN; c.lineWidth = Math.max(1, T * 0.025); for (let i = 0; i < 5; i++) { const an = i * 2.4 + k, R = 0.12 + 0.11 * i, x = X.sx(q[0] + Math.cos(an) * R), y = X.sy(q[1] + Math.sin(an) * R * 0.7), w = T * (0.13 - i * 0.012); c.fillStyle = '#EFE3CC'; c.fillRect(x - w * 0.25, y - w * 0.1, w * 0.5, w * 0.7); c.beginPath(); c.ellipse(x, y - w * 0.1, w, w * 0.6, 0, Math.PI, TAU); c.closePath(); c.fillStyle = i % 2 ? '#B4622A' : '#C9762E'; c.fill(); c.stroke(); } c.restore(); });
     /* the fish a Reedvolt pack chases: a ripple and a small fish, ambient */
     for (const [, P] of pop._dbg.packs) if (P.fish && P.water && pop.inView(P.fish[0], P.fish[1], 1)) { const x = X.sx(P.fish[0]), y = X.sy(P.fish[1]); c.save(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, T * (0.18 + 0.1 * Math.sin(t * 5)), T * 0.08, 0, 0, TAU); c.stroke(); c.fillStyle = '#C9D6DE'; c.beginPath(); c.ellipse(x, y, T * 0.09, T * 0.04, Math.sin(t * 3), 0, TAU); c.fill(); c.restore(); }
   }
