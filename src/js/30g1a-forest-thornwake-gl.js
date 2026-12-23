@@ -155,7 +155,7 @@ const AF_BM = (() => {
   function dust(c, Z, S) { const P = puffs(); if (!P || !Z.dust.length) return; Z.dust = Z.dust.filter(d => S.t - d.t0 < d.L && S.t >= d.t0); c.save(); const a0 = c.globalAlpha; for (const d of Z.dust) { const q = S.t - d.t0, u = q / d.L, z = max(0, d.z + d.vz * q - (d.chip ? 4.5 : 0.5) * q * q), X = S.X + (d.x + d.vx * q - S.x) * S.T, Y = S.Y + (d.y + d.vy * q - S.y - z * ZK) * S.T; if (d.chip) { c.globalAlpha = a0 * (1 - u * u); c.fillStyle = '#4C4A48'; c.beginPath(); c.arc(X, Y, d.r * S.T, 0, TAU); c.fill(); } else { const R = d.r * (0.6 + 1.5 * u) * S.T; c.globalAlpha = a0 * 0.62 * (1 - u); c.drawImage(P[d.kind] || P[0], X - R, Y - R * 0.8, R * 2, R * 1.6); } } c.restore(); }
 
   /* ================= definitions, building, drawing ================= */
-  /* def(id, { rig, build(M, lod), pose(ch, S, Z), place(R, ch, S, Z, dt), x(ch, S, Z) -> 8 numbers for its materials, stride, under / over(c, S, Z): 2D before and after }) */
+  /* def(id, { rig, build(M, lod), pose(ch, S, Z), place(R, ch, S, Z, dt), x(ch, S, Z) -> 8 numbers for its materials, stride, under / over(c, S, Z): 2D before and after, items(Z, S, f) -> more of the kit's items in the same picture }) */
   const DEF = {}, CH = {}, X0 = [0, 0, 0, 0, 0, 0, 0, 0];
   const def = (id, d) => { d.id = id; d.mesh = {}; DEF[id] = d; return d; };
   /* a boss's mesh at a level of detail: 1 a fight's, 2 the studio's and the Bestiary's */
@@ -169,7 +169,7 @@ const AF_BM = (() => {
   function pose(id, S) { const D = DEF[id]; let Z = S.st && S.st.bm; if (!Z || Z.D !== D) { Z = state(D); if (S.st) S.st.bm = Z; } const dt = step(Z, S), C = channels(Z, S, dt), R = Z.R; R.clear(); D.place(R, C, S, Z, dt); Z.pal = R.look(); return Z; }
   function draw(id, c, S) { const D = DEF[id]; if (!D || !on()) return false;
     const Z = pose(id, S), M = mesh(id, S.lod || 1), fx = low(); if (!fx) dust(c, Z, S); else Z.dust.length = 0;
-    const q = c.getTransform ? c.getTransform() : null, px = min(S.maxPx || 112, S.T * (q ? hyp(q.a, q.b) : 1) * (fx ? 0.75 : 1)), L = AF_ART.live([{ g: M, bones: Z.pal, f: D.x ? D.x(Z.ch, S, Z) : X0 }], { px, pitch: S.pitch, light: S.light, shadow: S.shadow == null ? 0.72 : S.shadow, t: S.t % 600, ss: fx ? 1 : S.ss, ink: fx ? 0 : 1, sky: S.sky });
+    const q = c.getTransform ? c.getTransform() : null, px = min(S.maxPx || 112, S.T * (q ? hyp(q.a, q.b) : 1) * (fx ? 0.75 : 1)), F8 = D.x ? D.x(Z.ch, S, Z) : X0, L = AF_ART.live([{ g: M, bones: Z.pal, f: F8 }].concat(D.items ? D.items(Z, S, F8) : []), { px, pitch: S.pitch, light: S.light, shadow: S.shadow == null ? 0.72 : S.shadow, t: S.t % 600, ss: fx ? 1 : S.ss, ink: fx ? 0 : 1, sky: S.sky });
     if (!L) return false; if (D.under) D.under(c, S, Z); AF_ART.blit(c, L, S.X, S.Y, S.T, 1); if (D.over) D.over(c, S, Z); return true; }
   /* from the framework's own draw(c, b, V); a recovery's u is counted here (the framework leaves it 0) */
   function hook(id, c, b, V) { if (!DEF[id]) return false; const p = V.pose, m = b.m, r = b.R && b.R.c; let u = p.u || 0; if (r && r.ph === 2) u = cl((r.t - r.M.w - r.M.a) / max(0.05, r.endAt - r.M.w - r.M.a));
