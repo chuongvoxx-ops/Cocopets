@@ -7967,6 +7967,10 @@ vec3 bhEnv(vec3 r, float rough) { float up = dot(r, uUP), w = 0.05 + rough * 0.5
   e += vec3(0.5, 0.62, 0.9) * smoothstep(0.72 - bw, 0.97, -sd) * smoothstep(-0.25 - bw, 0.05, up) * (1.0 - smoothstep(0.45, 0.8 + bw, up)) / (1.0 + rough);
   float hz = up - 0.02; e += vec3(0.55, 0.32, 0.16) * exp(-hz * hz / (0.004 + rough * 0.06)) * 0.3;
   return e * uAmb; }
+/* (BH-body) the core's heartbeat p 0..1: how strongly it glows (x), and the light that ring round it carries at a distance d (y): each beat sends one out */
+vec2 bhBeat(float p, float d, float still) { float q = fract(p - 0.24), b = smoothstep(0.0, 0.035, p) * exp(-p * 8.5) + 0.5 * smoothstep(0.0, 0.035, q) * exp(-q * 9.5);
+  float r1 = 0.9 + p * 21.0, r2 = 0.9 + q * 21.0, w = 0.55 + 0.05 * d, a = (d - r1) / w, c = (d - r2) / w, g = exp(-a * a) * exp(-r1 * 0.19) + 0.5 * exp(-c * c) * exp(-r2 * 0.19);
+  return mix(vec2(b, g), vec2(0.3 + 0.2 * sin(p * 6.2831853), 0.0), still); }
 float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0.0, 1.0 - th * th), 0.5 / (rough * rough + 0.002)); }
 /*</BAHA-FN>*/
 `;
@@ -7998,7 +8002,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
         float rg=smoothstep(mix(0.84,0.78,bDet),0.99,edge+(g2-0.5)*0.26+(tH-0.5)*0.12),bd=smoothstep(0.0,0.85,edge);F0=mix(vec3(0.1,0.097,0.115),vec3(0.36,0.35,0.41),bd*mix(0.35,1.0,mix(0.5,tH,0.35+0.65*bDet)))*(0.7+0.6*g2)*mix(0.72,mix(0.7,1.45,tH),0.25+0.75*bDet);F0=mix(F0,vec3(1.0,0.7,0.3),rg);rough=mix(mix(0.38,0.27,bDet),0.18,rg);anis=0.5;}
       if(id==2501){F0=vec3(1.0,0.55,0.16)*mix(vec3(0.78,0.75,0.7),vec3(1.05,1.07,1.1),tH)*(0.82+0.36*g2);rough=0.3+0.12*(g2*2.0-1.0)+0.06*(tH-0.5);anis=0.75;dfk=0.1;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.76,0.38);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
       if(id==2502){F0=vec3(0.6,0.61,0.67)*(0.8+0.4*g2);rough=0.26;anis=0.4;if(v2>0.5){F0=mix(vec3(0.34,0.34,0.36),vec3(0.95,0.95,0.97),smoothstep(0.6,0.95,edge));rough=0.22+0.05*(g2*2.0-1.0);anis=0.8;dfk=0.04;}if(pol>0.5){F0=vec3(0.95,0.95,0.97);rough=0.09;anis=0.15;}}
-      float hGd=0.0;
+      float hGd=0.0;vec2 hb=bWing>0.5?vec2(0.0):bhBeat(xc.y,sl,xc.x);
       if(id==2502&&bF>0.35){   /* (BH-body) a great horn: polished black metal, a steel light along its top edge, melting into gold toward the tip (ao carries the place along it) */
         float ht=ao,gd=smoothstep(0.71,0.78,ht+(g2-0.5)*0.035),tp=smoothstep(0.25,0.95,edge);bAO=0.55+0.45*smoothstep(0.0,0.1,ht);
         F0=mix(vec3(0.05,0.05,0.062),vec3(0.62,0.64,0.72),tp*(1.0-0.35*ht));F0=mix(F0,vec3(1.0,0.76,0.38),gd);rough=mix(0.15,0.19,gd);anis=0.3;hGd=gd;}
@@ -8021,7 +8025,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       c+=F0*(vec3(0.3,0.31,0.36)*bev*(0.35+0.65*bFar)+step(2500.5,float(id))*step(float(id),2501.5)*(0.1+0.3*bFar))*cav;if(id==2501)c=mix(c,c*vec3(1.45,1.1,0.66)+vec3(0.1,0.04,0.0)*cav,bFar);
       c+=vec3(1.0,0.09,0.05)*pow(1.0-nv,2.6)*(0.3+0.2*F0.r)*cav*(1.0-bWing)*(0.7+0.8*bTen);
       c+=(F0*0.35+0.05)*min(starL,vec3(0.45,0.6,1.1))*(0.6+1.1*(1.0-rough));
-      c+=vec3(0.05,0.15,0.55)*bStar*(1.0+0.6*bChg)*exp(-sl*sl*0.028)*(0.35+0.65*max(0.0,dot(n,sd/max(1e-5,length(sd)))))*uOcc[11].w*(1.0-bWing);   /* (BH-body: its soft blue spill on what stands nearest: the frame, the first chevrons, the neck's base) */
+      c+=vec3(0.05,0.15,0.55)*bStar*(1.0+0.6*bChg)*exp(-sl*sl*0.028)*(0.35+0.65*max(0.0,dot(n,sd/max(1e-5,length(sd)))))*uOcc[11].w*(1.0-bWing)*(0.75+0.9*hb.x);c+=vec3(0.16,0.42,1.25)*hb.y*(0.6+0.8*bStar)*(1.0+0.8*bChg)*(0.3+F0*0.9)*(0.4+0.6*max(0.0,dot(n,sd/max(1e-5,length(sd)))))*uOcc[11].w;   /* (BH-body: its soft blue spill on what stands nearest: the frame, the first chevrons, the neck's base) */
       if(id==2501&&bF>0.35)c*=vec3(0.42,0.37,0.34);   /* (BH-body: the wing hubs beside his head: old bronze) */
       if(id==2509&&bF<0.15){vec3 fg=vec3(1.0,0.42,0.07)*(0.3+bThr)*(0.25+0.6*smoothstep(0.12,0.7,bOc));c+=fg;em+=fg*0.5;}   /* (the fangs' roots catch the throat's fire) */
       em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bWing*smoothstep(0.75,1.0,edge)*0.9;
@@ -8060,7 +8064,18 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       c*=(1.0-0.6*smoothstep(0.94,0.985,u))*mix(vec3(0.78,0.62,0.74),vec3(1.0),bFar)*vec3(1.0,0.66,0.82)*(0.84+0.16*cos(sv*18.85))*(0.72+0.28*smoothstep(0.0,0.7,u)+0.12*sin(u*9.0+w0*4.0-bT*0.25));
       {float sl=(c.r*0.8+c.g*0.9)*(1.0+0.25*bFar);c=mix(vec3(0.06,0.0,0.012),vec3(0.4,0.006,0.04),smoothstep(0.1,1.5,sl));c=mix(c,vec3(0.82,0.03,0.07),smoothstep(1.5,3.4,sl));c=mix(c,vec3(1.7,0.3,0.3),smoothstep(3.4,6.5,sl));}   /* (the grade: dark wine by the spars and in the folds, saturated red mid-panel, hot only where it is lit through) */
       em=vec3(2.2,0.17,0.2)*(vein*(0.55+0.1*bTen+0.3*bChg)+cur*(0.45+0.22*bTen+0.5*bChg))+mix(GW,WH,0.3)*pul*(0.7+0.6*vein);c+=em;}
-    if(id==2505){float lens=step(0.15,bF),fl=0.5+0.5*vn(L.yz*3.1+vec2(bT*0.9,-bT*0.6)),fc=pow(nv,1.6),k=(0.9+1.25*min(1.6,bStar))*(1.0+0.3*bFar);float fy=abs(L.y),fz=abs(L.z),flr=max(exp(-fy*9.0)*exp(-fz*0.7),exp(-fz*9.0)*exp(-fy*1.1));
+    if(id==2505&&bF>0.25){   /* (BH-body) THE CORE: a ball of plasma seen into. Four shells at falling depth along the eye's own ray, each turning its own way: dark blue between, threads of light on them, a white heart that the nearer threads cross */
+      vec3 Q=(L-vec3(0.42,0.0,0.0))/0.94,V=bhQ(vec4(-vQ.xyz,vQ.w),uV);float st=1.0-xc.x,nvO=max(0.0,dot(normalize(Q),V)),tt=bT*(1.0+0.9*bChg)*mix(0.35,1.0,st);vec2 hb=bhBeat(xc.y,0.0,xc.x);
+      float pw=(0.62+0.5*min(1.6,bStar))*(0.8+0.75*hb.x+0.5*bChg),thr=0.0,deep=0.0;
+      for(int i=0;i<4;i++){float fi=float(i),a=tt*(0.32-0.17*fi)+fi*1.7,ca=cos(a),sa=sin(a);vec3 p=Q-V*nvO*0.42*fi;p=vec3(p.x,p.y*ca-p.z*sa,p.y*sa+p.z*ca);
+        vec2 u=p.yz*(2.3+0.5*fi)+p.x*vec2(1.7,-1.3)+vec2(fi*5.3,-tt*0.22);u+=(vec2(vn(u*1.3+tt*0.2),vn(u*1.3+9.7-tt*0.17))-0.5)*1.5;
+        float r1=1.0-abs(2.0*vn(u*1.6)-1.0),r2=1.0-abs(2.0*vn(u*3.4+3.1)-1.0);thr+=(pow(r1,7.0)+0.45*pow(r2,9.0))*(1.0-0.17*fi);deep+=vn(u*0.9+7.0)*0.25;}
+      float heart=pow(nvO,3.4),shade=smoothstep(0.28,0.72,deep);
+      c=mix(vec3(0.015,0.05,0.34),vec3(0.07,0.27,1.25),shade)*(0.55+0.6*nvO)*pw;
+      c+=vec3(0.3,0.72,1.9)*thr*0.62*pw;
+      c+=vec3(1.0,1.25,1.7)*heart*(0.42+0.95*shade)*(0.75+0.5*hb.x)*pw;c+=vec3(1.5,1.6,1.8)*pow(heart,3.0)*(0.35+0.5*hb.x+0.35*bChg);
+      c+=vec3(0.25,0.6,1.9)*pow(1.0-nvO,2.0)*(0.8+0.8*hb.x)*pw;c*=1.0+0.35*bFar;em=c*0.8;}
+    else if(id==2505){float lens=step(0.15,bF),fl=0.5+0.5*vn(L.yz*3.1+vec2(bT*0.9,-bT*0.6)),fc=pow(nv,1.6),k=(0.9+1.25*min(1.6,bStar))*(1.0+0.3*bFar);float fy=abs(L.y),fz=abs(L.z),flr=max(exp(-fy*9.0)*exp(-fz*0.7),exp(-fz*9.0)*exp(-fy*1.1));
       if(lens>0.5){float r=length(L.yz);c=vec3(0.02,0.035,0.09)+BL*(0.1+0.9*bStar)*exp(-r*r*1.3)*(0.7+0.3*fl)+vec3(0.04,0.15,0.62)*(0.35+0.6*bStar+0.4*bChg)*exp(-r*r*0.14)*(0.55+0.45*fl);em=c*0.6;}
       else{vec3 base=mix(vec3(0.14,0.34,1.9),vec3(1.2,1.5,2.4),fc*(0.45+0.55*fl));base=mix(base,vec3(0.2,0.35,1.2),0.6*smoothstep(0.86,1.0,edge));
         float nh=max(0.0,dot(n,hv));c=base*k+vec3(1.0)*pow(nh,120.0)*2.0*sh+bhEnv(rr,0.05)*(0.05+0.6*fr);{float rf=0.5+0.5*sin(dot(rr,vec3(7.0,5.0,3.0))+bT*0.8),sk2=pow(vn(L.yz*6.0+n.xy*8.0+vec2(bT*1.7,-bT*1.1)),7.0)*5.0;c=mix(c,c*vec3(0.55,0.8,1.5),0.3*rf)+vec3(1.6,1.8,2.2)*sk2*k*0.6;}c+=vec3(1.5,1.7,2.2)*flr*k*0.9;em=base*k*0.85+vec3(1.5,1.7,2.2)*flr*k*0.7;}}
@@ -8074,12 +8089,22 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       else{c=vec3(0.05,0.015,0.012)*(0.4+hm)+mix(vec3(1.5,0.42,0.08),vec3(1.7,1.1,0.5),bThr*fl)*(0.6+1.4*bThr)*(1.0-0.75*dp)*(0.7+0.3*fl);em=c*0.8;}}
     if(id==2511){float cen=1.0-smoothstep(0.0,0.9,edge);vec3 col=mix(vec3(1.15,0.04,0.03),vec3(2.3,1.2,0.9),pow(cen,3.0)*0.85);float fl=0.8+0.2*sin(bT*2.3+L.z*1.3);
       c=col*(0.6+0.5*bTen+0.4*bChg)*fl+bhEnv(rr,0.1)*(0.04+0.7*fr);em=col*(0.5+0.4*bTen)*fl;}
-    if(id==2512&&bF>0.05&&bF<0.15){   /* (BH-body) the Star Core's ethereal light: a thin blue veil round it, clear over the star itself, and slow wisps that drift out of it and fade; it breathes, and rises with his charge */
-      if(dot(vN,uV)<0.0)discard;float r=length(L.yz*vec2(0.125,0.1136))*1.09,st=1.0-xc.x;vec2 dr=L.yz/max(0.05,length(L.yz));float br=1.0+0.2*sin(bT*1.15)*st;
+    if(id==2512&&bF>0.05&&bF<0.15){   /* (BH-body) the core's light in the air before his chest: a thin blue veil with slow wisps that drift out of it and fade; on the plane of the star itself (where the eye's ray meets it) the corona close round the orb, thin arcs that reach from it to the frame's inner edge, and the ring each heartbeat sends out */
+      if(dot(vN,uV)<0.0)discard;float r=length(L.yz*vec2(0.125,0.1136))*1.09,st=1.0-xc.x;vec2 dr=L.yz/max(0.05,length(L.yz));
+      vec3 V=bhQ(vec4(-vQ.xyz,vQ.w),uV);float vx=max(0.2,V.x),on=smoothstep(0.12,0.4,V.x);vec2 P=L.yz-V.yz*((L.x-0.6)/vx);float rp=length(P);vec2 hb=bhBeat(xc.y,rp,xc.x);
       float w1=vn(dr*2.6+vec2(r*4.2-bT*0.3*st,bT*0.05*st)),w2=vn(dr*5.0+vec2(bT*0.04*st,r*6.0-bT*0.42*st)),wp=pow(w1,2.2)*1.5*(0.45+0.9*w2);
-      float cl1=smoothstep(0.03,0.3,r),fog=pow(max(0.0,1.0-r),2.2),far=max(0.0,1.0-r);float k=min(1.9,bStar*(0.95+0.3*bFar)+0.75*bChg)*br;
-      float a=(fog*0.5*(0.3+0.7*cl1)+wp*far*sqrt(far)*0.85*cl1)*k*(1.0-smoothstep(0.2,0.8,uSpill));vec3 col=mix(vec3(0.1,0.34,1.5),vec3(0.5,0.95,1.9),clamp(fog*0.9+wp*0.35,0.0,1.0));
-      col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*0.1);return;}
+      float cl1=smoothstep(0.03,0.3,r),fog=pow(max(0.0,1.0-r),2.2),far=max(0.0,1.0-r);float k=min(1.9,bStar*(0.95+0.3*bFar)+0.75*bChg)*(0.86+0.5*hb.x);
+      float a=(fog*0.46*(0.3+0.7*cl1)+wp*far*sqrt(far)*0.85*cl1)*k;vec3 col=mix(vec3(0.1,0.34,1.5),vec3(0.5,0.95,1.9),clamp(fog*0.9+wp*0.35,0.0,1.0))*a;
+      /* the corona: close, soft, thinner over the orb's own face so its detail stays */
+      float co=exp(-rp*rp*mix(0.34,0.2,bFar))*(0.22+0.78*smoothstep(0.55,1.15,rp))*k*on;col+=vec3(0.3,0.72,1.9)*co*(0.55+0.75*hb.x);a+=co*0.5;
+      /* the arcs: five, each wandering, flickering out and striking again elsewhere */
+      if(bPx>5.0){vec2 q=vec2(P.x/1.02,P.y/(P.y<0.0?1.1:1.45));float rr=length(q),an=atan(q.x,q.y),ca=abs(cos(an)),sa=abs(sin(an)),eg=2.1*(0.27+pow(pow(ca,0.62)+pow(sa,0.62)+1e-4,-1.613)),arc=0.0,tm=bT*mix(0.25,1.0,st)*(1.0+0.8*bChg);
+        for(int i=0;i<5;i++){float fi=float(i),ep=floor(tm*0.55+fi*0.37),lf=fract(tm*0.55+fi*0.37),a0=fi*1.2566+(vn(vec2(ep*3.7,fi*5.1))-0.5)*1.5+(vn(vec2(rr*2.6-tm*1.7,fi*7.3+ep))-0.5)*0.9*smoothstep(0.7,1.8,rr)+(vn(vec2(rr*8.0+tm*4.0,fi*3.1))-0.5)*0.16;
+          float dl=an-a0;dl-=6.2831853*floor(dl/6.2831853+0.5);float ds=abs(dl)*rr;arc+=(exp(-ds*ds*260.0)+0.3*exp(-ds*ds*26.0))*smoothstep(0.0,0.12,lf)*(1.0-smoothstep(0.5,0.95,lf));}
+        arc*=smoothstep(0.78,1.0,rr)*(1.0-smoothstep(eg-0.12,eg+0.1,rr))*on*smoothstep(5.0,12.0,bPx)*(0.55+0.45*min(1.5,bStar)+0.6*hb.x+0.6*bChg);col+=vec3(0.75,1.15,2.0)*arc*0.95;a+=arc*0.5;}
+      /* the ring of each beat */
+      float rg=hb.y*on*(0.5+0.6*min(1.5,bStar)+0.7*bChg)*(1.0-smoothstep(5.5,7.8,rp));col+=vec3(0.28,0.66,1.9)*rg*0.8;a+=rg*0.4;
+      float fd=1.0-smoothstep(0.2,0.8,uSpill);col=vec3(tone(col.r),tone(col.g),tone(col.b))*fd;gl_FragColor=vec4(col*uAlpha,min(1.0,a*fd)*uAlpha*0.1);return;}
     if(id==2512){float k=bF>0.35?smoothstep(0.17,0.45,bThr)*(0.5+1.2*bThr):bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.35?vec3(1.9,0.5,0.07):bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.8,0.6,0.12):vec3(0.4,0.66,2.0);float a=pow(nv,2.6)*(bF>0.35?0.9:bF>0.25?0.26:bF>0.15?0.6+0.4*bFar:0.28+0.66*bFar)*min(1.6,k)*(0.92+0.08*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*(bF>0.35?0.3:bF>0.25?0.75:0.25));return;}
     if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5);
       if(slot>4.5){if(dot(vN,uV)<0.0)discard;float hg=0.6+0.5*bTen+0.3*bChg,ha=pow(nv,2.6)*mix(0.12,0.5,1.0-smoothstep(4.0,14.0,xb.w))*hg*smoothstep(0.02,0.2,s)*(1.0-smoothstep(0.8,1.0,s))*(1.0-smoothstep(0.1,0.6,uSpill))*(0.85+0.15*sin(s*30.0-bT*4.0));vec3 hc=vec3(1.9,0.05,0.05)+vec3(0.5,0.2,0.14)*pow(nv,7.0);gl_FragColor=vec4(vec3(tone(hc.r),tone(hc.g),tone(hc.b))*ha*uAlpha,ha*uAlpha*0.6);return;}   /* (the glow shell: strongest where it faces the eye, nothing at its limb; laid over what is behind it and mostly added to it, so the red also shows on a light ground) */

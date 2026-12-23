@@ -32,7 +32,7 @@ const BAHA_GL = (() => {
 
   /* the materials (20k5uz BAHA-MAT; a fraction .2 / .3 picks a variant, never .5 or more) */
   const MT = { TI: 2500, tiRecess: 2500.2, scale: 2500.3, GOLD: 2501, goldRadial: 2501.2, goldEdge: 2501.3, hub: 2501.4, SIL: 2502, steel: 2502.2, chrome: 2502.3, horn: 2502.4, OBS: 2503, obsInset: 2503.2,
-    SAIL: 2504, STAR: 2505, starLens: 2505.2, HALO: 2512, haloEye: 2512.2, haloRed: 2512.3, haloMouth: 2512.4, haloStar: 2512.1, SEAM: 2506, ring: 2506.2, tailGlow: 2506.3, EYE: 2507, MOU: 2508, gum: 2508.2, FANG: 2509, claw: 2509.2, AETH: 2510, trail: 2510.4, TIP: 2511 };
+    SAIL: 2504, STAR: 2505, starLens: 2505.2, core: 2505.3, HALO: 2512, haloEye: 2512.2, haloRed: 2512.3, haloMouth: 2512.4, haloStar: 2512.1, SEAM: 2506, ring: 2506.2, tailGlow: 2506.3, EYE: 2507, MOU: 2508, gum: 2508.2, FANG: 2509, claw: 2509.2, AETH: 2510, trail: 2510.4, TIP: 2511 };
   const { TI, GOLD, SIL, OBS, SAIL, STAR, SEAM, EYE, MOU, FANG, AETH, TIP } = MT;
 
   /* ================= frames: flat, allocation-free (12 numbers a frame: the rotation row-major, then the origin; world = R local + T) ================= */
@@ -592,6 +592,7 @@ const BAHA_GL = (() => {
   function chevron(Bd, T, zc, h, w, rise, lift, lo) { const tent = v => 1 - abs(v * 2 - 1);
     plateS(Bd, (u, v, d) => { const s = v * 2 - 1, z = zc + rise * abs(s) - h * u, l = lift + 0.1 * u; return torsoPt(T, z, phOf(T, z, s * w * (1 - 0.1 * u)), l + d); }, lo ? [0, 0.16, 0.84, 1] : kn(3, 0.1, 0.07), lo ? [0, 0.05, 0.27, 0.5, 0.73, 0.95, 1] : kn(10, 0.03, 0.03), 0.17, MT.GOLD, { rim: MT.goldEdge, wall: TI, cr: 0.5, inl: !lo, bv: 0.08, h: (u, v) => 0.13 * tent(v) + 0.06 * sin(PI * u) }); cnt('bellyPlate'); }
   const torsoPt = (T, z, ph, k) => { const S = secOf(T, z), xc = (S[2] + S[3]) / 2, hx = (S[2] - S[3]) / 2, c = cos(ph), s = sin(ph); return [xc + (hx + (k || 0)) * se(c, 2.7), (S[1] + (k || 0)) * se(s, 2.7), z]; };
+  const COREX = 0.42, CORER = 0.94;   // the core's place before the star's plane, its radius (the shader has both)
   const STLOW = 0.76;   // (BH-body: the star's lower point and its frame's, drawn up by this much, so the belly's V shows from right under it)
   const STARP = F64([2.25 * BK, 0, 0]), STK = 1.62;   // the Star Core in the chest's frame; its size (the socket, the petals and the ring scale with it)
   const ast = a => pow(pow(abs(cos(a)), 0.62) + pow(abs(sin(a)), 0.62) + 1e-6, -1 / 0.62);   /* (a concave four-pointed star: 1 on the axes, 0.33 on the diagonals) */
@@ -670,6 +671,9 @@ const BAHA_GL = (() => {
     for (let k = 0; k < 4; k++) { const a = k * PI / 2, a1 = a + PI / 4, a0 = a - PI / 4, T = [0, sin(a) * R[k & 1], cos(a) * R[k & 1]], N1 = [0, sin(a1) * r0, cos(a1) * r0], N0 = [0, sin(a0) * r0, cos(a0) * r0], C = [h, 0, 0], Cb = [-h * 0.7, 0, 0], M = [h * 0.42, sin(a) * r0 * 1.25, cos(a) * r0 * 1.25];
       Bd.facet([C, N0, M], STAR); Bd.facet([C, M, N1], STAR); Bd.facet([M, N0, T], STAR); Bd.facet([M, T, N1], STAR); Bd.facet([Cb, T, N0], STAR); Bd.facet([Cb, N1, T], STAR); cnt('starPoint'); }
     void q; cnt('star'); const m = Bd.done(); m.oc = null; return m; }
+  /* (BH-body, the user: 'a pulsing, glowing energy source at the centre') THE CORE: a small dense orb of plasma at the star's heart (its depth, its turning
+     layers and its pulse are the shader's: MT.core, 2505.3); the crystal star's four points are the light that leaves it */
+  function coreMesh(q) { const Bd = mk(1), lo = q < 0.75; Bd.ell([COREX, 0, 0], [CORER, CORER, CORER], MT.core, { seg: lo ? 14 : 28, rings: lo ? 9 : 18 }); cnt('core'); const m = Bd.done(); m.oc = null; return m; }
   /* one of the socket's four petals: a gold-rimmed plate between two of the star's points; it slides out along its diagonal as the socket opens */
   function petalMesh(q) { const Bd = mk(q), Q = n => max(3, round(n * q)), lo = q < 0.75;
     plateS(Bd, (u, v, d) => { const r = lerp(1.18, 2.0, u) * STK, a = PI / 4 + (v * 2 - 1) * lerp(0.6, 0.32, u); return [0.42 + d - 0.16 * u, r * sin(a), r * cos(a)]; }, kn(lo ? 2 : 4, 0.07, lo ? 0 : 0.06), kn(lo ? 2 : 6, 0.05, lo ? 0 : 0.05), 0.18, MT.GOLD, { rim: MT.goldEdge, inl: !lo, cr: 0.5, h: (u, v) => 0.08 * (1 - abs(v * 2 - 1)) });
@@ -860,7 +864,7 @@ const BAHA_GL = (() => {
     const lo = q < 0.75, M = {}; for (const g of GROUPS) M[g.name] = GM(g); for (const k in PARTS) delete PARTS[k];
     /* the torso, the star, the neck and head */
     put(M.body, chestMesh(q), 'CH', { sx: BK }); yield; put(M.body, abdomenMesh(q), 'AB', { sx: BK }); yield; put(M.body, pelvisMesh(q), 'PV', { sx: BK }); yield;
-    { const sm = starMesh(q); for (let i = 2; i < sm.nv * 3; i += 3) if (sm.pos[i] < 0) sm.pos[i] *= STLOW; put(M.body, sm, 'ST'); } { const pm = petalMesh(q); for (let k = 0; k < 4; k++) put(M.body, pm, 'SP' + k, { R: rotX(k * PI / 2), part: 'starPetal' }); } put(M.body, starRingMesh(q), 'SR');
+    { const sm = starMesh(q); for (let i = 2; i < sm.nv * 3; i += 3) if (sm.pos[i] < 0) sm.pos[i] *= STLOW; put(M.body, sm, 'ST'); } put(M.body, coreMesh(q), 'ST'); { const pm = petalMesh(q); for (let k = 0; k < 4; k++) put(M.body, pm, 'SP' + k, { R: rotX(k * PI / 2), part: 'starPetal' }); } put(M.body, starRingMesh(q), 'SR');
     put(M.body, chestExtraMesh(q, 1), 'CX1', { sx: BK }); put(M.body, chestExtraMesh(q, 2), 'CX2', { sx: BK }); yield;
     for (let i = 0; i < NNK; i++) { put(M.body, neckMesh(q, i), 'NK' + i); if (i & 1) yield; } for (let i = 0; i < NTP; i++) put(M.body, throatMesh(q, i), 'TP' + i); yield;
     put(M.body, headMesh(q, 0), 'HD', { s: HEADK }); yield; put(M.body, headMesh(q, 1), 'HX1', { s: HEADK }); put(M.body, headMesh(q, 2), 'HX2', { s: HEADK }); yield; put(M.body, jawMesh(q), 'JW', { s: HEADK }); yield;
@@ -915,7 +919,7 @@ const BAHA_GL = (() => {
   const SK = {}; let NSK = 0; const sk = (n, sz) => { SK[n] = NSK; NSK += sz || 1; };
   for (const n of ['hd', 'hdM', 'hdT', 'bank', 'pitch', 'sag', 'vf', 'vl', 'vwx', 'vwy', 'spd', 'trn', 'jaw', 'look', 'roar', 'open', 'conv', 'brake', 'beat', 'lock', 'hax', 'hay', 'haz', 'tk', 'unf', 'chg',
     'zu', 'rear', 'flare', 'twist', 'tuckL', 'tuckR', 'tfan', 'brace', 'rec', 'flinch', 'gust', 'gwx', 'gwy', 'coil', 'bow', 'acx', 'acy', 'legL', 'legR', 'swS', 'windL', 'windR', 'lead', 'cyaw']) sk(n, 2);
-  sk('sp', 12); sk('wl', 12); sk('ten', NTEN * 6); sk('tenT', NTEN * 2); sk('slash', 4); sk('pt', 12); sk('shd', 2); sk('tlen', NTEN); sk('lg', 4); sk('snk', NTEN);   /* (BH-body: the lower legs' late swing, left and right, appended) */
+  sk('sp', 12); sk('wl', 12); sk('ten', NTEN * 6); sk('tenT', NTEN * 2); sk('slash', 4); sk('pt', 12); sk('shd', 2); sk('tlen', NTEN); sk('lg', 4); sk('snk', NTEN); sk('core', 2);   /* (BH-body: the lower legs' late swing, left and right, appended) */
   const TMODES = { rest: 0, draw: 1, sweep: 2, flick: 3 };
   const SPREAD0 = [0.55, 0.4, 0.34];
   /* ---- (BH-anim) the flight cycle. One stroke is one turn of the phase (S.ph, else the model's own clock): the downstroke is its first DSTR (heavy,
@@ -1008,9 +1012,9 @@ const BAHA_GL = (() => {
   let LAST = null; const NOOPT = { lod: false, tile: 0, el: null, still: false, force: false };
   /* the pose's fields, read ONCE a solve into a flat array (ingest: the only code that looks at S, so pose objects of any shape cost the solver nothing);
      the array is also the pose's signature: an identical one means the frame already solved is still right (an anchor() after draw() solves nothing) */
-  const IX = 56 + NTEN * 6, IN_N = IX + 24, I = { t: 0, k: 1, face: 2, yaw: 3, bank: 4, pitch: 5, z: 6, vx: 7, vy: 8, speed: 9, turn: 10, settle: 11, spread: 12, beat: 15, ph: 16, brake: 17, unfold: 18, pulse: 19, slashL: 25, slashR: 26, bladeGlow: 27, aim: 28, aimX: 29, aimY: 30,
+  const IX = 56 + NTEN * 6, IN_N = IX + 25, I = { t: 0, k: 1, face: 2, yaw: 3, bank: 4, pitch: 5, z: 6, vx: 7, vy: 8, speed: 9, turn: 10, settle: 11, spread: 12, beat: 15, ph: 16, brake: 17, unfold: 18, pulse: 19, slashL: 25, slashR: 26, bladeGlow: 27, aim: 28, aimX: 29, aimY: 30,
     jaw: 31, look: 32, roar: 33, eye: 34, star: 35, open: 36, lock: 37, joint: 38, tmode: 39, tailK: 40, sweep: 41, spin: 42, conv: 43, tenGlow: 44, dis: 45, charge: 46, rm: 47, size: 48, lod: 49, tile: 50, el: 51, ten: 56,
-    rear: IX, flare: IX + 1, twist: IX + 2, tuckL: IX + 3, tuckR: IX + 4, tfan: IX + 5, brace: IX + 6, recoil: IX + 7, shake: IX + 8, flinch: IX + 9, gust: IX + 10, gustX: IX + 11, gustY: IX + 12, coil: IX + 13, bow: IX + 14, windL: IX + 15, windR: IX + 16, point: IX + 17, gnd: IX + 23 };
+    rear: IX, flare: IX + 1, twist: IX + 2, tuckL: IX + 3, tuckR: IX + 4, tfan: IX + 5, brace: IX + 6, recoil: IX + 7, shake: IX + 8, flinch: IX + 9, gust: IX + 10, gustX: IX + 11, gustY: IX + 12, coil: IX + 13, bow: IX + 14, windL: IX + 15, windR: IX + 16, point: IX + 17, gnd: IX + 23, cph: IX + 24 };
   const INB = new Float64Array(IN_N), NONE = -1e9;
   function ingest(S, size, lod, tile, el) { const N = INB; N[I.t] = num(S.t, 0); N[I.k] = kOf(S); N[I.face] = num(S.face, 1) >= 0 ? 1 : -1; N[I.yaw] = max(-1, min(1, num(S.yaw, 0.88))); N[I.bank] = num(S.bank, 0); N[I.pitch] = num(S.pitch, 0); N[I.z] = max(0, num(S.z, 0)); N[I.vx] = num(S.vx, 0); N[I.vy] = num(S.vy, 0);
     N[I.speed] = S.speed != null && isFinite(S.speed) ? max(0, +S.speed) : hypot(N[I.vx], N[I.vy]); N[I.turn] = max(-4, min(4, num(S.turnRate, 0))); N[I.settle] = cl(num(S.settle, 0)); const sp = S.spread; for (let i = 0; i < 3; i++) N[I.spread + i] = cl(arr(sp, i, SPREAD0[i]));
@@ -1020,7 +1024,7 @@ const BAHA_GL = (() => {
     const tm = TMODES[S.tailMode] || 0; N[I.tmode] = tm; N[I.tailK] = cl(num(S.tailK, tm ? 1 : 0)); N[I.sweep] = cl(num(S.sweep, 0)); N[I.spin] = num(S.spin, 0); N[I.conv] = cl(num(S.converge, 0)); N[I.tenGlow] = max(0, min(2, num(S.tendrilGlow, 0.6))); N[I.dis] = cl(num(S.dissolve, 0)); N[I.charge] = cl(num(S.charge, 0));
     N[I.rm] = S.rm || redM() ? 1 : 0; N[I.size] = size; N[I.lod] = lod; N[I.tile] = tile; N[I.el] = el;
     /* (BH-anim) the choreography's own fields (all optional, 0 when absent) */
-    N[I.gnd] = cl(num(S.ground, 1)); N[I.rear] = cl(num(S.rear, 0)); N[I.flare] = cl(num(S.flare, 0)); N[I.twist] = max(-1, min(1, num(S.twist, 0))); N[I.tuckL] = cl(num(S.tuckL, 0)); N[I.tuckR] = cl(num(S.tuckR, 0)); N[I.tfan] = cl(num(S.tendrilFan, 0)); N[I.brace] = cl(num(S.brace, 0)); N[I.recoil] = cl(num(S.recoil, 0)); N[I.shake] = cl(num(S.shake, 0));
+    N[I.gnd] = cl(num(S.ground, 1)); N[I.cph] = S.corePh != null && isFinite(S.corePh) ? +S.corePh - floor(+S.corePh) : NONE; N[I.rear] = cl(num(S.rear, 0)); N[I.flare] = cl(num(S.flare, 0)); N[I.twist] = max(-1, min(1, num(S.twist, 0))); N[I.tuckL] = cl(num(S.tuckL, 0)); N[I.tuckR] = cl(num(S.tuckR, 0)); N[I.tfan] = cl(num(S.tendrilFan, 0)); N[I.brace] = cl(num(S.brace, 0)); N[I.recoil] = cl(num(S.recoil, 0)); N[I.shake] = cl(num(S.shake, 0));
     N[I.flinch] = cl(num(S.flinch, 0)); N[I.gust] = cl(num(S.gust, 0)); N[I.gustX] = max(-1, min(1, num(S.gustX, 0))); N[I.gustY] = max(-1, min(1, num(S.gustY, 0))); N[I.coil] = cl(num(S.neckCoil, 0)); N[I.bow] = cl(num(S.bow, 0)); N[I.windL] = cl(num(S.windL, 0)); N[I.windR] = cl(num(S.windR, 0)); const wq = S.wingPoint; for (let i = 0; i < 6; i++) N[I.point + i] = cl(arr(wq, i, 0));
     const T = S.tendrils; for (let i = 0; i < NTEN; i++) { const o = I.ten + i * 6, E = T ? T[i] : null; if (E) { const has = E.x != null && isFinite(E.x) && isFinite(E.y); N[o] = has ? 1 : 0.5; N[o + 1] = has ? +E.x : 0; N[o + 2] = has ? +E.y : 0; N[o + 3] = has ? cl(num(E.tension, 1)) : 0; N[o + 4] = max(-1, min(1, num(E.pulse, -1))); N[o + 5] = has ? cl(num(E.wrap, 0)) : 0; } else { N[o] = 0; N[o + 1] = 0; N[o + 2] = 0; N[o + 3] = 0; N[o + 4] = -1; N[o + 5] = 0; } } }
   function solve0(S, size, opts) {
@@ -1256,6 +1260,11 @@ const BAHA_GL = (() => {
         g1 * (-0.25 - 0.12 * rs * up + 0.2 * sag + 0.2 * rear - 0.1 * tuckF + 0.3 * wh) + gn * CROUCH[3], g1 * (0.42 + 0.2 * up * rs + 0.16 * sin(lp * 1.3) * live - 0.25 * sag + 0.5 * tuckF - 0.3 * rear + 0.35 * bow + 0.3 * fx + 0.5 * wh) + gn * CROUCH[4],
         0.14 + 0.1 * sag + 0.08 * rear + 0.14 * gn + 0.1 * tuckF + 0.22 * cl(tr) + 0.16 * max(AV[V.bow], N[I.tmode] === 1 ? N[I.tailK] : 0), (up ? 0.5 : 0.3) * (1 - 1.3 * tuckF) * g1 + 0.2 * gn); }
     /* ---- the Star Core: the star swells and comes forward as its socket opens (the four petals slide out along their diagonals), the lit ring turns ---- */
+    /* (BH-body) the core's heartbeat: a phase 0..1, a strong beat at 0 and a weaker one a quarter later, then rest. At peace it keeps step with the wings (one
+       a stroke, on the push: about 2.5 s); it runs ahead as he charges, up to nearly three times as fast; and it dims for a moment after a great release */
+    { const cg = max(chg, conv, 0.7 * open), k0 = SK.core; if (N[I.cph] > NONE) A[k0] = N[I.cph]; else if (snap || !(dt > 0)) { const c0 = wph - 0.1; if (snap) A[k0] = c0 - floor(c0); }
+      else { let c0 = A[k0] + dt * 0.4 * (1 + 1.8 * cg), er = wph - 0.1 - c0; er -= floor(er + 0.5); c0 += er * min(1, dt * 1.6) * (1 - min(1, 3 * cg)); A[k0] = c0 - floor(c0); }
+      const rl = max(conv, open); if (snap || rl > A[k0 + 1]) A[k0 + 1] = rl; else A[k0 + 1] = max(rl, A[k0 + 1] - 0.45 * max(0, dt)); st.cdim = cl(1.3 * (A[k0 + 1] - rl)); st.cph = A[k0]; }
     { const pu = 0.03 * sin(t * 2.3) * live + 0.02 * breath; fAt(B.ST, CH, STARP[0] + 0.32 * open, 0, 0); FSC[B.ST] = (1 + 0.16 * open + pu) * sstep(0.02, 0.16, unf); fAt(B.SR, CH, STARP[0], 0, 0); fRx(B.SR, t * (0.5 + 2.2 * open)); FSC[B.SR] = 1 + 0.3 * open;
       for (let q = 0; q < 4; q++) { const a = PI / 4 - q * PI / 2, o = 0.85 * STK * open; fAt(B.SP0 + q, CH, STARP[0] + 0.1 * open, sin(a) * o, cos(a) * o); } }
     /* the blink: the eyes' light dips for an instant every few seconds (twice in a row now and then); they narrow in a flinch */
@@ -1395,7 +1404,7 @@ const BAHA_GL = (() => {
     ext[0] = x0 - m; ext[1] = y0 - m; ext[2] = x1 + m; ext[3] = y1 + m;
     /* the shading: star, joints, eyes (they blink), charge; blades, tendrils, throat, convergence; the six wing pulses */
     const xp = st.xp, chg = st.A[SK.chg], open = st.A[SK.open], jaw = st.A[SK.jaw], roar = st.A[SK.roar], look = st.A[SK.look];
-    xp[0] = min(2, N[I.star] * sstep(0, 0.16, unf) * (1 + 0.6 * open + 0.4 * chg)); xp[1] = min(2, N[I.joint] * (1 + 0.6 * chg)) * sstep(0.1, 0.5, unf); xp[2] = N[I.eye] * (1 + 0.5 * chg) * sstep(0.05, 0.3, unf) * st.blink; xp[3] = chg;
+    xp[0] = min(2, N[I.star] * sstep(0, 0.16, unf) * (1 + 0.6 * open + 0.4 * chg)) * (1 - 0.62 * (st.cdim || 0)); xp[1] = min(2, N[I.joint] * (1 + 0.6 * chg)) * sstep(0.1, 0.5, unf); xp[2] = N[I.eye] * (1 + 0.5 * chg) * sstep(0.05, 0.3, unf) * st.blink; xp[3] = chg;
     xp[4] = N[I.bladeGlow]; xp[5] = min(2, N[I.tenGlow] * (1 + 0.5 * conv + 0.3 * chg)); xp[6] = N[I.lock]; xp[7] = cl(max(0.12, jaw * 0.95, roar, conv) * (0.7 + 0.3 * max(chg, conv, roar, look * 0.6)) + 0.1);
     for (let i = 0; i < 6; i++) st.wp[i] = N[I.pulse + i];
     /* the occluders (soft shadows and occlusion between the parts): the chest, the abdomen, the pelvis, the head, the thighs */
@@ -1480,7 +1489,7 @@ const BAHA_GL = (() => {
       for (let gi = 0; gi < GROUPS.length; gi++) { const g = GROUPS[gi], mesh = DS.G[g.name]; if (!mesh || (opts.hide && opts.hide.indexOf(g.name) >= 0)) continue; const it = ITEM[gi], P = g.pal, bn = g.bones, n = bn.length, xp = it.xp, sx = st.xp;
         if (g.rel) for (let i = 0; i < n; i++) fPalRel(P, i * 8, bn[i], BIND, bn[i]); else for (let i = 0; i < n; i++) fPal(P, i * 8, bn[i], FSC[bn[i]]); nb += n;
         it.mesh = mesh; it.spill = g.trans ? 0 : cl((dis - (g.wing != null ? 0 : g.name === 'tail' ? 0.1 : 0.25)) / 0.75); it.alpha = g.trans ? (g.glow || dis > 0.3 ? 0.99 * (1 - sstep(0.3, 0.9, dis)) : 1) : 1;   /* (the ribbons write depth while whole: a ribbon that twists or doubles back over itself must not add its own light twice) */
-        for (let i = 0; i < 8; i++) xp[i] = sx[i]; xp[8] = g.trans && !g.glow ? 0 : st.IN[I.rm]; /* (reduced motion: the star's light does not breathe) */ xp[9] = 0; xp[10] = K * devC; xp[11] = g.wing != null ? 2 : 0;
+        for (let i = 0; i < 8; i++) xp[i] = sx[i]; xp[8] = g.trans && !g.glow ? 0 : st.IN[I.rm]; /* (reduced motion: the star's light does not breathe) */ xp[9] = g.trans && !g.glow ? 0 : st.cph || 0;   /* (the core's heartbeat) */ xp[10] = K * devC; xp[11] = g.wing != null ? 2 : 0;
         if (g.wing != null) { xp[6] = st.lockG[g.wing]; xp[8] = st.wp[g.wing * 2]; xp[9] = st.wp[g.wing * 2 + 1]; }
         else if (g.glow) { /* (the lights' strengths ride in the pose's own slots) */ }
         else if (g.trans) { const per = lodM ? 4 : 2; for (let i = 0; i < 4; i++) xp[8 + i] = i < per ? st.tpu[g.ten + i] : -1; xp[6] = st.conv; xp[7] = K * devC;   /* (their four pulses ride where the px a unit does elsewhere: it moves to the throat's slot) */ it.first = 0; it.cnt = mesh.h0 || 0;
