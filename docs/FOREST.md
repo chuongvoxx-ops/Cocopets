@@ -876,6 +876,57 @@ Everything went through the two-slot lock.
   3,000 times under one scripted input, the fight's whole state hashed at six checkpoints (run twice on the old build
   first: the harness must repeat itself before the comparison means anything).
 
+### W2 (traversal and traps, `30e-forest-traverse.js`, `30e2-forest-traps.js`; pass 1: districts 01, 04, 05)
+
+1. **The pet's reach, measured** (`tests/_forest-trav-reach.js`: rigs of known shape stamped into a block of deep forest, both axes, both
+   diagonals, both ways, every frame of early press). @@INPLAY@@
+   Tiles, lip to lip, 1 tile = 2 m, a middle-sized pet (r 0.30). *Reach* = the widest gap a press at the last moment crosses. *Reliable*
+   = the reach less half a tile: every press from the last moment to 7 frames (0.117 s) early crosses it.
+
+   | far lip | hop: reach | hop: **reliable** | on a diagonal | double jump: reliable (second press anywhere from 8 to 28 frames after the first) |
+   | --- | --- | --- | --- | --- |
+   | 1.5 m or more lower | 2.00 | **1.50** | 1.34 | 2.43 |
+   | 1 m lower to 0.25 m higher | 2.43 | **1.93** | 1.77 | 2.86 |
+   | 0.5 / 1 m higher | 2.43 | **1.93** | 1.70 / 1.56 | 2.86 |
+   | 1.5 / 2 m higher | 2.43 | **1.93** | 1.34 / 1.06 | 2.86 |
+   | 3 / 3.5 m higher | - | - | - | 2.86 |
+
+   Smallest and largest pet (r 0.27 / 0.35), level lips: 2.00 / 1.78 reliable. Highest ledge climbed with no gap: hop 2 m, double jump 4.25 m.
+   A gap wants to be 2 tiles or less for a hop, 2.8 or less for a double jump. (A higher far lip costs a small or
+   middle-sized pet nothing square on, since the world catches a hop on a ledge it rose above, 30d `land()`; the largest pet still loses:
+   1.57 at 1 m higher, 1.07 at 2 m.)
+   **A floor under the gap shortens the hop**, because the world bends a hop's arc to the ground under it. One tile of gap, level lips,
+   floor so far below: reliable 1.50 at 1.25 m, 1.36 at 1.75-2.25, 1.29 at 2.5, 1.22 at 3, 1.00 at 4, 0.71 at 5; not crossed at 5.5.
+2. **The gaps of the courses (the brief's 54 / 68 / 78 %).** The ground is tiles, so a lane's gap is a whole tile. Every gap is one tile
+   (2 m) across a lane of four, its lips level and square to it; what lies under it sets its share of the reliable distance: open air
+   **52 %**, a floor 1.25 m down **67 %**, a floor 2.5 m down **78 %**. Both ways alike. The climb between two landings is walked on the
+   perches. `tools/forest/courses-make.js` authors them (from AF_DATA, `reach.json` and the base ground: a bake with
+   `AF_COURSE_SKIP`), checks them and writes `tools/forest/courses.json` (what the bake stamps) and the table in 30e. After any change of the
+   ground: `node tools/forest/courses-make.js && python3 tools/forest-bake.py`. `--districts 1,2,...` adds districts (pass 2).
+3. **Catch routes.** Beside every gap, on one side, a pocket below the lips and a permanent step out of it. A gully's floor runs into it
+   and is walked. One tile of open air cannot be fallen into by a hop (a touch-down there is always within the world's forgiving edge); what is
+   knocked into it is set down in the pocket through `AF_TERRAIN.catch`.
+4. **Known exception: 04-J2 (I-M).** Its landings 2 and 3 have the paths of the district between them at the same height: that stretch is
+   walked, and its two hops can be walked round. Needs an overlap patch or a raised course (W1 with W2, pass 2).
+5. **Buffered Jump.** A Jump pressed within 0.9 tile of a course's lip, at a run and square to it, is kept until the last tenth of a tile.
+   It goes through `JUMP.offer({ kind: 'jump' })`, so the button's look does not change; not while an enemy tell is close by.
+6. **Devices.** All 36 pairs exist as data and code; the nine of 01, 04 and 05 are proven. Flight time `len / 24` s within 1.6-4 s plus 0.42 s of
+   gathering. The drawn height is capped (4.6 tiles); the arc's real height (`AF_TRAV.arc(dev, end).at(u)`, metres) is what clearance is checked
+   with: 5.0 m at the least in the slice. **AF06-V1 clears the ground by 3.8 m** where the rule is 4 (pass 2).
+   The survey puts some packs' home slots within 1-3 m of a socket (01 F, 01 L, 04 H, 05 H and others): if the brief's "ambush point" means those,
+   the slots should keep 4 m off (W3). Seams are all 10.7 m away or more.
+7. **Traps.** Sizes are read as widths: "a 3 m plume" is 3 m across, "a 2 m disc" 2 m, "a 4 m patch" 4 m; the whip is 5 m long. A trap comes
+   a quarter tile past the middle of its lane; four lanes (01 J-K and D-E, 04 G-F, 05 H-I) were widened through `courses.json` `lanes`
+   (`lay_lanes` in the bake). The trigger is a circle: as far as a run covers in 85 % of the warning, less where a landing is close (04 I-O: 2.4 m).
+   Harm: 8.6 % of `petCombat(pet).base.hp` handed to `hurtPet`: 8.6 % with no defence, 6.0 % behind 30 %.
+8. **For W4 (bosses).** `af:trap:hit { trap, id, type, victim: 'boss', actor, stagger, resisted }`: play `stagger` seconds (0.6, or 0 while it
+   resists). `actor` is `m.af.actor`, else `m.af.id`. Before a heavy cast: `traverse.closes(shape, reach) -> bool` (shape `{ x, y, r }`, `{ x, y, a, len, w }` or
+   `{ x, y, a, len, spread }`) says whether it and what is up already would leave the pet no way out. `traverse.hazards()` lists the traps
+   that are up, `traverse.delay(ix, s)` puts a waiting or warning trap off (a live one finishes).
+9. **Events added**: `af:trap:cut { was, burst }`, `af:trap:delay { secs }`, `af:device:back` (an interrupted flight). `af:jump:land` carries `{ course,
+   id, hop, shelf, dir }`. `af:device:land.end` is the end arrived at.
+10. **No GPU code in pass 1**: no material, no effect kind, no change to the shared shaders. Everything is a few Canvas 2D shapes.
+
 ### C6. Measured facts for the other workstreams
 
 - **Region memory**: the world's typed arrays 2.21 MB (kind, engine tiles, height Int16, land: 461,824 cells), decoded
