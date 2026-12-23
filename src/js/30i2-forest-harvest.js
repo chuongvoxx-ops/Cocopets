@@ -73,7 +73,7 @@
   E.harvest = (X, made) => {
     const me = X.me, g = X.g, REACH = AF.m(Y.reachM), SITES = AF.sites(), LIVE = SITES.filter(inPlay);
     const snd = (k, a, b) => { try { const s = (X.sfx && X.sfx[k]) ? X.sfx : typeof sfx !== 'undefined' ? sfx : null; if (s && s[k]) s[k](a, b); else AF.miss('sfx.' + k); } catch (e) { AF.miss('sfx.' + k + ': ' + e.message); } };
-    let mine = null, lastKill = new Map(), tell = 0, near = -1, nearD = 9, waiting = null, offHud = null;
+    let mine = null, lastHit = null /* (FA-props: the last blow on a seam) */, lastKill = new Map(), tell = 0, near = -1, nearD = 9, waiting = null, offHud = null;
     const body = new Map();
     const world = () => made.world || null;
     function bodyOf(s) { let b = body.get(s.ix); if (!b) { b = { x: s.x, y: s.y, af: { z: s.z } }; const w = world(); if (w && w.place) { try { w.place(b, s.x, s.y, s.z); } catch (e) {} } body.set(s.ix, b); } return b; }
@@ -100,6 +100,7 @@
       try { if (typeof ATK_POSE !== 'undefined' && me.atk && typeof formOf === 'function') { const P = X.party()[X.partyCur()].p; ATK_POSE.fire(me.atk, g.t, 0.28, s.x - me.x, s.y - me.y, null, formOf(P), me.face < 0 ? -1 : 1); } } catch (e) {}
       if (s.x !== me.x) me.face = s.x < me.x ? -1 : 1;
       const few = typeof st !== 'undefined' && st && st.lowFx;
+      lastHit = { ix: s.ix, t: g.t, n }; if (typeof AF_PROPS !== 'undefined') AF_PROPS.chips(X, s, n, col);   /* (FA-props) */
       try { X.sparks(s.x, s.y - 0.25, col, few ? 4 : 9, 5); X.sparks(s.x, s.y - 0.25, '#FFF6D0', few ? 2 : 4, 3.5); if (!(typeof reduceMotion !== 'undefined' && reduceMotion)) X.shake(n === 2 ? 4 : 2, 0.1); } catch (e) {}
       snd(n === 2 ? 'crack' : 'dig');
       AF.emit('af:mine:hit', { site: m.ix, n: n + 1 });
@@ -143,6 +144,7 @@
       const T = X.Tz(), x = X.sx(s.x), y = X.sy(s.y), W = X.W(), H = X.H(); if (x < -T * 2 || x > W + T * 2 || y < -T * 2 || y > H + T * 2) return;
       const ready = E.siteReady(s.ix), col = E.EL_C[s.el], k = s.rich ? 1.3 : 1, r = T * 0.42 * k;
       c.save(); c.translate(x, y); c.lineJoin = 'round';
+      /*<FA-props>*/ const w0 = world(), art = typeof AF_PROPS !== 'undefined' && AF_PROPS.drawOre(c, X, s, w0 && w0.band ? w0.band(s.d) : '', { ready, left: ready ? 0 : (E.siteDue(s.ix) - now()) / ((s.rich ? Y.richS : Y.oreS) * 1000), hit: lastHit && lastHit.ix === s.ix ? g.t - lastHit.t : 9, n: mine && mine.ix === s.ix ? mine.hit : 0 }), up = art ? T * (s.rich ? 1.75 : 1.4) : r * 1.9; if (!art) {
       c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, r * 0.35, r * 1.25, r * 0.5, 0, 0, 6.283); c.fill();
       if (s.rich && ready) { c.strokeStyle = 'rgba(255,240,190,.75)'; c.lineWidth = Math.max(1.5, T * 0.05); c.beginPath(); c.ellipse(0, r * 0.35, r * 1.5, r * 0.62, 0, 0, 6.283); c.stroke(); }
       c.lineWidth = Math.max(1.5, T * 0.045); c.strokeStyle = '#2E2A30';
@@ -150,8 +152,9 @@
       if (ready) { const n = s.rich ? 5 : 3; for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * (s.rich ? 0.42 : 0.55), bx = Math.sin(a) * r * 0.75, by = -r * 0.35 + Math.abs(a) * r * 0.25, h = r * (i === (n - 1) / 2 ? 1.25 : 0.9), w = r * 0.26;
           c.save(); c.translate(bx, by); c.rotate(a * 0.9); c.fillStyle = col[0]; c.beginPath(); c.moveTo(-w, 0); c.lineTo(-w * 0.7, -h * 0.75); c.lineTo(0, -h); c.lineTo(w * 0.7, -h * 0.75); c.lineTo(w, 0); c.closePath(); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.moveTo(-w * 0.5, -h * 0.1); c.lineTo(-w * 0.35, -h * 0.72); c.lineTo(0, -h * 0.9); c.lineTo(0, -h * 0.1); c.closePath(); c.fill(); c.restore(); }
         c.save(); E.icon(c, E.gemOf(s.el, s.rich ? 2 : 1), r * 0.05, r * 0.12, r * 0.3); c.restore(); }
-      else { /* the hollow socket */ c.fillStyle = '#17141A'; c.beginPath(); c.ellipse(0, -r * 0.12, r * 0.5, r * 0.3, 0, 0, 6.283); c.fill(); c.stroke(); c.strokeStyle = col[1]; c.globalAlpha = 0.6; c.beginPath(); c.ellipse(0, -r * 0.12, r * 0.3, r * 0.16, 0, 0.3, 2.6); c.stroke(); c.globalAlpha = 1; }
-      if (mine && mine.ix === s.ix) { const u = Math.min(1, (g.t - mine.t0) / Y.hits[2]); c.strokeStyle = '#FFE9A0'; c.lineWidth = Math.max(2, T * 0.07); c.beginPath(); c.arc(0, -r * 1.9, r * 0.42, -1.5708, -1.5708 + u * 6.283); c.stroke(); for (let i = 0; i < 3; i++) { c.fillStyle = i < mine.hit ? '#FFE9A0' : 'rgba(255,255,255,.35)'; c.beginPath(); c.arc((i - 1) * r * 0.36, -r * 1.9, r * 0.09, 0, 6.283); c.fill(); } }
+      else { /* the hollow socket */ c.fillStyle = '#17141A'; c.beginPath(); c.ellipse(0, -r * 0.12, r * 0.5, r * 0.3, 0, 0, 6.283); c.fill(); c.stroke(); c.strokeStyle = col[1]; c.globalAlpha = 0.6; c.beginPath(); c.ellipse(0, -r * 0.12, r * 0.3, r * 0.16, 0, 0.3, 2.6); c.stroke(); c.globalAlpha = 1; } }
+      /*</FA-props>*/
+      if (mine && mine.ix === s.ix) { const u = Math.min(1, (g.t - mine.t0) / Y.hits[2]); c.strokeStyle = '#FFE9A0'; c.lineWidth = Math.max(2, T * 0.07); c.beginPath(); c.arc(0, -up, r * 0.42, -1.5708, -1.5708 + u * 6.283); c.stroke(); for (let i = 0; i < 3; i++) { c.fillStyle = i < mine.hit ? '#FFE9A0' : 'rgba(255,255,255,.35)'; c.beginPath(); c.arc((i - 1) * r * 0.36, -up, r * 0.09, 0, 6.283); c.fill(); } }
       else if (near === s.ix && !mine && !made.map) {   /* (a plain label only where there is no HUD to carry the button) */ const ok = ready && canMine(s.ix), lab = ready ? 'Mine' : 'Spent'; c.font = `800 ${Math.max(11, Math.round(T * 0.26))}px ${typeof arcFont !== 'undefined' ? arcFont : 'sans-serif'}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const tw = c.measureText(lab).width + T * 0.3, th = T * 0.4, ty = -r * 2.05;
         c.globalAlpha = ok ? 1 : 0.6; c.fillStyle = ok ? '#FFE9A0' : '#C9CED6'; c.strokeStyle = '#2E2A30'; c.beginPath(); if (c.roundRect) c.roundRect(-tw / 2, ty - th / 2, tw, th, th / 2); else c.rect(-tw / 2, ty - th / 2, tw, th); c.fill(); c.stroke(); c.fillStyle = '#2E2A30'; c.fillText(lab, 0, ty + 1); c.globalAlpha = 1; }
       c.restore();
@@ -189,7 +192,7 @@
       /* the interact action until the HUD's own button is there (30j2): key G / pad X arrive as 'act'; a tap on a seam in reach */
       key(k, on) { if (k !== 'act' || !on) return false; if (made.map && made.map.interact) return false; if (near < 0 || mine) return false; start(near); return true; },
       tap(x, y) { if (made.map && made.map.interact) return false; if (near < 0 || mine) return false; let w; try { w = X.toWorld(x, y); } catch (e) { return false; } const s = SITES[near]; if (!w || hyp(w[0] - s.x, w[1] - s.y) > 0.9) return false; if (!facing(s)) { const dx = s.x - me.x, dy = s.y - me.y, d = hyp(dx, dy) || 1; me.ax = dx / d; me.ay = dy / d; } start(near); return true; },
-      ents() { const out = []; for (let i = 0; i < LIVE.length; i++) { const s = LIVE[i]; if (Math.abs(s.x - me.x) < 30 && Math.abs(s.y - me.y) < 30) out.push([s.y, DRAW.get(s.ix)]); } return out; },
+      ents() { const out = []; for (let i = 0; i < LIVE.length; i++) { const s = LIVE[i]; if (Math.abs(s.x - me.x) < 30 && Math.abs(s.y - me.y) < 30) out.push([s.y, DRAW.get(s.ix)]); } /*<FA-props>*/ if (typeof AF_PROPS !== 'undefined') AF_PROPS.patchEnts(X, world(), out, null); /*</FA-props>*/ return out; },
       /* (only when no population module answers the engine's kill hook: a forest body's base pay and its parts) */
       onKill(m, big, how) { if (!m || !m.af || m.af.kind !== 'mon') return false; const a = m.af, sp = spIx(a.sp != null ? a.sp : m.type);
         try { X.sparks(m.x, m.y, m.color || '#FFFFFF', 10, 5); X.ring(m.x, m.y, 0.2, m.r * 2.6, 0.3, '#FFFFFF', 0.12); snd('pop'); } catch (e) {}

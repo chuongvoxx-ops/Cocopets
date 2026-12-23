@@ -21,13 +21,16 @@ const AF_TRAILMARKS = (X, H, made) => {
     for (const t of H.state().tr) { const pts = H.trails.points(t, { now, box: [cx - hw, cy - hh, cx + hw, cy + hh] }).filter(shows); if (pts.length) seen.push({ S: AF_TRAILS.STYLE[t.sp], k: t.k, pts }); }
     seen.sort((a, b) => (a.k === 'yield' ? 0 : 1) - (b.k === 'yield' ? 0 : 1));      // (the loser's prints lie under the victor's)
   }
-  const oval = (c, x, y, a, b, r) => { c.beginPath(); c.ellipse(x, y, a, b, r || 0, 0, TAU); c.fill(); c.stroke(); };
-  /* the prints, facing +x, in a unit of about a tile */
+  /*<FA-props>*/ /* a print pressed into the ground: a dark hollow with its deepest part up and left, the thrown rim lit below it; then the species' own
+     sign in it (moss in an ochre hoof, a pearl by an aqua scale, a chip, a petal). Facing +x, a unit about a tile; made once a colour */
+  const press = (c, x, y, a, b, r, S) => { const e = (dx, dy, k, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x + dx, y + dy, a * k, b * k, r || 0, 0, TAU); c.fill(); }; e(0.015, 0.03, 1.2, 'rgba(255,244,214,.55)'); e(0, 0, 1.12, 'rgba(30,18,10,.8)'); e(0.01, 0.012, 0.94, S.col); e(-0.012, -0.018, 0.72, 'rgba(24,14,8,.42)'); };
+  const bead = (c, x, y, r, col) => { c.fillStyle = 'rgba(24,18,12,.75)'; c.beginPath(); c.arc(x, y + 0.012, r * 1.25, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(x - r * 0.3, y - r * 0.35, r * 0.34, 0, TAU); c.fill(); };
   const PRINT = {
-    hoof(c, S) { c.fillStyle = S.col; oval(c, 0, -0.13, 0.27, 0.1, 0.16); oval(c, 0, 0.13, 0.27, 0.1, -0.16); c.fillStyle = S.col2; oval(c, -0.36, 0.02, 0.07, 0.07); },
-    scale(c, S) { c.fillStyle = S.col; for (const q of [-0.6, 0, 0.6]) oval(c, 0.1 * Math.cos(q), 0.24 * Math.sin(q), 0.25, 0.09, q); c.fillStyle = S.col2; oval(c, 0.38, 0, 0.08, 0.08); },
-    any(c, S) { c.fillStyle = S.col; oval(c, -0.06, 0, 0.17, 0.15); for (const q of [-0.7, 0, 0.7]) oval(c, 0.2 * Math.cos(q), 0.24 * Math.sin(q), 0.07, 0.06, q); c.fillStyle = S.col2; oval(c, -0.34, 0, 0.06, 0.06); },
+    hoof(c, S) { press(c, 0, -0.13, 0.27, 0.105, 0.16, S); press(c, 0, 0.13, 0.27, 0.105, -0.16, S); for (const [x, y, r] of [[-0.35, 0.02, 0.06], [-0.41, -0.09, 0.04], [-0.3, 0.13, 0.035], [0.02, 0, 0.035]]) bead(c, x, y, r, S.col2); },
+    scale(c, S) { for (const q of [-0.75, 0.75, -0.38, 0.38, 0]) press(c, 0.12 * Math.cos(q), 0.27 * Math.sin(q), 0.25, 0.085, q, S); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 0.02; for (const q of [-0.38, 0, 0.38]) { c.beginPath(); c.moveTo(-0.06, 0.2 * Math.sin(q)); c.lineTo(0.3, 0.36 * Math.sin(q)); c.stroke(); } bead(c, 0.42, 0, 0.075, S.col2); },
+    any(c, S) { press(c, -0.06, 0, 0.17, 0.15, 0, S); for (const q of [-0.7, 0, 0.7]) press(c, 0.2 * Math.cos(q), 0.24 * Math.sin(q), 0.07, 0.06, q, S); bead(c, -0.34, 0, 0.055, S.col2); },
   };
+  /*</FA-props>*/
   function draw(c) {
     if (!seen.length) return; const T = X.Tz(), calm = still(), k = calm ? -9 : (g.t * 0.45) % 1.25;
     for (const t of seen) { const f = PRINT[t.S.key] || PRINT.any;
