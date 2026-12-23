@@ -587,7 +587,7 @@ const BAHA_GL = (() => {
     const CP = (zf, pf, lf, U, V, th, m, o) => plateS(Bd, (u, v, d) => P(max(-3.88, zf(u, v)), pf(u, v), lf(u, v) + d), U, V, th, m, o);
     Bd.surf((u, v) => P(lerp(-3.9, 0.3, u), v * TAU), Q(8), Q(22), () => MT.tiRecess, { a: () => 0.7 });
     /* the belly's chevrons, stacked and overlapping (gold, a crease down each, dark between); the spine's blades */
-    for (let i = 0; i < 3; i++) { const z = -0.75 - 1.3 * i, w = vW(ASEC, z + 0.6); chevron(Bd, ASEC, z, 1.17, w, 0.74 * w, 0.14, lo); }
+    for (let i = 0; i < 3; i++) { const z = -0.75 - 1.3 * i, w = vW(ASEC, z + 0.6); chevron(Bd, ASEC, z, 1.28, w, 0.74 * w, 0.14, lo); }
     /* the flanks and the back: the hide's scales up to the V's edge */
     coat(Bd, (z, a, d) => P(z, a, d), 0.3, -3.95, lo ? 4 : 5, lo ? 13 : 17, lo, { lift: 0.24, rg: 0.12, gap: (z, a) => abs(a) < phOf(ASEC, z, vW(ASEC, z)) - 0.12 });
     for (const sg of [1, -1]) {
@@ -604,7 +604,7 @@ const BAHA_GL = (() => {
     Bd.surf((u, v) => P(lerp(-4.4, 0.2, u), v * TAU), Q(10), Q(24), () => MT.tiRecess, { a: () => 0.7 });
     Bd.ell([-0.3, 0, -4.38], [1.22, 1.22, 0.62], MT.tiRecess, { seg: Q(16), rings: Q(8), th0: PI / 2, th1: PI });
     /* the belly's V carried on from the abdomen, narrowing to the groin plate that hangs at its point; scales over the flanks and the back */
-    for (let i = 0; i < 3; i++) { const z = -1.05 - 1.2 * i, w = vW(PSEC, z + 0.5); chevron(Bd, PSEC, z, 1.08, w, 0.78 * w, 0.16, lo); }
+    for (let i = 0; i < 3; i++) { const z = -1.05 - 1.2 * i, w = vW(PSEC, z + 0.5); chevron(Bd, PSEC, z, 1.19, w, 0.78 * w, 0.16, lo); }
     coat(Bd, (z, a, d) => P(max(-4.38, z), a, d), 0.25, -4.3, lo ? 4 : 5, lo ? 13 : 17, lo, { lift: 0.24, rg: 0.12, gap: (z, a) => abs(a) < phOf(PSEC, z, vW(PSEC, z)) - 0.12 });
     plateS(Bd, (u, v, d) => { const w = 0.5 * (1 - pow(u, 1.5)) + 0.02, s = v * 2 - 1; return [lerp(1.42, 1.0, u * u) + 0.1 * (1 - s * s) + d, s * w, -3.7 - 2.2 * u + 0.25 * abs(s) * (1 - u)]; }, K(5, 0.05, 0.05), K(4, 0.08, 0.07), 0.15, MT.GOLD, { rim: MT.goldEdge, cr: 0.5, inl: true, h: (u, v) => 0.1 * tent(v) * (1 - u), under: MT.tiRecess });
     /* the keel under the body, from the loin back to the tail's collar */
@@ -696,7 +696,7 @@ const BAHA_GL = (() => {
     const MU = MUS[kind], RA = (u, a) => musR(MU, u, a), u00 = MU.c[0][0], r1 = MU.c[MU.c.length - 1][1], r0 = RA(0, 0);
     /* (the flesh under the coat: a smooth dark body) */
     tn(Bd); { const nu = lo ? 7 : 16, nv = lo ? 10 : 22; Bd.surf((u, v) => { const uu = lerp(u00, 1, u), a = -v * TAU, r = RA(uu, a) * 0.92; return [r * cos(a), r * sin(a), -L * uu]; }, nu, nv, () => MT.tiRecess, { a: () => 0.8 }); }
-    if (kind !== 'thigh' && kind !== 'upperArm') { Bd.sph([0, 0, 0], r0 * 1.03, kind === 'shin' || kind === 'fore' ? MT.GOLD : TI, Q(10)); if (kind !== 'shin') Bd.torY([0, 0, 0], r0 * 0.98, 0.08, MT.SEAM, { seg: Q(14), rseg: 5 }); }
+    if (kind !== 'thigh' && kind !== 'upperArm') { Bd.sph([0, 0, 0], r0 * (kind === 'shin' ? 0.96 : 1.03), kind === 'fore' ? MT.GOLD : TI, Q(10)); if (kind !== 'shin') Bd.torY([0, 0, 0], r0 * 0.98, 0.08, MT.SEAM, { seg: Q(14), rseg: 5 }); }
     const LP = (af, zf, lf, U, V, th, m, o) => plateS(Bd, (u, v, d) => { const z = zf(u, v), a = af(u, v), r = RA(cl(-z / L), a) + lf(u, v) + d; return [r * cos(a), r * sin(a), z]; }, U, V, th, m, o);
     const spike = (z, l, w, g) => fin(Bd, [-RA(-z / L, PI) * 0.86, 0, z], [-0.62, 0, -0.78], l, w, { sec: FEA, mF: g ? MT.GOLD : TI, mE: MT.goldEdge, mS: TI, nu: Q(5), bend: 0.22, th: 0.36 * w, nrm: [0, 1, 0], lead: [0, 0, 1] });
     /* (the coat: many small dark scales lapping down the whole limb, gold only on their edges) */
@@ -711,7 +711,7 @@ const BAHA_GL = (() => {
     if (kind === 'fore') { 
       fin(Bd, [-r0 * 0.86, 0, -0.1], [-0.7, 0, 0.71], 2.0, 0.5, { sec: FEA, mF: MT.GOLD, mE: MT.goldEdge, mS: MT.goldEdge, nu: Q(5), bend: 0.22, th: 0.16, nrm: [0, 1, 0], lead: [0, 0, -1] }); for (let i = 0; i < 3; i++) spike(-L * (0.2 + 0.2 * i), 1.5 - 0.25 * i, 0.36, false);
       cuff(-L + 0.28, r1 * 1.02); }
-    if (kind === 'shin') { LP((u, v) => (v * 2 - 1) * 1.05 * (1 - 0.3 * u), (u, v) => 0.45 - 1.5 * u - 0.5 * tent(v) * u, (u, v) => 0.24 + 0.1 * sin(PI * u), K(4, 0.05, 0.05), K(4, 0.06, 0.06), 0.18, MT.GOLD, { rim: MT.goldEdge, cr: 0.5, inl: true, h: (u, v) => 0.14 * tent(v) });
+    if (kind === 'shin') { LP((u, v) => (v * 2 - 1) * 1.05 * (1 - 0.3 * u), (u, v) => 1.0 + 0.35 * tent(v) * (1 - u) - 2.0 * u - 0.6 * tent(v) * u, (u, v) => 0.2 + 0.12 * sin(PI * u), K(4, 0.05, 0.05), K(4, 0.06, 0.06), 0.18, MT.GOLD, { rim: MT.goldEdge, cr: 0.5, inl: true, h: (u, v) => 0.14 * tent(v) });
       fin(Bd, [r0 * 0.95, 0, 0.1], [0.75, 0, 0.66], 1.7, 0.4, { sec: FEA2, mF: MT.GOLD, mE: MT.goldEdge, nu: Q(5), bend: 0.25, th: 0.16, nrm: [0, 1, 0], lead: [0, 0, 1] });
       for (let i = 0; i < 4; i++) spike(-L * (0.1 + 0.19 * i), 1.9 - 0.25 * i, 0.4, false); }
     if (kind === 'meta') { spike(-L * 0.14, 1.3, 0.32, false); spike(-L * 0.7, 0.9, 0.26, false); cuff(-L + 0.3, r1 * 1.04); }
@@ -933,7 +933,7 @@ const BAHA_GL = (() => {
     fAt(TH, PV, LEG.hip[0], LEG.hip[1], LEG.hip[2]); fRx(TH, splay); fRz(TH, out || 0); fRy(TH, -a1); fAt(SN, TH, 0, 0, -LEG.L1); fRx(SN, -0.95 * splay); fRy(SN, -a2);   /* (BH-body: the thigh stands out from the hip and the shin comes back in under it: the knees apart, the feet a hip's width apart, not crossing under him) */ fAt(MTb, SN, 0, 0, -LEG.L2); fRy(MTb, -a3); fAt(FT, MTb, 0, 0, -LEG.L3); fRy(FT, -a4);
     /* (BH-body: the three front toes hang forward of the foot and close toward the sole as `toe` rises (their talons hook back and down); the hallux
        points back from the heel and closes forward to meet them) */
-    for (let f = 0; f < 3; f++) { const F = TH + 4 + f; fAt(F, FT, 0.12, (f - 1) * 0.96, -LEG.foot); fRx(F, (f - 1) * 0.42); fRy(F, -0.95 + 0.9 * toe); }
+    for (let f = 0; f < 3; f++) { const F = TH + 4 + f; fAt(F, FT, 0.12, (f - 1) * 0.96, -LEG.foot); fRx(F, (f - 1) * 0.42); fRy(F, -1.6 + 0.9 * toe); }
     { const F = TH + 7; fAt(F, FT, -0.55, 0, -0.78); fRy(F, 1.75 - toe * 0.5); }
     fP(TH, LPIST.knee.ap[0], LPIST.knee.ap[1], LPIST.knee.ap[2]); let ax = SV[0], ay = SV[1], az = SV[2]; fP(SN, LPIST.knee.bp[0], LPIST.knee.bp[1], LPIST.knee.bp[2]); SV[6] = hypot(SV[0] - ax, SV[1] - ay, SV[2] - az); fD(PV, 0, 1, 0); const hx = SV[0], hy = SV[1], hz = SV[2];
     fP(SN, LPIST.knee.bp[0], LPIST.knee.bp[1], LPIST.knee.bp[2]); (LK[0] = ax, LK[1] = ay, LK[2] = az, LK[3] = SV[0], LK[4] = SV[1], LK[5] = SV[2], LK[6] = hx, LK[7] = hy, LK[8] = hz, fLook(TH + 8)); (LK[0] = SV[0], LK[1] = SV[1], LK[2] = SV[2], LK[3] = ax, LK[4] = ay, LK[5] = az, LK[6] = hx, LK[7] = hy, LK[8] = hz, fLook(TH + 9));
@@ -1132,7 +1132,7 @@ const BAHA_GL = (() => {
   /* (BH-body) the legs against the floor: HANG = [the hip's height (units) at which they start to draw up, the range over which they fold], CROUCH the
      folded pose (thigh, knee, hock, foot, toes) they come to at the floor */
   const LG = new Float64Array(12);
-  const HANG = F64([31, 19.7]), CROUCH = F64([1.7, -2.5, 2.08, -1.1, -1.42]);
+  const HANG = F64([31, 19.7]), CROUCH = F64([1.7, -2.5, 2.08, -1.1, -0.7]);
   function solveB(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, bank, bankLead, pitch, sag, jawI, look, roar, open, conv, lock, unf, chg, dis, lod, el, face) {
     const A = st.A, N = st.IN, CH = B.CH, AB = B.AB, PV = B.PV, HD = B.HD, JW = B.JW; AWC = st.aw;
     const rear = AV[V.rear], coil = AV[V.coil], bow = AV[V.bow], flinch = AV[V.flinch], rec = AV[V.rec], gust = AV[V.gust], brace = AV[V.brace], heave = AV[V.heave], amp = AV[V.amp], wph = AV[V.wph], breath = AV[V.breath], shake = AV[V.shake], af = AV[V.af], zq = AV[V.rm], twist = AV[V.twist];
