@@ -136,6 +136,7 @@
       try { X.banner('TROPHY', E.name(E.trophyOf(b)) + ' · 3 catalysts · 4 parts to choose', '#FFE9A0', 2.6, true); snd('fanfare'); } catch (er) {}
     }
     AF.on('af:pop:dead', onDead); AF.on('af:kill', onDead); AF.on('af:hunt:dead', onBoss);
+    AF.on('af:grant', e => { if (e && e.why === 'auto') try { X.text(me.x, me.y - 1.7, 'Chosen for you: ' + E.text(e.list), '#FFE9A0', 13); } catch (er) {} });   /* (AF-int: a reward left waiting too long) */
     AF.on('af:camp:enter', () => { E.claim(); });
     /* ---- drawing (plain) ---- */
     function drawSite(c, s) {

@@ -228,10 +228,20 @@ for (const [why, act, at] of [['dodge', T => { T.me.dodge = { t: 0 }; }, 0.6], [
   const T = boot(), E = T.E, AF = T.AF; let two = 0; const N = 4000;
   for (let i = 0; i < N; i++) { const b = T.inv().af_part_capback || 0; AF.emit('af:pop:dead', { slot: i % 880, gen: 1 + Math.floor(i / 880), sp: 3 }); if ((T.inv().af_part_capback || 0) - b === 2) two++; if (T.inv().af_part_capback > 900) T.inv().af_part_capback = 0; if (T.inv().af_fibre > 900) T.inv().af_fibre = 0; }
   ok(T.eco().kills === N && Math.abs(two / N - 0.25) < 0.025, 'a second part one time in four: ' + (two / N).toFixed(3));
-  ok(T.eco().pend.length === E.PEND_MAX && E.choices().every(c => c.kind === 'ref' && c.n === 1 && J(c.opts) === J(['af_ref_lockclaw', 'af_ref_capback'])), 'every fifth kill a refined part to choose, of the species\' own slot (the oldest fall off past ' + E.PEND_MAX + ' waiting)');
+  ok(T.eco().pend.length === E.PEND_MAX && E.choices().every(c => c.kind === 'ref' && c.n === 1 && J(c.opts) === J(['af_ref_lockclaw', 'af_ref_capback'])), 'every fifth kill a refined part to choose, of the species\' own slot (past ' + E.PEND_MAX + ' waiting the oldest is chosen for the player)');
+  /* (AF-int) none is ever lost: what is not waiting has been paid, evenly between the two kinds offered (each full at 999) */
+  ok((T.inv().af_ref_lockclaw || 0) + (T.inv().af_ref_capback || 0) === N / 5 - E.PEND_MAX && Math.abs((T.inv().af_ref_lockclaw || 0) - (T.inv().af_ref_capback || 0)) <= 1, 'the ' + (N / 5 - E.PEND_MAX) + ' choices past the ' + E.PEND_MAX + ' that wait were granted: ' + T.inv().af_ref_lockclaw + ' + ' + T.inv().af_ref_capback);
   /* the same kills on the same save roll the same: no reroll by replay */
   const A = boot(), B = boot(); for (let i = 0; i < 60; i++) { A.AF.emit('af:pop:dead', { slot: i, gen: 1, sp: 5 }); B.AF.emit('af:pop:dead', { slot: i, gen: 1, sp: 5 }); B.AF.emit('af:pop:dead', { slot: i, gen: 1, sp: 5 }); }
   ok(J(A.eco()) === J(B.eco()) && A.eco().dice !== 0x2F6E2B1, 'the drops\' dice are saved: replays roll nothing, two saves with the same kills hold the same'); }
+{ /* (AF-int) the choice made for the player: the kind held least of; a boss's four whole; the inbox when the bag has no room; waits on when both are full; the replay of the kill that did it pays nothing more */
+  const T = boot(), E = T.E, AF = T.AF, e = T.eco(), auto = []; AF.on('af:grant', q => { if (q.why === 'auto') auto.push(q); });
+  e.pend.push({ tx: 'afh:AFB-0001', k: 'boss', o: 'part', n: 4 }); while (e.pend.length < E.PEND_MAX) e.pend.push({ tx: 'k.1.' + e.pend.length, k: 'ref', o: 'ref:armour', n: 1 });
+  const parts = E.ofKind('part'); parts.forEach((id, i) => { T.inv()[id] = i === 4 ? 1 : 9; }); e.kills = 4;
+  AF.emit('af:pop:dead', { slot: 70, gen: 1, sp: 2 }); ok(auto.length === 1 && T.inv()[parts[4]] === 5 && e.pend.length === E.PEND_MAX && e.pend[E.PEND_MAX - 1].tx === 'k.70.1', 'a boss\'s four parts left waiting too long: four of the part held least');
+  const b = J(e); AF.emit('af:pop:dead', { slot: 70, gen: 1, sp: 2 }); ok(J(e) === b, 'the same kill told again: nothing more');
+  T.inv().af_ref_lockclaw = T.inv().af_ref_capback = E.CAP; e.kills = 9; AF.emit('af:pop:dead', { slot: 71, gen: 1, sp: 2 }); ok(e.inbox.length === 1 && auto[1].queued && e.pend.length === E.PEND_MAX, 'no room for any kind: into the inbox');
+  while (e.inbox.length < E.INBOX_MAX) e.inbox.push({ tx: 'x', l: 'af_ref_lockclaw*1', t: 0 }); e.kills = 14; AF.emit('af:pop:dead', { slot: 72, gen: 1, sp: 2 }); const c2 = AF.save.clean(clone(T.st().af)); ok(e.pend.length === E.PEND_MAX + 1 && c2.eco.pend.length === E.PEND_MAX + 1, 'both full: it goes on waiting, through a reload too'); }
 { const T = boot(), E = T.E, AF = T.AF; for (let i = 0; i < 4; i++) AF.emit('af:pop:dead', { slot: i, gen: 1, sp: 6 });
   ok(E.choices().length === 0, 'four kills: no choice yet'); AF.emit('af:pop:dead', { slot: 4, gen: 1, sp: 6 });
   const c = E.choices(); ok(c.length === 1 && J(c[0].opts) === J(['af_ref_brinebuck', 'af_ref_reedvolt', 'af_ref_cinderquill']) && T.log.includes('A refined part to choose'), 'the fifth: a refined weapon part to choose (a Cinderquill\'s slot is the weapon)');

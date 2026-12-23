@@ -1100,7 +1100,7 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
    absolute `AF.clock` value (absent = ready), `gen[site]` the harvests taken (the next harvest's id is
    `m.<site>.<gen>`), `ore` the ordinary harvests (every third), `kills` the eligible kills (every fifth), `dice` the
    drops' own saved stream, `inbox` the grants that did not fit (24 at most, each whole), `pend` the rewards waiting for
-   a choice (40 at most; what each offers is a short key, `part` or `ref:<slot>`). At its fullest 9.4 KB of JSON; in
+   a choice (40; past that the oldest is granted by itself, the kind held least of, never dropped; what each offers is a short key, `part` or `ref:<slot>`). At its fullest 9.4 KB of JSON; in
    ordinary play a few hundred bytes.
 5. **Transactions.** Built on the shared `AF.tx.grant`. A named id pushed out of the ring of 64 is no longer refused by
    the ring (only `g.` ids have the low-water mark), so the seam's own generation is checked inside the same step: a

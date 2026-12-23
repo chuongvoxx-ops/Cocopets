@@ -101,7 +101,16 @@ const AF_ECON = (() => {
   /* (called inside a grant's `then`: the offer is part of the same step) */
   /* what a waiting choice offers is kept as a short key: 'part' (the seven common parts) or 'ref:<slot>' (that slot's refined parts) */
   const optsOf = key => (key === 'part' ? ofKind('part') : /^ref:(weapon|armour|headgear)$/.test(key) ? ofKind('ref').filter(id => ITEMS[id].slot === key.slice(4)) : []);
-  function offer(e, tx, k, key, n) { if (e.pend.length >= PEND_MAX) e.pend.shift(); e.pend.push({ tx: String(tx), k, o: key, n }); }
+  /* (AF-int) more waiting than the save keeps: the oldest is chosen for the player, never dropped: the kind the bag holds least of
+     (the first of them at a tie), whole; into the inbox if the bag has no room for any. Part of the same step as the grant that
+     brought the new one, so it is paid once and saved with it. Only if every kind stands at the bag's cap and the inbox is full
+     too is there nowhere to put it: then the offer goes on waiting (one more than the usual most) */
+  function settle(e) { const p = e.pend[0], opts = p ? optsOf(p.o) : []; if (!opts.length) { e.pend.shift(); return true; }
+    let id = opts[0]; for (const q of opts) if (have(q) < have(id)) id = q;
+    const l = [[id, p.n]], room = fits(l); if (!room && e.inbox.length >= INBOX_MAX) return false;
+    if (room) put(id, p.n); else e.inbox.push({ tx: p.tx + '.c', l: enc(l), t: AF.clock.now() });
+    e.pend.shift(); AF.emit('af:grant', { tx: p.tx + '.c', list: l, queued: !room, why: 'auto' }); return true; }
+  function offer(e, tx, k, key, n) { e.pend.push({ tx: String(tx), k, o: key, n }); if (e.pend.length > PEND_MAX) settle(e); }
   const choices = () => { const e = eco(); return e ? e.pend.map((p, i) => ({ i, tx: p.tx, kind: p.k, n: p.n, opts: optsOf(p.o) })) : []; };
   function choose(i, id) { const e = eco(), p = e && e.pend[i]; if (!p || optsOf(p.o).indexOf(id) < 0) return { ok: false, why: 'bad' };
     const tx = p.tx + '.c', r = grant(tx, [[id, p.n]], { why: 'choice', guard: q => q.pend.indexOf(p) >= 0, then: q => { q.pend.splice(q.pend.indexOf(p), 1); } });
@@ -124,7 +133,7 @@ const AF_ECON = (() => {
       for (const k in obj(o.due)) { const ix = +k; if (ix === Math.floor(ix) && ix >= 0 && ix < NS && fin(o.due[k]) && o.due[k] > 0) s.due[ix] = Math.floor(o.due[k]); }
       for (const k in obj(o.gen)) { const ix = +k; if (ix === Math.floor(ix) && ix >= 0 && ix < NS) { const n = cnt(o.gen[k], 1e9); if (n) s.gen[ix] = n; } }
       if (Array.isArray(o.inbox)) for (const it of o.inbox.slice(0, INBOX_MAX)) if (it && typeof it.tx === 'string' && TXR.test(it.tx) && typeof it.l === 'string' && it.l.length < 400 && dec(it.l) && noPaid(dec(it.l))) s.inbox.push({ tx: it.tx, l: enc(dec(it.l)), t: cnt(it.t, 9e15) });
-      if (Array.isArray(o.pend)) for (const p of o.pend.slice(-PEND_MAX)) if (p && typeof p.tx === 'string' && TXR.test(p.tx) && typeof p.o === 'string' && optsOf(p.o).length && (p.k === 'ref' || p.k === 'boss')) s.pend.push({ tx: p.tx, k: p.k, o: p.o, n: Math.max(1, cnt(p.n, 99)) });
+      if (Array.isArray(o.pend)) for (const p of o.pend.slice(-PEND_MAX * 2)) if (p && typeof p.tx === 'string' && TXR.test(p.tx) && typeof p.o === 'string' && optsOf(p.o).length && (p.k === 'ref' || p.k === 'boss')) s.pend.push({ tx: p.tx, k: p.k, o: p.o, n: Math.max(1, cnt(p.n, 99)) });
       for (const k in obj(o.gat)) if (/^AF\d\d-G\d$/.test(k) && fin(o.gat[k]) && o.gat[k] > 0) s.gat[k] = Math.floor(o.gat[k]);
       for (const k in obj(o.bon)) { const d = +k, b = o.bon[k]; if (AF.district(d) && b && typeof b === 'object') s.bon[d] = { s: cnt(b.s, NS), a: b.a ? 1 : 0, u: cnt(b.u, 9e15) }; }
       return s;
