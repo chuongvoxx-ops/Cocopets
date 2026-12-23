@@ -286,7 +286,7 @@ var AF_FAR = (() => {
     lower: { key: 'l', veil: '196,220,214', va: 0.20, L: [{ z: 0.10, sc: 1.5, sp: 56, soft: 0.6, haze: '172,204,190', ha: 0.64, p: 0.9, w: ['tower0', 5, 'tops0', 6, 'terr0', 2] },
       { z: 0.18, sc: 1.3, sp: 70, soft: 0.7, haze: '158,192,184', ha: 0.52, p: 0.95, w: ['terr1', 4, 'terr0', 4, 'bridge', 4, 'tower0', 3] },
       { z: 0.28, sc: 1.1, sp: 62, soft: 0.8, haze: '148,184,178', ha: 0.46, p: 0.42, w: ['tops1', 5, 'tower1', 3, 'bridge', 3] }] },
-    high: { key: 'h', veil: '202,222,228', va: 0.20, L: [{ z: 0.09, sc: 1.4, sp: 64, soft: 0.6, haze: '168,200,206', ha: 0.56, p: 0.8, w: ['tops0', 6, 'tower0', 3] },
+    high: { key: 'h', veil: '202,222,228', va: 0.20, L: [{ z: 0.09, sc: 1.4, sp: 64, soft: 0.6, haze: '168,200,206', ha: 0.56, p: 0.8, w: ['tops0', 6, 'tops1', 4] },
       { z: 0.17, sc: 1.3, sp: 70, soft: 0.7, haze: '176,206,212', ha: 0.52, p: 0.95, w: ['limb0', 5, 'limb1', 5, 'tops0', 3] },
       { z: 0.27, sc: 1.05, sp: 60, soft: 0.8, haze: '156,190,196', ha: 0.46, p: 0.5, w: ['tops1', 6, 'limb1', 3] }] } };
   const RAD = { tower0: 9, tower1: 9, terr0: 14, terr1: 14, bridge: 12, tops0: 9, tops1: 7, stack0: 6, stack1: 6, isle0: 10, isle1: 7, limb0: 18, limb1: 18, shell: 9, colm: 9, fins: 10, mangr: 11, fig: 13, geode: 9, veil: 12, nest0: 8, nest1: 10, lake: 9 };
@@ -297,10 +297,11 @@ var AF_FAR = (() => {
   const edgeS = x => lerp(517, 476, ss(395, 450, x)), edgeH = x => lerp(221, 257, ss(170, 230, x));
   const bandAt = (x, y) => (y > edgeS(x) ? 'shore' : y > edgeH(x) ? 'lower' : 'high');
   const blend = (x, y) => { const s = edgeS(x), h = edgeH(x), lo2 = y > (s + h) / 2; return { up: lo2 ? 'lower' : 'high', dn: lo2 ? 'shore' : 'lower', f: cl((y - (lo2 ? s : h) + 6) / 12, 0, 1) }; };
-  /* the overlooks: stand at a pad, and the piece is where it says (tiles off the middle of the view): [district, pad, depth, model, right, down, flipped] */
+  /* the overlooks: stand at a pad, and the piece is where it says (tiles off the middle of the view): [district, pad or place, depth, model, right, down, flipped] */
   const OVER = [[1, 'O', 1, 'stack1', -2.4, -3.6], [1, 'M', 2, 'stack0', 3.4, 6.4], [2, 'M', 1, 'colm', -2.6, 6.2], [2, 'P', 1, 'colm', 2.8, -4.2], [3, 'M', 1, 'fins', 3.0, 6.0], [3, 'J', 1, 'fins', -2.8, -4.4], [4, 'M', 1, 'mangr', 3.0, 6.6], [4, 'P', 1, 'mangr', -2.8, -3.2], [5, 'M', 1, 'terr0', -3.2, 7.4], [5, 'O', 1, 'terr1', 2.8, -2.6], [6, 'M', 1, 'fig', -3.0, 7.2], [6, 'P', 1, 'fig', 2.6, -3.0], [7, 'M', 1, 'geode', 3.0, 6.8], [7, 'P', 1, 'geode', -2.6, -4.0],
-    [8, 'M', 1, 'veil', -3.0, 7.4], [8, 'P', 1, 'veil', 2.8, -2.4], [9, 'M', 1, 'nest0', 3.0, 6.4], [9, 'P', 1, 'nest0', -2.6, -4.2], [10, 'N', 2, 'limb0', 1.0, 7.0], [11, 'M', 1, 'nest1', -3.0, 6.8], [11, 'P', 1, 'nest1', 2.6, -3.4], [12, 'M', 1, 'lake', 3.0, 5.8], [12, 'P', 1, 'lake', -2.8, -4.6]], SET = [];
-  function authored() { if (SET.length) return SET; for (const [d, k, li, n, rx, dn, fl] of OVER) { const p = AF.pad(d, k), B = LV[bandAt(p.x, p.y)]; SET.push({ b: B.key, li: 1, px: p.x, py: p.y, rx, dn, x: 0, y: 0, n, fl: !!fl }); } return SET; }
+    [8, 'M', 1, 'veil', -3.0, 7.4], [8, 'P', 1, 'veil', 2.8, -2.4], [9, 'M', 1, 'nest0', 3.0, 6.4], [9, 'P', 1, 'nest0', -2.6, -4.2], [10, 'N', 2, 'limb0', 1.0, 7.0], [11, 'M', 1, 'nest1', -3.0, 6.8], [11, 'P', 1, 'nest1', 2.6, -3.4], [12, 'M', 1, 'lake', 3.0, 5.8], [12, 'P', 1, 'lake', -2.8, -4.6],
+    [9, [125.5, 186.5], 1, 'nest0', -0.8, -4.4], [9, [137.5, 162.5], 1, 'nest0', 1.2, -4.6]], SET = [];
+  function authored() { if (SET.length) return SET; for (const [d, k, li, n, rx, dn, fl] of OVER) { const p = Array.isArray(k) ? { x: k[0], y: k[1] } : AF.pad(d, k), B = LV[bandAt(p.x, p.y)]; SET.push({ b: B.key, li: 1, px: p.x, py: p.y, rx, dn, x: 0, y: 0, n, fl: !!fl }); } return SET; }
   function pickOf(W, h) { let t = 0; for (let i = 1; i < W.length; i += 2) t += W[i]; h *= t; for (let i = 0; i < W.length; i += 2) if ((h -= W[i + 1]) < 0) return W[i]; return W[0]; }
   const CELL = new Map();
   function cellOf(b, li, L, i, j, sp) { const k = L.key2 + i + ',' + j; let e = CELL.get(k); if (e !== undefined) return e; e = null; const s = 100 + li * 17; if (hash(i, j, s) < L.p) { const x = (i + 0.22 + 0.56 * hash(i, j, s + 1)) * sp, y = (j + 0.22 + 0.56 * hash(i, j, s + 2)) * sp, W = L.land && coast(x) - y > 26 ? L.land : L.w; e = { x, y, n: (li && li === 1 && hash(i, j, s + 5) < 0.42 && bandAt(x, y) === BK[b] && sigAt(x, y)) || pickOf(W, hash(i, j, s + 3)), fl: hash(i, j, s + 4) < 0.5 }; }
