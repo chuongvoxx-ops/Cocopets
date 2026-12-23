@@ -25,7 +25,7 @@ Files: `src/js/30d3-forest-farview.js` (`AF_FAR`), `src/js/30d7-forest-air.js` (
 - Drawn by `AF_GROUND.onAir('sky', ...)`: over the ground, under the warnings, creatures and pet. Nothing of it is ever in front of them.
 - One buffer at a third of the screen's size, cut to the ground, holds the leaves' shade with sunlight through it, clouds' shadows and the band's grade
   (`BAND`); `AF_AIR.dapple()` is the mask. Its total on the walked ground is the one the user chose (112c1d1): `tests/_fa-sky-light.js` holds it within 2.5%.
-  To make a place lighter or richer, change the far view or the ground's own earth (`AF_GROUND.earth`), not this. The stage's dark corners are the light ones (`BIOMES.af*.out`).
+  To make a place lighter or richer, change the far view, not this. The engine's dark corners stay too: the brown earth's 35% (30d5) was chosen with them.
   Then mist, beams, birds' shadows, motes (`AIR`, by district), butterflies.
 - The engine's grade and motes belong to the land a stage begins in, so `BIOMES.af*.grade / ambient` are switched off here.
 - Fewer effects: the shade alone, still; the far view with two depths. Reduced motion: everything, still, no birds. In both all depths of the far view move as one.
