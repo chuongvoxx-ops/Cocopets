@@ -41,6 +41,8 @@ const pick = target => OPTIONS.slice().sort((a, b) => Math.abs(a.share - target)
 const BASE = path.join(require('os').tmpdir(), 'af-course-base-' + process.pid + '.js');
 cp.execFileSync('python3', [path.join(ROOT, 'tools', 'forest-bake.py'), '--out', BASE], { env: Object.assign({}, process.env, { AF_COURSE_SKIP: COURSES.map(c => c.id).join(',') }), stdio: ['ignore', 'pipe', 'inherit'] });
 const T = SIM.core(BASE).AF.terrain.get(), { MW, MH, K, H, NOH, WK } = T;
+// the walked centre-lines of each district, on the base ground
+const LINKS = {}; { const W0 = SIM.open({ terrain: BASE }).world, G = AF0.graph(); for (const d of DISTRICTS) { LINKS[d] = []; for (const e of G.edges) if ((e.kind === 'walk' || e.kind === 'passage') && (G.nodes[e.a].d === d || G.nodes[e.b].d === d)) for (const p of W0.line(e.ref)) LINKS[d].push(p); } }
 try { fs.unlinkSync(BASE); } catch (e) {}
 const idx = (x, y) => y * MW + x, inMap = (x, y) => x >= 2 && y >= 2 && x < MW - 2 && y < MH - 2;
 const ground = (x, y) => inMap(x, y) && !!WK[K[idx(x, y)]];      // walkable in the base: never taken
@@ -51,7 +53,8 @@ function author(c) {
   const tiles = new Map();       // idx -> { k, h, role, lock }
   const CORE = k => (k === 'M' ? 10.5 : 'NOP'.includes(k) ? 3.0 : 5.5);
   // a pad's own ground may be carved (a landing the survey sets lower or higher than the rim it lies on), never its flat middle, never a path
-  const carvable = (x, y) => padKind(x, y) && [a, b].every(pd => Math.hypot(x + 0.5 - pd.x, y + 0.5 - pd.y) > CORE(pd.k) + 0.5);
+  const nearLink = (x, y) => LINKS[c.d].some(p => (p[0] - x - 0.5) ** 2 + (p[1] - y - 0.5) ** 2 < 2.4 * 2.4);      // (nor within 2.4 tiles of a walk link's or a passage's centre-line, on the pad as off it)
+  const carvable = (x, y) => padKind(x, y) && !nearLink(x, y) && [a, b].every(pd => Math.hypot(x + 0.5 - pd.x, y + 0.5 - pd.y) > CORE(pd.k) + 0.5);
   const put = (x, y, k, h, role, lock, pad) => { if (!inMap(x, y)) return false; const g = ground(x, y); if (g && !(pad && carvable(x, y))) return false; const i = idx(x, y), was = tiles.get(i); if (was && was.lock) return false; tiles.set(i, { x, y, k, h, role, lock: !!lock, pad: g ? 1 : 0 }); return true; };
   const free = (x, y) => inMap(x, y) && !ground(x, y);
   // stations: the landings; one already on ground stands at that ground's height

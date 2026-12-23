@@ -1,7 +1,14 @@
 {
-  "_": "Ancient Forest: what the bake is told beyond the survey (tools/forest-bake.py). bow: a walk link's sideways bend in tiles (default: +-min(2, 7% of its length), 0 = straight). arch: { district key: [link ref, place along it 0..1] } pins a district's underpass arch (default: its longest link with room). arch_more: districts that get an arch although a route already passes over another there. props: [kind, x, y, tiles taken] things that stand on a pad.",
+  "_": "Ancient Forest: what the bake is told beyond the survey (tools/forest-bake.py). bow: a walk link's sideways bend in tiles (default: +-min(2, 7% of its length), 0 = straight). arch: { district key: [link ref, place along it 0..1] } pins a district's underpass arch (default: its longest link with room). arch_more: districts that get an arch although a route already passes over another there. moat: { district id: tiles } standing water that wide round the district's arena wherever no ground was laid (an island: its exits are the causeways). props: [kind, x, y, tiles taken] things that stand on a pad.",
   "bow": {},
   "arch": {},
   "arch_more": [],
-  "props": [["tent", 309.5, 675.5, 2], ["lantern", 304.6, 677.2, 0]]
+  "moat": {
+    "4": 3.5,
+    "5": 2.5
+  },
+  "props": [
+    ["tent", 309.5, 675.5, 2],
+    ["lantern", 304.6, 677.2, 0]
+  ]
 }
