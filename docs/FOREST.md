@@ -1284,12 +1284,16 @@ mass ('solid') the ground paints a dark floor of roots and litter up to its orga
   every body (`think`: heading, action, step), and `DunArt.monSprite`, which `drawMon` asks between the shadow and the bars, is wrapped: for a forest species it lays
   the model there and hands back a blank. 20b is untouched. Nothing here writes to a body except `drawnT`, and `mark` within one frame (next point).
 - The element ball over a head (20j `drawFx`) is not painted for a creature that carries its OWN element: its mark is set aside by the last of `ents()` and given back in
-  `drawOver` (and by the next `ents()` if a frame is cut short). It wears the element itself: a glow is laid live on the part it lives in and three small
-  signs, one shape an element, turn about it (no second set of pictures). Any other element's mark is the engine's ball, as everywhere.
+  `drawOver` (and by the next `ents()` if a frame is cut short). It wears the element itself: a glow is laid live on the part it lives in and one small
+  sign, each element its own shape, lies at its feet, never over the body (no second set of pictures; calves carry none). Any other element's mark is the engine's ball, as everywhere.
 - Attack pictures are read from the rules' own clocks (`afAtk`, its zone's life, `until`): change a number in 30f2 and the animation follows. The strike's picture is the
   tell's last step, so claw, bill and dive arrive as the blow falls.
 - Picture memory: a picture is made when a body first needs it and only then; `tests/_fa-mons-mem.js` plays each district and adds them up. A coat is a pack's, size is a
   body's own: pictures are shared by the whole pack.
+- Drawn size (`BIG` in 30f3): larger than modelled, full in height and width, in length only until head to rump stands a fifth of a tile past the hit circle, the body's middle
+  over that circle. `tests/_fa-mons-size.js` holds it there. Hit circles are 30f2's and unchanged. The bodies cast no long shadow: one soft dark contact shadow, laid live.
+- Warnings of the packs are painted by `drawWarn` in 30f2 in the great beasts' style (red, dark rim, white broken line, thinner); the engine's own faint one is told so (`z.drawn`).
+- `ROOM` / `REST` (30f2): bodies of a kind keep apart by their drawn size, while chasing sideways only and at most at half pace; at home through 30f's own push (`room`).
 - Cinderquill has no rules yet: actions `flare` (0.8 s tell) and `fire`; give its `afAtk.k` those names (or its `mode`) and it plays them.
 - Tests: `_fa-mons-geo.js` and `_fa-mons-live.js` (node), `_fa-mons-sheet.js` (pictures, with tools/forest/art-studio.js). `window.__FM_OFF = 1`: the 2D painters.
 ### FA-boss1 (the living bosses: Thornwake, Raku, Hollow Cantor, Vesperax)

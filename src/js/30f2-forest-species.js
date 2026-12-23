@@ -208,7 +208,8 @@ const AF_SPECIES = (() => {
       born(m) { m.z = 1.35; m.afClaw = m.af.n % 2 ? -1 : 1; }, rouse: (m, b, P, d) => d < 3.4,
     },
   };
-  const BYSP = []; DEF.forEach(d => { BYSP[d.sp] = Object.assign({ def: d, mon: d.mon, el: d.el }, HAB[d.id]); const born0 = BYSP[d.sp].born; BYSP[d.sp].born = (m, b, P) => { m.afEl = d.el; m.cd = 0.6 + rnd(); if (born0) born0(m, b, P); }; });
+  /*<FA-mons>*/ const ROOM = { afsaltstilt: 1.10, aflockclaw: 1.45, afveilwing: 1.10 }, REST = Object.assign({ afcapback: 1.30 }, ROOM);   /* (chasing: ROOM; at home: REST. Measured over 16 seeds: Brinebuck and Reedvolt run through one another by nature and gain nothing; Capbacks held apart while they chase spread a quarter more of their clouds' harm, a matter of balance: they keep apart at home only) */ /*</FA-mons>*/
+  const BYSP = []; DEF.forEach(d => { BYSP[d.sp] = Object.assign({ def: d, room: REST[d.mon] || 0, mon: d.mon, el: d.el }, HAB[d.id]); const born0 = BYSP[d.sp].born; BYSP[d.sp].born = (m, b, P) => { m.afEl = d.el; m.cd = 0.6 + rnd(); if (born0) born0(m, b, P); }; });
 
   /* ---------- registration: the engine's tables ---------- */
   if (typeof MON !== 'undefined') for (const d of DEF) MON[d.mon] = { name: d.name, from: 999, hp: d.hp * K_HP, spd: d.spd, r: d.r, dmg: d.dmg, xp: d.xp, coin: d.coin, color: d.color, bio: [], tip: d.tip, kit: [], fly: !!d.fly, af: d.sp, el: d.el };
@@ -292,8 +293,22 @@ const AF_SPECIES = (() => {
   /* ---------- the species' own marks on the ground: shapes, so that no tell needs colour ---------- */
   function heart(c, x, y, s) { c.beginPath(); c.moveTo(x, y + s * 0.9); c.bezierCurveTo(x - s * 1.5, y - s * 0.2, x - s * 0.7, y - s * 1.2, x, y - s * 0.35); c.bezierCurveTo(x + s * 0.7, y - s * 1.2, x + s * 1.5, y - s * 0.2, x, y + s * 0.9); c.fill(); }
   const low = () => !!(typeof st !== 'undefined' && st && st.lowFx), calm = () => typeof reduceMotion !== 'undefined' && !!reduceMotion;   /* (AF-int: Fewer effects, reduced motion: every warning stays, what is only for show goes or stands still) */
+  /*<FA-mons>*/ /* the packs' warnings as the great beasts' are drawn (30g): the game's red, a dark rim, a white broken line on it, thinner here; filling toward the
+     blow, the line whole in its last fifth. What is drawn is the zone that strikes. The engine's own faint marking is told that its maker paints it (z.drawn) */
+  const RED = typeof TELL_RED !== 'undefined' ? TELL_RED : '#F0303F', mine = z => z.kind === 'warn' && z.own === 'enemy' && z.src && z.src.af && z.src.af.kind === 'mon', PAINTED = () => true;
+  function claimWarn(X) { for (const z of X.zones) if (!z.drawn && mine(z)) z.drawn = PAINTED; }
+  function warnPath(c, X, T, z) { const x = X.sx(z.x), y = X.sy(z.y), ca = Math.cos(z.a || 0), sa = Math.sin(z.a || 0); c.beginPath(); if (z.poly) z.poly.forEach((p, i) => (i ? c.lineTo(X.sx(p[0]), X.sy(p[1])) : c.moveTo(X.sx(p[0]), X.sy(p[1])))); else if (z.shape === 'line') { const l = z.len * T, w = z.w * T / 2; c.moveTo(x - sa * -w, y + ca * -w); c.lineTo(x + ca * l + sa * w, y + sa * l - ca * w); c.lineTo(x + ca * l - sa * w, y + sa * l + ca * w); c.lineTo(x - sa * w, y + ca * w); } else if (z.shape === 'cone') { c.moveTo(x, y); c.arc(x, y, z.len * T, z.a - z.spread, z.a + z.spread); } else c.arc(x, y, z.r * T, 0, TAU); c.closePath(); }
+  /* a Reedvolt's four lanes are one zigzag: their outline, mitred at the bends */
+  function zigzag(pts, w) { const L = [], R = [], n = pts.length; for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], b = pts[i], d = pts[Math.min(n - 1, i + 1)], u = Math.atan2(b[1] - a[1], b[0] - a[0]), v = Math.atan2(d[1] - b[1], d[0] - b[0]), a0 = i ? u : v, a1 = i < n - 1 ? v : u, m = a0 + angTo(a0, a1) / 2, k = w / 2 / Math.max(0.5, Math.cos(angTo(a0, a1) / 2)); L.push([b[0] - Math.sin(m) * k, b[1] + Math.cos(m) * k]); R.unshift([b[0] + Math.sin(m) * k, b[1] - Math.cos(m) * k]); } return L.concat(R); }
+  function drawWarn(c, X, T) { const zz = new Set(); c.save(); c.lineJoin = 'round'; for (let z of X.zones) { if (!mine(z) || !LIVE.pop.inView(z.x, z.y, 5)) continue; const m = z.src, u = z.max ? Math.max(0, Math.min(1, 1 - z.life / z.max)) : 0; if (m.type === 'afreedvolt') { if (zz.has(m) || !m.afAtk || !m.afAtk.pts) continue; zz.add(m); z = Object.assign({}, z, { poly: zigzag(m.afAtk.pts, LANE) }); }
+      warnPath(c, X, T, z); c.fillStyle = RED; c.globalAlpha = 0.18 + 0.26 * u; c.fill(); c.globalAlpha = 0.8; c.lineWidth = 7; c.strokeStyle = RED; c.stroke(); c.globalAlpha = 0.9; c.lineWidth = 3.4; c.strokeStyle = '#3A0A12'; c.stroke(); c.globalAlpha = 1; c.lineWidth = 1.3; c.strokeStyle = '#FFFFFF'; c.setLineDash(u > 0.8 ? [] : [5, 4]); c.stroke(); c.setLineDash([]); } c.restore(); }
+  /* ROOM: a pack's bodies keep apart by the size they are drawn at (ROOM: tiles between two of a kind). Only sideways of the way to the pet while roused, never a
+     body that is attacking, never faster than half its own pace: nothing arrives sooner and nothing hits harder or further */
+  function keepApart(X, dt) { const L = LIVE.pop.bodies(), me = X.me; for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.dead || !a.aggro || a.af.flee) continue; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (b.dead || !b.aggro || b.type !== a.type || b.af.flee || !ROOM[a.type]) continue; const dx = b.x - a.x, dy = b.y - a.y, need = ROOM[a.type] * (a.af.calf && b.af.calf ? 0.72 : 1), d = hyp(dx, dy); if (d >= need) continue;
+        for (const [m, s] of [[a, -1], [b, 1]]) { if (m.afAtk && m.afAtk.k !== 'rest' || m.stun > 0 || m.freeze > 0) continue; const px = me.x - m.x, py = me.y - m.y, pl = hyp(px, py) || 1, tx = -py / pl, ty = px / pl; let k = (dx * tx + dy * ty) * s; if (Math.abs(k) < 0.05) k = (m.af.n & 1 ? 1 : -1); const st = Math.min((need - d) * 0.5, m.spd * 0.5 * dt) * Math.sign(k); X.moveEnt(m, tx * st, ty * st, m.mv || 0); } } } }
+  /*</FA-mons>*/
   function drawGround(c) {
-    const X = LIVE.X, pop = LIVE.pop; if (!X || !pop) return; const T = X.Tz(), t = calm() ? 0 : X.g.t, few = low();
+    const X = LIVE.X, pop = LIVE.pop; if (!X || !pop) return; drawWarn(c, X, X.Tz()); const T = X.Tz(), t = calm() ? 0 : X.g.t, few = low();
     for (const m of pop.bodies()) { if (m.dead || !pop.inView(m.x, m.y, 3)) continue; const a = m.afAtk;
       if (m.type === 'afreedvolt' && a && a.pts && (a.k === 'mark' || a.k === 'slide' || a.k === 'pause')) {   /* gold whiskers: the zigzag itself, with whisker ticks at each bend */
         const u = a.k === 'mark' && a.z ? 1 - a.z.life / a.z.max : 1; c.save(); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#FFD447'; c.lineWidth = Math.max(2, T * 0.07); c.globalAlpha = 0.9; c.beginPath(); let left = u * (a.pts.length - 1);
@@ -309,7 +324,7 @@ const AF_SPECIES = (() => {
     /* the fish a Reedvolt pack chases: a ripple and a small fish, ambient */
     for (const [, P] of pop._dbg.packs) if (!few && P.fish && P.water && pop.inView(P.fish[0], P.fish[1], 1)) { const x = X.sx(P.fish[0]), y = X.sy(P.fish[1]); c.save(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, T * (0.18 + 0.1 * Math.sin(t * 5)), T * 0.08, 0, 0, TAU); c.stroke(); c.fillStyle = '#C9D6DE'; c.beginPath(); c.ellipse(x, y, T * 0.09, T * 0.04, Math.sin(t * 3), 0, TAU); c.fill(); c.restore(); }
   }
-  return { N, DEF, BY, AI, PAINT, HAB, LIVE, K_HP, of: sp => BYSP[sp] || null, drawGround, angTo };
+  return { N, DEF, BY, AI, PAINT, HAB, LIVE, K_HP, ROOM, claimWarn, keepApart, of: sp => BYSP[sp] || null, drawGround, angTo };
 })();
 
 /* the module: the species in a visit. It holds what a visit needs of them (the population, the world, the engine), runs the
@@ -330,7 +345,7 @@ AF.mod('species', (X, made) => {
   return {
     start() { const s = seen(), n = X.g.seenNew || (X.g.seenNew = {}); for (const d of AF_SPECIES.DEF) { n[d.mon] = 1; if (!s || s[d.mon] != null) known.add(d.mon); } },
     N: AF_SPECIES.N, list: AF_SPECIES.DEF, of: AF_SPECIES.of,
-    update(dt) { const cs = L.clouds, t = X.g.t, me = X.me;
+    update(dt) { const cs = L.clouds, t = X.g.t, me = X.me; if (L.pop && dt > 0) AF_SPECIES.keepApart(X, dt); /*(FA-mons)*/
       for (let i = cs.length - 1; i >= 0; i--) { const q = cs[i]; if (t >= q.until || q.src.dead || q.src.afGone) { if (q.src.dead || q.src.afGone) { const zs = X.zones; for (let j = zs.length - 1; j >= 0; j--) if (zs[j].src === q.src && zs[j].kind === 'poison') zs.splice(j, 1); } cs.splice(i, 1); continue; }
         if (t >= q.next) { q.next = t + 0.4; if (Math.hypot(me.x - q.x, me.y - q.y) < q.r) X.hurtPet(q.src.dmg * 0.45, q.src, { dot: true, ground: true }); } } },
     slow(sdt) { if (!L.pop) return; card(sdt); for (const m of L.pop.bodies()) if (m.aggro && !m.mark && !(m.afMarkT > 0) && m.afEl) { m.mark = { el: m.afEl, t: 9 }; m.afMarkT = 6; }   /* (roused: it shows its element) */
@@ -338,7 +353,7 @@ AF.mod('species', (X, made) => {
       for (const m of L.pop.bodies()) { if (m.dead || !m.afEl) continue; if (!m.aggro) { if (m.mark && m.mark.el === m.afEl) m.mark = null; m.afMarkT = 0; continue; } if (m.mark) { if (m.mark.el === m.afEl) m.mark.t = 9; m.afMarkT = 6; } else { m.afMarkT = (m.afMarkT == null ? 6 : m.afMarkT) - 1; if (m.afMarkT <= 0) { m.mark = { el: m.afEl, t: 9 }; m.afMarkT = 6; } } } },
     drawGround: AF_SPECIES.drawGround,
     /*<FA-mons>*/ /* the modelled bodies (30f3): once a frame before the drawing, and after the engine's marks are painted; without a GPU both do nothing and the painters above are used */
-    ents() { return typeof AF_SPECIES_GL !== 'undefined' ? AF_SPECIES_GL.ents(X) : []; }, drawOver() { if (typeof AF_SPECIES_GL !== 'undefined') AF_SPECIES_GL.over(); },
+    ents() { AF_SPECIES.claimWarn(X); return typeof AF_SPECIES_GL !== 'undefined' ? AF_SPECIES_GL.ents(X) : []; }, drawOver() { if (typeof AF_SPECIES_GL !== 'undefined') AF_SPECIES_GL.over(); },
     preload() { return typeof AF_SPECIES_GL !== 'undefined' ? AF_SPECIES_GL.warm(AF_SPECIES.DEF.map(d => d.id), X) : []; }, /*</FA-mons>*/
     destroy() { /*<FA-mons>*/ if (typeof AF_SPECIES_GL !== 'undefined') AF_SPECIES_GL.close(); /*</FA-mons>*/ L.pop = L.world = L.X = null; L.clouds.length = 0; },
   };
