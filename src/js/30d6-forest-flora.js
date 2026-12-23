@@ -41,20 +41,20 @@ var AF_FLORA = (() => {
   const onto = (L, u) => { const x = cl(u, 0, 1) * (L.length - 1), i = Math.min(L.length - 2, Math.floor(x)); return add(mul(L[i], 1 - x + i), mul(L[i + 1], x - i)); };
 
   /* ======================= materials ======================= */
-  const LF = { fig: 40, warm: 41, grape: 42, cloud: 43, giant: 44, palm: 45, fern: 46, needle: 47, strap: 48, vine: 49, inner: 50, brom: 51, dry: 52, beard: 53, elder: 54, dune: 55, grass: 56, reed: 57, lily: 58 };
+  const LF = { fig: 59, warm: 41, grape: 42, cloud: 43, giant: 44, palm: 45, fern: 46, needle: 47, strap: 48, vine: 49, inner: 50, brom: 51, dry: 52, beard: 53, elder: 54, dune: 55, grass: 56, reed: 57, lily: 58 };
   const WD = { bark: 60, pale: 61, palm: 62, mang: 63, elder: 64, root: 65, cut: 66, split: 67, sap: 68, rock: 69, moss: 70 };
   const FL = { white: 75, pink: 76, red: 77, gold: 78, violet: 79, eye: 80, cap: 81, glow: 82, cream: 83, amber: 84, pod: 85, berry: 86, nut: 87, dew: 88, shell: 89 };
   /* the materials: linear-ish colours in, the finished colour out. One function, no texture, noise by hashing the place */
   const GLSL = `
-float fh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
-float fn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float fb(vec3 p){return fn(p)*.55+fn(p*2.1+3.)*.28+fn(p*4.3+7.)*.17;}
+float qh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+float qn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(qh(i),qh(i+vec3(1,0,0)),f.x),mix(qh(i+vec3(0,1,0)),qh(i+vec3(1,1,0)),f.x),f.y),mix(mix(qh(i+vec3(0,0,1)),qh(i+vec3(1,0,1)),f.x),mix(qh(i+vec3(0,1,1)),qh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float qb(vec3 p){return qn(p)*.55+qn(p*2.1+3.)*.28+qn(p*4.3+7.)*.17;}
 vec4 flora(float m,float e,float a,vec3 P,vec3 N){
  float hu=floor(e+.005)/15.,x=fract(e+.005),sh=floor(a+.005)/31.,u=fract(a+.005),al=1.,gl=.12,tr=.0,em=0.;
  vec3 L=normalize(vec3(-.5,.2,.84)),V=normalize(vec3(0.,.695,.72)),c,d=vec3(0.);if(dot(N,V)<0.)N=-N;
  float nl=dot(N,L);
- if(m<59.){ /* leaves: shade, body, sunlit, light through */
-  vec3 s=vec3(.035,.13,.075),b=vec3(.13,.36,.12),h=vec3(.46,.66,.20),t=vec3(.62,.80,.18);
+ if(m<59.5){ if(m>58.5)m=40.; /* leaves: shade, body, sunlit, light through */
+  vec3 s=vec3(.025,.115,.085),b=vec3(.085,.29,.15),h=vec3(.33,.57,.25),t=vec3(.54,.76,.22);
   if(m<40.5){}
   else if(m<41.5){s=vec3(.05,.16,.06);b=vec3(.22,.45,.12);h=vec3(.62,.76,.24);t=vec3(.80,.90,.25);}
   else if(m<42.5){s=vec3(.05,.17,.12);b=vec3(.20,.43,.24);h=vec3(.56,.72,.40);t=vec3(.70,.82,.36);}
@@ -85,11 +85,11 @@ vec4 flora(float m,float e,float a,vec3 P,vec3 N){
   float bk=clamp(-nl*.7+.30,0.,1.)*sh;c=mix(c,t*.92,bk*.55);          /* light through a leaf turned from the sun */
   float rm=pow(1.-clamp(dot(N,V),0.,1.),2.5)*smoothstep(.5,1.,sh);c+=t*rm*.30;
   float sp=pow(max(dot(reflect(-L,N),V),0.),18.);c+=vec3(1.,.98,.84)*sp*gl*(.3+.7*sh);
-  if(m>49.5&&m<50.5){float q=fn(P*11.);c*=.5+1.*q;}
-  if(m>52.5&&m<53.5){c*=.75+.5*fn(vec3(P.xy*9.,P.z*2.));}
+  if(m>49.5&&m<50.5){float q=qn(P*11.);c*=.5+1.*q;}
+  if(m>52.5&&m<53.5){c*=.75+.5*qn(vec3(P.xy*9.,P.z*2.));}
  }else if(m<73.){ /* wood, stone, moss */
   vec3 s=vec3(.07,.055,.05),b=vec3(.32,.23,.15),h=vec3(.70,.55,.37);float mo=0.,g=0.;
-  vec3 q=vec3(P.xy*5.,P.z*1.3);float r=fb(q*1.4),r2=fn(vec3(P.xy*15.,P.z*3.));
+  vec3 q=vec3(P.xy*5.,P.z*1.3);float r=qb(q*1.4),r2=qn(vec3(P.xy*15.,P.z*3.));
   if(m<60.5){mo=.5;}
   else if(m<61.5){s=vec3(.10,.085,.075);b=vec3(.42,.36,.28);h=vec3(.80,.73,.58);mo=.45;}
   else if(m<62.5){s=vec3(.12,.085,.06);b=vec3(.46,.35,.23);h=vec3(.84,.71,.50);float k=fract(u*22.);r=.35+.5*smoothstep(.0,.5,k)*(1.-smoothstep(.75,1.,k));r2*=.6;}
@@ -97,14 +97,14 @@ vec4 flora(float m,float e,float a,vec3 P,vec3 N){
   else if(m<64.5){s=vec3(.085,.06,.045);b=vec3(.42,.29,.17);h=vec3(.86,.67,.42);mo=.72;}
   else if(m<65.5){s=vec3(.10,.065,.05);b=vec3(.44,.30,.20);h=vec3(.82,.64,.44);}
   else if(m<66.5){b=vec3(.74,.55,.32);h=vec3(.96,.82,.56);s=vec3(.3,.2,.1);r=.5+.5*sin(length(P.xz-vec2(0.))*60.);}
-  else if(m<67.5){s=vec3(.13,.09,.07);b=vec3(.50,.40,.30);h=vec3(.88,.78,.62);r=r*.6+.4*smoothstep(.3,.7,fn(vec3(P.xy*8.,P.z*.7)));}
+  else if(m<67.5){s=vec3(.13,.09,.07);b=vec3(.50,.40,.30);h=vec3(.88,.78,.62);r=r*.6+.4*smoothstep(.3,.7,qn(vec3(P.xy*8.,P.z*.7)));}
   else if(m<68.5){s=vec3(.35,.12,.01);b=vec3(.88,.42,.05);h=vec3(1.,.80,.30);r=.8;r2=.6;g=1.;em=.18;}
-  else if(m<69.5){s=vec3(.09,.10,.11);b=vec3(.36,.37,.36);h=vec3(.74,.74,.68);r=fb(P*3.2);r2=fn(P*13.);mo=.6;}
-  else {s=vec3(.05,.13,.04);b=vec3(.24,.40,.10);h=vec3(.60,.72,.22);r=fb(P*9.);r2=fn(P*22.);mo=0.;}
+  else if(m<69.5){s=vec3(.09,.10,.11);b=vec3(.36,.37,.36);h=vec3(.74,.74,.68);r=qb(P*3.2);r2=qn(P*13.);mo=.6;}
+  else {s=vec3(.05,.13,.04);b=vec3(.24,.40,.10);h=vec3(.60,.72,.22);r=qb(P*9.);r2=qn(P*22.);mo=0.;}
   float cr=smoothstep(.30,.52,r);b*=.72+.5*r2;h*=.85+.3*r2;
   float w=clamp(nl*.55+.45,0.,1.)*(.30+.70*sh)*(.45+.55*cr);
   c=mix(s,b,smoothstep(.06,.45,w));c=mix(c,h,smoothstep(.48,.95,w));
-  float mm=smoothstep(.62-mo*.62,.86-mo*.4,N.z*.62+fb(P*2.6)*.55)*step(.01,mo);vec3 mc=mix(vec3(.05,.14,.04),vec3(.30,.47,.11),smoothstep(.05,.5,w));mc=mix(mc,vec3(.62,.74,.24),smoothstep(.5,.95,w)*.8);mc*=.7+.6*fn(P*21.);c=mix(c,mc,mm);
+  float mm=smoothstep(.62-mo*.62,.86-mo*.4,N.z*.62+qb(P*2.6)*.55)*step(.01,mo);vec3 mc=mix(vec3(.05,.14,.04),vec3(.30,.47,.11),smoothstep(.05,.5,w));mc=mix(mc,vec3(.62,.74,.24),smoothstep(.5,.95,w)*.8);mc*=.7+.6*qn(P*21.);c=mix(c,mc,mm);
   float rm=pow(1.-clamp(dot(N,V),0.,1.),3.)*sh;c+=vec3(.55,.60,.42)*rm*.28;
   float sp=pow(max(dot(reflect(-L,N),V),0.),mix(14.,40.,g));c+=vec3(1.,.96,.82)*sp*(.10+g*.7)*(1.-mm)*(.3+.7*sh);c+=b*em;
  }else{ /* flowers, fruit, fungi, small bright things */
@@ -115,7 +115,7 @@ vec4 flora(float m,float e,float a,vec3 P,vec3 N){
   else if(m<78.5){b=mix(vec3(.95,.55,.12),vec3(.99,.80,.26),smoothstep(.0,.6,u));s=vec3(.60,.30,.06);h=vec3(1.,.95,.62);}
   else if(m<79.5){b=mix(vec3(.90,.86,.96),vec3(.46,.42,.86),smoothstep(.05,.7,u));s=vec3(.18,.16,.45);h=vec3(.80,.80,1.);}
   else if(m<80.5){b=vec3(.96,.74,.22);s=vec3(.52,.28,.06);h=vec3(1.,.94,.6);}
-  else if(m<81.5){float k=fn(P*26.);b=mix(vec3(.62,.32,.18),vec3(.92,.80,.60),smoothstep(.72,.8,k));s=vec3(.24,.11,.08);h=vec3(.92,.68,.44);g=.35;}
+  else if(m<81.5){float k=qn(P*26.);b=mix(vec3(.62,.32,.18),vec3(.92,.80,.60),smoothstep(.72,.8,k));s=vec3(.24,.11,.08);h=vec3(.92,.68,.44);g=.35;}
   else if(m<82.5){b=vec3(.32,.86,.76);s=vec3(.10,.42,.44);h=vec3(.86,1.,.94);em=.55;}
   else if(m<83.5){b=vec3(.88,.80,.64);s=vec3(.44,.36,.28);h=vec3(1.,.97,.86);}
   else if(m<84.5){b=vec3(.90,.52,.12);s=vec3(.46,.17,.05);h=vec3(1.,.86,.46);g=.7;em=.1;}
@@ -195,12 +195,12 @@ vec4 flora(float m,float e,float a,vec3 P,vec3 N){
     C.forEach((q, i) => { B.ell([q.c[0], q.c[1], q.c[2] - 0.05], [q.r * 1.05, q.r * 0.85, q.r * 0.34], LF.inner, 10, 5, { lump: 0.2, sh: 16 }); for (let j = 0; j < 58; j++) { const z = 1 - j / 58 * 1.35, ph = j * 2.39996, s = Math.sqrt(1 - z * z), D = [s * Math.cos(ph), s * Math.sin(ph), z], p = [q.c[0] + D[0] * q.r * 0.95, q.c[1] + D[1] * q.r * 0.85, q.c[2] + D[2] * q.r * 0.38], sh = 31 * opens(C, p, i) * cl(0.52 + D[2] * 0.45, 0.1, 1), hu = 3 + r() * 9; for (let t = 0; t < 5; t++) B.leaf(p, nrm([D[0] + (r() - 0.5) * 1.3 + k * 0.45, D[1] + (r() - 0.5) * 1.3, 0.55 + D[2] * 0.5 + r() * 0.3]), [0.1, 0.3, 0.95], 0.2 + r() * 0.08, 0.018, LF.needle, hu, sh, { droop: 0.1, K: [[0.5, 1]], soft: nrm([D[0], D[1], 0.8]), sk: 0.7 }); } }); });
   def('dune', { band: 's', r: 0.85, h: 0.9 }, (B, r, v) => { const C = [[0, 0, 0.42, 0.42], [-0.42, 0.08, 0.3, 0.34], [0.42, 0.1, 0.3, 0.36], [0.12, 0.3, 0.24, 0.32], [-0.18, 0.32, 0.2, 0.28]].map(q => ({ c: q.slice(0, 3), r: q[3], o: [0, 0, 0] })); C.forEach((q, i) => cluster(B, C, i, { mat: LF.dune, L: 0.19, W: 0.065, droop: -0.35, flat: 0.8 }, r)); const m = v ? FL.white : FL.gold; for (let i = 0; i < 6; i++) { const q = C[i % 5], a = r() * TAU; flower(B, [q.c[0] + Math.cos(a) * q.r * 0.6, q.c[1] + 0.12 + Math.sin(a) * q.r * 0.4, q.c[2] + q.r * 0.72], [0, 0.4, 0.9], 0.085, m, r, 30); } });
   /* ---- the Lower Forest ---- */
-  def('fig', { band: 'l', r: 2.35, h: 4.0 }, (B, r, v) => { const H = 2.15, ns = 7; for (let i = 0; i < ns; i++) { const a0 = i * TAU / ns + r() * 0.4, tw = (i % 2 ? 0.9 : -0.8) + r() * 0.4, P = []; for (let k = 0; k <= 9; k++) { const u = k / 9, rr = 0.30 * (1 - u * 0.25) + 0.42 * Math.exp(-u * 6), a = a0 + tw * u; P.push([Math.cos(a) * rr, Math.sin(a) * rr * 0.9, u * H]); } B.tube(P, u => 0.135 * (1 - u * 0.25) * (1 + 0.12 * Math.sin(u * 15 + i)), WD.pale, 8, (p, u) => 9 + 13 * cl(p[1] * 1.6 + 0.3, 0, 1) + (1 - u) * 5); } B.tube([[0, 0, 0], [0, 0, H]], 0.24, WD.bark, 9, 5); roots(B, 9, 0.115, 1.25, WD.pale, r);
-    for (let i = 0; i < 9; i++) { const a = r() * PI * 1.1 - 0.05, d = 0.85 + r() * 0.75, p = [Math.cos(a) * d, Math.sin(a) * d * 0.8, 2.3]; const L = vine(B, p, 2.3 - (i % 3 ? r() * 1.0 : 0), r, { bare: 1, m: WD.root, w: 0.032, sh: 13 }); }
-    crown(B, { c: [0, 0, 2.55], r: [2.0, 1.55, 1.0], n: 21, cr: 0.56, from: [0, 0, H - 0.1], wood: WD.pale, w0: 0.15, mat: LF.fig, L: 0.24, W: 0.085, droop: 0.32 }, r); });
-  def('giant', { band: 'l', r: 2.0, h: 4.4 }, (B, r, v) => { const H = 2.5; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.35 + r() * 0.35, R = 0.85 + r() * 0.35, hh = 1.0 + r() * 0.45, cu = (r() - 0.5) * 0.9, pt = u => { const q = lerp(0.12, R, u), b = a + cu * u * u; return [Math.cos(b) * q, Math.sin(b) * q * 0.9]; }; for (const sd of [-1, 1]) B.surf((u, w) => { const p = pt(u), th = 0.055 * (1 - w * 0.6) * sd, z = w * (hh * Math.pow(1 - u, 1.5) + 0.05); return [p[0] - Math.sin(a) * th, p[1] + Math.cos(a) * th, z]; }, 8, 4, WD.bark, (u, w) => [u * 0.98, Math.floor(14 + 10 * (1 - w * 0.3)) + w * 0.9], sd > 0); const L = []; for (let k = 0; k <= 8; k++) { const u = k / 8, p = pt(u); L.push([p[0], p[1], hh * Math.pow(1 - u, 1.5) + 0.05]); } B.tube(L, u => 0.062 * (1 - u * 0.3), WD.bark, 6, 24); }
-    trunk(B, bez([0, 0, 0], [0.05, 0, 0.8], [-0.05, 0, 1.6], [0, 0, H], 9), 0.27, 0.2, 0.1, 6, WD.bark, null, v); for (let i = 0; i < 4; i++) vine(B, [0.9 * Math.cos(0.4 + i * 0.75), 0.75 * Math.sin(0.4 + i * 0.75), 2.6], 1.0 + r() * 0.9, r, { sh: 15 });
-    crown(B, { c: [0, 0, 2.95], r: [1.7, 1.35, 1.1], n: 19, cr: 0.52, from: [0, 0, H - 0.2], w0: 0.13, mat: LF.warm, L: 0.22, W: 0.08, droop: 0.28 }, r); });
+  def('fig', { band: 'l', r: 2.35, h: 4.0 }, (B, r, v) => { const H = 2.75, ns = 7; for (let i = 0; i < ns; i++) { const a0 = i * TAU / ns + r() * 0.4, tw = (i % 2 ? 0.9 : -0.8) + r() * 0.4, P = []; for (let k = 0; k <= 9; k++) { const u = k / 9, rr = 0.30 * (1 - u * 0.25) + 0.42 * Math.exp(-u * 6), a = a0 + tw * u; P.push([Math.cos(a) * rr, Math.sin(a) * rr * 0.9, u * H]); } B.tube(P, u => 0.135 * (1 - u * 0.25) * (1 + 0.12 * Math.sin(u * 15 + i)), WD.pale, 8, (p, u) => 9 + 13 * cl(p[1] * 1.6 + 0.3, 0, 1) + (1 - u) * 5); } B.tube([[0, 0, 0], [0, 0, H]], 0.24, WD.bark, 9, 5); roots(B, 9, 0.115, 1.25, WD.pale, r);
+    for (let i = 0; i < 9; i++) { const a = r() * PI * 1.1 - 0.05, d = 0.85 + r() * 0.75, p = [Math.cos(a) * d, Math.sin(a) * d * 0.8, 2.85]; const L = vine(B, p, 2.85 - (i % 3 ? r() * 1.3 : 0), r, { bare: 1, m: WD.root, w: 0.032, sh: 13 }); }
+    crown(B, { c: [0, 0, 3.15], r: [2.0, 1.55, 1.0], n: 21, cr: 0.56, from: [0, 0, H - 0.1], wood: WD.pale, w0: 0.15, mat: LF.fig, L: 0.24, W: 0.085, droop: 0.32 }, r); });
+  def('giant', { band: 'l', r: 2.0, h: 4.4 }, (B, r, v) => { const H = 3.1; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.35 + r() * 0.35, R = 0.85 + r() * 0.35, hh = 1.0 + r() * 0.45, cu = (r() - 0.5) * 0.9, pt = u => { const q = lerp(0.12, R, u), b = a + cu * u * u; return [Math.cos(b) * q, Math.sin(b) * q * 0.9]; }; for (const sd of [-1, 1]) B.surf((u, w) => { const p = pt(u), th = 0.055 * (1 - w * 0.6) * sd, z = w * (hh * Math.pow(1 - u, 1.5) + 0.05); return [p[0] - Math.sin(a) * th, p[1] + Math.cos(a) * th, z]; }, 8, 4, WD.bark, (u, w) => [u * 0.98, Math.floor(14 + 10 * (1 - w * 0.3)) + w * 0.9], sd > 0); const L = []; for (let k = 0; k <= 8; k++) { const u = k / 8, p = pt(u); L.push([p[0], p[1], hh * Math.pow(1 - u, 1.5) + 0.05]); } B.tube(L, u => 0.062 * (1 - u * 0.3), WD.bark, 6, 24); }
+    trunk(B, bez([0, 0, 0], [0.05, 0, 1.0], [-0.05, 0, 2.0], [0, 0, H], 9), 0.29, 0.21, 0.1, 6, WD.bark, null, v); for (let i = 0; i < 4; i++) vine(B, [0.9 * Math.cos(0.4 + i * 0.75), 0.75 * Math.sin(0.4 + i * 0.75), 3.1], 1.2 + r() * 1.1, r, { sh: 15 });
+    crown(B, { c: [0, 0, 3.5], r: [1.7, 1.35, 1.1], n: 19, cr: 0.52, from: [0, 0, H - 0.2], w0: 0.13, mat: LF.warm, L: 0.22, W: 0.08, droop: 0.28 }, r); });
   def('mang', { band: 'l', r: 1.6, h: 2.6 }, (B, r, v) => { const T = [0, 0, 1.15]; for (let i = 0; i < 13; i++) { const a = i * TAU / 13 + r() * 0.3, R = 0.75 + r() * 0.5, z0 = 0.75 + r() * 0.55; B.tube(bez([0, 0, z0], [Math.cos(a) * R * 0.45, Math.sin(a) * R * 0.4, z0 + 0.12], [Math.cos(a) * R * 0.9, Math.sin(a) * R * 0.75, 0.65], [Math.cos(a) * R, Math.sin(a) * R * 0.85, -0.04], 8), u => 0.062 * (1 - u * 0.35), WD.mang, 6, p => 12 + 13 * cl(p[1] + 0.35, 0, 1)); } B.tube(bez([0, 0, 0.6], [0.04, 0, 1], [0.1, 0, 1.3], [0, 0, 1.75], 5), 0.14, WD.mang, 9, 18);
     crown(B, { c: [0, 0, 1.75], r: [1.35, 1.1, 0.72], n: 13, cr: 0.52, from: [0, 0, 1.4], wood: WD.mang, w0: 0.08, mat: LF.fig, L: 0.2, W: 0.078, droop: -0.05, hue: 9 }, r); for (let i = 0; i < 9; i++) { const a = 0.2 + i * 0.34; B.tube([[Math.cos(a) * 1.15, Math.sin(a) * 0.95, 1.5], [Math.cos(a) * 1.16, Math.sin(a) * 0.97, 1.18]], u => 0.026 * (1 - u * 0.6), FL.pod, 5, 24); } });
   def('tfern', { band: 'l', r: 1.4, h: 2.2 }, (B, r, v) => { const H = v ? 1.15 : 1.6, L = bez([0, 0, 0], [0.08, 0, H * 0.3], [-0.08, 0, H * 0.7], [0, 0, H], 8); trunk(B, L, 0.12, 0.09, 0.09, 7, WD.palm, 17, 3); const n = 14; for (let i = 0; i < n; i++) { const a = i * 2.39996 + v, up = i / n; frond(B, add(L[8], [0, 0, 0.05]), { m: LF.fern, a, L: 1.15 + r() * 0.3, rise: lerp(0.45, 1.05, up), fall: lerp(0.75, 0.85, up), nl: 20, ll: 0.30, lw: 0.036, hang: 0.18, hue: 2 + up * 10, sh: 14 + up * 17, w: 0.028, rib: LF.fern }, r); } for (let i = 0; i < 3; i++) { const a = 0.6 + i; const c = [Math.cos(a) * 0.12, Math.sin(a) * 0.12 + 0.02, H + 0.32], P = []; for (let k = 0; k <= 12; k++) { const u = k / 12, q = u * TAU * 1.3; P.push([c[0] + Math.cos(q) * 0.07 * (1 - u * 0.7) - 0.07, c[1], c[2] + Math.sin(q) * 0.07 * (1 - u * 0.7)]); } B.tube([[0, 0, H], [c[0], c[1], c[2]]].concat(P), 0.02, LF.fern, 5, 28, 12); } });
@@ -212,8 +212,8 @@ vec4 flora(float m,float e,float a,vec3 P,vec3 N){
   def('spray', { band: 'h', r: 2.1, h: 1.9 }, (B, r, v) => { const k = v ? -1 : 1, L = bez([-k * 2.0, 0.1, 0.05], [-k * 0.9, 0.25, 0.55], [k * 0.2, -0.1, 0.75], [k * 1.5, 0, 1.05], 12); limb(B, L, 0.27, r); const C = []; for (let i = 0; i < 13; i++) { const u = 0.28 + 0.75 * i / 12, q = onto(L, u), a = i * 2.4; C.push({ c: [q[0] + Math.cos(a) * 0.55, q[1] + Math.sin(a) * 0.55, q[2] + 0.38 + 0.25 * Math.sin(i * 1.7)], r: 0.48 + r() * 0.14, o: q }); } C.forEach((q, i) => { B.tube([q.o, lerp3(q.o, q.c, 0.6), q.c], u => 0.05 * (1 - u * 0.6), WD.elder, 5, 18); cluster(B, C, i, { mat: LF.elder, L: 0.25, W: 0.088, droop: 0.2 }, r); }); for (let i = 0; i < 6; i++) vine(B, add(onto(L, 0.08 + i * 0.14), [0, 0.22, -0.1]), 0.5 + r() * 0.5, r, { m: LF.beard, leaf: LF.beard, sh: 20, L: 0.14 }); });
   const lerp3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
   def('cloud', { band: 'h', r: 2.0, h: 3.4 }, (B, r, v) => { const L = bez([0, 0, 0], [0.25, 0, 0.7], [-0.25, 0, 1.3], [0.05, 0, 2.0], 10); trunk(B, L, 0.2, 0.12, 0.22, 5, WD.pale, null, 2); roots(B, 5, 0.09, 0.9, WD.pale, r); const T = v ? [[0.1, 0, 2.55, 0.95, 8], [-0.95, 0.15, 1.95, 0.62, 5], [0.95, 0.2, 1.75, 0.6, 5]] : [[-0.15, 0, 2.6, 0.9, 8], [0.95, 0.1, 2.15, 0.64, 5], [-0.95, 0.25, 1.75, 0.58, 5]]; T.forEach((t, i) => crown(B, { c: [t[0], t[1], t[2]], r: [t[3] * 1.3, t[3] * 1.05, t[3] * 0.4], n: t[4], cr: 0.48, deep: 0.9, from: i ? [0, 0, 1.4] : [0.05, 0, 1.9], wood: WD.pale, w0: 0.08, mat: LF.cloud, L: 0.17, W: 0.06, droop: 0.02, flat: 0.62 }, r)); for (let i = 0; i < 5; i++) vine(B, [(-1 + i * 0.5) * 1.05, 0.5, 1.8], 0.5 + r() * 0.4, r, { m: LF.beard, leaf: LF.beard, L: 0.12, sh: 20 }); });
-  def('elder', { band: 'h', r: 2.4, h: 3.9 }, (B, r, v) => { const L = bez([0.3, 0, 0], [-0.3, 0, 0.8], [0.35, 0, 1.4], [0, 0, 2.2], 11); trunk(B, L, 0.36, 0.2, 0.42, 5, WD.elder, null, 1); roots(B, 7, 0.15, 1.35, WD.elder, r); for (let i = 0; i < 6; i++) vine(B, [(-1.25 + i * 0.5), 0.75, 2.2], 0.7 + r() * 1.0, r, { sh: 18, m: i % 2 ? LF.beard : LF.vine, leaf: i % 2 ? LF.beard : LF.vine, L: 0.17 });
-    crown(B, { c: [0, 0, 2.55], r: [2.05, 1.6, 0.95], n: 21, cr: 0.55, from: [0, 0, 2.0], wood: WD.elder, w0: 0.16, mat: LF.elder, L: 0.24, W: 0.085, droop: 0.22 }, r); });
+  def('elder', { band: 'h', r: 2.4, h: 3.9 }, (B, r, v) => { const L = bez([0.3, 0, 0], [-0.3, 0, 0.8], [0.35, 0, 1.8], [0, 0, 2.7], 11); trunk(B, L, 0.36, 0.2, 0.42, 5, WD.elder, null, 1); roots(B, 7, 0.15, 1.35, WD.elder, r); for (let i = 0; i < 6; i++) vine(B, [(-1.25 + i * 0.5), 0.75, 2.7], 0.9 + r() * 1.1, r, { sh: 18, m: i % 2 ? LF.beard : LF.vine, leaf: i % 2 ? LF.beard : LF.vine, L: 0.17 });
+    crown(B, { c: [0, 0, 3.05], r: [2.05, 1.6, 0.95], n: 21, cr: 0.55, from: [0, 0, 2.5], wood: WD.elder, w0: 0.16, mat: LF.elder, L: 0.24, W: 0.085, droop: 0.22 }, r); });
   def('beardtree', { band: 'h', r: 1.5, h: 3.0 }, (B, r, v) => { const L = bez([0, 0, 0], [0.2, 0, 0.8], [-0.3, 0, 1.4], [0.1, 0, 2.3], 9); trunk(B, L, 0.16, 0.06, 0.16, 5, WD.elder, null, 5); for (let i = 0; i < 9; i++) { const u = 0.45 + i * 0.06, q = onto(L, u), a = i * 2.4, e = [q[0] + Math.cos(a) * (1.25 - i * 0.06), q[1] + Math.sin(a) * 0.95, q[2] + 0.25]; B.tube(bez(q, [q[0], q[1], q[2] + 0.2], [e[0] * 0.8, e[1] * 0.8, e[2] + 0.1], e, 5), w => 0.05 * (1 - w * 0.6), WD.elder, 5, 20); for (let k = 0; k < 4; k++) vine(B, lerp3(q, e, 0.35 + k * 0.21), 0.55 + r() * 0.75, r, { m: LF.beard, leaf: LF.beard, L: 0.15, sh: 17 + i }); const C = [{ c: add(e, [0, 0, 0.12]), r: 0.4, o: q }]; cluster(B, C, 0, { mat: LF.cloud, L: 0.16, W: 0.058, droop: 0, flat: 0.6 }, r); } });
   def('bromtree', { band: 'h', r: 1.3, h: 1.5 }, (B, r, v) => { const L = bez([-1.2, 0.1, 0.1], [-0.4, 0, 0.45], [0.4, 0.1, 0.35], [1.25, 0, 0.6], 9); limb(B, L, 0.24, r); for (let q = 0; q < 6; q++) { const p = add(onto(L, 0.12 + q * 0.155), [0, 0.06, 0.2]), big = q % 2 ? 0.55 : 0.42; for (let i = 0; i < 20; i++) { const a = i * 2.39996, up = i / 20; B.leaf(p, nrm([Math.cos(a), Math.sin(a), 0.35 + up * 1.6]), [0, 0.15, 1], big * (1 - up * 0.3), 0.052, LF.brom, 3 + r() * 6, 17 + up * 14, { droop: 0.5, fold: 0.45, fine: 1 }); } if (q % 2) for (let i = 0; i < 9; i++) { const a = i * 2.4; B.leaf(add(p, [0, 0, 0.12 + i * 0.03]), nrm([Math.cos(a), Math.sin(a), 0.7]), [0, 0.2, 1], 0.14, 0.04, FL.red, 6, 28, { droop: 0.1 }); } } for (let i = 0; i < 3; i++) { const p = add(onto(L, 0.22 + i * 0.28), [0.1, 0.22, 0]); const S2 = bez(p, add(p, [0, 0.2, 0.3]), add(p, [0.15, 0.35, 0.25]), add(p, [0.3, 0.4, 0]), 6); B.tube(S2, 0.012, LF.vine, 4, 26); for (let k = 2; k <= 6; k++) flower(B, S2[k], [0, 0.8, 0.5], 0.075, i % 2 ? FL.white : FL.violet, r, 29, 5); } });
   /* ---- the undergrowth ---- */
@@ -248,6 +248,13 @@ vec4 flora(float m,float e,float a,vec3 P,vec3 N){
 
   const MESH = new Map();
   const mesh = (k, v) => { const key = k + '|' + (v | 0); let m = MESH.get(key); if (m) return m; const s = SP[k]; if (!s) return null; let h = 7; for (const c of k) h = (h * 31 + c.charCodeAt(0)) % 99991; const B = FB(); s.make(B, rnd(h * 7 + (v | 0) * 131 + 3), v | 0); m = B.done(); MESH.set(key, m); return m; };
-  const API = { FB, bez, onto, rnd, nrm, add, sub, mul, mad, dot, cross, cl, lerp, LF, WD, FL, GLSL, SUN, cluster, crown, trunk, root, vine, flower, frond, bigLeaf, opens, SP, FLW, mesh, limb, drop: () => MESH.clear() };
-  return API;
+  /* ======================= the art kit's side: the same mesh in its layout (uv = our e, a), the materials handed over ======================= */
+  /* our ramp already is the paint: a part goes in as surface (the kit's sun, cast shadows and hollows work on it), a part as it is, so a leaf in shadow keeps its colour */
+  const KM = new Map(), kit = (k, v) => { const key = k + '|' + (v | 0); let g = KM.get(key); if (g) return g; const m = mesh(k, v), B = AF_ART.builder(1); for (let i = 0; i < m.P.length; i += 3) { B.m(m.A[i]); B.vert([m.P[i], m.P[i + 1], m.P[i + 2]], [m.N[i], m.N[i + 1], m.N[i + 2]], m.A[i + 1], m.A[i + 2], 0, 0); } for (let i = 0; i < m.I.length; i += 3) B.tri(m.I[i], m.I[i + 1], m.I[i + 2]); g = B.done(); g.raw = null; KM.set(key, g); return g; };
+  const link = () => { if (typeof AF_ART === 'undefined' || AF_ART.MAT.has(40)) return; const run = 'floraS(s);';
+    AF_ART.mat(40, { n: 'flora: the shared source', g: '}\n' + GLSL + `void floraS(inout S s){float m=floor(s.id);if(m>58.5&&m<59.5)m=40.;vec3 y=pow(flora(m,s.q.x,s.q.y,s.p,s.n).rgb,vec3(2.2)),q=1.-.42*y,c=(sqrt(q*q+.48*y)-q)/.24;s.a=c*KA;s.em=c*KE;s.ro=.62;s.ri=.4;s.tr=m<59.?.25:0.;}
+void m40b(inout S s){`.replace('KA', '.42').replace('KE', '.46') });
+    for (const o of [LF, WD, FL]) for (const k in o) if (o[k] !== 40) AF_ART.mat(o[k], { n: 'flora ' + k, g: run }); };
+  const API = { kit, link, FB, bez, onto, rnd, nrm, add, sub, mul, mad, dot, cross, cl, lerp, LF, WD, FL, GLSL, SUN, cluster, crown, trunk, root, vine, flower, frond, bigLeaf, opens, SP, FLW, mesh, limb, drop: () => { MESH.clear(); KM.clear(); } };
+  link(); return API;
 })();

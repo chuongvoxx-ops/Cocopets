@@ -1,0 +1,114 @@
+/* ---------- (FA-flora) AF_SCENERY: where the Ancient Forest's trees and plants stand, and how they are laid down ----------
+   The models are AF_FLORA's (30d6). This file decides, from the baked ground alone (AF.terrain), what grows on every tile, and draws it:
+     THE WOOD (solid tiles): a dark floor with mist, undergrowth in it, trees at three heights standing in rows whose fronts show trunks and
+       roots, thinning into glades and thickening into walls by a slow noise; every tree throws its shadow on what stands behind and beside it.
+       Painted ONCE into the engine's ground chunks (paint(): 30d's chunk painter calls it last), so a frame pays nothing for it.
+     THE EDGE: roots, ferns, great leaves, shrubs, moss and stones along every solid tile that touches open ground, never a leaf further
+       over it than OVER tiles; a tree is never planted where its crown would reach over ground north of it.
+     THE LIVING PART (drawGround): the tallest crowns, raised over the wood (they slide a little faster than the ground as the camera goes:
+       that is what makes the depth) and swayed by one slow wave of wind; grasses and flowers on the open ground that bend from the pet and
+       from whatever runs by; leaves and petals in the air. The landmark trees of a district stand in ents() and thin out while the pet is
+       behind them. Whatever lives over open ground fades where an enemy's warning lies.
+   Seeded by the tile, never by chance: the same tree stands in the same place on every visit and in every chunk that shows a part of it.
+   make(X, T) -> { paint, drawGround, ents, update, rustle, preload, destroy, stats }. ---------- */
+var AF_SCENERY = (() => {
+  const F = typeof AF_FLORA !== 'undefined' ? AF_FLORA : null; if (!F) return null;
+  const GY = 0.72, ZK = 0.695, OVER = 0.42, TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, u) => a + (b - a) * u;
+  const hsh = (x, y, n) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(n, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  const nz = (x, y, n) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(hsh(i, j, n), hsh(i + 1, j, n), a), lerp(hsh(i, j + 1, n), hsh(i + 1, j + 1, n), a), b); };
+  const mkc = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+
+  /* ======================= pictures ======================= */
+  /* the box a mesh fills in the picture (tiles, its foot at 0, 0) */
+  function bounds(m) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < m.P.length; i += 3) { const x = m.P[i], y = m.P[i + 1] * GY - m.P[i + 2] * ZK; if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } return [a - 0.04, b - 0.04, c + 0.04, d + 0.04]; }
+  const API = { bake: null, bounds, GY, ZK };   /* bake(mesh, px a tile, box) -> canvas: the art kit's (set by link()); null: the painted fallback */
+  /* no GPU: the same triangles, back to front, each filled with one colour worked out from its material */
+  const HUE = [[40, '#1f5c2a', '#77a83a'], [41, '#33691f', '#a0bf44'], [42, '#2f6b43', '#8fb86a'], [43, '#4c8078', '#c2e0b6'], [44, '#1d6428', '#6bb340'], [45, '#33701f', '#a4c145'], [46, '#2b7323', '#86c23a'], [47, '#20543a', '#6b9958'], [48, '#357039', '#9ec26c'], [49, '#336b1e', '#90b836'], [50, '#0c2a17', '#1a4520'], [51, '#3f7427', '#d0663f'], [52, '#66451f', '#bc8f4d'], [53, '#6b8560', '#c2d19a'], [54, '#356b1a', '#a0bd3a'], [55, '#5b8058', '#bccc95'], [56, '#42751f', '#a8c247'], [57, '#426b33', '#a3b257'], [58, '#20733c', '#73b857'], [60, '#51391f', '#b28c5e'], [61, '#6b5b46', '#ccba94'], [62, '#75593b', '#d6b57f'], [63, '#573220', '#b77f5b'], [64, '#6b4a2b', '#dbab6b'], [65, '#704c33', '#d1a370'], [66, '#bc8c51', '#f4d18e'], [67, '#806651', '#e0c79e'], [68, '#e06b0c', '#ffcc4c'], [69, '#5b5e5b', '#bcbcad'], [70, '#3d6619', '#99b738'], [75, '#d9ded0', '#ffffff'], [76, '#e07aa2', '#ffd6e0'], [77, '#c02a34', '#f08060'], [78, '#e8a030', '#ffe07a'], [79, '#5f58c4', '#cfccff'], [80, '#d89a28', '#ffe88a'], [81, '#8a4a2c', '#e6b070'], [82, '#36b8a4', '#c8fff0'], [83, '#b8a888', '#fff4d8'], [84, '#c86a18', '#ffd070'], [85, '#5a3e22', '#c69a60'], [86, '#5a2060', '#d090d0'], [87, '#5a5220', '#c4b660'], [88, '#6cc0bc', '#ffffff'], [89, '#c8ae98', '#fff4e2']].reduce((o, q) => { const x = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); o[q[0]] = [x(q[1]), x(q[2])]; return o; }, {});
+  function flat(m, S, b) { const cv = mkc((b[2] - b[0]) * S, (b[3] - b[1]) * S), c = cv.getContext('2d'), n = m.I.length / 3, P = m.P, N = m.N, A = m.A, I = m.I, L = F.SUN, D = new Float32Array(n), O = new Array(n); for (let i = 0; i < n; i++) { const a = I[i * 3] * 3, q = I[i * 3 + 1] * 3, r = I[i * 3 + 2] * 3; D[i] = (P[a + 1] + P[q + 1] + P[r + 1]) * ZK + (P[a + 2] + P[q + 2] + P[r + 2]) * GY; O[i] = i; } O.sort((x, y) => D[x] - D[y]);
+    c.setTransform(S, 0, 0, S, -b[0] * S, -b[1] * S); c.lineWidth = 0.8 / S; for (const i of O) { const a = I[i * 3] * 3, q = I[i * 3 + 1] * 3, r = I[i * 3 + 2] * 3, h = HUE[Math.floor(A[a])] || HUE[40]; let nl = Math.abs(N[a] * L[0] + N[a + 1] * L[1] + N[a + 2] * L[2]); const w = cl((nl * 0.5 + 0.5) * (0.25 + 0.75 * Math.floor(A[a + 2]) / 31), 0, 1), k = w < 0.35 ? 0.35 + w : 0.7 + w * 0.3, col = [0, 1, 2].map(j => Math.round(lerp(h[0][j], h[1][j], cl(w * 1.5 - 0.45, 0, 1)) * k)); c.fillStyle = c.strokeStyle = 'rgb(' + col + ')'; c.beginPath(); for (const v of [a, q, r]) { const X = P[v], Y = P[v + 1] * GY - P[v + 2] * ZK; v === a ? c.moveTo(X, Y) : c.lineTo(X, Y); } c.closePath(); c.fill(); c.stroke(); }
+    return cv; }
+  /* one species' picture: { cv, x, y, w0, h0 (its place in the kit's sheet or its own canvas), sil (its silhouette, a third the size: shadow and shade), S, b } */
+  const gpu = () => { try { return typeof AF_ART !== 'undefined' && AF_ART.usable(); } catch (e) { return false; } };
+  function makePics(stats) {
+    const M = new Map(); let sils = 0, own = 0; const size = c => c.width * c.height * 4;
+    const drop = (p, key) => { sils -= size(p.sil); p.sil.width = p.sil.height = 1; if (p.key) AF_ART.drop(p.key); else { own -= size(p.cv); p.cv.width = p.cv.height = 1; } M.delete(key); };
+    function get(k, v, S) { const key = k + v; let p = M.get(key); if (p && Math.abs(p.S / S - 1) < 0.12) return p; const m = F.mesh(k, v); if (!m) return null; const t0 = performance.now(); if (p) drop(p, key); p = null; const b = bounds(m);
+      if (gpu()) { AF_ART.ready('flora', true); const id = 'flora:' + key, a = AF_ART.bake(id, F.kit(k, v), { now: true, shadow: 0, px: S, h: F.SP[k].h, ink: 0.55, light: 'lower' }), r = a.ready && a.fr[0]; if (r) p = { cv: r.cv, x: r.x, y: r.y, w0: r.w, h0: r.h, key: id, b: [-r.ax / S, -r.ay / S, (r.w - r.ax) / S, (r.h - r.ay) / S] }; else { stats.err = AF_ART.S.why; AF_ART.drop(id); } }
+      if (!p) { const cv = API.bake ? API.bake(m, S, b) : flat(m, S, b); stats.flat++; own += size(cv); p = { cv, x: 0, y: 0, w0: cv.width, h0: cv.height, b }; }
+      const sil = p.sil = mkc(p.w0 / 3 + 6, p.h0 / 3 + 6), g = sil.getContext('2d'); g.globalAlpha = 0.25; for (const [x, y] of [[2, 2], [4, 2], [2, 4], [4, 4], [3, 3]]) g.drawImage(p.cv, p.x, p.y, p.w0, p.h0, x, y, p.w0 / 3, p.h0 / 3); g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#04120F'; g.fillRect(0, 0, sil.width, sil.height);
+      p.S = S; p.w = p.b[2] - p.b[0]; p.h = p.b[3] - p.b[1]; M.set(key, p); sils += size(sil); stats.pics = M.size; stats.bakeMs += performance.now() - t0; return p; }
+    const bytes = () => own + sils + (typeof AF_ART !== 'undefined' ? AF_ART.mem().by.flora || 0 : 0);
+    return { get, bytes, free() { for (const [k, p] of [...M]) drop(p, k); if (typeof AF_ART !== 'undefined') AF_ART.free('flora'); } }; }
+
+  /* ======================= what grows where ======================= */
+  /* per band: trees by height (tall, middle, low) and the undergrowth, [name, weight] */
+  const KIT = [
+    { floor: ['#5a6a45', '#3a4a33'], mist: '150,205,190', tall: [['coco', 5], ['pine', 3]], mid: [['fanpalm', 3], ['pandan', 3], ['grape', 3], ['pine', 1]], low: [['dune', 4], ['grape', 2], ['bush', 1], ['fanpalm', 1]], under: [['dune', 5], ['tuft', 5], ['fern', 1], ['bush', 2], ['mossrock', 2], ['taro', 1], ['log', 1]], water: 'pandan' },
+    { floor: ['#12352a', '#0a201b'], mist: '95,170,140', tall: [['fig', 4], ['giant', 4], ['kapok', 3]], mid: [['tfern', 4], ['banana', 2], ['giant', 1], ['mang', 1]], low: [['bush', 3], ['tfern', 2], ['banana', 2], ['taro', 2]], under: [['fern', 6], ['taro', 5], ['bush', 3], ['rootmat', 3], ['shroom', 2], ['mossrock', 2], ['log', 1], ['stump', 1]], water: 'mang' },
+    { floor: ['#2b5a4c', '#173a35'], mist: '175,225,210', tall: [['elder', 5], ['cloud', 3]], mid: [['spray', 4], ['cloud', 3], ['beardtree', 2]], low: [['bromtree', 3], ['spray', 2], ['bush', 2]], under: [['fern', 5], ['bush', 3], ['taro', 2], ['rootmat', 3], ['shroom', 1], ['mossrock', 1], ['log', 1]], water: 'beardtree' }];
+  const pick = (L, r) => { let s = 0; for (const q of L) s += q[1]; r *= s; for (const q of L) { r -= q[1]; if (r <= 0) return q[0]; } return L[0][0]; };
+  function fields(T) { if (T._scn) return T._scn; const { MW, MH, K } = T, N = MW * MH, D = new Uint8Array(N), U = new Uint8Array(N), W = new Uint8Array(N);   /* D how deep in the wood (tiles x 4, cap 60); U how many solid tiles stand north of it (itself counted); W the same depth on open ground */
+    const prop = new Uint8Array(N); for (const q of T.raw.props) for (let i = 0; i < q[3]; i++) prop[Math.floor(q[2]) * MW + Math.floor(q[1]) + i] = 1;
+    const sol = i => K[i] === 0 && !prop[i], pass = (A, on) => { for (let i = 0; i < N; i++) A[i] = on(i) ? 60 : 0; const mn = (i, j, d) => { const v = A[j] + d; if (v < A[i]) A[i] = v; }; for (let y = 1; y < MH; y++) for (let x = 1; x < MW - 1; x++) { const i = y * MW + x; if (!A[i]) continue; mn(i, i - 1, 4); mn(i, i - MW, 4); mn(i, i - MW - 1, 6); mn(i, i - MW + 1, 6); } for (let y = MH - 2; y >= 0; y--) for (let x = MW - 2; x > 0; x--) { const i = y * MW + x; if (!A[i]) continue; mn(i, i + 1, 4); mn(i, i + MW, 4); mn(i, i + MW + 1, 6); mn(i, i + MW - 1, 6); } };
+    pass(D, sol); pass(W, i => !sol(i)); for (let i = 0; i < N; i++) U[i] = sol(i) ? Math.min(40, (i >= MW ? U[i - MW] : 20) + 1) : 0;
+    return (T._scn = { D, U, W, prop }); }
+
+  function make(X, T) {
+    const { MW, MH, SW, K, WK, secD, bandOf } = T, { D, U, W, prop } = fields(T), stats = { pics: 0, bytes: 0, bakeMs: 0, flat: 0, paints: 0, paintMs: 0, plants: 0, live: 0, tall: 0, err: '' }, PX = makePics(stats);
+    const at = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH ? 0 : K[y * MW + x]), dep = (x, y) => { x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= MW || y >= MH ? 12 : D[y * MW + x] / 4; }, upT = (x, y) => { x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= MW || y >= MH ? 20 : U[y * MW + x]; };
+    const dis = (x, y) => secD[cl(Math.floor(y / 16), 0, T.SH - 1) * SW + cl(Math.floor(x / 16), 0, SW - 1)] || 1;
+    const solid = (x, y) => { x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= MW || y >= MH || (K[y * MW + x] === 0 && !prop[y * MW + x]); };
+    const seaNear = (x, y) => { for (const [a, b] of [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, 1]]) if (at(Math.floor(x + a), Math.floor(y + b)) === 7) return true; return false; };
+    /* room for a tree of box b, scale s, at (x, y): how far its picture reaches up against how much wood stands north of it */
+    function fits(b, s, x, y) { const top = -b[1] * s - OVER; for (const q of [-0.62, -0.3, 0, 0.3, 0.62]) { const X0 = x + (q < 0 ? -b[0] * q * -1 : b[2] * q) * s; if (upT(X0, y - 0.05) - 1 + (y - Math.floor(y)) < top * (Math.abs(q) > 0.5 ? 0.72 : 1)) return false; } return dep(x + b[0] * s * 0.72, y - 1.1) >= 0.9 && dep(x + b[2] * s * 0.72, y - 1.1) >= 0.9; }
+    const BX = new Map(), box = (k, v) => { const q = k + v; let b = BX.get(q); if (!b) { b = bounds(F.mesh(k, v)); BX.set(q, b); } return b; };
+    /* ---- the plants whose foot is in block (bx, by) of 8 x 8 tiles ---- */
+    const BL = new Map();
+    function block(bx, by) { const key = by * 4096 + bx; let L = BL.get(key); if (L) return L; L = []; const x0 = bx * 8, y0 = by * 8;
+      const put = (k, x, y, s, f, o) => { const n = F.SP[k].n, v = Math.floor(hsh(Math.round(x * 64), Math.round(y * 64), 5) * n); L.push(Object.assign({ k, v, x, y, s, f: f ? -1 : 1, z: 0 }, o)); };
+      /* 1. trees: a jittered lattice (rows 1.35 tiles apart, a row's trees 2.1), tall where the wood is deep and thick */
+      const CX = 2.1, CY = 1.35; for (let j = Math.floor(y0 / CY); j <= Math.floor((y0 + 8) / CY); j++) for (let i = Math.floor(x0 / CX) - 1; i <= Math.floor((x0 + 8) / CX); i++) { const r1 = hsh(i, j, 21), r2 = hsh(i, j, 22), r3 = hsh(i, j, 23), r4 = hsh(i, j, 24), x = (i + 0.5 * (j & 1) + 0.18 + r1 * 0.64) * CX, y = (j + 0.15 + r2 * 0.7) * CY; if (x < x0 || x >= x0 + 8 || y < y0 || y >= y0 + 8 || x < 1 || y < 1 || x >= MW - 1 || y >= MH - 1) continue; const d = dep(x, y); if (d < 0.9 || !solid(x, y + 0.45)) continue;
+        const B = KIT[bandOf[dis(x, y)]], den = nz(x / 7, y / 6, 31), sp = (nz(x / 8 + 50, y / 8, 32) * 1.7 + r3 * 0.55) % 1, glade = den < 0.27; let done = false;
+        if (glade && r4 > 0.25) continue;
+        const wat = seaNear(x, y), tiers = den > 0.36 || d < 2.5 ? [['tall', 0.92 + r4 * 0.24], ['tall', 0.76], ['mid', 0.92 + r4 * 0.22], ['low', 0.95]] : [['mid', 0.9 + r4 * 0.25], ['low', 1]];
+        for (const [t, s] of tiers) { const k = wat && B.water && r4 < 0.6 ? B.water : pick(B[t], sp), v = Math.floor(hsh(Math.round(x * 64), Math.round(y * 64), 5) * F.SP[k].n), b = box(k, v); if (!fits(b, s, x, y)) continue; const lift = t === 'tall' && d > 3.2 && r4 > 0.80 && den > 0.4 ? 1 : 0; L.push({ k, v, x, y, s, f: r1 < 0.5 ? -1 : 1, z: lift, t: t === 'tall' ? 2 : t === 'mid' ? 1 : 0, sh: 1 }); done = true; break; }
+        if (!done && d > 0.9) { const k = pick(B.low, r3); const b = box(k, 0); if (fits(b, 0.7, x, y)) put(k, x, y, 0.7, r1 < 0.5, { t: 0, sh: 1 }); } }
+      /* 2. the wood's own undergrowth, seen in its gaps, and 3. the edge, tile by tile */
+      for (let y = y0; y < y0 + 8; y++) for (let x = x0; x < x0 + 8; x++) { if (x < 1 || y < 1 || x >= MW - 1 || y >= MH - 1) continue; const kk = K[y * MW + x], r1 = hsh(x, y, 41), r2 = hsh(x, y, 42), r3 = hsh(x, y, 43), r4 = hsh(x, y, 44), dd = dis(x, y), bn = bandOf[dd], B = KIT[bn];
+        if (kk === 0 && !prop[y * MW + x]) { const d = D[y * MW + x] / 4;
+          const n = solid(x, y - 1), s = solid(x, y + 1), w = solid(x - 1, y), e = solid(x + 1, y), edge = d <= 1.01 || !n || !s || !w || !e;
+          if (edge) { const pch = nz(x / 3.2, y / 3.2, 51), kind = pch < 0.16 ? F.FLW[dd] : pick(B.under, (pch * 1.6 + r3 * 0.5) % 1), sk = F.SP[kind], sc = (0.72 + r4 * 0.34) * (sk.r > 1 ? 0.8 : 1);
+            /* its foot: back from the side the open ground is on, so that the leaves and not the plant hang over */
+            const in2 = Math.max(0.1, sk.r * sc - OVER), fx = x + (!w && !e ? 0.5 : !w ? cl(in2 + r1 * 0.2, 0.2, 0.95) : !e ? 1 - cl(in2 + r1 * 0.2, 0.2, 0.95) : 0.15 + r1 * 0.7), fy = y + (!s ? 0.52 + r2 * 0.26 : !n ? 0.88 : 0.35 + r2 * 0.5);
+            const hgt = -box(kind, 0)[1] * sc; if (n || hgt < fy - y + OVER + 0.15) put(kind, fx, fy, sc, r1 < 0.5, { e: 1 }); else put(bn ? 'fern' : 'tuft', fx, y + 0.9, 0.62, r1 < 0.5, { e: 1 });
+            if (r4 > 0.45) put(r2 < 0.5 ? 'tuft' : bn === 0 ? 'dune' : 'fern', x + 0.15 + r3 * 0.7, y + (s ? 0.6 + r1 * 0.35 : 0.72 + r1 * 0.2), 0.5 + r2 * 0.25, r3 < 0.5, { e: 1 });
+            if (!s && bn && r2 > 0.55) put('rootmat', x + r1, y + 0.45, 0.75 + r3 * 0.3, r4 < 0.5, { e: 1 }); }
+          else if (r1 < 0.62) put(pick(B.under, r3), x + r2, y + r4, 0.8 + r3 * 0.35, r4 < 0.5, { dk: 1 });
+          if (at(x, y + 1) === 8 && r2 < 0.55) put('vinefall', x + 0.5 + (r1 - 0.5) * 0.4, y + 0.95, 0.85 + r3 * 0.4, r1 < 0.5, { e: 1 }); }
+        else if (WK[kk]) { const w = W[y * MW + x] / 4;   /* open ground: tufts and flowers near its edge, a few further in; none in an arena, few on a path */
+          if (at(x, y + 1) === 8 && r2 < 0.5) put('vinefall', x + 0.5 + (r1 - 0.5) * 0.4, y + 0.98, 0.8 + r3 * 0.35, r1 < 0.5, { e: 1 });
+          const p = kk === 3 ? (w <= 1.6 ? 0.16 : 0) : kk === 4 || kk === 5 ? (w <= 1.1 ? 0.22 : 0.015) : w <= 1.6 ? 0.34 : 0.05 * (nz(x / 4, y / 4, 61) > 0.55 ? 2.2 : 0.4);
+          if (kk !== 6 && r1 < p) { const fl = r2 < 0.24; L.push({ k: fl ? F.FLW[dd] : 'tuft', v: Math.floor(r3 * (fl ? 2 : 3)) + (bn === 0 && !fl && r4 < 0.6 ? 3 - Math.floor(r3 * 3) : 0), x: x + 0.2 + r3 * 0.6, y: y + 0.35 + r4 * 0.5, s: fl ? 0.62 + r4 * 0.2 : 0.62 + r4 * 0.4, f: r4 < 0.5 ? -1 : 1, z: 0, g: 1 }); } } }
+      L.sort((a, b) => a.y - b.y); if (BL.size > 400) BL.clear(); BL.set(key, L); stats.plants += L.length; return L; }
+
+    /* ---- paint one chunk's share of it (c is in tile px, the whole map's place) ---- */
+    function lay(c, q, P, TS) { const w = P.w * TS * q.s, h = P.h * TS * q.s, X0 = q.x * TS, Y0 = q.y * TS; if (q.f < 0) { c.save(); c.translate(X0, 0); c.scale(-1, 1); c.drawImage(P.cv, P.x, P.y, P.w0, P.h0, P.b[0] * TS * q.s, Y0 + P.b[1] * TS * q.s, w, h); c.restore(); } else c.drawImage(P.cv, P.x, P.y, P.w0, P.h0, X0 + P.b[0] * TS * q.s, Y0 + P.b[1] * TS * q.s, w, h); }
+    function shade(c, q, P, TS, dx, dy, a) { const w = P.w * TS * q.s, h = P.h * TS * q.s, X0 = (q.x + dx) * TS, Y0 = (q.y + dy) * TS, e = 9 / P.S * TS * q.s; c.globalAlpha = a; if (q.f < 0) { c.save(); c.translate(X0, 0); c.scale(-1, 1); c.drawImage(P.sil, P.b[0] * TS * q.s - e, Y0 + P.b[1] * TS * q.s - e, w + e * 2, h + e * 2); c.restore(); } else c.drawImage(P.sil, X0 + P.b[0] * TS * q.s - e, Y0 + P.b[1] * TS * q.s - e, w + e * 2, h + e * 2); c.globalAlpha = 1; }
+    const BB = new Map(), blob = col => { let b = BB.get(col); if (!b) { b = mkc(64, 64); const g = b.getContext('2d'), q = [1, 3, 5].map(i => parseInt(col.substr(i, 2), 16)).join(','), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(' + q + ',1)'); gr.addColorStop(0.42, 'rgba(' + q + ',.92)'); gr.addColorStop(0.72, 'rgba(' + q + ',.34)'); gr.addColorStop(1, 'rgba(' + q + ',0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); BB.set(col, b); } return b; };
+    const foot = (c, x, y, r, a, TS) => { c.fillStyle = 'rgba(4,16,12,' + a + ')'; c.beginPath(); c.ellipse(x * TS, y * TS, r * TS, r * 0.45 * TS, 0, 0, TAU); c.fill(); };
+    function paint(c, cx, cy, TS, k) { const t0 = performance.now(), S = TS * k * 1.05, x0 = cx * 8, y0 = cy * 8, x1 = x0 + 8, y1 = y0 + 8;
+      /* the wood's floor: dark, its outline rounded off the tiles, mist lying in its glades */
+      const bn = bandOf[dis(x0 + 4, y0 + 4)]; for (let y = y0 - 1; y <= y1; y++) for (let x = x0 - 1; x <= x1; x++) { if (!solid(x, y)) continue; const B = KIT[bandOf[dis(x, y)]]; if (dep(x, y) > 1.6) { c.fillStyle = B.floor[1]; c.fillRect(x * TS - 0.5, y * TS - 0.5, TS + 1, TS + 1); } }
+      for (let y = y0 - 2; y <= y1 + 1; y++) for (let x = x0 - 2; x <= x1 + 1; x++) { if (!solid(x, y) || dep(x, y) > 2.6) continue; const r = (1.02 + hsh(x, y, 71) * 0.3) * TS; c.drawImage(blob(KIT[bandOf[dis(x, y)]].floor[1]), (x + 0.5 + (hsh(x, y, 74) - 0.5) * 0.3) * TS - r, (y + 0.42) * TS - r, r * 2, r * 2); }
+      for (let y = y0 - 2; y <= y1 + 1; y++) for (let x = x0 - 2; x <= x1 + 1; x++) { if (!solid(x, y) || dep(x, y) < 1.2) continue; const B = KIT[bandOf[dis(x, y)]], r = hsh(x, y, 72), m = 1 - nz(x / 7, y / 6, 31) * 1.7; c.globalAlpha = 0.5; c.fillStyle = B.floor[0]; c.beginPath(); c.ellipse((x + r) * TS, (y + hsh(x, y, 73)) * TS, TS * (0.8 + r * 0.7), TS * 0.5, 0, 0, TAU); c.fill(); if (m > 0.05) { c.globalAlpha = 1; const gx = (x + 0.5) * TS, gy = (y + 0.5) * TS, g = c.createRadialGradient(gx, gy, 0, gx, gy, TS * 1.7); g.addColorStop(0, 'rgba(' + B.mist + ',' + (m * 0.20).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + B.mist + ',0)'); c.fillStyle = g; c.fillRect(gx - TS * 1.7, gy - TS * 1.7, TS * 3.4, TS * 3.4); } } c.globalAlpha = 1;
+      const L = []; for (let by = cy - 1; by <= cy + 1; by++) for (let bx = cx - 1; bx <= cx + 1; bx++) if (bx >= 0 && by >= 0) for (const q of block(bx, by)) { if (q.g) continue; const b = box(q.k, q.v), s = q.s, rx = Math.max(-b[0], b[2]) * s + 0.8; if (q.x + rx < x0 || q.x - rx > x1 || q.y + b[1] * s - 0.3 > y1 || q.y + b[3] * s + 0.8 < y0) continue; L.push(q); } L.sort((a, b) => a.y - b.y || a.x - b.x);
+      for (const q of L) { const P = PX.get(q.k, q.v, S); if (!P) continue;
+        if (q.z) { shade(c, q, P, TS, 0.55, 0.35, 0.5); continue; }   /* (a raised crown: only its shadow lies here; drawGround draws it) */
+        if (q.sh) { shade(c, q, P, TS, 0.5, 0.26, 0.55); foot(c, q.x, q.y + 0.05, 0.55 * q.s, 0.4, TS); } else if (q.e) { shade(c, q, P, TS, 0.12, 0.10, 0.34); }
+        lay(c, q, P, TS); const dk = q.dk ? 0.42 : q.sh ? [0.34, 0.2, q.s < 0.85 ? 0.12 : 0][q.t || 0] : 0; if (dk) shade(c, q, P, TS, 0, 0, dk); }
+      stats.paints++; stats.paintMs += performance.now() - t0; }
+
+    const self = { stats, PX, block, paint, fits, box, KIT, lay, shade, solid, dis, dep };
+    return self; }
+  API.make = make; API.fields = fields; API.hsh = hsh; API.nz = nz; return API;
+})();
