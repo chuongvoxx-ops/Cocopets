@@ -65,6 +65,7 @@
       { const q = tr[Math.min(12, tr.length - 1)], off = AF_BOSS.angd(m.a + Math.PI, Math.atan2(q[1] - m.y, q[0] - m.x)); if (Math.abs(off) > 0.8) { const r = off * Math.min(1, 3 * dt), ca = Math.cos(r), sa = Math.sin(r); for (const v of tr) { const dx = v[0] - m.x, dy = v[1] - m.y; v[0] = m.x + dx * ca - dy * sa; v[1] = m.y + dx * sa + dy * ca; } } }
       let px = m.x, py = m.y, pa = m.a + Math.PI; for (let i = 1; i < tr.length; i++) { const q = tr[i]; let dx = q[0] - px, dy = q[1] - py, l = hyp(dx, dy) || 1e-6, a = Math.atan2(dy, dx); const lim = i < 10 ? 0.42 : 0.9, off = AF_BOSS.angd(a, pa); if (Math.abs(off) > lim) { const want = pa + Math.sign(off) * lim; a += AF_BOSS.angd(want, a) * Math.min(1, 7 * dt); q[0] = px + Math.cos(a) * l; q[1] = py + Math.sin(a) * l; } if (l > 0.3) { q[0] = px + Math.cos(a) * 0.24; q[1] = py + Math.sin(a) * 0.24; } pa = a; px = q[0]; py = q[1]; } },
     draw(c, b, V) {
+      if (typeof AF_NACRE !== 'undefined' && AF_NACRE.body(c, b, V)) return;      // (30g7a: the model; what follows is the plain figure for a device without WebGL2, or while its program is being made)
       const m = b.m, p = V.pose, t = V.t, T = V.T, tr = b.own.tr || [[m.x, m.y]], n = tr.length, tell = p.k === 'tell' ? p.ix : -1, hit = p.k === 'strike' ? p.ix : -1, u = p.u || 0;
       const px = i => V.X + (tr[i][0] - m.x) * T + (i ? Math.sin(t * 2 + i * 0.5) * 0.04 * T : 0), py = i => V.Y + (tr[i][1] - m.y) * T, wd = i => T * (0.95 - 0.7 * i / n);
       c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
