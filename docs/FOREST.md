@@ -1214,7 +1214,20 @@ Every one is marked `AF-int` in the code. `node tests/_forest-seams.js` runs all
   the end of the frame, at most once in 500 ms; `AF.tx.commit()` writes now (leaving, page hide, camp, travel, defeat, a boss's reward).
   `AF.tx.flush()` writes what waits. This replaces "writes at once" in AF-stage 5.
 - **Rewards waiting (30i).** Past 40 the oldest is granted (`settle`), never dropped.
-- **Snare (30e2).** The engine's `mvMod` is on `X.ai`.
+- **Snare (30e2).** It writes the engine's own table of speed modifiers, `g.mvMods.afsnare`: `mvMod` is not offered to a stage.
+- **First roster (30h).** Drawn on `af:enter` (play begins), not while the stage loads. Entered later than the first time: at start, as before.
+- **The map (30j).** The sheet's two pictures are 1 x 1 while it is shut. A camp's pad has no letter. A beast on its way to an arena that is
+  held: its mark beside the holder's, its words below.
+- **Packs and sockets (30f).** A resting or feeding place is never within 4.55 m of a Traverse socket.
+- **The new-monster card (30f2).** The engine is told its own was shown (`g.seenNew`); ours comes 1.2 s after the last body has calmed or fallen.
+  Fewer effects and reduced motion reach the species' ground marks; every warning stays.
+- **The attack key's aim (20b `key`, `FR.tapAim`, 30e2).** The key alone may aim at a trap's part: within 4.5 tiles, in sight, nearer than any
+  monster; the snare's tip while it holds the pet; never the sac from inside its cloud. A finger aims where it taps.
+- **G and M (20b `key`)** return at once in every other stage.
+- **A beast's warning (30g)** is `TELL_RED` with a dark rim (the user's rule, v621). `col.tell` is for its sparks and bursts only.
+- **The camera** is W4's `bosses.cam()`; after a contest its frame holds on the pet and the exposed winner.
+- **Courses.** `tools/forest/reach.json` is measured in play. The courses are kept as they were proven there: re-running `courses-make.js` would make the
+  78% trenches 0.25 m shallower, for the same share, and needs a re-bake.
 9. **Measured** (the shared test machine, software GL: relative only). The minimap's whole draw: median 0.1-0.2 ms at both
    390 x 844 and 1280 x 800. Its mean in the play test swings (0.8 to 40 ms over the runs) because the software canvas's
    own flush waits land on whatever is drawn next, a lone dot or line of text included; the 72-tile patch made no measurable

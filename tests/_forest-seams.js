@@ -14,17 +14,16 @@ let n = 0, bad = 0; const ok = (c, s) => { n++; if (!c) { bad++; console.log('FA
 const J = JSON.stringify, hyp = Math.hypot;
 const EXTRA = { setTimeout, clearTimeout, setInterval, clearInterval, saveLocalNow() {}, Store: { touch() {} }, esc: s => String(s), ICON: {}, partyPets: () => [] };
 function open(o) {
-  o = o || {}; const log = [], mods = {}, banners = [];
+  o = o || {}; const log = [], banners = [];
   const E = world(Object.assign({ files: FILES, seed: o.seed || 5, extra: EXTRA, levels: o.levels || [12],
     tune(X, XA, E, q) {
-      XA.mvMod = (k, v) => { if (v == null) delete mods[k]; else mods[k] = v; };
       Object.assign(X, { banner: (a, b) => banners.push(a + ' | ' + (b || '')), drop() {}, jumpAir: () => false, breakable: b => Object.assign(b, { broken: false }), propBody() {}, vehOn: () => false, ST: () => E.party[0].ST, toWorld: (x, y) => [(x - 195) / 47 + E.cam.x, (y - 422) / 47 + E.cam.y], push() {}, flash() {},
         makeBoss: (k, b) => ({ type: 'boss', boss: k.id, bk: k, lesser: true, mini: true, bname: b.name, x: 0, y: 0, r: k.r, hp: 1000, maxhp: 1000, dmg: 1, xp: 1, spd: k.spd, stun: 0, freeze: 0, chill: 0, atkCd: 0, ph: 0, cd: 0, t: 0, flash: 0, dead: false, aggro: false }), takeLoot: () => ({ coins: 0, gems: [], accs: [], mats: [], kills: 0 }) });
       Object.assign(E.me, { ax: 1, ay: 0, face: 1, hurtT: 9, vx: 0, vy: 0, z: 0 }); for (const s of ['note', 'chime', 'dig', 'crack', 'pop', 'wrong', 'boop', 'fanfare', 'sparkle', 'whoosh', 'thud', 'hum', 'zap', 'yum']) X.sfx[s] = () => {};
       for (const k of ['af:pop:dead', 'af:kill', 'af:grant', 'af:mine:start', 'af:mine:done', 'af:mine:cancel', 'af:hunt:flee', 'af:hunt:cross', 'af:hunt:clash:start', 'af:hunt:clash:end', 'af:hunt:clash:exchange', 'af:hunt:clash:score', 'af:hunt:yield', 'af:hunt:enter', 'af:hunt:dead', 'af:hunt:arrive', 'af:evac:start', 'af:evac:done', 'af:evac:back', 'af:boss:stagger', 'af:trap:hit', 'af:trap:warn', 'af:trap:fire', 'af:hunt:rediscover', 'af:hunt:spawn']) E.AF.on(k, e => log.push([k, Object.assign({}, e), E.g.t]));
     } }, o));
-  const A = E.AF, made = E.FR.made; A.game.begin();
-  return Object.assign(E, { AF: A, made, log, mods, banners, ev: k => log.filter(q => q[0] === k).map(q => q[1]), eco: () => E.st.af.eco, hunt: made.hunt, econ: made.economy,
+  const A = E.AF, made = E.FR.made; if (o.load) { E.setClock(E.clock() + o.load); E.run(0.5); } const early = made.hunt.roster().length; A.game.begin();
+  return Object.assign(E, { early, AF: A, made, log, banners, ev: k => log.filter(q => q[0] === k).map(q => q[1]), eco: () => E.st.af.eco, hunt: made.hunt, econ: made.economy,
     run2: (s, f) => E.run(s, i => { E.me.hurtT += 1 / 60; return f ? f(i) : true; }), save: () => J(E.st.af), leave: () => A.game.close() });
 }
 const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
@@ -58,7 +57,7 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
 
 /* ---------- D ---------- */
 { const T = open(), TR = T.made.traverse._traps, H = T.hunt; H.force({ seed: 3, place: [{ sp: 'thornwake', d: 1 }] }); const v = TR.TR.find(t => t.type === 'V'), z = v.zq / 4;
-  T.goto(v.x, v.y, z); T.run2(3, () => { T.me.x = v.x; T.me.y = v.y; return !T.ev('af:trap:hit').length; }); ok(T.ev('af:trap:hit').some(e => e.victim === 'pet' && e.type === 'V') && T.mods.afsnare === 0, 'the root snare hurts and HOLDS the pet (the engine\'s own speed modifier)'); T.run2(0.6); ok(!('afsnare' in T.mods), 'and lets go after 0.45 s');
+  T.goto(v.x, v.y, z); T.run2(3, () => { T.me.x = v.x; T.me.y = v.y; return !T.ev('af:trap:hit').length; }); ok(T.ev('af:trap:hit').some(e => e.victim === 'pet' && e.type === 'V') && (T.g.mvMods || {}).afsnare === 0, 'the root snare hurts and HOLDS the pet (the engine\'s own speed modifier)'); T.run2(0.6); ok(!('afsnare' in (T.g.mvMods || {})), 'and lets go after 0.45 s');
   const id = H.roster()[0].id, M = T.AF.pad(1, 'M'); at(T, M, 5); T.run2(1.5); const B = T.made.bosses, m = B.body(id); let s0 = T.ev('af:boss:stagger').length; const j = TR.TR.find(t => t.type === 'T' && t.d === 1);
   T.goto(j.x + 9, j.y, j.zq / 4); B.hold(id, true); T.W.place(m, j.x, j.y, j.zq / 4); T.run2(0.3); let i0 = T.g.t; T.run2(4, () => { T.W.place(m, j.x, j.y, j.zq / 4); return T.ev('af:boss:stagger').length === s0; });
   ok(T.ev('af:boss:stagger').length === s0 + 1 && T.ev('af:boss:stagger')[s0].by === 'trap' && B.resists(id, 'T'), 'a trap under a mini-boss staggers it (' + (T.g.t - i0).toFixed(1) + ' s) and it then resists that mechanism'); T.run2(10, () => { T.W.place(m, j.x, j.y, j.zq / 4); }); ok(T.ev('af:boss:stagger').length === s0 + 1, 'for 20 s the next jets do not'); T.leave(); }
@@ -137,5 +136,23 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
   const m = P.bodies().find(b => b.af.hab === h.hab && !b.af.calf); T.X.hitMon(m, 1, {}); T.run2(4, () => { T.me.inv = 1e9; for (const b of P.bodies()) if (b.af.hab === h.hab) b.aggro = true; }); ok(!card().length, 'none while they fight');
   for (const b of P.bodies()) if (b.af.hab === h.hab) T.X.hitMon(b, 1e12, { afAny: true }); T.run2(0.8); ok(!card().length, 'nor on the last blow'); T.run2(1.2); ok(card().length === 1 && /BRINEBUCK/.test(card()[0]) && T.st.dun.seen.afbrinebuck != null, 'a breath later it comes: ' + card()[0]);
   T.run2(12); ok(card().length === 1, 'once'); T.leave(); }
+
+/* ---------- K: the attack key aims at a trap's part ---------- */
+{ const T = open(), tv = T.made.traverse, FR = T.FR, one = k => tv._traps.TR.find(t => t.type === k && t.d === 1) || tv._traps.TR.find(t => t.type === k), P = T.pop; P.C.POOL = 0; for (const m of P.bodies()) P._dbg.retire(m, 'test');
+  const by = (t, a, d) => { for (let k = 0; k < 16; k++) { const q = a + k * 0.39, x = t.P.x + Math.cos(q) * d, y = t.P.y + Math.sin(q) * d; if (T.W.canStand(x, y, 0, 0.3)) { T.goto(x, y, t.zq / 4); if (T.W.los(T.me, t.body)) { tv.slow(); return Math.atan2(t.P.y - 0.35 - T.me.y, t.P.x - T.me.x); } } } return null; };
+  const near = (a, b) => a != null && b != null && Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.02, ask = () => { const r = FR.tapAim(T.me.y); return r ? r.a : null; };
+  ok(T.AF.game.live().took.tapAim === 'traverse', 'the engine asks the traps');
+  for (const k of ['B', 'S', 'V']) { const t = one(k), a = by(t, 0.4, k === 'S' ? 2 : 1.6); ok(a != null && near(ask(), a), `${k}: the part in reach is the target`); t.state = 'reset'; ok(ask() == null, `${k}: not once it is spent`); t.state = 'idle'; }
+  const t = one('B'); by(t, 0.4, 1.6); const m = { x: T.me.x + 1, y: T.me.y, r: 0.4, dead: false, type: 'x' }; T.mons.push(m); ok(ask() == null, 'a nearer monster is struck first'); m.x = T.me.x + 5; ok(ask() != null, 'a further one is not'); m.dead = true;
+  by(t, 0.4, 5.2); ok(ask() == null, 'out of reach: the engine\'s own aim'); const s = one('S'); T.goto(s.x + 0.2, s.y, s.zq / 4); tv.slow(); ok(ask() == null, 'the sac is not struck from inside its cloud'); P.C.POOL = 48; T.leave(); }
+
+/* ---------- L: the first roster is drawn when play begins ---------- */
+{ let far = 0, none = 0; for (let k = 1; k <= 12; k++) { const T = open({ seed: k, load: 600000 }); if (!T.early) none++; const r = T.hunt.roster(); if (r.length === 2 && r.every(a => a.state === 'incoming' && a.to !== 1) && r[0].to !== r[1].to) far++; T.leave(); }
+  ok(none === 12 && far === 12, `ten minutes behind the loading picture: no beast yet (${none} of 12); then two on their way into two districts, neither the entry's (${far} of 12)`); }
+
+/* ---------- M: the frame after a contest, from the safe lane ---------- */
+{ const T = open(), Bz = T.made.bosses, id = T.hunt.force({ seed: 3, place: [{ sp: 'thornwake', d: 1 }] }).ids[0], M = T.AF.pad(1, 'M'); at(T, M, 5); T.run2(1.5); T.me.inv = 1e9; const b = Bz._dbg.bodies.get(id), W = 390 / 47, H = 844 / 47, seen = () => { const c = Bz.cam(); if (!c) return false; const w = W / c.zoom / 2, h = H / c.zoom / 2; return Math.abs(b.m.x - c.x) + 1 < w && Math.abs(T.me.x - c.x) < w && Math.abs(b.m.y - c.y) + 1 < h && Math.abs(T.me.y - c.y) < h; };
+  let all = true; for (const [dx, dy] of [[8.5, 0], [-8.5, 0], [6, 6], [0, 9], [0, -9]]) { T.me.x = b.m.x + dx; T.me.y = b.m.y + dy; b.exposed = T.g.t + 4; if (!seen()) all = false; } ok(all, 'the exposed winner and the pet are both on a phone, from nine tiles off on every side');
+  T.me.x = b.m.x + 14; ok(!Bz.cam() || !seen(), 'and the frame lets go once the pet has moved off'); T.leave(); }
 console.log(bad ? `${bad} of ${n} checks FAILED` : `forest seams: ${n} checks passed`); process.exit(bad ? 1 : 0);
 })();

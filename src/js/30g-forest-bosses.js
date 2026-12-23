@@ -429,15 +429,18 @@ AF.mod('bosses', (X, made) => {
   const each = (sh, fn) => { if (!sh) return; if (Array.isArray(sh)) sh.forEach(fn); else fn(sh); };
   /* the telegraphs: every sub-hit's swept volume from the first moment of the wind-up (hatched, with a white broken edge: read
      without colour), filling as its moment comes; the live volume solid while it strikes. What is drawn is what is tested */
+  /* (AF-int: the game's own rule, v621: every monster's and boss's attack area is TELL_RED, never its element's colour (a beast's ochre was lost
+     on the strand's sand). The rim is dark under the white dashes, so that it reads on pale ground and on dark) */
+  const TELL = typeof TELL_RED !== 'undefined' ? TELL_RED : '#F0303F', RIM = '#3A0A12';
   function drawGround(c) {
     if (!bodies.size) return; const T = X.Tz();
-    for (const b of bodies.values()) { const cs = b.R.c; if (!cs || !cs.subs) continue; const col = b.spec.col, ta = cs.t - cs.M.w;
+    for (const b of bodies.values()) { const cs = b.R.c; if (!cs || !cs.subs) continue; const ta = cs.t - cs.M.w;
       c.save(); c.lineJoin = 'round';
       for (const sub of cs.subs) {
         const due = cs.M.w + sub.t0, u = clamp(cs.t / Math.max(0.05, due), 0, 1), live = cs.ph === 1 && ta >= sub.t0 && ta <= sub.t1, over = ta > sub.t1;
         if (over) continue;
-        each(sub.sw, s => { pathShape(c, s, T); c.globalAlpha = 0.16 + 0.26 * u; c.fillStyle = col.tell; c.fill(); c.globalAlpha = 0.85; c.lineWidth = cs.committed ? 5 : 4; c.strokeStyle = col.edge; c.stroke(); c.globalAlpha = 1; c.lineWidth = 2; c.setLineDash(cs.committed ? [] : [7, 5]); c.strokeStyle = '#FFFFFF'; c.stroke(); c.setLineDash([]); });
-        if (live) each(sub.s ? sub.s(sub.t1 > sub.t0 ? clamp((ta - sub.t0) / (sub.t1 - sub.t0), 0, 1) : 1) : sub.sw, s => { pathShape(c, s, T); c.globalAlpha = 0.62; c.fillStyle = col.tell; c.fill(); c.globalAlpha = 1; c.lineWidth = 3; c.strokeStyle = '#FFFFFF'; c.stroke(); });
+        each(sub.sw, s => { pathShape(c, s, T); c.globalAlpha = 0.16 + 0.26 * u; c.fillStyle = TELL; c.fill(); c.globalAlpha = 0.9; c.lineWidth = cs.committed ? 6.5 : 5.5; c.strokeStyle = RIM; c.stroke(); c.globalAlpha = 1; c.lineWidth = 2; c.setLineDash(cs.committed ? [] : [7, 5]); c.strokeStyle = '#FFFFFF'; c.stroke(); c.setLineDash([]); });
+        if (live) each(sub.s ? sub.s(sub.t1 > sub.t0 ? clamp((ta - sub.t0) / (sub.t1 - sub.t0), 0, 1) : 1) : sub.sw, s => { pathShape(c, s, T); c.globalAlpha = 0.62; c.fillStyle = TELL; c.fill(); c.globalAlpha = 1; c.lineWidth = 6; c.strokeStyle = RIM; c.stroke(); c.lineWidth = 3; c.strokeStyle = '#FFFFFF'; c.stroke(); });
         if (sub.label && !live) each(sub.sw, s => { const lx = s.k === 0 ? s.x + Math.cos(s.a) * s.len * 0.6 : s.x + Math.cos(s.a) * (s.r0 + s.r1) * 0.5, ly = s.k === 0 ? s.y + Math.sin(s.a) * s.len * 0.6 : s.y + Math.sin(s.a) * (s.r0 + s.r1) * 0.5; c.globalAlpha = 0.95; c.font = font(Math.max(11, T * 0.42), 900); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(sub.label, X.sx(lx), X.sy(ly)); c.fillStyle = '#FFFFFF'; c.fillText(sub.label, X.sx(lx), X.sy(ly)); });
       }
       if (cs.mv.mark) cs.mv.mark(c, cs, { T, sx: X.sx, sy: X.sy, t: g.t });
@@ -519,7 +522,9 @@ AF.mod('bosses', (X, made) => {
     /* the frame of a fight. A phone sees 8 tiles across and the shapes run to 9: the view eases back while a boss near the pet is awake,
        leans a third of the way towards it, and in a contest holds both bodies and the lane. Any other module's camera goes first */
     cam() { if (me.dead || me.ride || !bodies.size) return null; const Wd = X.W() / (X.TS ? X.TS() : 47), Hh = X.H() / (X.TS ? X.TS() : 47);
-      if (CL && hyp(me.x - CL.x, me.y - CL.y) < 16) { let x0 = me.x, x1 = me.x, y0 = me.y, y1 = me.y; for (const b of bodies.values()) if (b.clash) { x0 = Math.min(x0, b.m.x - 1.5); x1 = Math.max(x1, b.m.x + 1.5); y0 = Math.min(y0, b.m.y - 2); y1 = Math.max(y1, b.m.y + 2); }
+      /* (AF-int: the contest's frame holds on after it, on the pet and the winner, while he stands exposed: he was off the screen, seen from the safe lane, just when he may be struck) */
+      let won = null; if (!CL) for (const b of bodies.values()) if (g.t < b.exposed && hyp(b.m.x - me.x, b.m.y - me.y) < 13) won = b;
+      if (won || (CL && hyp(me.x - CL.x, me.y - CL.y) < 16)) { let x0 = me.x, x1 = me.x, y0 = me.y, y1 = me.y; for (const b of bodies.values()) if (b.clash || b === won) { x0 = Math.min(x0, b.m.x - 1.5); x1 = Math.max(x1, b.m.x + 1.5); y0 = Math.min(y0, b.m.y - 2); y1 = Math.max(y1, b.m.y + 2); }
         return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: 1, zoom: clamp(Math.min(Wd / (x1 - x0 + 2), Hh / (y1 - y0 + 7)), 0.55, 0.86) }; }
       let q = null, bd = 13; for (const b of bodies.values()) { const d = hyp(b.m.x - me.x, b.m.y - me.y); if ((b.aggro || b.R.c || b.flee || g.t < b.exposed) && d < bd) { bd = d; q = b; } }
       return q ? { x: me.x + (q.m.x - me.x) * 0.34, y: me.y + (q.m.y - me.y) * 0.34, k: 1, zoom: Wd < 12 ? 0.7 : 0.82 } : null; },
