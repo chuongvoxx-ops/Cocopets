@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), sharp = require('/opt/npm-tools/node_modules/sharp');
 const J = path.join(__dirname, '..', 'src', 'js');
 function load() {
-  const ctx = vm.createContext({ console, performance, Math }), own = path.join(J, '30a2-forest-artkit.js'); vm.runInContext(fs.readFileSync(fs.existsSync(own) ? own : '/home/claude/wt-fa-world/src/js/30a2-forest-artkit.js', 'utf8'), ctx);
+  const ctx = vm.createContext({ console, performance, Math, AF_B2_KEEP: 1 }), own = path.join(J, '30a2-forest-artkit.js'); vm.runInContext(fs.readFileSync(fs.existsSync(own) ? own : '/home/claude/wt-fa-world/src/js/30a2-forest-artkit.js', 'utf8'), ctx);
   for (const f of ['30g5a-forest-orivane-gl.js', '30g6a-forest-sirocca-gl.js', '30g7a-forest-nacrecoil-gl.js']) if (fs.existsSync(path.join(J, f))) vm.runInContext(fs.readFileSync(path.join(J, f), 'utf8'), ctx, { filename: f });
   return vm.runInContext('AF_B2', ctx); }
 const COL = { 200: [30, 125, 130], 201: [226, 205, 235], 202: [214, 165, 60], 203: [150, 230, 205], 204: [245, 244, 235], 205: [255, 246, 252], 206: [250, 205, 60], 207: [120, 40, 60], 210: [25, 90, 65], 211: [235, 215, 160], 212: [220, 165, 50], 213: [200, 165, 60], 214: [40, 220, 130], 215: [240, 238, 225], 216: [250, 205, 60], 217: [120, 40, 60], 218: [245, 240, 225], 220: [236, 234, 230], 221: [245, 246, 250], 222: [205, 40, 45], 223: [220, 30, 45], 224: [200, 40, 40], 225: [130, 115, 95], 226: [240, 60, 70], 227: [250, 205, 60], 228: [120, 40, 60], 229: [214, 165, 60] };
