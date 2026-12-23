@@ -878,7 +878,7 @@ const BAHA_GL = (() => {
   const SK = {}; let NSK = 0; const sk = (n, sz) => { SK[n] = NSK; NSK += sz || 1; };
   for (const n of ['hd', 'hdM', 'hdT', 'bank', 'pitch', 'sag', 'vf', 'vl', 'vwx', 'vwy', 'spd', 'trn', 'jaw', 'look', 'roar', 'open', 'conv', 'brake', 'beat', 'lock', 'hax', 'hay', 'haz', 'tk', 'unf', 'chg',
     'zu', 'rear', 'flare', 'twist', 'tuckL', 'tuckR', 'tfan', 'brace', 'rec', 'flinch', 'gust', 'gwx', 'gwy', 'coil', 'bow', 'acx', 'acy', 'legL', 'legR', 'swS', 'windL', 'windR', 'lead', 'cyaw']) sk(n, 2);
-  sk('sp', 12); sk('wl', 12); sk('ten', NTEN * 6); sk('tenT', NTEN * 2); sk('slash', 4); sk('pt', 12); sk('shd', 2); sk('tlen', NTEN); sk('lg', 4); sk('snk', NTEN); sk('hdV', 1); sk('vig', 1); sk('sK', 1); sk('sV', 1); sk('brP', 1); sk('srP', 1); sk('cvP', 1); sk('wvP', 1);   /* (BH-body: the lower legs' late swing, left and right, appended) */
+  sk('sp', 12); sk('wl', 12); sk('ten', NTEN * 6); sk('tenT', NTEN * 2); sk('slash', 4); sk('pt', 12); sk('shd', 2); sk('tlen', NTEN); sk('lg', 4); sk('snk', NTEN); sk('hdV', 1); sk('vig', 1); sk('sK', 1); sk('sV', 1); sk('brP', 1); sk('srP', 1); sk('cvP', 1); sk('wvP', 1); sk('aS', 6); sk('qb', 1);   /* (BH-body: the lower legs' late swing, left and right, appended) */
   const TMODES = { rest: 0, draw: 1, sweep: 2, flick: 3 };
   const SPREAD0 = [0.55, 0.4, 0.34];
   /* ---- (BH-motion) the flight cycle: the wings sweep BACK TO FRONT, as a pair of arms gathers air. One stroke is one turn of the phase (S.ph, else the
@@ -906,7 +906,7 @@ const BAHA_GL = (() => {
   const HQ = 1 / strokeQ(0.545);                // (the body's own share of a stroke, 1 in the hover)
   const CUPK = F64([0.35, 1, 0.45]);
   let FEATH = -0.55;   // (the feathering turn on the recovery, rad: the trailing edge follows)
-  const WROLE = F64([0.3, 0.13, 0.08, 0.16, 0.1, 0.7, 1, 0, 0.2, 0.42, -0.07, 1, 0.44, 0.22, 0.12, 0.28, -0.1, 0.8]);
+  const WROLE = F64([0.3, 0.17, 0.08, 0.16, 0.1, 0.7, 1, 0, 0.2, 0.42, -0.07, 1, 0.44, 0.26, 0.12, 0.28, -0.1, 0.8]);
   /* the wings' set poses, per pair (upper, main, lower): the lift of a flare, of a pointing wing, of a tucked one, of the brace against the beam;
      the shielding flinch (spread, sweep, lift); the lift of a wing the shock front blows back */
   const FLARE_F = F64([0.3, 0.16, -0.26]), POINT_F = F64([0.36, 0.4, 0.55]), TUCK_F = F64([-0.1, -0.22, 0.2]), BRACE_F = F64([0.12, 0.2, -0.06]), FLIN_SP = F64([0.5, 0.82, 0.6]), FLIN_SW = F64([-0.45, -0.3, -0.2]), FLIN_F = F64([-0.55, -0.8, 0.45])   /* (the flinch: the upper pair comes down beside the head, the main pair is drawn down and cupped across the body, the lower pair up to it; the fans stay open and face-on to the view) */, GUST_F = F64([0.3, 0.22, 0.1]);
@@ -942,10 +942,10 @@ const BAHA_GL = (() => {
   /* (BH-body) (tx, ty, tz) is the hand's place as the poses were written for the short arm: it is scaled out from the shoulder by ARM.AK, and with iw
      (how idle the arm is) held wider and a little higher, as in the paintings. The hand hangs past the wrist back upward, palm (+x) in and back, the
      talons hooking down; cv (the convergence) turns the palms to each other and the fingers forward and up, round the sphere */
-  const ARMG = new Float64Array(1);   // (BH-motion: how far this arm is drawn in, inside the main wing as it comes round: its elbow turns down and forward, clear of the membrane)
+  const ARMG = new Float64Array(1);   // (BH-motion: how far this arm is drawn in, inside the main wing as it comes round: its elbow turns down and in, clear of the membrane)
   function armFK(si, tx, ty, tz, curl, splay, iw, cv) { const CH = B.CH, UA = ARMB[si], FA = UA + 1, HN = UA + 2;
     tx = ARM.sh[0] + ARM.AK * (tx - ARM.sh[0]); ty = ARM.sh[1] + ARM.AK * (ty - ARM.sh[1]) + 7.8 * ARMQ * iw; tz = ARM.sh[2] + ARM.AK * (tz - ARM.sh[2]) + 2.3 * ARMQ * iw; tx += 3.8 * ARMQ * iw;
-    fP(CH, ARM.sh[0], ARM.sh[1], ARM.sh[2]); const sx = SV[0], sy = SV[1], sz = SV[2]; fP(CH, tx, ty, tz); const wx = SV[0], wy = SV[1], wz = SV[2]; const ag = ARMG[0]; fD(CH, lerp(-0.75 + 0.2 * iw, 0.5, ag), lerp(0.55 - 0.45 * iw, -0.45, ag), lerp(-0.1 - 0.8 * iw, -0.9, ag)); const qx = SV[0], qy = SV[1], qz = SV[2]; fD(CH, 1, 0, 0); const fx = SV[0], fy = SV[1], fz = SV[2];
+    fP(CH, ARM.sh[0], ARM.sh[1], ARM.sh[2]); const sx = SV[0], sy = SV[1], sz = SV[2]; fP(CH, tx, ty, tz); const wx = SV[0], wy = SV[1], wz = SV[2]; const ag = ARMG[0]; fD(CH, lerp(-0.75 + 0.2 * iw, -0.35, ag), lerp(0.55 - 0.45 * iw, -0.45, ag), lerp(-0.1 - 0.8 * iw, -0.75, ag)); const qx = SV[0], qy = SV[1], qz = SV[2]; fD(CH, 1, 0, 0); const fx = SV[0], fy = SV[1], fz = SV[2];
     { const d = hypot(wx - sx, wy - sy, wz - sz); if (d < ARM.min) { const f = ARM.min / max(1e-6, d); ik2(sx, sy, sz, sx + (wx - sx) * f, sy + (wy - sy) * f, sz + (wz - sz) * f, ARM.L1, ARM.L2, qx, qy, qz); } else ik2(sx, sy, sz, wx, wy, wz, ARM.L1, ARM.L2, qx, qy, qz); } const ex = SV[0], ey = SV[1], ez = SV[2], hx = SV[3], hy = SV[4], hz = SV[5];
     fHang(UA, sx, sy, sz, ex, ey, ez, fx, fy, fz); fHang(FA, ex, ey, ez, hx, hy, hz, fx, fy, fz);
     fD(CH, 0.3 + 0.5 * cv + 0.35 * iw, 0.45 - 0.55 * cv + 0.1 * iw, -0.84 + 1.14 * cv + 0.6 * iw); const gx = SV[0], gy = SV[1], gz = SV[2], fk = 0.9 / ARM.L2; fD(CH, -0.75 + 0.9 * cv + 1.35 * iw, -0.5 - 0.45 * cv + 0.25 * iw, -0.45 + 0.55 * cv - 0.25 * iw);
@@ -1099,7 +1099,7 @@ const BAHA_GL = (() => {
     const beatIn = N[I.beat] > NONE ? N[I.beat] : 0.35 + 0.4 * sstep(0.2, 4, spd), beat = s1(A, SK.beat, beatIn, 6, dt, snap) * (1 - 0.85 * sstep(0.2, 0.9, lock));
     const amp = min(1.15, pow(max(0, beat), 0.7) * (1 + 0.25 * max(0, climb))), sK = s1(A, SK.sK, N[I.sK], 40, dt, snap), sV = s1(A, SK.sV, N[I.sV], 40, dt, snap || sK < 0.01), rmQ = rm ? 0.42 : 1;
     if (N[I.ph] > NONE) st.wph = N[I.ph]; else if (dt > 0) st.wph += dt * (lerp(0.4, 0.56, sstep(0.2, 4.5, spd)) + 0.1 * max(0, climb)) * (rm ? 0.7 : 1); const wph = st.wph;
-    const uf = sstep(0.2, 0.9, unf), ampM = amp * (1 - sstep(0.32, 0.62, lock)) * (1 - 0.7 * brace) * uf * rmQ, qb = strokeQ(amp * (1 - sstep(0.32, 0.62, lock)) * (1 - 0.7 * brace)) * HQ * uf * rmQ * (1 - sK);   // (qb: the body's share of the stroke, 1 in the hover)
+    const uf = sstep(0.2, 0.9, unf), ampM = amp * (1 - sstep(0.32, 0.62, lock)) * (1 - 0.7 * brace) * uf * rmQ, qbT = strokeQ(amp * (1 - sstep(0.32, 0.62, lock)) * (1 - 0.7 * brace)) * HQ * uf * rmQ, qb = s1(A, SK.qb, qbT, qbT > A[SK.qb] ? hv(3.5, 12) : 10, dt, snap) * (1 - sK);   // (qb: the body's share of the stroke, 1 in the hover)
     /* ---- the root: the heading, the hover height (each downstroke lifts him: lowest as it begins, highest a little after it ends), the lean into
        travel, the bank; a recoil throws him back and up, the shock front carries him with it, the brace against the beam trembles ---- */
     /* (BH-motion: heaved up, and a little forward, by each power stroke, late; then he sinks slowly until the next) */
@@ -1126,7 +1126,7 @@ const BAHA_GL = (() => {
        him. In flight each pair has its part of the stroke (WROLE) and each wing its own small lateness; the wing folds and its elbow flexes on the
        recovery, the fingers spread on the downstroke and close on the way up, the hand and then each finger follow the arm late. Over that: the
        blades' cuts, the lower pair's brake, the set poses (flare, point, tuck, brace, flinch), the shock front, the joints locking in turn ---- */
-    const dph = 0.012 + 0.008 * sin(t * 0.37) * live, turnK = max(-1, min(1, 0.35 * trn + 1.2 * bank));
+    const dph = 0.005 + 0.004 * sin(t * 0.37) * live, turnK = max(-1, min(1, 0.35 * trn + 1.2 * bank));
     for (let w = 0; w < 3; w++) { const u0 = w === 1 ? 0.16 : w === 0 ? 0.38 : 0.58, lk = sstep(0.12 + 0.2 * w, 0.42 + 0.2 * w, lock), lk1 = sstep(0, 0.4, lk), lk2 = sstep(0.3, 0.7, lk), lk3 = sstep(0.6, 1, lk), click = (bumpS(lk, 0.2) + bumpS(lk, 0.5) + bumpS(lk, 0.8)) * (1 - zq);
       const spIn = N[I.spread + w], RA = WROLE[w * 6], off = WROLE[w * 6 + 1], foldK = WROLE[w * 6 + 2], flexK = WROLE[w * 6 + 3], tilt = WROLE[w * 6 + 4], trl = WROLE[w * 6 + 5], aMod = 1 + (0.09 * sin(t * 0.53 + w * 2.1) + 0.05 * sin(t * 0.91 + w * 1.3)) * live, nf = NFG[w];
       st.lockG[w] = lk; let vaS = 0, upS = 0;
@@ -1136,7 +1136,7 @@ const BAHA_GL = (() => {
         const cut = max(cwv, sstep(0, 0.3, cc));
         const pt = s2(A, SK.pt + wi * 2, N[I.point + wi], 24, 0.45 + 0.5 * zq, dt, snap), ptc = cl(pt), tuck = si ? tuckR : tuckL;
         /* the stroke of this wing: its strength (a locked, pointing, braced, shielding or cutting wing holds still), its own place in the cycle */
-        const aS = amp * aMod * (1 - lk) * (1 - 0.85 * ptc) * (1 - 0.7 * brace) * (1 - 0.85 * flinch) * (1 - cut) * (1 - 0.5 * cl(gust)) * uk * (1 + 0.14 * sgn * turnK);
+        const aT = amp * aMod * (1 - lk) * (1 - 0.85 * ptc) * (1 - 0.7 * brace) * (1 - 0.85 * flinch) * (1 - cut) * (1 - 0.5 * cl(gust)) * uk * (1 + 0.14 * sgn * turnK), aS = s1(A, SK.aS + wi, aT, aT > A[SK.aS + wi] ? hv(3.5, 15) : 13, dt, snap);   /* (a wing let go of a held pose comes back into the stroke by its weight; it never snaps into it) */
         /* (BH-motion: E where the wing is, sweeping back to front; e1, e2 the forearm's and the hand's own places, later; pw the power, fe the feathering. S.stroke / S.strokeK hold it at a set place: a cast's gathering) */
         const phs = wph - off - sgn * dph, fK = 1 - sK, qr = strokeQ(aS) * (1 - 0.35 * brake) * rmQ, q = RA * qr, qn = qr * HQ, E = cyc(CY_E, phs) * fK + sV * sK, e1 = (cyc(CY_E, phs - 0.035) - cyc(CY_E, phs)) * fK, e2 = (cyc(CY_E, phs - 0.075) - cyc(CY_E, phs - 0.035)) * fK, cu = (cyc(CY_C, phs - 0.03) * fK + max(0, sV) * sK) * min(1.06, qn) * CUPK[w], pw = cyc(CY_P, phs - 0.02) * fK, fe = cyc(CY_F, phs) * fK * min(1.2, qn);
         vaS += pw * qn * 0.5; upS += fe * 0.5;
@@ -1221,7 +1221,7 @@ const BAHA_GL = (() => {
        fold on a landing ---- */
     const tuckF = sstep(1.4, 5.2, spd), legSw = clr(-0.03 * af, -0.5, 0.5);
     for (let si = 0; si < 2; si++) { const sl = N[si ? I.slashR : I.slashL], cs = sstep(0.1, 0.4, sl) * (1 - sstep(0.6, 1, sl)), ph = t * 0.46 + si * 1.9, idl = live * (1 - conv), gth = 1.15 * min(1.2, qb) * cyc(CY_C, wph + 0.03 - 0.02 * si) * (1 - conv), bob = 2.4 * qb * (cyc(CY_H, wph - 0.1 - 0.05 * si) - cyc(CY_H, wph)), fx = hash(floor(t * 0.2 + si * 0.37) + si * 3.1) > 0.6 ? sin(PI * ((t * 0.2 + si * 0.37) % 1)) * live : 0;
-      ARMG[0] = cl(gth); armFK(si, clr(3.0 + 0.3 * sin(ph) * idl + 1.6 * conv + 1.0 * look + 0.9 * cs - 0.5 * roar - 0.9 * pitch - 0.5 * tuckF + 0.6 * rear + 1.3 * brace + 1.5 * flinch + 0.3 * bow - 0.04 * af + (si ? 0.45 : -0.3) * idl + 0.9 * gth, 1.5, 5.1),
+      ARMG[0] = cl(gth) * (1 - flinch) * (1 - cl(bow)) * (1 - cs) * (1 - cl(brace)); armFK(si, clr(3.0 + 0.3 * sin(ph) * idl + 1.6 * conv + 1.0 * look + 0.9 * cs - 0.5 * roar - 0.9 * pitch - 0.5 * tuckF + 0.6 * rear + 1.3 * brace + 1.5 * flinch + 0.3 * bow - 0.04 * af + (si ? 0.45 : -0.3) * idl + 0.9 * gth, 1.5, 5.1),
         clr(6.9 + 0.25 * cos(ph * 0.8) * idl - 1.6 * conv - 0.8 * look - 1.7 * cs + 1.5 * roar - 1.3 * tuckF + 1.2 * rear * (1 - conv) - 1.6 * flinch - 2.2 * bow + 0.5 * brace - (2.4 + 1.2 * rear * (1 - conv)) * gth, 4.2, 8.7),
         clr(-5.0 + 0.3 * sin(ph * 1.3) * idl + 2.2 * conv + 0.9 * look + 0.6 * cs + 1.1 * roar - 0.9 * sag + 1.5 * tuckF + 1.4 * rear - 0.5 * brace + 3.0 * flinch + 1.5 * bow + 0.3 * bob + 0.2 * breath + (si ? -0.35 : 0.75) * idl, -7, -1),
         0.3 + 0.25 * idl * (1 - 0.7 * cl(roar + rear)) + 0.35 * cs + 0.25 * sin(ph * 0.9) * idl - 0.25 * roar + 0.3 * chg + 0.35 * tuckF - 0.3 * rear + 0.4 * bow + 0.5 * fx + 0.3 * brace, 0.08 * idl + 0.14 * roar + 0.1 * conv + 0.16 * rear + 0.12 * brace,
