@@ -10,7 +10,7 @@
 const AF_PK = (() => {
   const PI = Math.PI, TAU = PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, u) => a + (b - a) * u;
   const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
   const dice = s => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
 
   /* ======================= materials (ids 240..289; the fraction .0 .1 .2 .3 .4 picks a kind) ======================= */
@@ -56,8 +56,8 @@ const AF_PK = (() => {
      the shapes these models are written in (frames, facets, lathes, tubes, surfaces), laid into the art kit's own mesh */
   function mk(q) {
     const A = AF_ART.builder(q), st = []; let F = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]], G = F, AUX = 1;
-    const lin = v => [0, 1, 2].map(j => F[0][j] * v[0] + F[1][j] * v[1] + F[2][j] * v[2]), sq = (k, lo) => Math.max(lo || 3, Math.round(k * q));
-    const vtx = (p, nn, m, e, a) => { const c = m >= 260; if (c) { const i = Math.floor(m + 0.01) - 260; A.fr(i / 10); m = 260 + m - 260 - i; } A.m(m); const w = lin(p); return A.vert([w[0] + F[3][0], w[1] + F[3][1], w[2] + F[3][2]], nrm([0, 1, 2].map(j => G[0][j] * nn[0] + G[1][j] * nn[1] + G[2][j] * nn[2])), p[0], p[1], cl(e || 0, 0, 1), cl(a == null ? AUX : a, 0, 1)); };
+    const lin = v => { const [a, b, c] = F, x = v[0], y = v[1], z = v[2]; return [a[0] * x + b[0] * y + c[0] * z, a[1] * x + b[1] * y + c[1] * z, a[2] * x + b[2] * y + c[2] * z]; }, sq = (k, lo) => Math.max(lo || 3, Math.round(k * q));
+    const vtx = (p, nn, m, e, a) => { const c = m >= 260; if (c) { const i = Math.floor(m + 0.01) - 260; A.fr(i / 10); m = 260 + m - 260 - i; } A.m(m); const w = lin(p), o = F[3], [a1, b1, c1] = G, x = nn[0], y = nn[1], z = nn[2], n0 = a1[0] * x + b1[0] * y + c1[0] * z, n1 = a1[1] * x + b1[1] * y + c1[1] * z, n2 = a1[2] * x + b1[2] * y + c1[2] * z, l = Math.sqrt(n0 * n0 + n1 * n1 + n2 * n2) || 1; w[0] += o[0]; w[1] += o[1]; w[2] += o[2]; return A.vert(w, [n0 / l, n1 / l, n2 / l], p[0], p[1], cl(e || 0, 0, 1), cl(a == null ? AUX : a, 0, 1)); };
     const quad = (a, b, c, d) => { A.tri(a, b, c); A.tri(a, c, d); };
     /* a grid of points g(i, j), its normals from its neighbours */
     const net = (nu, nv, at, m, e, a, flip, N2) => { const Q = [], w = nu + 1; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) Q.push(at(i / nu, j / nv)); const id = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, g = (x, y) => Q[cl(y, 0, nv) * w + cl(x, 0, nu)]; let nn = N2 ? N2(u, v) : cross(sub(g(i + 1, j), g(i - 1, j)), sub(g(i, j + 1), g(i, j - 1))); if (flip && !N2) nn = mul(nn, -1); id.push(vtx(Q[j * w + i], nn, m(u, v), e ? e(u, v) : 0, a ? a(u, v) : undefined)); }
@@ -98,7 +98,7 @@ const AF_PK = (() => {
   const bez = (a, b, c, d, k) => { const P = []; for (let i = 0; i <= k; i++) { const u = i / k, v = 1 - u; P.push([0, 1, 2].map(j => v * v * v * a[j] + 3 * v * v * u * b[j] + 3 * v * u * u * c[j] + u * u * u * d[j])); } return P; };
   /* a smooth tube along a polyline: radius r(u), the along in the third attribute */
   function rod(B, P, r, m, seg, e) { const k = P.length - 1, rr = typeof r === 'function' ? r : u => lerp(r, r * 0.6, u); let ref = null; const F = P.map((p, i) => { const d = nrm(sub(P[Math.min(k, i + 1)], P[Math.max(0, i - 1)])); let x = ref ? sub(ref, mul(d, dot(ref, d))) : cross(d, Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]); x = nrm(x); ref = x; return [x, cross(d, x)]; });
-    B.surf((u, v) => { const f = u * k, i = Math.min(k - 1, Math.floor(f)), t = f - i, a = P[i], b = P[i + 1], g = F[Math.round(f)], q = v * TAU, R = Math.max(0.002, rr(u)); return [0, 1, 2].map(j => a[j] + (b[j] - a[j]) * t + (g[0][j] * Math.cos(q) + g[1][j] * Math.sin(q)) * R); }, k, seg || 7, () => m, { flip: true, e: e || ((u, v) => Math.abs(Math.cos(v * PI))), a: u => u });
+    B.surf((u, v) => { const f = u * k, i = Math.min(k - 1, Math.floor(f)), t = f - i, a = P[i], b = P[i + 1], g = F[Math.round(f)], q = v * TAU, R = Math.max(0.002, rr(u)); const cs = Math.cos(q) * R, sn = Math.sin(q) * R, x = g[0], y = g[1]; return [a[0] + (b[0] - a[0]) * t + x[0] * cs + y[0] * sn, a[1] + (b[1] - a[1]) * t + x[1] * cs + y[1] * sn, a[2] + (b[2] - a[2]) * t + x[2] * cs + y[2] * sn]; }, k, seg || 7, () => m, { flip: true, e: e || ((u, v) => Math.abs(Math.cos(v * PI))), a: u => u });
     for (const i of [0, k]) if (rr(i / k) > 0.012) B.sph(P[i], rr(i / k) * 0.98, m, Math.max(5, seg || 7)); }
   /* a solid of flat facets cut by planes [normal, distance]: stones, chiselled blocks. Edge wear on every rim */
   function cut(B, planes, m, o) { o = o || [0, 0, 0]; const BIG = 6; planes.forEach(([nn, d], i) => { const a = nrm(cross(nn, Math.abs(nn[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), b = cross(nn, a), c0 = mul(nn, d); let P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(q => add(c0, add(mul(a, q[0] * BIG), mul(b, q[1] * BIG))));
