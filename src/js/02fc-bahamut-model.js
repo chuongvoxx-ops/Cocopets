@@ -675,7 +675,7 @@ const BAHA_GL = (() => {
   /* (HS: the hand, compact and strong, a little smaller on a shorter arm; the rest of the length is shared between the upper arm and the forearm) */
   const HS = 1 + 0.3 * (ARMK - 1.2), ARML = 14.309 * ARMK - 7.0 * HS, ARMQ = ARML / 16.05;
   const ARM = { sh: F64([0.9 * BK, 4.05 * BK, -0.7]), L1: ARML * 0.486, L2: ARML * 0.514, hand: 2.2, min: ARML * 0.54, AK: 1 + 0.071 * (ARML - 8.3), fg: { p1: 1.6, p2: 1.3, T: 2.5, r: 0.5 }, th: { p1: 1.25, p2: 1.0, T: 2.2, r: 0.46 } };
-  const LEG = { hip: F64([0.7 * BK, 2.25 * BK, -2.7]), L1: 8.3, L2: 7.7, L3: 5.7, foot: 1.9, toe: { p1: 1.85, p2: 1.45, T: 3.1, r: 0.6 }, hx: { p1: 1.15, p2: 0.9, T: 2.6, r: 0.52 } };
+  const LEG = { hip: F64([0.7 * BK, 2.25 * BK, -2.7]), L1: 8.3, L2: 7.7, L3: 5.7, foot: 1.9, toe: { p1: 1.7, p2: 1.3, T: 3.35, r: 0.64, turn: 0.85 }, hx: { p1: 1.15, p2: 0.9, T: 2.6, r: 0.52 } };
   /* a limb bone (hanging: it runs down its own -z, x its front): a faceted dark beam with cut bevels, the joint's gold ball and lit seam, and its armour
      seated round it (LP: a the angle round the limb from the front, z down it): a coat of small dark overlapping scales, gold only at their edges
      (coat); the back spikes; the gold knee cap and its spike; the elbow's blade; the hock spur and dewclaw; a stepped gold cuff (a lit seam in it) above the wrist and the ankle */
@@ -928,7 +928,7 @@ const BAHA_GL = (() => {
     fAt(TH, PV, LEG.hip[0], LEG.hip[1], LEG.hip[2]); fRx(TH, splay); fRz(TH, out || 0); fRy(TH, -a1); fAt(SN, TH, 0, 0, -LEG.L1); fRx(SN, -0.95 * splay); fRy(SN, -a2);   /* (BH-body: the thigh stands out from the hip and the shin comes back in under it: the knees apart, the feet a hip's width apart, not crossing under him) */ fAt(MTb, SN, 0, 0, -LEG.L2); fRy(MTb, -a3); fAt(FT, MTb, 0, 0, -LEG.L3); fRy(FT, -a4);
     /* (BH-body: the three front toes hang forward of the foot and close toward the sole as `toe` rises (their talons hook back and down); the hallux
        points back from the heel and closes forward to meet them) */
-    for (let f = 0; f < 3; f++) { const F = TH + 4 + f; fAt(F, FT, 0.12, (f - 1) * 0.96, -LEG.foot); fRx(F, (f - 1) * 0.36); fRy(F, -0.62 + 0.9 * toe); }
+    for (let f = 0; f < 3; f++) { const F = TH + 4 + f; fAt(F, FT, 0.12, (f - 1) * 0.96, -LEG.foot); fRx(F, (f - 1) * 0.42); fRy(F, -0.95 + 0.9 * toe); }
     { const F = TH + 7; fAt(F, FT, -0.55, 0, -0.78); fRy(F, 1.75 - toe * 0.5); }
     fP(TH, LPIST.knee.ap[0], LPIST.knee.ap[1], LPIST.knee.ap[2]); let ax = SV[0], ay = SV[1], az = SV[2]; fP(SN, LPIST.knee.bp[0], LPIST.knee.bp[1], LPIST.knee.bp[2]); SV[6] = hypot(SV[0] - ax, SV[1] - ay, SV[2] - az); fD(PV, 0, 1, 0); const hx = SV[0], hy = SV[1], hz = SV[2];
     fP(SN, LPIST.knee.bp[0], LPIST.knee.bp[1], LPIST.knee.bp[2]); (LK[0] = ax, LK[1] = ay, LK[2] = az, LK[3] = SV[0], LK[4] = SV[1], LK[5] = SV[2], LK[6] = hx, LK[7] = hy, LK[8] = hz, fLook(TH + 8)); (LK[0] = SV[0], LK[1] = SV[1], LK[2] = SV[2], LK[3] = ax, LK[4] = ay, LK[5] = az, LK[6] = hx, LK[7] = hy, LK[8] = hz, fLook(TH + 9));
