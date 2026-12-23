@@ -1,6 +1,6 @@
 /* ---------- AF_B2: the rig kit of the forest's three far-ranging bosses (05 Orivane, 06 Sirocca, 07 Nacrecoil) ----------
    The models are STATIC skinned meshes drawn by the forest's own program (AF_ART's live path): each vertex carries (bone a, bone b, the
-   weight of b, its freedom to ripple), a draw gets a palette of at most 48 bones (a quaternion; a translation and a scale) and nothing is
+   weight of b), a draw gets a palette of at most 48 bones (a quaternion; a translation and a scale) and nothing is
    uploaded again. A model is built in one bind pose: every bone is a point there (its rest), turned by nothing.
      space     x east, y south, z up, in tiles; the camera's (GY, ZK) as the engine's. A place on the ground is (wx, wy / GY): dirM(a) is a
                world heading in that space, so what points at a hit shape on the screen points at it here
@@ -23,34 +23,32 @@ const AF_B2 = (() => {
 
   /* ================= building ================= */
   /* a part: B is the art kit's mesh builder with the shapes below; on(bone, fn) gives what fn makes to a bone (a number, or p => [a, b, weight of b]);
-     free: p => 0..1 how far the vertex may ripple */
+     free: p => 0..1, the vertex's free byte (how far it may ripple). uv is (the place along, the place across) as each shape says: the materials draw from it */
   function part(q, f) {
-    const mk = typeof AF_ART !== 'undefined' && AF_ART.builder ? AF_ART.builder : GLM.builder, B = mk(q), R = []; let cur = null;
-    const n = k => max(2, round(k * q));
+    const B = AF_ART.builder(q), used = [], ix = new Map(), st = [], loc = b => { let k = ix.get(b); if (k == null) { k = used.length; used.push(b); ix.set(b, k); } return k; };
+    const n = k => max(2, round(k * q)), M = (m, u) => (typeof m === 'function' ? m(u) : m);
+    const put = (pos, nu, nv, m, o) => { const e = o.e || ((u, v) => abs(v * 2 - 1)), a = o.a || (u => u); B.m(typeof m === 'function' ? m() : m); B.grid(pos, nu, nv, { e: (u, v) => cl(o.x ? o.x(u, v) : e(u, v)), a: (u, v) => cl(o.l ? o.l(u, v) : u), uv: (u, v) => [a(u, v), e(u, v)], flip: o.flip, cv: o.cv }); };
+    const set = c => { B.bn(c.bone == null ? null : typeof c.bone === 'function' ? p => { const b = c.bone(p); return [loc(b[0]), loc(b[1]), b[2]]; } : () => { const k = loc(c.bone); return [k, k, 0]; }); B.fr(c.free || 0); };
     const G = { B, q, n,
-      on(bone, fn, free) { const o = cur; cur = { a: B.nv, bone, free }; fn(G); cur.b = B.nv; R.push(cur); cur = o; return G; },
-      /* a body along x through sections [x, z, w, up, down, p(, y)]: vA.y 0 on the back .. 1 under the belly, vA.z the place along it (a(u)) */
-      loft(S, nu, nv, m, o) { o = o || {}; const x0 = S[0][0], x1 = S[S.length - 1][0], a0 = o.a0 == null ? -PI : o.a0, a1 = o.a1 == null ? PI : o.a1;
-        B.surf((u, v) => { const x = lerp(x0, x1, o.ux ? o.ux(u) : u), s = tab(S, x), a = lerp(a0, a1, v), z = cos(a), p = s[5] || 2; let y = s[2] * se(sin(a), p), zz = (z > 0 ? s[3] : s[4]) * se(z, p); if (o.d) { const e = o.d(x, a); y *= e; zz *= e; } return [x, (s[6] || 0) + y, s[1] + zz]; }, n(nu), n(nv), typeof m === 'function' ? m : () => m,
-          { e: o.e || ((u, v) => abs(lerp(a0, a1, v)) / PI), a: o.a || (u => u) }); return G; },
-      /* a sheet pos(u, v); its shown side faces out (a point it looks away from, or a direction) */
-      sheet(pos, nu, nv, m, o) { o = o || {}; let fl = o.flip; if (fl == null && o.out) { const a = pos(0.5, 0.5), b = pos(0.55, 0.5), c = pos(0.5, 0.55), k = cross(sub(b, a), sub(c, a)); fl = dot(k, typeof o.out === 'function' ? o.out(a) : o.out) < 0; }
-        B.surf(pos, nu, nv, typeof m === 'function' ? m : () => m, { e: o.e || ((u, v) => abs(v * 2 - 1)), a: o.a || (u => u), flip: !!fl }); return G; },
-      /* a wire through points: k sides, radius r(u) */
-      wire(P, r, m, k, o) { o = o || {}; const N = P.length, K = k || 3; let up = o.up || [0.13, 0.4, 0.9]; const fr = P.map((p, i) => { const T = nrm(sub(P[min(N - 1, i + 1)], P[max(0, i - 1)])); let s = cross(up, T); if (hypot(s[0], s[1], s[2]) < 1e-4) s = cross([1, 0, 0.1], T); s = nrm(s); up = cross(T, s); return [s, up]; });
-        B.surf((u, v) => { const i = round(u * (N - 1)), a = v * TAU, R0 = r(u), f = fr[i]; return add(P[i], add(mul(f[0], cos(a) * R0), mul(f[1], sin(a) * R0 * (o.flat || 1)))); }, N - 1, K, typeof m === 'function' ? m : () => m, { e: o.e || (() => 0.5), a: o.a || (u => u), flip: true }); return G; },
-      /* a horn / claw / spine: through the points of a cubic, thick r0, to a point */
-      horn(p, r0, m, nn, k, o) { o = o || {}; const P = []; for (let i = 0; i <= nn; i++) P.push(bez(p, i / nn)); return G.wire(P, u => r0 * pow(1 - u, o.pw || 0.8) * (o.tin ? 0.25 + 0.75 * ss(0, o.tin, u) : 1) + 0.004, m, k || 5, o); },
-      ell(c, r, m, s, g) { B.ell(c, r, m, { seg: s || 10, rings: g || 6 }); return G; },
-      /* a pointed scale / plate / feather blade: root p, along d, across w, its face n; L long, W half wide, thick rim of material rm */
+      on(bone, fn, free) { const c = { bone, free }; st.push(c); set(c); fn(G); st.pop(); if (st.length) set(st[st.length - 1]); return G; },
+      col(c) { B.c(c || [1, 1, 1]); return G; },
+      /* a body along x through sections [x, z, w, up, down, p(, y)]: uv = (a(u), 0 on the back .. 1 under the belly) */
+      loft(S, nu, nv, m, o) { o = o || {}; const x0 = S[0][0], x1 = S[S.length - 1][0], a0 = o.a0 == null ? -PI : o.a0, a1 = o.a1 == null ? PI : o.a1, wh = a1 - a0 > 6.28;
+        put((u, v) => { const x = lerp(x0, x1, o.ux ? o.ux(u) : u), s = tab(S, x), a = lerp(a0, a1, v), z = cos(a), p = s[5] || 2; let y = s[2] * se(sin(a), p), zz = (z > 0 ? s[3] : s[4]) * se(z, p); if (o.d) { const e = o.d(x, a); y *= e; zz *= e; } return [x, (s[6] || 0) + y, s[1] + zz]; }, n(nu), n(nv), m, { e: o.e || ((u, v) => abs(lerp(a0, a1, v)) / PI), a: o.a, cv: wh }); return G; },
+      /* a sheet pos(u, v); its shown side faces out (a direction, or a function of a point) */
+      sheet(pos, nu, nv, m, o) { o = o || {}; let fl = o.flip; if (fl == null && o.out) { const a = pos(0.5, 0.5), b = pos(0.55, 0.5), c = pos(0.5, 0.55), k = cross(sub(b, a), sub(c, a)); fl = dot(k, typeof o.out === 'function' ? o.out(a) : o.out) < 0; } put(pos, nu, nv, m, Object.assign({}, o, { flip: !!fl })); return G; },
+      /* a wire through points: k sides, radius r(u); uv = (the length along it, round 0..1) */
+      wire(P, r, m, k, o) { o = o || {}; const N = P.length, K = k || 3; let up = o.up || [0.13, 0.4, 0.9]; const fr = P.map((p, i) => { const T = nrm(sub(P[min(N - 1, i + 1)], P[max(0, i - 1)])); let s = cross(up, T); if (hypot(s[0], s[1], s[2]) < 1e-4) s = cross([1, 0, 0.1], T); s = nrm(s); up = cross(T, s); return [s, up]; }), L = [0]; for (let i = 1; i < N; i++) { const d = sub(P[i], P[i - 1]); L.push(L[i - 1] + hypot(d[0], d[1], d[2])); }
+        put((u, v) => { const i = round(u * (N - 1)), a = v * TAU, R0 = r(u), f = fr[i]; return add(P[i], add(mul(f[0], cos(a) * R0), mul(f[1], sin(a) * R0 * (o.flat || 1)))); }, N - 1, K, m, { e: (u, v) => v, a: u => L[round(u * (N - 1))], x: () => 0.3, flip: true, cv: true }); return G; },
+      /* a horn / claw / spine: through the points of a cubic, thick r0, to a point; tin: it starts thin (its root hidden) */
+      horn(p, r0, m, nn, k, o) { o = o || {}; const P = []; nn = n(nn); for (let i = 0; i <= nn; i++) P.push(bez(p, i / nn)); return G.wire(P, u => r0 * pow(1 - u, o.pw || 0.8) * (o.tin ? 0.25 + 0.75 * ss(0, o.tin, u) : 1) + 0.004, m, k || 5, o); },
+      ell(c, r, m, s, g) { B.m(m); B.ell(c, r, { seg: n(s || 10), rings: n(g || 6) }); return G; },
+      /* a pointed scale / plate / feather blade: root p, along d, its face nn; L long, W half wide, a rim of material rm; uv = (0 root .. 1 tip, |across|) */
       blade(p, d, nn, L, W, m, o) { o = o || {}; const D = nrm(d), Y = nrm(cross(nn, D)), N0 = cross(D, Y), prof = o.prof || (u => pow(sin(PI * (0.12 + 0.88 * u)), 0.7)), cup = o.cup || 0, bend = o.bend || 0;
         const at = (u, s) => add(add(add(p, mul(D, L * u)), mul(Y, W * prof(u) * s + (o.side || 0) * u * u)), mul(N0, (o.lift || 0) * u + bend * u * u - cup * s * s * W * prof(u)));
-        G.sheet((u, v) => at(u, v * 2 - 1), n(o.nu || 5), n(o.nv || 2), m, { out: N0, e: o.e, a: o.a });
-        if (o.rim) { const P = [], k = o.rn || 6; for (let i = 0; i <= k; i++) P.push(at(0.04 + 0.96 * i / k, -1)); for (let i = k - 1; i >= 0; i--) P.push(at(0.04 + 0.96 * i / k, 1)); G.wire(P, () => o.rim, o.rm, 3, { up: N0 }); } return G; } };
-    f(G); const M = B.done(), nv = M.nv, sk = new Float32Array(nv * 4), had = new Uint8Array(nv), used = [], ix = new Map(), loc = b => { let k = ix.get(b); if (k == null) { k = used.length; used.push(b); ix.set(b, k); } return k; };
-    for (const r of R) for (let i = r.a; i < r.b; i++) { if (had[i]) continue; had[i] = 1; const p = [M.pos[i * 3], M.pos[i * 3 + 1], M.pos[i * 3 + 2]], b = typeof r.bone === 'function' ? r.bone(p) : [r.bone, r.bone, 0]; sk[i * 4] = loc(b[0]); sk[i * 4 + 1] = loc(b[1]); sk[i * 4 + 2] = b[2]; sk[i * 4 + 3] = r.free ? r.free(p, M.att[i * 3 + 1], M.att[i * 3 + 2]) : 0; }
-    if (used.length > 48) throw new Error('AF_B2: a part with ' + used.length + ' bones');
-    M.skin = sk; return { mesh: M, bones: Int16Array.from(used), pal: new Float32Array(384) }; }
+        G.sheet((u, v) => at(u, v * 2 - 1), n(o.nu || 5), max(1, round((o.nv || 2) * q)), m, { out: N0, e: o.e, a: o.a });
+        if (o.rim) { const P = [], k = n(o.rn || 6); for (let i = 0; i <= k; i++) P.push(at(0.04 + 0.96 * i / k, -1)); for (let i = k - 1; i >= 0; i--) P.push(at(0.04 + 0.96 * i / k, 1)); G.wire(P, () => o.rim, o.rm, 3, { up: N0 }); } return G; } };
+    f(G); if (used.length > 48) throw new Error('AF_B2: a part with ' + used.length + ' bones'); return { g: B.done(), bones: Int16Array.from(used), pal: new Float32Array(384) }; }
   const bez = (p, u) => { const a = 1 - u; return [0, 1, 2].map(k => a * a * a * p[0][k] + 3 * a * a * u * p[1][k] + 3 * a * u * u * p[2][k] + u * u * u * p[3][k]); };
 
   /* ================= bones: flat, no garbage. A frame is 12 numbers: its x, y and z axes, then its origin; and a scale ================= */
@@ -89,8 +87,8 @@ const AF_B2 = (() => {
   const MODELS = {};
   function model(id, D) {
     const M = { id, D, parts: null, F: null, ms: 0,
-      build() { if (M.parts) return M; const F = (M.F = frames(D.nb)); D.rest(F); const q = low() ? 0.75 : 1; M.parts = D.parts.map(p => Object.assign({ name: p.name, sail: p.sail || 0 }, part(q * (p.q || 1), p.build))); return M; },
-      tris: () => (M.parts || []).reduce((s, p) => s + p.mesh.ntri, 0),
+      build() { if (M.parts) return M; const F = (M.F = frames(D.nb)); D.rest(F); const q = low() ? 0.75 : 1; M.parts = D.parts.map(p => Object.assign({ name: p.name }, part(q * (p.q || 1), p.build))); return M; },
+      tris: () => (M.parts || []).reduce((s, p) => s + p.g.tris, 0),
       /* the bones for a pose: every part's palette filled. S.st keeps the springs */
       solve(S) { M.build(); const s = S.st || (S.st = {}), snap = s.t == null || S.t < s.t || S.t - s.t > 0.5, dt = snap ? 0 : min(0.1, S.t - s.t); s.t = S.t; M.F.sc.fill(1); M.info = D.solve(S, s, dt, M.F, spring(s, dt, snap), snap) || {}; for (const p of M.parts) M.F.pal(p.pal, p.bones); return M; } };
     return (MODELS[id] = M); }
