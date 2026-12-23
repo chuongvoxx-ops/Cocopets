@@ -57,7 +57,7 @@ var AF_SCENERY = (() => {
       const old = p.own; if (r) fill(p, r.cv, r.x, r.y, r.w, r.h, [-r.ax / p.S, -r.ay / p.S, (r.w - r.ax) / p.S, (r.h - r.ay) / p.S]); else { const b = shape(p.k, p.v).b, cv = flat(F.mesh(p.k, p.v), p.S, b); fill(p, cv, 0, 0, cv.width, cv.height, b); p.own = cv; own += size(cv); stats.flat++; }
       if (old) { own -= size(old); old.width = old.height = 1; if (p.own === old) p.own = null; } p.plain = false; p.pic = null; F.drop(p.k, p.v); stats.bakeMs += performance.now() - t0; stats.baked++; if (onReady) onReady(p); return true; }
     /* a frame's share of the work: the picture in hand, or the next one after a pause of two frames */
-    function feed(dt) { if (!want.length || (wait -= 1) > 0) return 0; const p = want[0]; if (make(p, false)) { want.shift(); wait = 3; } return want.length; }
+    function feed(first) { if (!want.length || (wait -= 1) > 0) return 0; if (!want[0].asked && first) { const i = want.findIndex(q => first(q.k + q.v)); if (i > 0) want.unshift(want.splice(i, 1)[0]); } if (make(want[0], false)) { want.shift(); wait = 3; } return want.length; }
     function bytes() { let s = own + sils; if (typeof AF_ART !== 'undefined') { const by = AF_ART.mem().by; for (const k in by) if (k.startsWith('flora')) s += by[k]; } if (s > stats.peak) stats.peak = s; return s; }
     /* keep only the sets named */
     function keep(sets) { const gone = new Set(); for (const [k, p] of [...M]) if (!sets.has(p.set)) { gone.add(p.set); drop(p, k); } for (let i = want.length - 1; i >= 0; i--) if (!sets.has(want[i].set)) want.splice(i, 1); for (const s of gone) if (typeof AF_ART !== 'undefined') AF_ART.free('flora' + s); stats.pics = M.size; }
@@ -77,7 +77,10 @@ var AF_SCENERY = (() => {
     return (T._scn = { D, U, W, prop }); }
 
   function make(X, T) {
-    const { MW, MH, SW, K, WK, secD, bandOf } = T, { D, U, W, prop } = fields(T), stats = { pics: 0, bytes: 0, bakeMs: 0, flat: 0, plains: 0, baked: 0, peak: 0, paints: 0, paintMs: 0, plants: 0, live: 0, tall: 0, err: '' }, PX = makePics(stats, null);
+    const { MW, MH, SW, K, WK, secD, bandOf } = T, { D, U, W, prop } = fields(T), stats = { pics: 0, bytes: 0, bakeMs: 0, flat: 0, again: 0, plains: 0, baked: 0, peak: 0, paints: 0, paintMs: 0, plants: 0, live: 0, tall: 0, err: '' }, PX = makePics(stats, p => { for (const [ck, S2] of miss) if (S2.delete(p.k + p.v) && !S2.size) { miss.delete(ck); again(ck & 4095, ck >> 12); } }), GRD = typeof AF_GROUND !== 'undefined' && typeof AF_ART !== 'undefined' ? AF_GROUND : null;
+    /* ground pictures painted with stand-ins, and what each still waits for: painted once more when the last of it is there */
+    const miss = new Map(), again = (cx, cy) => { stats.again++; if (GRD) GRD.dirty(cx * 8 + 4, cy * 8 + 4, cx * 8 + 4, cy * 8 + 4); else if (X.stale) X.stale(cx * 8 + 4, cy * 8 + 4); };
+    if (GRD && GRD.set && !T.V) { try { GRD.set(); } catch (e) {} }   /* (T.V: where the far view shows through the wood) */
     const at = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH ? 0 : K[y * MW + x]), dep = (x, y) => { x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= MW || y >= MH ? 12 : D[y * MW + x] / 4; }, upT = (x, y) => { x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= MW || y >= MH ? 20 : U[y * MW + x]; };
     const dis = (x, y) => secD[cl(Math.floor(y / 16), 0, T.SH - 1) * SW + cl(Math.floor(x / 16), 0, SW - 1)] || 1;
     const solid = (x, y) => { x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= MW || y >= MH || (K[y * MW + x] === 0 && !prop[y * MW + x]); };
@@ -131,21 +134,21 @@ var AF_SCENERY = (() => {
     function shade(c, q, P, TS, dx, dy, a) { const w = P.w * TS * q.s, h = P.h * TS * q.s, X0 = (q.x + dx) * TS, Y0 = (q.y + dy) * TS, e = 9 / P.S * TS * q.s; c.globalAlpha = a; if (q.f < 0) { c.save(); c.translate(X0, 0); c.scale(-1, 1); c.drawImage(P.sil, P.b[0] * TS * q.s - e, Y0 + P.b[1] * TS * q.s - e, w + e * 2, h + e * 2); c.restore(); } else c.drawImage(P.sil, X0 + P.b[0] * TS * q.s - e, Y0 + P.b[1] * TS * q.s - e, w + e * 2, h + e * 2); c.globalAlpha = 1; }
     const BB = new Map(), blob = col => { let b = BB.get(col); if (!b) { b = mkc(64, 64); const g = b.getContext('2d'), q = [1, 3, 5].map(i => parseInt(col.substr(i, 2), 16)).join(','), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(' + q + ',1)'); gr.addColorStop(0.42, 'rgba(' + q + ',.92)'); gr.addColorStop(0.72, 'rgba(' + q + ',.34)'); gr.addColorStop(1, 'rgba(' + q + ',0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); BB.set(col, b); } return b; };
     const foot = (c, x, y, r, a, TS) => { c.fillStyle = 'rgba(4,16,12,' + a + ')'; c.beginPath(); c.ellipse(x * TS, y * TS, r * TS, r * 0.45 * TS, 0, 0, TAU); c.fill(); };
-    function paint(c, cx, cy, TS, k, bare) { let whole = true; const t0 = performance.now(), S = TS * k * 1.05, E1 = TS > 4 ? 0.5 : 0.02, x0 = cx * 8, y0 = cy * 8, x1 = x0 + 8, y1 = y0 + 8;
+    function paint(c, cx, cy, TS, k, bare) { let whole = true; const lack = new Set(), t0 = performance.now(), S = TS * k * 1.05, E1 = TS > 4 ? 0.5 : 0.02, x0 = cx * 8, y0 = cy * 8, x1 = x0 + 8, y1 = y0 + 8;
       /* the wood's floor: dark, its outline rounded off the tiles, mist lying in its glades */
       if (!bare) for (let y = y0 - 1; y <= y1; y++) for (let x = x0 - 1; x <= x1; x++) { if (!solid(x, y)) continue; const B = KIT[bandOf[dis(x, y)]]; if (dep(x, y) > 1.6) { c.fillStyle = B.floor[1]; c.fillRect(x * TS - E1, y * TS - E1, TS + E1 * 2, TS + E1 * 2); } }
       if (!bare) for (let y = y0 - 2; y <= y1 + 1; y++) for (let x = x0 - 2; x <= x1 + 1; x++) { if (!solid(x, y) || dep(x, y) > 2.6) continue; const r = (0.86 + hsh(x, y, 71) * 0.22) * TS; c.drawImage(blob(KIT[bandOf[dis(x, y)]].floor[1]), (x + 0.5 + (hsh(x, y, 74) - 0.5) * 0.3) * TS - r, (y + 0.42) * TS - r, r * 2, r * 2); }
       for (let y = y0 - 2; y <= y1 + 1; y++) for (let x = x0 - 2; x <= x1 + 1; x++) { if (!solid(x, y) || dep(x, y) < 1.2) continue; const B = KIT[bandOf[dis(x, y)]], r = hsh(x, y, 72), m = 1 - nz(x / 7, y / 6, 31) * 1.7; c.globalAlpha = 0.5; c.fillStyle = B.floor[0]; c.beginPath(); c.ellipse((x + r) * TS, (y + hsh(x, y, 73)) * TS, TS * (0.8 + r * 0.7), TS * 0.5, 0, 0, TAU); c.fill(); if (m > 0.05) { c.globalAlpha = m * 0.20; c.drawImage(blob(B.mist), (x - 1.2) * TS, (y - 1.2) * TS, TS * 3.4, TS * 3.4); } } c.globalAlpha = 1;
       const L = []; for (let by = cy - 1; by <= cy + 1; by++) for (let bx = cx - 1; bx <= cx + 1; bx++) if (bx >= 0 && by >= 0) for (const q of block(bx, by)) { if (q.g) continue; const b = box(q.k, q.v), s = q.s, rx = Math.max(-b[0], b[2]) * s + 0.8; if (q.x + rx < x0 || q.x - rx > x1 || q.y + b[1] * s - 0.3 > y1 || q.y + b[3] * s + 0.8 < y0) continue; L.push(q); } L.sort((a, b) => a.y - b.y || a.x - b.x);
-      for (const q of L) { const P = PX.get(q.k, q.v, S); if (P.plain) whole = false;
+      for (const q of L) { const P = PX.get(q.k, q.v, S); if (P.plain) { whole = false; lack.add(q.k + q.v); }
         if (q.z && !flatLand()) { shade(c, q, P, TS, 0.55, 0.35, 0.5); continue; }   /* (a raised crown: only its shadow lies here; drawGround draws it) */
         if (q.sh) { shade(c, q, P, TS, 0.5, 0.26, 0.55); foot(c, q.x, q.y + 0.05, 0.55 * q.s, 0.4, TS); } else if (q.e) { shade(c, q, P, TS, 0.12, 0.10, 0.34); }
         lay(c, q, P, TS); const dk = q.dk ? 0.42 : q.sh ? [0.30, 0.16, 0][q.t || 0] + (q.dd > 0.62 ? (q.dd - 0.62) * 0.75 : 0) : 0; if (dk) shade(c, q, P, TS, 0, 0, dk); }
-      stats.paints++; stats.paintMs += performance.now() - t0; return whole; }
+      stats.paints++; stats.paintMs += performance.now() - t0; const ck = cy * 4096 + cx; miss.delete(ck); if (!whole) { miss.set(ck, lack); if (miss.size > 60) miss.delete(miss.keys().next().value); } return whole; }
 
     /* ======================= the living part ======================= */
     const low = () => !!(typeof st !== 'undefined' && st && st.lowFx), calm = () => typeof reduceMotion !== 'undefined' && !!reduceMotion, flatLand = low;
-    const me = X.me, g = X.g; let t = 0, lastS = 0, need = '', slow = 0, half = false, waitStale = false; const leaves = [], who = [], LAST = new WeakMap();
+    const me = X.me, g = X.g; let t = 0, lastS = 0, need = '', slow = 0, half = false; const leaves = [], who = [], LAST = new WeakMap();
     const sharp = () => X.TS() * Math.min(1.5, Math.max(1, X.SK ? X.SK() / (g.zoom || 1) : 1.5)) * 1.05;
     /* every picture a band can ask for, the commonest first */
     const LISTS = {}; function names(set, d) { const id = set + '|' + d; if (LISTS[id]) return LISTS[id]; const N = new Set(); if (set < 3) { const B = KIT[set]; for (const q of ['tall', 'mid', 'low', 'under']) for (const e of B[q]) N.add(e[0]); if (B.water) N.add(B.water); } for (const k of ['tuft', 'vinefall', 'fern', 'rootmat', F.FLW[d]]) if (k) N.add(k); if (d) N.add('hero' + d); const out = []; for (const k of N) for (let v = 0; v < F.SP[k].n; v++) out.push([k, v]); return (LISTS[id] = out); }
@@ -156,7 +159,8 @@ var AF_SCENERY = (() => {
     function warned(x, y, r) { const Z = X.zones; if (Z) for (let i = 0; i < Z.length; i++) { const z = Z[i]; if (z.own === 'pet' || (z.kind !== 'warn' && z.own !== 'enemy')) continue; const R = Math.max(z.r || 0, z.len || 0, z.w || 0, 0.6) + r; if ((x - z.x) * (x - z.x) + (y - z.y) * (y - z.y) < R * R) return true; } return false; }
     const COL = [['#E9DFA0', '#9CB86A'], ['#7FB23E', '#C9A640'], ['#F0C8D4', '#BFD070']];
     function shed(x, y, n, z) { if (low() || calm()) return; const C = COL[bandOf[dis(x, y)]]; for (let i = 0; i < n && leaves.length < 26; i++) leaves.push({ x: x + (Math.random() - 0.5) * 1.4, y: y + (Math.random() - 0.5) * 0.6, z: z + Math.random() * 0.7, a: Math.random() * 6, v: 0.35 + Math.random() * 0.3, c: C[Math.random() < 0.7 ? 0 : 1], w: Math.random() * 6 }); }
-    function update(dt) { t += dt; PX.feed(dt); if ((slow -= dt) <= 0) { slow = 0.5; plan(); if (!PX.want.length && waitStale) { waitStale = false; if (X.stale) X.stale(); } }
+    const ask = key => { for (const S2 of miss.values()) if (S2.has(key)) return true; return false; };
+    function update(dt) { t += dt; PX.feed(ask); if ((slow -= dt) <= 0) { slow = 0.5; plan(); }
       who.length = 0; const add = (b, r, big) => { let l = LAST.get(b); if (!l) LAST.set(b, l = { x: b.x, y: b.y, v: 0 }); const dx = b.x - l.x, dy = b.y - l.y, v = Math.min(12, Math.hypot(dx, dy) / Math.max(dt, 0.004)); l.v += (v - l.v) * 0.2; l.x = b.x; l.y = b.y; who.push({ x: b.x, y: b.y, r, v: l.v, dx: Math.sign(dx) || 1, big }); };
       add(me, 0.75, false); const M = X.mons; if (M) for (let i = 0; i < M.length && who.length < 16; i++) { const m = M[i]; if (m.dead || Math.abs(m.x - X.cam.x) > 9 || Math.abs(m.y - X.cam.y) > 12) continue; const big = m.boss || (m.af && m.af.kind === 'boss'); add(m, (m.r || 0.4) + (big ? 1.4 : 0.45), big); }
       for (let i = leaves.length - 1; i >= 0; i--) { const l = leaves[i]; l.z -= l.v * dt; l.x += Math.sin(t * 1.7 + l.w) * 0.35 * dt + 0.12 * dt; l.a += dt * 1.6; if (l.z < -0.7) leaves.splice(i, 1); } }
@@ -173,11 +177,13 @@ var AF_SCENERY = (() => {
       if (!low()) { up.sort((a, b) => a.y - b.y); for (const q of up) { const P = PX.get(q.k, q.v, S), dx = cl((q.x - cam.x) * PAR, -SLIDE, SLIDE), dy = cl((q.y - cam.y) * PAR, -SLIDE, SLIDE); live(c, P, q, X.sx(q.x + dx), X.sy(q.y - RISE + dy), T, still ? 0 : wind(q.x, q.y) * 0.022, 1); stats.tall++; if (!still && leaves.length < 7 && Math.random() < 0.004) shed(q.x, q.y - 1.6, 1, 1.2); } }
       for (const l of leaves) { const x = X.sx(l.x), y = X.sy(l.y) - l.z * T * ZK; c.save(); c.translate(x, y); c.rotate(l.a); c.scale(1, 0.35 + 0.65 * Math.abs(Math.sin(l.a * 1.7))); c.globalAlpha = Math.min(1, (l.z + 0.7) * 2.5) * 0.92; c.fillStyle = l.c; c.beginPath(); c.moveTo(-T * 0.075, 0); c.quadraticCurveTo(0, -T * 0.055, T * 0.075, 0); c.quadraticCurveTo(0, T * 0.055, -T * 0.075, 0); c.fill(); c.restore(); } }
     /* the loading screen's work: the pictures of where the pet will stand */
-    function preload() { need = ''; plan(); const n = PX.want.length; return PX.want.map((q, i) => () => { const p = PX.want.shift(); if (p) PX.make(p, true); if (i === n - 1 && waitStale) { waitStale = false; if (X.stale) X.stale(); } }); }
+    function preload() { need = ''; plan(); return PX.want.map(() => () => { const p = PX.want.shift(); if (p) PX.make(p, true); }); }
     /* the ground's hook (AF_GROUND.onChunk): c in tiles; false: a stand-in was used, paint it again */
     function chunk(c, R) { let whole = true; const x1 = Math.floor((R.x1 - 0.001) / 8), y1 = Math.floor((R.y1 - 0.001) / 8); for (let cy = Math.floor(R.y0 / 8); cy <= y1; cy++) for (let cx = Math.floor(R.x0 / 8); cx <= x1; cx++) if (!paint(c, cx, cy, 1, R.k, R.bare !== false)) whole = false; return whole; }
-    const destroy = () => { PX.free(); BL.clear(); BOX.clear(); F.drop(); leaves.length = 0; };
-    const self = { update, drawGround, preload, destroy, chunk, warned, plan, bytes: PX.bytes, leaves, who, need: v => { if (v) waitStale = true; }, stats, PX, block, paint, clear, okPt, shape, box, KIT, lay, shade, solid, dis, dep };
+    /* (always true: this file asks for the second painting itself, once: the ground would try again every other frame) */
+    const off = GRD ? GRD.onChunk('flora', 40, (c, R) => { chunk(c, R); return true; }) : null;
+    const destroy = () => { if (off) off(); miss.clear(); PX.free(); BL.clear(); BOX.clear(); F.drop(); leaves.length = 0; };
+    const self = { update, drawGround, preload, destroy, chunk, warned, plan, bytes: PX.bytes, leaves, who, miss, stats, PX, block, paint, clear, okPt, shape, box, KIT, lay, shade, solid, dis, dep };
     return self; }
   API.make = make; API.fields = fields; API.hsh = hsh; API.nz = nz; return API;
 })();
