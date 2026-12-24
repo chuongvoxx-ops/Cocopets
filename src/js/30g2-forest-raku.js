@@ -35,14 +35,14 @@
     r: 1.0, speed: 3.7, turn: 3.4, far: 8, leash: 13, cycle: 5, roam: true,      // (every arena among his homes holds his leaps: tests/_forest-boss-raku.js)
     col: { tell: '#F08A3C', edge: '#7A2E12', body: '#3A3236', bar: '#E0532F' },
     policy: [{ late: true, after: 4, m: 5 }, { when: ['open', 'near'], m: 0 }, { when: 'open', m: 2 }, { after: 0, when: 'flanked', m: 1 }, { late: true, m: 4 }, { when: 'far', m: 3 }, { when: 'far', m: 4 }],      // (late, 5 comes round whenever it is ready, so that 6 can follow it)
-    fallback: [0, 2, 3, 4, 1],
+    fallback: [0, 3, 2, 4, 1],      // (a pet that never leaves his side sees the False retreat too: it is how he makes distance)
     moves: [
       { range: [0, 6.5], tell: 'Fists drum left, right', chain: f => Math.abs(f.brg) > 1.35,      // (a pet behind him as he gets up: the tail, at once)
         subs: c => { const t = HIT(0), a = i => ({ g: i, t0: t[i], t1: t[i] + FLASH, fx: 'crack', label: String(i + 1) }); return [Object.assign(a(0), { sw: c.sect(2.7, -1.6, 0, 3) }), Object.assign(a(1), { sw: c.sect(2.7, 1.6, 0, 3) }), Object.assign(a(2), { label: '', sw: c.sect(1.6, 0, 0, 5, 0, 45 * R) })]; },
         safe: () => [[0.4, 5.6, 'past the second hand']] },
       { range: [0, 8.5], aim: 'keep', tell: 'The tail curls into a hook', ok: f => Math.abs(f.brg) > 1.2,
-        /* the hook goes round from the side he turned it to, behind him, to the other */
-        subs: c => { const s = c.side; return [{ g: 0, t0: HIT(1)[0], t1: c.M.a, ground: true, push: ['in', 2], fx: 'crack', sw: c.sect(0, 0, 3, 8, Math.PI, Math.PI / 2), s: u => c.sect(0, 0, 3, 8, s * (112 + 136 * u) * R, 22 * R) }]; },
+        /* the hook goes round behind him the way the model's tail goes */
+        subs: c => { const s = c.side; return [{ g: 0, t0: HIT(1)[0], t1: c.M.a, ground: true, push: ['in', 2], fx: 'crack', sw: c.sect(0, 0, 3, 8, Math.PI, Math.PI / 2), s: u => c.sect(0, 0, 3, 8, s * (248 - 136 * u) * R, 22 * R) }]; },
         safe: () => [[1, 2.6, 'at his hip'], [5, 0, 'before him']] },
       { range: [4.5, 16], tell: 'Three red figs spin overhead', commit: 0.5,      // (every mark stands still for half a second before its fig falls, the first too)
         begin(c) { if (!c.pit || !c.committed) c.pit = [0, 1, 2].map(() => c.loc(c.tx, c.ty)); },
@@ -50,7 +50,7 @@
         /* the marks of the second and third fig run after the pet, and each stops half a second before its fig falls: an old position by then */
         act(c, u, dt, env) { const T = c.tgt, ta = u * c.M.a, H = HIT(2); if (!T || !env.level({ ref: T }, c)) return; for (let i = 1; i < 3; i++) if (ta < H[i] - H[1] + 1e-6 || !(c.led > i - 1)) { if (ta >= H[i] - H[1]) c.led = i; const l = c.loc(T.x, T.y), d = hyp(l[0], l[1]), k = Math.min(1, 18 / (d || 1)); c.pit[i] = [l[0] * k, l[1] * k]; c.subs[i].sw = c.sect(c.pit[i][0], c.pit[i][1], 0, 2); } },
         safe: c => [[c.pit[0][0], c.pit[0][1] + 3.7, 'across the aim, off the old places']] },
-      { range: [3.5, 13], tell: 'He looks back and grins',
+      { range: [2, 13], tell: 'He looks back and grins',
         begin(c, env) { const b = c.b, w = env && env.way, bx = c.px(-FLIP, 0), by = c.py(-FLIP, 0), dx = c.tx - c.ox, dy = c.ty - c.oy, k = Math.min(1, REACH * S / (hyp(dx, dy) || 1)), qx = c.ox + dx * k, qy = c.oy + dy * k;
           c.from = [c.ox, c.oy]; c.back = w ? w(b, c.ox, c.oy, bx, by) : [bx, by]; c.land = w ? w(b, c.back[0], c.back[1], qx, qy) : [qx, qy]; c.ld = c.loc(c.land[0], c.land[1]); },
         subs: c => { const t = HIT(3)[0]; return [{ g: 0, t0: t - 0.03, t1: t + FLASH, fx: 'crack', sw: c.sect(c.ld[0], c.ld[1], 0, 4) }]; },      // (his fists meet the ground as the window closes)
@@ -82,7 +82,7 @@
           sub(c, sb) { const s = sb.sw; if (sb.g < 2) crater(s, false); else { for (const [x, y] of strew(s, 9, 0.3)) earth(x, y, 3, { a: s.a, spread: 0.6, v: 1.2 }); wave(s.x, s.y, 0.3, s.r1, 0.35, '#FFE2B4', { a0: s.a - s.h, a1: s.a + s.h, w: 0.3 }); for (const d of [-0.5, 0, 0.5]) stand('ridge', s.x + Math.cos(s.a + d) * s.r1 * 0.75, s.y + Math.sin(s.a + d) * s.r1 * 0.75, 0.7, { hold: 0.2 }); mark('crack', s.x + Math.cos(s.a) * s.r1 * 0.5, s.y + Math.sin(s.a) * s.r1 * 0.5, 1.2, 2.6); } } },
         { tell(c, b, u, n) { if (n % 5 === 0) { const [x, y] = at(c, -3, rs(2)); dust(x, y, 1, { v: 0.4 }); } },
           run(c, b, ta, n, s) { const q = shapes(s)[0]; if (!q) return; (c.trail = c.trail || []).push(q.a); if (n % 2 === 0) for (let i = 0; i < 2; i++) { const d = q.r0 + (q.r1 - q.r0) * rnd(); dust(q.x + Math.cos(q.a) * d, q.y + Math.sin(q.a) * d, 1, { a: q.a + Math.PI, spread: 0.6, v: 1.2 }); burst(K.LEAF, q.x + Math.cos(q.a) * d, q.y + Math.sin(q.a) * d, 1, { a: q.a + Math.PI }); } },
-          ground(cx, c) { if (c.trail && c.trail.length > 1) blade(cx, c.ox, c.oy, 8 * S, c.trail[0], c.trail[c.trail.length - 1], '#FFE6C4', c.side); } },
+          ground(cx, c) { if (c.trail && c.trail.length > 1) blade(cx, c.ox, c.oy, 8 * S, c.trail[0], c.trail[c.trail.length - 1], '#FFE6C4', -c.side); } },
         { tell(c, b, u, n) { if (n % 6 === 0) embers(b.m.x, b.m.y, 1, { z: 1.4 }); },
           sub(c, sb) { const s = sb.sw; mark('ash', s.x, s.y, s.r1 * 1.1, 2.8); burst(K.DROP, s.x, s.y, 12, { col: '#A8324B', v: 1.2, up: 1.1 }); embers(s.x, s.y, 8, { v: 1.8 }); wave(s.x, s.y, 0.15, s.r1, 0.28, '#FFC07A', { w: 0.24 }); burst(K.PEB, s.x, s.y, 5); },
           /* each fig in the air for the third of a second before it bursts */
