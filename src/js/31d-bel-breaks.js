@@ -1,4 +1,4 @@
-/* ---------- The Drowned Belfry in HD: what a broken thing leaves on the floor (BREAK_HD, v640 HD) ----------
+/* ---------- The Drowned Belfry in HD: what a broken thing leaves on the floor (BREAK_HD, vNEXT HD) ----------
    The user's iPhone, 2026-12-24: the pieces lying about were flat yellow-brown shapes with an outline beside the new ground. BREAK_FX (20b2) keeps every rule of its own (how many, how they fly,
    how long they lie); from here it only gets PICTURES: twelve chips a material, modelled at their real size in the props' own materials (31b3a), seen from above under a nearly upright light, so that a
    chip may lie at any turn; and a soft shadow under each.

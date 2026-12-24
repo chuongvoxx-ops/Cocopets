@@ -2466,6 +2466,7 @@ GAMES.dungeon = {
       if (!isExp(t.x, t.y)) return;
       const T = Tz(), X = sx(t.x), Y = sy(t.y);
       if (self.CATH_PROPS && CATH_PROPS.trap && CATH_PROPS.trap(c, t, sx, sy, T, g.t)) return;   /* v485 YE: Rift 12's dungeons paint their own mines and laser fences (20zzk3) */
+      if (self.BEL_WARDS && BEL_WARDS.trap(c, t, sx, sy, T, g.t)) return;   /* vNEXT HD: the Belfry's mine, dart block, flame block and light fence as models (31e) */
       if (t.kind === 'arrow' || t.kind === 'flame') {
         const a = Math.atan2(t.dy, t.dx), fl = t.kind === 'flame';
         c.save(); c.translate(X, Y - T * 0.1); c.rotate(a);
