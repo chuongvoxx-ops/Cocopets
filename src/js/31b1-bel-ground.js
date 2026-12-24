@@ -445,6 +445,6 @@ float arenaG(vec2 p,out G g,inout float oc){ float r=length(p),an=atan(p.y,p.x),
     HD.chunk('belfry', paint);
     HD.use('belfry', 'ground', { start(ctx) { live = false; ST.dead = 0; JOBS.clear(); LAST.clear(); DRIPS.clear(); CTX = ctx; if (ctx.F && ctx.F.dark > 0) ctx.F.dark = Math.min(ctx.F.dark, 0.07);   /* (the stage's darkness laid over all: the painted ground has its own shade) */ const L = LAND[ctx.land]; if (L) { prog(L.fam, false); AF_ART.ready('belworld'); namesOf(ctx.land).forEach(pic); } }, under(c, ctx) { tick(ctx); }, ground(c, ctx) { drips(c, ctx); }, leave() { live = false; JOBS.clear(); LAST.clear(); DRIPS.clear(); CTX = null; if (SMALL) { SMALL.cv.width = SMALL.cv.height = 1; SMALL = null; } } });
   }
-  return { whole, MK, arena, shadeAt, ARN, hall: () => typeof HD !== 'undefined' && HD.on('belfry') && !ST.dead && !!LAND[(HD.ctx() || {}).land] && ST.plain === 0, S: ST, LAND, shape, prog, finish, busy: () => JOBS.size };
+  return { whole, paint, tick, MK, arena, shadeAt, ARN, hall: () => typeof HD !== 'undefined' && HD.on('belfry') && !ST.dead && !!LAND[(HD.ctx() || {}).land] && ST.plain === 0, S: ST, LAND, shape, prog, finish, busy: () => JOBS.size };
 })();
 if (typeof window !== 'undefined') window.BEL_GROUND = BEL_GROUND;
