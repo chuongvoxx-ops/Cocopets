@@ -41,7 +41,7 @@
         safe: () => [[14.8, 0, 'between the far forks']] },
       { range: [0, 11], aim: 'keep', tell: 'The chest gem turns white',
         /* each wave goes outward in four steps of 2 m; a hop clears a step */
-        subs: c => [0, 1].map(g => ({ g, t0: g * 0.98, t1: g * 0.98 + 0.8, ground: true, fx: 'crack', label: String(g + 1), sw: c.sect(0, 0, 4, 12), s: u => { const k = Math.min(3, Math.floor(u * 4)); return c.sect(0, 0, 4 + 2 * k, 6 + 2 * k); } })),
+        subs: c => [0, 1].map(g => ({ g, t0: g * 0.98, t1: g * 0.98 + 0.8, ground: true, fx: 'crack', sw: c.sect(0, 0, 4, 12), s: u => { const k = Math.min(3, Math.floor(u * 4)); return c.sect(0, 0, 4 + 2 * k, 6 + 2 * k); } })),
         safe: () => [[3, 0, 'under his chest']] },
       { range: [0, 13], tell: 'Three gold leaves land',
         /* two leaves fall on either side of the pet's place, the third behind it: the first line runs over the pet, the next two close the way a pet runs that keeps
