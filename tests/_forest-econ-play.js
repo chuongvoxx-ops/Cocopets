@@ -111,9 +111,9 @@ const SHOTS = process.env.SHOTS || '';
   { const out = await E(async () => { const T = window.__T, E = window.__AFE, raf = () => new Promise(r => requestAnimationFrame(r)), bad = []; let done = 0, spent = 0; const byD = {};
       for (const s of T.EC.sites()) { if (!T.EC.site(s.ix).ready) { spent++; continue; } T.at(s.ix); const b = JSON.parse(JSON.stringify(T.eco().inv)), n0 = T.n('mine:done'), g = E.gemOf(s.el, s.rich ? 2 : 1), want = s.rich ? 4 : 2;
         for (let i = 0; i < 40; i++) { await raf(); const c = T.hud.current(); if (c && c.label === 'MINE' && c.ready) break; } T.hud.press('api'); const t0 = performance.now(); while (T.n('mine:done') === n0 && performance.now() - t0 < 25000) await raf();
-        const e = T.eco(), due = e.due[s.ix] - T.AF.clock.now(), lim = s.rich ? 360000 : 180000; if (T.n('mine:done') === n0 + 1 && (e.inv[g] || 0) - (b[g] || 0) === want && due > lim - 20000 && due <= lim) { done++; byD[s.d] = (byD[s.d] || 0) + 1; } else bad.push(s.id + ':' + T.EC.why(s.ix) + ':' + JSON.stringify(T.last('mine:cancel') || 0)); }
+        const e = T.eco(), due = e.due[s.ix] - T.AF.clock.now(), lim = (s.rich ? 360000 : 180000) * (s.way ? 2 : 1) /* (a passage's: twice as long) */; if (T.n('mine:done') === n0 + 1 && (e.inv[g] || 0) - (b[g] || 0) === want && due > lim - 20000 && due <= lim) { done++; byD[s.d] = (byD[s.d] || 0) + 1; } else bad.push(s.id + ':' + T.EC.why(s.ix) + ':' + JSON.stringify(T.last('mine:cancel') || 0)); }
       return { done, spent, byD, bad, ore: T.eco().ore, stones: T.eco().inv.af_stone }; });
-    ok(out.done + out.spent === 36 && out.bad.length === 0 && out.stones === 36 && out.byD[4] === 12 && out.byD[5] === 12, 'every seam of 01, 04 and 05 mined on the stage: its own element, its number, its timer (those already spent above were mined above)', out); }
+    ok(out.done + out.spent === info.sites && out.bad.length === 0 && out.stones === info.sites && Object.keys(out.byD).length === 12, 'every seam mined on the stage (vNEXT WAY: the twelve districts and the passages): its own element, its number, its timer (those already spent above were mined above)', out); }
 
   /* ---- 6 the recipes in the page are the report's; cost; a reload ---- */
   { const T = require(path.resolve(__dirname, '..', 'tools/forest-recipes.js')), node = T.build();
