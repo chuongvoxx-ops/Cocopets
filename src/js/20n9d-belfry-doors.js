@@ -321,7 +321,7 @@ var BEL_DOORS = (() => {
   function drawDoor(c, Xs, Ys, T, D, on, t, text) { const T0 = TH; TH = D.th || null; try { return drawDoor0(c, Xs, Ys, T, D, on, t, text); } finally { TH = T0; } }   // v437 GR: (drawn in its theme, if it has one)
   function drawDoor0(c, Xs, Ys, T, D, on, t, text) { const kind = D.kind, G = GEO[kind]; if (!pic(c, 'frame', kind, -9999, -9999, T)) return false;   // (the surround painted, else the old gate)
     D.lit = clamp((D.lit || 0) + ((on ? 1 : 0) - (D.lit || 0)) * 0.08, 0, 1); const lit = D.lit * (kind === 'lift' ? 1 : Math.max(0.25, D.kE)), vib = D.vib * Math.sin(t * 70) * T * 0.01;
-    c.save(); c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(Xs, Ys + T * 0.1, (G.WO + G.JW + 0.35) * T, T * 0.34, 0, 0, TAU); c.fill(); c.restore();
+    if (!(!TH && hdM() && BEL_MECH.shade(c, kind, Xs, Ys, T))) { c.save(); c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(Xs, Ys + T * 0.1, (G.WO + G.JW + 0.35) * T, T * 0.34, 0, 0, TAU); c.fill(); c.restore(); }   /* vNEXT HD */
     recess(c, Xs, Ys, T, G, on, lit, t);
     if (!(kind === 'lift' ? liftDoor(c, Xs, Ys, T, D, t, false) : leaves(c, Xs, Ys, T, D, kind, t))) return false;
     pic(c, 'frame', kind, Xs + vib * 0.4, Ys, T); if (kind === 'lift') liftDoor(c, Xs, Ys, T, D, t, true);

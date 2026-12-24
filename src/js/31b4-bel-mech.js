@@ -30,10 +30,10 @@ const BEL_MECH = (() => {
     /* limestone under the sea: ivory above, the tide's black stain below (from the world's height), algae on its upper faces, worn pale edges, salt, pits and cracks */
     A.mat(402, { n: 'limestone: .0 ivory with the tide stain, .1 wet dark, .2 grown over, .3 storm slate, .4 sooted; free byte = how high the stain stands (x 4 units)', g: HEAD + `
       vec3 q=p+vec3(h31(floor(s.c.rgb*37.)),0.,0.)*3.;float bed=fb(vec3(q.x*1.3,q.y*1.3,q.z*7.)),vv=rg(q.xz*1.7+q.y),pit=(sm(.74,.82,vn(q*9.))*.7+sm(.76,.84,vn(q*21.))*.5)*sm(.40,.60,fb(q*1.1+4.));vec2 cu=abs(s.n.z)>.6?q.xy:vec2(q.x+q.y*.7,q.z);vec3 ce=cel(cu*1.5+fb(cu*3.)*.6);float cr=1.-sm(.0,.035,ce.y-ce.x);cr*=sm(.45,.62,fb(cu*1.3+7.));
-      vec3 lo,mi,hi;if(k<2.5){lo=lin(vec3(.36,.36,.31));mi=lin(vec3(.66,.64,.54));hi=lin(vec3(.93,.89,.76));}else if(k<3.5){lo=lin(vec3(.15,.18,.24));mi=lin(vec3(.33,.38,.47));hi=lin(vec3(.62,.68,.78));}else{lo=lin(vec3(.17,.15,.14));mi=lin(vec3(.47,.41,.35));hi=lin(vec3(.78,.69,.57));}
+      vec3 lo,mi,hi;if(k<2.5){lo=lin(vec3(.36,.36,.31));mi=lin(vec3(.66,.64,.54));hi=lin(vec3(.93,.89,.76));}else if(k<3.5){lo=lin(vec3(.18,.19,.20));mi=lin(vec3(.38,.40,.41));hi=lin(vec3(.68,.70,.70));}else{lo=lin(vec3(.17,.15,.14));mi=lin(vec3(.47,.41,.35));hi=lin(vec3(.78,.69,.57));}
       vec3 c=ramp(lo,mi,hi,sat(.12+a*.50+bed*.30+b*.20));c*=.88+.24*h31(floor(s.c.rgb*41.)+2.);c=mix(c,hi*1.06,ed*.55);
       float top=s.x.z*4.,st=1.-sm(top*.25,top,w.z+(a-.5)*.9+(vn(vec2(w.x*5.,w.z*.7))-.5)*.5);if(s.x.z<.004)st=0.;c=mix(c,c*lin(vec3(.46,.52,.50)),st*.96);float line=sm(.18,.5,st)*(1.-sm(.55,.95,st));c=mix(c,lin(vec3(.27,.42,.30))*(.7+.6*b),line*.55*sm(.42,.6,b));
-      c=mix(c,lin(vec3(.82,.88,.84)),sm(.72,.78,vn(q*8.+5.))*.35*(1.-st));
+      c=mix(c,lin(vec3(.82,.88,.84)),sm(.72,.78,vn(q*8.+5.))*(k>2.5&&k<3.5?.10:.30)*(1.-st));
       float mo=sm(.40,.64,s.n.z*.55+a*.62-.10)*(k>1.5&&k<2.5?1.:.38)*step(.2,s.n.z+.3);c=mix(c,ramp(lin(vec3(.05,.15,.14)),lin(vec3(.16,.34,.26)),lin(vec3(.42,.60,.36)),sat(b*1.3-.1)),mo*.8);
       c*=1.-cr*.72;c*=1.-pit*.42;c*=mix(1.,.36,sat(cav));c*=1.+(g-.5)*.16;s.a=c;s.n=bmp(s,a*.040+bed*.010+b*.008-pit*.010-cr*.03);s.ro=mix(.88,.34,st);if(k>.5&&k<1.5){s.a*=.55;s.ro=.24;}s.oc=1.-.5*cr-.4*cav;s.sh=mo*.3;` });
     /* sea glass and lamps: they give light (f0.x; the item's f) */
@@ -197,9 +197,9 @@ const BEL_MECH = (() => {
     B.m(M.DARK).c('#1a3a40'); B.disc([0, 0, -0.10], 0.46, { seg: 30 }); B.m(L.metal).c('#fff').fr(0.55); B.lathe([[0.46, -0.05], [0.47, 0.035], [0.44, 0.05], [0.395, 0.045], [0.385, -0.05]], { seg: B.n(40, 20) }); for (let i = 0; i < 6; i++) { const a = i / 6 * PI; B.tube([[Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0.015], [-Math.cos(a) * 0.4, -Math.sin(a) * 0.4, 0.015]], 0.022, { seg: 6, cap: 0 }); } K.ring(B, 0.23, 0.026, { seg: 26 }); B.m(M.BRASS).fr(0.8); B.lathe([[0.09, 0.0], [0.09, 0.04], [0.05, 0.06], [0.001, 0.062]], { seg: 14 }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; K.rivet(B, Math.cos(a) * 0.43, Math.sin(a) * 0.43, 0.048, 0.016, 'z'); } K.barn(B, -0.44, 0.24, 0.03, 0.09, 6, 2, 'z'); K.weed(B, 0.3, 0.28, 0.03, 0.12, 3, 6, 1); return [{ g: B.done() }]; }
 
   /* the passage behind an open door: a vaulted way of the land's stone, its floor wet, light at its far end (v 'd' dark, 'l' lit) */
-  function way(q, kind, lit) { const B = A.builder(q), G = GEO[kind], L = landM(), W = G.WO + 0.02, D = 1.9, r = rnd(19), z0 = h(G.PL) - 0.02; B.fr(0.12); let y = -0.1; let i = 0; while (y > -D) { const dy = 0.30 + r() * 0.12; let x = -W; while (x < W) { const e = Math.min(W, x + r.r(0.4, 0.7)); K.stone(B, r, i % 2 ? L.stone : L.stone); B.box([(x + e) / 2, y - dy / 2, z0 - 0.05 + i * 0.075], [(e - x) / 2 - 0.006, dy / 2 - 0.004, 0.05], 0.014); x = e; } y -= dy; i++; }
+  function passage(q, kind, lit) { const B = A.builder(q), G = GEO[kind], L = landM(), W = G.WO + 0.02, D = 1.9, r = rnd(19), z0 = h(G.PL) - 0.02; B.fr(0.12); let y = -0.1; let i = 0; while (y > -D) { const dy = 0.30 + r() * 0.12; let x = -W; while (x < W) { const e = Math.min(W, x + r.r(0.4, 0.7)); K.stone(B, r, i % 2 ? L.stone : L.stone); B.box([(x + e) / 2, y - dy / 2, z0 - 0.05 + i * 0.075], [(e - x) / 2 - 0.006, dy / 2 - 0.004, 0.05], 0.014); x = e; } y -= dy; i++; }
     const zt = h(G.ZS); for (const sd of [-1, 1]) { let z = z0; while (z < zt) { const dz = 0.34; let yy = -0.12; while (yy > -D) { const l = r.r(0.35, 0.6), e = Math.max(-D, yy - l); K.stone(B, r, L.stone); B.box([sd * (W + 0.02), (yy + e) / 2, z + dz / 2], [0.05 + r() * 0.02, (yy - e) / 2 - 0.006, dz / 2 - 0.006], 0.016); yy = e; } z += dz; } }
-    const BL = A.builder(q); BL.m(M.LAMP).c(L.n === 'f' ? '#ffd9a0' : L.n === 's' ? '#d8ecff' : '#c8fff0'); BL.quad([-W * 1.4, -D - 0.05, z0], [W * 1.4, -D - 0.05, z0], [W * 1.4, -D - 0.05, h(G.ZA + 2)], [-W * 1.4, -D - 0.05, h(G.ZA + 2)], [0, 1, 0]); const it = [{ g: B.done(), tint: lit ? [1.35, 1.4, 1.3] : [0.42, 0.48, 0.52] }]; if (lit) it.push({ g: BL.done(), f: [0.7], noShadow: true, noInk: true }); else { const Bd = A.builder(q); Bd.m(M.DARK).c('#1c3034'); Bd.quad([-W * 1.4, -D - 0.05, z0], [W * 1.4, -D - 0.05, z0], [W * 1.4, -D - 0.05, h(G.ZA + 2)], [-W * 1.4, -D - 0.05, h(G.ZA + 2)], [0, 1, 0]); it.push({ g: Bd.done(), noShadow: true }); } return it; }
+    return [{ g: B.done(), tint: lit ? [1.15, 1.35, 1.28] : [0.38, 0.46, 0.50] }]; }
 
   /* ======================= the pictures ======================= */
   const lightOf = () => { const X = typeof HD !== 'undefined' && HD.ctx && HD.ctx(); return X ? X.light : LV.force || 'belchurch'; };
@@ -207,10 +207,10 @@ const BEL_MECH = (() => {
   const face = n => Object.assign({}, front(n), { l: [-0.50, -0.42, 0.75] }), floorL = n => Object.assign({}, A.LIGHTS[n] || A.LIGHTS.lower);
   const lit = (n, o) => (o.face ? face(n) : o.floor ? floorL(n) : front(n));   /* (a disc that faces us is lit from above it; what lies on the floor as the floor is) */
   const DEF = {
-    frame: { h: 4, f: (q, v) => frame(q, v), o: v => ({ h: v === 'boss' ? 5 : 3.6 }) },
+    frame: { h: 4, f: (q, v) => frame(q, v), o: v => ({ h: v === 'boss' ? 5 : 3.6, shadow: 'apart' }) },
     leaf: { f: (q, v) => { const m = /^(\w+)([lr])(?:@([\d.]+))?$/.exec(v), L = leaf(q, m[1], m[2]); return m[3] ? turned(L, m[1], m[2], +m[3]) : L; }, o: v => ({ h: /^hall/.test(v) ? 4 : 3, shadow: 0 }) },
     lock: { f: lock, o: () => ({ h: 1.2, shadow: 0, pitch: 90, face: 1 }) }, bolt: { f: bolt, o: () => ({ h: 1, shadow: 0 }) }, port: { f: port, o: () => ({ h: 3, shadow: 0 }) }, wheel: { f: wheel, o: () => ({ h: 1, shadow: 0, pitch: 90, face: 1 }) }, cwt: { f: cwt, o: () => ({ h: 2, shadow: 0 }) }, sump: { f: sump, o: () => ({ h: 1.4, shadow: 0 }) },
-    way: { f: (q, v) => way(q, v.slice(0, -1), v.slice(-1) === 'l'), o: () => ({ h: 2.4, shadow: 0, ink: 0.6 }) },
+    way: { f: (q, v) => passage(q, v.slice(0, -1), v.slice(-1) === 'l'), o: () => ({ h: 2.4, shadow: 0, ink: 0.6 }) },
   };
   const ART = new Map();
   function art(name, v) { const D = DEF[name]; if (!D || !A) return null; const li = lightOf(), key = `hd:belm:${li}:${name}:${v}`; let p = ART.get(key); if (p && !p.bad) { const X = typeof HD !== 'undefined' && HD.ctx && HD.ctx(); if (!X || p.__c === X) return p; } const o = Object.assign({ stay: 1 }, D.o ? D.o(v) : {}); o.light = lit(li, o); p = A.bake(key, D.src ? D.src(v) : q => D.f(q, v), o); p.__c = typeof HD !== 'undefined' && HD.ctx ? HD.ctx() : null; ART.set(key, p); return p; }
@@ -223,8 +223,14 @@ const BEL_MECH = (() => {
   const TURNS = [0, 0.16, 0.32, 0.48, 0.64, 0.80, 0.96, 1.10, 1.22, 1.33, 1.42];
   function door(c, name, v, Xs, Ys, T, o) { if (!DEF[name]) return false; if (name === 'leaf' && o && o.sx != null && !/^hall/.test(v)) { const a = Math.acos(cl(o.sx, 0, 1)); let i = 0; while (i < TURNS.length - 1 && Math.abs(TURNS[i + 1] - a) < Math.abs(TURNS[i] - a)) i++; const v2 = i ? v + '@' + TURNS[i] : v; const k = Math.cos(a) / Math.cos(TURNS[i]); if (pic(c, 'leaf', v2, Xs, Ys, T, { sx: cl(k, 0.5, 1.6), pv: o.pv })) return true; return pic(c, 'leaf', v, Xs, Ys, T, o); } return pic(c, name, v, Xs, Ys, T, o); }
   const ready = (name, v) => { const p = on() && art(name, v); return !!(p && p.fr.length); };
-  function way(c, Xs, Ys, T, G, lit) { const k = G === (typeof BEL_DOORS !== 'undefined' && BEL_DOORS.GEO.boss) ? 'boss' : G === BEL_DOORS.GEO.lift ? 'lift' : 'std'; if (!ready('way', k + 'd') || !ready('way', k + 'l')) return false; pic(c, 'way', k + 'd', Xs, Ys, T); if (lit > 0.01) pic(c, 'way', k + 'l', Xs, Ys, T, { alpha: cl(lit, 0, 1) }); return true; }
+  function way(c, Xs, Ys, T, G, lit) { const k = G === (typeof BEL_DOORS !== 'undefined' && BEL_DOORS.GEO.boss) ? 'boss' : G === BEL_DOORS.GEO.lift ? 'lift' : 'std'; if (!ready('way', k + 'd') || !ready('way', k + 'l')) return false; pic(c, 'way', k + 'd', Xs, Ys, T); if (lit < 0.01) return true; const a = cl(lit, 0, 1); pic(c, 'way', k + 'l', Xs, Ys, T, { alpha: a });
+    /* the light at its far end, spilling down the steps toward us; the vault above stays in shade */
+    const hy = Ys - (G.PL + 1.62) * T, w = G.WO * T, o = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; let g = c.createRadialGradient(Xs, hy, 0, Xs, hy, w * 1.25); g.addColorStop(0, `rgba(214,255,240,${(0.85 * a).toFixed(3)})`); g.addColorStop(0.30, `rgba(150,240,215,${(0.42 * a).toFixed(3)})`); g.addColorStop(1, 'rgba(60,170,150,0)'); c.fillStyle = g; c.fillRect(Xs - w, hy - w * 1.25, w * 2, w * 2.5); g = c.createLinearGradient(0, hy, 0, Ys); g.addColorStop(0, `rgba(170,245,222,${(0.34 * a).toFixed(3)})`); g.addColorStop(1, 'rgba(90,200,180,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(Xs - w * 0.35, hy); c.lineTo(Xs + w * 0.35, hy); c.lineTo(Xs + w * 0.95, Ys); c.lineTo(Xs - w * 0.95, Ys); c.closePath(); c.fill(); c.globalCompositeOperation = o;
+    g = c.createLinearGradient(0, Ys - G.ZA * T, 0, hy); g.addColorStop(0, 'rgba(4,16,20,.78)'); g.addColorStop(1, 'rgba(4,16,20,0)'); c.fillStyle = g; c.fillRect(Xs - w, Ys - G.ZA * T, w * 2, hy - Ys + G.ZA * T); return true; }
 
-  return { door, ready, way, TURNS, M, K, DEF, GEO, LV, UP, art, pic, on, bell, landM, front, lit, lightOf, archOf, h, rnd, TEAL, frame, leaf, turned, lerp, cl, sst, ART };
+  /* the door's shadow on the ground, laid before its passage (nothing of it lies in the light of the way) */
+  const shade = (c, kind, Xs, Ys, T) => { const p = on() && art('frame', kind); return !!p && A.shadow(c, p, Xs, Ys, T, 0, 0.9); };
+
+  return { door, ready, way, shade, TURNS, M, K, DEF, GEO, LV, UP, art, pic, on, bell, landM, front, lit, lightOf, archOf, h, rnd, TEAL, frame, leaf, turned, lerp, cl, sst, ART };
 })();
 if (typeof window !== 'undefined') window.BEL_MECH = BEL_MECH;
