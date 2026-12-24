@@ -609,7 +609,7 @@ const BELK = (() => {
     if (E.broke) { M.P.shatter = E.t - 1.25; for (const S of SHARDS) { const land = 1.25 + S.delay + 0.8; if (!E['l' + S.k] && E.t >= land) { E['l' + S.k] = 1; sf(FX, 'thud'); if (!lowFx()) FX.H.shake(2.5, 0.1); const p = anchorOf({ A: { p: [Math.cos(S.a) * (1.2 + S.d), Math.sin(S.a) * (1.2 + S.d), 0] } }, 'p', m.x, m.y, headOf(M.th)); if (p) M.fx.push({ kind: Math.hypot(p.x - FX.C.x, p.y - FX.C.y) > DRY_R ? 'splash' : 'dust', x: p.x, y: p.y, t: 0, life: 0.8, s: 0.8, seed: S.k * 7 }); } } }
     if (Math.random() < dt * 4 * (1 - cl(E.t / 5)) && !lowFx()) { const p = vis(anc(FX, m, 'body')); FX.H.part({ kind: 'smoke', x: p.x + FX.rnd(-1.4, 1.4), y: p.y + FX.rnd(-0.4, 0.4), vx: FX.rnd(-0.3, 0.3), vy: -0.8, life: 1.4, max: 1.4, size: 0.9, color: '#9FC8C8' }); } }
   function shatter(FX, m) { const M = FX.mem, me = FX.me, b = anc(FX, m, 'bellBase');
-    if (typeof BREAK_FX !== 'undefined') try { BREAK_FX.burst(null, b.x, b.y + 0.05, { mat: 'iron', cols: ['#9A7440', '#4A3420', '#D8B070'], hot: TQ, size: 4.2, w: 3.4, h: 3.6, paint: (c2, P2) => bellPaint2D(c2, P2), key: 'belk-bell', from: { x: me.x, y: me.y }, mix: 'stone' }); } catch (e) { /* (the shared break effect) */ }
+    if (typeof BREAK_FX !== 'undefined') try { BREAK_FX.burst(null, b.x, b.y + 0.05, { mat: 'iron', cols: ['#9A7440', '#4A3420', '#D8B070'], hot: TQ, size: HK() ? 2.6 : 4.2, w: HK() ? 1.8 : 3.4, h: HK() ? 1.6 : 3.6, paint: HK() ? HK().scrap : (c2, P2) => bellPaint2D(c2, P2), key: HK() ? 'belk-scrap' : 'belk-bell', from: { x: me.x, y: me.y }, mix: 'stone' }); } catch (e) { /* (the shared break effect) */ }
     M.fx.push({ kind: 'shatter', x: b.x, y: b.y, t: 0, life: 2.6, seed: 9 }); FX.H.flash(0.35, TQ_HI); FX.H.shake(lowFx() ? 6 : 15, 0.7); hitstop(FX, 0.12); lift(M, b.x, b.y, lowFx() ? 10 : 30, 0.8, 5, 3.2);   // (v398 B3: a hitstop, the water thrown up) sf(FX, 'crash'); sf(FX, 'chime', 523, 0.6); FX.H.after(0.25, () => sf(FX, 'chime', 392, 0.45)); FX.H.after(0.55, () => sf(FX, 'chime', 262, 0.35));
     FX.H.text(m.x, m.y - 4.2, 'The bell breaks!', TQ_HI, 16); }
   /* dressing broken by a blow, the sweep or the ring: BREAK_FX with its own picture */
@@ -815,7 +815,9 @@ const BELK = (() => {
     for (let i = 0; i < n; i++) { const p0 = b0 + st * (i - 0.13), p1 = b0 + st * (i + 1.13), pm = b0 + st * (i + 0.5);   // (each link overlapping its neighbours by the fifth its ends fade over: the chain sums to one, no beads) if (Math.hypot(z.x + Math.cos(pm) * R / T - C.x, z.y + Math.sin(pm) * R / T - C.y) > AR + 0.7) continue;
       fn(X + Math.cos(p0) * R, Y + Math.sin(p0) * R, X + Math.cos(p1) * R, Y + Math.sin(p1) * R, i); } }
   const GROUND = { sweep: 1, slam: 1, toll: 1, splash: 1, geyser: 1, shatter: 1, reso: 1 };
-  function drawGroundFx(c, FX, t, T) { const M = FX.mem, m = FX.m; if (!M || !M.ok || !m || !M.fx) return; const hz = FX.S.hz, ws = hz.find(z => z.kind === 'belkSweepWarn'), wt = hz.find(z => z.kind === 'belkTollWarn'), rings = hz.filter(z => z.kind === 'belkRing'), gfx = M.fx.filter(f => GROUND[f.kind]);
+  const HK = () => (typeof HDKX !== 'undefined' && HDKX && HDKX.on() ? HDKX : null);   /* vNEXT HD: the new body and what its blows throw (31b7) */
+  function drawGroundFx(c, FX, t, T) { const hk = HK(); if (hk) { hk.ground(c, FX, T); hk.crest(c, FX, T); } groundLight(c, FX, t, T); }
+  function groundLight(c, FX, t, T) { const M = FX.mem, m = FX.m; if (!M || !M.ok || !m || !M.fx) return; const hz = FX.S.hz, ws = hz.find(z => z.kind === 'belkSweepWarn'), wt = hz.find(z => z.kind === 'belkTollWarn'), rings = hz.filter(z => z.kind === 'belkRing'), gfx = M.fx.filter(f => GROUND[f.kind]);
     if (!ws && !wt && !rings.length && !gfx.length) return;
     const layer = (n, K) => { if (ws) sweepGround(c, FX, ws, T, t, K, n); if (wt) tollGround(c, FX, wt, T, t, K, n); for (const z of rings) ringGround(c, FX, z, T, t, K, n); };
     c.save(); c.lineJoin = 'round'; c.lineCap = 'round'; layer(0, null);
@@ -823,7 +825,7 @@ const BELK = (() => {
       if (k0 > 0.03) for (let i = 0; i < n; i++) for (const [w, al] of [[T * 2.2, 0.06], [T * 1.3, 0.1]]) { c.beginPath(); c.arc(X, Y, R, aa + st * i, aa + st * (i + 1.02)); c.lineCap = 'butt'; c.strokeStyle = `rgba(70,22,10,${(al * e * (1 - i / n)).toFixed(3)})`; c.lineWidth = w; c.stroke(); } }
     c.restore();
     const F = fg(), Q = F ? F.begin(c, null) : null, K = kit(c, Q, T);
-    try { layer(1, K); for (const f of gfx) groundOne(FX, f, T, t, K); } finally { if (Q) F.flush(c); }
+    try { layer(1, K); for (const f of gfx) if (!(f.kind === 'splash' && HK())) groundOne(FX, f, T, t, K); } finally { if (Q) F.flush(c); }
     c.save(); layer(2, null); c.restore(); }
   /* Bell Sweep's warning: the cone a soft warm wash deepening as the count runs out and filling from the big claw's side, its
      rim and edges glowing links of light, a glow running ahead across it the way the claw will go; the SAFE ground behind the
@@ -924,7 +926,7 @@ const BELK = (() => {
      rings round its bands, a shimmer), droplets lifting off the floor, the sweep's spray and sparks, the slam's burst, the
      summoning (a column of light out of the bell, geysers where the crawlers rise), the fall (rays out of the bell, then the
      shattering); then the countdowns and the arrows to safety ---- */
-  function drawFx(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!M || !M.ok || !m) return; const F = fg(), Q = F ? F.begin(c, null) : null, K = kit(c, Q, T), lf = K.lf, me = FX.me, P = M.P || {};
+  function drawFx(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!M || !M.ok || !m) return; const F = fg(), Q = F ? F.begin(c, null) : null, K = kit(c, Q, T), lf = K.lf, me = FX.me, P = M.P || {}, hk = HK();
     try {
       const at = n => { const q = anc(FX, m, n); return [FX.sx(q.x), FX.sy(q.y) - q.z * ZK * T]; }, live = 1 - cl(P.dead || 0);
       // the great claw's tell: light gathering round it, a few motes circling it
@@ -933,22 +935,22 @@ const BELK = (() => {
         if (!lf) for (let i = 0; i < 4; i++) { const a = t * (2.6 + 0.7 * i) + i * 1.6, rr = T * (0.65 + 0.28 * i) * (1.2 - 0.3 * cg); K.star(p[0] + Math.cos(a) * rr, p[1] + Math.sin(a) * rr * 0.6, T * 0.3 * (0.4 + cg), 0.55 * cg * (0.55 + 0.45 * Math.sin(t * 9 + i * 2)), '#FFE2CC'); } }
       // the claw's ribbon of motion: three layers (a wide soft white, turquoise, a thin hot core), fading with age, every link
       // ramped to its neighbours so the chain has no beads or steps
-      const tr = M.trail; if (tr && tr.length > 1) { const pt = q => [FX.sx(q.x), FX.sy(q.y) - q.z * ZK * T], fo = q => { const a = cl((M.bt - q.t) / 0.52); return 1 - a * a * a; }, st = tr.length > 12 ? 2 : 1;
+      const tr = hk ? null : M.trail; if (tr && tr.length > 1) { const pt = q => [FX.sx(q.x), FX.sy(q.y) - q.z * ZK * T], fo = q => { const a = cl((M.bt - q.t) / 0.52); return 1 - a * a * a; }, st = tr.length > 12 ? 2 : 1;
         ribbonUnder(c, tr.filter(q => fo(q) > 0.02).map(pt), T);   // (a soft deep-teal body under its light: added light alone is lost on the pale stone)
         for (let i = st; i < tr.length; i += st) { const q0 = tr[i - st], q1 = tr[i], a0 = fo(q0), a1 = fo(q1); if (a0 + a1 < 0.02) continue; const [x0, y0] = pt(q0), [x1, y1] = pt(q1);
           K.beam(x0, y0, x1, y1, T * 1.8, TQ, 0.42, a0 * a0, a1 * a1); K.beam(x0, y0, x1, y1, T * 0.95, TQ_HI, 0.6, a0, a1); K.beam(x0, y0, x1, y1, T * 0.3, '#FFFFFF', 0.95, a0, a1); } }
       // the bell's resonance while it gathers its toll (and while it calls its brood): soft rings round its bands, its light swelling
       const A = M.A, tg = cl(P.tollGlow || 0) * live; if (tg > 0.1 && !m.dead) { const b = at('bell'), k = 0.5 + 0.5 * Math.sin(t * 22);
-        for (let i = 0; i < 3; i++) { const q = at('band' + i), rx = (roOf(BANDS[i]) + 0.12) * T * (1.25 + 0.08 * k), ry = rx * 0.42; K.wring(q[0], q[1], rx, ry, TQ_HI, 0.4 * tg * (0.7 + 0.3 * k), 1, 0.07, i * 2.1, 2); if (!lf) K.wring(q[0], q[1], rx * 1.15, ry * 1.15, TQ, 0.22 * tg, 0, 0.05, i * 3.7, -1.5); }
+        for (let i = 0; i < 3; i++) { const hp = hk && hk.hoop(i), q = hp ? at('bellBase') : at('band' + i), rx = (hp ? hp.r : roOf(BANDS[i]) + 0.12) * T * (1.25 + 0.08 * k), ry = rx * 0.42; if (hp) q[1] -= hp.z * ZK * T; K.wring(q[0], q[1], rx, ry, TQ_HI, 0.4 * tg * (0.7 + 0.3 * k), 1, 0.07, i * 2.1, 2); if (!lf) K.wring(q[0], q[1], rx * 1.15, ry * 1.15, TQ, 0.22 * tg, 0, 0.05, i * 3.7, -1.5); }
         K.glow(b[0], b[1], T * (2.4 + 0.4 * k), TQ, 0.16 * tg); K.shimmer(b[0], b[1], T * 2.6, 0.22 * tg, 0.8); }
       // droplets lifting off the floor (the toll's pull, the fall)
       for (const d of M.drops) { const u = d.t / d.life, al = Math.sin(Math.PI * cl(u)) * 0.8, x = FX.sx(d.x), y = FX.sy(d.y) - d.z * ZK * T; K.glow(x, y, T * 0.28, '#BFF4F0', al * 0.55); if (!lf) K.star(x, y, T * 0.16, al, '#F0FFFC'); }
-      for (const f of M.fx) upperOne(c, FX, m, f, T, t, K, at);
+      for (const f of M.fx) if (!(hk && hk.GONE[f.kind])) upperOne(c, FX, m, f, T, t, K, at);
       // the live ring's water: spray thrown up where it runs over the water, its crest catching the light on the stone
       for (const z of FX.S.hz) { if (z.kind !== 'belkRing') continue; const X = FX.sx(z.x), Y = FX.sy(z.y), n = lf ? 12 : 26, C = FX.C;
         for (let i = 0; i < n; i++) { const aa = z.ga + TM.gap + (i + 0.5) / n * (TAU - 2 * TM.gap), wx = z.x + Math.cos(aa) * z.r, wy = z.y + Math.sin(aa) * z.r, dC = Math.hypot(wx - C.x, wy - C.y); if (dC > AR + 0.6) continue;
           const x = X + Math.cos(aa) * z.r * T, y = Y + Math.sin(aa) * z.r * T; if (dC > DRY_R + 0.2) K.spray(x, y, T * 0.85, 0.6, i * 1.7 + z.r); else if (i % 2 === 0) K.glow(x, y - T * 0.2, T * 0.8, TQ_HI, 0.18); } }
-    } finally { if (Q) F.flush(c); }
+    } finally { if (Q) F.flush(c); } if (hk) hk.over(c, FX, T);
     // the countdowns over the warnings, and the arrow to safety when the pet is in harm's way
     const A = M.A, at = n => { const q = anc(FX, m, n); return [FX.sx(q.x), FX.sy(q.y) - q.z * ZK * T]; };
     if (A && A.kind === 'sweep' && A.phase === 'wind') { const cx = FX.sx(m.x + Math.cos(A.a) * 2.6), cy = FX.sy(m.y + Math.sin(A.a) * 2.6) - T * 2.6; if (!F) countdown(c, cx, cy, T, TM.swWind - A.t, TM.swWind, WARN_HI);   // (v404 BF: no countdown on the GPU: the wash filling the cone and the claw's light carry the time)
