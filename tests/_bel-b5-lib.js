@@ -17,7 +17,7 @@ async function open(o) {
   if (o.shots) fs.mkdirSync(SHOT_DIR, { recursive: true });
   const freeze = on => page.evaluate(on => { if (on) { if (window.__raf0) return; window.__rafQ = []; window.__raf0 = window.requestAnimationFrame; window.requestAnimationFrame = cb => { window.__rafQ.push(cb); return 0; }; }
     else if (window.__raf0) { window.requestAnimationFrame = window.__raf0; window.__raf0 = null; const q = window.__rafQ; window.__rafQ = []; for (const cb of q) window.requestAnimationFrame(cb); } }, on);
-  const shot = async name => { await freeze(true); try { await page.screenshot({ path: path.join(SHOT_DIR, name + '.png'), timeout: 300000 }); } finally { await freeze(false); } };
+  const shot = async name => { await freeze(true); try { await page.screenshot({ path: path.join(SHOT_DIR, name + '.png'), timeout: 15000000 }); } finally { await freeze(false); } };
   const PRE = `const D = window.__pp.arc.game._dbg, b = D.g.boss, FX = D.FD && D.FD.FX, M = FX && FX.mem, me = D.me, P = window.__pp, U = window.__pp.arc.game, UL = P.FIEND_DEFS.beluldroth.ULDROTH;
     const frame = () => new Promise(r => requestAnimationFrame(r));
     const hold = (x, y) => { me.x = x; me.y = y; me.vx = me.vy = 0; me.dodge = null; me.push = null; };

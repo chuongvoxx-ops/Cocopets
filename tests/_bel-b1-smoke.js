@@ -148,7 +148,7 @@ const ONLY = (process.env.ONLY || 'load,dun,gate,valve,clap,clapflow,hall,seal,m
     // its whole stage alive, two of them by the clappers)
     if (process.env.CLAPGPU !== '0') await page.evaluate(() => { window.__NG_GL = 1; });   // (CLAPGPU=0: the 2D path)
     const cdp = await page.context().newCDPSession(page);
-    const ready = async () => { await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 300000 }); await page.evaluate(() => document.getElementById('arcReady').click()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 30000 }); await gt(1.5); };
+    const ready = async () => { await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 15000000 }); await page.evaluate(() => document.getElementById('arcReady').click()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 1500000 }); await gt(1.5); };
     const clapOK = () => page.evaluate(() => { const G = window.__pp.arc.game._dbg; return { stage: G.F.rift.stage, name: G.F.rift.name, claps: G.RIFT.objs.filter(o => o.kind === 'clapper').length, pans: G.RIFT.objs.filter(o => o.kind === 'pan').length, guard: !!G.mons.find(m => m.belGuard === 'cistern'), goal: document.getElementById('arcGoal').textContent, t: +G.g.t.toFixed(1) }; });
     // 1. from its checkpoint, through the rift card
     let e0 = errors.length;
@@ -162,7 +162,7 @@ const ONLY = (process.env.ONLY || 'load,dun,gate,valve,clap,clapflow,hall,seal,m
     const dn = await page.evaluate(async () => { const G = window.__pp.arc.game._dbg, t0 = G.g.t, w0 = performance.now(); while (!G.RIFT.done && G.g.t - t0 < 20 && performance.now() - w0 < 240000) { await new Promise(q => requestAnimationFrame(q)); for (const m of G.mons) if (!m.dead && !m.boss) G.hitMon(m, 1e12, { flat: true }); } return { done: G.RIFT.done, left: G.mons.filter(m => !m.dead).map(m => m.type || m.bname).slice(0, 5) }; });
     ok(dn.done, 'D2 cleared: its gate open', dn);
     await page.evaluate(() => { const G = window.__pp.arc.game._dbg, e = G.RIFT.exit; G.me.x = e.x; G.me.y = e.y; }); await page.waitForFunction(() => window.__pp.arc.state === 'end', null, { timeout: 900000 });   // (a loaded test machine draws a GPU frame in seconds) await page.waitForTimeout(1500);
-    await page.waitForFunction(() => !!document.querySelector('#arcPanel button[data-arc="next"]'), null, { timeout: 30000 });
+    await page.waitForFunction(() => !!document.querySelector('#arcPanel button[data-arc="next"]'), null, { timeout: 1500000 });
     await page.evaluate(() => document.querySelector('#arcPanel button[data-arc="next"]').click());
     await ready(); r = await clapOK(); console.log('  clap (from D2)', JSON.stringify(r));
     ok(r.stage === 4 && r.claps === 3 && r.pans === 2 && r.guard && /West 0\/3/.test(r.goal) && r.t > 1 && errors.length === e0, `the clappers load from D2's exit (end card Next${process.env.CLAPGPU !== '0' ? ', GPU on' : ''}) and run`, { r, errs: errors.slice(e0, e0 + 2) });

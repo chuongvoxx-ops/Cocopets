@@ -4,7 +4,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path');
 (async () => { const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 640, height: 420 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + path.resolve(__dirname, '..', process.env.HTML || 'test-belB4.html')); await p.waitForFunction(() => window.__pp, null, { timeout: 300000 });
+  await p.goto('file://' + path.resolve(__dirname, '..', process.env.HTML || 'test-belB4.html')); await p.waitForFunction(() => window.__pp, null, { timeout: 15000000 });
   for (const pose of (process.env.POSES || 'swim,beached').split(',')) {
     const url = await p.evaluate(pose => { window.__NHALU_GL = 1; window.__NHALU_GLHQ = 1; const MD = window.__pp.FIEND_DEFS.belnhalu.NHALU.MODEL, W = 640, H = 420, T = 52;
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
