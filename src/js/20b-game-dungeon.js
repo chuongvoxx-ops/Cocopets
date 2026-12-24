@@ -1539,7 +1539,7 @@ GAMES.dungeon = {
     function updBoss(m, dt) {
       if (m.fiend) { if (FD) FD.updBoss(m, dt); return; }
       if (FR && m.af) { FR.boss(m, dt); return; }   /* AF H6: a roaming mini-boss: its own move runner (30g) */
-      if (m.lesser && !m.aggro) { if (hyp(me.x - m.x, me.y - m.y) < 9 && los(m.x, m.y, me.x, me.y)) { m.aggro = true; if (!m.brute) banner(m.bname.toUpperCase(), 'A lesser boss', m.glow || '#FF9F43', 1.6); ring(m.x, m.y, 0.3, 4, 0.7, m.glow || '#FF9F43', 0.35); api.sfx.hum(); } else return; }
+      if (m.lesser && !m.aggro) { if (hyp(me.x - m.x, me.y - m.y) < 9 && los(m.x, m.y, me.x, me.y)) { m.aggro = true; if (!m.belBeast) { if (!m.brute) banner(m.bname.toUpperCase(), 'A lesser boss', m.glow || '#FF9F43', 1.6); ring(m.x, m.y, 0.3, 4, 0.7, m.glow || '#FF9F43', 0.35); api.sfx.hum(); } /* vNEXT HD guards: a beast at a gate is announced once, by name, as it wakes (20zz9 wake) */ } else return; }
       const B = m.bk, dx = me.x - m.x, dy = me.y - m.y, d = hyp(dx, dy) || 1, a = Math.atan2(dy, dx);
       if (m.act === 'enter') {
         // it drops out of the sky (or bursts from the ground) during the intro
@@ -2391,7 +2391,7 @@ GAMES.dungeon = {
       const cx0 = Math.max(0, Math.floor(x0 / CH)), cx1 = Math.min(Math.floor((MW - 1) / CH), Math.floor(x1 / CH)), cy0 = Math.max(0, Math.floor(y0 / CH)), cy1 = Math.min(Math.floor((MH - 1) / CH), Math.floor(y1 / CH));
       let paints = 0, fresh = 0; ringB = [cx0 - 1, cy0 - 1, cx1 + 1, cy1 + 1];
       for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
-        const k = cx + ',' + cy, had = chunks.has(k), was = had && stale.has(k), cv = getChunk(cx, cy, paints < (FR && FR.chunkQuick && FR.chunkQuick() ? 99 : 3) /* FA: the forest hands over what it has and paints in steps of its own */, fresh < 4);
+        const k = cx + ',' + cy, had = chunks.has(k), was = had && stale.has(k), cv = getChunk(cx, cy, paints < ((FR && FR.chunkQuick && FR.chunkQuick()) || (typeof HD !== 'undefined' && HD.on() && HD.quick && HD.quick()) /* vNEXT HD: (its ground hands over a stand-in and paints in steps: never a hole) */ ? 99 : 3) /* FA: the forest hands over what it has and paints in steps of its own */, fresh < 4);
         if (was && !stale.has(k)) fresh++;
         if (!cv || SKIP.chunks) continue;
         if (!had) paints++;
