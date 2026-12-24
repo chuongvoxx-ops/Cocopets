@@ -37,7 +37,7 @@ var HD = (() => {
         update(dt) { if (a.update) a.update(dt); if (mine()) each('update', dt); },
         drawGround(cv) { if (mine()) { AF_ART.setRes(res(X)); AF_ART.pump(3); each('under', cv); } if (a.drawGround) a.drawGround(cv); if (mine()) each('ground', cv); },
         drawOver(cv) { if (a.drawOver) a.drawOver(cv); if (mine()) each('over', cv); } }); };
-    Rf.preload = function (P) { let L = []; try { L = (pl && pl.apply(this, arguments)) || []; } catch (e) {} if (!CTX || CTX.id !== id) return L; const J = []; for (const p of parts(id)) if (p.jobs) { try { for (const j of p.jobs(CTX, P) || []) J.push(j); } catch (e) { say(p.name + '.jobs', e); } }
+    Rf.preload = function (P) { let L = []; try { L = (pl && pl.apply(this, arguments)) || []; } catch (e) {} if (!CTX || CTX.id !== id) return L; AF_ART.setRes(res(CTX.X)); /* (the stage was made before the screen was laid out) */ const J = []; for (const p of parts(id)) if (p.jobs) { try { for (const j of p.jobs(CTX, P) || []) J.push(j); } catch (e) { say(p.name + '.jobs', e); } }
       return J.concat(L, [() => { AF_ART.jobs().forEach(j => { try { j(); } catch (e) {} }); }]); }; }
   const S = {
     gpu, mem: () => (have ? Object.assign(AF_ART.mem(), { why: AF_ART.S.why }) : null), on: id => !!CTX && gpu() && (!id || CTX.id === id), ctx: () => CTX, end, low,
