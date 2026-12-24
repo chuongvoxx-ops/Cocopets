@@ -14,7 +14,7 @@ const LV = +(process.env.LVL || 36), GEAR = +(process.env.GEAR || 0.6), STAGE = 
 const PACKS = { brinebuck: 'AF01-I', saltstilt: 'AF01-H', lockclaw: 'AF01-F', capback: 'AF04-K', reedvolt: 'AF04-C', veilwing: 'AF05-K' };
 const SPEC = { brinebuck: [0.85, 4.5, 'line', 3], saltstilt: [0.65, 2, 'line', 1.5], lockclaw: [0.95, 2, 'cone', 1.3], capback: [1, 1.5, 'circle', 1.6], reedvolt: [0.9, 4, 'line', 2.2], veilwing: [1, 1.25, 'circle', 2.6] };
 (async () => {
-  const T = await open({ lvl: LV }), { page, errors } = T; const t00 = Date.now();
+  const T = await open({ lvl: LV, inject: process.env.SEED ? '{ let q = ' + (+process.env.SEED) + '; Math.random = () => { q = (q + 0x6D2B79F5) | 0; let t = Math.imul(q ^ (q >>> 15), 1 | q); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }\n' : undefined })   /* SEED=n: the same pet in two builds */, { page, errors } = T; const t00 = Date.now();
   page.on('console', m => { if (m.type() === 'warning' && /AF/.test(m.text())) errors.push('warn: ' + m.text().slice(0, 300)); });
   await page.evaluate(([g, k]) => { const s = window.__pp.st; s.wepLeg = g; s.stage = k; }, [GEAR, STAGE]); await T.enter(); await T.frames(5);
   /* the page's helpers: the stage stepped by the engine's own update */
