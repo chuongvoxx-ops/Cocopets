@@ -254,7 +254,7 @@ const AF_WAY = (() => {
     const DRAW = new Map(); const ent = q => { let o = DRAW.get(q.id); if (!o) DRAW.set(q.id, o = { draw(c) { drawOne(c, q); } }); return o; };
     function slow() { near = L.finds.filter(q => Math.abs(q.x - me.x) < 34 && Math.abs(q.y - me.y) < 34); mouths = L.mouths.filter(q => Math.abs(q.x - me.x) < 34 && Math.abs(q.y - me.y) < 34); }
     const self = {
-      stats, take: W.take, _start: start, nearest: () => cur, picking: () => pick, cards,
+      L, stats, take: W.take, _start: start, nearest: () => cur, picking: () => pick, cards,
       /* for the maps: every find, where it stands, whether there is something in it */
       marks: () => { const M2 = self._marks || (self._marks = L.finds.map(q => ({ id: q.id, x: q.x, y: q.y, k: q.k, col: infoOf(q).col, rare: W.isRare(q.k), ready: true }))); for (let i = 0; i < M2.length; i++) M2[i].ready = !!W.has(L.finds[i]); return M2; },
       start() { W.sweep(); slow(); const hud = made.map && made.map.hud; if (hud && hud.offer) offHud = hud.offer({ id: 'way', kind: 'gather', label: 'Gather', can: () => offerNow() || false, act: () => start(cur) }); },
