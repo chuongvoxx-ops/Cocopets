@@ -21,11 +21,10 @@ var HDSM = (() => {
   const NT = 15, TLEN = 0.176, STAND = 0.17;
   /* the crown of ruin: each ring's centre, its plane (turn about z, about x, about y), radius; kind 0 a crescent band, 1 a ladder, 2 a halo with hands; its speed */
   const RINGS = [
-    { c: [0.22, 0, 3.10], r: [0, 0, PI / 2 - 0.12], R: 0.66, k: 2, sp: 0.10 },
+    { c: [0.24, 0, 3.12], r: [0, 0, PI / 2 - 0.12], R: 0.78, k: 2, sp: 0.10 },
     { c: [-0.30, 0.06, 2.78], r: [0.35, 1.25, 0], R: 0.88, k: 1, a: [0.5, 5.6], sp: -0.07 },
     { c: [-0.20, -0.10, 3.02], r: [-0.5, 1.12, 0], R: 0.64, k: 1, a: [1.2, 6.9], sp: 0.09 },
     { c: [-0.52, 0, 3.02], r: [0.25, 0.62, 0.30], R: 1.06, k: 0, w: 0.090, a: [0.9, 4.7], sp: 0.05 },
-    { c: [-0.30, 0, 3.08], r: [-0.4, -0.75, -0.2], R: 0.92, k: 0, w: 0.040, a: [2.2, 8.0], sp: -0.06 },
     { c: [-0.62, 0, 2.72], r: [0.75, 1.30, 0.1], R: 0.98, k: 0, w: 0.080, a: [0.9, 4.3], sp: 0.04 },
     { c: [-0.16, 0, 2.94], r: [-0.95, 1.45, 0], R: 0.52, k: 0, w: 0.035, a: [0.4, 6.4], sp: -0.12 },
     { c: [-0.56, 0, 2.90], r: [-0.35, 1.05, 0.15], R: 1.14, k: 0, w: 0.030, a: [0.4, 5.6], sp: 0.03 }];
@@ -134,7 +133,7 @@ var HDSM = (() => {
     /* the breast: long blades that fall from the throat and close on a point under the sun; they look toward it and leave it free */
     H('body');
     for (const s of [1, -1]) { const Y = (x, y, z) => [x, s * y, z];
-      for (let i = 0; i < 6; i++) { const u = i / 5, y0 = mix(0.15, 0.50, u), x0 = mix(1.10, 0.70, u * u); blade([Y(x0 - 0.04, y0 * 0.80, 2.24 - 0.10 * u), Y(x0 + 0.07, y0 + 0.07, 1.94 - 0.04 * u), Y(mix(1.18, 0.90, u * u), y0 + mix(0.10, 0.05, u), 1.64), Y(mix(1.17, 0.98, u), y0 * 0.72 + 0.03, 1.36), Y(mix(1.14, 1.00, u), y0 * 0.34, mix(1.10, 0.92, u))], Y(1, 0.25 + 0.6 * u, 0.05), i & 1 ? 0.058 : 0.048, { md: 0.42, ridge: 0.55, cup: 0.4, nu: 12, m: i === 1 || i === 4 ? GOLD : STEEL, under: UNDER, jag: i & 1 ? 0.15 : 0 }); }
+      for (let i = 0; i < 6; i++) { const u = i / 5, y0 = mix(0.15, 0.50, u), x0 = mix(1.10, 0.70, u * u); blade([Y(x0 - 0.04, y0 * 0.80, 2.24 - 0.10 * u), Y(x0 + 0.07, y0 + 0.07, 1.94 - 0.04 * u), Y(mix(1.18, 0.90, u * u), y0 + mix(0.10, 0.05, u), 1.64), Y(mix(1.17, 0.98, u), y0 * 0.72 + 0.03, 1.36), Y(mix(1.14, 1.00, u), y0 * 0.34, mix(1.10, 0.92, u))], Y(1, 0.25 + 0.6 * u, 0.05), i & 1 ? 0.058 : 0.048, { md: 0.42, ridge: 0.55, cup: 0.4, nu: 12, m: i === 3 ? GOLD : STEEL, under: UNDER, jag: i & 1 ? 0.15 : 0 }); }
       for (const [p, w] of [[[Y(1.15, 0.17, 1.48), Y(1.20, 0.15, 1.32), Y(1.18, 0.09, 1.12), Y(1.10, 0.03, 0.86)], 0.050], [[Y(1.04, 0.38, 1.42), Y(1.09, 0.32, 1.20), Y(1.07, 0.21, 0.98), Y(1.02, 0.11, 0.80)], 0.055], [[Y(1.13, 0.26, 1.46), Y(1.15, 0.24, 1.26), Y(1.13, 0.15, 1.05), Y(1.06, 0.07, 0.82)], 0.048]]) blade(p, Y(1, 0.45, 0.05), w, { md: 0.38, ridge: 0.5, cup: 0.45, nu: 11, jag: 0.1 }); }
     blade([[1.20, 0, 1.42], [1.24, 0, 1.18], [1.17, 0, 0.94], [1.04, 0, 0.68]], [1, 0, 0.1], 0.082, { md: 0.4, ridge: 0.8, cup: 0.8, nu: 13, m: STEEL }); yield;
     /* the neck: lames down both sides, a mane of blades swept back off its crest */
@@ -145,7 +144,7 @@ var HDSM = (() => {
       /* the forearm or shank: a greave before, plates outside and in, a great barb behind; frame: x down the bone, y out, z ahead */
       H('b' + i); G.at(b.R, b.o); const L2 = l.L2, zk = fr ? 1 : 0.78;
       for (let j = 0; j < 3; j++) { const x = -0.10 + j * 0.19, rr = mix(0.205, 0.150, j / 2) * zk; blade([o(x, 0.02, rr - 0.03), o(x + 0.12, 0.02, rr + 0.02), o(x + 0.36, 0.01, rr + 0.012)], [0, s * 0.08, 1], mix(0.170, 0.130, j / 2) * k, { md: 0.36, w0: 0.6, ridge: 0.62, cup: 0.95, jag: j === 1 ? 0.12 : 0 }); }
-      pair([o(-0.16, 0.17, -0.01), o(0.12, 0.225, 0.00), o(L2 * 0.98, 0.145, 0.01)], [0, s, 0.1], 0.130 * k, { md: 0.36, w0: 0.1, ridge: 0.5, cup: 0.7, jag: 0.12 });
+      pair([o(-0.16, 0.17, -0.01), o(0.12, 0.225, 0.00), o(L2 * 0.98, 0.145, 0.01)], [0, s, 0.1], 0.145 * k, { md: 0.36, w0: 0.1, ridge: 0.5, cup: 0.7, jag: 0.20 });
       blade([o(0.02, -0.16, 0.02), o(0.20, -0.19, 0.01), o(L2 * 0.95, -0.12, 0.01)], [0, -s, 0.1], 0.110 * k, { md: 0.36, w0: 0.1, ridge: 0.5, cup: 0.7 }); yield;
       blade([o(L2 * 0.95, 0.06, -0.04), o(L2 * 0.50, 0.12, -0.18 * zk), o(L2 * 0.12, 0.15, -0.34 * zk), o(-0.10, 0.17, -0.50 * zk)], [0.35, s, 0.1], 0.105 * k, { md: 0.36, w0: 0.3, ridge: 0.5, jag: 0.14, under: LAVA });
       blade([o(L2 * 0.98, -0.03, -0.05), o(L2 * 0.6, -0.05, -0.18 * zk), o(L2 * 0.16, -0.06, -0.33 * zk)], [0.35, -s, 0.1], 0.075 * k, { md: 0.38, w0: 0.3, ridge: 0.5 }); yield;
@@ -155,9 +154,9 @@ var HDSM = (() => {
       for (const q of [1, -1]) blade([o(-0.10, q * 0.12 * k, 0.00), o(Lc * 0.40, q * 0.150 * k, 0.01), o(Lc * 1.08, q * 0.11 * k, 0.02)], [0, s * q, 0.1], 0.105 * k, { md: 0.36, w0: 0.3, ridge: 0.5, cup: 0.7, jag: q > 0 ? 0.12 : 0 }); blade([o(Lc * 0.85, 0, -0.07), o(Lc * 0.35, 0, -0.16), o(-0.08, 0, -0.30)], [0.4, 0, -1], 0.065 * k, { md: 0.35, w0: 0.35 }); yield;
       /* the hoof: a great kite of steel whose point strikes the ground ahead, two more each side, a cloven core between them, a bronze cross on the pastern */
       H('h' + i); G.at(h.R, h.o); const hk = fr ? 1 : 0.86, p3 = (a, r, z) => [cos(a) * r * hk, sin(a) * r * hk, z * hk];
-      blade([p3(0, 0.05, 0.44), p3(0, 0.18, 0.28), p3(0, 0.49, 0.010)], [0.85, 0, 0.9], 0.135 * hk, { md: 0.38, ridge: 0.75, cup: 0.7, nu: 12, tw: 0.022 });
+      blade([p3(0, 0.05, 0.44), p3(0, 0.18, 0.28), p3(0, 0.49, 0.010)], [0.85, 0, 0.9], 0.135 * hk, { md: 0.38, ridge: 0.75, cup: 0.7, nu: 12, tw: 0.026 });
       for (const q of [1, -1]) { blade([p3(q * 0.95, 0.09, 0.33), p3(q * 0.72, 0.19, 0.20), p3(q * 0.52, 0.35, 0.010)], [cos(q * 0.8), sin(q * 0.8), 0.6], 0.088 * hk, { md: 0.45, ridge: 0.6, cup: 0.6 }); blade([p3(q * 1.7, 0.10, 0.27), p3(q * 1.45, 0.17, 0.16), p3(q * 1.22, 0.235, 0.008)], [cos(q * 1.5), sin(q * 1.5), 0.6], 0.075 * hk, { md: 0.45, ridge: 0.6, cup: 0.6 }); blade([p3(q * 2.6, 0.08, 0.26), p3(q * 2.45, 0.15, 0.15), p3(q * 2.35, 0.20, 0.008)], [cos(q * 2.4), sin(q * 2.4), 0.5], 0.065 * hk, { md: 0.45, ridge: 0.6 });
-        blade([p3(q * 1.35, 0.12, 0.40), p3(q * 0.75, 0.145, 0.345), p3(0, 0.165, 0.27), p3(-q * 0.7, 0.155, 0.20)], [1, 0, 0.5], 0.040 * hk, { m: GOLD, under: GOLD, md: 0.5, w0: 0.6, ridge: 0.5, tip: 0.7, nu: 9 });
+        blade([p3(q * 1.50, 0.14, 0.47), p3(q * 0.85, 0.185, 0.39), p3(0, 0.225, 0.29), p3(-q * 0.75, 0.215, 0.17)], [1, 0, 0.5], 0.052 * hk, { m: GOLD, under: GOLD, md: 0.5, w0: 0.5, ridge: 0.5, tip: 0.8, nu: 9 });
         G.grid((u, v) => { const a = v * TAU, r = mix(0.105, 0.075, u) * hk, z = mix(0.0, 0.25, u) * hk; return [(0.09 + cos(a) * r * 1.35 * (1 - 0.25 * u)), q * 0.075 * hk + sin(a) * r * 0.75, z]; }, 3, 9, 3608.1, { cv: true, a: u => u, ao: u => 0.6 + 0.4 * u }); } yield; }
     G.at();
     /* ---- the tail: lapping cuffs of steel over a rope of fire ---- */
@@ -231,7 +230,7 @@ var HDSM = (() => {
   }
 
   /* ================= his lights: cards laid over the picture ================= */
-  function* buildFire(G, ix, R0) { const q = R0.card; G.hold(ix.card); G.at(q.R, q.o); const card = (r, m, x) => G.grid((u, v) => [x, (v * 2 - 1) * r, (u * 2 - 1) * r], 1, 1, m, { uv: (u, v) => [v * 2 - 1, u * 2 - 1], a: 1 }); card(0.62, CARD, 0.10); G.at(); yield; }
+  function* buildFire(G, ix, R0) { const q = R0.card; G.hold(ix.card); G.at(q.R, q.o); const card = (r, m, x) => G.grid((u, v) => [x, (v * 2 - 1) * r, (u * 2 - 1) * r], 1, 1, m, { uv: (u, v) => [v * 2 - 1, u * 2 - 1], a: 1 }); card(0.78, CARD, 0.10); G.at(); yield; }
 
   /* ================= the model ================= */
   const PARTS = [{ name: 'body', bones: BODY, build: buildBody }, { name: 'top', bones: TOP, build: buildTop }, { name: 'fire', bones: FIRE, build: buildFire, add: true }].map(p => { const ix = {}; p.bones.forEach((b, i) => { ix[b] = i; }); if (p.bones.length > 48) throw new Error('HDSM ' + p.name + ' ' + p.bones.length); return Object.assign(p, { ix, pal: new Float32Array(48 * 8), mesh: null }); });
@@ -242,7 +241,7 @@ var HDSM = (() => {
   function items(P, o) { o = o || {}; const R0 = rest(), N = pose(P, o.M, o.LF, o.G), F = [cl((P.core == null ? 0.9 : P.core), 0, 3), cl(P.heat || 0), cl((P.hornHeat || 0) + (P.horn || 0) * 0.6 + (P.glow || 0) * 0.3, 0, 2), P.eye == null ? 1 : P.eye, 0, 0, 0, 0], rz = P.yaw || 0;
     if (o.view) { const v = mv(rotZ(-rz), o.view), c = N.card; c.R = frame(v, [0, 0, 1]); c.o = mad(c.o, CN, 0.05); }
     return PARTS.map(p => { const pal = p.pal; p.bones.forEach((b, k) => { const n = N[b], r = R0[b], sc = (n.s == null ? 1 : n.s) / (r.s == null ? 1 : r.s), Q = mm(n.R, mT(r.R)), z = quat(Q), a = sub(n.o, mul(mv(Q, r.o), sc)), j = k * 8; pal[j] = z[0]; pal[j + 1] = z[1]; pal[j + 2] = z[2]; pal[j + 3] = z[3]; pal[j + 4] = a[0]; pal[j + 5] = a[1]; pal[j + 6] = a[2]; pal[j + 7] = sc; }); return { g: p.mesh, bones: p.pal.slice(), f: F, rz, s: o.s || 1, add: !!p.add, two: !!p.add, noShadow: !!p.add, noInk: !!p.add }; }); }
-  const LIGHT = { l: [-0.55, 0.30, 0.78], key: [1.30, 1.20, 1.30], sky: [0.085, 0.062, 0.165], gnd: [0.12, 0.026, 0.016], rim: [0.85, 0.32, 0.30], shade: [0.20, 0.07, 0.14], ink: [0.05, 0.02, 0.03] };
+  const LIGHT = { l: [-0.55, 0.30, 0.78], key: [1.30, 1.20, 1.30], sky: [0.085, 0.062, 0.165], gnd: [0.12, 0.026, 0.016], rim: [0.70, 0.24, 0.24], shade: [0.20, 0.07, 0.14], ink: [0.05, 0.02, 0.03] };
   return { blank, pose, rest, items, step, made, PARTS, LIGHT, LEGS, RINGS, K1, tris: () => PARTS.reduce((n, p) => n + (p.mesh ? p.mesh.tris : 0), 0), bytes: () => PARTS.reduce((n, p) => n + (p.mesh ? p.mesh.v.byteLength + p.mesh.i.byteLength : 0), 0), free() { for (const p of PARTS) { if (p.mesh) AF_ART.freeMesh(p.mesh); p.mesh = null; } job = null; } };
 })();
 if (typeof window !== 'undefined') window.HDSM = HDSM;
@@ -250,23 +249,25 @@ if (typeof window !== 'undefined') window.HDSM = HDSM;
 /* ---------- what he is made of (3600..3639). f0: the core's light, the heat 0..1, the horns' fire, the eyes' ---------- */
 if (HDSM) { const LN = (v, n, w) => `float ${v}_=${n};float ${v}=1.-sm(.35,1.15,abs(${v}_-.5)/max(fwidth(${v}_),1e-5)/max(1.,s.px*${w}));`;
   const M = (id, n, g, v) => AF_ART.mat(id, { n, g, v });
+  /* the sun's light on what stands near it (rest space, so it goes with him) */
+  const SUNLIT = `float sd=length(p-vec3(1.26,0.,1.70)),sr=atan(p.z-1.70,p.y),sl=(exp(-sd*7.)*.55+exp(-sd*2.6)*.42*sm(.50,.72,vn(vec2(sr*6.,sd*2.2))))*(.25+.85*s.f0.x);`, TOE = v => `${v}=${v}*${v}/(${v}+vec3(.050,.046,.052))*1.08;`;
   /* the world that polished things mirror: a violet sky, a white window up left, a pink horizon, embers below, a warm strip behind right */
-  const ENV = `vec3 rr=reflect(-s.v,s.n);float up=rr.z;vec3 E=mix(vec3(.010,.006,.018),vec3(.062,.052,.105),sm(-.1,.95,up));E+=vec3(.62,.25,.36)*exp(-pow((up-.02)*6.,2.))*.13;E+=vec3(1.1,.24,.07)*sm(-.05,-.85,up)*.13;
-    float wd=dot(rr,normalize(vec3(-.55,.42,.72)));vec3 W=vec3(1.12,1.08,1.25)*(sm(.90,.98,wd)*1.5+sm(.55,.97,wd)*.24)+vec3(1.4,.58,.28)*sm(.86,.98,dot(rr,normalize(vec3(.80,-.10,.45))))*1.1;E+=W*.5;float fre=pow(1.-sat(dot(s.n,s.v)),4.);`;
+  const ENV = `vec3 rr=reflect(-s.v,s.n);float up=rr.z;vec3 E=mix(vec3(.010,.006,.018),vec3(.064,.046,.130),sm(-.1,.95,up));E+=vec3(.62,.25,.36)*exp(-pow((up-.02)*6.,2.))*.13;E+=vec3(1.1,.24,.07)*sm(-.05,-.85,up)*.13;
+    float wd=dot(rr,normalize(vec3(-.55,.42,.72)));vec3 W=vec3(1.12,1.08,1.25)*(sm(.90,.98,wd)*1.5+sm(.55,.97,wd)*.17)+vec3(1.4,.58,.28)*sm(.86,.98,dot(rr,normalize(vec3(.80,-.10,.45))))*1.1;E+=W*.5;float fre=pow(1.-sat(dot(s.n,s.v)),4.);`;
   M(3600, 'black steel: along its blade, edge = its bronze bevel; .1 its inner face, lit by the fire under it', `float k=fract(s.id),e=s.x.x,u=s.x.y;vec3 p=s.p;float a=fb(p*3.1),b=fb(p*9.+2.),g=vn(vec2(s.q.x*3.,s.q.y*46.)),sc=sm(.80,.90,rg(vec2(s.q.x*.9,s.q.y*2.3)+a));
     if(k>.05){s.a=vec3(.008,.006,.009);s.em=vec3(.75,.060,.022)*(.012+.11*sm(.35,.8,b))*(1.-.6*u);s.ro=.75;s.ri=.15;s.me=.2;}else{
     float gd=sm(.12,.34,e);s.n=bmp(s,(a*.030+b*.0045)*(1.-gd));${ENV}
     ${LN('vq', 'fb(p*2.6+vec3(4.,1.,9.))', '.0045')}float ve=vq*sm(.46,.60,fb(p*1.6+20.));float line=(1.-sm(.02,.06,abs(abs(s.q.y)-.66)))*fine(s,14.);
-    float av=abs(s.q.y),cut=(1.-sm(.02,.07,abs(fract(s.q.x*.55+av*.9)-.5)))*fine(s,9.)*step(av,.86);vec3 st=vec3(.40,.385,.43)*mix(.50,1.05,sat(b*1.6-.3))*(.35+.65*sm(.02,.55,u))*(1.-.5*cut)*(1.-.65*sm(.70,.94,av)*(1.-gd));vec3 br=mix(vec3(.32,.16,.065),vec3(1.20,.78,.40),sat(b*2.-.45));
+    float av=abs(s.q.y),cut=(1.-sm(.02,.07,abs(fract(s.q.x*.55+av*.9)-.5)))*fine(s,9.)*step(av,.86);vec3 st=vec3(.33,.315,.365)*mix(.50,1.05,sat(b*1.6-.3))*(.35+.65*sm(.02,.55,u))*(1.-.5*cut)*(1.-.65*sm(.70,.94,av)*(1.-gd));vec3 br=mix(vec3(.32,.16,.065),vec3(1.20,.78,.40),sat(b*2.-.45));
     float gl=max(gd,max(line*.45,ve*.75)*(1.-gd));vec3 F=mix(st*(E+W*.80),br*(E*2.4+W*.9+.025),gl);s.em=F*(.30+.70*s.x.w)+vec3(.55,.34,.62)*fre*.22*(1.-gd);s.a=mix(vec3(.16,.155,.18)*(.4+.6*b),br*.55,gl);s.me=.97;s.ro=mix(.44,.40,gl);s.ri=.35;
-    float hot=(1.-sm(0.,.20,u))*.45+s.f0.y*.3;s.em+=vec3(1.,.10,.030)*hot*(.08+.5*sm(.5,.8,b))*(1.-.6*gd)*.7+vec3(1.6,.28,.05)*ve*.10*(1.-sm(.1,.6,u));}`);
+    float hot=(1.-sm(0.,.20,u))*.45+s.f0.y*.3;s.em+=vec3(1.,.10,.030)*hot*(.08+.5*sm(.5,.8,b))*(1.-.6*gd)*.7+vec3(1.6,.28,.05)*ve*.16*(1.-sm(.1,.7,u));${SUNLIT}${TOE('s.em')}float he=sm(.66,.99,av)*sm(.52,.64,fb(p*2.1+31.))*(1.-.6*sm(.7,1.,u))*(1.-.55*gd);s.em+=mix(vec3(.9,.035,.020),vec3(2.4,.50,.08),he*he)*he*(.55+.8*s.f0.y)*(.3+b)+vec3(2.2,.42,.06)*sl*(.10+1.1*b*b)*mix(.35,1.2,max(gd,he));}`);
   M(3601, 'worn gold and bronze: engraved, dark in its hollows, bright on its edges, warm from the fire', `float e=s.x.x;vec3 p=s.p;float a=fb(p*4.),b=fb(p*13.+3.),f=vn(p*44.);float en=(1.-sm(.05,.16,abs(fract(s.q.x*.9)-.5)))*sm(.75,.45,abs(s.q.y))*step(e,.1)*fine(s,8.);
-    s.n=bmp(s,b*.008-en*.006+f*.001);${ENV}float wr=sat(e*.9+b*.8-.35);vec3 F=mix(vec3(.17,.080,.032),vec3(1.15,.78,.40),wr);F=mix(F,vec3(.07,.032,.016),max(en*.8,sm(.55,.75,a)*.65));s.em=(E*3.0+W*1.25+.03)*F*(.30+.70*s.x.w)+vec3(1.,.55,.28)*fre*.30;s.em+=vec3(1.,.28,.05)*sm(.55,.85,fb(p*2.2+9.))*(.16+.5*s.f0.y);s.a=mix(vec3(.07,.030,.010),vec3(.62,.34,.13),wr);s.me=.97;s.ro=.38;s.ri=.5;`);
+    s.n=bmp(s,b*.008-en*.006+f*.001);${ENV}float wr=sat(e*.9+b*.8-.35);vec3 F=mix(vec3(.17,.080,.032),vec3(1.45,.96,.47),wr);F=mix(F,vec3(.07,.032,.016),max(en*.8,sm(.55,.75,a)*.65));s.em=(E*3.2+W*1.5+.035)*F*(.30+.70*s.x.w);${TOE('s.em')}s.em+=0.+vec3(1.,.55,.28)*fre*.30;${SUNLIT}s.em+=vec3(1.5,.34,.05)*sm(.52,.78,fb(p*2.2+9.))*(.30+.6*s.f0.y)*(.4+b)+vec3(2.2,.50,.08)*sl*(.10+1.2*b*b);s.a=mix(vec3(.07,.030,.010),vec3(.62,.34,.13),wr);s.me=.97;s.ro=.38;s.ri=.5;`);
   M(3602, 'molten flesh: dark sinew, fire in its folds and cracks, hotter near the sun; .1 the dark of the skull', `float k=fract(s.id),near=s.x.y,fo=s.x.x;vec3 p=s.p;float a=fb(p*2.7),b=fb(p*8.+a*2.),f=vn(p*30.);${LN('l1', 'fb(p*4.3+vec3(0.,a,3.))', '.011')}${LN('l2', 'fb(p*9.7+7.)', '.006')}float r1=max(l1,(1.-sm(.0,.055,abs(l1_-.5)))*.55),r2=l2;
     s.n=bmp(s,b*.035+f*.003-r1*.02);${ENV}
     if(k>.05){s.a=vec3(.020,.012,.014)*(.5+b);s.em=E*.10*b+vec3(1.,.13,.03)*r1*.20;s.ro=.45;s.ri=.4;}else{
-    float gap=1.-s.x.w,nr=near*near;s.a=mix(vec3(.035,.006,.010),vec3(.17,.014,.016),sat(b*1.2-.1));float fl=.75+.25*sin(s.t*2.3+p.x*5.+p.z*7.);
-    float h=r1*(1.0+1.3*gap+1.6*nr)+r2*(.35+.8*gap+1.4*nr)+gap*gap*.60+fo*.06;h*=(.65+.35*s.f0.x)*fl*(1.+1.2*s.f0.y);h*=mix(.22,1.,sm(.30,.62,a+gap*.3+nr*.5));
+    float gap=1.-s.x.w,nr=near*near*1.3;s.a=mix(vec3(.035,.006,.010),vec3(.17,.014,.016),sat(b*1.2-.1));float fl=.75+.25*sin(s.t*2.3+p.x*5.+p.z*7.);
+    float h=r1*(1.0+1.3*gap+1.6*nr)+r2*(.35+.8*gap+1.4*nr)+gap*gap*.60+fo*.06;h*=(.65+.35*s.f0.x)*fl*(1.+1.2*s.f0.y);h*=mix(.30,1.15,sm(.28,.60,a+gap*.35+nr*.5));
     h*=.80;s.em=ramp(vec3(.30,.008,.016),vec3(1.15,.085,.028),vec3(2.3,.85,.18),sat(h*.60))*h+E*vec3(.16,.07,.09)*(.3+.7*b);s.ro=.38;s.ri=.7;}`);
   M(3603, 'the horn: uv.x = its ribs, uv.y round it, edge = its inner face, along; .1 the tail\'s cuffs', `float k=fract(s.id),u=s.x.y,in1=s.x.x;float f=fract(s.q.x),i=floor(s.q.x);vec3 p=s.p;float a=fb(p*3.3),b=fb(p*10.+1.),g=vn(vec2(s.q.x*17.,s.q.y*9.)),rid=sin(f*12.5+g*1.2)*.5+.5;
     if(k>.05){float lip=in1;s.n=bmp(s,b*.010+rid*.003);${ENV}float gd=sm(.80,.98,lip);vec3 F=mix(vec3(.30,.29,.38)*(.4+.8*a),vec3(1.5,.88,.42),gd);s.em=(E+W*.8+.05*gd)*F*(.35+.65*s.x.w);float ht=(1.-sm(.10,.34,f+(b-.5)*.2))*(1.-gd);s.em+=ramp(vec3(.45,.02,.015),vec3(1.4,.20,.04),vec3(2.4,1.,.25),sat(ht*(.6+b)))*ht*(.75+s.f0.y);${LN('cr', 'fb(p*6.)', '.006')}s.em+=vec3(1.5,.20,.045)*cr*.55*(1.-gd);s.a=vec3(.012);s.me=.4;s.ro=.35;}
@@ -274,11 +275,11 @@ if (HDSM) { const LN = (v, n, w) => `float ${v}_=${n};float ${v}=1.-sm(.35,1.15,
     s.n=bmp(s,b*.008+rid*.0015*fine(s,12.)*(1.-sm(.9,1.,u)));${ENV}
     float side=sin(s.q.y*6.2832);float ht=sm(.22,-.35,c+.65*(1.-sm(.10,.46,u))-.30*sm(.28,.75,u)+(b-.5)*.45);ht*=1.-sm(.86,.95,u)*.85;
     float ln=(1.-sm(.0,.035,f))+sm(.965,1.,f);
-    vec3 st=(E+W*1.1)*vec3(.36,.35,.45)*mix(.35,1.15,a)*(.82+.22*rid)*(1.-.60*sm(.45,.97,f));
+    vec3 st=(E+W*1.1)*vec3(.40,.385,.48)*mix(.35,1.15,a)*(.82+.22*rid)*(1.-.60*sm(.45,.97,f));${TOE('st')}
     float bl=sm(.50,.78,fb(vec3(i*3.7,s.q.y*4.,f*.8)+p*1.1));vec3 lv=ramp(vec3(.30,.010,.020),vec3(1.10,.085,.035),vec3(2.6,1.05,.26),sat(bl*.85+.22*b+.12*sm(.4,.85,u)-.12+.25*s.f0.z))*(.55+.6*b)*(1.-.60*sm(.45,.95,f))+E*vec3(.42,.16,.18)*.8;
     s.em=mix(st,lv,ht);s.em=mix(s.em,mix((E*2.+W*.5+.08)*vec3(1.1,.66,.32),vec3(1.6,.45,.09)*(.3+b),ht*.7),ln*.8);s.em+=vec3(1.,.2,.05)*s.f0.z*.35*ht;s.a=mix(vec3(.012,.011,.016),vec3(.05,.006,.006),ht);s.me=.4;s.ro=.30;s.ri=mix(.6,.9,ht);}`);
   M(3604, 'the sun in his breast', `float nv=sat(dot(s.n,s.v));float g=fb(s.p*16.+s.t*.4),h=rg(s.p.yz*22.+s.t*.2);s.a=vec3(0.);s.ro=1.;s.ri=0.;s.em=mix(vec3(2.6,.70,.12),vec3(6.,4.,1.7),sat(nv*1.2-.35+g*.5))*(.6+.6*h)*(.4+.75*s.f0.x);`);
-  M(3605, 'a glow laid over: the sun\'s halo and its rays', `vec2 q=s.q;float d=length(q),an=atan(q.y,q.x);float ray=pow(abs(sin(an*6.+.3*sin(s.t*.7))),18.)*.6+pow(abs(sin(an*2.)),60.)*1.3+.35*vn(vec2(an*9.,s.t*.6));float c=exp(-d*15.)*.70+exp(-d*4.4)*.24+ray*exp(-d*4.4)*.60;c*=1.-sm(.72,1.,d);s.a=vec3(0.);s.ro=1.;s.ri=0.;s.em=mix(vec3(2.6,.55,.09),vec3(5.,3.2,1.3),sat(exp(-d*9.)*1.6));s.al=sat(c*(.45+.6*s.f0.x))*.9;`);
+  M(3605, 'a glow laid over: the sun\'s halo and its rays', `vec2 q=s.q;float d=length(q),an=atan(q.y,q.x);float ray=pow(abs(sin(an*6.+.3*sin(s.t*.7))),18.)*.6+pow(abs(sin(an*2.)),60.)*1.3+.35*vn(vec2(an*9.,s.t*.6));float c=exp(-d*15.)*.70+exp(-d*3.9)*.34+ray*exp(-d*4.0)*.70;c*=1.-sm(.72,1.,d);s.a=vec3(0.);s.ro=1.;s.ri=0.;s.em=mix(vec3(2.6,.55,.09),vec3(5.,3.2,1.3),sat(exp(-d*9.)*1.6));s.al=sat(c*(.45+.6*s.f0.x))*.9;`);
   M(3606, 'the eyes', `float v=abs(s.q.y),u=s.x.y;s.a=vec3(0.);s.ro=.3;s.ri=0.;s.em=mix(vec3(5.,2.6,.9),vec3(2.0,.16,.03),sat(v*1.15+abs(u-.45)*1.1))*(.25+.85*s.f0.w);`);
   M(3607, 'open fire: a rope, a gem, the hollow of an ear; .2 the ground the sun burns in: uv.x out from it', `float k=fract(s.id);vec3 p=s.p;float b=fb(p*7.+vec3(0.,0.,-s.t*.25)),c=1.-sm(0.,.09,abs(fb(p*11.)-.5));if(k>.15){float r=s.q.x,an=s.q.y*6.2832;float ry=vn(vec2(an*7.,1.))*.6+vn(vec2(an*19.,3.))*.4;float h=(1.-r)*(1.-r)*.75+sm(.45,.75,ry)*(1.-r)*1.25+c*.5*(1.-r*.6);s.em=ramp(vec3(.35,.02,.012),vec3(1.8,.32,.05),vec3(4.2,2.2,.7),sat(h*.62))*h*(.35+.7*s.f0.x);s.a=vec3(.02,.004,.004);s.ro=.8;s.ri=0.;}
     else{${ENV}s.a=vec3(.06,.006,.006);s.em=ramp(vec3(.42,.016,.018),vec3(1.4,.16,.035),vec3(2.7,1.1,.26),sat(b*1.15-.18+c*.35))*(.55+.75*b)*(1.+.6*s.f0.y)+E*vec3(.25,.08,.08)*.5;s.ro=.25;s.ri=.5;}`);
