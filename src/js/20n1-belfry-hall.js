@@ -301,7 +301,7 @@ var BELFRY_HALL = (() => {
     // moonlight through the oculus, a soft pool on the dais
     glow(c, cx - T * 0.6, cy - T * 0.9, T * 5.2, '#DDEBFF', 0.16 + 0.03 * Math.sin(t * 0.7));
     // the seam in the middle (open while the door rises, gone under it after)
-    const D = S.door; if ((D.rise < 1 || D.open < 1) && !(dOK && !(D.seam > 0))) { const op = ease(D.seam);   // (v392 PR: the repainted dais carries the closed seam) c.fillStyle = '#0A1418'; c.beginPath(); c.arc(cx, cy, 1.3 * T, 0, TAU); c.fill();
+    const D = S.door; if (dOK && D.seam > 0 && (D.rise < 1 || D.open < 1) && typeof BEL_MECH !== 'undefined' && BEL_MECH.seam(c, cx, cy, T, ease(D.seam))) {} else if ((D.rise < 1 || D.open < 1) && !(dOK && !(D.seam > 0))) {   /* vNEXT HD: the seam's plates drawn apart over the dark (31b4b) */ const op = ease(D.seam);   // (v392 PR: the repainted dais carries the closed seam) c.fillStyle = '#0A1418'; c.beginPath(); c.arc(cx, cy, 1.3 * T, 0, TAU); c.fill();
       for (const sd of [-1, 1]) { const off = sd * op * T * 1.25; c.save(); c.beginPath(); c.rect(cx - 1.4 * T, sd < 0 ? cy - 1.4 * T : cy, 2.8 * T, 1.4 * T); c.clip(); const lg = c.createLinearGradient(cx - 1.3 * T, 0, cx + 1.3 * T, 0); lg.addColorStop(0, '#B6BBAC'); lg.addColorStop(1, '#8E9488'); c.fillStyle = lg; c.beginPath(); c.arc(cx, cy + off, 1.24 * T, 0, TAU); c.fill(); c.strokeStyle = 'rgba(20,30,30,.6)'; c.lineWidth = Math.max(1, T * 0.04); c.stroke(); c.restore(); }
       c.strokeStyle = '#13202A'; c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.moveTo(cx - 1.25 * T, cy); c.lineTo(cx + 1.25 * T, cy); c.stroke();
       c.strokeStyle = rgba(P.TURQ, 0.35 + 0.25 * Math.sin(t * 2)); c.lineWidth = Math.max(1, T * 0.03); c.beginPath(); c.arc(cx, cy, 1.3 * T, 0, TAU); c.stroke(); }
@@ -612,13 +612,14 @@ var BELFRY_HALL = (() => {
       const lk = T.state === 'won' ? 1 : 0.35 + 0.65 * (T.integ / TUNE.INTEG); c.save(); c.globalCompositeOperation = 'lighter'; const sg = c.createRadialGradient(cx, cy, 0, cx, cy, T2 * 3.2); sg.addColorStop(0, rgba('#BFFFE6', 0.45 * lk)); sg.addColorStop(1, rgba('#7FEFC0', 0)); c.fillStyle = sg; emblemPath(c, 'shield', cx, cy + T2 * 0.3, T2 * 3.0); c.fill(); c.strokeStyle = rgba('#DFFFF0', 0.55 * lk); c.lineWidth = Math.max(1.5, T2 * 0.06); c.stroke(); c.restore();
       L.q(Q => { Q.glow(cx, cy + T2 * 0.2, T2 * 3.6, BR.W.col, 0.3 * lk, 0.75); Q.caustic(cx, cy, T2 * 3.2, '#BFFFE6', 0.25 * lk, 2.4, 0.8); });
       // the strike places, and each gnawer winding up a bite there: a filling arc and a line to the crystal
-      for (let i = 0; i < NSLOT; i++) { const p = slotPos(i), Xs = X.sx(p.x), Ys = X.sy(p.y); c.strokeStyle = 'rgba(40,70,60,.35)'; c.lineWidth = Math.max(1, T2 * 0.04); c.beginPath(); c.arc(Xs, Ys, T2 * 0.36, 0, TAU); c.stroke(); }
+      for (let i = 0; i < NSLOT; i++) { const p = slotPos(i), Xs = X.sx(p.x), Ys = X.sy(p.y); if (typeof BEL_MECH !== 'undefined' && BEL_MECH.pic(c, 'spot', 0, Xs, Ys, T2)) continue;   /* vNEXT HD: a ring of bronze let into the floor */ c.strokeStyle = 'rgba(40,70,60,.35)'; c.lineWidth = Math.max(1, T2 * 0.04); c.beginPath(); c.arc(Xs, Ys, T2 * 0.36, 0, TAU); c.stroke(); }
       if (T.state === 'run') for (const m of T.all) { if (m.dead || !m.gn || m.gn.s !== 'wind') continue; const u = clamp(m.gn.t / TUNE.WIND, 0, 1), Xs = X.sx(m.x), Ys = X.sy(m.y);
         c.strokeStyle = 'rgba(10,20,30,.7)'; c.lineWidth = T2 * 0.13; c.beginPath(); c.arc(Xs, Ys, T2 * 0.5, 0, TAU); c.stroke(); c.strokeStyle = u > 0.7 ? '#FF5A4D' : '#FFB347'; c.lineWidth = T2 * 0.08; c.beginPath(); c.arc(Xs, Ys, T2 * 0.5, -Math.PI / 2, -Math.PI / 2 + TAU * u); c.stroke();
         c.strokeStyle = rgba('#FF7A5A', 0.3 + 0.5 * u); c.lineWidth = T2 * 0.06; c.beginPath(); c.moveTo(Xs, Ys); c.lineTo(cx, cy); c.stroke(); label(c, '!', Xs, Ys - T2 * 0.95, T2 * 0.34, u > 0.7 ? '#FF5A4D' : '#FFD27A', { w: 900 });
         L.q(Q => Q.glow(Xs, Ys, T2 * 0.8, '#FF7A5A', 0.25 + 0.4 * u)); }
       // the approaches under pressure: a direction marker with the shield at each mouth
       if (T.state === 'run') { const n = threat(); APP.forEach((a, i) => { if (!n[i]) return; const Xs = X.sx(a.mouth.x + a.dir[0] * 0.9), Ys = X.sy(a.mouth.y + a.dir[1] * 0.9), k = 0.6 + 0.4 * Math.sin(t * 6 + i), hot = n[i] > 12;
+        if (typeof BEL_MECH !== 'undefined' && BEL_MECH.lane(c, Xs, Ys, T2, Math.atan2(a.dir[1], a.dir[0]), hot, k)) { label(c, `${a.name} · ${n[i]}`, Xs, Ys - T2 * 0.95, T2 * 0.26, hot ? '#FFD3CC' : '#FFFFFF'); return; }   // vNEXT HD
         c.save(); c.translate(Xs, Ys); c.rotate(Math.atan2(a.dir[1], a.dir[0])); c.fillStyle = rgba(hot ? '#FF7A5A' : BR.W.col, 0.55 * k); c.beginPath(); c.moveTo(T2 * 0.9, 0); c.lineTo(-T2 * 0.3, -T2 * 0.6); c.lineTo(-T2 * 0.3, T2 * 0.6); c.closePath(); c.fill(); c.restore();
         emblem(c, 'shield', Xs, Ys, T2 * 0.28, hot ? '#FFD3CC' : BR.W.hi); label(c, `${a.name} · ${n[i]}`, Xs, Ys - T2 * 0.75, T2 * 0.26, hot ? '#FFD3CC' : '#FFFFFF'); }); }
       // ribbed windows round the north side: the dark sea pressing on the glass
@@ -789,7 +790,7 @@ var BELFRY_HALL = (() => {
       // smooth slate, the shallow water round its edge, three broad brass rings
       const fg = c.createRadialGradient(cx - T2 * 3, cy - T2 * 4, T2 * 2, cx, cy, C.r * T2); fg.addColorStop(0, '#3E505C'); fg.addColorStop(0.7, P.SLATE); fg.addColorStop(1, '#1E2A32'); c.fillStyle = fg; c.beginPath(); c.arc(cx, cy, (C.r - 0.2) * T2, 0, TAU); c.fill();
       c.beginPath(); c.arc(cx, cy, (C.r - 0.2) * T2, 0, TAU); c.arc(cx, cy, (C.r - 1.5) * T2, 0, TAU, true); c.fillStyle = 'rgba(40,110,135,.55)'; c.fill('evenodd'); c.strokeStyle = 'rgba(200,245,250,.35)'; c.lineWidth = Math.max(1, T2 * 0.04); c.beginPath(); c.arc(cx, cy, (C.r - 1.5) * T2, 0, TAU); c.stroke();
-      for (const r of [5, 9.5, 13.4]) { c.strokeStyle = 'rgba(30,22,10,.55)'; c.lineWidth = T2 * 0.3; c.beginPath(); c.arc(cx, cy, r * T2, 0, TAU); c.stroke(); c.strokeStyle = P.BRASS; c.lineWidth = T2 * 0.2; c.stroke(); c.strokeStyle = 'rgba(255,235,180,.35)'; c.lineWidth = T2 * 0.05; c.stroke(); }
+      if (!(typeof BEL_MECH !== 'undefined' && BEL_MECH.rings(c, cx, cy, T2, [5, 9.5, 13.4]))) for (const r of [5, 9.5, 13.4]) { /* vNEXT HD: the three rings as bronze rails let into the floor (31b4b) */ c.strokeStyle = 'rgba(30,22,10,.55)'; c.lineWidth = T2 * 0.3; c.beginPath(); c.arc(cx, cy, r * T2, 0, TAU); c.stroke(); c.strokeStyle = P.BRASS; c.lineWidth = T2 * 0.2; c.stroke(); c.strokeStyle = 'rgba(255,235,180,.35)'; c.lineWidth = T2 * 0.05; c.stroke(); }
       }
       L.q(Q => Q.caustic(cx, cy, (C.r - 0.3) * T2, '#7FE0F0', lowFx() ? 0.06 : 0.1, 5.3, 1));
       // the committed lines: each spinning roller shows where it will go, a countdown ring round it

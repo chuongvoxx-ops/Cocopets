@@ -228,13 +228,14 @@ var BEL_DOORS = (() => {
     try { PT = th || null; S = K.surface(b[0], b[1], b[2], b[3], P); withLight(K, PT, () => DEFS[name](K, S, v)); S.unlock(); } catch (e) { if (typeof console !== 'undefined') console.warn('BEL_DOORS', name, v, e); if (S) S.cv.width = S.cv.height = 1; return null; } finally { PT = null; }   // v437 GR: (in its theme's light)
     const cv = document.createElement('canvas'); cv.width = S.w; cv.height = S.h; cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1;   // (the work canvas given back at once)
     const ms = now() - t0; STATS.painted++; STATS.paintMs += ms; budMs += ms; return { cv, ax: S.ax, ay: S.ay, P }; }
+  const hdM = () => typeof BEL_MECH !== 'undefined' && BEL_MECH.on();   // vNEXT HD
   const qP = P => Math.max(8, Math.round(Math.exp(Math.round(Math.log(P) * 10) / 10)));
   function sprite(name, v, P, force, th) { if (!BP()) return null; P = Math.max(8, Math.round(P)); const key = keyOf(name, v, P, th); let s = CACHE.get(key); if (s) return s;
     const t = now(); if (t - budT > 30) { budT = t; budMs = 0; } if (!force && budMs > 14) return null;   // (a painting budget: what does not fit waits a frame)
     s = paint(name, v, P, th); if (!s) return null; if (CACHE.size > 60) { CACHE.forEach(q => { if (q.cv) q.cv.width = q.cv.height = 1; }); CACHE.clear(); } CACHE.set(key, s); return s; }
   /* a picture at a screen spot: its feet at (Xs, Ys) (a disc's centre), T px a tile; o: { rot, sx (a squash about the feet: a leaf on
      its hinge), alpha, dark (0..1 shade laid over it), th (a theme; else the door being drawn's) } -> false when it is not painted (the caller draws its old art) */
-  function pic(c, name, v, Xs, Ys, T, o) { if (!BP() || !BOX[name] || !BOX[name][v]) return false; o = o || {}; const m = c.getTransform ? c.getTransform() : null, dpr = Math.min(2, m ? Math.max(0.5, Math.hypot(m.a, m.b)) : 1), th = o.th || TH;
+  function pic(c, name, v, Xs, Ys, T, o) { if (!TH && !(o && o.th) && hdM() && BEL_MECH.door(c, name, v, Xs, Ys, T, o)) return true;   /* vNEXT HD: the piece as a model (31b4), when it is ready */ if (!BP() || !BOX[name] || !BOX[name][v]) return false; o = o || {}; const m = c.getTransform ? c.getTransform() : null, dpr = Math.min(2, m ? Math.max(0.5, Math.hypot(m.a, m.b)) : 1), th = o.th || TH;
     let P = qP(T * dpr); if (BASE && P <= BASE * 1.1 && P >= BASE * 0.6) P = BASE;
     let s = sprite(name, v, P, false, th); if (!s) { const pre = keyOf(name, v, '', th); for (const [k, s2] of CACHE) if (k.startsWith(pre)) { s = s2; break; } if (!s) { STATS.misses++; return false; } }
     const f = T / s.P, sx = o.sx == null ? 1 : o.sx; STATS.draws++; c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (sx !== 1) { const pv = o.pv || 0; c.translate(pv, 0); c.scale(sx, 1); c.translate(-pv, 0); }
@@ -282,6 +283,7 @@ var BEL_DOORS = (() => {
     const RC = (TH && TH.recess) || ['#04080C', '#123A3A', '#0A1418'], GI = (TH && TH.glowIn) || [[235, 255, 245], [170, 240, 215], [60, 150, 130]];   // v437 GR: (a themed door's own colours)
     const g = c.createLinearGradient(0, Ys - G.ZA * T, 0, Ys); g.addColorStop(0, RC[0]); g.addColorStop(1, on ? RC[1] : RC[2]); c.fillStyle = g; c.fillRect(Xs - G.WO * T, Ys - G.ZA * T, G.WO * 2 * T, G.ZA * T);
     if (lit > 0.01) { const r = G.ZS * T, cg = c.createRadialGradient(Xs, Ys - r * 0.55, 0, Xs, Ys - r * 0.55, r * 1.1); cg.addColorStop(0, `rgba(${GI[0]},${(0.95 * lit).toFixed(3)})`); cg.addColorStop(0.35, `rgba(${GI[1]},${(0.7 * lit).toFixed(3)})`); cg.addColorStop(1, `rgba(${GI[2]},${(0.35 * lit).toFixed(3)})`); c.fillStyle = cg; c.fillRect(Xs - G.WO * T, Ys - G.ZA * T, G.WO * 2 * T, G.ZA * T); }
+    if (!TH && hdM()) BEL_MECH.way(c, Xs, Ys, T, G, lit);   /* vNEXT HD: the passage beyond, lit as the way opens */
     c.restore(); }
   function archPath(c, Xs, Ys, T, G, inset) { const wo = G.WO - inset, n = 18; c.moveTo(Xs - wo * T, Ys - G.PL * T); c.lineTo(Xs - wo * T, Ys - G.ZS * T); for (let i = 1; i <= n; i++) { const x = -wo + wo * i / n; c.lineTo(Xs + x * T, Ys - archZ(x, wo, G.ZS, G.ZA - inset) * T); } for (let i = 1; i <= n; i++) { const x = wo * i / n; c.lineTo(Xs + x * T, Ys - Math.max(G.ZS, archZ(x, wo, G.ZS, G.ZA - inset)) * T); } c.lineTo(Xs + wo * T, Ys - G.PL * T); c.closePath(); }
   // two leaves on their hinges: each foreshortened about its hinge as it swings in, its thickness showing at its free edge, shading as it turns
@@ -290,7 +292,7 @@ var BEL_DOORS = (() => {
     let okL = true; for (const side of [-1, 1]) { const hx = Xs + side * G.WO * T + vib, v = kind + (side < 0 ? 'l' : 'r');
       if (cs > 0.02) { if (!pic(c, 'leaf', v, Xs + vib, Ys, T, { sx: cs, pv: side * G.WO * T, dark: 0.08 + sn * 0.5 })) { okL = false; break; }   // (the picture's feet at the seam, swung about its hinge)
         // the free edge's thickness (it shows as the leaf turns)
-        const ex = hx - side * G.WO * T * cs, w = G.TH * T * sn; if (w > 0.6) { const zt = archZ(G.WO * (1 - cs) * 0.999, G.WO, G.ZS, G.ZA); const gr = c.createLinearGradient(ex, 0, ex - side * w, 0); gr.addColorStop(0, '#6E5430'); gr.addColorStop(1, '#2A2016'); c.fillStyle = gr; c.fillRect(Math.min(ex, ex - side * w), Ys - Math.max(G.ZS, zt) * T, w, (Math.max(G.ZS, zt) - G.PL) * T); } } }
+        const ex = hx - side * G.WO * T * cs, w = G.TH * T * sn; if (w > 0.6 && !(!TH && hdM() && BEL_MECH.ready('leaf', v)))   /* vNEXT HD: (a model's leaf has its own edge) */ { const zt = archZ(G.WO * (1 - cs) * 0.999, G.WO, G.ZS, G.ZA); const gr = c.createLinearGradient(ex, 0, ex - side * w, 0); gr.addColorStop(0, '#6E5430'); gr.addColorStop(1, '#2A2016'); c.fillStyle = gr; c.fillRect(Math.min(ex, ex - side * w), Ys - Math.max(G.ZS, zt) * T, w, (Math.max(G.ZS, zt) - G.PL) * T); } } }
     c.restore(); if (!okL) return false;
     // the rosette on the seam, turning as it unlocks (and riding away on the right leaf)
     if (kind === 'std' || kind === 'boss') { const zr = kind === 'boss' ? 1.02 : 0.92, rx = Xs + G.WO * T * (1 - cs) + vib; if (cs > 0.3) pic(c, 'lock', kind, rx, Ys - zr * T, T, { rot: ss(0, 1, lock) * TAU * (kind === 'boss' ? 0.5 : 0.75), sx: cs, dark: sn * 0.5 }); }
@@ -319,7 +321,7 @@ var BEL_DOORS = (() => {
   function drawDoor(c, Xs, Ys, T, D, on, t, text) { const T0 = TH; TH = D.th || null; try { return drawDoor0(c, Xs, Ys, T, D, on, t, text); } finally { TH = T0; } }   // v437 GR: (drawn in its theme, if it has one)
   function drawDoor0(c, Xs, Ys, T, D, on, t, text) { const kind = D.kind, G = GEO[kind]; if (!pic(c, 'frame', kind, -9999, -9999, T)) return false;   // (the surround painted, else the old gate)
     D.lit = clamp((D.lit || 0) + ((on ? 1 : 0) - (D.lit || 0)) * 0.08, 0, 1); const lit = D.lit * (kind === 'lift' ? 1 : Math.max(0.25, D.kE)), vib = D.vib * Math.sin(t * 70) * T * 0.01;
-    c.save(); c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(Xs, Ys + T * 0.1, (G.WO + G.JW + 0.35) * T, T * 0.34, 0, 0, TAU); c.fill(); c.restore();
+    if (!(!TH && hdM() && BEL_MECH.shade(c, kind, Xs, Ys, T))) { c.save(); c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(Xs, Ys + T * 0.1, (G.WO + G.JW + 0.35) * T, T * 0.34, 0, 0, TAU); c.fill(); c.restore(); }   /* vNEXT HD */
     recess(c, Xs, Ys, T, G, on, lit, t);
     if (!(kind === 'lift' ? liftDoor(c, Xs, Ys, T, D, t, false) : leaves(c, Xs, Ys, T, D, kind, t))) return false;
     pic(c, 'frame', kind, Xs + vib * 0.4, Ys, T); if (kind === 'lift') liftDoor(c, Xs, Ys, T, D, t, true);
