@@ -189,7 +189,7 @@ GAMES.dungeon = {
     /* one big banner at a time; small ones stack two deep, newest at the bottom */
     function banner(s, sub, color, life, big, astral, kind) {   /* (v483 UB: kind, optional: 'hazard' (a trap's first warning), 'boss' (a boss's roar): the sleek banner's accent, 20b4) */
       if (banners.some(b => b.s === s && b.t < 0.5)) return;
-      if (big && g.intro > 0 && F.rift && s === F.rift.name.toUpperCase()) { g.introSay = sub || ''; g.introK = Math.max(g.introK || 0, Math.min(life || 1.6, 2.6)); return; }   /* vNEXT HD: the stage's name stands on its opening card already: the card takes the line and stays for it, no second title under it */
+      if (big && (g.intro > 0 || g.introK > 0) && F.rift && s === F.rift.name.toUpperCase()) { if (sub && sub !== cardLine()) { g.introSay = sub; g.introK = Math.max(g.introK || 0, 2.4); } return; }   /* vNEXT HD: the stage's name stands on its opening card already: the card takes the line and stays for it, no second title under it */
       const same = banners.filter(b => b.big === !!big);
       if (big) same.forEach(b => { b.t = Math.max(b.t, b.life * 0.8); });
       else if (same.length >= 2) banners.splice(banners.indexOf(same[0]), 1);
@@ -3646,7 +3646,7 @@ GAMES.dungeon = {
           [vig, vigFull, redFull, redHalf, feverFull, stormHaze, lc].forEach(free); vig = vigFull = redFull = redHalf = feverFull = stormHaze = null;
           if (FD && FD.release) FD.release(); if (DunWorld.dropProps) DunWorld.dropProps(); } catch (e) {} }, reparty,
       partyState() { return party.map((m, k) => ({ uid: m.p.uid, down: !!m.down, cur: k === cur })); },   /* v460 META: who is knocked out, who leads (the Pets & Team sheet's double-tap, 21c) */
-      start() { g.intro = 2.4; api.sfx.hum(); },
+      start() { g.intro = 2.4; g.introK = F.rift && F.rift.kind !== 'boss' ? 3.4 : 0; /* vNEXT HD: the card stays a second longer in place of the second title (banner()) */ api.sfx.hum(); },
       down(x, y, id) {
         if (AN && AN.S.cine) return;
         const RHd = RIFT && RIFT.hud ? RIFT.hud() : null;   // (a rift stage with its own single button: only that, and the stick)
