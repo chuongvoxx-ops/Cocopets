@@ -1381,6 +1381,7 @@ GAMES.dungeon = {
     }
     const chillPet = t => { me.chill = Math.max(me.chill, t); };
     const X = {
+      TS: () => TS, SK: () => SK(),   /* vNEXT HD: how sharp the screen is (31a HD.res): without them every HD picture was painted at 1 x */
       F, M, me, g, mons, eshots, zones, sfx: api.sfx, freeSpot,   // (freeSpot: the rift brood and their mini bosses place what they call or lay with it)
       ST: () => ST,   // the pet's live stats (monsters' onDeath hooks use it, e.g. the Torn Hull's charge cell hurting a pet standing too close)
       walkPoint, unstick, moveEnt, blocked, los, rayLen, fleeStep: m => flowStep(m, true),
@@ -2522,12 +2523,13 @@ GAMES.dungeon = {
       if (m.fiend) { if (FD) FD.drawBoss(c, m, X, Yg); return; }
       if (FR && m.af && m.boss && FR.drawBoss && FR.drawBoss(c, m, X, Yg - z, r)) return;   /* AF H6 */
       if (m.boss) { drawBoss(c, m, X, Yg - z, r); return; }
-      if (m.falling != null) { const u = 1 - m.falling / 0.55; c.save(); c.globalAlpha = 1 - u; c.translate(X, Yg + u * T * 0.8); c.scale(1 - u * 0.7, 1 - u * 0.7); c.rotate(u * 4); const s = DunArt.monSprite(m.type, m.r * TS * SK(), m.ph, m.color, '', false), k2 = g.zoom / SK(); c.drawImage(s.cv, -s.half * k2, -s.half * k2, s.half * 2 * k2, s.half * 2 * k2); c.restore(); return; }
+      if (m.falling != null) { const u = 1 - m.falling / 0.55; c.save(); c.globalAlpha = 1 - u; c.translate(X, Yg + u * T * 0.8); c.scale(1 - u * 0.7, 1 - u * 0.7); c.rotate(u * 4); if (m.hdDraw && m.hdDraw(c, m, 0, 0, 0, T, 1)) { c.restore(); return; } /* vNEXT HD */ const s = DunArt.monSprite(m.type, m.r * TS * SK(), m.ph, m.color, '', false), k2 = g.zoom / SK(); c.drawImage(s.cv, -s.half * k2, -s.half * k2, s.half * 2 * k2, s.half * 2 * k2); c.restore(); return; }
       const lit = hyp(m.x - me.x, m.y - me.y) < 8;
       // aura for elites, and a purple flare while a monster winds up its ult
       if (m.elite) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45 + 0.15 * Math.sin(g.t * 5); const col = AFFIXES[m.affixes[0]].color, s2 = r * 2.4; blitSized(c, glowSprite(col), X - s2, Yg - z - s2, s2 * 2, s2 * 2); c.restore(); }
       if (m.ultFx > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(0.7, m.ultFx) * (0.7 + 0.3 * Math.sin(g.t * 20)); const s2 = r * 2.6; blitSized(c, glowSprite('#E07BF0'), X - s2, Yg - z - s2, s2 * 2, s2 * 2); c.restore(); }
       if (m.hasted > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3; const s2 = r * 1.8; blitSized(c, glowSprite('#B983F5'), X - s2, Yg - z - s2, s2 * 2, s2 * 2); c.restore(); }
+      if (!(m.hdDraw && m.hdDraw(c, m, X, Yg, z, T))) {   /* vNEXT HD: a rift's modelled brood draws itself (31b5b); else the old sprite */
       const mode = m.type === 'roller' && (m.act === 'roll' || m.act === 'curl') ? 'ball' : m.type === 'crab' && m.block > 0 ? 'block' : m.type === 'skull' && m.pile ? 'pile' : (typeof m.mode === 'string' ? m.mode : '');
       const fcd = m.face < 0 && DunArt.FACED && DunArt.FACED(m.type);   /* v463 SM: a model baked facing each way (Rift 04's brood, 20s7): its own left-facing frames ('<'), not the right-facing one mirrored */
       const s = DunArt.monSprite(m.type, m.r * TS * SK(), m.ph, m.color, fcd ? mode + '<' : mode, m.flash > 0 && !m.boss), k2 = g.zoom / SK();
@@ -2541,8 +2543,8 @@ GAMES.dungeon = {
       if (m.type === 'wisp' || m.type === 'gremlin' && m.life < 3 && Math.floor(g.t * 10) % 2) c.globalAlpha = m.type === 'wisp' ? 0.85 : 0.5;
       c.drawImage(s.cv, -s.half * k2, -s.half * k2, s.half * 2 * k2, s.half * 2 * k2);
       if (m.flash > 0 && !m.boss && DunArt.LITEFL && DunArt.LITEFL[m.type]) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6; c.drawImage(s.cv, -s.half * k2, -s.half * k2, s.half * 2 * k2, s.half * 2 * k2); }   /* v540 MP: (a hit's flash: the picture added on, no white copy kept) */
-      c.restore();
-      if (m.elite) DunArt.crown(c, X, Yg - z - r * 1.05, r * 0.7);
+      c.restore(); }
+      if (m.elite) DunArt.crown(c, X, Yg - z - r * (1.05 + (m.hdUp || 0)), r * 0.7);
       if (m.shield > 0) { c.save(); c.globalAlpha = 0.35 + 0.2 * (m.shield / m.shieldMax); c.strokeStyle = '#8FE3F0'; c.lineWidth = 2.5; c.beginPath(); c.arc(X, Yg - z, r * 1.3, 0, 6.283); c.stroke(); c.fillStyle = 'rgba(143,227,240,.15)'; c.fill(); c.restore(); }
       if (m.freeze > 0) {   // frozen: a block of ice round it, faceted, lit from within, a frost star over it
         const ix = X, iy = Yg - z - r * 0.1, R2 = r * 1.3; c.save(); c.globalAlpha = Math.min(1, m.freeze * 3);
@@ -2557,7 +2559,7 @@ GAMES.dungeon = {
       if (m.burn > 0 && g.t - (m.emberT || -1) > 0.1 && parts.length < 300) { m.emberT = g.t; part({ kind: 'ember', x: m.x + (Math.random() - 0.5) * m.r, y: m.y - m.r * 0.6, vx: 0, vy: -1.5, life: 0.35, max: 0.35, size: 3, color: '#FF9F43' }); }
       if (m.venom > 0) { c.fillStyle = '#9BE07A'; for (let i = 0; i < Math.min(3, m.venom); i++) { c.beginPath(); c.arc(X + (i - 1) * r * 0.5, Yg - z - r * 1.15 - Math.abs(Math.sin(g.t * 4 + i)) * 4, 2.6, 0, 6.283); c.fill(); } }
       if (m.type === 'gremlin') { const w = Math.max(28, r * 2.4); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(X - w / 2, Yg - z - r - 16, w, 5); c.fillStyle = '#9BD15E'; c.fillRect(X - w / 2 + 1, Yg - z - r - 15, (w - 2) * clamp(m.life / 15, 0, 1), 3); }
-      if (m.hp < m.maxhp && lit && m.type !== 'gremlin') { const w = Math.max(22, r * 2); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(X - w / 2, Yg - z - r - 10, w, 5); c.fillStyle = m.elite ? '#FFD447' : m.pile ? '#EDE6D6' : '#FF5C5C'; c.fillRect(X - w / 2 + 1, Yg - z - r - 9, (w - 2) * Math.max(0, m.hp / m.maxhp), 3); }
+      if (m.hp < m.maxhp && lit && m.type !== 'gremlin' && !(m.hdDraw && m.calLeader) /* vNEXT HD: a modelled leader has its own bar above its head (20zz9) */) { const w = Math.max(22, r * 2), hu = (m.hdUp || 0) * r; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(X - w / 2, Yg - z - r - hu - 10, w, 5); c.fillStyle = m.elite ? '#FFD447' : m.pile ? '#EDE6D6' : '#FF5C5C'; c.fillRect(X - w / 2 + 1, Yg - z - r - hu - 9, (w - 2) * Math.max(0, m.hp / m.maxhp), 3); }
       if (m.elite && lit && hyp(m.x - me.x, m.y - me.y) < 5.5) GFX.textS(c, m.ename, X, Yg - z - r - 22, 10, AFFIXES[m.affixes[0]].color);
     }
     function drawBoss(c, m, X, Y, r) {
@@ -3151,6 +3153,7 @@ GAMES.dungeon = {
         { const pz = me.ride ? Math.min(me.z || 0, 8) * 0.7 : 0; put(me.x, me.y - 0.3 - pz, pr, 1); put(me.x, me.y - 0.3 - pz, 3, 0.6); }   /* v488 WC: (pz) its light goes up with a pet riding high (20zzk3d) */
         for (const t of M.lights) { if (Math.abs(t.x - cam.x) > 14 || Math.abs(t.y - cam.y) > 18) continue; const f = 0.9 + 0.1 * Math.sin(g.t * 11 + t.ph); put(t.x, t.y + (t.kind === 'torch' ? 0.4 : -0.3), t.r * f, 0.85); }
         for (const l of lights) put(l.x, l.y, l.r, clamp(l.life / l.max, 0, 1));
+        if (g.hdLit) for (const l of g.hdLit) if (l.a > 0) put(l.x, l.y, l.r, l.a);   /* vNEXT HD: what glows by itself and moves (the reef lanterns, 31b5b): { x, y, r, a }, kept by its owner */
         // (green fireflies light the night sand about them)
         for (const p of amb) if (p.kind === 'greenflies') { const a = clamp(Math.min(p.life, p.max - p.life) / 0.8, 0, 1) * (0.55 + 0.45 * Math.sin(g.t * 2.6 + p.ph)); if (a > 0.08) put(p.x, p.y, 1.7, 0.55 * a); }
         for (const s2 of shrines) if (!s2.used && Math.abs(s2.x - cam.x) < 14 && Math.abs(s2.y - cam.y) < 18) put(s2.x, s2.y - 1, 2.6, 0.7);
