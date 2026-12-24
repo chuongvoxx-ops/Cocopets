@@ -6,7 +6,7 @@
 const { open, AF } = require('./_forest-world-lib'), path = require('path'), fs = require('fs');
 const LVL = +(process.env.LVL || 117), DIR = process.env.SHOTDIR || path.resolve(__dirname, '../shots'); fs.mkdirSync(DIR, { recursive: true });
 let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FAIL ') + s); if (!c) fails++; };
-(async () => { const t0 = Date.now(), T = await open({ lvl: LVL, god: false, inject: 'window.__AFB = AF_BOSS; window.__ART = AF_ART; window.__SI = AF_SIROCCA;\n' }), page = T.page, M = AF.pad(10, 'M');
+(async () => { const t0 = Date.now(), T = await open({ lvl: LVL, god: false, inject: 'window.__AF_GL = 1; window.__AFB = AF_BOSS; window.__ART = AF_ART; window.__SI = AF_SIROCCA;\n' }), page = T.page, M = AF.pad(10, 'M');
   await T.enter({ x: M.x - 3, y: M.y + 4, z: M.z }); console.log(`  stage ready in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   const r0 = await page.evaluate(M => { const P = window.__pp, A = window.__AF, G = P.arc.game, D = G._dbg, K = window.__K = { now: 1000, G, D, me: D.me, g: D.g, made: D.RIFT.made }; P.arc.paused = true; if (A.clock.src) A.clock.src({ wall: () => 1.7e12 + K.now, perf: () => K.now });
     K.W = K.made.world; K.B = K.made.bosses; K.H = K.made.hunt; K.S = window.__AFB.S; K.step = (k, f) => { for (let i = 0; i < k; i++) { K.now += 1000 / 60; if (f) f(i); G.update(1 / 60); } };

@@ -943,7 +943,7 @@ Everything went through the two-slot lock.
 ### W3 (population and species, `30f-forest-pop.js`, `30f2-forest-species.js`): pass 1
 
 1. **What pass 1 populates.** All 880 slots are records with timers, health and generations; only districts 01, 04 and 05 have
-   bodies (`AF_POP.C.PASS`; `null` opens all twelve). Cinderquill has no `MON` entry yet, and none of its packs are in those three.
+   bodies (`AF_POP.C.PASS`; `null` opens all twelve). (Cinderquill's `MON` entry came later, with its rules.)
 2. **§5.3 Events.** A kill is `af:pop:dead { tx, slot, id, sp, mon, species, part, el, hab, key, d, x, y, z, fl, gen, seq, due, L, how, t }`;
    `af:kill` carries the same payload (listen to one of them). `tx = 'pk<slot>g<gen>'` names one life of one slot, so a save
    rolled back to before the kill repeats the same id and a transaction ledger pays it once. The save branch already holds the
@@ -1165,8 +1165,8 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
    2,905 slots in 416 packs. After any change of the ground, the traps, the courses or the seams of 30a: run the tool, then `tests/_forest-crowd-rules.js`.
 2. **Slots of a pack are `H.ixs`,** no longer `s0 .. s0 + n`. `AF_POP.NS / NH` are the totals; `AF_DATA.counts` stays the survey's. `T().slot[ix]` replaces `AF.slots()[ix]` in 30f.
 3. **The hunt director knows the 144 only.** A further pack of a district follows its nearest neighbour (`H.par`): held, fleeing and home with it. The passages' packs are never held.
-4. **Cinderquill's places** are held by a kind that exists (`AF_PACKS.STAND`, by the seam's element) until it has rules: then empty `STAND` in the tool. Everything that names a
-   territory's kind asks for `STAND` first (30f, 30h `kindOf`, 30e `placeOf`).
+4. **All seven kinds live in their own territories** (Cinderquill too, 31 of the survey's and 62 further packs). `AF_PACKS.STAND` (territory -> another kind that holds it) is empty; everything that
+   names a territory's kind still asks it first (30f, 30h `kindOf`, 30e `placeOf`).
 5. **`AF_POP.C`**: `PASS: null` opens all twelve districts; `BEASTS: [1, 4, 5]` is where great beasts roam; `POOL` bodies awake at once, the one number to turn (`SHARE`: its part by picture quality, which Auto steps by itself, and with fewer effects); `CALM` a passage pack's shorter sight.
    `AF_POP.passagePacks()` -> `[{ id, passage, d, x, y, z, r, sp, n }]` for whoever lays things along the passages.
 6. **What a crowd may do to one pet** (30f2 `CROWD`): at most `ATK` attack at once, and every attack takes its share (`LOAD`, by how hard its kind hits) of one rhythm. A cap alone made
@@ -1227,7 +1227,10 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
     are 80-151 damage a second, 1.9 x apart, wider than the 60-100 s band (1.67 x), so no one constant puts every pet inside
     it. 3.5 is the middle (8,512 health at boss level 14; by proportion 98 / 106 s and 66 / 56 s, NOT run). Pass 2: measure a fixed
     set of pets and gear, and calibrate on their median.
-12. **Waiting on others.** The arena's broken scenery restored at a safe respawn (W2's breakables: `af:hunt:spawn` is the
+12. **Sirocca (30g6).** Her dives are measured before they are drawn (`env.way`, her own size and 0.15 tile to spare, there and back): the red ends where she ends, she never meets a wall and lands on the cast's floor.
+    New in the contract, all optional: `aim: c => heading` with `rate` (a tail's blow), `room` (open metres a move needs), `roam` (districts beyond `AF_POP.C.BEASTS`: hers are her seven homes, each tried in
+    `tests/_forest-boss-sirocca.js`), `fx` (her effects stand in her own file). Any blow's `push` now stops at a lip (Backdraft, Floodplain).
+13. **Waiting on others.** The arena's broken scenery restored at a safe respawn (W2's breakables: `af:hunt:spawn` is the
     moment); sounds (W8 hears `af:hunt:arrive / :flee`; `af:boss:cast` is there for a tell's sound); the map's cards (W7).
 
 ### AF-int (the integration of pass 1; lines a later merge must keep)
@@ -1237,7 +1240,7 @@ Every one is marked `AF-int` in the code. `node tests/_forest-seams.js` runs all
 - **30h3-forest-trailmarks.js (new; module `hunt`).** Draws the trails (30h2 is data only), offers EXAMINE on W7's button beside the
   newest print of a lost beast, says the arrival in words. `30h` hands on `drawGround`, `marks()`, and calls `start / read / stop`.
 - **30h, what may roam.** `AF_HUNT.create({ able(sp), legal(sp, d) })`: a species needs its boss file, a district needs packs
-  (`AF_POP.C.PASS`). Pass 1 therefore has two roaming beasts in 01, 04 and 05; a new `30g*` file or an opened district widens it with no
+  (`AF_POP.C.PASS`). Pass 1 therefore had two roaming beasts in 01, 04 and 05 (Sirocca brings her own arenas: `spec.roam`); a new `30g*` file or an opened district widens it with no
   edit here. `force({ place })` is not limited. On entry the idle beasts are rescaled to the party.
 - **Traps and boss casts (30e2, 30g).** `bosses.hazards()` -> the blows still to come, `[[shape, ...], ...]` (AF_BOSS shapes; low blows are left
   out, a hop is their way out). A trap about to warn counts them (`trapShuts`); a boss about to cast asks `traverse.castShuts(blows,
@@ -1351,7 +1354,8 @@ view, 30 MB with fewer effects. Kit pictures have a soft ceiling (22 MB, 9 with 
 - `EDGE` (30f3): the rim's strength and the ink a band (lower x3, elsewhere x2, a dark ink). Chosen from the sheet's kind `rim` on the lighter earth's own colours, with red under half of each body: a pale ink blurs the shapes, a stronger rim under a dark line does not.
 - The crab's pictures are painted at 74 px a tile at most (`CRAB`): at High quality (94) they did not fit the monsters' 16 MB and were painted over and over.
 - `ROOM` / `REST` (30f2): bodies of a kind keep apart by their drawn size, while chasing sideways only and at most at half pace (a crab behind another counts as nearer than one beside it); at home through 30f's own push (`room`).
-- Cinderquill has no rules yet: actions `flare` (0.8 s tell) and `fire`; give its `afAtk.k` those names (or its `mode`) and it plays them.
+- Cinderquill (30f2): `flare` 0.8 s, then `AF_SPECIES.LIVE.quills`, five quills at -30, -8, 0, 8, 30 degrees, 12 tiles/s, each as far as nothing shuts the sight (the lane is drawn that long); one blow a volley. A pet fits the
+  22 degree gaps from 2.4 tiles out. The quills go out with the creature that threw them.
 - Tests: `_fa-mons-geo.js` and `_fa-mons-live.js` (node), `_fa-mons-sheet.js` (pictures, with tools/forest/art-studio.js). `window.__FM_OFF = 1`: the 2D painters.
 
 ### FA-boss1 (the living bosses: Thornwake, Raku, Hollow Cantor, Vesperax)
