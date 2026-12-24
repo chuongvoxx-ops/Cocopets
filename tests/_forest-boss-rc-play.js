@@ -3,7 +3,7 @@
 //   bells   (Hollow Cantor) a bell of the choir broken by the pet's own attacks, and the toll that follows it
 // One browser; the page's loop only draws, the test moves the game 1/60 s a step.
 //   moves   each move cast at a mark: a pet that stands inside the red area is struck, one that stands where the counter says is not
-//   solo    the beast fought to its death (level + 2, its full health) by a pet that leaves the red areas on foot and strikes with its own attacks:
+//   solo    the beast fought to its death (level + 2, its full health) by a pet that leaves the red areas on foot and strikes with its own attacks, now and then from behind:
 //           the seconds it takes, the damage it takes, which moves were cast (all six)
 //   trophy  the director's own beast killed: one trophy in the bag, no body left
 //   shots   the six moves at their strike, into one sheet (SHOTDIR/<boss>-six.jpg)
@@ -38,11 +38,12 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
     ok(r.at > 0 && r.cones === 2 && r.bells === '01111' && r.bands === 2, `a bell of the choir is broken by the pet's own attacks ${r.at.toFixed(1)} s after the tell began: ${r.cones} cones and ${r.bands} bands of the toll are left`); }
 
   if (PART.includes('solo')) { r = await page.evaluate(async () => { const K = window.__K, { W, me, g, BX, D, M } = K, S = BX.S, st = D.stick, hp = BX.stats(K.B.level()).hp; const b = K.spawn(false, hp), m = b.m; K.put(M.x - 4, M.y + 1); K.heal(); me.mp = D.ST.mp; for (const k of ['cdS', 'cdS2', 'cdS3', 'cdU']) g[k] = 0;
-      const tm = g.t, d0 = g.dmgTaken, casts = [], lost = { n: 0, last: g.dmgTaken }; let steps = 0, faints = 0, dodges = 0, off = 0, lastC = null; Object.assign(st, { id: 99, ox: 0, oy: 0, x: 0, y: 0, t0: g.t, far: 99 });
-      while (K.B.body('T') && steps < 60 * 300) { const c = b.R.c; if (c && c !== lastC) { casts.push(c.ix + 1); lastC = c; } if (W.h(m.x, m.y, m.fl | 0) == null) off++;
+      const tm = g.t, d0 = g.dmgTaken, casts = [], lost = { n: 0, last: g.dmgTaken }; let steps = 0, round = false, faints = 0, dodges = 0, off = 0, lastC = null; Object.assign(st, { id: 99, ox: 0, oy: 0, x: 0, y: 0, t0: g.t, far: 99 });
+      while (K.B.body('T') && steps < 60 * 300) { const c = b.R.c; if (c && c !== lastC) { casts.push(c.ix + 1); lastC = c; round = c.mv.chain ? !round : false; } if (W.h(m.x, m.y, m.fl | 0) == null) off++;
         const ta = c ? c.t - c.M.w : 0, seen = c && c.t > 0.25, pend = seen && c.subs && c.ph < 2 ? c.subs.filter(q => q.sw && ta <= q.t1 && q.t0 - ta < 1.4) : [], inside = (x, y, r) => pend.some(q => BX.inAny(q.sw, x, y, r)); let ux = 0, uy = 0;
         if (inside(me.x, me.y, me.r + 0.15)) { let best = null, bd = 99; for (let q = 0; q < 24; q++) for (let r = 0.5; r <= 7; r += 0.5) { const x = me.x + Math.cos(q * 0.2618) * r, y = me.y + Math.sin(q * 0.2618) * r; if (r >= bd || inside(x, y, me.r + 0.2) || !W.canStand(x, y, me.fl | 0, 0.36)) continue; bd = r; best = [x, y]; } if (best) { ux = best[0] - me.x; uy = best[1] - me.y; }
           if (!me.dodge && pend.some(q => q.t0 - ta < 0.12 && BX.inAny(q.s ? q.s(Math.max(0, Math.min(1, (ta + 0.1 - q.t0) / Math.max(0.01, q.t1 - q.t0)))) : q.sw, me.x, me.y, me.r + 0.3))) { K.G.key('dodge', true); dodges++; } }
+        else if (round && c && c.ph >= 1) { const x = m.x - Math.cos(m.a) * 2.3, y = m.y - Math.sin(m.a) * 2.3, side = (me.x - m.x) * -Math.sin(m.a) + (me.y - m.y) * Math.cos(m.a) >= 0 ? 1 : -1, ahead = (me.x - m.x) * Math.cos(m.a) + (me.y - m.y) * Math.sin(m.a) > -0.6; ux = (ahead ? m.x - Math.cos(m.a) * 0.8 - Math.sin(m.a) * side * 2.4 : x) - me.x; uy = (ahead ? m.y - Math.sin(m.a) * 0.8 + Math.cos(m.a) * side * 2.4 : y) - me.y; }      // (every other time a move leaves his back open, the player goes round behind him: what the brief's answer to a flanker waits for)
         else { const d = Math.hypot(m.x - me.x, m.y - me.y); if (d > 3 && !inside(me.x + (m.x - me.x) / d * 0.5, me.y + (m.y - me.y) / d * 0.5, me.r + 0.3)) { ux = m.x - me.x; uy = m.y - me.y; } }
         const l = Math.hypot(ux, uy); st.x = l > 0.05 ? ux / l * 46 : 0; st.y = l > 0.05 ? uy / l * 46 : 0; g.tapBuf = 1; if (steps % 30 === 0) { for (const k of ['strong', 'strong2', 'strong3']) { try { D.useStrong(k); } catch (e) {} } try { D.useUlt(); } catch (e) {} }
         if (g.dmgTaken > lost.last) { lost.n++; lost.last = g.dmgTaken; } if (me.hp < D.ST.hp * 0.25) { faints++; me.hp = D.ST.hp; } K.step(1); steps++; if (steps % 600 === 0) await new Promise(q => setTimeout(q, 0)); }
