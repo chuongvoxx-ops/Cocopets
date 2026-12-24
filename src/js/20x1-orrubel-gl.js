@@ -454,6 +454,8 @@ const ORB3 = (() => {
   try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(release); } catch (e) { /* (no rift hook: nothing to register) */ }
   /* a studio portrait (tests): the model alone at screen (x, y), heading a, the pose's fields over the standing one */
   function studio(c, x, y, a, over, o) { const P = Object.assign(blankPose(), over || {}); return drawModel(c, 0, 0, a, P, Object.assign({ T: 40, sx: v => x + v * (o && o.T || 40), sy: v => y + v * (o && o.T || 40), t: (over && over.t) || 2 }, o || {})); }
-  return { on: glOn, fx: fxOn, init, update, drawBoss, drawFx, overlay, drawPod, parts, eyeAt, crownAt, burst, onBreath, spear, slamFx, peelFx, die, preload, release, studio, blankPose, HOOK, headOf,
+  /* vNEXT HD (32b6): the rig, its measures and this moment's, for the new body and its effects: what is seen stands where this rig strikes and is struck */
+  const dims = { ROOT_A, NP, NI, NE, PET_A, PA_L, PB_L, EGG_A, EGG_R, EGG_Z, EGG_H, STALK, COL_Z, HEART_Z, HR, EYE_R, EYE_Z, FOOT_R };
+  return { rig, rigNow, st3, hdOf, petFrame, dims, spearZ, SPEAR_LIFE, on: glOn, fx: fxOn, init, update, drawBoss, drawFx, overlay, drawPod, parts, eyeAt, crownAt, burst, onBreath, spear, slamFx, peelFx, die, preload, release, studio, blankPose, HOOK, headOf,
     __dbg: { get gl() { return glOn(); }, set noGL(v) { NOGL = !!v; }, get MESH() { return MESH; }, get last() { return LAST; }, get pods() { return PODC.size; }, get glStats() { const s2 = typeof GLM !== 'undefined' ? GLM.stats : {}; return Object.assign({}, s2, { ms: +GLMS.toFixed(2), frames: GLN, box: GLBOX, meshMs: +MESH_MS.toFixed(1), meshTris: MESH ? Object.values(MESH).reduce((a2, q) => a2 + (q ? q.ntri : 0), 0) : 0 }); } } };
 })();
