@@ -28,6 +28,7 @@
     { id: 'part', take: '4 parts', give: '1 weapon part you choose', one: 'part', many: 'parts', get: wOnly('part') },
     { id: 'ref', take: '3 refined parts', give: '1 refined weapon part you choose', one: 'refined part', many: 'refined parts', get: wOnly('ref') },
     { id: 'fibre', take: '8 Binding fibres', give: '1 refined weapon part you choose', get: wOnly('ref') },
+    { id: 'herb', take: '6 Leaf polish or Cap resin', give: '1 refined weapon part you choose', one: 'Leaf polish or Cap resin', many: 'Leaf polish or Cap resin', get: wOnly('ref') },
   ];
   E.EX_UI = UI;
   const row = id => UI.find(u => u.id === id), exOf = id => E.EX.find(x => x.id === id), outs = u => u.get || exOf(u.id).out;

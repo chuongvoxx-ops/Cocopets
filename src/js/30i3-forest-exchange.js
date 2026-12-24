@@ -31,9 +31,10 @@
   const POOLS = {
     'any:gem1': E.ofKind('gem', 1), 'any:gem2': E.ofKind('gem', 2), 'any:part': E.ofKind('part'), 'any:trophy': E.ofKind('trophy'),
     'any:part:weapon': E.ofKind('part').filter(id => E.ITEMS[id].slot === 'weapon'), 'any:part:armour': E.ofKind('part').filter(id => E.ITEMS[id].slot === 'armour'), 'any:part:headgear': E.ofKind('part').filter(id => E.ITEMS[id].slot === 'headgear'),
+    'any:herb': E.ofKind('polish').concat(E.ofKind('resin')),
     'any:ref': E.ofKind('ref'), 'any:ref:weapon': E.ofKind('ref').filter(id => E.ITEMS[id].slot === 'weapon'), 'any:ref:armour': E.ofKind('ref').filter(id => E.ITEMS[id].slot === 'armour'), 'any:ref:headgear': E.ofKind('ref').filter(id => E.ITEMS[id].slot === 'headgear'),
   };
-  const POOL_NAME = { 'any:gem1': 'any forest gems', 'any:gem2': 'any flawless forest gems', 'any:part': 'any common parts', 'any:trophy': 'any trophy', 'any:part:weapon': 'weapon parts (Antler chip, Coil tendon, Ember pin)', 'any:part:armour': 'armour parts (Basalt plate, Corkhide)', 'any:part:headgear': 'headgear parts (Sail plume, Petal veil)', 'any:ref': 'any refined parts', 'any:ref:weapon': 'refined weapon parts', 'any:ref:armour': 'refined armour parts', 'any:ref:headgear': 'refined headgear parts' };
+  const POOL_NAME = { 'any:gem1': 'any forest gems', 'any:gem2': 'any flawless forest gems', 'any:part': 'any common parts', 'any:trophy': 'any trophy', 'any:part:weapon': 'weapon parts (Antler chip, Coil tendon, Ember pin)', 'any:part:armour': 'armour parts (Basalt plate, Corkhide)', 'any:part:headgear': 'headgear parts (Sail plume, Petal veil)', 'any:herb': 'Leaf polish or Cap resin', 'any:ref': 'any refined parts', 'any:ref:weapon': 'refined weapon parts', 'any:ref:armour': 'refined armour parts', 'any:ref:headgear': 'refined headgear parts' };
   E.POOLS = POOLS;
   const label = id => POOL_NAME[id] || E.name(id);
 
@@ -43,6 +44,7 @@
     { id: 'gem2', name: '3 flawless gems for 1 chosen gem (high grade)', in: [['any:gem2', 3]], out: E.ofKind('gem', 2).concat(['gem:emerald', 'gem:sapphire']), n: 1 },
     { id: 'part', name: '4 common parts for 1 chosen part', in: [['any:part', 4]], out: E.ofKind('part'), n: 1 },
     { id: 'fibre', name: '8 binding fibres for 1 chosen refined part', in: [['af_fibre', 8]], out: E.ofKind('ref'), n: 1 },
+    { id: 'herb', name: '6 of Leaf polish and Cap resin for 1 chosen refined part', in: [['any:herb', 6]], out: E.ofKind('ref'), n: 1 },
     { id: 'ref', name: '3 refined parts for 1 chosen refined part', in: [['any:ref', 3]], out: E.ofKind('ref'), n: 1 },
     { id: 'cat', name: '3 catalysts for 1 chosen rare smith\u2019s material', in: [['af_cat', 3]], out: ['wmat:sky', 'wmat:ember'], n: 1 },
     { id: 'cat2', name: '3 high-grade catalysts for 1 Dragonstar Heart', in: [['af_cat2', 3]], out: ['wmat:star'], n: 1 },
@@ -142,8 +144,8 @@
     { id: 'rich', name: 'rich seam', what: '24 seams, back in ' + Y.richS + ' s: 4 flawless gems of its element, 1 upgrade stone, 1 high-grade catalyst', gives: E.ofKind('gem', 2).concat(['af_stone', 'af_cat2']), pass: 1 },
     { id: 'kill', name: 'a regular defeated', what: '880 home slots, back in 90\u2013114 s: its species\u2019 part and 1 binding fibre, a second part 1 time in 4; every fifth kill a refined part of that slot to choose', gives: E.ofKind('part').concat(E.ofKind('ref'), ['af_fibre']), pass: 1 },
     { id: 'boss', name: 'a mini-boss defeated', what: '3 roam at a time, replaced 120\u2013180 s after a kill: its trophy, 3 catalysts, 4 ordinary parts to choose', gives: E.ofKind('trophy').concat(['af_cat'], E.ofKind('part')), pass: 1 },
-    { id: 'herb', name: 'herb patch', what: '36 patches, back in ' + Y.gatherS + ' s: leaf polish', gives: ['af_polish'], pass: 2 },
-    { id: 'fungus', name: 'mushroom patch', what: '36 patches, back in ' + Y.gatherS + ' s: cap resin', gives: ['af_resin'], pass: 2 },
+    { id: 'herb', name: 'herb patch', what: '36 patches, back in ' + 2 * Y.gatherS + ' s: leaf polish (and the herbs along the passages)', gives: ['af_polish'], pass: 1 },
+    { id: 'fungus', name: 'mushroom patch', what: '36 patches, back in ' + 2 * Y.gatherS + ' s: cap resin (and the mushrooms along the passages)', gives: ['af_resin'], pass: 1 },
   ];
   /* what the game itself already gives (for the report's fallback column; none of it is changed) */
   E.EXISTING = {
@@ -176,8 +178,8 @@
     pool['any:part'] = Math.max(pool['any:part'] || 0, kpm * (1 + Y.part2)); pool['any:trophy'] = 60 / M.bossS;
     /* a boss: its catalysts, the chosen parts; a given boss's trophy when three of the seven roam */
     rate.af_cat = Math.max(rate.af_cat || 0, Y.bossCats * 60 / M.bossS); D.bosses.forEach((b, i) => { rate[E.trophyOf(i)] = (60 / M.bossS) * 3 / 7; });
-    /* (gathering, pass 2: three patches of a kind a district, one lap) */
-    const lap = Math.min.apply(null, L.map(z => Math.max(z.lapS, Y.gatherS))) / 60; rate.af_polish = 3 / lap; rate.af_resin = 3 / lap;
+    /* (gathering: three patches of a kind a district, one lap) */
+    const lap = Math.min.apply(null, L.map(z => Math.max(z.lapS, 2 * Y.gatherS))) / 60; rate.af_polish = 3 / lap; rate.af_resin = 3 / lap;
     for (const k in rate) if (k.indexOf('kill:') === 0 || k === 'boss') delete rate[k];
     return { rate, pool }; };
   /* minutes a unit of everything a recipe can ask: the direct yield, or the cheapest exchange into it, to a fixed point */
