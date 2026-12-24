@@ -27,7 +27,7 @@ var HD = (() => {
     end(); const R = RIFTS.get(id); if (!R || !have || W1.__HD === 0 || !X || !X.F) return null; const S = (self && self.S) || {};
     const c = { id, X, self, H, S, F: X.F, land: S.biome || X.F.biome, stage: X.F.rift ? X.F.rift.stage : 0, low: low(), C: null }; try { c.C = typeof BEL !== 'undefined' && id === 'belfry' ? BEL.ctx(X) : null; } catch (e) {}
     let light = 'lower'; try { light = (typeof R.light === 'function' ? R.light(X, self) : R.light) || light; } catch (e) { say('light', e); }
-    AF_ART.enter({ cap: low() ? 9e6 : R.cap || 22e6, light, res: res(X), ranges: R.ranges }); if (!AF_ART.usable()) { AF_ART.leave(); return null; }
+    AF_ART.enter({ cap: low() ? 9e6 : R.cap || 22e6, light, res: res(X), ranges: typeof R.ranges === 'function' ? R.ranges(c) : R.ranges }); if (!AF_ART.usable()) { AF_ART.leave(); return null; }
     c.light = light; CTX = c; each('start'); return c;
   }
   /* the rift's own stage hook (20m: Rf.everyStage) and its loading jobs (Rf.preload), wrapped once */
@@ -46,6 +46,8 @@ var HD = (() => {
     chunk(id, fn) { CHUNK.set(id, fn); },
     /* (20e chunk asks) */
     paint(c, M, cx, cy, T, k) { if (!CTX || !gpu()) return false; const f = CHUNK.get(CTX.id); if (!f) return false; c.save(); let ok = false; try { ok = f(c, M, cx, cy, T, k, CTX) === true; } catch (e) { say('chunk', e); } c.restore(); return ok; },
+    /* (20m ents asks) a part's ents(out, ctx): out.push([foot's y, { x, y, draw(c, Xs, Ys, T) }]) */
+    ents(out) { if (CTX && gpu()) each('ents', out); },
     pic: (key, src, o) => AF_ART.bake('hd:' + key, src, o),
     draw(c, pic, wx, wy, frame, alpha) { const X = CTX && CTX.X; return !!X && AF_ART.draw(c, pic, X.sx(wx), X.sy(wy), X.Tz(), frame || 0, alpha); },
   };
@@ -62,6 +64,7 @@ HD.light('belfoundry', { l: [-0.60, -0.14, 0.79], key: [1.52, 1.10, 0.74], sky: 
 HD.light('belstorm', { l: [-0.60, -0.14, 0.79], key: [1.16, 1.26, 1.46], sky: [0.40, 0.50, 0.66], gnd: [0.16, 0.20, 0.30], rim: [0.72, 0.86, 1.05], shade: [0.11, 0.15, 0.28], ink: [0.05, 0.06, 0.11] });
 HD.light('belhall', { l: [-0.60, -0.14, 0.79], key: [1.42, 1.44, 1.30], sky: [0.40, 0.54, 0.62], gnd: [0.20, 0.34, 0.34], rim: [0.55, 0.98, 0.95], shade: [0.12, 0.22, 0.32], ink: [0.05, 0.08, 0.11] });
 if (typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.belfry) {
-  HD.rift('belfry', { cap: 24e6, ranges: ['core', 'belworld', 'belprops', 'belmech', 'belmons', 'belboss1', 'belboss2'],
+  HD.rift('belfry', { cap: 24e6, /* (a stage's own programs only: Varkul and Kharrox in 1 and 2, Nhalu and Uldroth in 5 and 7, a gate's beast in 0, 3 and 6: 31b10) */
+    ranges: c => ['core', 'belworld', 'belprops', 'belmech', 'belmons'].concat(c.stage === 1 || c.stage === 2 ? 'belboss1' : c.stage === 5 || c.stage === 7 ? 'belboss2' : [], typeof BEL_GUARDS !== 'undefined' && BEL_GUARDS ? BEL_GUARDS.ranges(c.stage) : []),
     light: (X, self) => { const S = (self && self.S) || {}, b = S.biome || X.F.biome; return b === 'belfoundry' ? 'belfoundry' : b === 'belstorm' || b === 'belplat' ? 'belstorm' : b === 'belnave' ? 'belchurch' : b === 'belcistern' ? 'belchurch' : 'belhall'; } });
 }

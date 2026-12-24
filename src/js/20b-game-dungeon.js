@@ -2521,6 +2521,7 @@ GAMES.dungeon = {
       if (!m.under && !m.fiend && !m.ownShade /* FA: a forest beast's living model casts its own */) { c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(X, Yg + r * 0.82, r * (0.95 - Math.min(0.4, z / T * 0.15)), r * 0.3, 0, 0, 6.283); c.fill(); }
       if (m.fiend) { if (FD) FD.drawBoss(c, m, X, Yg); return; }
       if (FR && m.af && m.boss && FR.drawBoss && FR.drawBoss(c, m, X, Yg - z, r)) return;   /* AF H6 */
+      if (m.hdDraw && m.hdDraw(c, m, X, Yg - z, r)) return;   /* vNEXT HD guards: a rift boss drawn by its own model (31b10) */
       if (m.boss) { drawBoss(c, m, X, Yg - z, r); return; }
       if (m.falling != null) { const u = 1 - m.falling / 0.55; c.save(); c.globalAlpha = 1 - u; c.translate(X, Yg + u * T * 0.8); c.scale(1 - u * 0.7, 1 - u * 0.7); c.rotate(u * 4); const s = DunArt.monSprite(m.type, m.r * TS * SK(), m.ph, m.color, '', false), k2 = g.zoom / SK(); c.drawImage(s.cv, -s.half * k2, -s.half * k2, s.half * 2 * k2, s.half * 2 * k2); c.restore(); return; }
       const lit = hyp(m.x - me.x, m.y - me.y) < 8;

@@ -650,7 +650,7 @@ if (typeof window !== 'undefined') window.BEL = BEL;
   const EM = () => { try { return (typeof self !== 'undefined' && self.EVIL_MINI) || null; } catch (e) { return null; } };
   /* set the section's guardian at (x, y) guarding gate { x, y }; its layer runs from everyStage. Falls back to the engine's
      own Rift-touched lesser boss when worker M's module is not there */
-  function placeGuard(X, key, x, y, gate, o) {   /* v394 B1: o.hpMin (a dungeon's guardian never weaker than its pack leaders) */ const C = ctx(X), d = GUARDS[key]; if (!d || C.guard) return C.guard ? C.guard.m : null; let m = null; const E = EM();
+  function placeGuard(X, key, x, y, gate, o) {   /* v394 B1: o.hpMin (a dungeon's guardian never weaker than its pack leaders) */ const C = ctx(X), d = GUARDS[key]; if (!d || C.guard) return C.guard ? C.guard.m : null; let m = null; const E = EM(), beast = typeof BEL_GUARDS !== 'undefined' && !!BEL_GUARDS && BEL_GUARDS.dress(key);   /* vNEXT HD guards: a beast of the Ancient Forest at this gate (31b10): the name and line it is spawned with are its own */
     if (E && E.spawn) { try { const lvl = (X.F && X.F.n) || 10, hp = E.hpFor ? E.hpFor(lvl) : null, dmg = E.dmgFor ? E.dmgFor(lvl) : null;
         m = E.spawn(X, { x, y, home: { x, y }, gate, el: d.el, seed: d.seed, palette: d.palette, hint: d.hint, name: d.name, short: d.short, sub: d.sub, lvl, hp: hp ? Math.round(hp * d.hpK) : undefined, dmg: dmg || undefined, wakeR: 8.5, leash: 15 });
         if (m && !C.layer && E.layer) C.layer = E.layer(X); } catch (e) { try { console.warn('bel guard', e); } catch (e2) {} m = null; } }
@@ -658,6 +658,7 @@ if (typeof window !== 'undefined') window.BEL = BEL;
     if (m && o && o.hpMin > m.maxhp) { m.maxhp = m.hp = Math.round(o.hpMin); }
     if (m && (key === 'church' || key === 'foundry' || key === 'storm')) { m.maxhp = m.hp = Math.round(m.maxhp * 4); m.belHard = 5; }   /* (v404: 4x, was 2x in v400; v400: Gloomfin, Clangrot, Squallmaw: double health, 5x blows, the user 2026-11-17) */
     if (m) { m.belGuard = key; C.guard = { m, key, def: d, gate, home: { x, y } }; }
+    if (m && beast) BEL_GUARDS.take(X, key, m, C);   /* vNEXT HD guards: its moves, model, effects and sounds; health, blow's unit, post, seal and fall stay as set above */
     return m; }
   BEL.placeGuard = placeGuard;
   const guardDown = X => { const G = ctx(X).guard; return !G || !G.m || G.m.dead; };
@@ -1157,10 +1158,10 @@ if (typeof window !== 'undefined') window.BEL = BEL;
     return { DS, update: tick, drawGround: ground, drawOver: c => { if (GH) gateOver(c); } }; };
   /* a dungeon stage (riftFight runs it: kind 'fight'; its land read at run time from the themes, else the placeholder) */
   function dunStage(key) { const D = DUNS[key], GD = GUARDS[D.guard]; return { kind: 'fight', dun: key, get biome() { return landOf(key); }, name: D.name, mini: null, mobs: MOBS, guard: D.guard, vista: D.vista, extra: dunExtra(key),
-    introSub: D.gate ? `Drain the gate hall: turn ${D.valves} valves` : `${D.n} of the brood, then ${GD.name} at the gate`,   // v395 B1 (riftFight's opening banner)
-    goal: D.gate ? `Turn the ${D.valves} gate valves to drain the gate hall, then defeat ${GD.short}: the door opens` : `Clear the dungeon: all ${D.n} of the brood and ${GD.short} at the gate`,
+    get introSub() { return D.gate ? `Drain the gate hall: turn ${D.valves} valves` : `${D.n} of the brood, then ${GD.name} at the gate`; },   /* vNEXT HD guards: (getters: the guard's name is read when it is shown) */   // v395 B1 (riftFight's opening banner)
+    get goal() { return D.gate ? `Turn the ${D.valves} gate valves to drain the gate hall, then defeat ${GD.short}: the door opens` : `Clear the dungeon: all ${D.n} of the brood and ${GD.short} at the gate`; },
     get how() { return D.gate ? `A dungeon of rooms and corridors, ${D.n} of the brood in packs, each with a pack leader. The gate hall, with the door and ${GD.name}, stands flooded too deep to cross. Three gate valves wait in rooms around the dungeon, each held by a bell leech: kill the leech, then stand at the valve. Each one lowers the water; at the third the hall drains and ${GD.short} wakes. Defeat it and the door opens.` : this.howD; },
-    howD: `A dungeon of rooms and corridors: ${D.n} of the brood in packs, each with a pack leader, and ${GUARDS[D.guard].name} at the gate.${D.valves ? ` Some halls stand flooded and tidal: the sea surges through them (the water rises and turquoise lines climb the walls). Pull the leech off a hall's refuge valve and stand at it to drain the hall: its surges stop and its brood is left beached.` : ` Traps wait all over the floor${D.trapKinds ? ', lightning rods above all' : ''}: watch each one's glow build, and roll through or step clear.`}` }; }
+    get howD() { return `A dungeon of rooms and corridors: ${D.n} of the brood in packs, each with a pack leader, and ${GUARDS[D.guard].name} at the gate.${D.valves ? ` Some halls stand flooded and tidal: the sea surges through them (the water rises and turquoise lines climb the walls). Pull the leech off a hall's refuge valve and stand at it to drain the hall: its surges stop and its brood is left beached.` : ` Traps wait all over the floor${D.trapKinds ? ', lightning rods above all' : ''}: watch each one's glow build, and roll through or step clear.`}`; } }; }
   const DUN1 = dunStage('d1'), DUN2 = dunStage('d2'), DUN3 = dunStage('d3');
   BEL.dunStage = dunStage;
 
@@ -1179,8 +1180,8 @@ if (typeof window !== 'undefined') window.BEL = BEL;
     bossStage('beluldroth', 'The Bell Platform', 'Uldroth the Drowned Herald', 'belplat', 'uldroth', true)];
   const Rf = defRift({
     id: 'belfry', n: 1, name: 'The Drowned Belfry', lvl: 10, sigil: 'Tide', biome: 'belfry', aff: ['water', 'dark'], region: 'the coast', layoutVer: 4,   // v394 B1: eight stages (three dungeons)
-    blurb: 'A coastal bell tower sunk halfway into an alien sea. Fight down through three drowned dungeons, each held by a corrupted Cocopet, win three crystals in the Hall of Three Tides, balance the clapper counterweights, and silence the Drowned Herald.',
-    stageNote: 'Eight stages: the Drowned Lower Church (a dungeon of 80 brood), the Hall of Three Tides (three gate trials), Kharrox the Bellback, the Bell Foundry Undercroft (a dungeon of 90), the Clapper Counterweights, Nhalu the Lantern Eel, the Storm Galleries (a dungeon of 200), and Uldroth the Drowned Herald, who seals the rift. A corrupted Cocopet guards each dungeon\'s gate; turn a flooded hall\'s valve to drain it.',
+    blurb: 'A coastal bell tower sunk halfway into an alien sea. Fight down through three drowned dungeons, each held by a guardian the sea has taken, win three crystals in the Hall of Three Tides, balance the clapper counterweights, and silence the Drowned Herald.',
+    stageNote: 'Eight stages: the Drowned Lower Church (a dungeon of 80 brood), the Hall of Three Tides (three gate trials), Kharrox the Bellback, the Bell Foundry Undercroft (a dungeon of 90), the Clapper Counterweights, Nhalu the Lantern Eel, the Storm Galleries (a dungeon of 200), and Uldroth the Drowned Herald, who seals the rift. A guardian holds each dungeon\'s gate; turn a flooded hall\'s valve to drain it.',
     gate: { anima: 'cancer', name: 'The Oracle Shell' }, mons: ['crawler', 'leech', 'reeflantern'], sealing: SEALING,
     scale: 0.5,   // (half the health and blows the brood was first built with)
     ease: 1, monCount: 0.55,   // v394 B1: the dungeons' rolled floors thinned (each is trimmed or topped up to its exact count), elites at the Tower's own share
