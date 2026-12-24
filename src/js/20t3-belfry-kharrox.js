@@ -734,7 +734,7 @@ const BELK = (() => {
     for (let i = 0; i < 5; i++) gl2(c, (R() - 0.5) * tw * 0.7, -th * (0.15 + R() * 0.35), 4 + R() * 4, '#61D9D2', 0.6);
     c.restore(); }
   /* the water breathes: slow bright swells running round the ring, glints, the kerb's inlay pulsing */
-  function drawOverlay(c, FX, t, T) { const C = FX.C, X0 = FX.sx(C.x), Y0 = FX.sy(C.y), lf = lowFx();
+  function drawOverlay(c, FX, t, T) { const C = FX.C, X0 = FX.sx(C.x), Y0 = FX.sy(C.y), lf = lowFx(); if (typeof BEL_SEA !== 'undefined' && BEL_SEA.ring && BEL_SEA.ring(c, FX, t, T, DRY_R + KERB, C.R + 1.5)) { drawGroundFx(c, FX, t, T); return; }   /* vNEXT HD: (31b2: the basin's water) */
     c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
     for (let i = 0; i < (lf ? 3 : 7); i++) { const a0 = i / 7 * TAU + t * (0.05 + 0.015 * i) * (i % 2 ? 1 : -1), rr = (DRY_R + 0.95 + (i % 3) * 0.7) * T; c.strokeStyle = `rgba(150,235,230,${(0.07 + 0.05 * Math.sin(t * 0.8 + i)).toFixed(3)})`; c.lineWidth = T * 0.16; c.beginPath(); c.arc(X0, Y0, rr, a0, a0 + 0.8); c.stroke(); }
     if (!lf) for (let i = 0; i < 16; i++) { const a = hh(i, 61) * TAU + t * 0.02, rr = (DRY_R + 0.7 + hh(i, 63) * 2.4) * T, k = Math.max(0, Math.sin(t * (1.3 + hh(i, 65)) + i * 2.1)); if (k > 0.75) gl2(c, X0 + Math.cos(a) * rr, Y0 + Math.sin(a) * rr, T * 0.35, '#DFFFFA', (k - 0.75) * 2); }
