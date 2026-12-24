@@ -12,7 +12,7 @@
    Pure but for the two kits and AF_ART: tests/_forest-boss-warm.js steps it in node. The module `bosses` calls tick() once a frame, veiled(b) and veil(c, b, V). ---------- */
 const AF_WARM = (() => {
   const C = { NEAR: 70, FAR: 90, KEEP: 8, FIGHT: 2.6, ROAD: 6, RUSH: 14, VEIL_S: 1, MOST: 3 }, now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  const stats = { ms: 0, most: 0, steps: 0, made: 0, freed: 0, rushed: 0, last: '' }, held = new Map(); let list = [], on = false, est = 0.3;
+  const stats = { ms: 0, most: 0, steps: 0, made: 0, freed: 0, rushed: 0, last: '', worst: { program: 0, shape: 0, send: 0 } }, held = new Map(); let list = [], on = false, est = 0.3, doing = '';
   const idOf = sp => { const b = AF_DATA.bosses[sp]; return b ? b.id : ''; };
   /* a species' model whichever kit it is of: { range, made(), step() -> true when done, meshes(), free(), bytes() } */
   const KIT = {};
@@ -29,17 +29,17 @@ const AF_WARM = (() => {
   function piece(id) {
     const K = kit(id), s = state(id); if (!K || s.bad) return false;
     try {
-      if (!s.prog && !s.asked) { s.asked = true; if (AF_ART.ready(K.range)) s.prog = true; return true; }
-      if (!K.made()) { s.sent = 0; if (K.job().next().done) { K.done(); stats.made++; stats.last = id; } return true; }
-      if (!s.prog) return s.prog = !!AF_ART.ready(K.range);
-      if (AF_ART.sendMesh) { const M = K.meshes(); if (s.gen !== AF_ART.gen) { s.gen = AF_ART.gen; s.sent = 0; } if (s.sent < M.length) { AF_ART.sendMesh(M[s.sent++]); return true; } }
+      if (!s.prog && !s.asked) { s.asked = true; doing = 'program'; if (AF_ART.ready(K.range)) s.prog = true; return true; }
+      if (!K.made()) { s.sent = 0; doing = 'shape'; if (K.job().next().done) { K.done(); stats.made++; stats.last = id; } return true; }
+      if (!s.prog) return false;
+      if (AF_ART.sendMesh) { const M = K.meshes(); if (s.gen !== AF_ART.gen) { s.gen = AF_ART.gen; s.sent = 0; } if (s.sent < M.length) { doing = 'send'; AF_ART.sendMesh(M[s.sent++]); return true; } }
     } catch (e) { s.bad = true; K.done(); stats.last = id + ': ' + (e && e.message); }
     return false;
   }
   /* the work of a frame */
   function work(ms) {
     const t0 = now(); let t = t0, any = false; for (const s of held.values()) s.asked = false;
-    for (const id of list) { while (t - t0 + est < ms) { if (!piece(id)) break; any = true; const n = now(), d = n - t; t = n; est = Math.max(d, est * 0.9, 0.05); if (est > ms * 0.8) est = ms * 0.8; stats.steps++; } if (t - t0 + est >= ms) break; }
+    for (const id of list) { while (t - t0 + est < ms) { if (!piece(id)) break; any = true; const n = now(), d = n - t; t = n; if (d > stats.worst[doing]) stats.worst[doing] = d; est = Math.max(d, est * 0.9, 0.05); if (est > ms * 0.8) est = ms * 0.8; stats.steps++; } if (t - t0 + est >= ms) break; }
     stats.ms = t - t0; if (any) stats.most = Math.max(stats.most, stats.ms); return stats.ms;
   }
   /* who is wanted: rows of the roster with where each is, the pet, its district. -> ids, the most pressing first */
