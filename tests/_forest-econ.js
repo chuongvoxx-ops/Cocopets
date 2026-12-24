@@ -304,6 +304,15 @@ for (const [why, act, at] of [['dodge', T => { T.me.dodge = { t: 0 }; }, 0.6], [
   const given = new Set(); E.SOURCES.filter(s => !(s.pass > 1)).forEach(s => s.gives.forEach(o => given.add(o))); const dead = Array.from(given).filter(o => !use.has(o)); ok(given.size > 30 && !dead.length, 'all ' + given.size + ' things that can be collected lead to something the game uses' + (dead.length ? ': not ' + dead : ''));
   ok(E.EX_UI.every(x => (x.get || E.EX.find(y => y.id === x.id).out).every(o => E.useOf(o))), 'and every output offered says what it is good for'); }
 
+/* (vNEXT P2-exchange) forty random bags of an earlier version's save, loaded, then traded by the screen's own rows until nothing goes: every trade pays and gives exactly its rate, no count goes under nought or over its cap, and what is left over is less than one more trade */
+{ let trades = 0, fine = true, left = true; const rnd = (() => { let q = 77; return () => ((q = (q * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff); })();
+  for (let b = 0; b < 40; b++) { const T = boot(), E = T.E, st = T.st(), eco = T.AF.save.fresh(); for (const id of E.ORDER) if (rnd() < 0.7) eco.eco.inv[id] = Math.floor(rnd() * (b < 5 ? 999 : 30)) + 1; st.af = T.AF.save.clean(clone(eco)); st.gems = b % 3 ? {} : { starstone: 98, quartz: 97 };
+    const G = id => E.have(id), tot = () => { const o = {}; E.ORDER.concat(['gem:quartz', 'gem:amethyst', 'gem:citrine', 'gem:emerald', 'gem:sapphire', 'gem:starstone', 'wmat:iron', 'wmat:moon', 'wmat:sky', 'wmat:ember', 'wmat:star', 'cur:fusionStones']).forEach(id => { o[id] = G(id); }); return o; };
+    for (let i = 0, idle = 0; idle < 200 && i < 1500; i++) { const u = E.EX_UI[Math.floor(rnd() * E.EX_UI.length)], X = E.EX.find(x => x.id === u.id), O = u.get || X.out, o = O[Math.floor(rnd() * O.length)], q = E.quote(u.id, o, {}); if (!q.max) { idle++; continue; } idle = 0; const k = 1 + Math.floor(rnd() * q.max), p = E.quote(u.id, o, { times: k }), was = tot(), r = E.exchange(u.id, o, { times: k, pay: p.paid, tx: T.AF.tx.next('ex') }), is = tot(); trades++;
+      const want = Object.assign({}, was); p.paid.forEach(([id, n]) => { want[id] -= n; }); want[o] += p.got[0][1]; if (!r.ok || J(want) !== J(is) || Object.keys(is).some(id => is[id] < 0 || is[id] > E.capOf(id)) || p.paid.reduce((s, x) => s + x[1], 0) !== X.in.reduce((s, x) => s + x[1], 0) * k) fine = false; }
+    for (const u of E.EX_UI) { const O = u.get || E.EX.find(x => x.id === u.id).out; for (const o of O) { const q = E.quote(u.id, o, {}); if (q.max === 0 && q.why !== 'short' && q.why !== 'full') left = false; } } if (st.crystals !== 77 || st.coins !== 300) fine = false; }
+  ok(fine && trades > 1000, trades + ' trades from 40 loaded bags: each paid and gave exactly its rate, nothing below nought or past its cap, crystals and coins untouched'); ok(left, 'whatever cannot be traded has a reason'); }
+
 /* ---- the save branch ---- */
 { const T = boot(), AF = T.AF, f = AF.save.fresh().eco;
   ok(J(f) === '{"v":1,"inv":{},"due":{},"gen":{},"ore":0,"kills":0,"dice":49734321,"inbox":[],"pend":[],"gat":{},"bon":{},"pin":""}', 'a fresh branch: ' + J(f));
