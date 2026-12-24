@@ -633,7 +633,7 @@ if (typeof window !== 'undefined') window.BEL = BEL;
     c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(97,217,210,.4)'; c.lineWidth = Math.max(1, T * 0.025); c.setLineDash([T * 0.08, T * 0.1]); c.lineDashOffset = -t * T * 0.5; c.beginPath(); c.moveTo(Xs, cy + r); c.quadraticCurveTo(Xs - T * 0.3, Ys - T * 0.3, X.sx(X.me.x), X.sy(X.me.y) - T * 0.5); c.stroke(); c.setLineDash([]); c.restore(); }
   BEL.bubbleArt = bubbleArt;
   /* a brass valve wheel on a pipe (the refuge valves): o.on turned, o.spin its angle, o.locked (a leech or the brood holds it) */
-  function wheelArt(c, Xs, Ys, T, o) { const r = T * 0.4, a = o.spin || 0, lw = lw0(T); c.save(); c.translate(Xs, Ys);
+  function wheelArt(c, Xs, Ys, T, o) { if (typeof BEL_MECH !== 'undefined' && BEL_MECH.valve(c, Xs, Ys, T, o)) return;   /* vNEXT HD: the valve as a model (31b4b) */ const r = T * 0.4, a = o.spin || 0, lw = lw0(T); c.save(); c.translate(Xs, Ys);
     c.fillStyle = 'rgba(4,14,20,.35)'; ell(c, 0, T * 0.1, T * 0.6, T * 0.2); c.fill(); c.fillStyle = '#3A4A50'; c.strokeStyle = LN; c.lineWidth = 1.5; GFX.rr(c, -T * 0.16, -T * 0.6, T * 0.32, T * 0.62, 3); c.fill(); c.stroke();
     c.translate(0, -T * 0.82); if (o.on) glow(c, 0, 0, T * 1.1, TURQ, 0.4 + 0.15 * Math.sin((o.t || 0) * 3)); c.rotate(a); c.strokeStyle = LN; c.lineWidth = r * 0.34; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); c.strokeStyle = o.on ? BRASS_HI : BRASS; c.lineWidth = r * 0.2; c.stroke();
     for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(i * Math.PI / 2) * r, Math.sin(i * Math.PI / 2) * r); c.strokeStyle = LN; c.lineWidth = r * 0.26; c.stroke(); c.strokeStyle = o.on ? BRASS_HI : BRASS; c.lineWidth = r * 0.13; c.stroke(); }
@@ -693,7 +693,7 @@ if (typeof window !== 'undefined') window.BEL = BEL;
     return rows(g); })();
   const CLAP_LEGEND = Object.assign({}, PROP_LEGEND, { L: {}, R: {}, 1: {}, 2: {}, 3: {}, E: {}, G: {}, g: {}, a: { mons: ['crawler', 'crawler', 'crawler', 'reeflantern'] } });
   /* a clapper: a squat tapered bronze cylinder, its weight in engraved rings */
-  function clapperArt(c, Xs, Ys, T, n, k) { const r = T * 0.26 * (k || 1), lw = lw0(T); c.save(); c.translate(Xs, Ys); c.fillStyle = 'rgba(4,14,20,.3)'; ell(c, 0, r * 0.4, r * 1.4, r * 0.4); c.fill();
+  function clapperArt(c, Xs, Ys, T, n, k) { if (typeof BEL_MECH !== 'undefined' && BEL_MECH.pic(c, 'clapper', String(n), Xs, Ys, T * (k || 1))) return;   /* vNEXT HD */ const r = T * 0.26 * (k || 1), lw = lw0(T); c.save(); c.translate(Xs, Ys); c.fillStyle = 'rgba(4,14,20,.3)'; ell(c, 0, r * 0.4, r * 1.4, r * 0.4); c.fill();
     c.beginPath(); c.moveTo(-r * 0.62, -r * 1.7); c.lineTo(r * 0.62, -r * 1.7); c.lineTo(r * 1.0, 0); c.quadraticCurveTo(0, r * 0.35, -r * 1.0, 0); c.closePath(); const g = c.createLinearGradient(-r, 0, r, 0); g.addColorStop(0, '#5A4320'); g.addColorStop(0.35, '#D2AE62'); g.addColorStop(0.6, BRASS); g.addColorStop(1, '#3A2A12'); c.fillStyle = g; c.fill(); ink(c, lw);
     ell(c, 0, -r * 1.7, r * 0.62, r * 0.2); c.fillStyle = '#B08C48'; c.fill(); ink(c, lw * 0.7);
     for (let i = 0; i < n; i++) { const y = -r * (0.45 + i * 0.42), hw = lerp(r * 0.95, r * 0.65, (i + 0.5) / 3.2); c.strokeStyle = '#3A2A12'; c.lineWidth = Math.max(1.4, r * 0.16); c.beginPath(); c.moveTo(-hw, y); c.quadraticCurveTo(0, y + r * 0.1, hw, y); c.stroke(); c.strokeStyle = 'rgba(255,236,170,.6)'; c.lineWidth = Math.max(0.7, r * 0.05); c.beginPath(); c.moveTo(-hw * 0.8, y - r * 0.08); c.quadraticCurveTo(0, y + r * 0.02, hw * 0.4, y - r * 0.06); c.stroke(); }
@@ -756,7 +756,7 @@ if (typeof window !== 'undefined') window.BEL = BEL;
         if (carrying) return `Set the ${carrying.n}-ring clapper on the ${panFor(carrying.n).i ? 'EAST' : 'WEST'} pan · ${pw}`;
         const h = hintObj(); if (h && h.type === 'leech') return `Pull the leeches off the rack · ${pw}`; return `Lift a clapper into your bubble (arrow) · ${pw}`; },
       drawGround(c) { const T = T0(); // the beam and its posts over the pans (drawn on the ground layer, behind)
-        const xa = X.sx(beam.x0), xb = X.sx(beam.x1), yb = X.sy(beam.y); c.save(); for (const x of [xa, xb]) { c.fillStyle = '#2E3A3E'; c.fillRect(x - T * 0.22, yb, T * 0.44, X.sy(pans[0].y + 0.6) - yb); c.strokeStyle = LN; c.lineWidth = 1.5; c.strokeRect(x - T * 0.22, yb, T * 0.44, X.sy(pans[0].y + 0.6) - yb); }
+        const xa = X.sx(beam.x0), xb = X.sx(beam.x1), yb = X.sy(beam.y); if (typeof BEL_MECH !== 'undefined' && BEL_MECH.beam(c, X, beam, pans, mk.g, T)) { label(c, `${WANT}`, (xa + xb) / 2, yb - T * 0.42, T * 0.42, BRASS_HI); return; }   /* vNEXT HD */ c.save(); for (const x of [xa, xb]) { c.fillStyle = '#2E3A3E'; c.fillRect(x - T * 0.22, yb, T * 0.44, X.sy(pans[0].y + 0.6) - yb); c.strokeStyle = LN; c.lineWidth = 1.5; c.strokeRect(x - T * 0.22, yb, T * 0.44, X.sy(pans[0].y + 0.6) - yb); }
           brassBand(c, xa - T * 0.4, xb + T * 0.4, yb - T * 0.32, T * 0.36); label(c, `${WANT}`, (xa + xb) / 2, yb - T * 0.42, T * 0.5, BRASS_HI); c.restore();
           // the drains the pair climbs out of
           for (const p of mk.g) { const Xs = X.sx(p.x), Ys = X.sy(p.y); c.fillStyle = '#0E1A1E'; ell(c, Xs, Ys, T * 0.6, T * 0.32); c.fill(); c.strokeStyle = BRASS; c.lineWidth = Math.max(1.5, T * 0.06); for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(Xs + i * T * 0.2, Ys - T * 0.26); c.lineTo(Xs + i * T * 0.2, Ys + T * 0.26); c.stroke(); } ell(c, Xs, Ys, T * 0.6, T * 0.32); c.stroke(); } },
@@ -764,9 +764,9 @@ if (typeof window !== 'undefined') window.BEL = BEL;
         // the target engraved over both pans, and each needle's dial
         for (const P of pans) dialArt(c, X.sx(P.x), X.sy(P.y) - T * 2.55, T, P, WANT); } };
     /* the rack the three-ring clapper rests on */
-    function rackArt(c, Xs, Ys, T) { c.fillStyle = '#3A3020'; c.fillRect(Xs - T * 0.7, Ys - T * 0.1, T * 1.4, T * 0.22); c.strokeStyle = LN; c.lineWidth = 1.5; c.strokeRect(Xs - T * 0.7, Ys - T * 0.1, T * 1.4, T * 0.22); for (const sd of [-1, 1]) { c.fillStyle = BRASS_D; c.fillRect(Xs + sd * T * 0.62 - T * 0.06, Ys - T * 1.0, T * 0.12, T * 1.0); } }
+    function rackArt(c, Xs, Ys, T) { if (typeof BEL_MECH !== 'undefined' && BEL_MECH.pic(c, 'rack', 0, Xs, Ys, T)) return;   /* vNEXT HD */ c.fillStyle = '#3A3020'; c.fillRect(Xs - T * 0.7, Ys - T * 0.1, T * 1.4, T * 0.22); c.strokeStyle = LN; c.lineWidth = 1.5; c.strokeRect(Xs - T * 0.7, Ys - T * 0.1, T * 1.4, T * 0.22); for (const sd of [-1, 1]) { c.fillStyle = BRASS_D; c.fillRect(Xs + sd * T * 0.62 - T * 0.06, Ys - T * 1.0, T * 0.12, T * 1.0); } }
     /* a scale pan: a broad brass dish on three chains, sinking with its load, the clappers on it */
-    function panArt(c, Xs, Ys, T, P) { const dip = P.shown * T * 0.11, py = Ys - T * 0.35 + dip, top = X.sy(beam.y) + T * 0.05, r = T * 1.05, lw = lw0(T);
+    function panArt(c, Xs, Ys, T, P) { if (typeof BEL_MECH !== 'undefined' && BEL_MECH.scale(c, Xs, Ys, T, P, X.sy(beam.y), clapperArt)) { if (P.flash > 0) glow(c, Xs, Ys - T * 0.35, T * 1.5, BRASS_HI, 0.35 * P.flash); return; }   /* vNEXT HD */ const dip = P.shown * T * 0.11, py = Ys - T * 0.35 + dip, top = X.sy(beam.y) + T * 0.05, r = T * 1.05, lw = lw0(T);
       c.fillStyle = 'rgba(4,14,20,.3)'; ell(c, Xs, Ys + T * 0.2, r * 1.05, r * 0.34); c.fill();
       c.strokeStyle = '#2A2618'; c.lineWidth = Math.max(1.5, T * 0.05); for (const dx of [-0.8, 0, 0.8]) { c.beginPath(); c.moveTo(Xs, top + T * 0.2); c.lineTo(Xs + dx * r, py - T * 0.05); c.stroke(); }
       c.fillStyle = BRASS_D; c.fillRect(Xs - T * 0.1, top, T * 0.2, T * 0.3);
@@ -776,6 +776,7 @@ if (typeof window !== 'undefined') window.BEL = BEL;
       if (P.flash > 0) glow(c, Xs, py, r * 1.4, BRASS_HI, 0.35 * P.flash); }
     /* the needle's dial over a pan: a face from 0 to 6, the target 3 engraved and lit, the needle springing to the load */
     function dialArt(c, Xs, Ys, T, P, want) { const r = T * 0.62, lw = lw0(T), val = clamp(P.shown, -0.4, 6.4), a0 = Math.PI * 0.8, a1 = Math.PI * 2.2, ang = lerp(a0, a1, val / 6), good = P.w === want, over = P.w > want;
+      if (typeof BEL_MECH !== 'undefined' && BEL_MECH.dial(c, Xs, Ys, r, ang, good, over)) { label(c, `${P.w} / ${want}${good ? ' ✓' : ''}`, Xs, Ys + r * 1.75, T * 0.32, good ? SAFE : over ? '#FF9BD2' : '#FFFFFF'); return; }   // vNEXT HD
       c.save(); c.fillStyle = '#1C2A2E'; c.beginPath(); c.arc(Xs, Ys, r * 1.12, 0, TAU); c.fill(); ink(c, lw); c.fillStyle = '#E8E2C8'; c.beginPath(); c.arc(Xs, Ys, r, 0, TAU); c.fill();
       // the target band
       const at = lerp(a0, a1, want / 6); c.strokeStyle = good ? SAFE : 'rgba(97,217,210,.8)'; c.lineWidth = r * 0.22; c.beginPath(); c.arc(Xs, Ys, r * 0.78, at - 0.16, at + 0.16); c.stroke();
