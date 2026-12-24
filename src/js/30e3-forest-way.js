@@ -7,6 +7,7 @@
                  .traps  [{ ix (72 + n), id, d, type, x, y, zq, ux, uy, dry, trig, way, s }]   rows for 30e2, whose rules, warnings and damage they keep
                  .seams  [{ ix (144 + n), id, d, x, y, z, el, rich, way, s }]                 rows for 30i2 (E.sites()), mined as every seam is
                  .finds  [{ id, k, x, y, z, d, b (band 0..2), way, s, f (which way it faces) }]  k: a key of KINDS (food, herbs, crystals) or of RARE
+                 .patches [{ id: 'AF01-G1', k: 'herb' | 'shroom', … }] the 72 of the districts, .all: the finds and these
                  .sets   [{ way, k, s0, s1, x, y }] the set pieces: hive, mine, patch, orchard, alley        .room  [{ id, x, y, s, r }] where a pack has room
                AF_WAY.yielded() -> the ids of the packs (AF_POP.passagePacks()) that stand among a set piece's traps, which are therefore not there: laid without these few, every set
                piece is whole. AF_WAY.quiet() -> [{ id, x, y, r }] the set pieces' own ground.
@@ -74,7 +75,7 @@ const AF_WAY = (() => {
   /* ======================= the layout ======================= */
   let LAY = null, busy = false;
   function layout() {
-    if (LAY || busy) return LAY || { traps: [], seams: [], finds: [], sets: [], room: [], ms: 0 }; busy = true;
+    if (LAY || busy) return LAY || { traps: [], seams: [], finds: [], sets: [], room: [], mouths: [], patches: [], all: [], ms: 0 }; busy = true;
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0, G = ground(), fix = [], OCC = [], L = { traps: [], seams: [], finds: [], sets: [], room: [], packs: [], ways: [], ms: 0 };
     /* what stands already: [x, y, how near a trap may come, how near a find] */
     for (const c of G.T.raw.camps) fix.push([c[3], c[4], APART + c[5], 3 + c[5]]);
@@ -173,6 +174,8 @@ const AF_WAY = (() => {
     L.traps.forEach((t, i) => { t.ix = TRAP0 + i; t.on = t.way; });
     const els = d => AF.district(d).habitats.map(h => D.elements[h.el]); L.seams.forEach((q, i) => { q.ix = SEAM0 + i; const E = els(q.d); q.el = E[AF.dice(501 + i).int(E.length)]; delete q.k; }); L.finds.forEach((q, i) => { if (q.k === 'glint') { const E = els(q.d); q.el = E[AF.dice(701 + i).int(E.length)]; } });
     L.ways = profs.map(W => ({ id: W.p.id, name: W.p.name, len: W.len, s0: W.g0, s1: W.g1 })); L.mouths = L.finds.filter(q => q.k === 'mouth'); L.finds = L.finds.filter(q => q.k !== 'mouth'); L.rare = L.finds.filter(q => isRare(q.k));
+    /* the districts' own 72 herb and mushroom patches, where the survey and the bake put them: gathered, paid and grown back as those of the ways are */
+    { const ty = {}; for (const z of D.districts) for (const q of z.gather) ty[q.id] = q.type; L.patches = G.T.raw.gather.map(r => { const d = +r[0].slice(2, 4); return { id: r[0], k: ty[r[0]] === 'mushroom' ? 'shroom' : 'herb', x: r[1], y: r[2], z: (G.h(r[1], r[2]) || 0) / 4, d, b: bandOf(d), r: 0.45 }; }); L.all = L.finds.concat(L.patches); }
     L.ms = typeof performance !== 'undefined' ? performance.now() - t0 : 0; busy = false; return (LAY = L);
   }
   /* the set pieces' own ground, as rounds (30f: no pack inside): the pieces themselves, and six tiles about each trap that was laid before the packs */
@@ -182,7 +185,7 @@ const AF_WAY = (() => {
 
 /* ======================= what was taken, and when it is back (the save's own branch) ======================= */
 (() => {
-  const W = AF_WAY, IDR = /^AFP\d\d-[FGR]\d{1,3}$/, fin = v => typeof v === 'number' && isFinite(v), CAP = 999;
+  const W = AF_WAY, IDR = /^AF(P\d\d-[FGR]|\d\d-G)\d{1,3}$/, fin = v => typeof v === 'number' && isFinite(v), CAP = 999;
   AF.save.reg('way', {
     /* seed: this save's own dice (0: not thrown yet); due: a find's return on the forest clock (absent: it is there); day: the day `got` belongs to; got: the rare ones taken that day */
     init: () => ({ v: 1, seed: 0, due: {}, day: 0, got: [] }),
@@ -252,11 +255,11 @@ const AF_WAY = (() => {
     /* (no WebGL: a leafy round and its fruit) */
     function plain(c, q, x, y, T, has) { if (q.k === 'mouth') { c.fillStyle = '#5E4934'; c.fillRect(x - T, y - T * 1.5, T * 2, T * 1.5); c.fillStyle = '#17141A'; c.fillRect(x - T * 0.6, y - T * 1.1, T * 1.2, T * 1.1); return; } const col = infoOf(q).col; c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x, y, T * 0.45, T * 0.18, 0, 0, 6.283); c.fill(); c.fillStyle = W.isRare(q.k) ? '#8A6A44' : '#4F8A3C'; c.strokeStyle = '#22301C'; c.lineWidth = 2; c.beginPath(); c.arc(x, y - T * 0.32, T * 0.36, 0, 6.283); c.fill(); c.stroke(); if (has) for (let i = 0; i < 4; i++) { c.fillStyle = col; c.beginPath(); c.arc(x + (i - 1.5) * T * 0.17, y - T * (0.25 + 0.16 * (i % 2)), T * 0.1, 0, 6.283); c.fill(); c.stroke(); } }
     const DRAW = new Map(); const ent = q => { let o = DRAW.get(q.id); if (!o) DRAW.set(q.id, o = { draw(c) { drawOne(c, q); } }); return o; };
-    function slow() { near = L.finds.filter(q => Math.abs(q.x - me.x) < 34 && Math.abs(q.y - me.y) < 34); mouths = L.mouths.filter(q => Math.abs(q.x - me.x) < 34 && Math.abs(q.y - me.y) < 34); }
+    function slow() { near = L.all.filter(q => Math.abs(q.x - me.x) < 34 && Math.abs(q.y - me.y) < 34); mouths = L.mouths.filter(q => Math.abs(q.x - me.x) < 34 && Math.abs(q.y - me.y) < 34); }
     const self = {
       L, stats, take: W.take, _start: start, nearest: () => cur, picking: () => pick, cards,
       /* for the maps: every find, where it stands, whether there is something in it */
-      marks: () => { const M2 = self._marks || (self._marks = L.finds.map(q => ({ id: q.id, x: q.x, y: q.y, k: q.k, col: infoOf(q).col, rare: W.isRare(q.k), ready: true }))); for (let i = 0; i < M2.length; i++) M2[i].ready = !!W.has(L.finds[i]); return M2; },
+      marks: () => { const M2 = self._marks || (self._marks = L.all.map(q => ({ id: q.id, x: q.x, y: q.y, k: q.k, col: infoOf(q).col, rare: W.isRare(q.k), ready: true }))); for (let i = 0; i < M2.length; i++) M2[i].ready = !!W.has(L.all[i]); return M2; },
       start() { W.sweep(); slow(); const hud = made.map && made.map.hud; if (hud && hud.offer) offHud = hud.offer({ id: 'way', kind: 'gather', label: 'Gather', can: () => offerNow() || false, act: () => start(cur) }); },
       update() { cur = null; curD = 9; for (let i = 0; i < near.length; i++) { const q = near[i], d = dist(q); if (d > REACH || !same(q)) continue; const w = d + (W.has(q) ? 0 : 3); if (w < curD) { cur = q; curD = w; } }   /* (a bare one gives way to anything that can be taken: the button is the nearest offer's) */
         const p = pick; if (!p) return; if (me.dead || g.over) return stop('down'); if (me.dodge) return stop('dodge'); if (me.hurtT < p.hurt && p.off < HOLD) { const d = Math.min(STAY, HOLD - p.off); p.t0 += d; p.off += d; } p.hurt = me.hurtT; if (me.ride || me.leap || me.jump) return stop('air'); if (!inReach(p.q)) return stop('reach');

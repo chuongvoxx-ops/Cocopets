@@ -102,4 +102,4 @@ const AF_WAYART = (() => {
   return { F, MODEL: Object.assign({ glint, mouth }, MODEL), pic, draw, keyOf, H, SCALE };
 })();
 /* asked for ahead, as every prop is: what stands within two screens of the pet, as it is now */
-if (AF_WAYART) AF_PK.AHEAD.push((X, made, near) => { if (typeof AF_WAY === 'undefined' || !made.way) return; const L = AF_WAY.layout(); for (const q of L.finds) if (near(q.x, q.y)) { const h = AF_WAY.has(q); AF_WAYART.pic(q, !!h, h); } for (const q of L.mouths) if (near(q.x, q.y)) AF_WAYART.pic(q, false, ''); });
+if (AF_WAYART) AF_PK.AHEAD.push((X, made, near) => { if (typeof AF_WAY === 'undefined' || !made.way) return; const L = AF_WAY.layout(); for (const q of L.all) if (near(q.x, q.y)) { const h = AF_WAY.has(q); AF_WAYART.pic(q, !!h, h); } for (const q of L.mouths) if (near(q.x, q.y)) AF_WAYART.pic(q, false, ''); });
