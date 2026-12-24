@@ -29,7 +29,7 @@
             -> pic at once { ready, n, ... }; painted over the next frames by pump() (never a hitch). The same key returns the same pic. A function of (q) alone is called once for all the frames; one of (q, phase, frame) for each. Made again by itself
             when the zoom's sharpness changes. owner: everything before ':' (free(owner), mem()). frames > 1: phase = frame / frames.
             AF_ART.draw(c, pic, x, y, T, frame, alpha): the model's origin at x, y (screen), T the size of a tile now. false while it is not painted.
-            MEMORY: at most o.cap bytes of pictures (enter: 22 MB, 9 MB with fewer effects): over it the ones not drawn for longest go (never within 20 s, never `keep: 1`) and
+            MEMORY: at most o.cap bytes of pictures (enter: 22 MB, 9 MB with fewer effects): over it the ones not drawn for longest go (never within 20 s, never `keep: 1`; under it too, what nobody asked for in 20 s, unless `stay: 1`) and
             are painted again when next drawn, so DRAW through AF_ART.draw and keep no copy of a frame. fewer effects also bakes at 0.6 of the size.
             AF_ART.shadow(c, pic, x, y, T, frame, alpha): the 'apart' shadow at a ground point (a jumping creature's stays on the ground).
    LIVE     const L = AF_ART.live(items, { px (pixels a tile), pitch, light, shadow: 1 | 'only' | 0, gz (height of the ground under it), ink, box: [x0, y0, x1, y1] tiles (else fitted) })
@@ -376,7 +376,8 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
   function shut(p) { const L = PG.get(p.own); if (!L) return; const i = L.indexOf(p); if (i < 0) return; L.splice(i, 1); p.cv.width = p.cv.height = 1; const F = FREE.get(p.own); if (F) FREE.set(p.own, F.filter(r => r.p !== p)); }
   const held = () => { let t = 0; PG.forEach(L => { for (const p of L) t += p.w * p.h * 4; }); return t; };
   /* over the ceiling: the pictures not drawn for longest go first (nothing drawn within 20 s, nothing marked keep); one that is asked for again is painted again */
-  function trim() { let t = held(); if (t <= CAP) return 0; const T0 = now() - 20000, L = [...PICS.values()].filter(p => p.fr.length && !p.q && !p.o.keep && (p.at || 0) < T0).sort((a, b) => (a.at || 0) - (b.at || 0)); let n = 0; for (const p of L) { giveBack(p); p.ready = false; p.res = 0; S.trimmed = (S.trimmed || 0) + 1; n++; t = held(); if (t <= CAP * 0.85) break; } return n; }
+  /* (vNEXT P2-pictures) and below the ceiling too: whatever nobody asked for in 20 s goes, unless its owner says `stay: 1` (it has nothing to show while it would be painted again) or `keep: 1` */
+  function trim() { const T0 = now() - 20000, L = [...PICS.values()].filter(p => p.fr.length && !p.q && !p.o.keep && (p.at || 0) < T0).sort((a, b) => (a.at || 0) - (b.at || 0)); let n = 0, t = 0; for (let i = L.length - 1; i >= 0; i--) if (!L[i].o.stay) { const p = L[i]; L.splice(i, 1); giveBack(p); p.ready = false; p.res = 0; S.idled = (S.idled || 0) + 1; n++; } t = held(); if (t <= CAP) return n; for (const p of L) { giveBack(p); p.ready = false; p.res = 0; S.trimmed = (S.trimmed || 0) + 1; n++; t = held(); if (t <= CAP * 0.85) break; } return n; }
 
   /* ======================= bakes ======================= */
   const Q = [];

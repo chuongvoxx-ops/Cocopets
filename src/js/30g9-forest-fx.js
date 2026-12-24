@@ -63,7 +63,7 @@ const AF_FX = (() => {
     }; })();
   const FR = { chunk: 6, clod: 6, gem: 6, petal: 8, feather: 8, crown: 6, column: 6 }, HT = { chunk: 0.3, clod: 0.3, gem: 0.3, petal: 0.3, feather: 0.4, ridge: 1.1, hump: 0.5, arch: 1.4, crest: 0.8, crown: 1.4, column: 2.9, pearl: 0.8 };
   /* a piece's picture, by name and variant; null while it is not painted (the painted stand-ins serve) */
-  function piece(name, a, b, angle) { if (!MOD) return null; const key = 'fx-' + name + (a == null ? '' : '-' + a) + (b == null ? '' : '-' + b) + (angle == null ? '' : '@' + angle); return KIT.pic(key, MOD[name](a, b), { h: HT[name], frames: FR[name], shadow: name === 'ridge' || name === 'hump' || name === 'arch' ? 1 : 0, angle: angle == null ? 0 : angle * TAU / 8, ink: name === 'crest' ? 0 : 1 }); }
+  function piece(name, a, b, angle) { if (!MOD) return null; const key = 'fx-' + name + (a == null ? '' : '-' + a) + (b == null ? '' : '-' + b) + (angle == null ? '' : '@' + angle); return KIT.pic(key, MOD[name](a, b), { h: HT[name], frames: FR[name], shadow: name === 'ridge' || name === 'hump' || name === 'arch' ? 1 : 0, angle: angle == null ? 0 : angle * TAU / 8, ink: name === 'crest' ? 0 : 1, stay: 1 }); }   /* (stay: a shard or a hump is wanted the moment a blow lands) */
 
   /* ======================= a stage's instance ======================= */
   const K = { CHUNK: 0, CLOD: 1, GEM: 2, PETAL: 3, LEAF: 4, FEATHER: 5, DROP: 6, BUB: 7, DUST: 8, SPARK: 9, MOTE: 10, HEART: 11, PEB: 12 };
