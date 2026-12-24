@@ -213,7 +213,8 @@ const BEL_MECH = (() => {
     way: { f: (q, v) => passage(q, v.slice(0, -1), v.slice(-1) === 'l'), o: () => ({ h: 2.4, shadow: 0, ink: 0.6 }) },
   };
   const ART = new Map();
-  function art(name, v) { const D = DEF[name]; if (!D || !A) return null; const li = lightOf(), key = `hd:belm:${li}:${name}:${v}`; let p = ART.get(key); if (p && !p.bad) { const X = typeof HD !== 'undefined' && HD.ctx && HD.ctx(); if (!X || p.__c === X) return p; } const o = Object.assign({ stay: 1 }, D.o ? D.o(v) : {}); o.light = lit(li, o); if (o.k) o.px = Math.round(A.res * o.k);   /* (k: a big one at a little less than the zoom's sharpness) */ p = A.bake(key, D.src ? D.src(v) : q => D.f(q, v), o); p.__c = typeof HD !== 'undefined' && HD.ctx ? HD.ctx() : null; ART.set(key, p); return p; }
+  const ctxOf = () => (typeof HD !== 'undefined' && HD.ctx ? HD.ctx() : null);
+  function art(name, v) { const D = DEF[name]; if (!D || !A) return null; const M1 = D.m || (D.m = new Map()), was = M1.get(v), X = ctxOf(); if (was && !was.bad && was.__c === X && X) return was; const li = lightOf(), key = `hd:belm:${li}:${name}:${v}`; let p = ART.get(key); if (p && !p.bad && (!X || p.__c === X)) return p; const o = Object.assign({ stay: 1 }, D.o ? D.o(v) : {}); o.light = lit(li, o); if (o.k) o.px = Math.round(A.res * o.k);   /* (k: a big one at a little less than the zoom's sharpness) */ p = A.bake(key, D.src ? D.src(v) : q => D.f(q, v), o); p.__c = X; ART.set(key, p); M1.set(v, p); return p; }
   const on = () => { try { return !!A && typeof HD !== 'undefined' && HD.on('belfry'); } catch (e) { return false; } };
   /* a piece laid down as BEL_DOORS.pic does */
   function pic(c, name, v, Xs, Ys, T, o) { if (!on() || !DEF[name]) return false; const p = art(name, v); if (!p) return false; if (!p.fr.length) return false; if (Xs < -5000) return true; if (!o) return A.draw(c, p, Xs, Ys, T, 0);
