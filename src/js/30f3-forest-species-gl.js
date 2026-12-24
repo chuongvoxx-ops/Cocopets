@@ -488,7 +488,7 @@ const AF_SPECIES_GL = (() => {
     e.p = AF_ART.bake(key, () => { const F = solve(id, form, { act, u }, r, dir * PI / 4, { q: lod(r * AF_ART.res) * (few() ? 0.8 : 1), lit, coat }); e.halos = F.halos; e.acc = F.acc; return F.items; }, { h: 1.4, px: id === 'lockclaw' ? min(AF_ART.res, CRAB) : AF_ART.res, shadow: 0, light: lamp(), inkW: 1.45, pri: tell ? 6 : act === 'hit' || act === 'fall' ? 5 : lit ? 3 : 1 }); return e; }
   const ready = e => { const p = e && e.p; if (!p || !p.fr.length) return false; p.at = now(); if (!e.bytes) { e.bytes = p.fr.reduce((a, f) => a + f.w * f.h * 4, 0); BYTES += e.bytes; } return true; };
   /* over the cap: those unused longest go (never one used in the last second) */
-  function trim() { for (const e of PIX.values()) { if (e.bytes && !e.p.fr.length) { BYTES -= e.bytes; e.bytes = 0; } if (!e.bytes && !e.p.q && !e.p.fr.length && TICK - e.t > 1200) { PIX.delete(e.key); AF_ART.drop(e.key); } }   /* (vNEXT P2-pictures: what the kit let go, unseen for 20 s, no longer counts; a while later its place in the list goes too) */
+  function trim() { for (const e of PIX.values()) { if (e.bytes && !e.p.fr.length) { BYTES -= e.bytes; e.bytes = 0; } if (!e.bytes && !e.p.q && !e.p.fr.length && TICK - e.t > 1200) { PIX.delete(e.key); AF_ART.drop(e.key); } }   /* (v635 P2-pictures: what the kit let go, unseen for 20 s, no longer counts; a while later its place in the list goes too) */
     const cap = few() ? CAP / 2 : CAP; if (BYTES < cap) return; const L = [...PIX.values()].filter(e => e.bytes && TICK - e.t > 20).sort((a, b) => a.t - b.t); for (const e of L) { if (BYTES < cap * 0.8) break; BYTES -= e.bytes; PIX.delete(e.key); AF_ART.drop(e.key); } }
 
   /* ---- a body: where it faces, what it does, how far into it ---- */

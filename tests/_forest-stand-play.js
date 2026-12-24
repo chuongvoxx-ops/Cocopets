@@ -1,4 +1,4 @@
-// (vNEXT P2-still) the same as _forest-pop-stand.js in the game itself: a pet of level 36 stands still for 60 s among each of the six species' packs. Attacks begun, harm taken, bites.
+// (v635 P2-still) the same as _forest-pop-stand.js in the game itself: a pet of level 36 stands still for 60 s among each of the six species' packs. Attacks begun, harm taken, bites.
 //   HTML=/abs/test.html slot.sh node tests/_forest-stand-play.js     LVL=117: another level     REPORT=1: numbers only
 const { open } = require('./_forest-world-lib'); let bad = 0, n = 0; const ok = (c, s) => { n++; if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + s); };
 (async () => { const T = await open({ lvl: +(process.env.LVL || 36), god: false }), { page } = T, E = (f, a) => page.evaluate(f, a); await T.enter();

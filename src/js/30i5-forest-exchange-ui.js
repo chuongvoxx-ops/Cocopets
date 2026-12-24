@@ -1,4 +1,4 @@
-/* ---------- AF economy: the camps' exchange screen (vNEXT P2-exchange; the rules and the rates are 30i3's AF_ECON.EX) ----------
+/* ---------- AF economy: the camps' exchange screen (v635 P2-exchange; the rules and the rates are 30i3's AF_ECON.EX) ----------
    A camp service beside the field bag (camp.service, 30k2), drawn into the pause panel in its own look. Two pages:
      LIST    what can be traded now first, what is still short below it, each with what one trade takes, gives and what the bag holds.
      TRADE   "You get" (one chosen thing, with what it is good for and how many are owned), "You give" (exactly what will be paid;

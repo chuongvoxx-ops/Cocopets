@@ -1,4 +1,4 @@
-// (AF-econ, vNEXT P2-exchange) the camps' exchange screen ON THE REAL STAGE, by touch, at a phone's size.
+// (AF-econ, v635 P2-exchange) the camps' exchange screen ON THE REAL STAGE, by touch, at a phone's size.
 //   HTML=/abs/test.html [SHOTS=/dir] [W=390 H=844] /home/claude/work/slot.sh node tests/_forest-exchange-play.js
 // The pause panel at camp lists it; a trade shows what is paid and pays exactly that; a double tap trades once; every refusal says
 // why and takes nothing; all touch targets are 44 px or more, nothing runs past the panel; a reload keeps what was traded.
