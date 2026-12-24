@@ -62,7 +62,7 @@ const DunWeapon = (() => {
     /* ---------------- damage ---------------- */
     function markK(m, step) { const k = S.w && S.w.m, M = WEP_CFG.marks, nf = S.F && S.F.id === 'an' ? S.F.edgeTo : S.F && S.F.id !== 'sa' ? S.F.steps.length - 1 : 3;   /* (v604 AK: Anklets' Edge on hits 1-6, Crown on 7-8) */ return (k === 'edge' && step < nf ? M.edge : 0) + (k === 'crown' && step >= nf ? M.crown : 0) + (k === 'hunt' && !bossy(m) ? M.hunt : 0) + (k === 'titan' && bossy(m) ? M.titan : 0); }
     function direct(ctx, st, m, coef, sub, extra) {
-      const tb = (TR.bon ? TR.bon(ctx, st, m, sub) : 0) + (extra || 0), mk = markK(m, st.step), raw = st.Sa * coef * (1 + mk + tb); if (!(raw >= 0)) return { dealt: 0, killed: false };   /* (vNEXT: never a hit that is not a number: a monster's health would be broken by it) */
+      const tb = (TR.bon ? TR.bon(ctx, st, m, sub) : 0) + (extra || 0), mk = markK(m, st.step), raw = st.Sa * coef * (1 + mk + tb); if (!(raw >= 0)) return { dealt: 0, killed: false };   /* (v637: never a hit that is not a number: a monster's health would be broken by it) */
       const hp0 = m.hp, dealt = H.hitMon(m, raw, { el: st.el, src: 'weapon', wpn: 1 }) || 0;
       S.stats.hits++; S.stats.byStep[st.step] += dealt; if (S.fx.length < 70) fxPush({ kind: 'hit', x: m.x, y: m.y, life: 0.28, col: H.elCol(st.el), k: S.F.id === 'cl' ? 1.4 : S.F.id === 'dd' ? 0.7 : 1, sd: rnd() * 9 }); const part = raw > 0 ? dealt * (tb / (1 + mk + tb)) : 0; S.stats.wep += dealt - part; S.stats.trait += part;
       if (S.log) S.log.push(['hit', st.step, sub | 0, wid(m), +raw.toFixed(3), +dealt.toFixed(3)]);
@@ -156,7 +156,7 @@ const DunWeapon = (() => {
     }
     /* a dagger cut: each blade one enemy, both preferring the same; the second rechecks and may redirect once within 1.5 W */
     function cut(ctx, st, sub) {
-      if (!S.d || !S.F || S.F.id !== 'dd') return;   /* (vNEXT: the pet was switched while the cut was still to come, and the new one bears another weapon) */
+      if (!S.d || !S.F || S.F.id !== 'dd') return;   /* (v637: the pet was switched while the cut was still to come, and the new one bears another weapon) */
       const n = st.step * 2 + sub, coef = S.F.steps[st.step][1][sub]; let m = st.tgt && legal(st.tgt) ? st.tgt : null, extra = 0, redirect = false;
       if (sub === 1) { const c0 = ctx.cuts[n - 1]; const first = c0 && c0.m; if (first && !legal(first)) { const rr = (TR.redirR ? TR.redirR(ctx, st, c0) : 1.5) * Wd, from = c0.at || st.pt; let best = null, bd = 1e9; for (const q of mons) { if (!legal(q) || q === first) continue; const d = hyp(q.x - from.x, q.y - from.y) - q.r; if (d < rr && d < bd && seeFrom(me.x, me.y, q)) { bd = d; best = q; } } m = best; redirect = !!best; if (redirect && TR.redirBon) extra += TR.redirBon(ctx, st, c0); } else if (first && legal(first)) m = first; }
       if (!m) { // no aimed target: the nearest legal enemy within a short reach of the aim point

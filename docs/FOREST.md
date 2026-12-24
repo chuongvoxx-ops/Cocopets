@@ -1223,7 +1223,7 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
 10. **The fight's camera.** `bosses.cam()`; `start()` puts it behind the composer's own order (hunt, traverse, world first). A phone sees
     8.3 tiles across and the moves run to 8: the view eases to 0.70 (0.82 on a wide screen) with a boss awake within 13 tiles and
     leans a third of the way to it; in a contest it holds both bodies and the pet; it stays for the winner's 2.5 s.
-11. **Health and the hunt's length (vNEXT).** Measured in the game (`tests/_forest-hunt-dps.js`: four pets, levels 36 and 117, bare to fully armed,
+11. **Health and the hunt's length (v637).** Measured in the game (`tests/_forest-hunt-dps.js`: four pets, levels 36 and 117, bare to fully armed,
     leaving every warning): a pet takes off 5.4 × the reference attack × gear^1.55 a second, whatever its level; gear = the party's best attack over the
     reference pet's at the party's level (`bosses.gear()`, in tenths). The old 80 × 3.5 knew no gear: a pet with arms on needed 9-16 s of blows. Now
     98 s bare, 82 s at gear 2, 74 s at 3, 64 s at 5.4 (the brief: 60-100). The director's `rescale()` follows the party's gear once a second for
@@ -1232,7 +1232,7 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
     `tests/_forest-hunt-length.js` (node, before / after), `tests/_forest-hunt-play.js` (whole hunts in the game).
 12. **Waiting on others.** The arena's broken scenery restored at a safe respawn (W2's breakables: `af:hunt:spawn` is the
     moment); the map's cards (W7).
-13. **Told by ear (vNEXT, `30k4a` AF_VOICE + `30k4`).** Every boss has a call (arrival; lower in retreat), a warning for each move and a blow. A
+13. **Told by ear (v637, `30k4a` AF_VOICE + `30k4`).** Every boss has a call (arrival; lower in retreat), a warning for each move and a blow. A
     warning starts at `af:boss:cast` and ends as the first sub-hit lands (`M.w` + the least `t0` of `c.subs`), by boss id and move index: a new rules file
     needs nothing. The listener sets `e.heard`, and 30g leaves out its plain hum. The cast itself is watched every frame (`c.dead`, `c.t`,
     `sub.on`). Pure samples, so node hears what the game plays: `tests/_forest-boss-sound.js` (`WAV=/dir` writes files to listen to).
