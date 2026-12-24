@@ -660,6 +660,7 @@ const BEL_ULDROTH = (() => {
      when it floods), the platform's side wall above the water, the idle's ripples; never over the platform otherwise ---- */
   function drawOverlay(c, FX, t, T) { const C = FX.C, M = FX.mem || {}, X0 = FX.sx(C.x), Y0 = FX.sy(C.y), R = C.R * T, cv = c.canvas, m0 = c.getTransform(), W = cv.width / (m0.a || 1), H = cv.height / (m0.d || 1), sx0 = -m0.e / (m0.a || 1), sy0 = -m0.f / (m0.d || 1);
     const lvl = M.lvl == null ? SEA0 : M.lvl, dz = lvl * ZK * T, sun = M.sun || 0, foam = M.foam || 0, view = [sx0 - 4, sy0 - 4, sx0 + W + 4, sy0 + H + 4];
+    if (typeof BEL_SEA !== 'undefined' && BEL_SEA.deck && BEL_SEA.deck(c, FX, t, T, lvl)) return;   /* vNEXT HD: (31b2: the open sea, the platform's wall, the flood) */
     // the sea, drawn once (the GPU plane at the water's height) and laid down outside the platform's top, and over it when flooded
     let pic = null;
     if (!(typeof window !== 'undefined' && window.__ULD_SEA === 0) && glOn()) { const it = { part: 'sea', R: I3(), o: [0, 0, 0], s: 1, al: 1, glow: sun, glow2: 0.08 + 0.75 * foam, spill: 0, kind: 0, fx: 0 };

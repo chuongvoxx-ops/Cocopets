@@ -666,7 +666,7 @@ const BEL_NHALU = (() => {
   function overlay(c, FX, t, T) { const M = FX.mem, m = FX.m, C = FX.C; if (!M || !M.ok) return; const sx = FX.sx, sy = FX.sy, yN = sy(C.y - NY), yS = sy(C.y + NY);
     // the water in each lane: a translucent sheet over the sunk flags, slow caustic light drifting through it
     let pat = null; try { pat = c.createPattern(causticTile(), 'repeat'); } catch (e) { pat = null; }
-    for (const L of M.lanes) { const x0 = sx(laneX(C, L.i) - LWW), x1 = sx(laneX(C, L.i) + LWW), wet = L.wet;
+    for (const L of M.lanes) { const x0 = sx(laneX(C, L.i) - LWW), x1 = sx(laneX(C, L.i) + LWW), wet = L.wet; if (typeof BEL_SEA !== 'undefined' && BEL_SEA.lane && BEL_SEA.lane(c, FX, t, T, L.i, x0, x1, yN, yS, wet)) continue;   /* vNEXT HD: (31b2: the lane's water) */
       if (wet < 0.98) { c.fillStyle = `rgba(40,54,58,${0.25 * (1 - wet)})`; c.fillRect(x0, yN, x1 - x0, yS - yN); }
       if (wet > 0.02) { const top = lerp(yS, yN, Math.min(1, wet * 1.05)); const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, `rgba(18,60,82,${0.55 * wet})`); g.addColorStop(0.5, `rgba(26,84,104,${0.42 * wet})`); g.addColorStop(1, `rgba(18,60,82,${0.55 * wet})`); c.fillStyle = g; c.fillRect(x0, top, x1 - x0, yS - top);
         if (pat && !lowFx() && pat.setTransform && typeof DOMMatrix !== 'undefined') { const k = T * 3.2 / 96; pat.setTransform(new DOMMatrix([k, 0, 0, k * GY, sx(C.x) + Math.sin(t * 0.13 + L.i) * T * 1.5 + t * T * 0.12, sy(C.y) + t * T * 0.3 + L.i * T])); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16 * wet; c.fillStyle = pat; c.fillRect(x0, top, x1 - x0, yS - top); c.restore(); }

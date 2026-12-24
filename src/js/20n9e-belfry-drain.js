@@ -55,7 +55,7 @@ var BEL_DRAIN = (() => {
         if (u >= 1) { W.moving = false; W.L = W.to; if (W.to <= CFG.LMIN + 1e-3) W.drained = true; } }
       else { W.turb = Math.max(0, W.turb - dt * 0.8); if (W.drained && W.dry < 1) { W.dry = Math.min(1, W.dry + dt / CFG.dryT); if (W.dry >= 1 && W.turb <= 0) W.done = true; } } };
     /* the water drawn: clip(c) lays the floor's path (the hall's tiles); o: { over (the deep water's tint over what stands in it), alpha } */
-    W.draw = (c, X, clip, d) => { d = d || {}; if (W.done) return; const T = X.Tz(), x0 = X.sx(o.x0), y0 = X.sy(o.y0), x1 = X.sx(o.x1), y1 = X.sy(o.y1);
+    W.draw = (c, X, clip, d) => { d = d || {}; if (W.done) return; if (typeof BEL_SEA !== 'undefined' && BEL_SEA.drain && BEL_SEA.drain(W, c, X, clip, d)) return;   /* vNEXT HD: (31b2 draws the hall's water from this floor and level) */ const T = X.Tz(), x0 = X.sx(o.x0), y0 = X.sy(o.y0), x1 = X.sx(o.x1), y1 = X.sy(o.y1);
       if (x1 < -T * 2 || y1 < -T * 2 || x0 > X.W() + T * 2 || y0 > X.H() + T * 2) return;
       const F = FG(); if (!F) { fallback(c, X, clip, d); return; }
       const lf = lowFx(), Xc = (x0 + x1) / 2, Yc = (y0 + y1) / 2, ux = (x1 - x0) / 2, vy = (y1 - y0) / 2, L = W.L, q1 = pack((su + 1) / 2, (sv + 1) / 2), q2 = pack(W.turb, W.dry);

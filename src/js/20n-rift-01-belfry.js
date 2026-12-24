@@ -598,7 +598,7 @@ if (typeof window !== 'undefined') window.BEL = BEL;
   BEL.inShallow = (X, x, y) => ctx(X).shallow.some(R => !R.off && inRegion(R, x, y));
   /* the caustic light pattern on the shallows (worked out once, wrapping; added over the water, sliding) */
   window.GAP_EXT.belcaustic = { base: '#000000', paint(c, S, R) { c.clearRect(0, 0, S, S); for (let i = 0; i < 26; i++) { const x = R() * S, y = R() * S, rr = 6 + R() * 16; for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { c.strokeStyle = `rgba(200,255,250,${(0.12 + R() * 0.2).toFixed(2)})`; c.lineWidth = 1 + R() * 1.4; c.beginPath(); c.ellipse(x + ox, y + oy, rr, rr * (0.5 + R() * 0.4), R() * 3, 0, TAU); c.stroke(); } } }, back(c, o) { o.grad('#000000', '#000000'); } };
-  function drawShallow(c, X, C) { if (!C.shallow.length) return; const T = X.Tz(), t = C.t; c.save(); c.beginPath(); for (const R of C.shallow) if (!R.off && !R.dr) regionPath(c, X, R);   // v430 BW (R.dr: a draining hall draws its own water, BEL_DRAIN)
+  function drawShallow(c, X, C) { if (!C.shallow.length) return; if (typeof BEL_SEA !== 'undefined' && BEL_SEA.shallows && BEL_SEA.shallows(c, X, C, regionPath)) return;   /* vNEXT HD: (31b2: the shallows' body, light and wake) */ const T = X.Tz(), t = C.t; c.save(); c.beginPath(); for (const R of C.shallow) if (!R.off && !R.dr) regionPath(c, X, R);   // v430 BW (R.dr: a draining hall draws its own water, BEL_DRAIN)
     c.fillStyle = 'rgba(30,118,142,.34)'; c.fill(); c.clip();
     // a deeper tint toward the middle of broad water; the caustics sliding; a soft shine
     const p = DunWorld.pattern('belcaustic', 1), sc = T * 2.2 / 128; try { p.setTransform(new DOMMatrix([sc, 0, 0, sc, X.sx(0) + t * T * 0.22, X.sy(0) + t * T * 0.09])); } catch (e) {}
