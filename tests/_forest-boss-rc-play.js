@@ -1,5 +1,6 @@
 // (boss2) One great beast's fight in the real game. usage: /home/claude/work/slot-side.sh node tests/_forest-boss-rc-play.js
-//   env: BOSS (raku | hollowcantor | any with a file), LVL (the pet's level: 117, 36), HTML (the test build), SHOTDIR, PART=moves,solo,trophy,shots,cost
+//   env: BOSS (raku | hollowcantor | any with a file), LVL (the pet's level: 117, 36), HTML (the test build), SHOTDIR, PART=moves,bells,solo,trophy,shots,cost
+//   bells   (Hollow Cantor) a bell of the choir broken by the pet's own attacks, and the toll that follows it
 // One browser; the page's loop only draws, the test moves the game 1/60 s a step.
 //   moves   each move cast at a mark: a pet that stands inside the red area is struck, one that stands where the counter says is not
 //   solo    the beast fought to its death (level + 2, its full health) by a pet that leaves the red areas on foot and strikes with its own attacks:
@@ -8,7 +9,7 @@
 //   shots   the six moves at their strike, into one sheet (SHOTDIR/<boss>-six.jpg)
 //   cost    a picture of its body and its fight's update, against Thornwake's
 const { open, AF } = require('./_forest-world-lib'), path = require('path'), fs = require('fs'), sharp = require('/opt/npm-tools/node_modules/sharp');
-const ID = process.env.BOSS || 'raku', LVL = +(process.env.LVL || 117), PART = (process.env.PART || 'moves,solo,trophy,shots,cost').split(','), DIR = process.env.SHOTDIR || path.resolve(__dirname, '../shots'), PAD = +(process.env.PAD || 5);
+const ID = process.env.BOSS || 'raku', LVL = +(process.env.LVL || 117), PART = (process.env.PART || 'moves,bells,solo,trophy,shots,cost').split(','), DIR = process.env.SHOTDIR || path.resolve(__dirname, '../shots'), PAD = +(process.env.PAD || 5);
 let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FAIL ') + s); if (!c) fails++; return !!c; };
 (async () => {
   const t0 = Date.now(), T = await open({ lvl: LVL, god: false, inject: 'window.__AF_GL = 1; window.__AFB = AF_BOSS; window.__BM = AF_BM; window.__ART = AF_ART; window.__FX = AF_FX;\n' }), page = T.page, M = AF.pad(PAD, 'M'); fs.mkdirSync(DIR, { recursive: true });
@@ -31,6 +32,10 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
       for (const p of inn) { out.in++; const q = cast(p[0], p[1]); if (q.hits.length) out.inHit++; out.dmg = Math.max(out.dmg, q.dmg); if (q.hits.some(t => t < -0.02 || t > Md.a + 0.03)) out.late++; } for (const p of outs) { out.near++; if (cast(p[0], p[1]).hits.length) out.nearHit++; }
       out.safe = mv.safe(dry).map(s => { const x = dry.px(s[0], s[1]), y = dry.py(s[0], s[1]), q = cast(x, y); return [s[2], q.hits.length, stand(x, y)]; }); out.top = BX.stats(b.lv).dmg * Md.p; out.pet = K.D.ST.hp; return out; }, ix);
     ok(o.in >= 4 && o.inHit === o.in && !o.late, `${ix + 1} ${o.name}: standing in the red area costs a blow (${o.inHit} of ${o.in} places), at most ${o.dmg.toFixed(0)} of ${o.pet} health`); ok(o.nearHit === 0 && o.near > 0, `   just outside it, none (${o.near} places)`); ok(o.safe.every(s => s[1] === 0), `   where its counter says, none: ${o.safe.map(s => s[0] + (s[2] ? '' : ' (off the floor here)')).join('; ')}`); }
+
+  if (PART.includes('bells') && ID === 'hollowcantor') { r = await page.evaluate(() => { const K = window.__K, { me, g, M } = K, b = K.spawn(true), m = b.m, S = K.BX.S; m.a = Math.PI / 2; b.late = true; K.put(M.x, M.y + 3); K.step(2); K.B.cast('T', 4, me); const c = b.R.c, q = c.bell[0]; K.put(q.x - Math.cos(c.th + q.a) * 1.1, q.y - Math.sin(c.th + q.a) * 1.1); K.heal(); const hp0 = m.hp; let at = -1;
+      K.step(Math.round((c.M.w + c.M.a) * 60), () => { if (!q.on) { if (at < 0) at = c.t; return; } const dx = q.x - me.x, dy = q.y - 0.45 - me.y, l = Math.hypot(dx, dy) || 1; me.inv = 1; g.tapAim = { t: null, x: dx / l, y: dy / l, a: Math.atan2(dy, dx) }; g.tapBuf = 0.3; }); g.tapAim = null; g.tapBuf = 0; const cones = c.subs.filter(s => s.sw).length, bells = m.afBells.join(''); b.R.c = null; K.B.cast('T', 5, me); return { at, cones, bells, bands: b.R.c.subs.filter(s => s.sw).length }; });
+    ok(r.at > 0 && r.cones === 2 && r.bells === '01111' && r.bands === 2, `a bell of the choir is broken by the pet's own attacks ${r.at.toFixed(1)} s after the tell began: ${r.cones} cones and ${r.bands} bands of the toll are left`); }
 
   if (PART.includes('solo')) { r = await page.evaluate(async () => { const K = window.__K, { W, me, g, BX, D, M } = K, S = BX.S, st = D.stick, hp = BX.stats(K.B.level()).hp; const b = K.spawn(false, hp), m = b.m; K.put(M.x - 4, M.y + 1); K.heal(); me.mp = D.ST.mp; for (const k of ['cdS', 'cdS2', 'cdS3', 'cdU']) g[k] = 0;
       const tm = g.t, d0 = g.dmgTaken, casts = [], lost = { n: 0, last: g.dmgTaken }; let steps = 0, faints = 0, dodges = 0, off = 0, lastC = null; Object.assign(st, { id: 99, ox: 0, oy: 0, x: 0, y: 0, t0: g.t, far: 99 });
