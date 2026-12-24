@@ -3082,7 +3082,7 @@ GAMES.dungeon = {
     function screenPic(old, w, h, paint) { if (old && old.width === w && old.height === h) return old; const cv = old || document.createElement('canvas'); cv.width = w; cv.height = h; paint(cv.getContext('2d'), w, h); return cv; }
     const edgeGlow = (r, g2, b, k0, k1) => (x, w, h) => { const gr = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * (k0 || 0.3), w / 2, h / 2, Math.max(w, h) * (k1 || 0.75)); gr.addColorStop(0, `rgba(${r},${g2},${b},0)`); gr.addColorStop(1, `rgba(${r},${g2},${b},1)`); x.fillStyle = gr; x.fillRect(0, 0, w, h); };
     // (a Super Fiend's arena brings its own light and colour: no land's colour grade over it)
-    const vigPaint = (x, w, h) => { if (PB.grade && !F.fiend) { x.fillStyle = PB.grade; x.fillRect(0, 0, w, h); } const gr = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.hypot(w, h) / 2); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${PB.out && !(F.dark > 0.3) ? 0.28 : 0.5})`); x.fillStyle = gr; x.fillRect(0, 0, w, h); };
+    const vigPaint = (x, w, h) => { if (PB.grade && !F.fiend && !(typeof HD !== 'undefined' && HD.on()) /* vNEXT HD */) { x.fillStyle = PB.grade; x.fillRect(0, 0, w, h); } const gr = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.hypot(w, h) / 2); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${typeof HD !== 'undefined' && HD.on() ? 0.20 /* vNEXT HD: (painted ground carries its own light and shade) */ : PB.out && !(F.dark > 0.3) ? 0.28 : 0.5})`); x.fillStyle = gr; x.fillRect(0, 0, w, h); };
     // the holes the lights cut in the dark: a light's picture is made once at each size (sizes a fortieth apart, which the
     // eye cannot tell from the size asked for) and copied at whole pixels, several times cheaper than enlarging it each time
     const HOLES = new Map(); let holePx = 0;
@@ -3098,7 +3098,7 @@ GAMES.dungeon = {
       while (holePx > 2.4e6 && HOLES.size > 1) { const k = HOLES.keys().next().value, o = HOLES.get(k); holePx -= o.R * o.R * 4; HOLES.delete(k); if (o !== h) o.cv.width = o.cv.height = 0; }
       return h;
     }
-    const vigPaintD = (x, w, h) => { if (PB.grade) { x.fillStyle = PB.grade; x.fillRect(0, 0, w, h); } const gr = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.hypot(w, h) / 2); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${PB.out && !(F.dark > 0.3) ? 0.28 : 0.5})`); x.fillStyle = gr; x.fillRect(0, 0, w, h); };
+    const vigPaintD = (x, w, h) => { if (PB.grade && !(typeof HD !== 'undefined' && HD.on()) /* vNEXT HD */) { x.fillStyle = PB.grade; x.fillRect(0, 0, w, h); } const gr = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.hypot(w, h) / 2); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${typeof HD !== 'undefined' && HD.on() ? 0.20 /* vNEXT HD: (painted ground carries its own light and shade) */ : PB.out && !(F.dark > 0.3) ? 0.28 : 0.5})`); x.fillStyle = gr; x.fillRect(0, 0, w, h); };
     /* v515 SE (the user: "I can see the edge of the background here, blend it better and make it more seamless"): in an open land
        the sky goes on past the map's edge, so the fog along the edge is carried on out to the screen's edge (its last pixels
        stretched), not cut off at the map's edge. At most four copies, only where the map's edge is on the screen */

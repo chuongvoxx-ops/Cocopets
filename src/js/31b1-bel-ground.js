@@ -27,8 +27,8 @@ var BEL_GROUND = (() => {
     belbapt:    { fam: 0, g: [1.60, 1.25], base: '#A8AC9F', base2: '#87918A', seam: '#1B3A3A', q: [0.30, 0.25, 0.3, 0.5], t: [0.8, 1, 1, 0.3], wall: '#D2D1C2', deep: '#081C24', rings: 1 },
     beltide:    { fam: 0, g: [2.70, 1.25], base: '#979E93', base2: '#76827D', seam: '#1F4241', q: [0.55, 0.6, 0.5, 0.7], t: [1, 0.6, 0.4, 0.8], wall: '#C2C3B4', deep: '#081C24' },
     belplat:    { fam: 0, g: [2.10, 1.65], base: '#9BA19A', base2: '#747F80', seam: '#17302F', q: [0.5, 0.45, 0.35, 0.8], t: [0.8, 0.6, 0, 1], wall: '#C8C8BA', deep: '#081C24', rings: 1 },
-    belfoundry: { fam: 1, g: [1.85, 1.20], base: '#5A6266', base2: '#454D51', seam: '#0C1012', q: [0.4, 0.1, 0.5, 0.7], t: [0.7, 1, 1, 0.3], wall: '#6A5A50', deep: '#04121A' },
-    belstorm:   { fam: 2, g: [0.42, 0.42], base: '#605E68', base2: '#3D3E4A', seam: '#12131D', q: [0.8, 0.5, 0.3, 0.7], t: [0.6, 0.4, 1, 0.8], wall: '#7F8494', deep: '#0C1020' },
+    belfoundry: { fam: 1, x: 1.75, g: [1.85, 1.20], base: '#5A6266', base2: '#454D51', seam: '#0C1012', q: [0.4, 0.1, 0.5, 0.7], t: [0.7, 1, 1, 0.3], wall: '#6A5A50', deep: '#04121A' },
+    belstorm:   { fam: 2, x: 1.45, g: [0.42, 0.42], base: '#605E68', base2: '#3D3E4A', seam: '#12131D', q: [0.8, 0.5, 0.3, 0.7], t: [0.6, 0.4, 1, 0.8], wall: '#7F8494', deep: '#0C1020' },
   };
   const WH = 1.15, WT = 1.0, DROP = 0.95;
 
@@ -128,8 +128,8 @@ void main(){ PX=uO.w; vec2 uv=vec2(vT.x,1.-vT.y); vec2 p=uO.xy+uv*uO.z;
   vec3 c=dif*(uKey*lit*pool+amb*mix(.30,1.,oc))*mix(.62,1.,oc); c+=F0*uKey*sp*sh*pool; { vec3 rf=reflect(-V,n); vec3 env=mix(uGnd,uSky*1.5,sm(-.2,.5,rf.z))+uKey*.8*sm(.72,.97,dot(rf,uL)); c+=env*mix(F0*(1.-ro*.75),vec3(gl),fr)*mix(.4,1.,oc)*(me>.01?1.:.7); }
   /* standing water: it holds the sky between the ribs of the vault */
   if(wa>.01){ vec2 q=P.xy; q+=.55*(vec2(fb(q*.8+3.),fb(q*.8+13.))-.5); q.x+=.07*sin(P.y*31.+vn(P.xy*2.)*7.)*vn(P.xy*3.); float k=sm(.44,.66,fb(q*vec2(.80,1.05)+vec2(1.7,6.))); float rp=sin(P.y*27.+vn(P.xy*2.1)*9.)*.5+.5; vec3 rfl=RFL*(.05+.50*k*k*(.72+.28*rp)); float gli=sm(.80,.90,vn(P.xy*vec2(3.1,17.)+3.))*sm(.55,.75,vn(P.xy*1.3+8.)); c=mix(c,c*.72+rfl*.8+vec3(.30,.42,.40)*gli*.5,wa*mix(.40,1.,oc)); }
-  c+=uRim*pow(1.-sat(dot(n,V)),2.6)*sm(-.1,.7,dot(n,normalize(vec3(.35,-.72,.62))))*.12*oc; c+=em;
-  c=c*(1.+c*.12)/(1.+c*.42); c=pow(max(c,0.),vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.42); oC=vec4(c,1.)*al; }`;
+  c+=uRim*pow(1.-sat(dot(n,V)),2.6)*sm(-.1,.7,dot(n,normalize(vec3(.35,-.72,.62))))*.12*oc; c*=uG.w; c+=em;
+  c=c*(1.+c*.12)/(1.+c*.42); c=pow(max(c,0.),vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.72); oC=vec4(c,1.)*al; }`;
 
   /* ---- the stone lands: worn flags in courses or rings, silt, shells, inlaid tile, carved graves; coursed limestone walls ---- */
   const MASON = `
@@ -139,7 +139,8 @@ Sl cut(vec2 p,vec2 a,vec2 b,vec2 id){ float k=h21(id+9.3); vec2 s=b-a; float m1=
   if(k<.24||k>.90){ if(p.x<m1)b.x=m1; else {a.x=m1;o+=.25;} } if((k>.24&&k<.44)||k>.90){ if(p.y<m2)b.y=m2; else {a.y=m2;o+=.5;} }
   vec2 d=min(p-a,b-p); float R=.10+.10*h21(id+o+4.); float e=d.x<R&&d.y<R?R-length(R-d):min(d.x,d.y); return Sl(e,id+o,p-a,b-a); }
 Sl slab(vec2 p){ float r=floor(p.y/uG.y); if(p.y<rnY(r))r-=1.; else if(p.y>=rnY(r+1.))r+=1.; float q=floor(p.x/uG.x+h11(r+7.)); if(p.x<rnX(q,r))q-=1.; else if(p.x>=rnX(q+1.,r))q+=1.; return cut(p,vec2(rnX(q,r),rnY(r)),vec2(rnX(q+1.,r),rnY(r+1.)),vec2(q,r)); }
-Sl slabR(vec2 p){ float R=length(p),a=atan(p.y,p.x)/6.2832+.5; float r=max(0.,floor(R/uG.y)); if(R<rnY(r)&&r>0.)r-=1.; else if(R>=rnY(r+1.))r+=1.; float y0=r<.5?0.:rnY(r),y1=rnY(r+1.),rm=(y0+y1)*.5; float nn=max(5.,floor(6.2832*rm/uG.x+.5)); float o=h11(r*3.1+1.),u=(a+o)*nn,q=floor(u); q=mod(q,nn); float w=6.2832*R/nn; vec2 pp=vec2(fract(u)*w,R); return cut(pp,vec2(0.,y0),vec2(w,y1),vec2(q,r+71.)); }
+float rnZ(float r){return (r+(h11(r*1.7+3.)-.5)*.42)*uG.y*.84;}
+Sl slabR(vec2 p){ vec2 G2=uG.xy*.84; float R=length(p),a=atan(p.y,p.x)/6.2832+.5; float r=max(0.,floor(R/G2.y)); if(R<rnZ(r)&&r>0.)r-=1.; else if(R>=rnZ(r+1.))r+=1.; float y0=r<.5?0.:rnZ(r),y1=rnZ(r+1.),rm=(y0+y1)*.5; float nn=max(5.,floor(6.2832*rm/G2.x+.5)); float o=h11(r*3.1+1.),u=(a+o)*nn,q=floor(u); q=mod(q,nn); float w=6.2832*R/nn; vec2 pp=vec2(fract(u)*w,R); return cut(pp,vec2(0.,y0),vec2(w,y1),vec2(q,r+71.)); }
 `, STONE = `
 /* a small mark carved or inlaid in a slab: 0 a bell, 1 a cross, 2 a wave; + inside */
 float bellS(vec2 u){ float y=u.y; float w=.055+.105*sqrt(sat((.31-y)/.15))+.10*pow(sat((.02-y)/.32),1.7)+.022*sm(-.235,-.255,y); float d=min(w-abs(u.x),min(y+.30,.30-y)); d=max(d,.050-length(u-vec2(0.,-.355))); return max(d,.05-abs(length(u-vec2(0.,.34))-.03)-.02); }
@@ -152,7 +153,7 @@ G floorG(vec2 p,float dw,float dg,float br){ G g=G(vec3(0.),0.,0.,0.); vec2 w=p+
   /* the slab: its own tone, a tilt, a dished top, chipped edges, pits, a crack */
   float chip=sm(.60,.80,vn(p*4.3+s.id*3.))*.085*uQ.w*sm(.30,.0,s.e)+.018*vn(p*15.); float e=s.e-chip; vec2 lc=s.l/s.s-.5; float jw=(.004+.020*h2+.030*sm(.45,.85,vn(p*1.9+13.)))*uQ.w;
   float in_=sm(jw,jw+.040,e); vec3 st=mix(uB1,uB2,sat(hid*1.05+a*.6-.33)); st*=.70+.52*c3; st=mix(st,st*vec3(1.16,1.03,.84),sm(.40,.68,b)*.62); st=mix(st,st*vec3(.80,.97,1.06),sm(.50,.74,fb(p*1.05+61.))*.7); st*=1.+(vn(p*34.)-.5)*.22*fin(34.);
-  { float an=(hid-.5)*1.2+(h2<.5?0.:1.57); vec2 t2=vec2(p.x*cos(an)+p.y*sin(an),-p.x*sin(an)+p.y*cos(an)); float tl=vn(vec2(t2.x*2.2,t2.y*24.)+s.id*9.); st*=1.+(tl-.5)*.13*fin(24.); g.h+=tl*.006*fin(24.); } { float rim=sm(.0,.17,e+.05*(c3-.5)); st*=mix(.60,1.,rim); st+=st*.30*sm(.02,.05,e)*(1.-sm(.05,.11,e)); } 
+  { float an=(hid-.5)*1.2+(h2<.5?0.:1.57); vec2 t2=vec2(p.x*cos(an)+p.y*sin(an),-p.x*sin(an)+p.y*cos(an)); float tl=vn(vec2(t2.x*2.2,t2.y*24.)+s.id*9.); st*=1.+(tl-.5)*.13*fin(24.); g.h+=tl*.006*fin(24.); } { float rim=sm(.0,.17,e+.05*(c3-.5)); st*=mix(.60,1.,rim); st+=st*.55*sm(.015,.04,e)*(1.-sm(.04,.085,e))*sm(.3,.6,b+.2); st*=1.+(vn(p*17.)-.5)*.20*fin(17.); } 
   { vec3 ce=cel(p*5.2+s.id); float pit=(1.-sm(.05,.13,ce.x))*step(.74,ce.z); st*=1.-.34*pit; g.h-=pit*.010; } 
   g.h+=in_*.030+.045*sqrt(sm(.0,.16,e))+hid*.05+dot(lc,vec2(h2-.5,hid-.5))*.12+(b-.5)*.085+c3*.030; g.g=.10+.14*sm(.4,.7,a);
   float ck=0.; if(h2>.80&&s.e>.03){ float t=rg(p*.62+s.id*7.); ck=sm(.855,.90,t)*sm(.0,.1,s.e); } st*=1.-.62*ck; g.h-=ck*.030;
@@ -173,6 +174,7 @@ G floorG(vec2 p,float dw,float dg,float br){ G g=G(vec3(0.),0.,0.,0.); vec2 w=p+
     on*=sm(R0+.75,R0+.70,t); br*=step(.22,vn(vec2(an*5.,1.))); vec3 mb=mix(brass(.30+.45*b),verd(.35+.5*c3),sm(.35,.6,fb(p*2.1+5.))); cc=mix(cc,mb,br); cc=mix(cc,uSe,jn*.85); float wh=sm(.0,.4,on); st=mix(st,cc,on*.92); in_=mix(in_,1.,wh*.97); ck*=1.-.4*wh; g.h=mix(g.h,.05-jn*.02+dep*.006+br*.010+c3*.02+(b-.5)*.05,wh); g.g=mix(g.g,.34,on*.7); st*=1.-.62*ck*wh; }
   /* the joints: black silt, green slime, broken shell */
   vec3 jo=uSe*(.6+.9*b); jo=mix(jo,weedC(sat(.02+.75*c3)),sm(.50,.70,fb(p*.6+50.)+.05*uQ.y)*uQ.y*.75); vec3 sh3=cel(p*13.); jo=mix(jo,vec3(.30,.28,.215),(1.-sm(.10,.24,sh3.x))*step(.88,sh3.z)*fin(13.)); g.c=mix(jo,st,in_);
+  /* here and there the joint is packed with pale sand and the line is lost */ { float pk=sm(.44,.66,fb(p*.75+70.)+.10*(vn(p*7.)-.5)); g.c=mix(g.c,mix(vec3(.17,.175,.14),vec3(.30,.29,.22),b)*(.8+.4*vn(p*31.)),(1.-in_)*pk*.80); g.h+=(1.-in_)*pk*.05; }
   /* near the walls the tide's black stain, and slime creeping out of the corners */
   float nw=exp(-max(dw,0.)*1.15),tide=sm(.30,.95,nw+(a-.5)*.9)*uT.x; g.c*=mix(vec3(1.),vec3(.40,.46,.47),tide*.72);
   float slime=sm(.52,.70,nw*.55+fb(p*1.25+17.)*.72-.10+.10*(1.-in_))*uQ.y; vec3 wd=weedC(sat(fb(p*5.)*1.25-.12+vn(p*21.)*.22)); g.c=mix(g.c,wd,slime*.88); g.h+=slime*(.018+.03*vn(p*13.)); g.g=mix(g.g,.34,slime);
@@ -325,7 +327,7 @@ float arenaG(vec2 p,out G g,inout float oc){ float r=length(p),an=atan(p.y,p.x),
   function shade(J, c, y0, y1, dx, dy) { dx = dx || 0; dy = dy || 0; const A = AF_ART, L = LAND[J.land] || LAND.belnave, q = prog(J.fam != null ? J.fam : L.fam, true); if (!q) return false; const gl = A.gl, u = q.u, cv = A.canvas, P = J.P, ss = SSF(), S = Math.round(P * ss), a0 = Math.floor(y0 * ss), a1 = Math.ceil(y1 * ss), HH = a1 - a0; if (cv.width < S || cv.height < HH) { cv.width = Math.max(cv.width, Math.ceil(S / 128) * 128); cv.height = Math.max(cv.height, Math.ceil(HH / 128) * 128); }
     texture(J.sh.f); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, cv.height - HH, S, HH); gl.viewport(0, cv.height - S + a0, S, S); gl.useProgram(q.p); gl.bindVertexArray(null);
     const LT = A.LIGHTS[J.light] || A.LIGHTS.belchurch, v3 = (n, v) => { if (u[n]) gl.uniform3f(u[n], v[0], v[1], v[2]); }, v4 = (n, a, b, c2, d) => { if (u[n]) gl.uniform4f(u[n], a, b, c2, d); }; { const l = LT.l, k = Math.hypot(l[0], l[1], l[2]); v3('uL', l.map(v => v / k)); } v3('uKey', LT.key); v3('uSky', LT.sky); v3('uGnd', LT.gnd); v3('uRim', LT.rim);
-    gl.uniform1i(u.uF, 4); v4('uO', J.x0, J.y0, CH, S / CH); v4('uX', J.sh.X0, J.sh.Y0, RS / NX, RS / NY); v4('uW', WH, WT, DROP, J.isle ? 1 : 0); v4('uG', L.g[0], L.g[1], J.sh.hor, 0); v3('uB1', rgb(L.base)); v3('uB2', rgb(L.base2)); v3('uSe', rgb(L.seam)); v3('uWa', rgb(L.wall)); v3('uDe', rgb(L.deep)); v4('uQ', ...L.q); v4('uT', ...L.t);
+    gl.uniform1i(u.uF, 4); v4('uO', J.x0, J.y0, CH, S / CH); v4('uX', J.sh.X0, J.sh.Y0, RS / NX, RS / NY); v4('uW', WH, WT, DROP, J.isle ? 1 : 0); v4('uG', L.g[0], L.g[1], J.sh.hor, L.x || 1); v3('uB1', rgb(L.base)); v3('uB2', rgb(L.base2)); v3('uSe', rgb(L.seam)); v3('uWa', rgb(L.wall)); v3('uDe', rgb(L.deep)); v4('uQ', ...L.q); v4('uT', ...L.t);
     if (u.uRm) { const a = new Float32Array(16); (J.rooms || []).slice(0, 4).forEach((r, i) => a.set(r, i * 4)); gl.uniform4fv(u.uRm, a); } if (u.uLs) { const a = new Float32Array(48); (J.marks || []).slice(0, 12).forEach((r, i) => a.set(r, i * 4)); gl.uniform4fv(u.uLs, a); }
     gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'copy'; c.beginPath(); c.rect(dx, dy + y0, P, y1 - y0); c.clip(); c.imageSmoothingEnabled = ss !== 1; c.imageSmoothingQuality = 'high'; c.globalCompositeOperation = 'source-over'; c.clearRect(dx, dy + y0, P, y1 - y0); c.drawImage(cv, 0, 0, S, HH, dx, dy + a0 / ss, P, HH / ss); c.restore(); return true; }
 
@@ -441,7 +443,7 @@ float arenaG(vec2 p,out G g,inout float oc){ float r=length(p),an=atan(p.y,p.x),
   function shadeAt(J) { if (!ZF) ZF = ZERO(); J.sh = { X0: J.x0 - ML, Y0: J.y0 - MT, f: ZF, hor: 1 }; return shade(J, J.c, 0, J.P, J.X, J.Y); }
   if (typeof HD !== 'undefined' && HD.use) {
     HD.chunk('belfry', paint);
-    HD.use('belfry', 'ground', { start(ctx) { live = false; ST.dead = 0; JOBS.clear(); LAST.clear(); DRIPS.clear(); CTX = ctx; const L = LAND[ctx.land]; if (L) { prog(L.fam, false); AF_ART.ready('belworld'); namesOf(ctx.land).forEach(pic); } }, under(c, ctx) { tick(ctx); }, ground(c, ctx) { drips(c, ctx); }, leave() { live = false; JOBS.clear(); LAST.clear(); DRIPS.clear(); CTX = null; if (SMALL) { SMALL.cv.width = SMALL.cv.height = 1; SMALL = null; } } });
+    HD.use('belfry', 'ground', { start(ctx) { live = false; ST.dead = 0; JOBS.clear(); LAST.clear(); DRIPS.clear(); CTX = ctx; if (ctx.F && ctx.F.dark > 0) ctx.F.dark = Math.min(ctx.F.dark, 0.07);   /* (the stage's darkness laid over all: the painted ground has its own shade) */ const L = LAND[ctx.land]; if (L) { prog(L.fam, false); AF_ART.ready('belworld'); namesOf(ctx.land).forEach(pic); } }, under(c, ctx) { tick(ctx); }, ground(c, ctx) { drips(c, ctx); }, leave() { live = false; JOBS.clear(); LAST.clear(); DRIPS.clear(); CTX = null; if (SMALL) { SMALL.cv.width = SMALL.cv.height = 1; SMALL = null; } } });
   }
   return { whole, MK, arena, shadeAt, ARN, hall: () => typeof HD !== 'undefined' && HD.on('belfry') && !ST.dead && !!LAND[(HD.ctx() || {}).land] && ST.plain === 0, S: ST, LAND, shape, prog, finish, busy: () => JOBS.size };
 })();
