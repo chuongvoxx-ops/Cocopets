@@ -125,7 +125,7 @@ AF.mod('traverse', (X, made) => {
   let flight = null, lock = null, focus = null;
   /* (AF-int) where the other end is, in words: the camp, the arena, the way into the next district, else whose ground it is (a pad's letter says nothing) */
   function placeOf(d, k) { const z = AF.district(d); if (!z) return k; if (k === 'M') return z.arena; if (k === z.camp) { const c = AF.camps && AF.camps.of ? AF.camps.of(d) : null; return c ? c.name : 'the camp'; }
-    for (const p of AF_DATA.passages) if ((p.a === d && p.ga === k) || (p.b === d && p.gb === k)) return p.name; const h = z.habitats.find(q => q.pad === k); return h ? AF_DATA.species[h.sp].name + 's' : z.name; }
+    for (const p of AF_DATA.passages) if ((p.a === d && p.ga === k) || (p.b === d && p.gb === k)) return p.name; const h = z.habitats.find(q => q.pad === k); return h ? AF_DATA.species[typeof AF_PACKS !== 'undefined' && AF_PACKS.STAND[h.ix] != null ? AF_PACKS.STAND[h.ix] : h.sp].name + 's' : z.name; }
   const WAIT = { kind: 'traverse', key: 'aftwait', ready: false, d: 0, label: 'TRAVERSE', go() { stats.swallowed++; if (lock) lock.quiet = 0; return false; } };
   const busy = () => !!(me.dead || g.won || g.over || me.ride || me.jump || (me.z || 0) > 0.01 || me.dodge || me.dash || me.leap || me.ank || me.spin || me.cspin || me.beam || me.swIn || me.petAlt || me.push || me.castT > 0 || g.exitIn || (X.vehOn && X.vehOn()));
   const inFocus = E => { const d = Math.hypot(me.x - E.x, me.y - E.y); if (d > AF_TRAV.FOCUS || (me.fl | 0) !== (E.fl | 0) || Math.abs(me.afq - E.zq) > 4) return -1; return W.los(me, E.body) ? d : -1; };

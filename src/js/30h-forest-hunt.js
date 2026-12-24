@@ -32,6 +32,8 @@
    API   AF_HUNT.create(o) -> H; AF_HUNT.fresh() / .clean(o) (the save branch); AF_HUNT.plan(route) (the planner trails share);
      AF_HUNT.C. In the game the module `hunt` (made.hunt) is H plus the frame hooks. ---------- */
 const AF_HUNT = (() => {
+  /* (vNEXT P2-crowd) who lives in a territory now: Cinderquill's are held by another kind until it has its rules (30a3) */
+  const kindOf = h => (typeof AF_PACKS !== 'undefined' && AF_PACKS.STAND[h.ix] != null ? AF_PACKS.STAND[h.ix] : h.sp);
   const D = AF_DATA, DF = D.defaults, PADS = 'ABCDEFGHIJKLMNOP', ND = D.districts.length, NSP = D.bosses.length;
   const C = {
     CAP: DF.bossCap, TH: DF.flightHP.slice(),          // three slots; flight at 65% and 30% of maximum HP
@@ -277,7 +279,7 @@ const AF_HUNT = (() => {
     }
     const holdOf = h => { for (const r of S.holds) if (r[0] === h) return r; return null; };
     const mendHolds = () => { for (const r of S.holds) if (!r[3] && !r[4]) { const rf = refuge(r[0], null); r[3] = rf[0]; r[4] = rf[1]; } };   // (a hold mended by clean() has no refuge yet)
-    function holdInfo(r) { const H = T.habs[r[0]]; return { hab: r[0], key: H.h.id, d: H.d, pad: H.pad, spc: H.h.sp, by: r[1].map(t => t.replace(/~$/, '')).filter((t, i, l) => l.indexOf(t) === i), transit: r[1].length > 0 && r[1].every(t => t.endsWith('~')), until: r[1].length ? null : r[2], refuge: [r[3], r[4]], ore: true }; }
+    function holdInfo(r) { const H = T.habs[r[0]]; return { hab: r[0], key: H.h.id, d: H.d, pad: H.pad, spc: kindOf(H.h), by: r[1].map(t => t.replace(/~$/, '')).filter((t, i, l) => l.indexOf(t) === i), transit: r[1].length > 0 && r[1].every(t => t.endsWith('~')), until: r[1].length ? null : r[2], refuge: [r[3], r[4]], ore: true }; }
     function holdAdd(h, tag, a, from, delay) {
       let r = holdOf(h); const held = !!r; if (!r) { r = [h, [], 0, 0, 0]; S.holds.push(r); const rf = refuge(h, from); r[3] = rf[0]; r[4] = rf[1]; }
       if (!r[1].includes(tag)) r[1].push(tag); r[2] = 0;
@@ -294,11 +296,11 @@ const AF_HUNT = (() => {
       habs.sort((p, q) => Math.hypot(T.habs[p].h.pack[0] - fx, T.habs[p].h.pack[1] - fy) - Math.hypot(T.habs[q].h.pack[0] - fx, T.habs[q].h.pack[1] - fy) || p - q);
       /* its safe exit lane: the path out of its territory that leads furthest from the entrant (never the one into the arena) */
       const lane = v => { let best = null, bd = -1; for (const e of T.adj[v]) { if (e.kind !== 'walk') continue; const u = e.a === v ? e.b : e.a; if ((u & 15) === 12) continue; const q = G.nodes[u], dq = Math.hypot(q.x - fx, q.y - fy); if (dq > bd) { bd = dq; best = q.k; } } return best; };
-      const list = habs.map((h, i) => { const delay = Math.floor(i * C.STAGGER / habs.length); holdAdd(h, a.id, a, [fx, fy], delay); const r = holdOf(h), H = T.habs[h]; return { hab: h, key: H.h.id, pad: H.pad, spc: H.h.sp, delay, refuge: [r[3], r[4]], lane: lane(H.node) }; });
+      const list = habs.map((h, i) => { const delay = Math.floor(i * C.STAGGER / habs.length); holdAdd(h, a.id, a, [fx, fy], delay); const r = holdOf(h), H = T.habs[h]; return { hab: h, key: H.h.id, pad: H.pad, spc: kindOf(H.h), delay, refuge: [r[3], r[4]], lane: lane(H.node) }; });
       say('evac', a, { d, pad: 'M', by: a.id, from: [fx, fy], habs: list, within: C.STAGGER });
       if (P && P.evacuate) P.evacuate(d, { from: { x: fx, y: fy }, by: a.id, habs: list });
     }
-    function holdsExpire() { for (let i = S.holds.length - 1; i >= 0; i--) { const r = S.holds[i]; if (r[1].length || r[2] > NOW) continue; S.holds.splice(i, 1); const H = T.habs[r[0]]; say('hold', null, { hab: r[0], key: H.h.id, d: H.d, pad: H.pad, spc: H.h.sp, on: false, ore: true }); if (!S.holds.some(q => T.habs[q[0]].d === H.d)) { say('resume', null, { d: H.d }); if (P && P.resume) P.resume(H.d); } } }
+    function holdsExpire() { for (let i = S.holds.length - 1; i >= 0; i--) { const r = S.holds[i]; if (r[1].length || r[2] > NOW) continue; S.holds.splice(i, 1); const H = T.habs[r[0]]; say('hold', null, { hab: r[0], key: H.h.id, d: H.d, pad: H.pad, spc: kindOf(H.h), on: false, ore: true }); if (!S.holds.some(q => T.habs[q[0]].d === H.d)) { say('resume', null, { d: H.d }); if (P && P.resume) P.resume(H.d); } } }
 
     /* ---------- the roster: three slots, one maker ---------- */
     /* THE CAP. The only place an actor is ever made. Three in all, one a slot, never two of a species. */
@@ -765,11 +767,11 @@ const AF_HUNT = (() => {
     /* where a displaced species can still be found: for every species with a territory standing empty, its other
        territories that are not held, the same district first, then by the walking distance from the emptied pad */
     function displaced() {
-      const bySp = new Map(); for (const r of S.holds) { const H = T.habs[r[0]]; if (!bySp.has(H.h.sp)) bySp.set(H.h.sp, []); bySp.get(H.h.sp).push(r); }
+      const bySp = new Map(); for (const r of S.holds) { const H = T.habs[r[0]]; if (!bySp.has(kindOf(H.h))) bySp.set(kindOf(H.h), []); bySp.get(kindOf(H.h)).push(r); }
       const out = [];
       bySp.forEach((rs, sp) => {
         const held = rs.map(holdInfo), first = T.habs[rs[0][0]], else_ = [];
-        for (const H of T.habs) if (H.h.sp === sp && !holdOf(H.h.ix)) { const rt = H.d === first.d ? AF.route(first.node, H.node) : null; else_.push({ hab: H.h.ix, key: H.h.id, d: H.d, pad: H.pad, same: H.d === first.d, dist: rt ? rt.len : 1e6 + T.dd[first.d][H.d] * 1000 + Math.hypot(G.nodes[H.node].x - G.nodes[first.node].x, G.nodes[H.node].y - G.nodes[first.node].y) }); }
+        for (const H of T.habs) if (kindOf(H.h) === sp && !holdOf(H.h.ix)) { const rt = H.d === first.d ? AF.route(first.node, H.node) : null; else_.push({ hab: H.h.ix, key: H.h.id, d: H.d, pad: H.pad, same: H.d === first.d, dist: rt ? rt.len : 1e6 + T.dd[first.d][H.d] * 1000 + Math.hypot(G.nodes[H.node].x - G.nodes[first.node].x, G.nodes[H.node].y - G.nodes[first.node].y) }); }
         else_.sort((p, q) => p.dist - q.dist || p.hab - q.hab);
         out.push({ sp, name: D.species[sp].name, part: D.species[sp].part, held, elsewhere: else_.slice(0, 8) });
       });
