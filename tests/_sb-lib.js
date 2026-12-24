@@ -11,6 +11,7 @@ async function open(o) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: o.dpr || 1, hasTouch: true });
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
   page.on('console', m => { const t = m.text(); if ((m.type() === 'error' && !/Failed to load resource/.test(t)) || /Samael boss draw|Samael GL/.test(t)) errors.push('console: ' + t.slice(0, 300)); });
+  if (process.env.HD) await page.addInitScript(() => { window.__AF_GL = 1; });   // (vNEXT HD: the new body, 31s1..31s3)
   await page.addInitScript(f => { if (f.gl) { window.__SM_GL = 1; window.__NG_GL = 1; } else { window.__SM_GL = 0; window.__NG_GL = 0; } }, { gl: !!o.gl });
   const html = o.html || process.env.HTML || 'test-sb.html';
   await page.goto('file://' + (path.isAbsolute(html) ? html : path.resolve(__dirname, '..', html)));

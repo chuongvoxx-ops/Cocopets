@@ -61,6 +61,6 @@ var SAMAEL_HD = (() => {
     try { const inst = o.inst, S = inst && inst.hdS, v = look(o, null), P = S ? Object.assign({}, v.P, { sp1: S.a, sp2: S.b }) : v.P, M = inst && inst.smM || null, it = HDSM.items(P, { M, view: VIEW, lv: 1, only: 'orbit' }); if (!it.length) return false;
       const l = AF_ART.live(it, { px: Math.min(v.q * dev(c), 260), pitch: PITCH, light: lightOf(), shadow: 0, ink: 0.4, t: (P.t || 0) % 600, ss: 1.4 }); if (!l) return false; AF_ART.blit(c, l, o.X, o.Y, v.q, o.alpha == null ? 1 : o.alpha); return true; } catch (e) { fail(e); return false; }
   }
-  return { on, ready, warm, release, draw, under, stats, PITCH, VIEW, get fails() { return bad; }, reset() { bad = 0; } };
+  return { get gl() { return AF_ART.gl; } /* (tests: to lose it) */, on, ready, warm, release, draw, under, stats, PITCH, VIEW, get fails() { return bad; }, reset() { bad = 0; } };
 })();
 if (typeof window !== 'undefined') window.SAMAEL_HD = SAMAEL_HD;
