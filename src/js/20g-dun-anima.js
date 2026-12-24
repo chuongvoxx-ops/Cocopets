@@ -40,7 +40,7 @@ const DunAnima = (() => {
     const ST = () => X.ST(), T = () => X.Tz();
     if (kit.dev) S.gauge = 1;   // BH: the developer menu's Summon Bahamut (07e animaKitFor, 09b): ready at once
     if (typeof AnimaPortrait !== 'undefined' && AnimaPortrait.loadFace) { AnimaPortrait.loadFace(kit.main.id); if (kit.res) AnimaPortrait.loadFace(kit.res.id); }   // v623 FACE: fetch + decode the two paintings now, off the frame
-    setTimeout(() => { try { AnimaArt.still(kit.main.id, kit.main.k, 64, { aura: false, bloom: 0 }); if (kit.res) AnimaArt.still(kit.res.id, kit.res.k, 64, { aura: false, bloom: 0 }); } catch (e) {} }, 900);
+    setTimeout(() => { try { const hd = i => i === 'aries' && typeof SAMAEL_GL !== 'undefined' && SAMAEL_GL.hd; /* vNEXT HD: (his button shows the painting's face; a still is made only if that is missing) */ if (!hd(kit.main.id)) AnimaArt.still(kit.main.id, kit.main.k, 64, { aura: false, bloom: 0 }); if (kit.res && !hd(kit.res.id)) AnimaArt.still(kit.res.id, kit.res.k, 64, { aura: false, bloom: 0 }); } catch (e) {} }, 900);
     // (a.awk: what an Astral Awakening multiplies by, set as the attack begins: twice the blow for every Anima but Bahamut,
     // whose judgement is measured on its own; it stays on the Anima, so blows that land a moment later count it too)
     const P = a => ST().atk * ANIMA_POWER[a.k] * (a.awk || 1);
