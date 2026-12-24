@@ -19,15 +19,15 @@ var HDSM = (() => {
   const LEGS = [{ s: 1, f: 1 }, { s: -1, f: 1 }, { s: 1, f: 0 }, { s: -1, f: 0 }].map((l, i) => (l.f ? { i, s: l.s, f: 1, hip: [0.60, l.s * 0.47, 1.60], foot: [0.90, l.s * 0.45], hz: 0.20, L1: 0.62, L2: 0.62, ca: [-0.20, 0, 0.35], pole: [-1, 0, 0.1] } : { i, s: l.s, f: 0, hip: [-0.60, l.s * 0.33, 1.45], foot: [-1.00, l.s * 0.42], hz: 0.17, L1: 0.62, L2: 0.62, ca: [-0.14, 0, 0.56], pole: [1, 0, 0.15] }));
   const OLDHOME = [[3.65, 2.65], [3.65, -2.65], [-3.94, 1.85], [-3.94, -1.85]];
   const NT = 15, TLEN = 0.176, STAND = 0.17;
-  /* the crown of ruin: each ring's centre, its plane (turn about z, about x, about y), radius; kind 0 a crescent band, 1 a ladder, 2 a halo with hands; its speed */
+  /* the crown of ruin: each ring's centre, its plane (turn about z, about x, about y), radius; kind 0 a crescent band, 1 a ladder, 2 a halo with hands; its speed; f: from which form on he wears it */
   const RINGS = [
     { c: [0.24, 0, 3.12], r: [0, 0, PI / 2 - 0.12], R: 0.78, k: 2, sp: 0.10 },
     { c: [-0.30, 0.06, 2.78], r: [0.35, 1.25, 0], R: 0.88, k: 1, a: [0.5, 5.6], sp: -0.07 },
-    { c: [-0.20, -0.10, 3.02], r: [-0.5, 1.12, 0], R: 0.64, k: 1, a: [1.2, 6.9], sp: 0.09 },
-    { c: [-0.52, 0, 3.02], r: [0.25, 0.62, 0.30], R: 1.06, k: 0, w: 0.090, a: [0.9, 4.7], sp: 0.05 },
-    { c: [-0.62, 0, 2.72], r: [0.75, 1.30, 0.1], R: 0.98, k: 0, w: 0.080, a: [0.9, 4.3], sp: 0.04 },
-    { c: [-0.16, 0, 2.94], r: [-0.95, 1.45, 0], R: 0.52, k: 0, w: 0.035, a: [0.4, 6.4], sp: -0.12 },
-    { c: [-0.56, 0, 2.90], r: [-0.35, 1.05, 0.15], R: 1.14, k: 0, w: 0.030, a: [0.4, 5.6], sp: 0.03 }];
+    { c: [-0.20, -0.10, 3.02], r: [-0.5, 1.12, 0], R: 0.64, k: 1, a: [1.2, 6.9], sp: 0.09, f: 2 },
+    { c: [-0.52, 0, 3.02], r: [0.16, 1.02, 0.14], R: 1.04, k: 0, w: 0.090, a: [0.9, 4.7], sp: 0.05 },
+    { c: [-0.62, 0, 2.72], r: [0.75, 1.30, 0.1], R: 0.98, k: 0, w: 0.080, a: [0.9, 4.3], sp: 0.04, f: 3 },
+    { c: [-0.16, 0, 2.94], r: [-0.95, 1.45, 0], R: 0.52, k: 0, w: 0.035, a: [0.4, 6.4], sp: -0.12, f: 2 },
+    { c: [-0.56, 0, 2.90], r: [-0.35, 1.05, 0.15], R: 1.14, k: 0, w: 0.030, a: [0.4, 5.6], sp: 0.03, f: 3 }];
   const RT = RINGS.map(r => mm(rotZ(r.r[0]), mm(rotX(r.r[1]), rotY(r.r[2]))));
 
   /* ================= the horn's line: s = 1 the south one =================
@@ -45,7 +45,7 @@ var HDSM = (() => {
   function blank() { return { yaw: 0, bank: 0, pitch: 0, lift: 0, dx: 0, crouch: 0, rear: 0, head: 0, look: 0, jaw: 0, horn: 0, hornFwd: 0, crown: 0, drill: 0, core: 0.9, coreOpen: 0, heat: 0, air: 0, meteor: 0, live: 0, tail: 0, stagger: 0, spread: 0, shift: 0, squash: 0, crest: 0, eye: 1, glow: 0, feet: null, t: 0, mv: 0, ph: 0, gal: 0 }; }
   /* P: the old model's pose; M: its motion (planted feet, springs), G: its gait when there is no motion, LF: its life */
   function pose(P, M, LF, G, atRest) {
-    const o = {}, t = P.t || 0, lv = P.live == null ? 1 : cl(P.live), met = cl(P.meteor || 0), air = max(cl(P.air || 0), met), rear = cl(P.rear || 0), hx = cl(P.heat || 0), D = M || { sx: 0, sy: 0, sz: 0, yr: 0 }; LF = LF || {}; const L = k => LF[k] || 0;
+    const o = {}, k = P.k || 3, t = P.t || 0, lv = P.live == null ? 1 : cl(P.live), met = cl(P.meteor || 0), air = max(cl(P.air || 0), met), rear = cl(P.rear || 0), hx = cl(P.heat || 0), D = M || { sx: 0, sy: 0, sz: 0, yr: 0 }; LF = LF || {}; const L = k => LF[k] || 0;
     /* the body: the old one's sums, in this one's size */
     const mvv = cl(P.mv || 0), rock = cl(P.gal || 0) * mvv * (1 - air), gph = P.ph || 0;
     const pitch = (P.pitch || 0) + (P.crouch || 0) * 0.06 - rear * 0.42 + (P.stagger || 0) * 0.08 + D.sx * 0.07 + rock * 0.06 * sin(gph + 0.6) + met * 0.12 + (P.squash || 0) * 0.04, bank = (P.bank || 0) - D.sy * 0.06 - (P.shift || 0) * 0.035 - cl(D.yr * mvv * 0.1, -0.14, 0.14);
@@ -57,7 +57,7 @@ var HDSM = (() => {
     const Rn = mm(Mb, mm(rotZ(lk * 0.35), rotY(hd * 0.30 - rear * 0.1 + met * 0.55))), nA = sub(HD0, NK0), n0 = at(NK0), n1 = add(n0, mv(Rn, mul(nA, 0.5))), Rn1 = mm(Rn, mm(rotZ(lk * 0.25), rotY(hd * 0.22 + met * 0.25))), hp = add(n1, mv(Rn1, mul(nA, 0.5)));
     o.nk0 = { R: Rn, o: n0 }; o.nk1 = { R: Rn1, o: n1 }; const Rh = mm(Rn1, mm(rotZ(lk * 0.35), rotY(HP0 + hd * 0.45 - 0.25 * (P.stagger || 0) - met * 0.5))); o.head = { R: Rh, o: hp };
     const jw = cl((P.jaw || 0) + L('jaw')); o.jaw = { R: mm(Rh, rotY(0.03 + jw * 0.62)), o: add(hp, mv(Rh, mul([0.12, 0, -0.14], HS))) };
-    for (const [n, s] of [['L', -1], ['R', 1]]) { const fw = max(cl(P.hornFwd || 0), cl(P.drill || 0), met * 0.85), cw = cl(P.crown || 0), H0 = mm(Rh, rotY(-HP0)), j = [0.06, s * 0.10, 0.14]; o['horn' + n] = { R: mm(H0, mm(rotZ(s * (-fw * 0.35 + cw * 0.25)), mm(rotX(s * cw * 0.4), rotY(fw * 0.85 - cw * 0.4 + L('hornTurn'))))), o: add(hp, mv(H0, j)), s: 1 + 0.05 * cw }; const c = cl(L('crest') + (P.crest || 0), -1.2, 1); o['cr' + n] = { R: mm(Rh, mm(rotY(-0.45 * c), rotZ(s * 0.2 * c))), o: add(hp, mv(Rh, [0, s * 0.05, 0.15])) }; }
+    for (const [n, s] of [['L', -1], ['R', 1]]) { const fw = max(cl(P.hornFwd || 0), cl(P.drill || 0), met * 0.85), cw = cl(P.crown || 0), H0 = mm(Rh, rotY(-HP0)), j = [0.06, s * 0.10, 0.14]; o['horn' + n] = { R: mm(H0, mm(rotZ(s * (-fw * 0.35 + cw * 0.25)), mm(rotX(s * cw * 0.4), rotY(fw * 0.85 - cw * 0.4 + L('hornTurn'))))), o: add(hp, mv(H0, j)), s: (1 + 0.05 * cw) * [0, 0.86, 0.93, 1][k] }; const c = cl(L('crest') + (P.crest || 0), -1.2, 1); o['cr' + n] = { R: mm(Rh, mm(rotY(-0.45 * c), rotZ(s * 0.2 * c))), o: add(hp, mv(Rh, [0, s * 0.05, 0.15])) }; }
     /* the legs */
     for (const l of LEGS) { const i = l.i, F = M ? M.F[i] : null, g = G ? G[i] : null, hm = OLDHOME[i], fe = P.feet && P.feet[i] ? P.feet[i] : null; let dx = F ? F.bx - hm[0] : g ? g.dx : 0, dy = F ? F.by - hm[1] : l.s * (P.spread || 0), up = F ? F.lift : g ? g.lift : 0, pt = F ? F.pitch : g ? g.pitch : 0;
       if (air > 0) { dx = mix(dx, l.f ? -0.7 : 0.9, air); up = mix(up, l.f ? 2.4 : 2.0, air); pt = mix(pt, 1, air); } if (fe) { dx += fe[0]; dy += l.s * fe[1]; up += fe[2]; } if (l.f && rear > 0) { dx += rear * 1.2; up = max(up, rear * 2.6); }
@@ -71,7 +71,7 @@ var HDSM = (() => {
     const co = at(CORE), Rc = mm(Mb, frame(CN, [0, 0, 1])), op = cl(P.coreOpen || 0); o.core = { R: Rc, o: co, s: 1 + op * 0.35 }; o.g0 = { R: mm(Rc, rotX(t * 0.35)), o: co, s: 1 + op * 0.5 }; o.g1 = { R: mm(Rc, mm(rotY(0.22 * sin(t * 0.5) + op * 0.5), mm(rotZ(0.22 * cos(t * 0.4)), rotX(-t * 0.5)))), o: co, s: 1 + op * 0.7 };
     /* the crown of ruin: every ring turns in its own plane, all of them lag a little behind the body */
     const cw = cl(P.crown || 0) + 0.4 * cl(P.celest || 0) + 0.25 * cl(P.dorsal || 0), Rk = mm(Mb, mm(rotY(-0.25 * D.sx + met * 0.7), rotX(0.3 * D.sy))), rc = at([RC[0] - met * 0.4, 0, RC[2] - met * 0.5]); o.crown = { R: Rk, o: rc };
-    RINGS.forEach((r, i) => { const f = add(rc, mv(Rk, mul(add(sub(r.c, RC), [0, 0, 0.018 * sin(t * 0.8 + i * 1.7) * lv]), 1 + 0.12 * cw))); o['r' + i] = { R: mm(Rk, mm(RT[i], rotZ(t * r.sp * (1 + 3 * hx) + 0.05 * sin(t * 0.5 + i) * lv))), o: f, s: (1 + 0.22 * cw) * (1 - 0.3 * met) }; });
+    RINGS.forEach((r, i) => { const f = add(rc, mv(Rk, mul(add(sub(r.c, RC), [0, 0, 0.018 * sin(t * 0.8 + i * 1.7) * lv]), 1 + 0.12 * cw))); o['r' + i] = { R: mm(Rk, mm(RT[i], rotZ(t * r.sp * (1 + 3 * hx) + 0.05 * sin(t * 0.5 + i) * lv))), o: f, s: r.f > k ? 0.001 : (1 + 0.22 * cw) * (1 - 0.3 * met) }; });
     o.pend = { R: mm(Mb, rotY(-pitch + 0.05 * sin(t * 1.3) * lv + 0.12 * D.sx)), o: at([1.02, 0, 0.92]) };
     o.eyL = o.eyR = o.head; o.card = { R: Rc, o: co };
     for (const l of LEGS) { const q = o['sh' + l.i], r = REST ? REST['sh' + l.i] : null; if (r) { const turn = mm(q.leg, mT(r.leg)), bt = mm(Mb, mT(REST.body.R)); q.R = mm(slerp(bt, turn, 0.35), r.R); } }
@@ -238,7 +238,7 @@ var HDSM = (() => {
   const made = () => PARTS.every(p => p.mesh);
   function step(ms) { if (made()) return true; if (!job) job = making(); const t0 = performance.now(); do { if (job.next().done) { job = null; return true; } } while (performance.now() - t0 < ms); return false; }
   /* o: { M, LF, G (the old model's motion, life, gait), s: size, view: [x, y, z] (toward the eye, for the light cards) } */
-  function items(P, o) { o = o || {}; const R0 = rest(), N = pose(P, o.M, o.LF, o.G), F = [cl((P.core == null ? 0.9 : P.core), 0, 3), cl(P.heat || 0), cl((P.hornHeat || 0) + (P.horn || 0) * 0.6 + (P.glow || 0) * 0.3, 0, 2), P.eye == null ? 1 : P.eye, 0, 0, 0, 0], rz = P.yaw || 0;
+  function items(P, o) { o = o || {}; const R0 = rest(), N = pose(P, o.M, o.LF, o.G), F = [cl((P.core == null ? 0.9 : P.core) + [0, -0.12, 0, 0.12][P.k || 2], 0, 3), cl(P.heat || 0), cl((P.hornHeat || 0) + (P.horn || 0) * 0.6 + (P.glow || 0) * 0.3, 0, 2), P.eye == null ? 1 : P.eye, 0, 0, 0, 0], rz = P.yaw || 0;
     if (o.view) { const v = mv(rotZ(-rz), o.view), c = N.card; c.R = frame(v, [0, 0, 1]); c.o = mad(c.o, CN, 0.05); }
     return PARTS.map(p => { const pal = p.pal; p.bones.forEach((b, k) => { const n = N[b], r = R0[b], sc = (n.s == null ? 1 : n.s) / (r.s == null ? 1 : r.s), Q = mm(n.R, mT(r.R)), z = quat(Q), a = sub(n.o, mul(mv(Q, r.o), sc)), j = k * 8; pal[j] = z[0]; pal[j + 1] = z[1]; pal[j + 2] = z[2]; pal[j + 3] = z[3]; pal[j + 4] = a[0]; pal[j + 5] = a[1]; pal[j + 6] = a[2]; pal[j + 7] = sc; }); return { g: p.mesh, bones: p.pal.slice(), f: F, rz, s: o.s || 1, add: !!p.add, two: !!p.add, noShadow: !!p.add, noInk: !!p.add }; }); }
   const LIGHT = { l: [-0.55, 0.30, 0.78], key: [1.30, 1.20, 1.30], sky: [0.085, 0.062, 0.165], gnd: [0.12, 0.026, 0.016], rim: [0.70, 0.24, 0.24], shade: [0.20, 0.07, 0.14], ink: [0.05, 0.02, 0.03] };
