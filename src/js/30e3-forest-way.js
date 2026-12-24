@@ -23,13 +23,13 @@ const AF_WAY = (() => {
   /* ======================= what there is to find ======================= */
   /* n: pieces [least, most]; back: ms until it has grown back; t: seconds of picking; food: into the pantry; item: into the forest's bag; w: how often, by band */
   const KINDS = {
-    sunberry: { name: 'Sunberries', food: 'sunberry', n: [3, 6], back: 12 * H1, t: 0.6, col: '#FFAA3D', w: [4, 5, 4.4] },
-    carrot: { name: 'Carrots', food: 'carrot', n: [2, 4], back: 12 * H1, t: 0.6, col: '#FF9F43', w: [4.6, 4, 2.6] },
-    pumpkin: { name: 'Pumpkin', food: 'pumpkin', n: [2, 3], back: 16 * H1, t: 0.7, col: '#FF8A2B', w: [2, 2.4, 1.6] },
-    starfruit: { name: 'Starfruit', food: 'starfruit', n: [2, 2], back: 20 * H1, t: 0.7, col: '#FFE37A', w: [0.7, 0.8, 1.1], tall: 2.3 },
+    sunberry: { name: 'Sunberries', food: 'sunberry', n: [2, 5], back: 20 * H1, t: 0.6, col: '#FFAA3D', w: [2, 2.6, 2.3] },
+    carrot: { name: 'Carrots', food: 'carrot', n: [2, 4], back: 20 * H1, t: 0.6, col: '#FF9F43', w: [2.6, 2.3, 1.7] },
+    pumpkin: { name: 'Pumpkin', food: 'pumpkin', n: [2, 2], back: 20 * H1, t: 0.7, col: '#FF8A2B', w: [1, 1.2, 0.9] },
+    starfruit: { name: 'Starfruit', food: 'starfruit', n: [2, 2], back: 20 * H1, t: 0.7, col: '#FFE37A', w: [0.7, 0.7, 0.9], tall: 2.3 },
     herb: { name: 'Leaf polish', item: 'af_polish', n: [1, 1], back: 2 * D.defaults.herbS * 1000, t: 0.6, col: '#9BD15E', w: [5, 4, 5] },
     shroom: { name: 'Cap resin', item: 'af_resin', n: [1, 1], back: 2 * D.defaults.herbS * 1000, t: 0.6, col: '#E8A84A', w: [4, 5, 4] },
-    glint: { name: 'Crystal', item: '*', n: [1, 1], back: 300e3, t: 0.7, col: '#CFF3FF', w: [3, 4, 4] },
+    glint: { name: 'Crystal', item: '*', n: [1, 1], back: 300e3, t: 0.7, col: '#CFF3FF', w: [4, 5, 5] },
   };
   const RARE = {
     hive: { name: 'Moon honeycomb', food: ['honeycomb'], t: 0.95, col: '#FFC23D', tall: 2.2, empty: 'The hive is empty today' },
@@ -133,7 +133,7 @@ const AF_WAY = (() => {
         for (let i = 0; i < 240 && !got; i++) { const j = i % 160, s = aim + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * (k === 'mine' ? 0.8 : 0.5); if (s < from || s > W.g1 - 6) continue; const m = mark(); got = PIECE[k](W, s, dice, end, i >= 160); if (got && got[0] < from - 1.5) got = null; if (!got) undo(m); }
         if (got) { const c = W.i((got[0] + got[1]) / 2); L.sets.push({ way: W.p.id, k, end: end || '', s0: got[0], s1: got[1], x: +c.x.toFixed(1), y: +c.y.toFixed(1) }); from = got[1] + 5; } else L.sets.push({ way: W.p.id, k, end: end || '', miss: true }); }); });
     /* a way without one gets a trap or two before the packs' room is measured out, so that no passage is without */
-    profs.forEach((W, wi) => { const dice = AF.dice(8101 + wi * 17), N = mix(W), want = Math.max(1, Math.floor((W.g1 - W.g0) / 48)); let have = L.traps.filter(t => t.way === W.p.id).length; for (let n = 0; have < want && n < want; n++) { const aim = W.g0 + (W.g1 - W.g0) * (n + 0.5) / want; let t = null; for (let i = 0; i < 80 && !t; i++) t = trapAt(W, aim + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.5, draw(N, dice), dice.int(2)); if (t) have++; } });
+    profs.forEach((W, wi) => { const dice = AF.dice(8101 + wi * 17), N = mix(W), want = Math.max(1, Math.floor((W.g1 - W.g0) / 48)); let have = L.traps.filter(t => t.way === W.p.id).length; for (let n = 0; have < want && n < want; n++) { const aim = W.g0 + (W.g1 - W.g0) * (n + 0.5) / want; let t = null; for (let i = 0; i < 320 && !t; i++) { const j = i >> 2; t = trapAt(W, aim + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * 0.5, draw(N, dice), i & 1); } if (t) have++; } });
     L.finds.forEach(q => { q.set = true; }); L.seams.forEach(q => { q.set = true; }); L.traps.forEach(q => { q.set = true; });
 
     /* ---- where the packs are: 30f's own places, or the room kept for them ---- */
@@ -143,16 +143,20 @@ const AF_WAY = (() => {
     /* (packs laid without knowing of the set pieces: a trap of one that stands nearer than the rule allows is not there) */
     if (packs && packs.length) L.traps = L.traps.filter(t => !L.packs.some(q => hyp(q.x - t.x, q.y - t.y) < APART));
 
+    /* what no way is without: something to eat, something to mine, something to gather */
+    profs.forEach((W, wi) => { const dice = AF.dice(10007 + wi * 41), kinds = f => L.finds.some(q => q.way === W.p.id && KINDS[q.k] && KINDS[q.k][f]), b = bandOf(W.p.b), span = W.g1 - W.g0; const put = (k, u) => { const q = near(W, W.g0 + span * u, k(), dice, 1.4, 60); if (q) q.must = true; }; const any = o => () => draw(o, dice);
+      if (!kinds('food')) put(any({ sunberry: 5, carrot: KINDS.carrot.w[b], pumpkin: 2 }), 0.22 + 0.16 * dice.next()); if (!L.seams.some(q => q.way === W.p.id)) put(() => 'seam', 0.56 + 0.12 * dice.next()); if (!kinds('item')) put(any({ herb: 1, shroom: 1 }), 0.8 + 0.1 * dice.next()); });
+
     /* ---- the rest of the way: something every few steps, in moods: a quiet stretch, a plain one, a rich pocket ---- */
     profs.forEach((W, wi) => { const dice = AF.dice(11003 + wi * 61), sets = L.sets.filter(q => q.way === W.p.id && !q.miss), N = mix(W); let s = W.g0 + 2.5 + dice.next() * 2, mood = 1, till = s + 14, lastT = '', side = dice.int(2), lastK = '';
       const has = l => l.some(q => q.way === W.p.id);
-      const step = () => (mood === 0 ? 13 + dice.next() * 3 : mood === 1 ? 9 + dice.next() * 3 : 4.8 + dice.next() * 2);
+      const tight = sets.length ? 1.08 : 0.88, step = () => tight * (mood === 0 ? 13 + dice.next() * 3 : mood === 1 ? 9 + dice.next() * 3 : 4.8 + dice.next() * 2);
       while (s < W.g1 - 2) { if (s > till) { const r = dice.next(); mood = mood === 0 ? (r < 0.6 ? 1 : 2) : r < 0.22 ? 0 : r < 0.62 ? 1 : 2; till = s + (mood === 0 ? 12 : 16) + dice.next() * 10; }
         const z = sets.find(q => s > q.s0 - 2 && s < q.s1 + 2); if (z) { s = z.s1 + 2.5; continue; } let got = null;
         if (dice.next() < 0.8) for (let i = 0; i < 14 && !got; i++) got = trapAt(W, s + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.5, draw(N, dice, lastT), i < 8 ? side : 1 - side);   /* (between two packs there is room for one, or a pair) */
         if (got) { lastT = got.type; side = got.dry > 0 ? 0 : 1; if (dice.next() < 0.42) { let q = null; for (let i = 0; i < 10 && !q; i++) q = trapAt(W, got.s + 2.4 + i * 0.35, i < 4 ? got.type : draw(N, dice), i < 7 ? side : 1 - side, { trig: 2.8 }); if (q) { got = q; side = q.dry > 0 ? 0 : 1; } } }
-        else { const b = bandOf(dOf(W, s)), C = {}; for (const k in KINDS) if (k !== lastK) C[k] = KINDS[k].w[b]; C.seam = lastK === 'seam' ? 0 : has(L.seams) ? 6.5 : 24; if (!has(L.finds.filter(q => KINDS[q.k] && KINDS[q.k].food))) { C.sunberry = (C.sunberry || 0) * 3; C.carrot = (C.carrot || 0) * 3; } if (!has(L.finds.filter(q => KINDS[q.k] && KINDS[q.k].item))) { C.herb = (C.herb || 0) * 2; C.shroom = (C.shroom || 0) * 2; } for (let i = 0; i < 4 && !got; i++) { const k = draw(C, dice); got = near(W, s, k, dice, 1.4, 5); if (got) lastK = k; } }
-        s = (got ? got.s : s - 3) + step(); } });
+        else { const b = bandOf(dOf(W, s)), C = {}; for (const k in KINDS) if (k !== lastK) C[k] = KINDS[k].w[b]; C.seam = lastK === 'seam' ? 0 : has(L.seams) ? 6.5 : 24; if (!has(L.finds.filter(q => KINDS[q.k] && KINDS[q.k].food))) { C.sunberry = (C.sunberry || 0) * 2; C.carrot = (C.carrot || 0) * 2; } if (!has(L.finds.filter(q => KINDS[q.k] && KINDS[q.k].item))) { C.herb = (C.herb || 0) * 2; C.shroom = (C.shroom || 0) * 2; } for (let i = 0; i < 4 && !got; i++) { const k = draw(C, dice); got = near(W, s, k, dice, 1.4, 5); if (got) lastK = k; } }
+        { const next = (got ? got.s : s - 3) + step(), had = L.finds.concat(L.seams).filter(q => q.must && q.way === W.p.id && Math.abs(q.s - next) < 2.5)[0]; s = had ? had.s + 3.5 : next; } } });
 
     /* ---- names and numbers, in the order one meets them ---- */
     const by = (a, b) => (a.way < b.way ? -1 : a.way > b.way ? 1 : a.s - b.s), num = (list, f) => { list.sort(by); const n = {}; list.forEach((q, i) => { const c = f(q); n[q.way + c] = (n[q.way + c] || 0) + 1; q.id = q.way + '-' + c + n[q.way + c]; q.n = i; }); };
@@ -162,8 +166,8 @@ const AF_WAY = (() => {
     L.ways = profs.map(W => ({ id: W.p.id, name: W.p.name, len: W.len, s0: W.g0, s1: W.g1 })); L.mouths = L.finds.filter(q => q.k === 'mouth'); L.finds = L.finds.filter(q => q.k !== 'mouth'); L.rare = L.finds.filter(q => isRare(q.k));
     L.ms = typeof performance !== 'undefined' ? performance.now() - t0 : 0; busy = false; return (LAY = L);
   }
-  /* the set pieces' own ground, as rounds (30f: no pack inside): the alleys' and the traps', not the patches' */
-  const quiet = () => layout().sets.filter(q => !q.miss).map(q => ({ id: q.way, k: q.k, x: q.x, y: q.y, r: +((q.s1 - q.s0) / 2 + (q.k === 'patch' || q.k === 'orchard' ? 1 : APART)).toFixed(1) }));
+  /* the set pieces' own ground, as rounds (30f: no pack inside): the pieces themselves, and six tiles about each trap that was laid before the packs */
+  const quiet = () => layout().sets.filter(q => !q.miss).map(q => ({ id: q.way, k: q.k, x: q.x, y: q.y, r: +((q.s1 - q.s0) / 2 + 1).toFixed(1) })).concat(layout().traps.filter(t => t.set).map(t => ({ id: t.way, k: 'trap', x: t.x, y: t.y, r: APART })));
   return { KINDS, RARE, SETS, SETNAME, SEAM_K, SEAM0, TRAP0, SEAM_MAX: 400, APART, TW, TR, DAY, isRare, layout, quiet, room: () => layout().room, traps: () => layout().traps, seams: () => layout().seams, finds: () => layout().finds, drop() { LAY = null; }, _prof: () => { const G = ground(); return D.passages.map(p => profile(G, p)); } };
 })();
 
