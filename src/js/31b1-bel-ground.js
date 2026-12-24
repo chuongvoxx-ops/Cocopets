@@ -20,7 +20,7 @@ var BEL_GROUND = (() => {
      fam: 0 stone, 1 foundry, 2 storm. g: a slab's length and depth. base, base2: its two tones. seam: the joints. q: [water, algae, silt, wear]. t: [tide on the walls, ribs, niches, ruin]
      wall: the stone of the walls. deep: the black water behind them. rings: laid in rings round the round rooms */
   const LAND = {
-    belnave:    { fam: 0, g: [2.15, 1.62], base: '#8B9A96', base2: '#6F8286', seam: '#12282B', q: [0.62, 0.75, 0.7, 0.8], t: [1, 1, 1, 1], wall: '#B9BCAE', deep: '#06161C' },
+    belnave:    { fam: 0, x: 1.22, g: [2.15, 1.62], base: '#8B9A96', base2: '#6F8286', seam: '#12282B', q: [0.62, 0.75, 0.7, 0.8], t: [1, 1, 1, 1], wall: '#B9BCAE', deep: '#06161C' },
     belcistern: { fam: 0, g: [1.45, 1.10], base: '#9CA5A0', base2: '#7F8D8B', seam: '#16292C', q: [0.30, 0.35, 0.45, 0.8], t: [1, 1, 0.6, 0.5], wall: '#B4B7AA', deep: '#06161C' },
     belfry:     { fam: 3, x: 0.85, g: [2.35, 1.55], base: '#A5A99B', base2: '#818C85', seam: '#183436', q: [0.36, 0.4, 0.4, 0.6], t: [0.8, 1, 1, 0.5], wall: '#BBBBAC', deep: '#081C24', rings: 1 },
     belcause:   { fam: 0, g: [3.15, 0.98], base: '#9CA296', base2: '#7B8881', seam: '#17302F', q: [0.65, 0.75, 0.7, 0.9], t: [1, 0.5, 0, 1], wall: '#C2C3B4', deep: '#081C24' },
