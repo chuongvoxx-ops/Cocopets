@@ -213,6 +213,9 @@ const AF_FX = (() => {
     /* two beasts' blows meeting: rings and matter of both */
     function clash(x, y, ca, cb) { wave(x, y, 0.3, 4.2, 0.5, ca || '#FFE9A8', { w: 0.34 }); wave(x, y, 0.2, 3.0, 0.62, cb || '#BFEFF8', { w: 0.22 }); burst(K.SPARK, x, y, 22, { v: 1.6, up: 1.5, z: 0.7, col: '#FFF1C0' }); earth(x, y, 14, { v: 1.4 }); leaves(x, y, 6); }
 
+    /* a boss file may bring its own six, and the pieces to paint ahead (spec.ahead(band)): (spec.fx(kit) -> [{ tell, strike, sub, run, ground, over, air, end }, ...], the same names as TH and NA above) */
+    { const kit = { X, g, K, sx, sy, at, shapes, strew, emit, burst, dust, earth, water, mark, stand, wave, crown, bolt, light, front, blade, piece, img, glow, mote, rnd, rs, low, calm, cl, lerp }; for (const id in AF_BOSS.DEFS) { const D = AF_BOSS.DEFS[id]; if (D.fx && !MOVES[id]) MOVES[id] = D.fx(kit); } }
+
     let tick = 0; const out2 = [];
     const live = (c, ta) => { for (const sb of c.subs) if (ta >= sb.t0 && ta <= sb.t1) return sb.s ? sb.s(sb.t1 > sb.t0 ? cl((ta - sb.t0) / (sb.t1 - sb.t0), 0, 1) : 1) : sb.sw; return null; };
     const self = {
@@ -240,7 +243,7 @@ if (typeof AF_TRAV !== 'undefined') AF_TRAV.parts.push((X, made, trav) => {
   /* a beast's pieces, asked for while it is still two screens away: its first blow must not be the one that waits for them */
   const OWN = { thornwake: b => { for (let v = 0; v < 3; v++) { AF_FX.piece('ridge', b, v); AF_FX.piece('arch', v); } for (const v of [0, 1]) AF_FX.piece('hump', b, v); AF_FX.piece('chunk', b); AF_FX.piece('clod', b); AF_FX.piece('petal', 1); }, nacrecoil: b => { for (let i = 0; i < 8; i++) AF_FX.piece('crest', 0, null, i); for (const n of ['crown', 'column', 'pearl']) AF_FX.piece(n); AF_FX.piece('chunk', b); AF_FX.piece('petal', 0); } };
   /* (taken out again on leaving: the list is the page's, and what it holds keeps the whole visit in memory) */
-  const ahead = (X2, made2, near) => { if (X2 !== X) return; for (const m of X.mons || []) { if (!m || m.dead || !m.af || m.af.kind !== 'boss' || !near(m.x, m.y)) continue; const D = AF.D.bosses[m.af.sp], f = D && OWN[D.id], w = W && W.where && W.where(m.x, m.y); if (f) f(w && W.band ? BIX[W.band(w.d)] || 0 : 0); } }; if (typeof AF_PK !== 'undefined') AF_PK.AHEAD.push(ahead);
+  const ahead = (X2, made2, near) => { if (X2 !== X) return; for (const m of X.mons || []) { if (!m || m.dead || !m.af || m.af.kind !== 'boss' || !near(m.x, m.y)) continue; const D = AF.D.bosses[m.af.sp], f = D && (OWN[D.id] || (AF_BOSS.DEFS[D.id] || {}).ahead), w = W && W.where && W.where(m.x, m.y); if (f) f(w && W.band ? BIX[W.band(w.d)] || 0 : 0); } }; if (typeof AF_PK !== 'undefined') AF_PK.AHEAD.push(ahead);
   AF.on('af:hunt:arrive', e => { const w = dOf(); if (!e || !w || w.d !== e.to) return; const M = AF.pad(e.to, 'M'), d = Math.hypot(M.x - me.x, M.y - me.y), k = Math.min(1, 7 / (d || 1)); F.flock(me.x + (M.x - me.x) * k, me.y + (M.y - me.y) * k, { a: Math.atan2(me.y - M.y, me.x - M.x) }); F.leaves(me.x, me.y, 14); for (let i = 0; i < 6; i++) F.dust(me.x + (Math.random() - 0.5) * 8, me.y + (Math.random() - 0.5) * 8, 1, { v: 0.3 }); });
   AF.on('af:hunt:clash:end', e => { if (e && e.x != null) F.clash(e.x, e.y); });
   /* the devices' and the traps' own moments (30e, 30e2 say when) */
