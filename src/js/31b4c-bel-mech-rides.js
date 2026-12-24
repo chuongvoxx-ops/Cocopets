@@ -1,4 +1,4 @@
-/* ---------- the Drowned Belfry's machines, 3 (BEL_MECH, vNEXT HD): the eight rides between the islands (20zzk3d's rules, 20zzk3e's plain drawings).
+/* ---------- the Drowned Belfry's machines, 3 (BEL_MECH, v639 HD): the eight rides between the islands (20zzk3d's rules, 20zzk3e's plain drawings).
      the Foundry   the whirlpool and its current, the steam piston, the crane's hook on its chain, the ore cart on its trestles
      the Storm     the lightning arc between its two coils, the waterspout, the bell's swinging rope, the storm kite
    end(c, x, y, T, E, dev, X)   a station (with the moving part that waits there)      track(c, X, dev, T, t, mv)   what lies under the pets: rails, currents, the cart's far side

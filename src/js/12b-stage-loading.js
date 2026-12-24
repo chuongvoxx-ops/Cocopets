@@ -28,7 +28,7 @@ const LOAD_PICS = (() => {
 const StageLoad = (() => {
   const POOL = ['meadow', 'belfry', 'dunes', 'yuggoth', 'garden', 'castle'], BY_RIFT = { belfry: 'belfry', dunes: 'dunes', yuggoth: 'yuggoth', garden: 'garden' };
   const MIN = 1.1, CAP0 = 10, FADE = 0.4, BASE = 'loading/';   /* (v373: shorter now that the start-up loading prepares most of it) */
-  /* vNEXT HD: a rift drawn by the forest's kit makes its pictures here: up to 22 s on a slow device (it ends as soon as they are made); __LOAD_CAP: tests */
+  /* v639 HD: a rift drawn by the forest's kit makes its pictures here: up to 22 s on a slow device (it ends as soon as they are made); __LOAD_CAP: tests */
   const capOf = () => { try { if (window.__LOAD_CAP) return window.__LOAD_CAP; return typeof HD !== 'undefined' && HD.on() ? 22 : CAP0; } catch (e) { return CAP0; } };
   const TIPS = ['Roll through a warning zone to take no damage from it.', 'Hits earn MP: keep attacking to charge your Strong and Ult.', 'Tap a party portrait to switch pets mid-fight.',
     'Elements react: try Fire after Ice, or Thunder on wet monsters.', 'Bosses resist slows and pushes, but not defence cuts.', 'Wind moves knock monsters around: herd them together.', 'A full combo meter pays out extra rewards.'];

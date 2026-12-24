@@ -1,4 +1,4 @@
-/* ---------- The Drowned Belfry in HD (vNEXT HD): the SEAL across a guarded gate, and the four BELL LAMPS of Kharrox's font ----------
+/* ---------- The Drowned Belfry in HD (v639 HD): the SEAL across a guarded gate, and the four BELL LAMPS of Kharrox's font ----------
    Both on the props' kit (31b3a BELP_KIT; material 359 is this file's). Pictures only: where they stand, what is closed and when it opens is the game's.
      BEL_SEAL.draw(c, Xs, Ys, T, t, G)     20zz9 sealArt asks: a wheel of bronze as wide as the door's mouth, chained crosswise over a pane of coral light, a bell for a lock.
                                            As its keeper weakens the pane cracks and the chains part; when he falls the light goes out and the wheel breaks in four.

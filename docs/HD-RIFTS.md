@@ -29,9 +29,9 @@ recognisable: the same design, made properly. A player must know the place at on
 - Bake once, draw pictures. Per frame only: `drawImage`s, a few cheap lights, at most ONE live GPU creature a frame per item of `AF_ART.live` (bosses, large things only). Nothing allocates per frame. Fewer effects (`HD.low()`) and reduced motion are respected.
 - Memory: a stage under 70 MB of HD pictures and targets together with a boss, 30 MB with fewer effects. Everything goes in `leave`.
 - The old art stays as the fallback (no WebGL2, `__HD = 0`): wrap or ask `HD.on('belfry')`, never delete it. Red warning areas and their glow tells are untouched.
-- Small additive lines in shared files (20*), each marked `vNEXT HD` with the reason. New work goes into your own file(s).
+- Small additive lines in shared files (20*), each marked `v639 HD` with the reason. New work goes into your own file(s).
 - Original designs only. No `window.__pp` in src. Nothing from the forest is changed in look.
-- One line per change at the end of `docs/NOTES.md`, starting `- vNEXT HD <topic>:`. Commit often on your branch. Never push, never touch main or another worktree.
+- One line per change at the end of `docs/NOTES.md`, starting `- v639 HD <topic>:`. Commit often on your branch. Never push, never touch main or another worktree.
 
 ## The Belfry: who makes what (files)
 | Part | Files | What |

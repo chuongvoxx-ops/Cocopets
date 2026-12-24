@@ -1,4 +1,4 @@
-/* ---------- the Drowned Belfry: ULDROTH THE DROWNED HERALD on the forest's art kit (vNEXT HD; the rules are 20t5's and are not touched here) ----------
+/* ---------- the Drowned Belfry: ULDROTH THE DROWNED HERALD on the forest's art kit (v639 HD; the rules are 20t5's and are not touched here) ----------
    The same beast, made properly: a vast slate-green angler of the abyss that hauls itself on webbed hands, a flat wide head with an underbite of clear needles, the
    crown of three torn gill fins, the hooked lure with its light, the pale grooved throat with three slits of turquoise behind it, and (new) the long tail of a sea beast
    behind it, flukes, a sail down the back, barnacles, weed that hangs from the chin and shoulders, small lights along the flanks.

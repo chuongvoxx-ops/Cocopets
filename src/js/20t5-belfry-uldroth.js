@@ -660,7 +660,7 @@ const BEL_ULDROTH = (() => {
      when it floods), the platform's side wall above the water, the idle's ripples; never over the platform otherwise ---- */
   function drawOverlay(c, FX, t, T) { const C = FX.C, M = FX.mem || {}, X0 = FX.sx(C.x), Y0 = FX.sy(C.y), R = C.R * T, cv = c.canvas, m0 = c.getTransform(), W = cv.width / (m0.a || 1), H = cv.height / (m0.d || 1), sx0 = -m0.e / (m0.a || 1), sy0 = -m0.f / (m0.d || 1);
     const lvl = M.lvl == null ? SEA0 : M.lvl, dz = lvl * ZK * T, sun = M.sun || 0, foam = M.foam || 0, view = [sx0 - 4, sy0 - 4, sx0 + W + 4, sy0 + H + 4];
-    if (typeof BEL_SEA !== 'undefined' && BEL_SEA.deck && BEL_SEA.deck(c, FX, t, T, lvl)) return;   /* vNEXT HD: (31b2: the open sea, the platform's wall, the flood) */
+    if (typeof BEL_SEA !== 'undefined' && BEL_SEA.deck && BEL_SEA.deck(c, FX, t, T, lvl)) return;   /* v639 HD: (31b2: the open sea, the platform's wall, the flood) */
     // the sea, drawn once (the GPU plane at the water's height) and laid down outside the platform's top, and over it when flooded
     let pic = null;
     if (!(typeof window !== 'undefined' && window.__ULD_SEA === 0) && glOn()) { const it = { part: 'sea', R: I3(), o: [0, 0, 0], s: 1, al: 1, glow: sun, glow2: 0.08 + 0.75 * foam, spill: 0, kind: 0, fx: 0 };
@@ -1038,10 +1038,10 @@ const BEL_ULDROTH = (() => {
       { name: 'the slam: a wave', mem: { P: { slam: 1, jaw: 0.5, lunge: 0.5 } } },
       { name: 'fallen: the light gone', mem: { P: { dead: 1, jaw: 0.5, lunge: 0.4, glow: 0, lure: 0 } } }],
     /* ---- the painting ---- */
-    paintGround(c, A2) { if (typeof BEL_GROUND !== 'undefined' && BEL_GROUND.arena('uldroth', c, A2, { marks: mkIslands({ x: 0, y: 0 }).map(s => [s.x, s.y, s.vx, s.vy]) })) return; /* vNEXT HD (31b1) */ paintFloor(c, A2); },
+    paintGround(c, A2) { if (typeof BEL_GROUND !== 'undefined' && BEL_GROUND.arena('uldroth', c, A2, { marks: mkIslands({ x: 0, y: 0 }).map(s => [s.x, s.y, s.vx, s.vy]) })) return; /* v639 HD (31b1) */ paintFloor(c, A2); },
     sky(c, W, H, t, cam, T, FX) { paintSky(c, W, H, T, FX); },
     skyKey(FX) { const M = FX.mem || {}; return `${Math.round((M.sun || 0) * 6)}|${Math.round((M.drain || 0) * 4)}`; },
-    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); if (FX.mem && FX.mem.ok) { if (!(def.hdGround && def.hdGround(c, FX, T, t, groundFx))) groundFx(c, FX, T, t); drawGroundArt(c, FX, T, t); } },   // vNEXT HD: 31b9 paints the water of his blows on the floor (hdGround), under the warnings; (v398 B5: the ground pass of the water effects)
+    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); if (FX.mem && FX.mem.ok) { if (!(def.hdGround && def.hdGround(c, FX, T, t, groundFx))) groundFx(c, FX, T, t); drawGroundArt(c, FX, T, t); } },   // v639 HD: 31b9 paints the water of his blows on the floor (hdGround), under the warnings; (v398 B5: the ground pass of the water effects)
     drawProp(c, FX, p, X, Y, T, t) { drawPropArt(c, FX, p, X, Y, T, t); },
     drawObj(c, FX, o, X, Y, T, t) { drawObjArt(c, FX, o, X, Y, T, t); },
     camFocus(FX, m) { const M = FX.mem; if (!M.ok) return null; const C = FX.C, me = FX.me;

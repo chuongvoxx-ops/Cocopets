@@ -377,7 +377,7 @@ const BELK = (() => {
     carve(set, C) { /* the pillars stand on the floor without blocking it (orientation, not cover) */ },
     start(C) { return ARENA.start(C); },
     props(C) { return ARENA.pillars(C).map(p => ({ kind: 'pillar', i: p.i, x: p.x, y: p.y })); },
-    paintGround(c, A) { if (typeof BEL_GROUND !== 'undefined' && BEL_GROUND.arena('kharrox', c, A)) return; /* vNEXT HD (31b1) */ paintFloor(c, A); },
+    paintGround(c, A) { if (typeof BEL_GROUND !== 'undefined' && BEL_GROUND.arena('kharrox', c, A)) return; /* v639 HD (31b1) */ paintFloor(c, A); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, T); },
     overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); },
     drawProp(c, FX, p, X, Y, T, t) { drawPropArt(c, FX, p, X, Y, T, t); },
@@ -734,7 +734,7 @@ const BELK = (() => {
     for (let i = 0; i < 5; i++) gl2(c, (R() - 0.5) * tw * 0.7, -th * (0.15 + R() * 0.35), 4 + R() * 4, '#61D9D2', 0.6);
     c.restore(); }
   /* the water breathes: slow bright swells running round the ring, glints, the kerb's inlay pulsing */
-  function drawOverlay(c, FX, t, T) { const C = FX.C, X0 = FX.sx(C.x), Y0 = FX.sy(C.y), lf = lowFx(); if (typeof BEL_SEA !== 'undefined' && BEL_SEA.ring && BEL_SEA.ring(c, FX, t, T, DRY_R + KERB, C.R + 1.5)) { drawGroundFx(c, FX, t, T); return; }   /* vNEXT HD: (31b2: the basin's water) */
+  function drawOverlay(c, FX, t, T) { const C = FX.C, X0 = FX.sx(C.x), Y0 = FX.sy(C.y), lf = lowFx(); if (typeof BEL_SEA !== 'undefined' && BEL_SEA.ring && BEL_SEA.ring(c, FX, t, T, DRY_R + KERB, C.R + 1.5)) { drawGroundFx(c, FX, t, T); return; }   /* v639 HD: (31b2: the basin's water) */
     c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
     for (let i = 0; i < (lf ? 3 : 7); i++) { const a0 = i / 7 * TAU + t * (0.05 + 0.015 * i) * (i % 2 ? 1 : -1), rr = (DRY_R + 0.95 + (i % 3) * 0.7) * T; c.strokeStyle = `rgba(150,235,230,${(0.07 + 0.05 * Math.sin(t * 0.8 + i)).toFixed(3)})`; c.lineWidth = T * 0.16; c.beginPath(); c.arc(X0, Y0, rr, a0, a0 + 0.8); c.stroke(); }
     if (!lf) for (let i = 0; i < 16; i++) { const a = hh(i, 61) * TAU + t * 0.02, rr = (DRY_R + 0.7 + hh(i, 63) * 2.4) * T, k = Math.max(0, Math.sin(t * (1.3 + hh(i, 65)) + i * 2.1)); if (k > 0.75) gl2(c, X0 + Math.cos(a) * rr, Y0 + Math.sin(a) * rr, T * 0.35, '#DFFFFA', (k - 0.75) * 2); }
@@ -745,7 +745,7 @@ const BELK = (() => {
   function drawPropArt(c, FX, p, X, Y, T, t) { const M = FX.mem || {};
     if (p.kind === 'corpse') { if (FX.m) paintBoss(c, FX, FX.m, FX.sx(FX.m.x), FX.sy(FX.m.y), T, t); return; }
     if (p.kind !== 'pillar') return; const me = FX.me, behind = me && Math.abs(me.x - p.x) < 1.0 && me.y < p.y && p.y - me.y < 1.9;
-    c.save(); if (behind) c.globalAlpha = 0.5; if (typeof BEL_SEAL !== 'undefined' && BEL_SEAL && BEL_SEAL.lamp(c, X, Y, T, t, p.i)) { c.restore(); return; }   /* vNEXT HD: a drowned bell lamp (31c) */
+    c.save(); if (behind) c.globalAlpha = 0.5; if (typeof BEL_SEAL !== 'undefined' && BEL_SEAL && BEL_SEAL.lamp(c, X, Y, T, t, p.i)) { c.restore(); return; }   /* v639 HD: a drowned bell lamp (31c) */
     const ok = MODEL.drawProp(c, 'pillar', p.x, p.y, 0, { T, sx: FX.sx, sy: FX.sy, glow: 1, kind: 1, wet: 0.6, seed: 0.3 + p.i * 0.17 });
     if (!ok) pillar2D(c, X, Y, T);
     c.restore();
@@ -815,7 +815,7 @@ const BELK = (() => {
     for (let i = 0; i < n; i++) { const p0 = b0 + st * (i - 0.13), p1 = b0 + st * (i + 1.13), pm = b0 + st * (i + 0.5);   // (each link overlapping its neighbours by the fifth its ends fade over: the chain sums to one, no beads) if (Math.hypot(z.x + Math.cos(pm) * R / T - C.x, z.y + Math.sin(pm) * R / T - C.y) > AR + 0.7) continue;
       fn(X + Math.cos(p0) * R, Y + Math.sin(p0) * R, X + Math.cos(p1) * R, Y + Math.sin(p1) * R, i); } }
   const GROUND = { sweep: 1, slam: 1, toll: 1, splash: 1, geyser: 1, shatter: 1, reso: 1 };
-  const HK = () => (typeof HDKX !== 'undefined' && HDKX && HDKX.on() ? HDKX : null);   /* vNEXT HD: the new body and what its blows throw (31b7) */
+  const HK = () => (typeof HDKX !== 'undefined' && HDKX && HDKX.on() ? HDKX : null);   /* v639 HD: the new body and what its blows throw (31b7) */
   function drawGroundFx(c, FX, t, T) { const hk = HK(); if (hk) { hk.ground(c, FX, T); hk.crest(c, FX, T); } groundLight(c, FX, t, T); }
   function groundLight(c, FX, t, T) { const M = FX.mem, m = FX.m; if (!M || !M.ok || !m || !M.fx) return; const hz = FX.S.hz, ws = hz.find(z => z.kind === 'belkSweepWarn'), wt = hz.find(z => z.kind === 'belkTollWarn'), rings = hz.filter(z => z.kind === 'belkRing'), gfx = M.fx.filter(f => GROUND[f.kind]);
     if (!ws && !wt && !rings.length && !gfx.length) return;
@@ -906,7 +906,7 @@ const BELK = (() => {
   function demoMem(FX, m) { const M = FX.mem || (FX.mem = {}); if (!M.ok) { M.P = Object.assign(blankPose(), M.P || {}); if (M.th == null) M.th = Math.PI / 2 + 0.3; M.bt = M.bt || 2.0; M.fx = M.fx || []; M.demo = 1; } return M; }
   function paintBoss(c, FX, m, X, Y, T, t) { const started = FX.S && FX.S.started && FX.mem && FX.mem.ok, M = started ? FX.mem : demoMem(FX, m); if (!M.P) return;
     const o = { T, sx: v => X + (v - m.x) * T, sy: v => Y + (v - m.y) * T, t: M.bt || t, R: started && M.R && M.Rt === M.bt ? M.R : null };
-    if (typeof HDKX !== 'undefined' && HDKX && HDKX.on()) { const R1 = o.R || rig(M.P, o.t); if (started) { M.R = R1; M.Rt = M.bt; } if (HDKX.paint(c, m, M, R1, X, Y, T, t)) return; }   /* vNEXT HD: the new body (31b7), posed by this rig; without it the look of before */
+    if (typeof HDKX !== 'undefined' && HDKX && HDKX.on()) { const R1 = o.R || rig(M.P, o.t); if (started) { M.R = R1; M.Rt = M.bt; } if (HDKX.paint(c, m, M, R1, X, Y, T, t)) return; }   /* v639 HD: the new body (31b7), posed by this rig; without it the look of before */
     if (!MODEL.__dbg.gl) { legacy2D(c, FX, m, M, X, Y, T, t); return; }
     const R = MODEL.draw(c, m.x, m.y, headOf(M.th == null ? Math.PI / 2 : M.th), M.P, o); if (!R) { legacy2D(c, FX, m, M, X, Y, T, t); return; } if (started) { M.R = R; M.Rt = M.bt; }
     lights(c, o, m, M, T, R); }

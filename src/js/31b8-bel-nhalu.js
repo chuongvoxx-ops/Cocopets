@@ -1,4 +1,4 @@
-/* ---------- the Drowned Belfry's two sea bosses on the forest's art kit (vNEXT HD, `belboss2`): what both share, then NHALU ----------
+/* ---------- the Drowned Belfry's two sea bosses on the forest's art kit (v639 HD, `belboss2`): what both share, then NHALU ----------
    Only what is SEEN: the rules, the hit circles, the weak points' places and every timing are 20t4's (Nhalu) and 20t5's (Uldroth) and are not touched.
    Both creatures are skinned meshes on AF_B2 (30g5a: the rig kit of the forest's far-ranging bosses: pieces, bones, springs, one live picture a frame).
    BEL_B2 below holds what a sea beast is made of: fins (rays, a torn clear web, a fringe), barnacles, needle teeth, ropes of weed that lag behind, a body half under

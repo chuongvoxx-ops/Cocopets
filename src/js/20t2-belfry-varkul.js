@@ -149,7 +149,7 @@ var BELFRY_VARKUL = (() => {
     function drawShadow(c, x, y, a, o, al) { const T = o.T, X = o.sx(x), Y = o.sy(y); if (!BLOB) { BLOB = document.createElement('canvas'); BLOB.width = BLOB.height = 64; const g = BLOB.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
       c.save(); c.globalAlpha = 0.55 * (al == null ? 1 : al); c.translate(X - Math.cos(a) * T * 0.3, Y); c.scale(1, GY * 0.62); c.rotate(a); c.drawImage(BLOB, -T * 2.1, -T * 1.0, T * 4.2, T * 2.0); c.restore(); }
     const anchor = name => { if (!LAST) return null; const p = LAST.R.A[name]; return p ? LAST.V.toW(p) : null; };
-    /* (vNEXT HD: the new body is drawn by 31b6; where its jaws and its clapper are is still asked here) */
+    /* (v639 HD: the new body is drawn by 31b6; where its jaws and its clapper are is still asked here) */
     const note = (R, P, x, y, a, o) => { LAST = { R, V: mkView(x, y, 0, a, o), P }; };
     return { draw, note, drawShadow, rig, anchor, build: () => glOn(), RINGS, __dbg: { get gl() { return glOn(); }, set noGL(v) { NOGL = !!v; }, get MESH() { return MESH; }, BOUND, get glStats() { const s2 = typeof GLM !== 'undefined' ? GLM.stats : {}; return Object.assign({}, s2, { ms: +GLMS.toFixed(2), frames: GLN, box: GLBOX, meshMs: +MESH_MS.toFixed(1), meshTris: MESH ? Object.values(MESH).reduce((a, m) => a + (m ? m.ntri : 0), 0) : 0 }); } } };
   })();
@@ -189,7 +189,7 @@ var BELFRY_VARKUL = (() => {
       if (V.act === 'rec') { if (V.t >= REC) { V.act = 'stalk'; V.t = 0; } } };
     /* its drawing: an object standing at its feet, the GPU model */
     const obj = H.obj({ x: m.x, y: m.y + 0.31, kind: 'varkul', r: 0.1, label: '', draw(c) { if (V.gone) return; const T = X.Tz(), t = X.g.t, P = pose(t); if (!(P.alpha > 0.01)) return;
-      if (typeof HDVK !== 'undefined' && HDVK && HDVK.paint(c, V, P, X, T, t)) return;   /* vNEXT HD: the new body (31b6), posed by this rig */
+      if (typeof HDVK !== 'undefined' && HDVK && HDVK.paint(c, V, P, X, T, t)) return;   /* v639 HD: the new body (31b6), posed by this rig */
       MODEL.drawShadow(c, m.x, m.y, V.hd, { T, sx: X.sx, sy: X.sy }, P.alpha); if (MODEL.draw(c, m.x, m.y, 0, V.hd, P, { T, sx: X.sx, sy: X.sy, scale: 1 })) return;
       // (no GPU here: an existing 2D boss picture stands in, the old Belfry beast's painter, tinted to the hide and the coral throat)
       try { if (!V.fake) { V.fake = Object.create(m); V.fake.bk = Object.assign({}, ROSTER, { id: 'uldroth', art: 'uldroth', color: '#1E2C3C' }); }
@@ -205,7 +205,7 @@ var BELFRY_VARKUL = (() => {
       else { V.drag = [Math.cos(P.swing) * 3, Math.sin(P.swing) * 3, 0.2]; }
       return P; }
     /* the telegraphs on the floor: a bright boundary, a countdown and a symbol with the colour */
-    function ground(c, L) { if (typeof HDVK !== 'undefined' && HDVK) HDVK.ground(c, V, X, X.Tz(), X.g.t); if (V.gone || m.dead) return;   /* vNEXT HD: cracks and wet stone, under the warnings */ const T = X.Tz(), t = X.g.t, Xs = X.sx(m.x), Ys = X.sy(m.y), a = V.act;
+    function ground(c, L) { if (typeof HDVK !== 'undefined' && HDVK) HDVK.ground(c, V, X, X.Tz(), X.g.t); if (V.gone || m.dead) return;   /* v639 HD: cracks and wet stone, under the warnings */ const T = X.Tz(), t = X.g.t, Xs = X.sx(m.x), Ys = X.sy(m.y), a = V.act;
       if (a === 'breathW' || a === 'breath') { const u = a === 'breathW' ? cl(V.t / BREATH.wind) : 1, A0 = V.lockA - BREATH.half, A1 = V.lockA + BREATH.half, R = BREATH.len * T;
         c.save(); c.beginPath(); c.moveTo(Xs, Ys); c.arc(Xs, Ys, R, A0, A1); c.closePath(); c.fillStyle = hexA(CORAL, a === 'breath' ? 0.35 : 0.12 + 0.12 * u); c.fill(); c.strokeStyle = 'rgba(20,6,6,.6)'; c.lineWidth = T * 0.14; c.stroke(); c.strokeStyle = a === 'breath' ? '#FFFFFF' : hexA(CORAL_HI, 0.7 + 0.3 * Math.sin(t * 10)); c.lineWidth = T * 0.07; c.stroke();
         if (a === 'breathW') { c.beginPath(); c.moveTo(Xs, Ys); c.arc(Xs, Ys, R * u, A0, A1); c.closePath(); c.fillStyle = hexA(CORAL, 0.22); c.fill();
@@ -235,7 +235,7 @@ var BELFRY_VARKUL = (() => {
     function along(mw, a, d, T) { const k = cl(d / BREATH.len), x = mw.x + Math.cos(a) * d, y = mw.y + Math.sin(a) * d, z = mw.z * (1 - k) * (1 - k * 0.3); return [X.sx(x), X.sy(y) - z * ZK * T]; }
     // the clapper's head at swing angle s (body frame): about three tiles out, a little above the floor
     const clapW = s => ({ x: m.x + Math.cos(V.hd + s) * 3.0, y: m.y + Math.sin(V.hd + s) * 3.0 });
-    function late(c, L) { water(c, L); if (typeof HDVK !== 'undefined' && HDVK) HDVK.over(c, V, X, X.Tz(), X.g.t); }   /* vNEXT HD: what his blows throw, over the water of before */
+    function late(c, L) { water(c, L); if (typeof HDVK !== 'undefined' && HDVK) HDVK.over(c, V, X, X.Tz(), X.g.t); }   /* v639 HD: what his blows throw, over the water of before */
     function water(c, L) { if (V.gone || m.dead) return; const T = X.Tz(), t = X.g.t, a = V.act, lo = lowFx();
       if (a === 'breathW') { const u = cl(V.t / BREATH.wind), mw = mouthW(), x0 = X.sx(mw.x), y0 = X.sy(mw.y) - mw.z * ZK * T;
         L.q(Q => { Q.glow(x0, y0, T * (0.5 + 0.9 * u), CORAL, 0.18 + 0.4 * u); Q.wsphere(x0, y0, T * (0.12 + 0.32 * u), BRINE, 0.35 + 0.4 * u, 2.3, 2 + 3 * u, 0.7, 0.9);

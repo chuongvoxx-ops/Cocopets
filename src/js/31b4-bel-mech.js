@@ -1,4 +1,4 @@
-/* ---------- the Drowned Belfry's machines (BEL_MECH, vNEXT HD; docs/HD-RIFTS.md): its doors, the hall's gates, sockets, crystals and raised door, the
+/* ---------- the Drowned Belfry's machines (BEL_MECH, v639 HD; docs/HD-RIFTS.md): its doors, the hall's gates, sockets, crystals and raised door, the
    clapper scales, valves and shrines as real models, made with the art kit (30a2) once and drawn as pictures. 31b4b has the eight rides.
    Nothing here decides anything: every place, size, time, trigger and word is the old code's. The old pictures are asked for by name
    (BEL_DOORS.pic, BELPROPS.draw / fit, the wheel, the pans: one line in each asks BEL_MECH first); what is not ready yet, or no WebGL2, or

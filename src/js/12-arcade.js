@@ -645,7 +645,7 @@ function arcFrame(ms) {
   if (arc.relay) { arc.relay = false; try { arcLayout(); } catch (e) {} }   /* (v633: the visual quality's new canvas size: here, so that it is never shown empty) */
   const c = arcCtx;
   c.save();
-  /* vNEXT HD: a browser short of graphics memory may give the canvas back with its state forgotten: everything was then drawn at 1 x into its top left corner, over the frames before, until the next resize */
+  /* v639 HD: a browser short of graphics memory may give the canvas back with its state forgotten: everything was then drawn at 1 x into its top left corner, over the frames before, until the next resize */
   if (c.getTransform) { const m = c.getTransform(); if (Math.abs(m.a - arc.dpr) > 1e-6 || m.b || m.c || Math.abs(m.d - arc.dpr) > 1e-6 || m.e || m.f) { arc.refit = (arc.refit || 0) + 1; c.setTransform(arc.dpr, 0, 0, arc.dpr, 0, 0); } }
   arc.game.draw(c);
   drawFx(c, live || arc.state === 'end' ? dt : 0);

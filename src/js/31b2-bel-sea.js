@@ -1,4 +1,4 @@
-/* ---------- the Drowned Belfry in HD: the sea, the far views, the islands' rock, the shallow water, the air (BEL_SEA; vNEXT HD, docs/HD-RIFTS.md) ----------
+/* ---------- the Drowned Belfry in HD: the sea, the far views, the islands' rock, the shallow water, the air (BEL_SEA; v639 HD, docs/HD-RIFTS.md) ----------
    Only what is seen. Where water, islands, warnings and rules are stays as 20n, 20n9e, 20zzk3d and the boss files say.
      PICTURES   shade(mode, w, h, o): one small fragment program of this file's in the art kit's own context paints water, light nets, foam, mist and shafts into
                 canvases, once; pic(key, make) keeps them by last use (LIM bytes), all let go in leave. Loops are a few frames cross-faded.

@@ -1,4 +1,4 @@
-/* ---------- the Drowned Belfry's ordinary brood as modelled creatures (vNEXT HD, bel-mons): the models. How they play is 31b5b ----------
+/* ---------- the Drowned Belfry's ordinary brood as modelled creatures (v639 HD, bel-mons): the models. How they play is 31b5b ----------
    The same five the rift always had, each kept by what a player knows it by (20n MP, 20n1):
      crawler   the brine crawler: a flat SIX-SIDED shell in three overgrown storeys, ONE turquoise eye under its front lip, two squared ivory claws, six jointed legs
      leech     the bell leech: a wet violet TEARDROP with a pale round mouth, a small BRASS BELL worn as a ring near its tail, a frill of light down each side

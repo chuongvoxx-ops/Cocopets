@@ -1,4 +1,4 @@
-/* ---------- HD, the Drowned Belfry: the ground (BEL_GROUND; docs/HD-RIFTS.md) (vNEXT HD) ----------
+/* ---------- HD, the Drowned Belfry: the ground (BEL_GROUND; docs/HD-RIFTS.md) (v639 HD) ----------
    Floors, walls (faces, tops, what lies behind them), drops, bridges and floor marks of the nine lands, painted whole per 8 x 8 tile picture through HD.chunk('belfry').
    Only what is SEEN: what is walkable, solid or a drop is the map's, and the drawn edge keeps to the tiles' within a quarter of a tile.
    HOW   shape(): from the tiles, a smooth signed distance (tiles) to the walls' and to the drops' edge, 8 samples a tile, one small texture a picture (a few ms).

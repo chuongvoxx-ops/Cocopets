@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT, docs/HD-RIFTS.md) · the Drowned Belfry's bosses 1: the shared pen, their materials (belboss1, 480-514), and VARKUL ----------
+/* ---------- HD (v639, docs/HD-RIFTS.md) · the Drowned Belfry's bosses 1: the shared pen, their materials (belboss1, 480-514), and VARKUL ----------
    HDB1     what 31b6 (Varkul) and 31b7 (Kharrox) are made with, on top of the forest's kits (AF_ART: meshes, light; AF_BM: bodies grown from masses, springs):
      pen(M)   the mesher with a moved frame (at(R, o, s) .. at()), grids, limbs, plates with thickness, cones, links, and what grows on drowned things: barnacles,
               mussels, tube worms, anemones, starfish, weed

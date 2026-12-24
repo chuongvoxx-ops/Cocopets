@@ -41,7 +41,7 @@ var AF_ART = (() => {
   const cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, sst = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   const S = { programs: 0, compileMs: 0, src: 0, bakes: 0, frames: 0, bakeMs: 0, live: 0, tris: 0, flat: 0, fails: 0, why: '' };
   const RANGES = [[0, 39, 'core'], [40, 89, 'flora'], [90, 119, 'sky'], [120, 159, 'mons'], [160, 199, 'boss1'], [200, 239, 'boss2'], [240, 289, 'props']],
-    /* vNEXT HD: the rifts' own (docs/HD-RIFTS.md): 250 numbers a rift, each range a program of its own, made only when its rift is entered (HD.rift's `ranges`) */
+    /* v639 HD: the rifts' own (docs/HD-RIFTS.md): 250 numbers a rift, each range a program of its own, made only when its rift is entered (HD.rift's `ranges`) */
     RIFT_IDS = 300; for (const r of ['bel']) for (const [n, a, b] of [['world', 0, 39], ['props', 40, 99], ['mech', 100, 139], ['mons', 140, 179], ['boss1', 180, 214], ['boss2', 215, 249]]) RANGES.push([RIFT_IDS + a, RIFT_IDS + b, r + n]);
   RANGES.push([3600, 3639, 'samael']);   /* vNEXT HD: the Aries Anima (31s1): made only when he is there */
   const MAX_BONES = 48;

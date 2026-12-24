@@ -1,4 +1,4 @@
-/* ---------- The Drowned Belfry in HD (vNEXT HD): its props' materials and shapes (31b3a), the things themselves (31b3b: the church; 31b3c: the foundry,
+/* ---------- The Drowned Belfry in HD (v639 HD): its props' materials and shapes (31b3a), the things themselves (31b3b: the church; 31b3c: the foundry,
    the galleries, loot and traps), how they get into the game and the set dressing (31b3d). Built on the forest's art kit (30a2 AF_ART).
      MATERIALS 340-399. An item's eight floats: f0 = [soot (the foundry), rain (the galleries), seed, how high the tide has stained it (tiles)], f1 = [kindle, -, -, -].
      BELP_KIT   shapes everything here is made of: chipped blocks, fluted shafts, planks, chains, ropes, bells and their shards, barnacles, weed, rivets, rubble.
