@@ -1,0 +1,67 @@
+/* ---------- HD: the Ancient Forest's art kit (AF_ART, 30a2) at work in the rifts (vNEXT HD; docs/HD-RIFTS.md is the guide) ----------
+   The user: "upgrade the graphics of rift 0 to 12 up to the standard of the ancient forest while still keeping the core design and the art
+   direction in each dungeon the same, including the transitional mechanics / machines". Only what is SEEN changes: no rule, map, hit area, timing or
+   number is touched from here.
+     HD.rift(id, { light: (X, self) => name, cap })      a rift that is drawn this way; light: a name of AF_ART.LIGHTS (HD.light adds one) for the stage now made
+     HD.light(name, { l, key, sky, gnd, rim, shade, ink })   a light of its own (30a2 LIGHTS says what each is)
+     HD.use(id, name, o)     a part of a rift's picture. All optional; ctx = { X, self, H, S (the stage's spec), F, land (its biome), stage (index or 'gate'), low, C (the Belfry's own context: BEL.ctx) }:
+         jobs(ctx) -> [fn]        run one by one behind the loading screen (AF_ART is open)          start(ctx)     the stage is made
+         update(dt, ctx)          play only (not in a pause or a cinematic)                          under(c, ctx)  first of the ground pass, each frame
+         ground(c, ctx)           last of the ground pass (over the stage's own ground art)          over(c, ctx)   over everything that stands (weather, haze)
+         leave(ctx)               the stage has ended: let go of everything
+     HD.chunk(id, fn)        fn(c, M, cx, cy, T, k, ctx) paints one ground picture whole (8 x 8 tiles: floors, drops, walls; 20e's chunk, whose clip and scale are set:
+                              c is in px, T a tile) -> true; false or an error: the engine's own painter, as ever
+     HD.on(id?)              is the stage now running drawn this way (id: and is it this rift)?      HD.gpu() can the kit draw?      HD.ctx() the running stage's
+     HD.pic(key, src, o)     AF_ART.bake under the owner 'hd' (`${id}:${key}`)                       HD.draw(c, pic, wx, wy, frame, alpha) at a world place, at the camera's zoom
+   window.__HD = 0 is the old look everywhere (tests, comparisons). No WebGL2 or a software rasteriser (unless __AF_GL = 1): the old look too, whole. ---------- */
+var HD = (() => {
+  const W1 = typeof window !== 'undefined' ? window : {}, RIFTS = new Map(), PARTS = new Map(), CHUNK = new Map(), have = typeof AF_ART !== 'undefined';
+  let CTX = null, bad = new Set();
+  const low = () => { try { return !!(typeof st !== 'undefined' && st && st.lowFx); } catch (e) { return false; } };
+  const gpu = () => have && W1.__HD !== 0 && AF_ART.usable();
+  const say = (n, e) => { const k = n + '|' + (e && e.message); if (bad.has(k)) return; bad.add(k); try { console.error('HD ' + n, e); } catch (q) {} };
+  const parts = id => PARTS.get(id) || [], each = (f, ...a) => { if (!CTX) return; for (const p of parts(CTX.id)) if (p[f]) { try { p[f](...a, CTX); } catch (e) { say(p.name + '.' + f, e); } } };
+  const res = X => { const T = X.TS ? X.TS() : 47; return T * Math.max(1, Math.round(T * Math.min(X.SK ? X.SK() : 1, 1.5))) / T * (low() ? 0.6 : 1); };
+  function end() { const was = CTX; if (!was) return; each('leave'); CTX = null; if (have) AF_ART.leave(); }
+  function begin(id, X, self, H) {
+    end(); const R = RIFTS.get(id); if (!R || !have || W1.__HD === 0 || !X || !X.F) return null; const S = (self && self.S) || {};
+    const c = { id, X, self, H, S, F: X.F, land: S.biome || X.F.biome, stage: X.F.rift ? X.F.rift.stage : 0, low: low(), C: null }; try { c.C = typeof BEL !== 'undefined' && id === 'belfry' ? BEL.ctx(X) : null; } catch (e) {}
+    let light = 'lower'; try { light = (typeof R.light === 'function' ? R.light(X, self) : R.light) || light; } catch (e) { say('light', e); }
+    AF_ART.enter({ cap: low() ? 9e6 : R.cap || 22e6, light, res: res(X), ranges: R.ranges }); if (!AF_ART.usable()) { AF_ART.leave(); return null; }
+    c.light = light; CTX = c; each('start'); return c;
+  }
+  /* the rift's own stage hook (20m: Rf.everyStage) and its loading jobs (Rf.preload), wrapped once */
+  function wrap(id) { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID[id]; if (!Rf || Rf.__hd) return; Rf.__hd = 1; const es = Rf.everyStage, pl = Rf.preload;
+    Rf.everyStage = function (X, self, H) { const a = (es && es.apply(this, arguments)) || {}, c = begin(id, X, self, H); if (!c) return a; const mine = () => CTX === c;
+      return Object.assign({}, a, {
+        update(dt) { if (a.update) a.update(dt); if (mine()) each('update', dt); },
+        drawGround(cv) { if (mine()) { AF_ART.setRes(res(X)); AF_ART.pump(3); each('under', cv); } if (a.drawGround) a.drawGround(cv); if (mine()) each('ground', cv); },
+        drawOver(cv) { if (a.drawOver) a.drawOver(cv); if (mine()) each('over', cv); } }); };
+    Rf.preload = function (P) { let L = []; try { L = (pl && pl.apply(this, arguments)) || []; } catch (e) {} if (!CTX || CTX.id !== id) return L; const J = []; for (const p of parts(id)) if (p.jobs) { try { for (const j of p.jobs(CTX, P) || []) J.push(j); } catch (e) { say(p.name + '.jobs', e); } }
+      return J.concat(L, [() => { AF_ART.jobs().forEach(j => { try { j(); } catch (e) {} }); }]); }; }
+  const S = {
+    gpu, on: id => !!CTX && gpu() && (!id || CTX.id === id), ctx: () => CTX, end, low,
+    rift(id, o) { RIFTS.set(id, o || {}); wrap(id); }, light(name, d) { if (have) AF_ART.LIGHTS[name] = d; return name; },
+    use(id, name, o) { const L = PARTS.get(id) || []; if (!PARTS.has(id)) PARTS.set(id, L); const i = L.findIndex(p => p.name === name); o.name = name; if (i >= 0) L[i] = o; else L.push(o); return o; },
+    chunk(id, fn) { CHUNK.set(id, fn); },
+    /* (20e chunk asks) */
+    paint(c, M, cx, cy, T, k) { if (!CTX || !gpu()) return false; const f = CHUNK.get(CTX.id); if (!f) return false; c.save(); let ok = false; try { ok = f(c, M, cx, cy, T, k, CTX) === true; } catch (e) { say('chunk', e); } c.restore(); return ok; },
+    pic: (key, src, o) => AF_ART.bake('hd:' + key, src, o),
+    draw(c, pic, wx, wy, frame, alpha) { const X = CTX && CTX.X; return !!X && AF_ART.draw(c, pic, X.sx(wx), X.sy(wy), X.Tz(), frame || 0, alpha); },
+  };
+  /* a new game of any kind ends the last stage's pictures (20n's releaseStale does the same for its own) */
+  try { const G = typeof GAMES !== 'undefined' && GAMES.dungeon; if (G && G.create && !G.__hd) { const c0 = G.create; G.__hd = 1; G.create = function () { end(); const g = c0.apply(this, arguments); if (g && !g.__hd) { const d = g.destroy; g.__hd = 1; g.destroy = function () { if (CTX) end(); return d && d.apply(this, arguments); }; } return g; }; } } catch (e) {}
+  return S;
+})();
+if (typeof window !== 'undefined') window.HD = HD;
+
+/* ---------- the Drowned Belfry (Rift 1): its lights and its programs. Its parts are the files 31b*: ---------- */
+/* the sea's cold light down through broken vaults; the foundry's furnace glow against the dark water; the storm's pale sky; the hall's moon through its oculus */
+HD.light('belchurch', { l: [-0.60, -0.14, 0.79], key: [1.18, 1.36, 1.30], sky: [0.30, 0.46, 0.52], gnd: [0.12, 0.26, 0.28], rim: [0.45, 0.95, 0.92], shade: [0.07, 0.18, 0.24], ink: [0.03, 0.07, 0.09] });
+HD.light('belfoundry', { l: [-0.60, -0.14, 0.79], key: [1.52, 1.10, 0.74], sky: [0.26, 0.32, 0.40], gnd: [0.40, 0.20, 0.09], rim: [1.0, 0.62, 0.30], shade: [0.10, 0.10, 0.17], ink: [0.05, 0.04, 0.06] });
+HD.light('belstorm', { l: [-0.60, -0.14, 0.79], key: [1.16, 1.26, 1.46], sky: [0.40, 0.50, 0.66], gnd: [0.16, 0.20, 0.30], rim: [0.72, 0.86, 1.05], shade: [0.11, 0.15, 0.28], ink: [0.05, 0.06, 0.11] });
+HD.light('belhall', { l: [-0.60, -0.14, 0.79], key: [1.42, 1.44, 1.30], sky: [0.40, 0.54, 0.62], gnd: [0.20, 0.34, 0.34], rim: [0.55, 0.98, 0.95], shade: [0.12, 0.22, 0.32], ink: [0.05, 0.08, 0.11] });
+if (typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.belfry) {
+  HD.rift('belfry', { cap: 24e6, ranges: ['core', 'belworld', 'belprops', 'belmech', 'belmons', 'belboss1', 'belboss2'],
+    light: (X, self) => { const S = (self && self.S) || {}, b = S.biome || X.F.biome; return b === 'belfoundry' ? 'belfoundry' : b === 'belstorm' || b === 'belplat' ? 'belstorm' : b === 'belnave' ? 'belchurch' : b === 'belcistern' ? 'belchurch' : 'belhall'; } });
+}

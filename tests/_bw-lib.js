@@ -7,6 +7,7 @@ async function open(o) { o = o || {};
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog'] });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: o.dpr || 1, hasTouch: true });
   if (!o.noGpu) await page.addInitScript(() => { window.__NG_GL = 1; });   // (the GPU painter on SwiftShader: forced, as on a phone)
+  if (o.init) await page.addInitScript(o.init);
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
   await page.goto(FILE());
   await page.waitForFunction(() => window.__pp, null, { timeout: 120000 }); await page.waitForTimeout(300);

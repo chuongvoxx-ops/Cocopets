@@ -40,7 +40,9 @@ var AF_ART = (() => {
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, sst = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   const S = { programs: 0, compileMs: 0, src: 0, bakes: 0, frames: 0, bakeMs: 0, live: 0, tris: 0, flat: 0, fails: 0, why: '' };
-  const RANGES = [[0, 39, 'core'], [40, 89, 'flora'], [90, 119, 'sky'], [120, 159, 'mons'], [160, 199, 'boss1'], [200, 239, 'boss2'], [240, 289, 'props']];
+  const RANGES = [[0, 39, 'core'], [40, 89, 'flora'], [90, 119, 'sky'], [120, 159, 'mons'], [160, 199, 'boss1'], [200, 239, 'boss2'], [240, 289, 'props']],
+    /* vNEXT HD: the rifts' own (docs/HD-RIFTS.md): 250 numbers a rift, each range a program of its own, made only when its rift is entered (HD.rift's `ranges`) */
+    RIFT_IDS = 300; for (const r of ['bel']) for (const [n, a, b] of [['world', 0, 39], ['props', 40, 99], ['mech', 100, 139], ['mons', 140, 179], ['boss1', 180, 214], ['boss2', 215, 249]]) RANGES.push([RIFT_IDS + a, RIFT_IDS + b, r + n]);
   const MAX_BONES = 48;
 
   /* ======================= vectors, seeds, curves ======================= */
@@ -229,7 +231,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
 
   /* ======================= the core materials 0..39 (anyone may use them; the vertex colour is the base tint) ======================= */
   const MAT = new Map();
-  function mat(id, o) { if (!(id >= 0 && id < 290) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
+  function mat(id, o) { if (!(id >= 0 && id < 4000) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
   const rangeOf = id => { for (const r of RANGES) if (id >= r[0] && id <= r[1]) return r[2]; return 'core'; };
   const progs = {};
   const core = (id, n, g, v) => mat(id, { n, g, v });
@@ -308,7 +310,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
   function program(r, wait) { let P = progs[r]; if (!P) { const s = sources(r); P = progs[r] = { c: link(s.vs, s.fs, r), d: link(s.vs, FS_DEPTH, r + ' depth') }; if (!progs.catch) progs.catch = link(VS({ v: '', vd: '' }), FS_HEAD + LIB + FS_LIB2 + FS_CATCH, 'shadow'); if (!resP) resP = link(VS_Q, FS_RES, 'resolve'); }
     for (const q of [P.c, P.d, progs.catch, resP]) { if (q.u) continue; if (q.bad) return null; if (!wait && PAR && !gl.getProgramParameter(q.p, PAR.COMPLETION_STATUS_KHR)) return null; if (!fin(q)) return null; } return P; }
   /* start (and, with wait, finish) the programs of the named ranges, or of every range that has a material */
-  function ready(r, wait) { if (!open()) return false; const L = r ? [].concat(r) : RANGES.map(q => q[2]).filter(q => q === 'core' || [...MAT.keys()].some(i => rangeOf(i) === q)); let all = true; for (const q of L) if (!program(q, wait)) all = false; return all; }
+  function ready(r, wait) { if (!open()) return false; const L = r ? [].concat(r) : RANGES.filter(q => q[0] < RIFT_IDS).map(q => q[2]).filter(q => q === 'core' || [...MAT.keys()].some(i => rangeOf(i) === q)); let all = true; for (const q of L) if (!program(q, wait)) all = false; return all; }
 
   const GEO = new Set();   /* the meshes on the GPU now */
   function geo(m) { m.at = now(); if (m.gl && m.gen === gen) return m.gl; GEO.add(m); const a = gl.createVertexArray(), b = gl.createBuffer(), i = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i, gl.STATIC_DRAW);

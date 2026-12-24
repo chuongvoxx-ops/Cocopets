@@ -186,6 +186,7 @@ const DunWorld = (() => {
     const { MW, MH, G, BI, props } = M, P = CH * T * k, cv = mk(P, P), c = cv.getContext('2d');
     c.scale(k, k); c.translate(-cx * CH * T, -cy * CH * T);
     c.beginPath(); c.rect(cx * CH * T, cy * CH * T, CH * T, CH * T); c.clip();
+    if (typeof HD !== 'undefined' && HD.paint(c, M, cx, cy, T, k)) return cv;   /* vNEXT HD (31a): a rift drawn by the forest's art kit */
     const tt = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH ? (M.fill === T_GAP ? T_GAP : T_SOLID) : G[y * MW + x];
     const isWall = (x, y) => tt(x, y) === T_SOLID && !props.has(y * MW + x);
     const isGap = (x, y) => tt(x, y) === T_GAP;
