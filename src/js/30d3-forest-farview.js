@@ -306,7 +306,7 @@ var AF_FAR = (() => {
   /* where one land's view gives way to the next: lines that run between the districts, never through one; and how far across (0 the upper land .. 1 the lower) */
   const edgeS = x => lerp(517, 476, ss(395, 450, x)), edgeH = x => lerp(221, 257, ss(170, 230, x));
   const bandAt = (x, y) => (y > edgeS(x) ? 'shore' : y > edgeH(x) ? 'lower' : 'high');
-  const blend = (x, y) => { const s = edgeS(x), h = edgeH(x), lo2 = y > (s + h) / 2; return { up: lo2 ? 'lower' : 'high', dn: lo2 ? 'shore' : 'lower', f: ss(-11, 11, y - (lo2 ? s : h)) }; };
+  const blend = (x, y) => { const s = edgeS(x), h = edgeH(x), lo2 = y > (s + h) / 2; return { up: lo2 ? 'lower' : 'high', dn: lo2 ? 'shore' : 'lower', f: ss(-16, 16, y - (lo2 ? s : h)) }; };
   /* the overlooks: stand at a pad, and the piece is where it says (tiles off the middle of the view): [district, pad or place, depth, model, right, down, flipped] */
   const OVER = [[1, 'O', 1, 'stack1', -2.4, -3.6], [1, 'M', 2, 'stack0', 3.4, 6.4], [2, 'M', 1, 'colm', -2.6, 6.2], [2, 'P', 1, 'colm', 2.8, -4.2], [3, 'M', 1, 'fins', 3.0, 6.0], [3, 'J', 1, 'fins', -2.8, -4.4], [4, 'M', 1, 'mangr', 3.0, 6.6], [4, 'P', 1, 'mangr', -2.8, -3.2], [5, 'M', 1, 'terr0', -3.2, 7.4], [5, 'O', 1, 'terr1', 2.8, -2.6], [6, 'M', 1, 'fig', -3.0, 7.2], [6, 'P', 1, 'fig', 2.6, -3.0], [7, 'M', 1, 'geode', 3.0, 6.8], [7, 'P', 1, 'geode', -2.6, -4.0],
     [8, 'M', 1, 'veil', -3.0, 7.4], [8, 'P', 1, 'veil', 2.8, -2.4], [9, 'M', 1, 'nest0', 3.0, 6.4], [9, 'P', 1, 'nest0', -2.6, -4.2], [10, 'N', 2, 'limb0', 1.0, 7.0], [11, 'M', 1, 'nest1', -3.0, 6.8], [11, 'P', 1, 'nest1', 2.6, -3.4], [12, 'M', 1, 'lake', 3.0, 5.8], [12, 'P', 1, 'lake', -2.8, -4.6],
@@ -389,7 +389,7 @@ var AF_FAR = (() => {
   function draw(c, W, H, T, cam, t) { const t0 = nowMs(), m = c.getTransform ? c.getTransform() : null, k = m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1, lo = low(), kb = kbOf(k), w = Math.ceil(W * kb), h = Math.ceil(H * kb);
     if (!BUF || BUF.width < w || BUF.height < h || BUF.width * BUF.height > w * h * 2) { if (BUF) BUF.width = BUF.height = 1; BUF = mkc(w, h); for (const q in GRAD) delete GRAD[q]; } const g = BUF.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = true;
     const cx = cam.x, cy = cam.y; t = calm() ? 0 : t || 0; STATS.laid = 0; STATS.frames++; FIGHT += (FTO - FIGHT) * 0.04;
-    const q = { w, h, T, cx, cy, kb, t, low: lo, still: lo || calm(), alt: 1 - 0.2 * ss(0, 220, altAt(cx, cy)) }, { up, dn, f } = blend(cx, cy), b = f < 0.5 ? up : dn;   /* (two lands meet over 22 tiles; the higher, the deeper and smaller all of it) */
+    const q = { w, h, T, cx, cy, kb, t, low: lo, still: lo || calm(), alt: 1 - 0.2 * ss(0, 220, altAt(cx, cy)) }, { up, dn, f } = blend(cx, cy), b = f < 0.5 ? up : dn;   /* (two lands meet over 32 tiles; the higher, the deeper and smaller all of it) */
     if (f < 1) band(g, q, up, 1); if (f > 0) { q.drew = 0; band(g, q, dn, f); }
     if (STATS.frames % 20 === 0) trim();
     /* shafts of sun over it all */
