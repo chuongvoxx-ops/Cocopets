@@ -30,7 +30,7 @@
   AF_BOSS.def('vesperax', {
     r: 0.9, speed: 3.8, turn: 3.2, far: 9, leash: 13, cycle: 6, roam: true,
     col: { tell: '#FF7DB8', edge: '#8E2A66', body: '#3A3480', bar: '#F04C93' },
-    policy: [{ when: 'open', m: 1 }, { after: 1, m: 0 }, { late: true, after: 4, m: 5 }, { late: true, m: 4 }, { after: 2, m: 3 }, { when: 'chased', m: 2 }],
+    policy: [{ when: 'open', m: 1 }, { after: 1, m: 0 }, { late: true, after: 4, m: 5 }, { late: true, m: 4 }, { after: 2, m: 3 }, { when: 'chased', m: 2 }, { when: 'contact', after: 0, m: 2 }],      // (a pet that stays on her after the blades is chasing her too)
     fallback: [0, 3, 1, 2],      // (5 and 6 are for 60% and below)
     soft: c => !!c && c.ph === 2,
     moves: [
