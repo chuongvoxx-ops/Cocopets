@@ -524,7 +524,7 @@ const BREAK_FX = (() => {
     const T = X.Tz(), B = c.getTransform();
     // the pre-crack: the object itself, shaking, flashing white, its cracks running out from the hit
     for (let gi = 0; gi < ghosts.length; gi++) { const G = ghosts[gi]; if (!G.on) continue;
-      const u = clamp(G.t / Math.max(0.001, G.dur), 0, 1), sk = X.SK ? X.SK() : 1, k2 = (X.g ? X.g.zoom : 1) / sk, jx = Math.sin(clock * 90 + gi) * T * (0.03 + 0.07 * G.big) * (0.4 + u), jy = Math.cos(clock * 77) * T * 0.02 * G.big * u;
+      const u = clamp(G.t / Math.max(0.001, G.dur), 0, 1), sk = X.SK ? X.SK() : 1, k2 = (X.g ? X.g.zoom : 1) / sk * (G.sp.q || 1), jx = Math.sin(clock * 90 + gi) * T * (0.03 + 0.07 * G.big) * (0.4 + u), jy = Math.cos(clock * 77) * T * 0.02 * G.big * u;
       const sp = G.sp, X0 = X.sx(G.x) - sp.ax * k2 + jx, Y0 = X.sy(G.y) - sp.ay * k2 + jy, sw = sp.cv.width * k2, sh = sp.cv.height * k2;
       c.globalAlpha = 1; c.drawImage(sp.cv, X0, Y0, sw, sh);
       c.globalAlpha = 0.5 * u * u * u + (G.t < 0.05 ? 0.35 * (1 - G.t / 0.05) : 0); if (c.globalAlpha > 0.01) c.drawImage(G.I.wh, X0, Y0, sw, sh);
@@ -557,7 +557,7 @@ const BREAK_FX = (() => {
     const T = X.Tz(), K = 1;
     // glowing cracks of a pre-crack
     for (let gi = 0; gi < ghosts.length; gi++) { const G = ghosts[gi]; if (!G.on) continue;
-      const u = clamp(G.t / Math.max(0.001, G.dur), 0, 1), sk = X.SK ? X.SK() : 1, k2 = (X.g ? X.g.zoom : 1) / sk, sp = G.sp, X0 = X.sx(G.x) - sp.ax * k2, Y0 = X.sy(G.y) - sp.ay * k2, kk = sp.cv.width * k2 / G.I.W, hc = hx(G.hot);
+      const u = clamp(G.t / Math.max(0.001, G.dur), 0, 1), sk = X.SK ? X.SK() : 1, k2 = (X.g ? X.g.zoom : 1) / sk * (G.sp.q || 1), sp = G.sp, X0 = X.sx(G.x) - sp.ax * k2, Y0 = X.sy(G.y) - sp.ay * k2, kk = sp.cv.width * k2 / G.I.W, hc = hx(G.hot);
       if (Q) { const sg = G.segs, rev = 0.18 + u * 1.1, w = T * (0.12 + 0.12 * G.big); let n = 0; for (let j = 0; j < sg.length && n < 60; j += 5) { if (sg[j + 4] > rev) continue; n++; Q.beam(X0 + sg[j] * kk, Y0 + sg[j + 1] * kk, X0 + sg[j + 2] * kk, Y0 + sg[j + 3] * kk, w, hc, 0.3 + 0.4 * u); } Q.glow(X.sx(G.x), X.sy(G.y) - (G.I.ay - G.I.y0) * G.tpw * 0.5 * T, T * (0.6 + G.size * 0.5), hc, 0.4 * u * u); }
       else { const sg = G.segs, rev = 0.18 + u * 1.1; c.strokeStyle = hc; c.lineCap = 'round'; c.lineWidth = Math.max(2, T * (0.1 + 0.08 * G.big)); c.globalAlpha = 0.18 + 0.25 * u; c.beginPath(); for (let j = 0; j < sg.length; j += 5) { if (sg[j + 4] > rev) continue; c.moveTo(X0 + sg[j] * kk, Y0 + sg[j + 1] * kk); c.lineTo(X0 + sg[j + 2] * kk, Y0 + sg[j + 3] * kk); } c.stroke();
         c.globalAlpha = 0.45 * u * u; const r = T * (0.6 + G.size * 0.5); blitSized(c, glowSprite(hc), X.sx(G.x) - r, X.sy(G.y) - (G.I.ay - G.I.y0) * G.tpw * 0.5 * T - r, r * 2, r * 2); }
