@@ -287,7 +287,7 @@
     legend: { A: {}, D: { tile: T_SOLID }, d: { tile: T_SOLID }, P: { prop: 'agruin' }, C: { prop: 'agpillar' } },
     // (the loading screen paints every picture at the floor's sharpness: nothing is painted mid-play)
     preload(P) { const tp = AP(), out = tp && P && P.T ? tp.warm(P.T * (P.k || 1)) : [];   /* (v447 K: and the boss's 3D model, built and on the GPU before the fight, not as it starts) */
-      try { if (P && P.gl && typeof SAMAEL_GL !== 'undefined' && SAMAEL_GL.usable()) for (const j of SAMAEL_GL.jobs('gate')) out.push(() => { try { j(); } catch (e) {} }); } catch (e) {} return out; },
+      try { if (P && typeof SAMAEL_GL !== 'undefined' && (SAMAEL_GL.hd || P.gl) /* (P.gl asks for the old models' painter, which his new body does not need) */ && SAMAEL_GL.usable()) { const L = SAMAEL_GL.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); out.unshift(L[0]); /* (asked for first: he is also made between the loading screen's frames) */ out.push(...L.slice(1)); } } catch (e) {} return out; },
     make(X, self, H) {
       const M = X.M, me = X.me, g = X.g, MW = M.MW, MH = M.MH;
       const R = { yard: 0, Y: null, t: 0, mode: 'intro', el: null, run: null, fails: [0, 0, 0], pours: 0, hinted: false, fadeT: 9, prevY: null, lastFail: null, msgT: 0 };
