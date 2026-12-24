@@ -1157,6 +1157,21 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
 6. **Pictures nobody looks at (30a2 `trim`)** go after 20 s, below the ceiling too. `stay: 1` in a bake's options keeps a picture that is wanted the moment something happens (the
    effects' shards, the pearl); `keep: 1` is never let go. Whoever draws asks again ahead of the view (30e9 `want`, 30f3 `ents`). `tests/_fa-int-back.js` walks and travels away and back.
 
+#### Pass 2: the crowd (vNEXT)
+
+1. **Counts.** The survey's 144 territories keep their place and slots 0..879 and have grown; 282 further packs (`AF_PACKS`, 30a3, made by `node tools/forest/packs-make.js` from the
+   survey and the baked ground) stand along the districts' walks (each district 2.5 x the survey) and along the 23 passages (175 packs, 3 to 5 bodies, one about every 13 tiles).
+   2,905 slots in 426 packs. After any change of the ground, the traps, the courses or the seams of 30a: run the tool, then `tests/_forest-crowd-rules.js`.
+2. **Slots of a pack are `H.ixs`,** no longer `s0 .. s0 + n`. `AF_POP.NS / NH` are the totals; `AF_DATA.counts` stays the survey's. `T().slot[ix]` replaces `AF.slots()[ix]` in 30f.
+3. **The hunt director knows the 144 only.** A further pack of a district follows its nearest neighbour (`H.par`): held, fleeing and home with it. The passages' packs are never held.
+4. **Cinderquill's places** are held by a kind that exists (`AF_PACKS.STAND`, by the seam's element) until it has rules: then empty `STAND` in the tool. Everything that names a
+   territory's kind asks for `STAND` first (30f, 30h `kindOf`, 30e `placeOf`).
+5. **`AF_POP.C`**: `PASS: null` opens all twelve districts; `BEASTS: [1, 4, 5]` is where great beasts roam; `POOL` / `POOL_LOW` bodies awake at once; `CALM` a passage pack's shorter sight.
+   `AF_POP.passagePacks()` -> `[{ id, passage, d, x, y, z, r, sp, n }]` for whoever lays things along the passages.
+6. **What a crowd may do to one pet** (30f2 `CROWD`): at most `ATK` attack at once, and every attack takes its share (`LOAD`, by how hard its kind hits) of one rhythm. A cap alone made
+   it worse: blows one after another waste less of the half second of safety after a hit than blows all at once. Held by `tests/_forest-pop-crowd.js`.
+7. **Tests.** `AF_SURVEY=1` gives `_forest-pop-lib.js` the survey alone (the older rules' suites run so). `_forest-crowd-rules.js`, `_forest-pop-crowd.js` (node), `_forest-crowd-cost.js` (browser).
+
 ### W4 (mini-bosses: `30g-forest-bosses.js`, `30g1-forest-thornwake.js`, `30g7-forest-nacrecoil.js`; pass 1)
 
 1. **Two layers.** `AF_BOSS` (pure, runs in node: shapes, the stat template, the registry, the move runner) and the module
