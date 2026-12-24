@@ -415,6 +415,7 @@ Every forest file is `src/js/30*.js`: after everything else, so `MON`, `DunAI`, 
 | `30f2-forest-species.js`, `30f3-forest-species-gl.js` | W3 | module `species`: 7 `MON` entries, `DunAI.mon` behaviours and tells; models, LODs, sprite bake |
 | `30g-forest-bosses.js` | W4 | module `bosses`: body, stat template, move runner, bars, stagger, hazard retirement |
 | `30g1-forest-thornwake.js` … `30g7-forest-nacrecoil.js` | W4 (one sub-helper each) | a boss's model and its six moves |
+| `30g2-forest-raku.js` | boss2 | Raku's rules and effects: his leaps are walked beforehand (`env.way`) and drawn where he lands; `roam: true` |
 | `30h-forest-hunt.js`, `30h2-forest-trails.js` | W5 | module `hunt`: roster of three, arrivals, flights, clashes, distant simulation, persistence; trail data and drawing |
 | `30i-forest-items.js`, `30i2-forest-harvest.js`, `30i3-forest-exchange.js` | W6 | module `economy`: item table and transactions; mining, gathering, drops; recipes, exchanges, coverage, pins |
 | `30j-forest-map.js`, `30j2-forest-hud.js` | W7 | module `map`: minimap, big map, filters, lists, boss cards; interact button, height chip, banners |
