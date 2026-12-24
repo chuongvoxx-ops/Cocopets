@@ -9,7 +9,7 @@ const OUT = process.env.OUT || '/tmp/kx', OLD = process.env.OLD === '1', ONLY = 
   await start(2);
   const PRE = `const D = window.__pp.arc.game._dbg, U = window.__pp.arc.game, FX = D.FD && D.FD.FX, b = FX && FX.m, M = FX && FX.mem, me = D.me, DEF = window.__pp.FIEND_DEFS.belkharrox, frame = () => new Promise(r => requestAnimationFrame(r));
     const pose = () => { me.x = FX.C.x + (arg.px == null ? -1.2 : arg.px); me.y = FX.C.y + (arg.py == null ? 2.6 : arg.py); me.vx = me.vy = 0; me.hp = D.ST.hp; }, clear = () => { for (const q of D.mons) if (!q.boss) { q.x = -40; q.y = -40; q.aggro = false; } D.banners.length = 0; D.g.taps = 9; };
-    const step = (s, h) => { for (let i = 0; i < s / (h || 0.04); i++) { pose(); U.update(h || 0.04); } }, draw = async n => { clear(); for (let i = 0; i < (n || 2); i++) { D.g.hitStop = 30; await frame(); } D.g.hitStop = 0; };`;
+    const step = (s, h) => { for (let i = 0; i < s / (h || 0.04); i++) { pose(); U.update(h || 0.04); } }, draw = async n => { clear(); if (window.AF_ART) { let q = 0; while (AF_ART.queued && q++ < 200) AF_ART.pump(60); } for (let i = 0; i < (n || 2); i++) { D.g.hitStop = 30; await frame(); } D.g.hitStop = 0; };`;
   const ev = (body, arg) => page.evaluate(([b, arg]) => (new Function('arg', 'return (async () => {' + b + '})()'))(arg), [PRE + body, Object.assign({ px: null, py: null }, arg)]);
   const shot = async n => { await page.screenshot({ path: path.join(OUT, n + '.png'), timeout: 0 }); console.log('shot', n); };
   const want = n => !ONLY.length || ONLY.includes(n), go = async (n, body, arg) => { if (!want(n)) return; const t0 = Date.now(); await ev(body + ` await draw(${(arg && arg.n) || 2});`, arg); await shot(n); console.log(n, ((Date.now() - t0) / 1000).toFixed(1), 's'); };
@@ -28,6 +28,7 @@ const OUT = process.env.OUT || '/tmp/kx', OLD = process.env.OLD === '1', ONLY = 
   await go('brood', home + `DEF.force(FX, 'brood'); step(1.1, 0.02);`);
   await ev(home + `for (const q of D.mons) if (!q.boss) q.hp = 0;`);
   await go('dying', `D.hitMon(b, 1e12, { flat: true, pierce: true }); for (let i = 0; i < 300 && !(M.end && M.end.t > 1.0); i++) step(0.02, 0.02);`); await go('shatter', `for (let i = 0; i < 300 && !(M.end && M.end.t > 1.62); i++) step(0.02, 0.02);`); await go('dead', `for (let i = 0; i < 500 && !(M.end && M.end.t > 4.2); i++) step(0.02, 0.02);`);
+  if (!OLD) console.log('pose ms', await page.evaluate(() => { const M = HDKX.MODEL, st = {}, B = window.__pp.FIEND_DEFS.belkharrox.BELK.MODEL, P = B.blankPose(); let t0 = performance.now(); for (let i = 0; i < 300; i++) { const t = 1 + i / 60, S = { a: 1 + i * 0.003, t, st, P, R: B.rig(P, t), wx: i * 0.01, wy: 0 }; M.d.pose(S, st); M.d.f(S, st); } return ((performance.now() - t0) / 300).toFixed(3); }));
   if (!ONLY.length && process.env.VK !== '0') await require('./_belhd-varkul.js').shoot(T, OUT);
   console.log('kit', JSON.stringify(await page.evaluate(() => ({ on: window.HD && HD.on('belfry'), light: window.HD && HD.ctx() && HD.ctx().light, mem: window.HD && HD.mem(), kx: window.HDB1 && HDB1.stats })))); console.log('errors', errors.slice(0, 5)); await T.browser.close();
 })().catch(e => { console.error(e); process.exit(2); });

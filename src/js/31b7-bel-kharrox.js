@@ -190,7 +190,7 @@ var HDKX = (() => {
   const SS = {};
   const spot = (c, x, y, r, col, a) => { if (!(a > 0.004) || typeof glowSprite !== 'function') return; const g = c.globalAlpha, o = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; c.globalAlpha = min(1, a); blitSized(c, glowSprite(col), x - r, y - r, r * 2, r * 2); c.globalAlpha = g; c.globalCompositeOperation = o; };
   /* the whole beast at (X, Y): m its body, M the fight's memory (its pose P, its heading th, its clock bt), R the rig of this frame. false: the old model is asked */
-  function paint(c, m, M, R, X, Y, T, t) { if (!on()) return false; if (!MODEL.made) MODEL.step(1e6); const P = M.P, a = RIG.headOf(M.th == null ? PI / 2 : M.th); if (!(P.alpha == null || P.alpha > 0.01)) return true;
+  function paint(c, m, M, R, X, Y, T, t) { if (!on()) return false; if (!K.whole(MODEL)) return true; const P = M.P, a = RIG.headOf(M.th == null ? PI / 2 : M.th); if (!(P.alpha == null || P.alpha > 0.01)) return true;
     const S = SS; S.x = X; S.y = Y; S.T = T; S.a = a; S.t = M.bt || t; S.st = M.hdkx || (M.hdkx = {}); S.P = P; S.R = R; S.wx = m.x; S.wy = m.y; S.hurt = m.maxhp > 0 ? 1 - m.hp / m.maxhp : 0; S.alpha = P.alpha; S.still = typeof reduceMotion !== 'undefined' && !!reduceMotion;
     if (!MODEL.draw(c, S)) return false;
     /* light in the air round what glows: the eye, the great claw when it is about to fall */
@@ -201,7 +201,7 @@ var HDKX = (() => {
   const air = M => M.hdair || (M.hdair = Object.assign(K.fx(), { drip: 0, hop: 0, wade: 0 }));
   function happen(A, FX, M, m, t) { const wet = (x, y) => Math.hypot(x - FX.C.x, y - FX.C.y) > DRY + 0.15, r = A.rnd;
     for (const f of M.fx) { if (f.hd) continue; f.hd = 1; const x = f.x == null ? m.x : f.x, y = f.y == null ? m.y : f.y;
-      if (f.kind === 'slam') { A.crownAt = null; if (f.wet) { A.crown(x, y, 2.0, 0.8); A.drops(x, y, 26, { v: 4, up: 6 }); A.puff('foam', x, y, 8, { s: 1.0, v: 1.6 }); } else { A.mark('crack', x, y, 2.1, 6.5); A.chips(['stone', 'stone2', 'stone'], x, y, 26, { v: 4.4, up: 5.2, s: 1.5, life: 2.4 }); A.puff('dust', x, y, 9, { s: 1.0, v: 2.0, up: 0.8, life: 1.1 }); A.drops(x, y, 9, { v: 3, up: 4 }); } }
+      if (f.kind === 'slam') { A.crownAt = null; if (f.wet) { A.crown(x, y, 2.0, 0.8); A.drops(x, y, 26, { v: 4, up: 6 }); A.puff('foam', x, y, 8, { s: 1.0, v: 1.6 }); } else { A.mark('crack', x, y, 1.9, 6.5); A.chips(['stone', 'stone2', 'stone'], x, y, 26, { v: 4.4, up: 5.2, s: 0.95, life: 2.4 }); A.puff('dust', x, y, 9, { s: 1.0, v: 2.0, up: 0.8, life: 1.1 }); A.drops(x, y, 9, { v: 3, up: 4 }); } }
       else if (f.kind === 'sweep') { const sp = TM.swSpread; A.arc(f.x, f.y, 3.55, f.a + sp, f.a - sp, 1.05, 4.5); A.puff('foam', x, y, 5, { r: 1.2, s: 0.7, v: 1.6 }); }
       else if (f.kind === 'splash') { A.crown(x, y, 1.1 * (f.s || 1), 0.6); A.drops(x, y, 8 * (f.s || 1), { v: 1.7, up: 3.2 }); }
       else if (f.kind === 'dust') { A.mark('crack', x, y, 1.2, 5); A.chips(['stone2', 'bronze'], x, y, 9, { v: 2.6, up: 2.8, s: 0.9, life: 1.8 }); A.puff('dust', x, y, 5, { s: 0.8, v: 1.3 }); }

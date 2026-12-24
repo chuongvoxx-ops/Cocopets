@@ -986,7 +986,7 @@ const BELK = (() => {
     else if (f.kind === 'geyser') { const up = sstep(0, 0.25, f.t), dn = 1 - sstep(f.life * 0.55, f.life, f.t), h = T * (2.6 + 1.6 * up) * (0.4 + 0.6 * up), al = up * dn;
       K.stream(X, Y, X, Y - h, T * 0.7 * (0.6 + 0.4 * dn), 0.75 * al, f.seed); K.beam(X, Y, X, Y - h * 1.05, T * 0.55, '#E8FFFA', 0.6 * al, 1, 0.15); K.glow(X, Y - T * 0.3, T * 1.9, TQ_HI, 0.35 * al);   // (its white heart, so it reads over the water) K.spray(X, Y - h, T * 1.3, 0.7 * al, f.seed + 1, null, 0.9); K.spray(X, Y - T * 0.1, T * 1.1, 0.55 * al, f.seed + 2, null, 0.6);
       K.bubbles(X, Y - h * 0.5, T * 0.9, h * 0.55, 0.45 * al, f.seed, 1.6); K.glow(X, Y - h * 0.4, T * 1.6, TQ, 0.2 * al); }
-    else if (f.kind === 'dying') { const b = at('bell'), g = sstep(0, 1, u), fl = 0.75 + 0.25 * Math.sin(t * 31);
+    else if (f.kind === 'dying') { const b = at('bell'), g = sstep(0, 1, u) * (HK() ? 0.5 : 1), fl = 0.75 + 0.25 * Math.sin(t * 31);
       for (let i = 0; i < (lf ? 4 : 8); i++) { const a = i / 8 * TAU + 0.3 + 0.15 * Math.sin(t * 2 + i), L = T * (1.4 + 3.4 * g) * (0.7 + 0.3 * hh(i, 8)); K.beam(b[0], b[1], b[0] + Math.cos(a) * L, b[1] + Math.sin(a) * L * 0.7, T * (0.22 + 0.25 * g), TQ_HI, 0.55 * g * fl, 1, 0); }
       K.glow(b[0], b[1], T * (1.6 + 2.2 * g), TQ_HI, 0.5 * g); K.glow(b[0], b[1], T * 0.7, '#FFFFFF', 0.6 * g * fl); K.shimmer(b[0], b[1], T * 3.4, 0.35 * g, 0.8); }
     else if (f.kind === 'shatter') { const b = at('bellBase'), e = 1 - u, by = b[1] - T * 0.8;

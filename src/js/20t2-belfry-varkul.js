@@ -149,7 +149,9 @@ var BELFRY_VARKUL = (() => {
     function drawShadow(c, x, y, a, o, al) { const T = o.T, X = o.sx(x), Y = o.sy(y); if (!BLOB) { BLOB = document.createElement('canvas'); BLOB.width = BLOB.height = 64; const g = BLOB.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
       c.save(); c.globalAlpha = 0.55 * (al == null ? 1 : al); c.translate(X - Math.cos(a) * T * 0.3, Y); c.scale(1, GY * 0.62); c.rotate(a); c.drawImage(BLOB, -T * 2.1, -T * 1.0, T * 4.2, T * 2.0); c.restore(); }
     const anchor = name => { if (!LAST) return null; const p = LAST.R.A[name]; return p ? LAST.V.toW(p) : null; };
-    return { draw, drawShadow, rig, anchor, build: () => glOn(), RINGS, __dbg: { get gl() { return glOn(); }, set noGL(v) { NOGL = !!v; }, get MESH() { return MESH; }, BOUND, get glStats() { const s2 = typeof GLM !== 'undefined' ? GLM.stats : {}; return Object.assign({}, s2, { ms: +GLMS.toFixed(2), frames: GLN, box: GLBOX, meshMs: +MESH_MS.toFixed(1), meshTris: MESH ? Object.values(MESH).reduce((a, m) => a + (m ? m.ntri : 0), 0) : 0 }); } } };
+    /* (vNEXT HD: the new body is drawn by 31b6; where its jaws and its clapper are is still asked here) */
+    const note = (R, P, x, y, a, o) => { LAST = { R, V: mkView(x, y, 0, a, o), P }; };
+    return { draw, note, drawShadow, rig, anchor, build: () => glOn(), RINGS, __dbg: { get gl() { return glOn(); }, set noGL(v) { NOGL = !!v; }, get MESH() { return MESH; }, BOUND, get glStats() { const s2 = typeof GLM !== 'undefined' ? GLM.stats : {}; return Object.assign({}, s2, { ms: +GLMS.toFixed(2), frames: GLN, box: GLBOX, meshMs: +MESH_MS.toFixed(1), meshTris: MESH ? Object.values(MESH).reduce((a, m) => a + (m ? m.ntri : 0), 0) : 0 }); } } };
   })();
 
   /* ======================= the fight ======================= */
