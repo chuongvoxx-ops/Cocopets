@@ -16,7 +16,9 @@
        body      it is struck at its own size, but meets walls and columns with the old guard's (WALL): it passes where that one did
        hall      it keeps to its gate hall. Only while the pet has stayed out of its reach for OUT_S does it follow, as far as the old guard would (its
                  leash), and goes back in when the pet does
-       power     a full move costs what the old guard's spring did (1.5 of its blows at power 1.2), the sixth half as much again (2.25)
+       power     a full move is 1.5 of its blows at power 1.2, the sixth C.SIXTH; how much a blow is, and its health: HARD and `life` below (the user: health and
+                 damage by the level recommended here). tune() lays both on the engine's body; the old guard (no kit) keeps its own numbers
+       post      where it waits: C.POST tiles in front of its gate, in the open, all of it to be seen
    Without WebGL2, with window.__HD = 0 or without the forest's files: the old guard, whole.
    Tests: tests/_belhd-guards.js (node), tests/_belhd-guards-play.js (the game, a picture sheet). ---------- */
 var BEL_GUARDS = (() => {
@@ -28,11 +30,11 @@ var BEL_GUARDS = (() => {
   /* need: metres of open way towards the pet that a move must have, or it is not chosen; lock: seconds before the blow at which its aim stands still, where the
      forest's own leave no way out on foot in a walled hall */
   const BEASTS = {
-    church: { id: 'nacrecoil', sub: 'A pearl dragon the alien sea has swallowed bars the gate to the Hall of Three Tides', need: { 0: 2 }, band: 0 },
-    foundry: { id: 'hollowcantor', sub: 'A bell demon rings for the drowned at the foundry gate', need: { 3: 3 }, band: 1 },
-    storm: { id: 'orivane', sub: 'A crowned thunder dragon holds the stair to the bell platform', need: {}, lock: { 2: 0.65 }, band: 1 },
+    church: { id: 'nacrecoil', sub: 'A pearl dragon the alien sea has swallowed bars the gate to the Hall of Three Tides', need: { 0: 2 }, band: 0, life: 0.064 },
+    foundry: { id: 'hollowcantor', sub: 'A bell demon rings for the drowned at the foundry gate', need: { 3: 3 }, band: 1, life: 0.063 },
+    storm: { id: 'orivane', sub: 'A crowned thunder dragon holds the stair to the bell platform', need: {}, lock: { 2: 0.65 }, band: 1, life: 0.060 },
   };
-  const C = { SPRING: 1.5, AT: 1.2, SIXTH: 2.25, LATE: 0.6, FULL: 11, SMALL: 0.85, OUT_S: 2, WALL: 0.93 };
+  const C = { SPRING: 1.5, AT: 1.2, SIXTH: 2.25, HARD: 1.68, POST: 2.75, LATE: 0.6, FULL: 11, SMALL: 0.85, OUT_S: 2, WALL: 0.93 };
   const W1 = typeof window !== 'undefined' ? window : {}, hyp = Math.hypot, TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v);
   const have = id => typeof AF_BOSS !== 'undefined' && !!AF_BOSS.of(id);
   const hdOn = () => { try { return typeof HD !== 'undefined' && !!HD && HD.gpu(); } catch (e) { return false; } };
@@ -41,6 +43,12 @@ var BEL_GUARDS = (() => {
   /* is it the beast that stands at this gate? Once a guard is set its choice holds for the stage (a lost context must not change a name mid-fight) */
   const SET = {}, is = key => (SET[key] != null ? SET[key] : can(key));
 
+  /* its numbers, in play: a blow is HARD of the old guard's five (20n m.belHard), its health `life` of what the old one's comes to */
+  function tune(key, m) { const B = BEASTS[key]; if (!SET[key] || !B || !m) return; m.belHard = C.HARD; m.maxhp = m.hp = Math.round(m.maxhp * B.life); }
+  /* its post: in front (south) of the gate where its body has room all round, near the middle, in sight of the gate; null: the old guard's */
+  function post(X, key, g) { if (!SET[key] || !g) return null; const M = X.M, rm = ((M && M.rooms) || []).filter(r => g.x >= r.x && g.x <= r.x + r.w && g.y >= r.y - 1 && g.y <= r.y + r.h).sort((p, q) => q.w * q.h - p.w * p.h)[0]; let best = null, bs = -1e9;
+    for (let dy = 2; dy <= 4.5; dy += 0.25) for (let dx = -3; dx <= 3; dx += 0.5) { const x = g.x + dx, y = g.y + dy; if (X.blocked(x, y, C.WALL, 0) || (rm && (x < rm.x + 1 || x > rm.x + rm.w - 1 || y > rm.y + rm.h - 1))) continue; let open = 0; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, c = Math.cos(a), s = Math.sin(a); if (!X.blocked(x + c * 1.7, y + s * 1.7, 0.4, 0)) open++; if (s > -0.3 && !X.blocked(x + c * 2.6, y + s * 2.6, 0.3, 0)) open += 0.5; } const q = open * 0.22 - Math.abs(dy - C.POST) * 1.1 - Math.abs(dx) * 0.4; if (q > bs) { bs = q; best = { x, y }; } }
+    return best; }
   /* the scale for a hall */
   const scaleOf = room => (room ? cl(Math.min(room.w, room.h) / C.FULL, C.SMALL, 1) : 1);
 
@@ -237,6 +245,6 @@ var BEL_GUARDS = (() => {
   try { const T = typeof BEL !== 'undefined' && BEL.GUARDS; if (T) for (const key in BEASTS) { const d = T[key]; if (!d || d.__beast) continue; d.__beast = 1; const N = NAMES[BEASTS[key].id], col = have(BEASTS[key].id) ? AF_BOSS.of(BEASTS[key].id).col : null, old = { name: d.name, short: d.short, sub: d.sub, palette: d.palette }, pal = Object.assign({}, d.palette, col ? { col: col.bar, glow: col.body, core: N.core } : null), now = { name: N.name, short: N.short, sub: BEASTS[key].sub, palette: pal };
     for (const f of ['name', 'short', 'sub', 'palette']) Object.defineProperty(d, f, { configurable: true, enumerable: true, get: () => (is(key) ? now[f] : old[f]) }); } } catch (e) { say('words', e); }
 
-  return { C, BEASTS, NAMES, can, is, dress, take, run, ranges, scaleOf, inShape: (s, x, y, r) => AF_BOSS.inShape(s, x, y, r), get live() { return LIVE; }, _fx: fx };
+  return { C, BEASTS, NAMES, can, is, dress, post, tune, take, run, ranges, scaleOf, inShape: (s, x, y, r) => AF_BOSS.inShape(s, x, y, r), get live() { return LIVE; }, _fx: fx };
 })();
 if (typeof window !== 'undefined') window.BEL_GUARDS = BEL_GUARDS;

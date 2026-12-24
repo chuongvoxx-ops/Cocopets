@@ -745,7 +745,7 @@ const BELK = (() => {
   function drawPropArt(c, FX, p, X, Y, T, t) { const M = FX.mem || {};
     if (p.kind === 'corpse') { if (FX.m) paintBoss(c, FX, FX.m, FX.sx(FX.m.x), FX.sy(FX.m.y), T, t); return; }
     if (p.kind !== 'pillar') return; const me = FX.me, behind = me && Math.abs(me.x - p.x) < 1.0 && me.y < p.y && p.y - me.y < 1.9;
-    c.save(); if (behind) c.globalAlpha = 0.5;
+    c.save(); if (behind) c.globalAlpha = 0.5; if (typeof BEL_SEAL !== 'undefined' && BEL_SEAL && BEL_SEAL.lamp(c, X, Y, T, t, p.i)) { c.restore(); return; }   /* vNEXT HD: a drowned bell lamp (31b11) */
     const ok = MODEL.drawProp(c, 'pillar', p.x, p.y, 0, { T, sx: FX.sx, sy: FX.sy, glow: 1, kind: 1, wet: 0.6, seed: 0.3 + p.i * 0.17 });
     if (!ok) pillar2D(c, X, Y, T);
     c.restore();

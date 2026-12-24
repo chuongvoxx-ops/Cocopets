@@ -651,12 +651,14 @@ if (typeof window !== 'undefined') window.BEL = BEL;
   /* set the section's guardian at (x, y) guarding gate { x, y }; its layer runs from everyStage. Falls back to the engine's
      own Rift-touched lesser boss when worker M's module is not there */
   function placeGuard(X, key, x, y, gate, o) {   /* v394 B1: o.hpMin (a dungeon's guardian never weaker than its pack leaders) */ const C = ctx(X), d = GUARDS[key]; if (!d || C.guard) return C.guard ? C.guard.m : null; let m = null; const E = EM(), beast = typeof BEL_GUARDS !== 'undefined' && !!BEL_GUARDS && BEL_GUARDS.dress(key);   /* vNEXT HD guards: a beast of the Ancient Forest at this gate (31b10): the name and line it is spawned with are its own */
+    if (beast) { const p = BEL_GUARDS.post(X, key, gate); if (p) { x = p.x; y = p.y; } }   /* vNEXT HD guards: it waits in front of its gate, in full view */
     if (E && E.spawn) { try { const lvl = (X.F && X.F.n) || 10, hp = E.hpFor ? E.hpFor(lvl) : null, dmg = E.dmgFor ? E.dmgFor(lvl) : null;
         m = E.spawn(X, { x, y, home: { x, y }, gate, el: d.el, seed: d.seed, palette: d.palette, hint: d.hint, name: d.name, short: d.short, sub: d.sub, lvl, hp: hp ? Math.round(hp * d.hpK) : undefined, dmg: dmg || undefined, wakeR: 8.5, leash: 15 });
         if (m && !C.layer && E.layer) C.layer = E.layer(X); } catch (e) { try { console.warn('bel guard', e); } catch (e2) {} m = null; } }
     if (!m) { const B2 = BOSSES.find(b => b.id === 'kharrox'); m = X.lesserBoss(x, y, 0.35, '', B2); if (m && typeof RiftEvil !== 'undefined') { const Ev = RiftEvil.make(d.seed * 7919 >>> 0, null); m.evil = Ev; m.glow = d.palette.col; if (RiftEvil.giant) RiftEvil.giant(m); /* v469 MB */ } if (m) { m.bname = d.name; m.aggro = false; } }
     if (m && o && o.hpMin > m.maxhp) { m.maxhp = m.hp = Math.round(o.hpMin); }
     if (m && (key === 'church' || key === 'foundry' || key === 'storm')) { m.maxhp = m.hp = Math.round(m.maxhp * 4); m.belHard = 5; }   /* (v404: 4x, was 2x in v400; v400: Gloomfin, Clangrot, Squallmaw: double health, 5x blows, the user 2026-11-17) */
+    if (m && beast) BEL_GUARDS.tune(key, m);   /* vNEXT HD guards: health and blows by the level recommended here (the user, 2026-12-24) */
     if (m) { m.belGuard = key; C.guard = { m, key, def: d, gate, home: { x, y } }; }
     if (m && beast) BEL_GUARDS.take(X, key, m, C);   /* vNEXT HD guards: its moves, model, effects and sounds; health, blow's unit, post, seal and fall stay as set above */
     return m; }
