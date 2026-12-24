@@ -904,6 +904,7 @@ const BELK = (() => {
   function demoMem(FX, m) { const M = FX.mem || (FX.mem = {}); if (!M.ok) { M.P = Object.assign(blankPose(), M.P || {}); if (M.th == null) M.th = Math.PI / 2 + 0.3; M.bt = M.bt || 2.0; M.fx = M.fx || []; M.demo = 1; } return M; }
   function paintBoss(c, FX, m, X, Y, T, t) { const started = FX.S && FX.S.started && FX.mem && FX.mem.ok, M = started ? FX.mem : demoMem(FX, m); if (!M.P) return;
     const o = { T, sx: v => X + (v - m.x) * T, sy: v => Y + (v - m.y) * T, t: M.bt || t, R: started && M.R && M.Rt === M.bt ? M.R : null };
+    if (typeof HDKX !== 'undefined' && HDKX && HDKX.on()) { const R1 = o.R || rig(M.P, o.t); if (started) { M.R = R1; M.Rt = M.bt; } if (HDKX.paint(c, m, M, R1, X, Y, T, t)) return; }   /* vNEXT HD: the new body (31b7), posed by this rig; without it the look of before */
     if (!MODEL.__dbg.gl) { legacy2D(c, FX, m, M, X, Y, T, t); return; }
     const R = MODEL.draw(c, m.x, m.y, headOf(M.th == null ? Math.PI / 2 : M.th), M.P, o); if (!R) { legacy2D(c, FX, m, M, X, Y, T, t); return; } if (started) { M.R = R; M.Rt = M.bt; }
     lights(c, o, m, M, T, R); }
