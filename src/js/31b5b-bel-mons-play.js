@@ -17,8 +17,8 @@ const BEL_MONS = (() => {
   const TY = { crawler: 'crawler', leech: 'leech', reeflantern: 'lantern', reefgnawer: 'gnawer' }, IDS = Object.keys(ACT), AI = {}, AN = {}; for (const id of IDS) { AN[id] = Object.keys(ACT[id]); AI[id] = {}; AN[id].forEach((a, i) => { AI[id][a] = i; }); }
   /* half length and width of the soft shadow under it, in body radii */
   const FOOTP = { crawler: [1.62, 1.80], leech: [1.75, 1.05], lantern: [0.86, 0.86], gnawer: [1.45, 1.20], roller: [1.0, 0.95] };
-  const TELL = { raise: 1, pinch: 1, spit: 1, bright: 1, pulse: 1, wind: 1, bite: 1 };
-  const PIX = new Map(), CAP = 7.5e6, BLANK = { cv: null, half: 1 }, BADT = {}, DEAD = [], FXL = [], DROPS = []; let CX = null, COAT = 0, TICK = 0, BYTES = 0, T1 = 0, LIST = [], WAS = [], WARM = 0;
+  const TELL = { raise: 1, pinch: 1, spit: 1, bright: 1, pulse: 1, wind: 1, bite: 1 }, NEXT = { raise: 'pinch', spit: 'spat', bright: 'pulse', wind: 'bite' };
+  const PIX = new Map(), CAP = 7.5e6, BLANK = { cv: null, half: 1 }, BADT = {}, DEAD = [], FXL = [], DROPS = [], LITS = []; let CX = null, COAT = 0, TICK = 0, BYTES = 0, T1 = 0, LIST = [], WAS = [], WARM = 0, FIN = -1;
   const few = () => HD.low(), still = () => typeof reduceMotion !== 'undefined' && !!reduceMotion, on = () => !!CX && HD.on('belfry') && W1.__BM_OFF !== 1;
   const glow = col => (typeof glowSprite === 'function' ? glowSprite(col) : null);
 
@@ -59,7 +59,8 @@ const BEL_MONS = (() => {
     if (S.dir == null || abs(angTo(S.dir * PI / 4, S.head)) > PI / 8 + 0.10) S.dir = ((Math.round(S.head / (PI / 4)) % 8) + 8) % 8; }
 
   /* the picture of now; one not painted yet: the last one shown stands in */
-  function show(m, S, ask) { const id = S.id, n = ACT[id][S.act][0], lead = m.calLeader ? 1 : 0; let i = min(n - 1, Math.floor(S.u * n)); const e = pic(id, lead, S.act, i, S.dir); if (TELL[S.act] && i + 1 < n) pic(id, lead, S.act, i + 1, S.dir);
+  function show(m, S, ask) { const id = S.id, n = ACT[id][S.act][0], lead = m.calLeader ? 1 : 0; let i = min(n - 1, Math.floor(S.u * n)); const e = pic(id, lead, S.act, i, S.dir); if (TELL[S.act]) { if (i + 1 < n) pic(id, lead, S.act, i + 1, S.dir); const nx = NEXT[S.act]; if (nx && i > 0) for (let j = min(1, ACT[id][nx][0] - 1); j >= 0; j--) pic(id, lead, nx, j, S.dir); }   /* (the next step, and the blow after the tell, are begun early) */
+    if (!ready(e) && TELL[S.act] && FIN !== TICK && !ask) { FIN = TICK; AF_ART.finish(e.p); }   /* (an attack does not wait in the queue: one a frame is made at once) */
     if (ready(e)) return (S.last = e); if (ask) return null; if (S.last && ready(S.last)) { S.last.t = TICK; return S.last; } if (e.p.bad) { BADT[m.type] = 1; return null; } AF_ART.finish(e.p); return ready(e) ? (S.last = e) : (BADT[m.type] = 1, null); }
 
   let SHADE = null; function shade(c, x, y, a, b, head, k) { if (!SHADE) { SHADE = document.createElement('canvas'); SHADE.width = SHADE.height = 64; const g = SHADE.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(3,8,12,.88)'); q.addColorStop(0.50, 'rgba(3,8,12,.62)'); q.addColorStop(0.80, 'rgba(3,8,12,.20)'); q.addColorStop(1, 'rgba(3,8,12,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }
@@ -90,6 +91,8 @@ const BEL_MONS = (() => {
     /* the lanterns' light lies on the ground; a brood's bright tell lights what is near it */
     if (!few()) { const g0 = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; for (const m of LIST) { const S = m.hdS; let col = null, R = 0, a = 0; if (S.id === 'lantern' && S.act !== 'beach') { col = COAT === 1 ? '#FFB066' : COAT === 2 ? '#BFD4FF' : '#FFE9A8'; R = m.r * (4.2 + (S.act === 'bright' ? 3.2 * S.u : S.act === 'pulse' ? 3.6 : 0)); a = 0.17 + (S.act === 'bright' ? 0.22 * S.u : S.act === 'pulse' ? 0.26 : 0.03 * sin(t * 2.2 + S.ph * 9)); } else if (S.act === 'raise') { col = '#61D9D2'; R = m.r * 3; a = 0.20 * S.u; } else if (S.act === 'spit') { col = '#A98BF0'; R = m.r * 3.4; a = 0.24 * S.u; } if (!col) continue; const sp = glow(col); if (!sp) continue; const q = R * T, x = X.sx(m.x), y = X.sy(m.y) + m.r * 0.6 * T; c.globalAlpha = a; c.drawImage(sp, x - q, y - q * 0.72, q * 2, q * 1.44); }
       for (const f of FXL) if (f.n === 'heal') { const u = (t - f.t) / f.d, sp = glow('#FFE9A8'); if (sp && u >= 0 && u < 1) { const q = f.r * T * (0.35 + 0.65 * Math.sqrt(u)); c.globalAlpha = 0.34 * (1 - u); c.drawImage(sp, X.sx(f.x) - q, X.sy(f.y) - q, q * 2, q * 2); } } c.globalAlpha = 1; c.globalCompositeOperation = g0; }
+    /* and it lifts the dark round them (20b's light pass reads g.hdLit; the objects are kept and used again) */
+    const Z = X.g.hdLit || (X.g.hdLit = []); let n = 0; for (const m of LIST) { const S = m.hdS; if (S.id !== 'lantern' || n > 11) continue; let l = LITS[n]; if (!l) { l = LITS[n] = { x: 0, y: 0, r: 0, a: 0 }; } if (!Z.includes(l)) Z.push(l); n++; l.x = m.x; l.y = m.y - 0.3; l.r = m.r * (5.2 + (S.act === 'bright' ? 4 * S.u : S.act === 'pulse' ? 4 : 0)); l.a = S.act === 'beach' ? 0.25 : 0.72; } for (let i = n; i < LITS.length; i++) LITS[i].a = 0;
     if (TICK % 20 === 0) trim(); }
   /* the fallen lie on the ground, under all that stands */
   function ground(c, ctx) { if (!on()) return; const X = ctx.X, t = X.g.t, T = X.Tz(); for (let i = DEAD.length - 1; i >= 0; i--) { const q = DEAD[i], u = t - q.t, id = q.S.id; if (u > 1.25 || u < 0) { DEAD.splice(i, 1); continue; } const n = ACT[id].fall[0], k = min(n - 1, Math.floor(u / 0.5 * n)), e = pic(id, q.lead, 'fall', k, q.S.dir || 0); if (k + 1 < n) pic(id, q.lead, 'fall', k + 1, q.S.dir || 0); const p = ready(e) ? e : q.S.last; if (!ready(p)) continue; q.S.last = p; const a = 1 - cl((u - 0.75) / 0.5, 0, 1), D = G.DEF[id], x = X.sx(q.x), y = X.sy(q.y) + D.foot * q.r * T, rT = q.r * T * G.BIG[id]; shade(c, x, y - 0.1 * rT, rT * FOOTP[id][0], rT * FOOTP[id][1], D.one ? 0 : q.S.head, 0.9 * a); AF_ART.draw(c, p.p, x, y, T * q.S.size, 0, a); } }
@@ -109,10 +112,10 @@ const BEL_MONS = (() => {
     return J; }
   function drop() { if (!LIST.length && !WAS.length) return; for (const L of [LIST, WAS]) { for (const m of L) { m.hdDraw = null; m.ownShade = false; } L.length = 0; } }
   function start(ctx) { CX = ctx; LMP = null; COAT = ctx.light === 'belfoundry' ? 1 : ctx.light === 'belstorm' ? 2 : ctx.light === 'belhall' ? 3 : 0; PIX.clear(); FXP.clear(); BYTES = 0; T1 = 0; WARM = 0; for (const k in BADT) delete BADT[k]; }
-  function leave() { drop(); PIX.clear(); FXP.clear(); BYTES = 0; DEAD.length = FXL.length = DROPS.length = 0; CX = null; G.close(); }
+  function leave() { drop(); if (CX && CX.X.g.hdLit) CX.X.g.hdLit = CX.X.g.hdLit.filter(l => !LITS.includes(l)); LITS.length = 0; PIX.clear(); FXP.clear(); BYTES = 0; DEAD.length = FXL.length = DROPS.length = 0; CX = null; G.close(); }
   /* while the models are used the old sprites are neither warmed nor drawn: whoever still asks gets a blank (a kind whose picture failed: the old one) */
   if (typeof DunArt !== 'undefined' && DunArt.monSprite) { const M0 = DunArt.monSprite; DunArt.monSprite = function (type) { if (CX && TY[type] && !BADT[type] && on()) { if (!BLANK.cv) { BLANK.cv = document.createElement('canvas'); BLANK.cv.width = BLANK.cv.height = 1; } return BLANK; } return M0.apply(this, arguments); }; }
   HD.use('belfry', 'mons', { jobs, start, under, ground, over, leave });
-  return { TY, ACT, on, body, roller, rollerPaint, pic, lamp, jobs, stats: () => ({ pictures: PIX.size, MB: +(BYTES / 1048576).toFixed(2), warm: WARM, solved: G.ST.solved, solveMs: +(G.ST.ms / max(1, G.ST.solved)).toFixed(2), bad: Object.keys(BADT), list: LIST.length, dead: DEAD.length, fx: FXL.length }) };
+  return { TY, ACT, on, get res() { return AF_ART.res; }, body, roller, rollerPaint, pic, lamp, jobs, stats: () => ({ pictures: PIX.size, MB: +(BYTES / 1048576).toFixed(2), warm: WARM, res: Math.round(AF_ART.res), few: few(), solved: G.ST.solved, solveMs: +(G.ST.ms / max(1, G.ST.solved)).toFixed(2), bad: Object.keys(BADT), list: LIST.length, dead: DEAD.length, fx: FXL.length }) };
 })();
 if (typeof window !== 'undefined') window.BEL_MONS = BEL_MONS;

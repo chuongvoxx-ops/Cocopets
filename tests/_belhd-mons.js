@@ -12,7 +12,7 @@ const OUT = process.env.OUT || '/tmp/belmons'; fs.mkdirSync(OUT, { recursive: tr
     for (const m of D.mons) if (!L.includes(m) && !m.boss && Math.hypot(m.x - me.x, m.y - me.y) < 9) { m.x = -40; m.y = -40; } return L.length; }, mode);
   for (const s of want.length ? want : [0, 3, 6]) { const t0 = Date.now(); await start(s); await runG(0.6); console.log('ready in', Date.now() - t0); await stats('loaded');
     if (s === 1) { const S = await D(() => { const D = window.__pp.arc.game._dbg; return { keys: Object.keys(D.RIFT.self || {}).slice(0, 60), objs: D.RIFT.objs.map(o => o.kind + ':' + (o.label && typeof o.label === 'string' ? o.label : '')).join(' ') }; }); console.log(JSON.stringify(S)); }
-    else { console.log('set', await ring()); await runG(0.5); await shot(s + '-a'); await runG(1.0); await shot(s + '-b'); await ring(); await runG(0.9); await shot(s + '-c');
+    else { await D(() => { const L = window.BEL_MONS ? window.BEL_MONS.jobs(window.HD.ctx()) : []; for (const j of L) j(); }); await stats('warmed'); console.log('set', await ring()); await runG(0.5); await shot(s + '-a'); await runG(1.0); await shot(s + '-b'); await ring(); await runG(0.9); await shot(s + '-c');
       await D(() => { const D = window.__pp.arc.game._dbg; let i = 0; for (const m of D.mons) if (window.BEL_MONS && window.BEL_MONS.TY[m.type] && Math.hypot(m.x - D.me.x, m.y - D.me.y) < 6) { if (i++ % 2) { m.stun = 3; } else { D.X && 0; m.hp = 1; } } D.hitAll && D.hitAll(); });
       await runG(0.4); await shot(s + '-d'); }
     await stats('after'); }

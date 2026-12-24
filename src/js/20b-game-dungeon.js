@@ -3152,6 +3152,7 @@ GAMES.dungeon = {
         { const pz = me.ride ? Math.min(me.z || 0, 8) * 0.7 : 0; put(me.x, me.y - 0.3 - pz, pr, 1); put(me.x, me.y - 0.3 - pz, 3, 0.6); }   /* v488 WC: (pz) its light goes up with a pet riding high (20zzk3d) */
         for (const t of M.lights) { if (Math.abs(t.x - cam.x) > 14 || Math.abs(t.y - cam.y) > 18) continue; const f = 0.9 + 0.1 * Math.sin(g.t * 11 + t.ph); put(t.x, t.y + (t.kind === 'torch' ? 0.4 : -0.3), t.r * f, 0.85); }
         for (const l of lights) put(l.x, l.y, l.r, clamp(l.life / l.max, 0, 1));
+        if (g.hdLit) for (const l of g.hdLit) if (l.a > 0) put(l.x, l.y, l.r, l.a);   /* vNEXT HD: what glows by itself and moves (the reef lanterns, 31b5b): { x, y, r, a }, kept by its owner */
         // (green fireflies light the night sand about them)
         for (const p of amb) if (p.kind === 'greenflies') { const a = clamp(Math.min(p.life, p.max - p.life) / 0.8, 0, 1) * (0.55 + 0.45 * Math.sin(g.t * 2.6 + p.ph)); if (a > 0.08) put(p.x, p.y, 1.7, 0.55 * a); }
         for (const s2 of shrines) if (!s2.used && Math.abs(s2.x - cam.x) < 14 && Math.abs(s2.y - cam.y) < 18) put(s2.x, s2.y - 1, 2.6, 0.7);
