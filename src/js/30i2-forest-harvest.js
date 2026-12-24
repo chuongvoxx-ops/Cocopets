@@ -32,8 +32,11 @@
   const Y = { reachM: 2.25, hits: DEF.mineHitsS.slice(), oreS: DEF.oreS, richS: DEF.richOreS, gatherS: DEF.herbS, gems: 2, richGems: 4, catEvery: 3, part2: 0.25, refEvery: 5, bossCats: 3, bossParts: 4, faceCos: 0.34 /* within 70 degrees */, floorM: 1.5 };
   E.Y = Y;
   /* the districts whose seams are in play (pass 1: the slice; pass 2: all twelve) */
-  E.DISTRICTS = [1, 4, 5];
-  const inPlay = s => E.DISTRICTS.indexOf(s.d) >= 0;
+  E.DISTRICTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];   /* (vNEXT WAY: all twelve; the packs go into all of them in the same version) */
+  const inPlay = s => !!s.way || E.DISTRICTS.indexOf(s.d) >= 0;
+  /* (vNEXT WAY) every seam there is: the survey's 144 and, numbered on, those along the passages (30e3): mined and paid alike, twice as long in coming back */
+  let ALLS = null; E.sites = () => ALLS || (ALLS = typeof AF_WAY !== 'undefined' ? AF.sites().concat(AF_WAY.seams()) : AF.sites());
+  E.backS = s => (s.rich ? Y.richS : Y.oreS) * (s.way ? AF_WAY.SEAM_K : 1);
   /* ---- the pure tables ---- */
   /* nth: which ordinary harvest this is, counted from 1 (ignored for a rich seam); bonus: the district's bonus gem is armed (pass 2) */
   E.oreYield = (site, nth, bonus) => {
@@ -51,10 +54,10 @@
   E.siteDue = ix => { const e = E.eco(); return e && e.due[ix] > now() ? e.due[ix] : 0; };
   /* the last blow, as one step. inReach: the range test at that moment (null in a test without a stage). -> grant's answer + list */
   E.harvest1 = (ix, inReach) => {
-    const e = E.eco(), site = AF.sites()[ix]; if (!e || !site) return { ok: false, why: 'bad' };
+    const e = E.eco(), site = E.sites()[ix]; if (!e || !site) return { ok: false, why: 'bad' };
     const gen = e.gen[ix] | 0, tx = 'm.' + ix + '.' + gen, list = E.oreYield(site, site.rich ? 0 : e.ore + 1, false);
     const r = E.grant(tx, list, { why: 'mine', guard: q => !(q.due[ix] > now()) && (q.gen[ix] | 0) === gen && (!inReach || inReach()),
-      then: q => { q.gen[ix] = gen + 1; q.due[ix] = now() + (site.rich ? Y.richS : Y.oreS) * 1000; if (!site.rich) q.ore++; } });
+      then: q => { q.gen[ix] = gen + 1; q.due[ix] = now() + E.backS(site) * 1000; if (!site.rich) q.ore++; } });
     r.tx = tx; r.list = list; return r; };
   /* a kill's pay, as one step: the part and fibre, a second part one time in four from the drops' own saved dice, the count of
      eligible kills, every fifth a refined part to choose */
@@ -71,7 +74,7 @@
 
   /* ---------- the module's harvest part ---------- */
   E.harvest = (X, made) => {
-    const me = X.me, g = X.g, REACH = AF.m(Y.reachM), SITES = AF.sites(), LIVE = SITES.filter(inPlay);
+    const me = X.me, g = X.g, REACH = AF.m(Y.reachM), SITES = E.sites(), LIVE = SITES.filter(inPlay);
     const snd = (k, a, b) => { try { const s = (X.sfx && X.sfx[k]) ? X.sfx : typeof sfx !== 'undefined' ? sfx : null; if (s && s[k]) s[k](a, b); else AF.miss('sfx.' + k); } catch (e) { AF.miss('sfx.' + k + ': ' + e.message); } };
     let mine = null, lastHit = null /* (FA-props: the last blow on a seam) */, lastKill = new Map(), tell = 0, near = -1, nearD = 9, waiting = null, offHud = null;
     const body = new Map();
@@ -145,7 +148,7 @@
       const T = X.Tz(), x = X.sx(s.x), y = X.sy(s.y), W = X.W(), H = X.H(); if (x < -T * 2 || x > W + T * 2 || y < -T * 2 || y > H + T * 2) return;
       const ready = E.siteReady(s.ix), col = E.EL_C[s.el], k = s.rich ? 1.3 : 1, r = T * 0.42 * k;
       c.save(); c.translate(x, y); c.lineJoin = 'round';
-      /*<FA-props>*/ const w0 = world(), art = typeof AF_PROPS !== 'undefined' && AF_PROPS.drawOre(c, X, s, w0 && w0.band ? w0.band(s.d) : '', { ready, left: ready ? 0 : (E.siteDue(s.ix) - now()) / ((s.rich ? Y.richS : Y.oreS) * 1000), hit: lastHit && lastHit.ix === s.ix ? g.t - lastHit.t : 9, n: mine && mine.ix === s.ix ? mine.hit : 0 }), up = art ? T * (s.rich ? 1.75 : 1.4) : r * 1.9; if (!art) {
+      /*<FA-props>*/ const w0 = world(), art = typeof AF_PROPS !== 'undefined' && AF_PROPS.drawOre(c, X, s, w0 && w0.band ? w0.band(s.d) : '', { ready, left: ready ? 0 : (E.siteDue(s.ix) - now()) / (E.backS(s) * 1000), hit: lastHit && lastHit.ix === s.ix ? g.t - lastHit.t : 9, n: mine && mine.ix === s.ix ? mine.hit : 0 }), up = art ? T * (s.rich ? 1.75 : 1.4) : r * 1.9; if (!art) {
       c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, r * 0.35, r * 1.25, r * 0.5, 0, 0, 6.283); c.fill();
       if (s.rich && ready) { c.strokeStyle = 'rgba(255,240,190,.75)'; c.lineWidth = Math.max(1.5, T * 0.05); c.beginPath(); c.ellipse(0, r * 0.35, r * 1.5, r * 0.62, 0, 0, 6.283); c.stroke(); }
       c.lineWidth = Math.max(1.5, T * 0.045); c.strokeStyle = '#2E2A30';
@@ -176,7 +179,7 @@
         const hud = made.map && made.map.hud; if (hud && hud.offer) offHud = hud.offer({ id: 'mine', kind: 'mine', label: 'Mine', can: () => offerNow() || false, act: () => pressed() }); },
       update() {
         /* the nearest seam in reach on this surface: what the interact action means here */
-        near = -1; nearD = 9; for (let i = 0; i < LIVE.length; i++) { const s = LIVE[i], dd = hyp(me.x - s.x, me.y - s.y); if (dd <= REACH + 0.6 && dd < nearD && sameSurface(s)) { nearD = dd; near = s.ix; } }
+        near = -1; nearD = 9; for (let i = 0; i < LIVE.length; i++) { const s = LIVE[i], dd = hyp(me.x - s.x, me.y - s.y); if (dd <= REACH + 0.6 && dd < nearD + 3 && sameSurface(s)) { const q = dd + (E.siteReady(s.ix) ? 0 : 3); if (q < nearD) { nearD = q; near = s.ix; } } }   /* (vNEXT WAY: a spent seam never stands before one that can be mined, nor its button before something to gather) */
         if (near >= 0 && !mine && !offHud) { const I = made.map && made.map.interact; if (I && I.offer) { const o = offerNow(), ix = near; try { I.offer({ key: 'mine:' + ix, kind: 'mine', label: o.label, icon: 'mine', d: o.d, ready: o.ready, note: o.note, go: () => pressed() }); } catch (e) {} } }
         const m = mine; if (!m) return;
         const s = SITES[m.ix];

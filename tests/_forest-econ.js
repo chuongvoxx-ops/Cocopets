@@ -161,11 +161,11 @@ for (const [why, act, at] of [['dodge', T => { T.me.dodge = { t: 0 }; }, 0.6], [
 
 /* ---- all 36 seams of the slice, by the survey ---- */
 { const T = boot(), E = T.E, ec = T.econ, AF = T.AF, live = AF.sites().filter(s => SLICE.includes(s.d)); let good = 0;
-  ok(live.length === 36 && ec.sites().length === 36, 'the slice: 36 seams in play (districts 01, 04, 05)');
+  ok(live.length === 36 && ec.sites().length >= 144 && AF.sites().every(s => ec.site(s.ix).live), 'all 144 seams in play (vNEXT WAY: the twelve districts), 36 of them in 01, 04 and 05');
   for (const s of live) { const b = clone(T.inv()); T.at(s.ix); ec.mine(s.ix); T.tick(1.0); const g = E.gemOf(s.el, s.rich ? 2 : 1), d = (T.inv()[g] || 0) - (b[g] || 0); if (d === (s.rich ? 4 : 2) && Math.abs(T.eco().due[s.ix] - AF.clock.now() - (s.rich ? 360000 : 180000)) < 80) good++; }
   ok(good === 36, 'each gives its own element\'s gems in its own number and sets its own timer: ' + good);
   ok(T.inv().af_stone === 36 && T.inv().af_cat === 10 && T.inv().af_cat2 === 6, '36 stones, 10 catalysts (30 ordinary harvests), 6 high-grade (6 rich): ' + J([T.inv().af_stone, T.inv().af_cat, T.inv().af_cat2]));
-  const other = AF.sites().find(s => !SLICE.includes(s.d)); T.at(other.ix); ok(!ec.mine(other.ix) && ec.why(other.ix) === 'none' && ec.site(other.ix).live === false, 'a seam of another district is not in play this pass'); }
+  const other = AF.sites().find(s => !SLICE.includes(s.d)); T.at(other.ix); ok(ec.mine(other.ix) && ec.site(other.ix).live === true, 'a seam of another district is in play too (vNEXT WAY)'); }
 
 /* ---- the packed bag, the inbox ---- */
 { const T = boot(), E = T.E, ec = T.econ, AF = T.AF, S = AF.sites().filter(s => s.d === 1 && !s.rich), a = S[0], b = S[1];

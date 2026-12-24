@@ -35,7 +35,7 @@ const AF = (() => {
     /* FGFX painter kinds (20k6h): used up to 1409 at v628 + the Bahamut branch; the forest owns 2000..2399 */
     fx: { world: [2000, 2079], traverse: [2080, 2159], species: [2160, 2229], bosses: [2230, 2329], hunt: [2330, 2359], economy: [2360, 2379], ui: [2380, 2399] },
   };
-  const ORDER = ['world', 'sky' /* FA */, 'traverse', 'pop', 'species', 'bosses', 'hunt', 'economy', 'map', 'camp', 'audio', 'dev'];
+  const ORDER = ['world', 'sky' /* FA */, 'traverse', 'pop', 'species', 'bosses', 'hunt', 'economy', 'way' /* vNEXT WAY (30e3): the finds along the passages */, 'map', 'camp', 'audio', 'dev'];
   const m = v => v * S, M = t => t / S;
   /* ---- indices (made on first use, kept) ---- */
   let IX = null;
