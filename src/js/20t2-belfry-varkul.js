@@ -242,7 +242,7 @@ var BELFRY_VARKUL = (() => {
           for (let i = 0; i < (lo ? 5 : 9); i++) { const ph = (t * (0.9 + 0.8 * u) + i / 9) % 1, aa = V.lockA + (hsh(i) - 0.5) * 2.2, rr = T * 2.4 * (1 - ph); Q.glow(x0 + Math.cos(aa) * rr, y0 + Math.sin(aa) * rr * GY - T * 0.3 * (1 - ph), T * (0.08 + 0.06 * ph), '#E8FFFC', 0.7 * ph * u); }
           if (u > 0.5) Q.spray(x0, y0, T * 0.55 * u, '#E8FFFC', 0.35 * (u - 0.5) * 2, 4.1, 0.5, 1); },
           c2 => { soft(c2, x0, y0, T * (0.5 + 0.8 * u), CORAL, 0.2 + 0.35 * u); soft(c2, x0, y0, T * (0.2 + 0.25 * u), BRINE, 0.5 * u); }); return; }
-      if (a === 'breath') { const mw = mouthW(), x0 = X.sx(mw.x), y0 = X.sy(mw.y) - mw.z * ZK * T, e = cl(V.jetT / 0.18) * (1 - cl((V.jetT - BREATH.jet + 0.25) / 0.25)), reach = BREATH.len * (0.3 + 0.7 * ease(V.jetT / 0.32)), A = V.lockA, hw = BREATH.half;
+      if (a === 'breath') { const mw = mouthW(), x0 = X.sx(mw.x), y0 = X.sy(mw.y) - mw.z * ZK * T, e = cl(V.jetT / 0.18) * (1 - cl((V.jetT - BREATH.jet + 0.25) / 0.25)), reach = (BREATH.len - (typeof HDVK !== 'undefined' && HDVK && HDVK.on() ? 1.35 : 0)) * (0.3 + 0.7 * ease(V.jetT / 0.32)), A = V.lockA, hw = BREATH.half;
         const tip = along(mw, A, reach, T), fl = V.jetT;
         L.q(Q => {
           // the mist bank: pale billows rolling out along the cone, wider and thinner the further they go
