@@ -95,7 +95,7 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
   /* the last print, read through the button */
   const lp = t4.last; at(T, { x: lp.x, y: lp.y, z: lp.z }, 0.4); T.me.fl = lp.fl; H.actor(nc); T.frame(); const c = map.hud.current(), seen = H.actor(nc).seen; ok(seen || (c && c.kind === 'examine'), 'beside the newest print the button says EXAMINE (or the beast itself is in sight)'); if (!seen) { T.FR.key('act', true); ok(H.actor(nc).seen && T.banners.some(b => /NACRECOIL/.test(b)), 'read: ' + T.banners[T.banners.length - 1]); }
   /* the packs of 01 come home 15 s after */
-  T.setClock(T.clock() + 40000); at(T, M1, 0, 0); T.run2(2); ok(held1.every(h => P.pack(h).state === 'home' || P.pack(h).state === 'engaged') && P.census().total === 880, 'the packs of 01 are home again: 880 slots, none counted twice');
+  T.setClock(T.clock() + 40000); at(T, M1, 0, 0); T.run2(2); ok(held1.every(h => P.pack(h).state === 'home' || P.pack(h).state === 'engaged') && P.census().total === T.L.AF_POP.NS, 'the packs of 01 are home again: every slot, none counted twice');
   const sv = T.save(); ok(sv.length < 24576, 'the whole branch: ' + sv.length + ' bytes of JSON'); T.leave();
   const R = open({ save: JSON.parse(sv) }); ok(J(R.hunt.roster().map(a => [a.id, a.hp, a.state])) === J(H.roster().map(a => [a.id, a.hp, a.state])), 'the reload has the same three, as hurt, in the same state'); R.leave(); }
 
