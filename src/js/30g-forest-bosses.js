@@ -31,6 +31,8 @@
            act(c, u, dt, env)  the body's own motion during the active window (a rush: env.step; c.cut = true ends it early)
            safe     [[x, y, note]] metres in the cast's frame (x ahead, y to its right): where the stated counter stands (tests)
            tell     the tell in words (drawn over the body during the wind-up, with the move's name) }
+       roam      optional: true, or the districts whose arenas it may stand in beyond AF_POP.C.BEASTS (30h asks)
+       fx(kit), ahead(band)   optional: its own six effects, and the pieces to paint before its first blow (30g9)
        draw(c, b, V)   the body, V = { X, Y, T (px a tile), t, pose: { k, ix, u, side }, gl }  (k: idle | walk | tell | strike |
                        recover | stun | stagger | call | run | threat | exposed)
        spawn(b)  optional: per-body state (a spline's history ...);  frame(b, dt) optional: per frame (keeps that state) }
@@ -271,7 +273,8 @@ AF.mod('bosses', (X, made) => {
     const m = b.m, q = { m: { x: m.x, y: m.y, r: m.r, fl: m.fl | 0, mv: m.mv, af: m.af, afq: m.afq, afx: m.afx, afy: m.afy }, home: b.home, spec: b.spec }, e = q.m;
     if (hyp(x0 - m.x, y0 - m.y) > 1e-3) stepBody(q, x0 - m.x, y0 - m.y);          // (the start of a second leap: the first one's landing)
     const dx = x1 - e.x, dy = y1 - e.y, l = hyp(dx, dy), n = Math.ceil(l / 0.1); let x = e.x, y = e.y;
-    for (let i = 0; i < n; i++) { if (stepBody(q, dx / n, dy / n)) break; x = e.x; y = e.y; }
+    const f0 = m.fl | 0, z0 = zq(m);
+    for (let i = 0; i < n; i++) { if (stepBody(q, dx / n, dy / n) || (W && ((e.fl | 0) !== f0 || Math.abs(zq(e) - z0) > 11))) break; x = e.x; y = e.y; }   /* (and on the floor of the cast, within the height at which its blow counts: level) */
     return [x, y];
   }
 
