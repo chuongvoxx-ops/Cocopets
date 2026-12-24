@@ -8,7 +8,8 @@ Files: `src/js/30d3-forest-farview.js` (`AF_FAR`), `src/js/30d7-forest-air.js` (
   Kind 8 always; a solid tile where the forest falls away. Never walkable ground, water, or under a prop or an arena mark.
 - **It must read as far below** (nobody may want to jump there): small scale, slow parallax, pictures baked soft (`soft`), haze growing with depth, a last veil
   (`veil`, `va`), and the dark the ground's own edge throws down (`lips`). The valley and the region are pale mist, lighter than the walked ground, and so is the sea
-  (about 0.68 to 0.70 against sand 0.55 to 0.60): the far view gives way, never the ground. No warm or red light, nothing that flickers white; behind a fight falls, glints and lamps sink to a fifth (`fight`, asked of `AF.game.combat`).
+  (a bright lagoon, about 0.75 to 0.80, against sand and the lifted earth at up to 0.71; `PALE` lays more haze where the ground is palest still):
+  the far view gives way, never the ground. No warm or red light, nothing that flickers white; behind a fight falls, glints and lamps sink to a fifth (`fight`, asked of `AF.game.combat`).
 - **Depths**: `LV[band].L`: z (a world tile is z tiles on the screen), sc (tiles a model unit), sp (the grid's spacing), soft, haze, w (what stands there, weighted;
   `land`: the same inland of the coast). The middle depth is spaced for about ONE landmark a view, with quiet room round it. Places come from a fixed hash.
 - **Bands** meet over 12 tiles along lines that run between the districts (`edgeS`, `edgeH`, `blend`); the air uses the same lines.
@@ -34,4 +35,4 @@ Files: `src/js/30d3-forest-farview.js` (`AF_FAR`), `src/js/30d7-forest-air.js` (
 - node: `_fa-sky-mesh.js` (models, ids, the mask's promises), `_fa-sky-frame.js` (every pad: pieces, blits, overdraw, memory by calculation, same place same
   picture, everything let go).
   `_fa-sky-node.js`: the real layout, haze and compositing on a node canvas with a stand-in for the bake, for composition and values (`FLAT=1`: the real 2D fallback).
-- render lane: `_fa-sky-studio.js` (models), `_fa-sky-view.js` (places at phone size without the game; `pads:1,5`: the grey-value test at every pad of those districts), `_fa-sky-play.js` (in the game).
+- render lane: `_fa-sky-studio.js` (models), `_fa-sky-view.js` (places at phone size without the game; `pads:1,5`: the grey-value test at every pad of those districts; `open:1,5`: at the eight walkable places of each that show the most far view: the one that counts, few pads show any), `_fa-sky-play.js` (in the game).
