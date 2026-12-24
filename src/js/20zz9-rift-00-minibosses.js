@@ -747,7 +747,7 @@ const CAL_MINI = (() => {
      (the engine has already given the lesser boss's reward; this is the picture: 2.2 s) */
   function startFall(X, G) { const m = G.m, S = m.calMini; let LF = S && S.lastFrame; if (LF && LF.baked) { try { LF = fallPic(LF); } catch (e) { LF = null; } } /* v471 EV: (from a baked frame) */ G.fall = { t: 0, x: m.x, y: m.y, face: m.eface || 1, burst: false, sealed: false };
     if (LF && LF.cv) { const [o] = [document.createElement('canvas')]; o.width = LF.cv.width; o.height = LF.cv.height; o.getContext('2d').drawImage(LF.cv, 0, 0); G.fall.cv = o; G.fall.sc = LF.sc; G.fall.sz = LF.sz; G.fall.cw = LF.cw || LF.sz; G.fall.ch = LF.ch || LF.sz; G.fall.oy = LF.oy; G.fall.h = LF.h / X.Tz(); }
-    try { X.banner(`${G.def.short.toUpperCase()} FALLS`, 'The black fire leaves it: the gate is free', G.def.col, 2.6, true); X.g.slowT = Math.max(X.g.slowT || 0, 0.6); X.flash(0.35, '#FFFFFF'); } catch (e) {}
+    try { X.banner(`${G.def.short.toUpperCase()} FALLS`, G.m && G.m.belBeast ? 'The seal breaks: the gate is free' /* vNEXT HD */ : 'The black fire leaves it: the gate is free', G.def.col, 2.6, true); X.g.slowT = Math.max(X.g.slowT || 0, 0.6); X.flash(0.35, '#FFFFFF'); } catch (e) {}
     if (G.onFall) try { G.onFall(m, G); } catch (e) {}
     snd(X, 'hum'); }
   function tickFall(X, G, dt) { const F = G.fall; F.t += dt;
