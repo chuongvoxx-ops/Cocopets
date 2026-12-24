@@ -1,7 +1,7 @@
 // The Belfry's sea, islands, shallows and air (31b2) in the real game, at a phone's size: the spots where they are seen.
 //   HTML=test.html OUT=dir [DPR=2] [LOW=1] [OLD=1] node tests/_belsea-shots.js [stage ...]
 const { open } = require('./_bw-lib'); const fs = require('fs'), path = require('path'); const OUT = process.env.OUT || '/tmp/belsea'; fs.mkdirSync(OUT, { recursive: true }); const want = process.argv.slice(2).map(Number);
-(async () => { const T = await open({ lvl: 30, dpr: +process.env.DPR || 2, lowFx: !!process.env.LOW, init: process.env.OLD ? () => { window.__AF_GL = 1; window.__HD = 0; } : () => { window.__AF_GL = 1; } }), { page, start, runG, errors } = T; page.setDefaultTimeout(900000);
+(async () => { const T = await open({ lvl: 30, dpr: +process.env.DPR || 3, lowFx: !!process.env.LOW, init: process.env.OLD ? () => { window.__AF_GL = 1; window.__HD = 0; } : () => { window.__AF_GL = 1; } }), { page, start, runG, errors } = T; page.setDefaultTimeout(900000);
   const D = (f, a) => page.evaluate(f, a), shot = async n => { await page.screenshot({ path: path.join(OUT, n + '.png') }); console.log('shot', n); }, to = (x, y) => D(([x, y]) => { const D = window.__pp.arc.game._dbg; D.me.x = x; D.me.y = y; D.me.vx = D.me.vy = 0; }, [x, y]);
   const calm = () => D(() => { const D = window.__pp.arc.game._dbg; for (const m of D.mons) if (!m.boss) { m.aggro = false; if (Math.hypot(m.x - D.me.x, m.y - D.me.y) < 14) { m.x = -40; m.y = -40; } } if (D.banners) D.banners.length = 0; });
   const settle = async (x, y, s) => { if (x != null) await to(x, y); await calm(); await runG(s || 1.1); await calm(); await runG(0.2); };
