@@ -11,8 +11,8 @@
              AF_ECON.exchange(id, choice, { times, pay, keep, tx }) is the one step (pay and receive together, exactly once; `keep`:
              items of a pool that must not be paid with; `tx`: an id made when the trade was shown, so a second press of the same
              button is refused). AF_ECON.quote(…) says beforehand exactly what that step would do, or why it cannot be done.
-             The camp's screen for it is 30i5 (vNEXT P2-exchange). The study page (`page`) and Refit in the smith's UI are not in play.
-             (vNEXT P2-exchange) `ref`, 3 refined parts for 1 chosen: refined armour and headgear parts had no use without Refit, and
+             The camp's screen for it is 30i5 (v635 P2-exchange). The study page (`page`) and Refit in the smith's UI are not in play.
+             (v635 P2-exchange) `ref`, 3 refined parts for 1 chosen: refined armour and headgear parts had no use without Refit, and
              they are given in play: everything collected must be good for something.
    REFIT     AF_ECON.REFIT (30i): armour and headgear have no upgrade in the live game. With the switch on, the recipe list
              carries the proposed Refit (five steps of a piece's own roll inside its rarity's band, never its rarity; forest
@@ -241,7 +241,7 @@
       engine: { onKill: H.onKill },
       start() { H.start();
         const camp = made.camp; if (camp && camp.service) camp.service({ key: 'afbag', label: 'Field bag', note: 'What you have gathered, and rewards to choose', ready: () => true, open() { if (typeof arcPanel !== 'undefined' && arcPanel) arcPanel.innerHTML = bagHTML(); } });
-        if (E.exchangeScreen) offEx = E.exchangeScreen(X, made, id => `<img alt="" width="30" height="30" src="${iconURL(id)}">`);   /* (vNEXT P2-exchange: 30i5) */
+        if (E.exchangeScreen) offEx = E.exchangeScreen(X, made, id => `<img alt="" width="30" height="30" src="${iconURL(id)}">`);   /* (v635 P2-exchange: 30i5) */
         if (typeof arcPanel !== 'undefined' && arcPanel) { const fn = ev => { const b = ev.target.closest('[data-afe]'); if (!b) return; if (b.dataset.afe === 'choose') { const r = E.choose(+b.dataset.i, b.dataset.id); try { (r.ok ? sfx.chirp : sfx.wrong)(); } catch (e) {} arcPanel.innerHTML = bagHTML(); } }; arcPanel.addEventListener('click', fn); offClick = () => arcPanel.removeEventListener('click', fn); } },
       update(dt) { H.update(dt); }, slow(dt) { H.slow(dt); }, key: H.key, tap: H.tap, ents: H.ents,
       destroy() { H.destroy(); if (offClick) { offClick(); offClick = null; } if (offEx) { offEx(); offEx = null; } },

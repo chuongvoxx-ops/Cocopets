@@ -376,7 +376,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
   function shut(p) { const L = PG.get(p.own); if (!L) return; const i = L.indexOf(p); if (i < 0) return; L.splice(i, 1); p.cv.width = p.cv.height = 1; const F = FREE.get(p.own); if (F) FREE.set(p.own, F.filter(r => r.p !== p)); }
   const held = () => { let t = 0; PG.forEach(L => { for (const p of L) t += p.w * p.h * 4; }); return t; };
   /* over the ceiling: the pictures not drawn for longest go first (nothing drawn within 20 s, nothing marked keep); one that is asked for again is painted again */
-  /* (vNEXT P2-pictures) and below the ceiling too: whatever nobody asked for in 20 s goes, unless its owner says `stay: 1` (it has nothing to show while it would be painted again) or `keep: 1` */
+  /* (v635 P2-pictures) and below the ceiling too: whatever nobody asked for in 20 s goes, unless its owner says `stay: 1` (it has nothing to show while it would be painted again) or `keep: 1` */
   function trim() { const T0 = now() - 20000, L = [...PICS.values()].filter(p => p.fr.length && !p.q && !p.o.keep && (p.at || 0) < T0).sort((a, b) => (a.at || 0) - (b.at || 0)); let n = 0, t = 0; for (let i = L.length - 1; i >= 0; i--) if (!L[i].o.stay) { const p = L[i]; L.splice(i, 1); giveBack(p); p.ready = false; p.res = 0; S.idled = (S.idled || 0) + 1; n++; } t = held(); if (t <= CAP) return n; for (const p of L) { giveBack(p); p.ready = false; p.res = 0; S.trimmed = (S.trimmed || 0) + 1; n++; t = held(); if (t <= CAP * 0.85) break; } return n; }
 
   /* ======================= bakes ======================= */

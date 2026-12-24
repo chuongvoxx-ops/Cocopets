@@ -1139,7 +1139,7 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
    landed (`me.hurtT` falling back to 0); a blow dodged or warded is not one.
 10. **Shader cost.** Nothing was added to the shared GLM shader or the FGFX painter: ore, sockets and icons are Canvas 2D
     drawn through `ents()` (plain for now); the id blocks 3920–3959 and 2360–2379 are unused so far.
-#### Pass 2, step 1 (vNEXT)
+#### Pass 2, step 1 (v635)
 
 1. **The exchange screen (`30i5-forest-exchange-ui.js`).** A camp service (`camp.service`, key `afex`) mounted by the module `economy` through `AF_ECON.exchangeScreen(X, made,
    drawIcon)`. `AF_ECON.EX_UI` is its list: the row's words and, in `get`, the outputs it offers. A node test holds the words to the rules' counts and proves that

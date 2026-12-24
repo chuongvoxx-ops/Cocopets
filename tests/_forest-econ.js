@@ -289,7 +289,7 @@ for (const [why, act, at] of [['dodge', T => { T.me.dodge = { t: 0 }; }, 0.6], [
   const outs = new Set(); E.EX.forEach(x => x.out.forEach(o => outs.add(o))); const ins = new Set(); E.EX.forEach(x => x.in.forEach(q => (E.POOLS[q[0]] || [q[0]]).forEach(i => ins.add(i))));
   ok(Array.from(outs).filter(o => !E.ITEMS[o]).every(o => !ins.has(o)), 'what leaves for the game\'s own pouches never comes back in (one way)'); }
 
-/* ---- (vNEXT P2-exchange) the camp screen's rules: shown before paid, kept items, one press one trade, a full bag, nothing left without a use ---- */
+/* ---- (v635 P2-exchange) the camp screen's rules: shown before paid, kept items, one press one trade, a full bag, nothing left without a use ---- */
 { const T = boot(), E = T.E, st = T.st(), inv = () => T.inv(); let k = 0; const give = (id, m) => E.grant('y.' + (++k), [[id, m]]), all = () => J([T.eco().inv, st.gems, st.wmats, st.fusionStones]);
   give('af_gem_water', 5); give('af_gem_fire', 2); let b = all(), q = E.quote('gem1', 'gem:quartz', { times: 2 });
   ok(q.ok && q.max === 2 && J(q.paid) === '[["af_gem_water",5],["af_gem_fire",1]]' && J(q.got) === '[["gem:quartz",2]]' && all() === b, 'a quote says what will be paid and changes nothing');
@@ -308,7 +308,7 @@ for (const [why, act, at] of [['dodge', T => { T.me.dodge = { t: 0 }; }, 0.6], [
   const given = new Set(); E.SOURCES.filter(s => !(s.pass > 1)).forEach(s => s.gives.forEach(o => given.add(o))); const dead = Array.from(given).filter(o => !use.has(o)); ok(given.size > 30 && !dead.length, 'all ' + given.size + ' things that can be collected lead to something the game uses' + (dead.length ? ': not ' + dead : ''));
   ok(E.EX_UI.every(x => (x.get || E.EX.find(y => y.id === x.id).out).every(o => E.useOf(o))), 'and every output offered says what it is good for'); }
 
-/* (vNEXT P2-exchange) forty random bags of an earlier version's save, loaded, then traded by the screen's own rows until nothing goes: every trade pays and gives exactly its rate, no count goes under nought or over its cap, and what is left over is less than one more trade */
+/* (v635 P2-exchange) forty random bags of an earlier version's save, loaded, then traded by the screen's own rows until nothing goes: every trade pays and gives exactly its rate, no count goes under nought or over its cap, and what is left over is less than one more trade */
 { let trades = 0, fine = true, left = true; const rnd = (() => { let q = 77; return () => ((q = (q * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff); })();
   for (let b = 0; b < 40; b++) { const T = boot(), E = T.E, st = T.st(), eco = T.AF.save.fresh(); for (const id of E.ORDER) if (rnd() < 0.7) eco.eco.inv[id] = Math.floor(rnd() * (b < 5 ? 999 : 30)) + 1; st.af = T.AF.save.clean(clone(eco)); st.gems = b % 3 ? {} : { starstone: 98, quartz: 97 };
     const G = id => E.have(id), tot = () => { const o = {}; E.ORDER.concat(['gem:quartz', 'gem:amethyst', 'gem:citrine', 'gem:emerald', 'gem:sapphire', 'gem:starstone', 'wmat:iron', 'wmat:moon', 'wmat:sky', 'wmat:ember', 'wmat:star', 'cur:fusionStones']).forEach(id => { o[id] = G(id); }); return o; };

@@ -1,4 +1,4 @@
-// (vNEXT P2-pictures) Coming back to a place whose pictures were let go: a pack and its ore on the strand, a camp. The pet stands there until all is painted, is away 26 s (past the
+// (v635 P2-pictures) Coming back to a place whose pictures were let go: a pack and its ore on the strand, a camp. The pet stands there until all is painted, is away 26 s (past the
 // kit's 20 s), and walks back in at its true speed. Every frame of the way in: is any body, seam or prop on the screen without its picture, and how much was painted inside a frame?
 // Also: picture memory at the strand and at the contest (both beasts), just arrived and once 25 s have passed.   HTML=/abs/test.html [LOW=1] slot.sh node tests/_fa-int-back.js
 const { open, AF } = require('./_forest-world-lib'); let bad = 0, n = 0; const ok = (c, s, x) => { n++; if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + s + (x === undefined ? '' : ' ' + JSON.stringify(x).slice(0, 700))); };
