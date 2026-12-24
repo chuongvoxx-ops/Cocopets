@@ -14,7 +14,7 @@
        col      { tell, edge, body, bar }: telegraph fill, telegraph edge, a body colour, the HP bar's end colour
        policy   the priority policy AS DATA, tried in order: [{ m | alt: [m, m], when: fact | [facts], after: m, late: true, early: true }]
                 facts: open (first cast of an engagement), miss (the last cast struck nothing), contact, far, near, flanked,
-                circling, still; after: the move just cast; late: the sixth-move condition; alt: taken in turn at each opening
+                circling, still, chased (the pet comes on), kited (it runs from the body); after: the move just cast; late: the sixth-move condition; alt: taken in turn at each opening
        fallback [m, ..] tried in order when no rule gives a legal move
        moves    six, in the order of AF_DATA.bosses[].moves (which holds the seconds w / a / r / cd and the power p):
          { range: [min, max] metres to the target at which it may be chosen,  aim: 'pet' (default) | 'keep' (cast as it stands)
@@ -31,9 +31,13 @@
            tell     the tell in words (drawn over the body during the wind-up, with the move's name) }
        draw(c, b, V)   the body, V = { X, Y, T (px a tile), t, pose: { k, ix, u, side }, gl }  (k: idle | walk | tell | strike |
                        recover | stun | stagger | call | run | threat | exposed)
+       soft(c)   optional: true while it lies open (c: the cast in hand, or null): a stagger then lasts twice as long
+       roam      optional: true, or the districts whose arenas it may stand in beyond AF_POP.C.BEASTS (30h asks)
+       fx(F)     optional: its six records of effects (30g9 says what a record is; F: the instance's own means)
        spawn(b)  optional: per-body state (a spline's history ...);  frame(b, dt) optional: per frame (keeps that state) }
      Shapes come from the cast: c.lane(x, y, a, len, w) and c.sect(x, y, r0, r1, a, h, gapA, gapH) take METRES and local angles and
-     give world shapes in tiles (x S): nothing is retyped. c.th is the committed aim, c.ox / c.oy the origin, c.tx / c.ty where the
+     give world shapes in tiles (x S): nothing is retyped. c.poly([[x, y], ..], mid) is any outline (a curved ribbon, a fork) as ONE area, so
+     that it is drawn without seams; mid: the points of its middle line, for the effects. c.stand(x, y) says whether the cast's floor holds there. c.th is the committed aim, c.ox / c.oy the origin, c.tx / c.ty where the
      target stood when the aim locked, c.side its side (+1 right, -1 left), c.b the body.
 
    THE RULES (the brief's, each with its test in tests/_forest-boss*.js)
@@ -76,7 +80,16 @@ const AF_BOSS = (() => {
   /* ---- shapes, in world tiles: a lane (a rectangle from a point along an angle) and a sector (ring, disc, cone; a gap) ---- */
   const lane = (x, y, a, len, w) => ({ k: 0, x, y, a, len, w });
   const sect = (x, y, r0, r1, a, h, ga, gh) => ({ k: 1, x, y, r0, r1, a: a || 0, h: h == null ? PI : h, ga: ga || 0, gh: gh || 0 });
+  /* any outline, in tiles; x, y, a, r1 (its first middle point and how far it reaches) serve whoever asks for a place in it */
+  const poly = (pts, mid) => { const m = mid && mid.length ? mid : pts, e = m[m.length - 1], p = m[0]; let r1 = 0; for (const q of pts) r1 = Math.max(r1, hyp(q[0] - p[0], q[1] - p[1])); return { k: 2, pts, mid: m, x: p[0], y: p[1], a: Math.atan2(e[1] - p[1], e[0] - p[0]), r0: 0, r1, h: PI, ga: 0, gh: 0 }; };
+  function inPoly(s, px, py, pr) {
+    const P = s.pts, n = P.length; let ins = false, d2 = Infinity;
+    for (let i = 0, j = n - 1; i < n; j = i++) { const [ax, ay] = P[j], [bx, by] = P[i]; if ((by > py) !== (ay > py) && px < (ax - bx) * (py - by) / (ay - by) + bx) ins = !ins;
+      const ex = bx - ax, ey = by - ay, l = ex * ex + ey * ey, u = l > 0 ? clamp(((px - ax) * ex + (py - ay) * ey) / l, 0, 1) : 0, qx = px - ax - ex * u, qy = py - ay - ey * u; d2 = Math.min(d2, qx * qx + qy * qy); }
+    return pr >= 0 ? ins || d2 < pr * pr : ins && d2 > pr * pr;
+  }
   function inShape(s, px, py, pr) {
+    if (s.k === 2) return inPoly(s, px, py, pr);
     const dx = px - s.x, dy = py - s.y;
     if (s.k === 0) { const ca = Math.cos(s.a), sa = Math.sin(s.a), al = dx * ca + dy * sa, of = Math.abs(dy * ca - dx * sa); return al > -pr && al < s.len + pr && of < s.w / 2 + pr; }
     const d = hyp(dx, dy); if (d > s.r1 + pr || d < s.r0 - pr) return false;
@@ -98,6 +111,7 @@ const AF_BOSS = (() => {
     c.px = (x, y) => ox + (x * ca - y * sa) * S; c.py = (x, y) => oy + (x * sa + y * ca) * S;
     c.lane = (x, y, a, len, w) => lane(c.px(x, y), c.py(x, y), th + a, len * S, w * S);
     c.sect = (x, y, r0, r1, a, h, ga, gh) => sect(c.px(x, y), c.py(x, y), r0 * S, r1 * S, th + (a || 0), h, ga == null ? 0 : th + ga, gh || 0);
+    c.poly = (pts, mid) => poly(pts.map(p => [c.px(p[0], p[1]), c.py(p[0], p[1])]), mid && mid.map(p => [c.px(p[0], p[1]), c.py(p[0], p[1])]));
     /* the target's place in the cast's own frame, metres */
     c.loc = (x, y) => { const dx = (x - ox) / S, dy = (y - oy) / S; return [dx * ca + dy * sa, dy * ca - dx * sa]; };
   }
@@ -115,6 +129,7 @@ const AF_BOSS = (() => {
       let path = 0, turn = 0; for (let i = 1; i < h.length; i++) { path += hyp(h[i][1] - h[i - 1][1], h[i][2] - h[i - 1][2]); turn += Math.abs(angd(h[i][3], h[i - 1][3])); }
       const span = h.length > 1 ? h[h.length - 1][0] - h[0][0] : 0;
       return { d, brg, open: R.n === 0, miss: R.n > 0 && !R.landed, contact: d < b.r / S + 1.6, far: d >= (spec.far || 9), near: d < (spec.far || 9), flanked: Math.abs(brg) > 1.2,
+        chased: span >= 0.7 && d < 10 && hyp(h[0][1] - b.x, h[0][2] - b.y) / S - d >= 1.5, kited: span >= 0.7 && d - hyp(h[0][1] - b.x, h[0][2] - b.y) / S >= 1.5,      // the pet's own steps towards the body, or away from it, whatever the body did
         circling: span >= 1 && turn >= 1 && d < 14, still: span >= 1.2 && path / S < 1.5, last: R.last, late: !!env.late() };
     }
     function legal(ix, f, tgt, now) { const m = spec.moves[ix]; return (ix < 5 || f.late) && now >= R.cd[ix] && ix !== R.last && f.d >= m.range[0] && f.d <= m.range[1] && (!m.ok || m.ok(f, b)) && env.reach(b, tgt); }
@@ -129,7 +144,7 @@ const AF_BOSS = (() => {
     }
     /* the aim: followed while the wind-up runs, locked COMMIT s before it ends */
     function aim(c) { const t = c.tgt; if (t) { c.tx = t.x; c.ty = t.y; } const l0 = [(c.tx - b.x), (c.ty - b.y)], ca = Math.cos(b.a), sa = Math.sin(b.a); c.side = l0[1] * ca - l0[0] * sa >= 0 ? 1 : -1;
-      frame(c, b.a, b.x, b.y); if (c.mv.begin) c.mv.begin(c); c.subs = c.mv.subs(c); if (!c.ng) { const gs = new Set(); for (const s of c.subs) gs.add(s.g); c.ng = gs.size; c.dmg = env.dmg() * c.M.p / c.ng; } }
+      frame(c, b.a, b.x, b.y); c.stand = (x, y) => (env.stand ? env.stand(b, c.px(x, y), c.py(x, y)) : true); if (c.mv.begin) c.mv.begin(c); c.subs = c.mv.subs(c); if (!c.ng) { const gs = new Set(); for (const s of c.subs) gs.add(s.g); c.ng = gs.size; c.dmg = env.dmg() * c.M.p / c.ng; } }
     /* (AF-int) the blows a cast from here would strike, before it is begun: each sub-hit's swept volume (a low one left out: a hop
        is always its way out). Nothing is changed by asking */
     function blowsOf(subs) { const m = new Map(); for (const s of subs) { if (s.ground || !s.sw) continue; const a = m.get(s) || []; m.set(s, a.concat(s.sw)); } return Array.from(m.values()); }
@@ -190,7 +205,7 @@ const AF_BOSS = (() => {
     ell(c, x, y, rx, ry, fill, line, lw) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = lw || 0.06; c.stroke(); } },
     poly(c, pts, fill, line, lw) { c.beginPath(); for (let i = 0; i < pts.length; i++) { if (i) c.lineTo(pts[i][0], pts[i][1]); else c.moveTo(pts[i][0], pts[i][1]); } c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = lw || 0.06; c.stroke(); } },
   };
-  return { C, S, ref, level, stats, lane, sect, inShape, inAny, angd, def, of, DEFS, frame, runner, heavy, art };
+  return { C, S, ref, level, stats, lane, sect, poly, inShape, inAny, angd, def, of, DEFS, frame, runner, heavy, art };
 })();
 
 AF.mod('bosses', (X, made) => {
@@ -242,6 +257,7 @@ AF.mod('bosses', (X, made) => {
     reach: (m, t) => sameLevel(m, t) && sight(m, t),
     shuts: (blows, w) => { const Tv = made.traverse; return !!(Tv && Tv.castShuts && Tv.castShuts(blows, Math.min(3.4, 4.3 * w * 0.8))); },   // (AF-int: the pet's reach in that wind-up, as the traps measure it)
     floor: m => ({ fl: m.fl | 0, afq: zq(m) }),
+    stand: (m, x, y) => !W || (W.canStand(x, y, m.fl | 0, 0.3) && Math.abs(W.h(x, y, m.fl | 0) * 4 - zq(m)) <= 11),   // on the body's floor, and within the height at which a blow there counts (level)
     victims: c => { const out = []; if (!me.dead) out.push({ key: 'pet', ref: me, x: me.x, y: me.y, r: me.r, pet: true }); if (b.clash) { const ob = bodies.get(b.clash.other); if (ob && !ob.m.dead) out.push({ key: ob.id, ref: ob.m, x: ob.m.x, y: ob.m.y, r: ob.m.r, body: ob }); } return out; },
     level: (v, c) => !W || ((v.ref.fl | 0) === c.fl && Math.abs(zq(v.ref) - c.afq) <= 12),
     hurt: (v, dmg, c, sub) => { if (v.pet) { if (inLane(v.x, v.y)) return false; return !!call('hurtPet', dmg, b.m, { ground: !!sub.ground, afAny: true }); } return rivalHit(b, v, c); },
@@ -293,7 +309,8 @@ AF.mod('bosses', (X, made) => {
   /* a stagger: visible, and it costs the boss a wind-up. A trap's mechanism staggers once, then is resisted for 20 s */
   function stagger(b, s, by, type) {
     if (by === 'trap' && type) { if ((b.resist[type] || 0) > g.t) return false; b.resist[type] = g.t + C.RESIST_S; }
-    b.R.stagger(s || C.STAGGER_S); b.stagT = g.t + (s || C.STAGGER_S);
+    s = (s || C.STAGGER_S) * (b.spec.soft && b.spec.soft(b.R.c) ? 2 : 1);                    // (a body that lies open staggers twice as long)
+    b.R.stagger(s); b.stagT = g.t + s;
     call('text', b.m.x, b.m.y - b.m.r - 0.6, 'Staggered', '#FFE9A0', 13);
     if (by !== 'rival') AF.emit('af:boss:stagger', { id: b.id, by: by || 'player', type: type || null });
     return true;
@@ -422,6 +439,7 @@ AF.mod('bosses', (X, made) => {
   const font = (px, w) => `${w || 800} ${px}px ${typeof arcFont !== 'undefined' ? arcFont : 'sans-serif'}`;
   function pathShape(c, s, T) {
     c.beginPath();
+    if (s.k === 2) { s.pts.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](X.sx(p[0]), X.sy(p[1]))); c.closePath(); return; }
     if (s.k === 0) { const ca = Math.cos(s.a), sa = Math.sin(s.a), hw = s.w / 2, X0 = X.sx(s.x), Y0 = X.sy(s.y); c.moveTo(X0 - sa * -hw * T, Y0 + ca * -hw * T); c.lineTo(X0 + (ca * s.len + sa * hw) * T, Y0 + (sa * s.len - ca * hw) * T); c.lineTo(X0 + (ca * s.len - sa * hw) * T, Y0 + (sa * s.len + ca * hw) * T); c.lineTo(X0 - sa * hw * T, Y0 + ca * hw * T); c.closePath(); return; }
     const X0 = X.sx(s.x), Y0 = X.sy(s.y); let a0 = s.a - s.h, a1 = s.a + s.h; if (s.h >= PI) { a0 = 0; a1 = TAU; } if (s.gh > 0) { a0 = s.ga + s.gh; a1 = s.ga - s.gh + TAU; }
     if (a1 - a0 >= TAU - 1e-6) { c.arc(X0, Y0, Math.max(0.01, s.r1 * T), 0, TAU); c.closePath(); if (s.r0 > 0.01) { c.moveTo(X0 + s.r0 * T, Y0); c.arc(X0, Y0, s.r0 * T, TAU, 0, true); c.closePath(); } return; }   /* (a whole ring: two circles, no seam) */
