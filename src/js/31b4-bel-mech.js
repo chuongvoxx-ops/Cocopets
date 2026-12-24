@@ -207,7 +207,7 @@ const BEL_MECH = (() => {
   const face = n => Object.assign({}, front(n), { l: [-0.50, -0.42, 0.75] }), floorL = n => Object.assign({}, A.LIGHTS[n] || A.LIGHTS.lower);
   const lit = (n, o) => (o.face ? face(n) : o.floor ? floorL(n) : front(n));   /* (a disc that faces us is lit from above it; what lies on the floor as the floor is) */
   const DEF = {
-    frame: { h: 4, f: (q, v) => frame(q, v), o: v => ({ h: v === 'boss' ? 5 : 3.6, shadow: 'apart' }) },
+    frame: { h: 4, f: (q, v) => frame(q, v), o: v => ({ h: v === 'boss' ? 5 : 3.6, shadow: 'apart', k: v === 'boss' ? 0.85 : 0.92 }) },
     leaf: { f: (q, v) => { const m = /^(\w+)([lr])(?:@([\d.]+))?$/.exec(v), L = leaf(q, m[1], m[2]); return m[3] ? turned(L, m[1], m[2], +m[3]) : L; }, o: v => ({ h: /^hall/.test(v) ? 4 : 3, shadow: 0 }) },
     lock: { f: lock, o: () => ({ h: 1.2, shadow: 0, pitch: 90, face: 1 }) }, bolt: { f: bolt, o: () => ({ h: 1, shadow: 0 }) }, port: { f: port, o: () => ({ h: 3, shadow: 0 }) }, wheel: { f: wheel, o: () => ({ h: 1, shadow: 0, pitch: 90, face: 1 }) }, cwt: { f: cwt, o: () => ({ h: 2, shadow: 0 }) }, sump: { f: sump, o: () => ({ h: 1.4, shadow: 0 }) },
     way: { f: (q, v) => passage(q, v.slice(0, -1), v.slice(-1) === 'l'), o: () => ({ h: 2.4, shadow: 0, ink: 0.6 }) },
