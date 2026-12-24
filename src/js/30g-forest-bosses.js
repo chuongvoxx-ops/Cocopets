@@ -204,7 +204,7 @@ AF.mod('bosses', (X, made) => {
   const C = AF_BOSS.C, D = AF_DATA, S = D.S, PI = Math.PI, TAU = PI * 2, hyp = Math.hypot, angd = AF_BOSS.angd;
   const me = X.me, g = X.g, W = made.world || null;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-  const bodies = new Map(), gone = [];
+  const bodies = new Map(), gone = [], Wm = typeof AF_WARM !== 'undefined' ? AF_WARM : null;      // (Wm: the models made ahead, 30g95)
   const H = () => made.hunt || null, camp = () => made.camp || null;
   const call = (fn, a, b, c2, d, e, f) => { if (typeof X[fn] !== 'function') { AF.miss('X.' + fn); return undefined; } try { return X[fn](a, b, c2, d, e, f); } catch (err) { AF.miss('X.' + fn + ': ' + err.message); return undefined; } };
   const FL = () => (X.F && X.F.forest && X.F.forest.L) || 1;
@@ -339,6 +339,7 @@ AF.mod('bosses', (X, made) => {
     const st = A ? A.state : 'engaged', onRoad = !!(A && A.route), pose = b.pose;
     b.moved = hyp(m.x - b.lx, m.y - b.ly); b.lx = m.x; b.ly = m.y;
     if (onRoad) return road(b, A, dt);
+    if (Wm && Wm.veiled(b, g)) { if (b.R.c) b.R.retire(); b.aggro = m.aggro = false; b.pose.k = 'idle'; return; }      // (30g95: its model is not there yet: unseen in its dust it does nothing)
     if (b.flee) { b.flee = null; b.R.reset(); homeOf(b, A); }                 // arrived: the arena it fled to is its ground now
     if (st === 'clashing' && (b.clash || joinClash(b))) return clashTick(b, A, dt);
     if (b.clash && st !== 'clashing') b.clash = null;
@@ -478,7 +479,7 @@ AF.mod('bosses', (X, made) => {
   const hudAt = () => { const Wd = X.W(), bw = Math.min(150, Wd * 0.38), P = typeof hudBarPos === 'function' ? hudBarPos(Wd, bw) : { x: Wd - 12 - bw, y: 112 }; return { x: P.x, y: P.y, bw }; }, onHud = b => hyp(b.m.x - me.x, b.m.y - me.y) <= 22 || b.aggro || !!b.clash;
   /* (H6) the body, in the engine's depth order */
   function drawBoss(c, m, X0, Y0, r) {
-    const b = m.af && bodies.get(m.af.actor); if (!b) return false; const T = X.Tz();
+    const b = m.af && bodies.get(m.af.actor); if (!b) return false; const T = X.Tz(); if (Wm && Wm.veiled(b, g)) { m.ownShade = true; Wm.veil(c, b, { X: X0, Y: Y0, T }, g); return true; }
     c.save(); if (m.flash > 0) c.globalAlpha = 0.75;
     try { b.spec.draw(c, b, { X: X0, Y: Y0, T, t: g.t, pose: b.pose }); } catch (e) { c.fillStyle = b.spec.col.body; c.beginPath(); c.arc(X0, Y0, r, 0, TAU); c.fill(); }
     c.restore();
@@ -548,7 +549,7 @@ AF.mod('bosses', (X, made) => {
       try { const L = AF.game && AF.game.live && AF.game.live(), FRm = L && L.FR; if (FRm && FRm.cam) { const cam0 = FRm.cam; FRm.cam = () => cam0() || self.cam(); }      // (the composer asks hunt, traverse and world for a camera; after them, the fight's)
         if (FRm && FRm.onKill !== onKill) { const prev = FRm.onKill; FRm.onKill = (m, big, how) => (m.af && m.af.kind === 'boss' ? onKill(m, big, how) : prev ? prev(m, big, how) : false); } } catch (e) {}
     },
-    update() { while (gone.length) { const m = gone.pop(), i = X.mons ? X.mons.indexOf(m) : -1; if (i >= 0) X.mons.splice(i, 1); } },
+    update() { if (Wm) Wm.tick(X, made, Array.from(bodies.values())); while (gone.length) { const m = gone.pop(), i = X.mons ? X.mons.indexOf(m) : -1; if (i >= 0) X.mons.splice(i, 1); } },
     drawGround, drawHud,
     /* the frame of a fight. A phone sees 8 tiles across and the shapes run to 9: the view eases back while a boss near the pet is awake,
        leans a third of the way towards it, and in a contest holds both bodies and the lane. Any other module's camera goes first */
@@ -560,7 +561,7 @@ AF.mod('bosses', (X, made) => {
         return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: 1, zoom: clamp(Math.min(Wd / (x1 - x0 + 2), Hh / (y1 - y0 + 7)), 0.55, 0.86) }; }
       let q = null, bd = 13; for (const b of bodies.values()) { const d = hyp(b.m.x - me.x, b.m.y - me.y); if ((b.aggro || b.R.c || b.flee || g.t < b.exposed) && d < bd) { bd = d; q = b; } }
       return q ? { x: me.x + (q.m.x - me.x) * 0.34, y: me.y + (q.m.y - me.y) * 0.34, k: 1, zoom: Wd < 12 ? 0.7 : 0.82 } : null; },
-    destroy() { for (const id of Array.from(bodies.keys())) despawn(id); self.update(); CL = null; },
+    destroy() { for (const id of Array.from(bodies.keys())) despawn(id); self.update(); if (Wm) Wm.stop(); CL = null; },
     _dbg: { bodies, get lane() { return CL; }, stepBody },
   };
   return self;

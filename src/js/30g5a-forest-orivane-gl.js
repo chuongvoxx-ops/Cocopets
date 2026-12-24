@@ -24,13 +24,14 @@ const AF_B2 = (() => {
   /* ================= building ================= */
   /* a part: B is the art kit's mesh builder with the shapes below; on(bone, fn) gives what fn makes to a bone (a number, or p => [a, b, weight of b]);
      free: p => 0..1, the vertex's free byte (how far it may ripple). Both may read G.u, G.v: where on the shape the vertex is. uv is (the place along, the place across) as each shape says: the materials draw from it */
-  function part(q, f) {
+  function pieces(q) {
     const B = AF_ART.builder(q), used = [], ix = new Map(), st = [], loc = b => { let k = ix.get(b); if (k == null) { k = used.length; used.push(b); ix.set(b, k); } return k; };
     const n = k => max(2, round(k * q)), M = (m, u) => (typeof m === 'function' ? m(u) : m);
     const put = (pos, nu, nv, m, o) => { const e = o.e || ((u, v) => abs(v * 2 - 1)), a = o.a || (u => u); B.m(m); B.grid(pos, nu, nv, { e: (u, v) => cl(o.x ? o.x(u, v) : e(u, v)), a: (u, v) => cl(o.l ? o.l(u, v) : u), uv: (u, v) => { G.u = u; G.v = v; return [a(u, v), e(u, v)]; }, flip: o.flip, cv: o.cv }); };
     const set = c => { B.bn(c.bone == null ? null : typeof c.bone === 'function' ? p => { const b = c.bone(p); return [loc(b[0]), loc(b[1]), b[2]]; } : () => { const k = loc(c.bone); return [k, k, 0]; }); B.fr(c.free || 0); };
+    const open = c => { st.push(c); set(c); }, shut = () => { st.pop(); if (st.length) set(st[st.length - 1]); };
     const G = { B, q, n,
-      on(bone, fn, free) { const c = { bone, free }; st.push(c); set(c); fn(G); st.pop(); if (st.length) set(st[st.length - 1]); return G; },
+      on(bone, fn, free) { open({ bone, free }); fn(G); shut(); return G; },
       col(c) { B.c(c || [1, 1, 1]); return G; },
       /* a body along x through sections [x, z, w, up, down, p(, y)]: uv = (a(u), 0 on the back .. 1 under the belly) */
       loft(S, nu, nv, m, o) { o = o || {}; const x0 = S[0][0], x1 = S[S.length - 1][0], a0 = o.a0 == null ? -PI : o.a0, a1 = o.a1 == null ? PI : o.a1, wh = a1 - a0 > 6.28;
@@ -52,7 +53,15 @@ const AF_B2 = (() => {
         const at = (u, s) => add(add(add(p, mul(D, L * u)), mul(Y, W * prof(u) * s + (o.side || 0) * u * u + (o.wave || 0) * sin(u * 4.6) * u)), mul(N0, (o.lift || 0) * u + bend * u * u - cup * s * s * W * prof(u)));
         G.sheet((u, v) => at(u, v * 2 - 1), n(o.nu || 5), max(1, round((o.nv || 2) * q)), m, { out: N0, e: o.e, a: o.a });
         if (o.rim) { const P = [], k = n(o.rn || 6); for (let i = 0; i <= k; i++) P.push(at(0.04 + 0.96 * i / k, -1)); for (let i = k - 1; i >= 0; i--) P.push(at(0.04 + 0.96 * i / k, 1)); G.wire(P, () => o.rim, o.rm, 3, { up: N0 }); } return G; } };
-    f(G); if (used.length > 48) throw new Error('AF_B2: a part with ' + used.length + ' bones'); return { g: B.done(), bones: Int16Array.from(used), pal: new Float32Array(384) }; }
+    return { G, open, shut, *end(k) { if (used.length > 48) throw new Error('AF_B2: a part with ' + used.length + ' bones'); const g = yield* B.doneIn(k); return { g, bones: Int16Array.from(used), pal: new Float32Array(384) }; } }; }
+  /* a part in one go */
+  function part(q, f) { const K = pieces(q); f(K.G); return K.end(1e9).next().value; }
+  /* the same part a shape at a time (a generator; its value is the part): what the builder asks for is written down first and made afterwards, one shape a step, in the same order
+     (tests/_forest-boss-warm.js: to the byte the same mesh). A bone's own shapes are written down when their turn comes */
+  function* partIn(q, f) { const K = pieces(q), G = K.G; let L = null; const W = { q: G.q, n: G.n, get u() { return G.u; }, get v() { return G.v; }, on(bone, fn, free) { L.push([null, { bone, free }, fn]); return W; } }; for (const k of ['col', 'loft', 'sheet', 'wire', 'limb', 'horn', 'ell', 'blade']) W[k] = (...a) => { L.push([k, a]); return W; };
+    const list = fn => { L = []; fn(W); return L.reverse(); }, todo = [list(f)]; yield;
+    while (todo.length) { const T = todo[todo.length - 1]; if (!T.length) { todo.pop(); if (todo.length) K.shut(); continue; } const o = T.pop(); if (o[0]) G[o[0]](...o[1]); else { K.open(o[1]); todo.push(list(o[2])); } yield; }
+    return yield* K.end(400); }
   /* the bones along joints J (n + 1 points, n bones): a vertex goes to the nearest, eased over bl of a length at each joint */
   const chain = (J, bones, bl) => p => { let best = 1e9, bi = 0, bt = 0; for (let i = 0; i < J.length - 1; i++) { const a = J[i], d = sub(J[i + 1], a), q = sub(p, a), t = cl(dot(q, d) / dot(d, d)), e = sub(q, mul(d, t)), l = dot(e, e); if (l < best - 1e-9) { best = l; bi = i; bt = t; } } const b = bl == null ? 0.4 : bl; if (bt > 1 - b && bi < bones.length - 1) return [bones[bi], bones[bi + 1], 0.5 * (bt - 1 + b) / b]; if (bt < b && bi > 0) return [bones[bi - 1], bones[bi], 0.5 + 0.5 * bt / b]; return [bones[bi], bones[bi], 0]; };
   /* a smooth line through points, k steps a span */
@@ -135,7 +144,11 @@ const AF_B2 = (() => {
   const drawn = () => { kAt = wall(); kLive = AF_ART.S.live; kIdle = false; if (!kTimer && typeof setTimeout === 'function') kTimer = setTimeout(keeper, 800); };
   function model(id, D) {
     const M = { id, D, parts: null, F: null, ms: 0,
-      build() { if (M.parts) return M; const F = (M.F = frames(D.nb)); D.rest(F); const q = low() ? 0.75 : 1; M.parts = D.parts.map(p => Object.assign({ name: p.name, item: p.item || null }, part(q * (p.q || 1), p.build))); return M; },
+      /* its meshes, a shape at a time: M.job is stepped by AF_WARM (30g95) while the beast is on its way; build() finishes what is left at once */
+      *making() { const F = frames(D.nb), q = low() ? 0.75 : 1, L = []; D.rest(F); for (const p of D.parts) { L.push(Object.assign({ name: p.name, item: p.item || null }, yield* partIn(q * (p.q || 1), p.build))); yield; } M.F = F; M.parts = L; M.job = null; },
+      build() { if (M.parts) return M; const J = M.job || M.making(); while (!J.next().done); M.job = null; return M; },
+      free() { for (const p of M.parts || []) if (AF_ART.freeMesh) AF_ART.freeMesh(p.g); M.parts = M.items = M.F = M.box = M.job = null; },
+      bytes: () => (M.parts || []).reduce((n, p) => n + p.g.v.byteLength + p.g.i.byteLength, 0),
       tris: () => (M.parts || []).reduce((s, p) => s + p.g.tris, 0),
       /* the bones for a pose: every part's palette filled. S.st keeps the springs */
       solve(S) { M.build(); const s = S.st || (S.st = {}), snap = s.t == null || S.t < s.t || S.t - s.t > 0.5, dt = snap ? 0 : min(0.1, S.t - s.t); s.t = S.t; M.F.sc.fill(1); M.info = D.solve(S, s, dt, M.F, spring(s, dt, snap), snap) || {}; for (const p of M.parts) M.F.pal(p.pal, p.bones); return M; } };
@@ -148,7 +161,7 @@ const AF_B2 = (() => {
       D.flat({ q, line: (P, w, col) => { for (const [k, cl2] of [[0.1, '#16211F'], [0, col]]) { c.strokeStyle = cl2; for (let i = 1; i < P.length; i++) { c.lineWidth = max(1, (lerp(w[0], w[1], i / (P.length - 1)) + k) * T); c.beginPath(); c.moveTo(P[i - 1][0], P[i - 1][1]); c.lineTo(P[i][0], P[i][1]); c.stroke(); } } }, area: (P, col, ln) => { c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = ln || '#16211F'; c.lineWidth = max(1, 0.05 * T); c.stroke(); }, dot: (p, r2, col) => { c.fillStyle = col; c.beginPath(); c.arc(p[0], p[1], r2 * T, 0, TAU); c.fill(); } }, S); c.restore(); return true; };
     M.at = (S, p) => [S.X + p[0] * S.T, S.Y + (p[1] * GY - p[2] * ZK) * S.T];
     return (MODELS[id] = M); }
-  return { sin, cos, max, min, pow, abs, sqrt, atan2, hypot, PI, TAU, GY, ZK, cl, lerp, ss, hash, angd, add, sub, mul, dot, cross, nrm, mix, se, tab, bez, chain, smooth, step, part, frames, spring, reduce, low, dirM, blink, glow, shine, bolt, gust, falls, release, model, MODELS, floor, round, sign, exp };
+  return { sin, cos, max, min, pow, abs, sqrt, atan2, hypot, PI, TAU, GY, ZK, cl, lerp, ss, hash, angd, add, sub, mul, dot, cross, nrm, mix, se, tab, bez, chain, smooth, step, part, partIn, frames, spring, reduce, low, dirM, blink, glow, shine, bolt, gust, falls, release, model, MODELS, floor, round, sign, exp };
 })();
 
 /* ---------- 05 · ORIVANE, the crown dragon, in three dimensions (his rules come in a later release: this is the body behind AF_B2's draw(S)) ----------

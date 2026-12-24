@@ -74,7 +74,6 @@
     roam: [3, 6, 8, 9, 10, 11, 12],      // her own seven, tried one by one (tests/_forest-boss-sirocca.js)
     fx: k => FX(k), ahead: () => { for (const n of ['feather', 'petal', 'chunk']) AF_FX.piece(n); },
     /* ---- the body: 30g6a's wyvern; without WebGL2, or while her program is being made, the plain figure over the same bones ---- */
-    spawn(b) { if (typeof AF_SIROCCA !== 'undefined' && typeof setTimeout === 'function' && typeof AF_ART !== 'undefined') setTimeout(() => { try { if (!b.m.dead) AF_SIROCCA.build(); } catch (e) {} }, 50); },      // (her meshes are made when she is put in the world, not at her first picture)
     draw(c, b, V) {
       const m = b.m, p = V.pose, G = b.own.gs || (b.own.gs = { st: {} });
       G.X = V.X; G.Y = V.Y; G.T = V.T; G.x = m.x; G.y = m.y; G.a = m.a; G.t = V.t; G.k = p.k; G.ix = p.ix; G.u = p.u || 0; G.side = p.side || 1; G.hurt = 1 - clamp(m.hp / m.maxhp, 0, 1); G.flash = m.flash > 0 ? 0.5 : 0;
