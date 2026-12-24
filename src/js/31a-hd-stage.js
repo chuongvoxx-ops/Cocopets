@@ -43,7 +43,7 @@ var HD = (() => {
     __parts: parts, gpu, mem: () => (have ? Object.assign(AF_ART.mem(), { why: AF_ART.S.why }) : null), on: id => !!CTX && gpu() && (!id || CTX.id === id), ctx: () => CTX, end, low,
     rift(id, o) { RIFTS.set(id, o || {}); wrap(id); }, light(name, d) { if (have) AF_ART.LIGHTS[name] = d; return name; },
     use(id, name, o) { const L = PARTS.get(id) || []; if (!PARTS.has(id)) PARTS.set(id, L); const i = L.findIndex(p => p.name === name); o.name = name; if (i >= 0) L[i] = o; else L.push(o); return o; },
-    chunk(id, fn) { CHUNK.set(id, fn); },
+    chunk(id, fn, o) { fn.quick = o && o.quick; CHUNK.set(id, fn); }, quick() { const f = CTX && CHUNK.get(CTX.id); return !!(f && f.quick && f.quick()); },   /* (o.quick() -> true: in play fn gives a stand-in at once and paints the picture over the next frames, so the engine may ask for all it sees) */
     /* (20e chunk asks) */
     paint(c, M, cx, cy, T, k) { if (!CTX || !gpu()) return false; const f = CHUNK.get(CTX.id); if (!f) return false; c.save(); let ok = false; try { ok = f(c, M, cx, cy, T, k, CTX) === true; } catch (e) { say('chunk', e); } c.restore(); return ok; },
     /* (20m ents asks) a part's ents(out, ctx): out.push([foot's y, { x, y, draw(c, Xs, Ys, T) }]) */
