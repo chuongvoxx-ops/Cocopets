@@ -40,7 +40,7 @@ var HD = (() => {
     Rf.preload = function (P) { let L = []; try { L = (pl && pl.apply(this, arguments)) || []; } catch (e) {} if (!CTX || CTX.id !== id) return L; AF_ART.setRes(res(CTX.X)); /* (the stage was made before the screen was laid out) */ const J = []; for (const p of parts(id)) if (p.jobs) { try { for (const j of p.jobs(CTX, P) || []) J.push(j); } catch (e) { say(p.name + '.jobs', e); } }
       return J.concat(L, [() => { AF_ART.jobs().forEach(j => { try { j(); } catch (e) {} }); }]); }; }
   const S = {
-    gpu, mem: () => (have ? Object.assign(AF_ART.mem(), { why: AF_ART.S.why }) : null), on: id => !!CTX && gpu() && (!id || CTX.id === id), ctx: () => CTX, end, low,
+    __parts: parts, gpu, mem: () => (have ? Object.assign(AF_ART.mem(), { why: AF_ART.S.why }) : null), on: id => !!CTX && gpu() && (!id || CTX.id === id), ctx: () => CTX, end, low,
     rift(id, o) { RIFTS.set(id, o || {}); wrap(id); }, light(name, d) { if (have) AF_ART.LIGHTS[name] = d; return name; },
     use(id, name, o) { const L = PARTS.get(id) || []; if (!PARTS.has(id)) PARTS.set(id, L); const i = L.findIndex(p => p.name === name); o.name = name; if (i >= 0) L[i] = o; else L.push(o); return o; },
     chunk(id, fn) { CHUNK.set(id, fn); },
