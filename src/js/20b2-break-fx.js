@@ -264,7 +264,7 @@ const BREAK_FX = (() => {
   function burst0(X, x, y, o) {
     const K = o.kind ? KIND[o.kind] || null : null;
     const mat = o.mat || (K && K.mat) || (o.kind ? matOf(o.kind, o.el) : 'stone'), M = MAT[mat] || MAT.stone;
-    const sp = spriteFor(X, Object.assign({}, o, { mat })), P = PT(X);
+    const sp = spriteFor(X, Object.assign({}, o, { mat })), P = PT(X) / (sp.q || 1);   /* vNEXT HD: (an HD picture's own sharpness, 31b3d) */
     const I = spriteInfo(sp, o.sprite ? null : o.paint ? (o.key ? 'p|' + o.key + '|' + P : null) : o.kind ? 'k|' + o.kind + '|' + (o.v | 0) + '|' + (o.biome || '') + '|' + P : null);
     const tpw = 1 / (P * I.as);   // tiles per work px
     const ow = (I.x1 - I.x0) * tpw, oh = (I.ay - I.y0) * tpw;   // opaque box in tiles (height above the feet)

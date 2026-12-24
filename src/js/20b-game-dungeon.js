@@ -538,7 +538,7 @@ GAMES.dungeon = {
       if (p.hp > 0) { sparks(p.x, p.y, '#E7B46C', 5, 4); api.sfx.thud(); if (self.TRAP_ART) TRAP_ART.hit(p); /* v443 SB: its light (its own dice) */ return; }
       p.broken = true; if (self.TRAP_ART) TRAP_ART.broke(p);   /* v443 SB: a chest's gold light (its own dice: the drops' rolls are untouched) */
       const col = p.kind === 'chest' ? '#C48A52' : p.kind === 'barrel' ? '#D9483B' : p.kind === 'crate' ? '#C49A66' : '#B7836B';
-      const bfx = typeof BREAK_FX !== 'undefined' && BREAK_FX.burst(null, p.x, p.y + 0.3, { kind: p.kind === 'pot' && BIOMES[p.biome] && BIOMES[p.biome].out ? 'urn' : p.kind === 'pot' && (p.v % 3 === 0) ? 'crate' : p.kind === 'barrel' ? 'xbarrel' : p.kind, biome: p.biome || F.biome, rubble: p.kind === 'barrel' ? 'scorch' : undefined, sound: !p.quietFx });   // v388 D: it shatters (sherds, splinters), the loot pops as before
+      const bfx = typeof BREAK_FX !== 'undefined' && BREAK_FX.burst(null, p.x, p.y + 0.3, { kind: p.kind === 'pot' && BIOMES[p.biome] && BIOMES[p.biome].out ? 'urn' : p.kind === 'pot' && (p.v % 3 === 0) ? 'crate' : p.kind === 'barrel' ? 'xbarrel' : p.kind, v: potV(p) /* vNEXT HD */, biome: p.biome || F.biome, rubble: p.kind === 'barrel' ? 'scorch' : undefined, sound: !p.quietFx });   // v388 D: it shatters (sherds, splinters), the loot pops as before
       if (!bfx) for (let i = 0; i < 10; i++) { const a = Math.random() * 6.283, v = 2 + Math.random() * 3; part({ kind: 'shard', x: p.x, y: p.y - 0.2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, g: 8, life: 0.7, max: 0.7, size: 4 + Math.random() * 3, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14, color: col }); }
       if (!bfx) api.sfx.crash();
       if (p.kind === 'barrel') { after(0.05, () => { boom(p.x, p.y, 2.2, '#FF7A3D', '#FFE37A', { n: 24, shake: 9, smoke: 6 }); flash(0.15, '#FFB066'); for (const m of mons) if (!m.dead && hyp(m.x - p.x, m.y - p.y) < 2.2 + m.r) hitMon(m, ST.atk * 4, { el: 'fire', burn: true, kb: 5, src: 'strong' }); hitPots(p.x, p.y, 2.2); zones.push({ kind: 'fire', x: p.x, y: p.y, r: 1.3, life: 2.5, max: 2.5, dps: ST.atk * 0.5, tick: 0, own: 'pet', el: 'fire' }); }); return; }
@@ -749,7 +749,7 @@ GAMES.dungeon = {
       for (const m of g.reserve || []) { if (m.dead || m.boss) continue; const rpx = m.r * TS * SK(), key = m.type + '|' + Math.round(rpx) + '|' + m.color; if (seen.has(key)) continue; seen.add(key);
         const nf = (DunArt.NF && DunArt.NF[m.type]) || 4; for (let f = 0; f < nf; f++) for (const fl of [false, true]) jobs.push(() => { try { DunArt.monSprite(m.type, rpx, (f + 0.5) / nf, m.color, '', fl); } catch (e) {} }); }
       const pk = new Set(); for (const p of propList) { const key = p.kind + '|' + p.v + '|' + p.biome; if (pk.has(key)) continue; pk.add(key); jobs.push(() => { try { DunWorld.propSprite(p.kind, TS, SK(), p.v, p.biome); } catch (e) {} }); }
-      for (const p of pots) { const kind = p.kind === 'pot' && BIOMES[p.biome] && BIOMES[p.biome].out ? 'urn' : p.kind === 'pot' && (p.v % 3 === 0) ? 'crate' : p.kind === 'barrel' ? 'xbarrel' : p.kind, bi = p.biome || F.biome, key = 'pot|' + kind + '|' + bi; if (pk.has(key)) continue; pk.add(key); jobs.push(() => { try { DunWorld.propSprite(kind, TS, SK(), 0, bi); } catch (e) {} }); }
+      for (const p of pots) { const kind = p.kind === 'pot' && BIOMES[p.biome] && BIOMES[p.biome].out ? 'urn' : p.kind === 'pot' && (p.v % 3 === 0) ? 'crate' : p.kind === 'barrel' ? 'xbarrel' : p.kind, bi = p.biome || F.biome, pv = potV(p) /* vNEXT HD */, key = 'pot|' + kind + '|' + bi + '|' + pv; if (pk.has(key)) continue; pk.add(key); jobs.push(() => { try { DunWorld.propSprite(kind, TS, SK(), pv, bi); } catch (e) {} }); }
       if (self.TRAP_ART) try { for (const j of TRAP_ART.warm({ T: TS, k: SK(), traps, hazards, pots, bioAt })) jobs.push(j); } catch (e) {}   /* v443 SB: the saws' tracks and blades, the spike plates (20n9f) */
       if (!F.fiend && PB.gap) { let gap = false; for (let i = 0; i < MW * MH && !gap; i++) gap = G[i] === T_GAP; if (gap) jobs.push(() => { try { c.save(); DunWorld.backdrop(c, PB.gap, api.W, api.H, cam.x, cam.y, Tz(), g.t); c.restore(); } catch (e) {} }); }
       if (!F.fiend) { const T = Tz(), x0 = Math.floor(cam.x - api.W / 2 / T) - 1, x1 = Math.ceil(cam.x + api.W / 2 / T) + 1, y0 = Math.floor(cam.y - api.H / 2 / T) - 2, y1 = Math.ceil(cam.y + api.H / 2 / T) + 2;
@@ -2413,13 +2413,14 @@ GAMES.dungeon = {
       }
     }
     function drawProp(c, p) {
-      const T = Tz(), sk = SK(), sp = DunWorld.propSprite(p.kind, TS, sk, p.v, p.biome), k2 = g.zoom / sk, jx = p.flash > 0 ? Math.sin(g.t * 60) * T * 0.08 : 0;
+      const T = Tz(), sk = SK(), sp = DunWorld.propSprite(p.kind, TS, sk, p.v, p.biome), k2 = g.zoom / sk * (sp.q || 1) /* vNEXT HD: (an HD picture has its own sharpness, 31b3d) */, jx = p.flash > 0 ? Math.sin(g.t * 60) * T * 0.08 : 0;
       c.drawImage(sp.cv, snX(sx(p.x) - sp.ax * k2 + jx), snY(sy(p.y) - sp.ay * k2), sp.cv.width * k2, sp.cv.height * k2);
       if (p.flash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = p.flash * 4; blitSized(c, glowSprite(EL(p.el).color), sx(p.x) - T * 0.8, sy(p.y) - T * 1.1, T * 1.6, T * 1.6); c.restore(); }
     }
+    function potV(p) { return self.BELP_HD ? BELP_HD.potV(p) : 0; }   /* vNEXT HD: a box's look in an HD rift (31b3d); 0 elsewhere */
     function drawPot(c, p) {
       const T = Tz(), kind = p.kind === 'pot' && BIOMES[p.biome] && BIOMES[p.biome].out ? 'urn' : p.kind === 'pot' && (p.v % 3 === 0) ? 'crate' : p.kind === 'barrel' ? 'xbarrel' : p.kind;
-      const sk = SK(), sp = DunWorld.propSprite(kind, TS, sk, 0, p.biome || F.biome), k2 = g.zoom / sk;
+      const sk = SK(), sp = DunWorld.propSprite(kind, TS, sk, potV(p), p.biome || F.biome), k2 = g.zoom / sk * (sp.q || 1);   /* vNEXT HD: (several looks, their own sharpness) */
       const jig = p.flash > 0 ? (Math.random() - 0.5) * 3 : 0;
       c.drawImage(sp.cv, snX(sx(p.x) - sp.ax * k2 + jig), snY(sy(p.y + 0.3) - sp.ay * k2), sp.cv.width * k2, sp.cv.height * k2);
       if (self.TRAP_ART) TRAP_ART.pot(c, p, kind, sx(p.x), sy(p.y + 0.3), T, g.t);   /* v443 SB: a chest's gold light, a hit's flash (laid with the GPU pass) */
