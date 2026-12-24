@@ -2283,7 +2283,8 @@ GAMES.dungeon = {
        A stale chunk is drawn as it was until its new picture is painted: the ones in view at once (up to 4 a frame), the
        ring round the view one a frame. Nothing is ever drawn as a hole. */
     const tileDirty = new Set(), stale = new Set();
-    function dirtyTile(x, y) { for (let cy = Math.floor((y - 2) / CH); cy <= Math.floor((y + 2) / CH); cy++) for (let cx = Math.floor((x - 2) / CH); cx <= Math.floor((x + 2) / CH); cx++) if (cx >= 0 && cy >= 0) tileDirty.add(cx + ',' + cy); }
+    const reachT = () => (typeof HD !== 'undefined' && HD.on() ? 4 : 2);   /* vNEXT HD: (an HD ground's walls and their shadows reach over more tiles) */
+    function dirtyTile(x, y) { const r = reachT(); for (let cy = Math.floor((y - r) / CH); cy <= Math.floor((y + r) / CH); cy++) for (let cx = Math.floor((x - r) / CH); cx <= Math.floor((x + r) / CH); cx++) if (cx >= 0 && cy >= 0) tileDirty.add(cx + ',' + cy); }
     function staleChunks() {
       if (tileDirty.size) { tileDirty.forEach(k => { if (chunks.has(k)) stale.add(k); }); tileDirty.clear(); }
       else chunks.forEach((v, k) => stale.add(k));
@@ -2293,7 +2294,7 @@ GAMES.dungeon = {
        (then put back). When the retile comes and the tiles are as promised, the stale chunk takes its ready picture at once:
        no hole, and no painting in that frame. A chunk whose tiles turned out otherwise is painted as usual. */
     const prepQ = [], prepped = new Map();
-    function prepTiles(list) { if (!Array.isArray(list) || !list.length) return; const keys = new Set(); for (const [x, y] of list) for (let cy = Math.floor((y - 2) / CH); cy <= Math.floor((y + 2) / CH); cy++) for (let cx = Math.floor((x - 2) / CH); cx <= Math.floor((x + 2) / CH); cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) keys.add(cx + ',' + cy);
+    function prepTiles(list) { if (!Array.isArray(list) || !list.length) return; const keys = new Set(), r = reachT(); for (const [x, y] of list) for (let cy = Math.floor((y - r) / CH); cy <= Math.floor((y + r) / CH); cy++) for (let cx = Math.floor((x - r) / CH); cx <= Math.floor((x + r) / CH); cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) keys.add(cx + ',' + cy);
       keys.forEach(k => { const o = prepped.get(k); if (o) { freeChunk(o.cv); prepped.delete(k); } prepQ.push({ k, list: list.map(q => q.slice()) }); }); }
     function prepOne() { const job = prepQ.shift(); if (!job) return false; if (job.list.every(([x, y, t]) => G[y * MW + x] === t)) return true;   /* (already done: its retile repainted it) */ const i = job.k.indexOf(','), cx = +job.k.slice(0, i), cy = +job.k.slice(i + 1), was = job.list.map(([x, y]) => G[y * MW + x]);
       const k2 = Math.max(1, Math.round(TS * Math.min(arc.dpr || 1, 1.5))) / TS;

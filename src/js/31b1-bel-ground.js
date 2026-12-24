@@ -92,21 +92,21 @@ vec3 brass(float k){ return ramp(vec3(.10,.065,.025),vec3(.42,.29,.105),vec3(.95
 vec3 verd(float k){ return ramp(vec3(.03,.10,.085),vec3(.10,.30,.24),vec3(.32,.55,.44),k); }
 vec3 weedC(float k){ return ramp(vec3(.010,.028,.018),vec3(.045,.095,.040),vec3(.15,.21,.085),k); }
 /* the net of light on a shallow bed */
-float net(vec2 p){ vec2 q=p+.35*vec2(vn(p*1.7),vn(p*1.7+5.)); vec3 c=cel(q*2.3); return pow(1.-sm(0.,.32,c.y-c.x),2.); }
+float net(vec2 p){ vec2 q=p+.35*vec2(vn(p*1.7),vn(p*1.7+5.)); vec3 c=cel(q*2.3); return pow(1.-sm(0.,.22,c.y-c.x),2.)*sm(.42,.70,vn(p*.9+3.)); }
 `, MAIN = `
 void main(){ PX=uO.w; vec2 uv=vec2(vT.x,1.-vT.y); vec2 p=uO.xy+uv*uO.z; float x=p.x,s=p.y; vec4 f0=F(p);
   float zg=-uW.z; vec3 P=vec3(p,0.); vec3 n=vec3(0.,0.,1.); int hit=0; /* 0 floor, 1 face, 2 top, 3 the black water behind the walls, 4 the drop's face, 5 nothing */
   float z0=F(vec2(x,s+.55)).x>0.?uW.x:.55; bool quick=max(f0.x,max(F(vec2(x,s+z0*.5)).x,F(vec2(x,s+z0)).x))<-z0*.5-.12&&f0.y<-.1;
-  if(!quick){ float z=z0+.01; bool in_=false; for(int i=0;i<46;i++){ float d=solid(vec3(x,s+z,z)); if(d>0.){in_=true;break;} float st=max(.022,-d*.62); if(z>0.&&z-st<0.)st=z+.0005; z-=st; if(z<-1.35)break; }
+  if(!quick){ float z=z0+.01; bool in_=false; for(int i=0;i<56;i++){ float d=solid(vec3(x,s+z,z)); if(d>0.){in_=true;break;} float st=clamp(-d*.62,.022,F(vec2(x,s+z)).x>-.12?.055:.4); if(z>0.&&z-st<0.)st=z+.0005; z-=st; if(z<-1.35)break; }
     if(in_){ float a=z,b=z+.03; for(int i=0;i<5;i++){ float m=(a+b)*.5; if(solid(vec3(x,s+m,m))>0.)a=m; else b=m; } z=a; P=vec3(x,s+z,z); vec2 fp=F(P.xy).xy;
-        if(z<=.004&&z>-.02&&fp.x<.0){ hit=0; P.z=0.; } else { float e=.022; vec2 k=vec2(1.,-1.); n=-normalize(k.xyy*solid(P+k.xyy*e)+k.yyx*solid(P+k.yyx*e)+k.yxy*solid(P+k.yxy*e)+k.xxx*solid(P+k.xxx*e)); hit=n.z>.72?2:1; if(z<-.02&&fp.y>-.4&&fp.x<uW.y-.3)hit=4; if(hit==1&&P.z<.02&&fp.x<-.02&&n.z>.5)hit=0; } }
+        if(z<=.004&&z>-.02&&fp.x<.0){ hit=0; P.z=0.; } else { float e=.022; vec2 k=vec2(1.,-1.); n=-normalize(k.xyy*solid(P+k.xyy*e)+k.yyx*solid(P+k.yyx*e)+k.yxy*solid(P+k.yxy*e)+k.xxx*solid(P+k.xxx*e)); hit=n.z>.72?2:1; if(hit==2&&P.z<.45&&P.z>0.&&fp.x<.14)hit=1; if(z<-.02&&fp.y>-.4&&fp.x<uW.y-.3)hit=4; if(hit==1&&P.z<.02&&fp.x<-.02&&n.z>.5)hit=0; } }
     else { vec2 fq=F(vec2(x,s-1.)).xy; hit=max(f0.x,fq.x)>uW.y-.35&&f0.y<0.?3:5; P=vec3(x,s+(hit==3?-1.1:0.),hit==3?-1.1:0.); } }
   if(uW.w>.5&&hit==4)hit=5; if(uW.w>.5&&hit==5&&f0.y<.10)hit=0;
   vec3 col=vec3(0.),em=vec3(0.); float al=1.,h=0.,gl=0.,wa=0.,oc=1.,me=0.; vec2 fp=F(P.xy).xy;
   if(hit==0){ G g=floorG(P.xy,-fp.x,-fp.y,f0.z); col=g.c;h=g.h;gl=g.g;wa=g.w; float d=max(0.,-fp.x); oc=mix(.38,1.,1.-exp(-d*3.4))*mix(.80,1.,1.-exp(-d*1.1)); }
   else if(hit==1||hit==4){ G g=faceG(P,n,hit==4,fp); col=g.c;h=g.h;gl=g.g;me=g.w; oc=hit==4?mix(.95,.35,sat(-P.z/uW.z)):mix(.62,1.,sm(0.,.35,P.z)); if(fp.x>uW.y*.6)oc*=mix(.55,.10,sat((uW.x-P.z)/(uW.x+1.0))); if(uT.z>.5){} }
   else if(hit==2){ G g=topG(P,fp.x); col=g.c;h=g.h;gl=g.g; }
-  else if(hit==3){ float r=vn(P.xy*vec2(1.3,3.4)+vec2(0.,2.*vn(P.xy*.7)));float far=sat((fp.x-uW.y)*.7); col=uDe*(.65+.75*sm(.45,.8,r)*(1.-far*.6)); float ed=fp.x-uW.y; col+=uSky*.10*sm(.72,.86,vn(P.xy*vec2(1.1,4.6)+7.))*(1.-far); col+=vec3(.16,.24,.24)*(1.-sm(.02,.10,ed+.06*vn(P.xy*4.)))*.6; oC=vec4(pow(col*(1.+col*.12)/(1.+col*.42),vec3(1./2.2)),1.); return; }
+  else if(hit==3){ float r=vn(P.xy*vec2(1.3,3.4)+vec2(0.,2.*vn(P.xy*.7)));float far=sat((fp.x-uW.y)*.7); col=uDe*(.65+.75*sm(.45,.8,r)*(1.-far*.6)); float ed=fp.x-uW.y; col+=uSky*.035*sm(.66,.92,vn(P.xy*vec2(1.6,6.5)+7.))*(1.-far); col+=vec3(.16,.24,.24)*(1.-sm(.02,.10,ed+.06*vn(P.xy*4.)))*.6; oC=vec4(pow(col*(1.+col*.12)/(1.+col*.42),vec3(1./2.2)),1.); return; }
   else { /* the open drop: only the line of foam at the wall's foot is ours */ float foot=99.; float d=F(vec2(x,s-uW.z)).y; float fo=(1.-sm(.02,.09,abs(d-.03+.05*vn(p*4.))))*step(.0,f0.y)*step(uW.w,.5)*.75; float sh_=exp(-max(d,0.)*2.6)*.5*step(uW.w,.5)*step(0.,f0.y); vec3 fc=vec3(.80,.93,.92); oC=vec4(fc*fo,fo)+vec4(vec3(.0,.02,.03),1.)*sh_*(1.-fo); return; }
   /* ---- the relief in the light */
   vec3 dx=vec3(dFdx(P.x),dFdx(P.y),dFdx(P.z)),dy=vec3(dFdy(P.x),dFdy(P.y),dFdy(P.z)); float px1=1.6/PX; { float ha=dFdx(h),hb=dFdy(h); if(hit==0||hit==2){ n=normalize(n+vec3(-ha*PX,hb*PX,0.)*(abs(ha)+abs(hb)<.09?1.:.0)); } else { float hu=ha*PX,hv=-hb*PX; if(abs(ha)+abs(hb)<.09)n=normalize(n-vec3(hu,0.,-hv)*.9); } }
@@ -117,7 +117,7 @@ void main(){ PX=uO.w; vec2 uv=vec2(vT.x,1.-vT.y); vec2 p=uO.xy+uv*uO.z; float x=
   float fr=pow(1.-sat(dot(n,V)),4.); vec3 dif=col*(1.-me),F0=mix(vec3(.04),col,me);
   vec3 c=dif*(uKey*lit*pool+amb*mix(.30,1.,oc))*mix(.62,1.,oc); c+=F0*uKey*sp*sh*pool; { vec3 rf=reflect(-V,n); vec3 env=mix(uGnd,uSky*1.5,sm(-.2,.5,rf.z))+uKey*.8*sm(.72,.97,dot(rf,uL)); c+=env*mix(F0*(1.-ro*.75),vec3(gl),fr)*mix(.4,1.,oc)*(me>.01?1.:.7); }
   /* standing water: it holds the sky between the ribs of the vault */
-  if(wa>.01){ vec2 q=P.xy; float k=sm(.42,.70,vn(q*vec2(.55,1.25)+vec2(1.7,6.))*.65+fb(q*vec2(.9,2.2))*.35); float rp=sin(q.y*23.+vn(q*2.1)*9.)*.5+.5; vec3 rfl=uSky*(.16+.95*k*(.82+.18*rp))+uKey*.10*k; c=mix(c,c*.72+rfl*.62,wa*.80*mix(.45,1.,oc)); }
+  if(wa>.01){ vec2 q=P.xy; q.x+=.10*(vn(q*vec2(2.,9.))-.5); float k=sm(.50,.62,vn(q*vec2(.75,.95)+vec2(1.7,6.))*.62+fb(q*vec2(1.3,1.9)+2.)*.38); float rp=sin(q.y*23.+vn(q*2.1)*9.)*.5+.5; vec3 rfl=uSky*(.03+.34*k*(.70+.30*rp)); float gli=sm(.80,.90,vn(q*vec2(3.1,17.)+3.))*sm(.55,.75,vn(q*1.3+8.)); c=mix(c,c*.72+rfl*.8+vec3(.30,.42,.40)*gli*.5,wa*mix(.40,1.,oc)); }
   c+=uRim*pow(1.-sat(dot(n,V)),2.6)*sm(-.1,.7,dot(n,normalize(vec3(.35,-.72,.62))))*.12*oc; c+=em;
   c=c*(1.+c*.12)/(1.+c*.42); oC=vec4(pow(max(c,0.),vec3(1./2.2)),1.)*al; }`;
 
@@ -139,9 +139,10 @@ G floorG(vec2 p,float dw,float dg,float br){ G g=G(vec3(0.),0.,0.,0.); vec2 w=p+
   float hid=h21(s.id*1.7+5.),h2=h21(s.id*2.3+11.);
   /* the slab: its own tone, a tilt, a dished top, chipped edges, pits, a crack */
   float chip=sm(.60,.80,vn(p*4.3+s.id*3.))*.085*uQ.w*sm(.30,.0,s.e)+.018*vn(p*15.); float e=s.e-chip; vec2 lc=s.l/s.s-.5; float jw=.022+.022*h2;
-  float in_=sm(jw,jw+.075,e); vec3 st=mix(uB1,uB2,sat(hid*.95+a*.55-.28)); st*=.80+.40*c3; st=mix(st,st*vec3(1.13,1.04,.88),sm(.42,.70,b)*.55); st*=1.+(vn(p*34.)-.5)*.17*fin(34.);
-  { vec3 ce=cel(p*5.2+s.id); float pit=(1.-sm(.05,.13,ce.x))*step(.74,ce.z); st*=1.-.34*pit; g.h-=pit*.010; } st*=1.+.10*(sm(.30,.0,abs(e-.09))*in_);
-  g.h+=in_*.045+hid*.030+dot(lc,vec2(h2-.5,hid-.5))*.085+(b-.5)*.045+c3*.012; g.g=.10+.14*sm(.4,.7,a);
+  float in_=sm(jw,jw+.075,e); vec3 st=mix(uB1,uB2,sat(hid*1.05+a*.6-.33)); st*=.70+.52*c3; st=mix(st,st*vec3(1.16,1.03,.84),sm(.40,.68,b)*.62); st=mix(st,st*vec3(.80,.97,1.06),sm(.50,.74,fb(p*1.05+61.))*.7); st*=1.+(vn(p*34.)-.5)*.22*fin(34.);
+  { float an=(hid-.5)*1.2+(h2<.5?0.:1.57); vec2 t2=vec2(p.x*cos(an)+p.y*sin(an),-p.x*sin(an)+p.y*cos(an)); float tl=vn(vec2(t2.x*2.2,t2.y*24.)+s.id*9.); st*=1.+(tl-.5)*.13*fin(24.); g.h+=tl*.006*fin(24.); } st*=mix(.66,1.,sm(.0,.22,e)); 
+  { vec3 ce=cel(p*5.2+s.id); float pit=(1.-sm(.05,.13,ce.x))*step(.74,ce.z); st*=1.-.34*pit; g.h-=pit*.010; } 
+  g.h+=in_*.055+hid*.035+dot(lc,vec2(h2-.5,hid-.5))*.12+(b-.5)*.085+c3*.030; g.g=.10+.14*sm(.4,.7,a);
   float ck=0.; if(h2>.80&&s.e>.03){ float t=rg(p*.62+s.id*7.); ck=sm(.855,.90,t)*sm(.0,.1,s.e); } st*=1.-.62*ck; g.h-=ck*.030;
   /* here and there a slab of faded inlaid tile, or a carved grave */
   float spec=h21(s.id+21.7); bool big=min(s.s.x,s.s.y)>.85; float wear=sm(.38,.66,fb(p*1.3+31.));
@@ -151,14 +152,14 @@ G floorG(vec2 p,float dw,float dg,float br){ G g=G(vec3(0.),0.,0.,0.); vec2 w=p+
   if(room.z>0.&&room.w>1.5){ float R0=room.w; float t=rr; float an=atan(p.y-room.y,p.x-room.x); float on=(1.-wear*.75); float bz=(.045-abs(t-R0))*step(.12,vn(vec2(an*9.,t)*1.)); float b2=.04-abs(t-R0-.62); float k=sm(-.012,.012,max(bz,b2)); float n=floor(6.2832*(R0+.31)/.30+.5),uu=(an/6.2832+.5)*n,f=fract(uu)-.5; float tb=.31-abs(t-R0-.31); if(tb>0.){ float dm=abs(f)+abs(t-R0-.31)/.62; vec3 tc=mix(vec3(.05,.17,.17),vec3(.40,.38,.29),sm(.46,.42,dm)); tc=mix(tc,vec3(.25,.11,.05),sm(.17,.13,dm)); tc*=.7+.6*h11(floor(uu)); float te=sm(.02,.06,(.5-abs(f))*.30)*sm(.02,.06,tb); st=mix(st,tc,on*.85*te); g.h+=te*.015; g.g=mix(g.g,.4,on); in_=mix(in_,1.,.9); }
     if(k>0.){ st=mix(st,mix(brass(.45+.5*b),verd(.5+.4*c3),wear),k*(1.-.4*wear)); g.h+=k*.012; g.g=mix(g.g,.6,k*on); } }
   /* the joints: black silt, green slime, broken shell */
-  vec3 jo=uSe*(.6+.9*b); jo=mix(jo,weedC(sat(.25+c3)),sm(.40,.62,fb(p*.6+50.)+.10*uQ.y)*uQ.y*.9); vec3 sh3=cel(p*13.); jo=mix(jo,vec3(.50,.46,.36),(1.-sm(.10,.22,sh3.x))*step(.90,sh3.z)); g.c=mix(jo,st,in_);
+  vec3 jo=uSe*(.6+.9*b); jo=mix(jo,weedC(sat(.02+.75*c3)),sm(.50,.70,fb(p*.6+50.)+.05*uQ.y)*uQ.y*.75); vec3 sh3=cel(p*13.); jo=mix(jo,vec3(.50,.46,.36),(1.-sm(.10,.22,sh3.x))*step(.90,sh3.z)); g.c=mix(jo,st,in_);
   /* near the walls the tide's black stain, and slime creeping out of the corners */
   float nw=exp(-max(dw,0.)*1.15),tide=sm(.30,.95,nw+(a-.5)*.9)*uT.x; g.c*=mix(vec3(1.),vec3(.40,.46,.47),tide*.72);
   float slime=sm(.52,.70,nw*.55+fb(p*1.25+17.)*.72-.10+.10*(1.-in_))*uQ.y; vec3 wd=weedC(sat(fb(p*5.)*1.25-.12+vn(p*21.)*.22)); g.c=mix(g.c,wd,slime*.88); g.h+=slime*(.018+.03*vn(p*13.)); g.g=mix(g.g,.34,slime);
   /* silt: fine and pale, drifted into corners and hollows, rippled by the tide */
   float sl=sm(.54,.70,fb(p*.62+vec2(20.,4.))*.80+nw*.34+(1.-in_)*.07-hid*.08+.06*(b-.5)-.10*(1.-uQ.z)); float rp=sin(p.y*15.+p.x*4.+fb(p*1.1)*9.); vec3 si=mix(vec3(.155,.165,.130),vec3(.33,.315,.235),sat(.35+.45*b+.16*rp)); si*=1.+(vn(p*42.)-.5)*.28*fin(42.); { vec3 q=cel(p*4.1+3.); float m=(1.-sm(.05,.10,q.x))*step(.80,q.z); si=mix(si,mix(vec3(.62,.58,.47),vec3(.06,.08,.08),step(.93,q.z)),m); } g.c=mix(g.c,si,sl*.93); g.h=mix(g.h,.045+.010*rp+b*.05,sl); g.g=mix(g.g,.10,sl);
   /* standing water in what has sunk */
-  float lv=fb(p*.30+vec2(41.,7.))*.78+fb(p*1.15+3.)*.22-hid*.035-.030*in_+nw*.05; float hi2=mix(.72,.50,uQ.x); float damp=sm(hi2-.13,hi2-.01,lv),wt=sm(hi2,hi2+.022,lv); g.c*=mix(1.,.62,damp); g.g=mix(g.g,.50,damp*(1.-sl*.6)); g.c=mix(g.c,g.c*vec3(.50,.74,.74)+vec3(.004,.016,.018),wt); g.c+=vec3(.05,.12,.11)*net(p)*wt*.55; g.h=mix(g.h,.012*g.h,wt); g.w=wt; float ln=wt*(1.-sm(hi2+.022,hi2+.040,lv)); g.c+=vec3(.07,.11,.105)*ln;
+  float lv=fb(p*.30+vec2(41.,7.))*.78+fb(p*1.15+3.)*.22-hid*.035-.030*in_+nw*.05; float hi2=mix(.72,.50,uQ.x); float damp=sm(hi2-.13,hi2-.01,lv),wt=sm(hi2,hi2+.020,lv); g.c*=mix(1.,.62,damp); g.g=mix(g.g,.50,damp*(1.-sl*.6)); g.c=mix(g.c,g.c*vec3(.34,.56,.58)+vec3(.003,.012,.014),wt); g.c+=vec3(.05,.12,.11)*net(p)*wt*.30; g.h=mix(g.h,.012*g.h,wt); g.w=wt; float ln=wt*(1.-sm(hi2+.022,hi2+.040,lv)); g.c+=vec3(.05,.085,.08)*ln*sm(.35,.6,vn(p*2.3));
   /* the edge of a drop: a kerb of long stones, worn round */
   if(dg<.42&&uW.w<.5){ float u=abs(dFdx(dg))>abs(dFdy(dg))?p.y:p.x; float k=sm(.36,.34,dg); float q=fract(u/.95+h11(floor(u/.95))*.0),ed=min(min(q,1.-q)*.95,.35-dg); vec3 kc=mix(uB1,uB1*1.12,h11(floor(u/.95)))*(.8+.35*c3); kc*=mix(.35,1.,sm(.01,.05,ed)); g.c=mix(g.c,kc,k); g.h=mix(g.h,.06*sm(0.,.07,ed)+.02*c3-.10*sm(.10,.0,dg),k); g.w*=1.-k; g.g=mix(g.g,.35,k); g.c=mix(g.c,vec3(.62,.72,.68),(1.-sm(.015,.05,dg))*.5*k); }
   return g; }
@@ -171,14 +172,14 @@ G faceG(vec3 P,vec3 n,bool drop,vec2 fp){ G g=G(vec3(0.),0.,.12,0.); vec2 u=vec2
   /* the brass rib */
   float r=ribAt(P.x); if(uT.y>.5&&!back&&r<.17){ float kk=1.-sm(.150,.165,r); float bd=sm(.028,.02,abs(fract(z/.36+.2)-.5)*.36-.012); float w=fb(vec2(P.x*7.,z*3.)); vec3 m=brass(sat(.40+.42*w+.4*bd-1.3*r)); m=mix(m,verd(sat(.35+.6*c3)),sm(.46,.66,fb(vec2(P.x*5.+3.,z*2.5))+.22*(1.-sm(.1,.7,z)))); vec2 rv=vec2(r-.095,(fract(z/.18)-.5)*.18); float rvt=1.-sm(.020,.032,length(rv)); m=mix(m,m*1.9,rvt); g.c=mix(g.c,m,kk); g.h=mix(g.h,.05*sqrt(sat(1.-r*r/.029))+.03*bd+.02*rvt,kk); g.g=mix(g.g,.55,kk); g.w=kk*.65; }
   /* water running down, lime under the joints; the black of the tide with its ragged line, and green bloom over it */
-  float rn_=sm(.56,.74,vn(vec2(P.x*7.,z*.6+3.))); g.c*=1.-.26*rn_; float tl=.44+.12*(vn(vec2(P.x*1.7,2.))-.5)+.05*(vn(vec2(P.x*9.,5.))-.5); if(drop)tl=-.12+.10*(a-.5); float ti=sm(tl+.05,tl-.05,z)*uT.x; if(!drop||z<-.05){ g.c=mix(g.c,g.c*vec3(.20,.25,.26)+vec3(.002,.005,.006),ti*.92); g.g=mix(g.g,.52,ti); float bl=sm(.0,.05,z-tl)*sm(.22,.06,z-tl)*sm(.35,.65,b); g.c=mix(g.c,weedC(.5+.4*c3)*vec3(.9,1.15,1.2),bl*.62*uQ.y); }
+  float rn_=sm(.56,.74,vn(vec2(P.x*7.,z*.6+3.))); g.c*=1.-.26*rn_; float tl=.36+.14*(vn(vec2(P.x*1.7,2.))-.5)+.05*(vn(vec2(P.x*9.,5.))-.5); if(drop)tl=-.12+.10*(a-.5); float ti=sm(tl+.05,tl-.05,z)*uT.x; if(!drop||z<-.05){ g.c=mix(g.c,g.c*vec3(.20,.25,.26)+vec3(.002,.005,.006),ti*.92); g.g=mix(g.g,.52,ti); float bl=sm(.0,.05,z-tl)*sm(.22,.06,z-tl)*sm(.35,.65,b); g.c=mix(g.c,weedC(.5+.4*c3)*vec3(.9,1.15,1.2),bl*.62*uQ.y); }
   /* barnacles in the tide's black, weed at the foot */
   { vec3 ce=cel(u*8.5); float ba=sm(.50,.70,fb(u*1.9+13.))*ti; float s2=.5-.5*sm(.0,.32,ce.x); float on=ba*step(.42,ce.z)*(1.-sm(.27,.34,ce.x)); vec3 bc=mix(vec3(.46,.47,.40),vec3(.05,.07,.07),1.-sm(.05,.10,ce.x)); g.c=mix(g.c,bc*(.65+.5*ce.z),on*.88); g.h+=on*(.34-ce.x)*.10; }
   { float x=P.x*13.,i=floor(x),l=(.12+.36*h11(i*1.3+3.))*sm(.36,.62,vn(vec2(P.x*.9,7.)))*uQ.y; float zz=drop?z+uW.z:z; float q=zz/max(l,.01),c=abs(fract(x)-.5+.22*sin(zz*21.+i)); if(l>.03&&q<1.&&c<.40*(1.-q*.7)){ g.c=weedC(sat(.25+.65*q+.3*h11(i)))*1.15; g.h+=.03*(.4-c); g.g=.5; } }
   if(back&&!drop)g.c*=.60; return g; }
 G topG(vec3 P,float f){ vec2 p=P.xy; G g=G(vec3(0.),0.,.12,0.); float b=fb(p*1.9+3.),c3=fb(p*7.),low=uW.x-P.z; float d=f; float wy=.0; /* cap stones along the inner edge, rubble and mortar behind them */
-  vec4 k=course(p+vec2(0.,.0),vec2(.70,.50)); float e=k.x-.03*sm(.5,.8,vn(p*6.)); float in_=sm(.012,.06,e); vec3 st=uWa*(.86+.42*k.y)*(.78+.42*c3); st=mix(st,st*vec3(1.12,1.03,.86),sm(.4,.7,b)*.5); st*=1.+(vn(p*31.)-.5)*.16*fin(31.); g.c=mix(uSe*.7,st,in_); g.h=in_*.045+k.y*.03+b*.04+c3*.01;
-  if(low>.06){ vec3 ce=cel(p*3.4+.2*vn(p*5.)); float s2=sm(.02,.13,ce.y-ce.x); g.c=mix(uSe*.5,uWa*(.5+.5*ce.z)*(.7+.5*c3),s2); g.h=s2*.08+ce.z*.05; g.c*=mix(1.,.62,sat(low*1.1)); }
+  vec4 k=course(p+.03*(vec2(vn(p*5.),vn(p*5.+4.))-.5),vec2(.98,.52)); float e=k.x-.03*sm(.5,.8,vn(p*6.)); float in_=sm(.012,.06,e); vec3 st=uWa*vec3(.50,.54,.53)*(.72+.56*k.y)*(.66+.62*c3); st=mix(st,st*vec3(1.16,1.03,.82),sm(.4,.7,b)*.6); st*=mix(.7,1.,sm(0.,.14,e)); st*=1.+(vn(p*31.)-.5)*.16*fin(31.); g.c=mix(uSe*.7,st,in_); g.h=in_*.05+k.y*.04+b*.10+c3*.03;
+  if(low>.06){ vec3 ce=cel(p*3.4+.2*vn(p*5.)); float s2=sm(.02,.13,ce.y-ce.x); g.c=mix(uSe*.5,uWa*.5*(.5+.6*ce.z)*(.6+.7*c3),s2); g.h=s2*.08+ce.z*.05; g.c*=mix(1.,.62,sat(low*1.1)); }
   float ms=sm(.50,.68,fb(p*1.1+27.)*.9+.08*(1.-in_)+.05)*uQ.y; g.c=mix(g.c,weedC(sat(fb(p*6.)*1.35-.08+.2*vn(p*23.)))*1.25,ms*.85); g.h+=ms*(.02+.03*vn(p*12.)); g.c*=mix(.85,1.,sm(.0,.5,b)); g.c*=mix(1.,.50,sm(uW.y*.45,uW.y,d)); return g; }`;
 
   const FAM = [STONE, STONE, STONE], PRG = [null, null, null];
@@ -200,7 +201,27 @@ G topG(vec3 P,float f){ vec2 p=P.xy; G g=G(vec3(0.),0.,.12,0.); float b=fb(p*1.9
   function roomsAt(M, land, x0, y0) { const L = LAND[land] || {}, out = []; for (const r of M.rooms || []) { if (r.w < 8 || r.h < 8 || Math.abs(r.w - r.h) > 5) continue; const x = r.x + r.w / 2, y = r.y + r.h / 2, R = Math.max(r.w, r.h) / 2 + 1; if (x + R < x0 || x - R > x0 + CH || y + R < y0 || y - R > y0 + CH) continue; out.push([x, y, R, L.rings ? 1 : Math.min(r.w, r.h) >= 9 ? 2.35 : 0]); } return out; }
   function job(M, cx, cy, P, o) { const land = o.land, x0 = cx * CH, y0 = cy * CH; return { cx, cy, x0, y0, P, land, light: o.light, isle: !!o.isle, sh: shape(M, cx, cy, !!o.isle), rooms: roomsAt(M, land, x0, y0), marks: [] }; }
   /* the studio's: a picture painted whole into c (P x P) */
-  function whole(M, cx, cy, P, o, c) { const J = job(M, cx, cy, P, o), t0 = now(); if (J.sh.walk || o.all !== 0) if (!shade(J, c, 0, P)) return false; ST.glMs += now() - t0; ST.pics++; return true; }
-  return { whole, S: ST, LAND, shape, prog };
+  function whole(M, cx, cy, P, o, c) { const J = job(M, cx, cy, P, o), t0 = now(); if (!shade(J, c, 0, P)) return false; ST.glMs += now() - t0; ST.pics++; return true; }
+
+  /* ======================= in the game ======================= */
+  let live = false, CTX = null; const JOBS = new Map(), LAST = new Map();
+  const isleNow = () => { try { return !!(typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle()); } catch (e) { return false; } };
+  const steps = J => { const Z = [], n = 4; for (let i = 0; i < n; i++) Z.push(() => shade(J, J.c, Math.floor(J.P * i / n), Math.floor(J.P * (i + 1) / n))); return Z; };
+  /* a plain stand-in for the few frames until the real picture is painted: the land's own flat tones */
+  function standIn(J, M) { const L = LAND[J.land] || LAND.belnave, c = J.c, u = J.P / CH, { MW, MH, G, props } = M; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++) { const X = J.x0 + x, Y = J.y0 + y, q = Y * MW + X, t = X < MW && Y < MH ? G[q] : M.fill; if (t === GAP) continue; c.fillStyle = t === SOLID && !(props && props.has(q)) ? L.deep : L.base2; c.fillRect(Math.floor(x * u), Math.floor(y * u), Math.ceil(u) + 1, Math.ceil(u) + 1); } c.restore(); }
+  function paint(c, M, cx, cy, T, k, ctx) { const cv = c.canvas, P = cv.width, key = cx + ',' + cy, L = LAND[ctx.land]; if (!L || !AF_ART.usable() || ST.dead) { ST.plain++; return false; } CTX = ctx;
+    const J = job(M, cx, cy, P, { land: ctx.land, light: ctx.light, isle: isleNow() }); J.c = c.canvas.getContext('2d'); J.cv = cv; J.key = key;
+    if (!live) { const t0 = now(); if (!prog(L.fam, true)) { ST.dead = 1; ST.plain++; return false; } for (const f of steps(J)) if (f() === false) { ST.plain++; return false; } ST.glMs += now() - t0; ST.pics++; LAST.set(key, typeof WeakRef !== 'undefined' ? new WeakRef(cv) : null); return true; }
+    if (!prog(L.fam, false) && PRG[L.fam] && PRG[L.fam].bad) { ST.dead = 1; ST.plain++; return false; }
+    const o = LAST.get(key), old = o && o.deref(); if (old && old !== cv && old.width > 1) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(old, 0, 0, P, P); c.restore(); ST.kept = (ST.kept || 0) + 1; } else { standIn(J, M); ST.stand++; } LAST.set(key, typeof WeakRef !== 'undefined' ? new WeakRef(cv) : null); J.Z = steps(J); J.i = 0; JOBS.set(key + '|' + (++ST.jobN || (ST.jobN = 1)), J); return true; }
+  /* one step a frame of the nearest waiting picture */
+  function tick(ctx) { live = true; if (!JOBS.size) return; const X = ctx.X, me = (X && X.me) || { x: 0, y: 0 }; let best = null, bk = null, bd = 1e9; JOBS.forEach((J, k) => { if (J.cv.width <= 1) { JOBS.delete(k); return; } const d = (J.i ? -3 : 0) + Math.hypot(J.x0 + 4 - me.x, J.y0 + 4 - me.y); if (d < bd) { bd = d; best = J; bk = k; } });
+    if (!best || !prog((LAND[best.land] || LAND.belnave).fam, false)) return; const t0 = now(); let ok = true; try { ok = best.Z[best.i++]() !== false; } catch (e) { ST.why = String(e && e.message || e); ok = false; } const d = now() - t0; ST.steps++; ST.stepMax = Math.max(ST.stepMax, d); if (!ok || best.i >= best.Z.length) { JOBS.delete(bk); ST.pics++; } }
+  const finish = () => { JOBS.forEach(J => { while (J.i < J.Z.length) J.Z[J.i++](); }); JOBS.clear(); };
+  if (typeof HD !== 'undefined' && HD.use) {
+    HD.chunk('belfry', paint);
+    HD.use('belfry', 'ground', { start(ctx) { live = false; ST.dead = 0; JOBS.clear(); LAST.clear(); CTX = ctx; const L = LAND[ctx.land]; if (L) prog(L.fam, false); }, under(c, ctx) { tick(ctx); }, leave() { live = false; JOBS.clear(); LAST.clear(); CTX = null; } });
+  }
+  return { whole, S: ST, LAND, shape, prog, finish, busy: () => JOBS.size };
 })();
 if (typeof window !== 'undefined') window.BEL_GROUND = BEL_GROUND;
