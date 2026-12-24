@@ -1461,3 +1461,4 @@ Every new boss painter (rift fiends, Tower bosses, minis that get their own art)
 - v637 boss Vesperax: the orchid mantis can be met, fought and beaten: her six moves, her policy and what her blows look like (30g4), in all twelve arenas (spec.roam, 30h). Tests: _forest-boss-vesperax, _forest-boss-sim, _forest-boss-fight.
 - v637 boss Orivane: the crown dragon can be met, fought and beaten: his six moves, his policy and his gold lightning (30g5), in all twelve arenas. Test: _forest-boss-orivane.
 - v637 boss models ahead: no great beast is seen as its plain figure any more and none costs a long frame when it is put in the world: 30g95 AF_WARM makes the model of whoever is near or announced a few ms a frame and gives the others back.
+- v638: the Hollow Cantor keeps his body in the Procession (30g3a): since v637 the masks' mesh was a generator never run to its end, and a plain disc stood in for him.
