@@ -705,6 +705,7 @@ function closeArcade(quiet) {
   lastStatAt = Date.now();
   if (!quiet) devRun = null;   // v489 DV: a real leave ends the Level chooser's pass (09b); a Retry or Next (quiet) keeps it
   if (!quiet && mapOpen) renderMapTab();
+  else if (mapOpen) setTimeout(() => { try { const cv = document.querySelector('#worldCanvas canvas'); if (mapOpen && !arc.open && cv && cv.width < 2) renderMapTab(); } catch (e) {} }, 0);   /* v641: (31z let the chart's picture go while the stage ran) */
   if (arc.mode === 'dungeon') saveSoon();
   arc.mode = null;
 }

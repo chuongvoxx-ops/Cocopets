@@ -2265,7 +2265,7 @@ GAMES.dungeon = {
     // thrown out to make room for itself
     let ringB = null;
     /* FA: the forest keeps fewer (the view's and those he walks toward), told by the forest itself; every other stage CHUNK_MAX as ever */
-    const chunkCap = () => (FR && FR.chunkMax && ringB ? FR.chunkMax(ringB[2] - ringB[0] - 1, ringB[3] - ringB[1] - 1) : CHUNK_MAX);
+    const chunkCap = () => (FR && FR.chunkMax && ringB ? FR.chunkMax(ringB[2] - ringB[0] - 1, ringB[3] - ringB[1] - 1) : ringB && !FD && !(warmB && g.t < warmUntil) ? Math.min(CHUNK_MAX, Math.max(16, (ringB[2] - ringB[0] + 1) * (ringB[3] - ringB[1] + 1) + 5)) /* v641: the view and its ring, five more (memory on a phone); a view about to widen: all */ : CHUNK_MAX);
     /* (v464 RZ-U) a view about to widen (an Anima's ultimate pulling the camera back) can have its floor painted ahead: warmView(z, x, y, secs)
        names the chunks the view at g.zoom x z round (x, y) (default the camera) will show; for secs they are painted one an idle frame
        (after the view's own and its ring's, within the same budget) and kept from being let go before the rest of the cache */
@@ -2317,7 +2317,7 @@ GAMES.dungeon = {
       if (!mayPaint) return null;
       c = chunkPic(cx, cy, k2); dropPrep(key);
       chunks.set(key, c);
-      while (chunks.size > chunkCap()) { const k = farChunk() || chunks.keys().next().value; if (FR) freeChunk(chunks.get(k)); /* FA: given back at once */ chunks.delete(k); stale.delete(k); }
+      while (chunks.size > chunkCap()) { const k = farChunk() || chunks.keys().next().value; freeChunk(chunks.get(k)); /* FA: given back at once (v641: in every stage) */ chunks.delete(k); stale.delete(k); }
       return c;
     }
     function prewarm() {
@@ -3631,6 +3631,7 @@ GAMES.dungeon = {
         try { if (typeof MOBY_GL !== 'undefined') MOBY_GL.release(); } catch (e) {}   /* v450 MD: Moby Dick's GPU buffers given back with the stage (its mesh kept for the next one) */
         try { if (typeof GOLDEAGLE_GL !== 'undefined') GOLDEAGLE_GL.release(); } catch (e) {}   /* v451 GE: Golden Eagle's GPU buffers given back with the stage (its meshes kept for the next one) */
         try { if (typeof TIAMAT_GL !== 'undefined') TIAMAT_GL.release(); } catch (e) {}   /* v451 TM: Tiamat's GPU buffers given back with the stage (its meshes kept for the next one) */
+        try { chunks.forEach(freeChunk); chunks.clear(); prepped.forEach(o => freeChunk(o.cv)); prepped.clear(); } catch (e) {}   /* v641: the ground's pictures given back with the stage, not when WebKit gets round to it */
         try { SLEEK.release(); } catch (e) {}   /* v483 UB: the controls' kept pictures given back with the stage (WebKit's canvas memory) */
         try { if (JUMP.live && JUMP.live.me === me) JUMP.live = null; JUMP.reset(); } catch (e) {}   /* v490 JB: no offers or leaps past the stage */
         // v404 IF: (the user, iPhone: the Ifrit fight "doesn't load") the closed stage's canvases are given back now, not when the
