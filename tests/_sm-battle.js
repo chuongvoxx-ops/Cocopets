@@ -11,6 +11,7 @@ const path = require('path');
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: DPR, hasTouch: true });
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' '))); page.on('console', m => { if ((m.type() === 'warning' || m.type() === 'error') && /Samael|GFX|GLM|shader/i.test(m.text())) errors.push('console: ' + m.text().slice(0, 600)); });
   await page.addInitScript(() => { window.__NG_GL = 0; window.__SM_GL = 0; window.__SM_GLHQ = 1; });
+  if (process.env.HD) await page.addInitScript(() => { window.__AF_GL = 1; });   // (vNEXT HD: the new body, 31s1; without HD=1 the old one)
   await page.goto('file://' + path.resolve(__dirname, '..', process.env.HTML || 'test-sm.html'));
   await page.waitForFunction(() => window.__pp, null, { timeout: 120000 }); await page.waitForTimeout(300);
   await page.evaluate(({ K }) => { const P = window.__pp; P.quickStart('Bot'); P.st.unlockAll = true; P.st.dun.god = false; P.st.energy = 100; P.st.dun.best = 99; P.ANIMA_ORDER.forEach(a => P.st.animas.have[a] = K); P.st.animas.eq = 'aries'; P.st.animas.res = null; P.openMap(); }, { K });
@@ -32,6 +33,7 @@ const path = require('path');
     window.__SMB = { G, D, P, step(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { D.eshots.length = 0; for (const m of D.mons) { m.atkCd = 99; } G.update(1 / 60); } } };
     return { summon: AN.summon(), hp: D.ST.hp, place: !!best };
   }, { K });
+  if (process.env.HD) console.log('hd', await page.evaluate(() => { window.__SM_GL = 1; window.__NG_GL = 1; window.__SMB.D.AN.sm.warm(); let n = 0; while (!HDSM.tick(50) && n++ < 2000); return JSON.stringify({ on: SAMAEL_HD.on(), ready: SAMAEL_HD.ready(1), wanted: HDSM.wanted, n, fx: SAMAEL_FX.can(), why: SAMAEL_FX.why }); }));
   console.log('setup', JSON.stringify(setup)); if (!setup || !setup.summon) { console.log(errors); await browser.close(); return; }
   const out = [], tag = process.env.TAG || `sm-k${K}-d${DPR}`, OUTD = process.env.OUT || 'shots/v435-SM';
   const state = () => page.evaluate(() => { const { D } = window.__SMB, AN = D.AN, a = AN.S.list[0], SM = AN.sm, ms = D.mons.filter(m => !m.boss && !m.dead).slice(0, 8);
@@ -81,6 +83,7 @@ const path = require('path');
     const r2 = await page.evaluate(() => { const { D } = window.__SMB, AN = D.AN; Object.assign(AN.S, { used: false, gauge: 1, resDone: false, list: [], fx: [] }); const ok = AN.summon(); window.__SMB.step(5); const a = AN.S.list[0]; const s1 = { ok, st: a && a.st, ready: a && a.sm.ready, life: a && +a.life.toFixed(1) }; if (a) a.life = 0.01; window.__SMB.step(16.5); s1.after = AN.S.list.length; window.__SMB.step(4); s1.gpu = window.SAMAEL_GL.gpuCount(); return s1; });
     console.log('again', JSON.stringify(r2)); }
   require('fs').writeFileSync(path.resolve(__dirname, '..', `${OUTD}/${tag}-list.json`), JSON.stringify(out));
+  if (process.env.HD) console.log('hd end', await page.evaluate(() => JSON.stringify({ wanted: HDSM.wanted, body: SAMAEL_HD.stats, fails: SAMAEL_HD.fails, fx: SAMAEL_FX.stats, why: SAMAEL_FX.why })));
   console.log('errors', errors.length, JSON.stringify(errors.slice(0, 6)));
   await browser.close();
 })().catch(e => { console.error(e); process.exit(2); });
