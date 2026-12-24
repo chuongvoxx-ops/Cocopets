@@ -1139,6 +1139,24 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
    landed (`me.hurtT` falling back to 0); a blow dodged or warded is not one.
 10. **Shader cost.** Nothing was added to the shared GLM shader or the FGFX painter: ore, sockets and icons are Canvas 2D
     drawn through `ents()` (plain for now); the id blocks 3920–3959 and 2360–2379 are unused so far.
+#### Pass 2, step 1 (vNEXT)
+
+1. **The exchange screen (`30i5-forest-exchange-ui.js`).** A camp service (`camp.service`, key `afex`) mounted by the module `economy` through `AF_ECON.exchangeScreen(X, made,
+   drawIcon)`. `AF_ECON.EX_UI` is its list: the row's words and, in `get`, the outputs it offers. A node test holds the words to the rules' counts and proves that
+   everything the forest gives in play reaches one of the game's own stores through the rows offered.
+2. **The rules it needed (30i3).** `quote(id, choice, { times, keep })` says what the step would pay, give and why not (`choice | short | full`), changing nothing; `exchange` takes
+   `keep` (items of a pool never paid with) and `tx` (an id made when the trade was shown: the same press again is `dup`); a full bag is `full`, no longer `short`. The screen passes
+   the quote's own plan as `pay`: what is shown is what is paid.
+3. **New rate `ref`:** 3 refined parts for 1 chosen refined part. Refined armour and headgear parts are given in play and had no use without the Refit. The trophy rule is in play.
+   The study page (`page`) and the Refit are not offered.
+4. **Not offered, on purpose:** forest gems for forest gems, and parts of armour or headgear as a trade's result: nothing uses them until the Refit exists.
+   When it does: add them to `get` in `EX_UI`.
+5. **A pet that stands still (30f2 `space`, the Capback's return).** Stags and otters keep an attack's length away between two attacks; cornered or chased for 1.1 s they attack from
+   where they are. Tapirs come back into their cloud's reach once their caps are full. `tests/_forest-pop-stand.js` measures attacks and harm of all six over 60 s and holds the three
+   to the harm of herons, crabs and geckos (`LIB=` another worktree's `_forest-pop-lib.js`: that build's numbers).
+6. **Pictures nobody looks at (30a2 `trim`)** go after 20 s, below the ceiling too. `stay: 1` in a bake's options keeps a picture that is wanted the moment something happens (the
+   effects' shards, the pearl); `keep: 1` is never let go. Whoever draws asks again ahead of the view (30e9 `want`, 30f3 `ents`). `tests/_fa-int-back.js` walks and travels away and back.
+
 ### W4 (mini-bosses: `30g-forest-bosses.js`, `30g1-forest-thornwake.js`, `30g7-forest-nacrecoil.js`; pass 1)
 
 1. **Two layers.** `AF_BOSS` (pure, runs in node: shapes, the stat template, the registry, the move runner) and the module
