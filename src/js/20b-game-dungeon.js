@@ -189,6 +189,7 @@ GAMES.dungeon = {
     /* one big banner at a time; small ones stack two deep, newest at the bottom */
     function banner(s, sub, color, life, big, astral, kind) {   /* (v483 UB: kind, optional: 'hazard' (a trap's first warning), 'boss' (a boss's roar): the sleek banner's accent, 20b4) */
       if (banners.some(b => b.s === s && b.t < 0.5)) return;
+      if (big && g.intro > 0 && F.rift && s === F.rift.name.toUpperCase()) { g.introSay = sub || ''; g.introK = Math.max(g.introK || 0, Math.min(life || 1.6, 2.6)); return; }   /* vNEXT HD: the stage's name stands on its opening card already: the card takes the line and stays for it, no second title under it */
       const same = banners.filter(b => b.big === !!big);
       if (big) same.forEach(b => { b.t = Math.max(b.t, b.life * 0.8); });
       else if (same.length >= 2) banners.splice(banners.indexOf(same[0]), 1);
@@ -1900,7 +1901,7 @@ GAMES.dungeon = {
       g.ts = g.slowT > 0 ? 0.3 : 1; if (g.slowT > 0) g.slowT -= dtReal;
       const dt = dtReal * g.ts; curDt = dt;
       if (!g.won && !me.dead) g.elapsed += dt;
-      if (g.intro > 0) g.intro -= dt;
+      if (g.intro > 0) g.intro -= dt; if (g.introK > 0) g.introK -= dt;
       if (FD && !FD.S.started && g.intro <= 0.5) FD.start();
       if (g.bossWake === 1 && M.bossAt) { const bm = makeBoss(); bm.x = M.bossAt.x; bm.y = M.bossAt.y; bm.act = 'sleep'; bm.landed = true; mons.push(bm); g.boss = bm; g.bossWake = 2; }
       if (g.bossWake === 2 && g.boss && hyp(me.x - g.boss.x, me.y - g.boss.y) < 8.5 && los(me.x, me.y, g.boss.x, g.boss.y)) { g.bossWake = 3; g.boss.act = 'enter'; g.bossIntro = 2.8; g.bossShow = null; g.slowT = Math.max(g.slowT, 0.4); flash(0.35, g.boss.glow); shake(9, 0.5); api.sfx.hum(); ring(g.boss.x, g.boss.y, 0.3, 4, 0.9, g.boss.glow, 0.35); }
@@ -3408,16 +3409,18 @@ GAMES.dungeon = {
       // combo fever: the edges glow pink on a long streak
       if (g.combo >= 15) { const a = Math.min(0.35, (g.combo - 15) / 60 + 0.12) * (0.75 + 0.25 * Math.sin(g.t * 8)), dpr = arc.dpr; feverFull = screenPic(feverFull, Math.round(W * dpr), Math.round(H * dpr), edgeGlow(255, 155, 210, 0.35, 0.72)); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.globalAlpha = a; c.drawImage(feverFull, 0, 0); c.restore(); }
     }
+    /* vNEXT HD: the opening card's line: what the stage says there (its own mod.card() or its spec's card / introSub), else its goal */
+    function cardLine() { if (g.introSay) return g.introSay; if (!RIFT) return ''; try { const md = RIFT.self && RIFT.self.mod, R2 = RIFT_BY_ID[F.rift.id], SP = R2 && R2.stages && R2.stages[F.rift.stage], s = (md && md.card && md.card()) || (SP && (SP.card || SP.introSub)); if (s) return s; } catch (e) {} return RIFT.goal(); }
     function drawBanners(c) {
       /* v483 UB: (the user: "make it modern and sleek ... when it comes to really long banners all the text are in frame") every
          banner and the stage's opening card by SLEEK (20b4-sleek-ui.js): plates, typography, every line fitted to the screen's
          safe width; the timings and the queue (banner(), above) as they were */
       const W = api.W, H = api.H;
       SLEEK.banners(c, banners, W, H, g.t);
-      if (g.intro > 0) {
-        const spec = F.forest ? (FR && FR.intro && FR.intro()) || null /* AF: the forest's own card, or none */ : F.rift ? { kicker: F.name.toUpperCase(), title: F.rift.name.toUpperCase(), subs: [[F.rift.kind === 'boss' ? `${F.bossName} waits ahead` : RIFT ? RIFT.goal() : '', '#FFE9A0']], color: PB.accent }
+      if (g.intro > 0 || g.introK > 0) {
+        const spec = F.forest ? (FR && FR.intro && FR.intro()) || null /* AF: the forest's own card, or none */ : F.rift ? { kicker: F.name.toUpperCase(), title: F.rift.name.toUpperCase(), subs: [[F.rift.kind === 'boss' ? `${F.bossName} waits ahead` : cardLine(), '#FFE9A0']], color: PB.accent }
           : { kicker: PB.name.toUpperCase(), title: `FLOOR ${F.n}`, subs: [M.sec && M.sec !== F.biome ? [`with parts of ${BIOMES[M.sec].name}${M.ter ? ' and ' + BIOMES[M.ter].name : ''}`, 'rgba(232,224,255,.92)'] : null, [F.boss ? `Finale: ${F.bossName} waits in the arena` : `Guardian: ${F.bossName}`, '#FFE9A0']].filter(Boolean), color: PB.accent };
-        if (spec) SLEEK.intro(c, W, H, spec, Math.min(1, g.intro / 0.6));
+        if (spec) SLEEK.intro(c, W, H, spec, Math.min(1, Math.max(g.intro, g.introK || 0) / 0.6));
       }
     }
     // (a test can time the frame's pieces: with g.prof set, each piece is flushed and its time added there)

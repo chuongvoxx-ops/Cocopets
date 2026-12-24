@@ -1021,9 +1021,10 @@ var BELFRY_HALL = (() => {
       const tk = want ? want.k : 0; if (want) { R2.x = want.x; R2.y = want.y; R2.zoom = want.zoom; } R2.k += (tk - R2.k) * Math.min(1, (S.dt || 1 / 60) * 3); if (!want && R2.k < 0.02) { R2.k = 0; R2.zoom = 1; }
       return R2.k > 0.001 || R2.zoom !== 1 ? { x: R2.x, y: R2.y, k: ease(R2.k), zoom: want ? want.zoom : lerp(1, R2.zoom, R2.k) } : null; }
 
-    if (!PS.dep.length && !PS.sel && !PS.carry) X.after(1.6, () => X.banner('THE HALL OF THREE TIDES', 'Three sealed gates, three crystals. Stand at a gate to choose its trial', P.TURQ_HI, 3.4, true, true));
-    else X.after(1.0, () => X.banner('THE HALL OF THREE TIDES', `Crystals returned: ${PS.dep.length}/3${PS.carry ? ` · the ${BR[PS.carry].crystal} is still in your keeping` : ''}`, P.TURQ_HI, 3, true, true));
-    return { update, goal, hint, drawGround, drawOver, cam, hideHud: () => false, guardPost: () => ({ x: DOOR.x + 2.6, y: DOOR.y + 2.6 }), trials: TR, deposit, collect, useGate, failTrial, doorStart, PS: () => PS, S };
+    /* vNEXT HD: one title: the opening card (20b) says this line from the start (card, below), and the banner only makes it stay */
+    const card = !PS.dep.length && !PS.sel && !PS.carry ? 'Three sealed gates, three crystals. Stand at a gate to choose its trial' : `Crystals returned: ${PS.dep.length}/3${PS.carry ? ` · the ${BR[PS.carry].crystal} is still in your keeping` : ''}`;
+    X.after(1.6, () => X.banner('THE HALL OF THREE TIDES', card, P.TURQ_HI, 3, true, true));
+    return { card: () => card, update, goal, hint, drawGround, drawOver, cam, hideHud: () => false, guardPost: () => ({ x: DOOR.x + 2.6, y: DOOR.y + 2.6 }), trials: TR, deposit, collect, useGate, failTrial, doorStart, PS: () => PS, S };
   }
 
   /* ======================= the stage spec ======================= */
