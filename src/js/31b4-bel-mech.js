@@ -214,7 +214,14 @@ const BEL_MECH = (() => {
   };
   const ART = new Map();
   const ctxOf = () => (typeof HD !== 'undefined' && HD.ctx ? HD.ctx() : null);
-  function art(name, v) { const D = DEF[name]; if (!D || !A) return null; const M1 = D.m || (D.m = new Map()), was = M1.get(v), X = ctxOf(); if (was && !was.bad && was.__c === X && X) return was; const li = lightOf(), key = `hd:belm:${li}:${name}:${v}`; let p = ART.get(key); if (p && !p.bad && (!X || p.__c === X)) return p; const o = Object.assign({ stay: 1 }, D.o ? D.o(v) : {}); o.light = lit(li, o); if (o.k) o.px = Math.round(A.res * o.k);   /* (k: a big one at a little less than the zoom's sharpness) */ p = A.bake(key, D.src ? D.src(v) : q => D.f(q, v), o); p.__c = X; ART.set(key, p); M1.set(v, p); return p; }
+  function art(name, v) { const D = DEF[name]; if (!D || !A) return null; const M1 = D.m || (D.m = new Map()), was = M1.get(v), X = ctxOf(); if (was && !was.bad && was.__c === X && X) { if (was.fr.length || was.q) kin(name, v, M1); else back(was); return was; } const li = lightOf(), key = `hd:belm:${li}:${name}:${v}`; let p = ART.get(key); if (p && !p.bad && (!X || p.__c === X)) return p; const o = Object.assign({ stay: 1 }, D.o ? D.o(v) : {}); o.light = lit(li, o); if (o.k) o.px = Math.round(A.res * o.k);   /* (k: a big one at a little less than the zoom's sharpness) */ p = A.bake(key, D.src ? D.src(v) : q => D.f(q, v), o); p.__c = X; ART.set(key, p); M1.set(v, p); return p; }
+  /* v640 HD (the user's iPhone, 2026-12-24: a socket that had just taken its crystal was the old flat grey one): over the kit's ceiling the pictures nobody drew for 20 s are let go, and they are the ones a
+     machine has not come to yet (the socket's closed claws, a lit wheel, a turned leaf). They were never asked for again, so that state stayed in the old art for the rest of the stage. Now: such a picture is
+     painted again at once, one a frame, the others over the next frames; and while a piece is in sight, its other states are kept as if they were drawn too */
+  let bkF = -1, kinN = 0; const fr0 = X => (X && X.g ? X.g.t : 0);
+  function back(p) { const f = fr0(ctxOf()); if (f !== bkF) { bkF = f; A.bake(p.key); A.finish(p); } else A.bake(p.key); }
+  const KIN = { socket: v => v[0], leaf: v => v.split('@')[0] }, kinOf = (n, v) => (KIN[n] ? KIN[n](String(v)) : '');
+  function kin(name, v, M1) { if (M1.size < 2 || ++kinN % 32) return; const g = kinOf(name, v), t = performance.now(); M1.forEach((p, k) => { if (p.fr.length && kinOf(name, k) === g) p.at = t; }); }
   const on = () => { try { return !!A && typeof HD !== 'undefined' && HD.on('belfry'); } catch (e) { return false; } };
   /* a piece laid down as BEL_DOORS.pic does */
   function pic(c, name, v, Xs, Ys, T, o) { if (!on() || !DEF[name]) return false; const p = art(name, v); if (!p) return false; if (!p.fr.length) return false; if (Xs < -5000) return true; if (!o) return A.draw(c, p, Xs, Ys, T, 0);
