@@ -28,7 +28,7 @@ var BEL_GROUND = (() => {
     beltide:    { fam: 0, g: [2.70, 1.25], base: '#979E93', base2: '#76827D', seam: '#1F4241', q: [0.55, 0.6, 0.5, 0.7], t: [1, 0.6, 0.4, 0.8], wall: '#C2C3B4', deep: '#081C24' },
     belplat:    { fam: 0, g: [2.10, 1.65], base: '#9BA19A', base2: '#747F80', seam: '#17302F', q: [0.5, 0.45, 0.35, 0.8], t: [0.8, 0.6, 0, 1], wall: '#C8C8BA', deep: '#081C24', rings: 1 },
     belfoundry: { fam: 1, x: 1.75, g: [1.85, 1.20], base: '#5A6266', base2: '#454D51', seam: '#0C1012', q: [0.4, 0.1, 0.5, 0.7], t: [0.7, 1, 1, 0.3], wall: '#6A5A50', deep: '#04121A' },
-    belstorm:   { fam: 2, x: 1.45, g: [0.42, 0.42], base: '#605E68', base2: '#3D3E4A', seam: '#12131D', q: [0.8, 0.5, 0.3, 0.7], t: [0.6, 0.4, 1, 0.8], wall: '#7F8494', deep: '#0C1020' },
+    belstorm:   { fam: 2, x: 1.75, g: [0.42, 0.42], base: '#5F6068', base2: '#3A3D46', seam: '#12131D', q: [0.8, 0.5, 0.3, 0.7], t: [0.6, 0.4, 1, 0.8], wall: '#7F8494', deep: '#0C1020' },
   };
   const WH = 1.15, WT = 1.0, DROP = 0.95;
 
@@ -241,12 +241,12 @@ G floorG(vec2 p,float dw,float dg,float br){ G g=G(vec3(0.),0.,0.,0.); float a=f
   /* ---- the storm galleries: long setts in herringbone on the old lattice, puddles holding the purple sky, gutters every nine rows, moss and lichen, a kerb of worn blocks at the edge */
   STORM = `
 #undef RFL
-#define RFL vec3(.36,.33,.54)
+#define RFL vec3(.24,.22,.37)
 vec4 herr(vec2 p,out vec2 l,out vec2 sz){ vec2 c=floor(p/uG.x); for(int i=0;i<4;i++){ vec2 o=c-(i==1?vec2(1.,0.):i==3?vec2(0.,1.):vec2(0.)); float s=o.x+o.y,d=o.x-o.y; bool ho=i<2; bool ok=ho?(mod(s,2.)<.5&&mod(d,4.)<.5):(mod(s,2.)>.5&&mod(d+1.,4.)<.5); if(ok){ sz=(ho?vec2(2.,1.):vec2(1.,2.))*uG.x; l=p-o*uG.x; return vec4(o,ho?0.:1.,1.); } } l=vec2(0.); sz=vec2(1.); return vec4(c,0.,0.); }
 G floorG(vec2 p,float dw,float dg,float br){ G g=G(vec3(0.),0.,0.,0.); vec2 w=p+.020*(vec2(vn(p*5.),vn(p*5.+9.))-.5),l,z; float a=fb(p*.45+3.),b=fb(p*1.7+7.),c3=fb(p*6.3),ed=exp(-max(dg,0.)*1.2);
   vec4 q=herr(w,l,z); float hid=h21(q.xy*1.7+5.),h2=h21(q.xy*2.3+11.); vec2 dd=min(l,z-l); float R=.05+.04*h2; float e=dd.x<R&&dd.y<R?R-length(R-dd):min(dd.x,dd.y); float chip=.05*sm(.62,.82,vn(p*6.+q.xy)); float in_=sm(.008,.034,e-chip*sm(.2,.0,e));
-  float miss=step(.972,h21(q.xy+77.)); vec3 st=mix(uB1,uB2,sat(hid*1.1+a*.5-.32)); st*=(.52+.66*c3)*(.80+.55*sm(.3,.7,fb(p*.33+12.))); st=mix(st,st*vec3(1.22,1.05,.84),sm(.42,.68,b)*.7); st=mix(st,st*vec3(.78,.98,1.02),sm(.5,.72,fb(p*.9+61.))*.6); st*=1.+(vn(p*36.)-.5)*.2*fin(36.); vec2 al=q.z<.5?p:p.yx; st*=.90+.20*vn(al*vec2(2.,17.)); st*=mix(.55,1.,sm(.0,.12,e)); st+=st*.35*sm(.015,.035,e)*(1.-sm(.035,.075,e)); float ck=sm(.87,.91,rg(p*.8+q.xy*3.))*step(.72,h2); st*=1.-.55*ck;
-  float h=in_*.028+.045*sqrt(sm(0.,.12,e))-.05*sm(.02,.20,e)*sm(.55,.9,h2)+hid*.040+c3*.022+b*.03-ck*.02; float gl=.38+.25*sm(.4,.7,a);
+  float miss=step(.972,h21(q.xy+77.)); vec3 st=mix(uB1,uB2,sat(hid*1.1+a*.5-.32)); st*=(.52+.66*c3)*(.80+.55*sm(.3,.7,fb(p*.33+12.))); st=mix(st,st*vec3(1.22,1.05,.84),sm(.42,.68,b)*.7); st=mix(st,st*vec3(.78,.98,1.02),sm(.5,.72,fb(p*.9+61.))*.6); st*=1.+(vn(p*36.)-.5)*.2*fin(36.); vec2 al=q.z<.5?p:p.yx; st*=.90+.20*vn(al*vec2(2.,17.)); st*=mix(.55,1.,sm(.0,.12,e)); st+=st*.85*sm(.012,.032,e)*(1.-sm(.032,.070,e))*sm(.25,.6,b+.15); { /* rain lying on the worn tops */ float ws=sm(.52,.80,vn(al*vec2(1.7,6.)+q.xy*3.7))*sm(.04,.12,e); st+=vec3(.030,.034,.046)*ws*(.4+.9*hid); } st*=.82+.34*h2; float ck=sm(.87,.91,rg(p*.8+q.xy*3.))*step(.72,h2); st*=1.-.55*ck;
+  float h=in_*.040+.070*sqrt(sm(0.,.13,e))-.05*sm(.02,.20,e)*sm(.55,.9,h2)+hid*.040+c3*.022+b*.03-ck*.02; float gl=.38+.25*sm(.4,.7,a);
   vec3 jo=mix(uSe*(.7+.8*b),weedC(sat(.02+.8*c3))*vec3(.85,1.,1.05),sm(.47,.66,fb(p*.7+50.))*uQ.y*1.3); st=mix(st,jo,miss); h-=miss*.06; vec3 c=mix(jo,st,in_);
   /* lichen in rosettes, moss creeping from the edge */
   { vec3 ce=cel(p*1.35+.35*vn(p*2.4)); float rd=ce.x+.10*(vn(p*9.)-.5)+.05*(vn(p*23.)-.5),sz2=.16+.20*fract(ce.z*7.); float li=(1.-sm(sz2-.03,sz2,rd))*step(.66,ce.z)*sm(.42,.60,fb(p*.5+33.)+.1*ed); float rim=sm(sz2*.45,sz2*.95,rd); vec3 lc=mix(vec3(.17,.20,.17),fract(ce.z*13.)<.4?vec3(.34,.30,.13):vec3(.36,.39,.35),rim)*(.6+.7*vn(p*17.)); c=mix(c,lc,li*.72*sm(.0,.03,e)); gl=mix(gl,.12,li*.7); h+=li*.008*rim; }
@@ -254,7 +254,7 @@ G floorG(vec2 p,float dw,float dg,float br){ G g=G(vec3(0.),0.,0.,0.); vec2 w=p+
   /* the gutter: a running channel between two lines of dressed blocks */
   { float d=abs(mod(p.y-.5+4.5,9.)-4.5); if(d<.40){ float k=sm(.40,.385,d),up=step(mod(p.y-.5+4.5,9.),4.5); float u=p.x/.86+up*.5,i=floor(u),f=fract(u),e2=min(min(f,1.-f)*.86,min(d-.16,.385-d)); vec3 bc=mix(uB1*1.16,uB2*1.1,h11(i+up*9.))*(.65+.55*c3); bc=mix(uSe,bc*mix(.6,1.,sm(0.,.07,e2)),sm(.006,.03,e2)); float hb=.055+.03*sqrt(sm(0.,.06,e2)); float wa_=sm(.165,.15,d+.02*(vn(vec2(p.x*3.,up))-.5)); c=mix(c,bc,k); h=mix(h,hb,k); gl=mix(gl,.45,k); if(wa_>0.){ float fl=vn(vec2(p.x*1.6,p.y*19.+vn(p*2.)*2.)); c=mix(c,vec3(.010,.011,.022)+vec3(.06,.055,.11)*fl,wa_); h=mix(h,-.05+.015*fl,wa_); g.w=wa_; } } }
   /* puddles, where they always were; each holds a piece of the storm sky */
-  float pu=0.; for(int i=0;i<12;i++)if(uLs[i].z>0.){ vec2 k=(p-uLs[i].xy)/uLs[i].zw; k+=.9*(vec2(fb(p*.9+float(i)*3.),fb(p*.9+9.+float(i)*3.))-.5); pu=max(pu,1.05-length(k)); } pu=max(pu,(fb(p*.37+vec2(41.,7.))*.8+fb(p*1.3+2.)*.2-.60)*3.); pu-=.9*(h-.06)+.10*(1.-in_)*0.; float dm=sm(-.28,.02,pu),wt=sm(.0,.05,pu); c*=mix(1.,.60,dm); gl=mix(gl,.72,dm); c=mix(c,c*vec3(.34,.33,.45),wt); c+=vec3(.05,.05,.075)*wt*(1.-sm(.05,.09,pu))*sm(.3,.6,vn(p*2.)); h=mix(h,h*.12,wt); g.w=max(g.w,wt);
+  float pu=0.; for(int i=0;i<12;i++)if(uLs[i].z>0.){ vec2 k=(p-uLs[i].xy)/uLs[i].zw; k+=.9*(vec2(fb(p*.9+float(i)*3.),fb(p*.9+9.+float(i)*3.))-.5); pu=max(pu,1.05-length(k)); } pu=max(pu,(fb(p*.37+vec2(41.,7.))*.8+fb(p*1.3+2.)*.2-.60)*3.); pu-=.012*(hid-.5); float dm=sm(-.28,.02,pu),wt=sm(.0,.05,pu); c*=mix(1.,.60,dm); gl=mix(gl,.72,dm); c=mix(c,c*vec3(.34,.33,.45),wt); c+=vec3(.05,.05,.075)*wt*(1.-sm(.05,.09,pu))*sm(.3,.6,vn(p*2.)); h=mix(h,h*.12,wt); g.w=max(g.w,wt);
   /* the kerb */
   if(dg<.46){ float u=abs(dFdx(dg))>abs(dFdy(dg))?p.y:p.x; float k=sm(.455,.44,dg),q2=u/.92+.3,i=floor(q2),f=fract(q2),e2=min(min(f,1.-f)*.92,.44-dg); vec3 kc=mix(uB1*1.05,uB2,h11(i+3.))*(.50+.7*c3); kc=mix(kc,kc*vec3(1.2,1.04,.84),sm(.4,.7,b)*.6); kc=mix(uSe,kc*mix(.55,1.,sm(0.,.10,e2)),sm(.006,.03,e2-.03*sm(.6,.8,vn(p*6.)))); c=mix(c,kc,k); h=mix(h,.07+.04*sqrt(sm(0.,.09,e2))+c3*.03,k); g.w*=1.-k; gl=mix(gl,.45,k); }
   g.c=c; g.h=h; g.g=gl; return g; }`;
