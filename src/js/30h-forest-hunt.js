@@ -10,7 +10,7 @@
      was. So one call a frame near the player, one call every half second far away and one call after an hour's absence give the
      same forest, and a reload continues exactly where the save stopped (there are no callbacks to go stale). A boss on the
      road is nowhere but on its route: its place is the authored distance (the survey's link and passage lengths) covered in
-     the real time elapsed, at about 1.15 x the pet's run, with a pause at each bend.
+     the real time elapsed, at about 1.15 x the pet's run (0.85 x on the flight at 30%: it limps), with a pause at each bend.
    THE STATE IS THE SAVE   H.state() is plain JSON and is the hunt branch of st.af itself (AF.save.reg('hunt')): actor id,
      serial, species, HP, statuses, threat, destination, route and progress, used and queued thresholds, trails, the contest,
      reward key, reservations (an actor's `to`, a challenger's `pair`, the contest's `exit`), every timer and the dice.
@@ -44,6 +44,7 @@ const AF_HUNT = (() => {
     HEAVY_P: 1.2, LAND_H: 0.55, LAND_L: 0.5, STAG_L: 0.4, RIVAL_DMG: 0.02,   // the unseen exchange: chances and damage a power
     REPOP: DF.repopS * 1000, WAVE: 2000, STAGGER: 2000, KEEP: DF.pursuitS * 1000,
     PET_V: 4.3, FLEE_K: 1.15, CALM_K: 0.55,             // tiles/s: the pet's run (20b), a flight, a calm walk
+    HURT_K: 0.85,                                       // the second flight (at 30%): it limps, slower than the pet, so the hunt ends in a running fight and not in a second long run after it
     BEND: 0.6, PAUSE_PAD: 0.8, PAUSE_SPINE: 0.5,        // a turn of 35 degrees or more is a bend: drink at a pad, vault on a spine
     SIGHT: 9, EXAMINE: 1.25, DISENGAGE: 15000,          // 18 m, 2.5 m (tiles); a fight with no contact for 15 s is over
     ARR_GAP: 10000, GATE_WAIT: 5, GATE_WAIT_MAX: 30,    // no second arrival on the player within 10 s: wait at the far gate (s)
@@ -413,7 +414,7 @@ const AF_HUNT = (() => {
       const from = a.at, path = routeTo(Mof(from), c.d, c.by); if (!path) return false;
       a.last = from; a.at = 0; a.to = c.d; S.used[from] = NOW; a.pair = c.clash ? holders(c.d)[0].id : ''; a.sig = 0; a.clr = 0;
       a.st = kind === 'flee' ? 'fleeing' : kind === 'yield' ? 'yielding' : 'incoming';
-      a.r = { k: kind, n: path, off: 0, v: speed(kind), w: {}, t0: NOW + call, ni: 0, sx: -1, rc: -1, s0: 0, o: from, tr: '', by: c.by || [], h: 0, f: c.forced ? 1 : 0 };
+      a.r = { k: kind, n: path, off: 0, v: c.hurt ? C.PET_V * C.HURT_K : speed(kind), w: {}, t0: NOW + call, ni: 0, sx: -1, rc: -1, s0: 0, o: from, tr: '', by: c.by || [], h: 0, f: c.forced ? 1 : 0 };
       if (kind !== 'calm') { a.seen = 0; const m = Mpos(from); a.conf = { d: from, x: m.x, y: m.y, z: m.z, fl: 0, t: NOW }; a.r.tr = trails.begin(a, a.r, ++S.tn); }
       setTransit(a, [path[1]]);
       return true;
@@ -439,12 +440,12 @@ const AF_HUNT = (() => {
     /* every gate crossed so far is spent on ONE flight: the boss staggers, faces its gate, calls for 1.5 s and runs. Its HP
        is what the player left it; nothing heals, nothing is skipped, and it can be hit all the way. */
     function flee(a, why) {
-      const c = choose(a, 'flee', a.at, 0);
+      const c = choose(a, 'flee', a.at, 0); if (c && (a.q[1] || a.used[1])) c.hurt = true;
       if (!c || !depart(a, c, 'flee', C.CALL)) { a.lock = NOW + C.RETRY; return false; }
       const th = spend(a, 'flee'); a.lock = NOW + C.LOCK; a.defer = '';
       if (B && B.retire) B.retire(a.id);
       const gi = planOf(a.r).legs.findIndex(l => l.pass), g = gi >= 0 ? G.nodes[a.r.n[gi]] : null;
-      say('flee', a, { from: a.last, to: c.d, gate: g ? g.k : null, gait: GAIT[a.sp], th, why: why || 'threshold', call: C.CALL, runAt: a.r.t0, clash: !!c.clash, bypass: (c.by || []).slice(), other: a.pair || null, trail: a.r.tr, hp: a.hp, retire: true, lockUntil: a.lock });
+      say('flee', a, { from: a.last, to: c.d, gate: g ? g.k : null, gait: GAIT[a.sp], th, why: why || 'threshold', call: C.CALL, runAt: a.r.t0, clash: !!c.clash, bypass: (c.by || []).slice(), other: a.pair || null, trail: a.r.tr, hp: a.hp, retire: true, lockUntil: a.lock, hurt: !!c.hurt });
       return true;
     }
     /* thresholds: crossing 65% and 30% of maximum HP, once each. A crossing is first only noted (queued); it is spent the
@@ -888,7 +889,7 @@ AF.mod('hunt', (X, made) => {
   if (br) br.hunt = H.state();                    // the director's state is the save branch: saving st saves the hunt
   const offs = [];
   const BODY_IN = 30, BODY_OUT = 38, BODY_MAX = 2;   // tiles from the pet: a body is made inside, given up outside; two bodies at most (a contest), the third stays an actor
-  let acc = 0; const TM = X && X.me && X.sx && typeof AF_TRAILMARKS === 'function' ? AF_TRAILMARKS(X, H, made) : null;   /* (AF-int: the trails drawn and examined, 30h3) */
+  let acc = 0, gearT = 0, gearWas = 0; const TM = X && X.me && X.sx && typeof AF_TRAILMARKS === 'function' ? AF_TRAILMARKS(X, H, made) : null;   /* (AF-int: the trails drawn and examined, 30h3) */
   function bodiesTick(pet) {
     if (!Bm || !Bm.spawn || !pet) return;
     const rows = [];
@@ -921,6 +922,8 @@ AF.mod('hunt', (X, made) => {
       H.look({ d: at ? at.d : 0, x: me.x, y: me.y, fl, sees: W && W.los ? (id, q) => W.los({ x: me.x, y: me.y, fl }, q) : null, where: Bm && Bm.body ? id => { const b = Bm.body(id); return b ? { x: b.x, y: b.y, fl: (b.fl != null ? b.fl : b.af && b.af.fl) | 0 } : null; } : null });
       if (TM) TM.read();
       acc += dt || 0.2; if (acc >= 0.5) { acc = 0; bodiesTick(me); }
+      /* better arms put on (or another pet brought) between two hunts: the beasts nobody has struck yet are sized anew; one already struck keeps its health */
+      gearT -= dt || 0.2; if (gearT <= 0 && Bm && Bm.gear) { gearT = 1; const q = Bm.gear(); if (q !== gearWas) { gearWas = q; H.rescale(); } }
     },
   });
 });
