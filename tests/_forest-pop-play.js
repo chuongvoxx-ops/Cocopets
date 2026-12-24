@@ -8,7 +8,7 @@
 //   5 an evacuation by the real director: tells gone, bodies out of view first, the census;
 //   6 cost: the engine's update and draw with a grazing pack in view beside the same ground with no bodies (this machine only);
 //   7 captures of each species (SHOTS=1).
-const { open } = require('./_forest-world-lib'); const { floorDef } = require('./_forest-pop-lib');
+const { open } = require('./_forest-world-lib'); const { floorDef, load } = require('./_forest-pop-lib'), NS = load({}).AF_POP.NS, POOL = load({}).AF_POP.C.POOL;
 let n = 0, bad = 0; const ok = (c, m) => { n++; console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; return !!c; };
 const LV = +(process.env.LVL || 36), GEAR = +(process.env.GEAR || 0.6), only = process.env.ONLY ? process.env.ONLY.split(',') : null, want = k => !only || only.includes(k);
 const PACKS = { brinebuck: 'AF01-I', saltstilt: 'AF01-H', lockclaw: 'AF01-F', capback: 'AF04-K', reedvolt: 'AF04-C', veilwing: 'AF05-K' };
@@ -26,8 +26,8 @@ const SPEC = { brinebuck: [0.85, 4.5, 'line', 3], saltstilt: [0.65, 2, 'line', 1
     U.god = v => { P.st.dun.god = v; }; });
   /* 1 */
   let r = await page.evaluate(() => { const D = U.D(), p = U.pop(); U.step(60); return { L: p.level(), made: Object.keys(D.RIFT.made), bodies: p.count(), mons: D.mons.filter(m => !m.dead).length, af: D.mons.every(m => m.af), cen: p.census(), n: D.F.n, atk: D.ST.atk, hp: D.ST.hp, god: window.__pp.st.dun.god }; });
-  ok(r.made.includes('pop') && r.made.includes('species') && r.made.includes('hunt'), `the stage made ${r.made.join(', ')}`); ok(r.L === LV && r.cen.total === 880, `level ${r.L}, 880 slots counted, the stage's floor ${r.n}; the pet: ${r.atk} attack, ${r.hp} health (stage 3, weapon power ${GEAR})`);
-  ok(r.bodies === r.mons && r.af && r.bodies <= 48, `${r.bodies} bodies near the tent, and they are all the engine's monsters`);
+  ok(r.made.includes('pop') && r.made.includes('species') && r.made.includes('hunt'), `the stage made ${r.made.join(', ')}`); ok(r.L === LV && r.cen.total === NS, `level ${r.L}, ${NS} slots counted, the stage's floor ${r.n}; the pet: ${r.atk} attack, ${r.hp} health (stage 3, weapon power ${GEAR})`);
+  ok(r.bodies === r.mons && r.af && r.bodies <= POOL, `${r.bodies} bodies near the tent, and they are all the engine's monsters`);
   /* 2 */
   if (want('attack')) for (const id in PACKS) { const [tell, reach, shape, dist] = SPEC[id];
     const q = await page.evaluate(([id, key, dist]) => { const D = U.D(), g = D.g, me = D.me, W = U.W(), p = U.pop(), h = U.hab(key); U.go(key, 0, 5); U.step(20);
@@ -68,7 +68,7 @@ const SPEC = { brinebuck: [0.85, 4.5, 'line', 3], saltstilt: [0.65, 2, 'line', 1
   if (want('evac')) { const q = await page.evaluate(() => { const D = U.D(), p = U.pop(), key = 'AF01-L', h = U.hab(key); U.god(true); U.go(key, 0, 5); U.step(60); const had = U.bodies(key).length, hunt = D.RIFT.made.hunt; hunt.force({ place: [{ sp: 'thornwake', d: 1 }, { sp: 'nacrecoil', d: 5 }, { sp: 'orivane', d: 11 }] });
       const held = hunt.holds().map(x => x.hab); let inSight = 0, t = 0; const vis = new Map(), all = new Set(p.bodies()); for (; t < 12; t += 1 / 60) { window.__pp.arc.game.update(1 / 60); for (const m of all) { if (m.afGone && !m._c) { m._c = 1; if (vis.get(m)) inSight++; } if (!m.afGone) vis.set(m, p.inView(m.x, m.y, 0)); } if (!U.bodies(key).length && t > 2.2) break; }
       const c = p.census(); return { had, held: held.includes(h.ix), left: U.bodies(key).length, inSight, t, total: c.total, away: c.away, tells: D.zones.filter(z => z.src && z.src.af && held.includes(z.src.af.hab)).length, ore: hunt.holds().every(x => x.ore) }; });
-    console.log('  evacuation', JSON.stringify(q)); ok(q.had > 0 && q.held && q.left === 0 && q.inSight === 0 && q.tells === 0 && q.total === 880 && q.ore, `an arrival at 01: the pack in view ran off in ${q.t.toFixed(1)} s, none vanished in sight, no tell left, census 880 (${q.away} away), ore stays`); }
+    console.log('  evacuation', JSON.stringify(q)); ok(q.had > 0 && q.held && q.left === 0 && q.inSight === 0 && q.tells === 0 && q.total === NS && q.ore, `an arrival at 01: the pack in view ran off in ${q.t.toFixed(1)} s, none vanished in sight, no tell left, census ${NS} (${q.away} away), ore stays`); }
   ok(!errors.length, `no page errors ${errors.slice(0, 4).join(' | ')}`);
   console.log(`${bad ? bad + ' of ' + n + ' FAILED' : 'forest pop play: ' + n + ' checks passed'} (${((Date.now() - t00) / 1000).toFixed(0)} s)`); await T.browser.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('CRASH', e.message.slice(0, 1500)); process.exit(2); });
