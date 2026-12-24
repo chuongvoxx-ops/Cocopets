@@ -22,7 +22,7 @@
      (and af:kill, the same payload). tx = 'pk<slot>g<gen>': the transaction the economy pays from.
    RESPAWN  A defeated slot returns at its due time, unless: its pack is held or evacuating (the director), it would arrive in
      sight, within 15 m of the player, or inside a hitbox. Then it is tried again every 2 s, three to a pack at most, as a
-     hidden approach (a body set down out of sight that walks home) where one exists. The due time stays what it was.
+     hidden approach (a body set down out of sight that walks home) where one exists. Nor while its pack is fighting, nor for 45 s after (C.AFTER). The due time stays what it was.
      A clock that went backwards (a save from another day's clock) cannot duplicate anything (a return is one transition of one
      record) and cannot strand a slot: a due time further away than one refill is brought back to one refill from now.
    SAVE   st.af.pop = { v, t (last clock seen), n (kills, the serial), L, g (the 880 generation counters, base 36, three
@@ -43,6 +43,7 @@ const AF_POP = (() => {
     CALM: 0.75,             // a passage's pack is roused from this share of the usual distance: there is a breath between two
     NEAR: 15 * D.S,         // 15 m in tiles: no arrival this close to the player
     RETRY: 2000,            // ms between tries of a deferred arrival
+    AFTER: 45000,           // ms of peace after a fight before the fallen of that pack come back: none returns in the middle of it (a big pack would refill as fast as it falls, for ever)
     GROUP: 3,               // arrivals a pack a try (small groups)
     POOL: 72,               // engine bodies at once: THE one number to turn if a crowd costs too much
     SHARE: [1, 1, 0.834, 0.612], SHARE_LOW: 0.612,   // of it by picture quality (09c GQ: High, Balanced, Performance, Performance 30; Auto steps by itself) and with fewer effects: 72, 72, 60, 44; 44
@@ -94,7 +95,7 @@ const AF_POP = (() => {
     const enabled = o.enabled || (d => !C.PASS || C.PASS.includes(d));
     const dead = new Uint8Array(NS), due = new Float64Array(NS), hp = new Uint16Array(NS).fill(1000), gen = new Uint16Array(NS), tryAt = new Float64Array(NS);
     const pst = new Uint8Array(NH), eng = new Uint8Array(NH), plv = new Uint8Array(NH), started = new Uint8Array(NH), leaveAt = new Float64Array(NH), rfx = new Float64Array(NH), rfy = new Float64Array(NH), by = new Array(NH).fill(''), since = new Float64Array(NH);
-    const stats = { kills: 0, arrivals: 0, rejected: 0, mended: 0, deferred: { evac: 0, group: 0, sight: 0, near: 0, hitbox: 0, pool: 0, other: 0 }, lastReject: '' };
+    const stats = { kills: 0, arrivals: 0, rejected: 0, mended: 0, deferred: { evac: 0, fight: 0, group: 0, sight: 0, near: 0, hitbox: 0, pool: 0, other: 0 }, lastReject: '' };
     let L = S.L || 0, list = [], nextAt = 0, dirty = false, hunt = o.hunt || null, fleeing = [];
     if (S.g) for (let i = 0; i < N0; i++) gen[i] = parseInt(S.g.substr(i * 3, 3), 36) || 0;
     if (S.h) for (let i = N0; i < NS; i++) gen[i] = parseInt(S.h.substr((i - N0) * 2, 2), 36) || 0;
@@ -110,7 +111,7 @@ const AF_POP = (() => {
     const stateOf = hab => (pst[hab] === AWAY ? 'away' : pst[hab] === FLEE ? 'fleeing' : eng[hab] ? 'engaged' : 'home');
     /* ---- engaged / calm: the level snapshot ---- */
     function engage(hab) { if (pst[hab] !== HOME || eng[hab]) return false; eng[hab] = 1; plv[hab] = L; say('af:pack:aggro', { hab, key: info(hab).key, d: info(hab).d, L, t: now() }); return true; }
-    function calm(hab, why) { if (!eng[hab]) return false; eng[hab] = 0; plv[hab] = 0; say('af:pack:calm', { hab, key: info(hab).key, d: info(hab).d, why: why || 'safe', t: now() }); return true; }
+    function calm(hab, why) { if (!eng[hab]) return false; eng[hab] = 0; plv[hab] = 0; if (why !== 'evac') { const t = now() + C.AFTER; for (const ix of list) if (tb.sh[ix] === hab && tryAt[ix] < t) tryAt[ix] = t; } say('af:pack:calm', { hab, key: info(hab).key, d: info(hab).d, why: why || 'safe', t: now() }); return true; }
     const levelOf = hab => (eng[hab] && plv[hab] ? plv[hab] : L);
     function setLevel(v) { const L2 = Array.isArray(v) ? level(v) : Math.max(1, Math.min(top(), Math.floor(+v || 1))); if (L2 === L) return false; const was = L; L = S.L = L2; say('af:level', { L, was, t: now() }); return true; }
     /* ---- kills ---- */
@@ -136,7 +137,7 @@ const AF_POP = (() => {
       let next = Infinity; const grp = new Map();
       for (const ix of list.slice()) { const at = Math.max(due[ix], tryAt[ix]); if (at > NOW) { if (at < next) next = at; continue; }
         const hab = tb.sh[ix]; let why = null;
-        if (heldSlot(ix)) why = 'evac'; else if ((grp.get(hab) || 0) >= C.GROUP) why = 'group'; else if (hooks.gate) why = hooks.gate(ix, NOW) || null;
+        if (heldSlot(ix)) why = 'evac'; else if (eng[hab]) why = 'fight'; else if ((grp.get(hab) || 0) >= C.GROUP) why = 'group'; else if (hooks.gate) why = hooks.gate(ix, NOW) || null;
         if (why) { tryAt[ix] = NOW + C.RETRY; stats.deferred[why in stats.deferred ? why : 'other']++; if (tryAt[ix] < next) next = tryAt[ix]; continue; }
         grp.set(hab, (grp.get(hab) || 0) + 1); arrive(ix, NOW); n++; }
       nextAt = next; if (dirty) flush(); return n;
