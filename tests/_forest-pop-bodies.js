@@ -4,6 +4,7 @@
 //   the resolver and what it pays; the return as a hidden approach with the due time kept; streaming out and back with HP,
 //   ids and lives kept; a level change (idle packs follow, an engaged pack keeps its snapshot, no heal); cliffs; an evacuation
 //   with bodies: aggro broken, tells gone, the run out of view, nobody hidden while seen, nothing hurt, home again later.
+process.env.AF_SURVEY = '1';   /* (the rules on the survey's own 880 slots; the crowd on top of them: _forest-crowd-rules.js) */
 const { world } = require('./_forest-pop-lib');
 let n = 0, bad = 0; const ok = (c, msg) => { n++; if (!c) { bad++; console.log('FAIL', msg); } return !!c; };
 const hyp = Math.hypot, J = v => JSON.stringify(v);

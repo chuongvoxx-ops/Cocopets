@@ -4,6 +4,7 @@
 //   on absolute clock times, deferred and retried in small groups with the due time kept; save and reload mid-fight; a clock
 //   or a save rolled back; the census of 880 under evacuation with the REAL hunt director driving; a long seeded simulation
 //   with invariants (no slot alive twice, due times never move, the census constant, transactions unique).
+process.env.AF_SURVEY = '1';   /* (the rules on the survey's own 880 slots; the crowd on top of them: _forest-crowd-rules.js) */
 const { load, rig } = require('./_forest-pop-lib');
 let n = 0, bad = 0; const ok = (c, msg) => { n++; if (!c) { bad++; console.log('FAIL', msg); } return !!c; };
 const J = v => JSON.stringify(v);
