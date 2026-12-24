@@ -146,7 +146,7 @@ var BEL_GUARDS = (() => {
     let b; try { b = run({ X, m, id: B.id, k: scaleOf(room), room, leash: S.leash || 15, need: B.need, lock: B.lock, fx, lay: b2 => lay(b2) }); } catch (e) { say('take', e); return null; }
     S.home.x = m.x; S.home.y = m.y; b.X = X; b.key = key; b.band = B.band; b.view = viewOf(b); LIVE = b; m.belBeast = b; m.phase = 0; m.bk = Object.assign({}, m.bk, { ai: 'belbeast', spd: (b.spec.speed || 3) * b.k }); m.z = 0;
     const G = ((typeof EVIL_MINI !== 'undefined' && EVIL_MINI.guards(X)) || []).find(q => q.m === m); b.G = G || null; if (G) { G.def = S.def = Object.assign({}, S.def, { cry: N.cry, short: N.short }); }
-    m.hdDraw = (c, q, x, y, r) => drawBody(b, c, x, y, r);
+    m.hdBoss = (c, q, x, y, r) => drawBody(b, c, x, y, r);
     { const h = typeof HD !== 'undefined' && HD && HD.on('belfry') && HD.ctx(); if (h && h.X === X) equip(b, h); }      // (a guard that comes later than its stage)
     const L = Cx.layer; Cx.layer = { update(dt) { if (L) L.update(dt); try { frame(b, dt); } catch (e) { if (!b.bad) { b.bad = 1; say('frame', e); } } }, drawGround(c) { if (L) L.drawGround(c); drawGround(b, c); }, drawOver(c) { if (L) L.drawOver(c); words(b, c); } };
     return b;
