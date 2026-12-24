@@ -318,7 +318,7 @@ var BELFRY_HALL = (() => {
       if (i % 2) { const k2 = 0.5 + 0.5 * Math.sin(t * 1.3 + i); L.q(Q => Q.glow(x + T * 0.5, y - T * 0.7, T * 0.7, P.TURQ, 0.35 * k2, 1.6), c2 => glow(c2, x + T * 0.5, y - T * 0.7, T * 0.6, P.TURQ, 0.3 * k2, 1.6)); c.strokeStyle = rgba(P.TURQ_HI, 0.5 + 0.3 * k2); c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + T * 0.35, y - T * 1.2); c.lineTo(x + T * 0.55, y - T * 0.8); c.lineTo(x + T * 0.45, y - T * 0.4); c.stroke(); } }
     c.restore(); }
   /* the causeway: broken railings either side, and three low waves sliding across it */
-  function causewayGround(X, c, L) { const T = X.Tz(), t = X.g.t, x0 = 50, x1 = 55, y0 = 65, y1 = 81; if (!onScreen(X, 52.5, 73, 9)) return;
+  function causewayGround(X, c, L) { if (HDG()) return; /* vNEXT HD: (its parapet is modelled in 31b1's pictures) */ const T = X.Tz(), t = X.g.t, x0 = 50, x1 = 55, y0 = 65, y1 = 81; if (!onScreen(X, 52.5, 73, 9)) return;
     c.save();
     // (the three low waves sliding across it are the rift's own, B1's every-stage layer: this stage names the causeway)
     for (const x of [x0 + 0.1, x1 - 0.1]) for (let y = y0; y < y1; y += 1.6) { const broken = ((y * 7 + x * 3) | 0) % 5 === 0, Xs = X.sx(x), Ys = X.sy(y);
