@@ -45,21 +45,22 @@ Not upgrades, listed so nothing is hidden: the Armoury forge makes a *new* piece
 
 | Id | Pay | Receive | In play |
 | --- | --- | --- | --- |
-| `gem1` | 3 × any forest gem | 1 × one chosen of: Aquamarine, Frost Opal, Moss Agate, Pyrope, Peridot, Heliodor, Rose Quartz, Night Amethyst, Rose Quartz, Amethyst, Citrine | callable (`economy.exchange`); the camp panel is pass 2 |
-| `gem2` | 3 × any flawless forest gem | 1 × one chosen of: Flawless Aquamarine, Flawless Frost Opal, Flawless Moss Agate, Flawless Pyrope, Flawless Peridot, Flawless Heliodor, Flawless Rose Quartz, Flawless Night Amethyst, Emerald, Sapphire | callable (`economy.exchange`); the camp panel is pass 2 |
-| `part` | 4 × any common part | 1 × one chosen of: Antler chip, Sail plume, Basalt plate, Corkhide, Coil tendon, Petal veil, Ember pin | callable (`economy.exchange`); the camp panel is pass 2 |
-| `fibre` | 8 × Binding fibre | 1 × one chosen of: Honed antler, Dressed sail plume, Cut basalt plate, Cured corkhide, Wound coil tendon, Pressed petal veil, Tempered ember pin | callable (`economy.exchange`); the camp panel is pass 2 |
-| `cat` | 3 × Catalyst | 1 × Skyglass Shard or 1 × Phoenix Ember | callable (`economy.exchange`); the camp panel is pass 2 |
-| `cat2` | 3 × High-grade Catalyst | 1 × Dragonstar Heart | callable (`economy.exchange`); the camp panel is pass 2 |
-| `catdown` | 1 × High-grade Catalyst | 2 × Catalyst | callable (`economy.exchange`); the camp panel is pass 2 |
-| `fuse` | 5 × Catalyst | 1 × Fusion Stone | callable (`economy.exchange`); the camp panel is pass 2 |
-| `stone1` | 1 × Upgrade Stone | 1 × Iron Stone | callable (`economy.exchange`); the camp panel is pass 2 |
-| `stone2` | 2 × Upgrade Stone | 1 × Moonsilver Stone | callable (`economy.exchange`); the camp panel is pass 2 |
-| `wpart1` | 3 × Antler chip | 1 × Iron Stone | callable (`economy.exchange`); the camp panel is pass 2 |
-| `wpart2` | 3 × Coil tendon | 1 × Moonsilver Stone | callable (`economy.exchange`); the camp panel is pass 2 |
-| `wpart3` | 3 × Ember pin | 1 × Skyglass Shard | callable (`economy.exchange`); the camp panel is pass 2 |
-| `wref` | 2 × any refined weapon part | 1 × Phoenix Ember | callable (`economy.exchange`); the camp panel is pass 2 |
-| `trophy` | 1 × any trophy | 1 × Starstone or 1 × Dragonstar Heart or 2 × High-grade Catalyst | pass 2 |
+| `gem1` | 3 × any forest gem | 1 × one chosen of: Aquamarine, Frost Opal, Moss Agate, Pyrope, Peridot, Heliodor, Rose Quartz, Night Amethyst, Rose Quartz, Amethyst, Citrine | yes: a camp's exchange screen |
+| `gem2` | 3 × any flawless forest gem | 1 × one chosen of: Flawless Aquamarine, Flawless Frost Opal, Flawless Moss Agate, Flawless Pyrope, Flawless Peridot, Flawless Heliodor, Flawless Rose Quartz, Flawless Night Amethyst, Emerald, Sapphire | yes: a camp's exchange screen |
+| `part` | 4 × any common part | 1 × one chosen of: Antler chip, Sail plume, Basalt plate, Corkhide, Coil tendon, Petal veil, Ember pin | yes: a camp's exchange screen |
+| `fibre` | 8 × Binding fibre | 1 × one chosen of: Honed antler, Dressed sail plume, Cut basalt plate, Cured corkhide, Wound coil tendon, Pressed petal veil, Tempered ember pin | yes: a camp's exchange screen |
+| `ref` | 3 × any refined part | 1 × one chosen of: Honed antler, Dressed sail plume, Cut basalt plate, Cured corkhide, Wound coil tendon, Pressed petal veil, Tempered ember pin | yes: a camp's exchange screen |
+| `cat` | 3 × Catalyst | 1 × Skyglass Shard or 1 × Phoenix Ember | yes: a camp's exchange screen |
+| `cat2` | 3 × High-grade Catalyst | 1 × Dragonstar Heart | yes: a camp's exchange screen |
+| `catdown` | 1 × High-grade Catalyst | 2 × Catalyst | yes: a camp's exchange screen |
+| `fuse` | 5 × Catalyst | 1 × Fusion Stone | yes: a camp's exchange screen |
+| `stone1` | 1 × Upgrade Stone | 1 × Iron Stone | yes: a camp's exchange screen |
+| `stone2` | 2 × Upgrade Stone | 1 × Moonsilver Stone | yes: a camp's exchange screen |
+| `wpart1` | 3 × Antler chip | 1 × Iron Stone | yes: a camp's exchange screen |
+| `wpart2` | 3 × Coil tendon | 1 × Moonsilver Stone | yes: a camp's exchange screen |
+| `wpart3` | 3 × Ember pin | 1 × Skyglass Shard | yes: a camp's exchange screen |
+| `wref` | 2 × any refined weapon part | 1 × Phoenix Ember | yes: a camp's exchange screen |
+| `trophy` | 1 × any trophy | 1 × Starstone or 1 × Dragonstar Heart or 2 × High-grade Catalyst | yes: a camp's exchange screen |
 | `page` | 3 × Catalyst | 1 × Ability study page | pass 2 |
 
 ## 4. The effort model
@@ -85,7 +86,7 @@ Minutes are computed, not measured in play: a mining circuit of one district on 
 | --- | --- | --- |
 | `af_stone` Upgrade Stone | 0.3 | ordinary seam |
 | `af_cat` Catalyst | 0.9 | ordinary seam |
-| `af_cat2` High-grade Catalyst | 2.5 | exchange `trophy`: 1 × any trophy [pass 2] |
+| `af_cat2` High-grade Catalyst | 2.5 | exchange `trophy`: 1 × any trophy |
 | `any:gem1` any forest gem | 0.2 | drop: seams (8 kinds) |
 | `any:gem2` any flawless forest gem | 0.8 | drop: seams (8 kinds) |
 | `any:part` any common part | 0.1 | drop: regulars (7 kinds) |
@@ -98,13 +99,13 @@ Minutes are computed, not measured in play: a mining circuit of one district on 
 | `wmat:moon` Moonsilver Stone | 0.4 | exchange `wpart2`: 3 × Coil tendon |
 | `wmat:sky` Skyglass Shard | 0.4 | exchange `wpart3`: 3 × Ember pin |
 | `wmat:ember` Phoenix Ember | 1.7 | exchange `wref`: 2 × any refined weapon part |
-| `wmat:star` Dragonstar Heart | 5.0 | exchange `trophy`: 1 × any trophy [pass 2] |
+| `wmat:star` Dragonstar Heart | 5.0 | exchange `trophy`: 1 × any trophy |
 | `gem:quartz` Rose Quartz | 0.5 | exchange `gem1`: 3 × any forest gem |
 | `gem:amethyst` Amethyst | 0.5 | exchange `gem1`: 3 × any forest gem |
 | `gem:citrine` Citrine | 0.5 | exchange `gem1`: 3 × any forest gem |
 | `gem:emerald` Emerald | 2.3 | exchange `gem2`: 3 × any flawless forest gem |
 | `gem:sapphire` Sapphire | 2.3 | exchange `gem2`: 3 × any flawless forest gem |
-| `gem:starstone` Starstone | 5.0 | exchange `trophy`: 1 × any trophy [pass 2] |
+| `gem:starstone` Starstone | 5.0 | exchange `trophy`: 1 × any trophy |
 | `cur:fusionStones` Fusion Stone | 4.5 | exchange `fuse`: 5 × Catalyst |
 | `af_page` Ability study page | 2.7 | exchange `page`: 3 × Catalyst [pass 2] |
 
@@ -177,19 +178,19 @@ Status: **forest** = reachable from renewable forest yields by the exchanges abo
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 80 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Broadsword 3★–5★ (BS01 BS02 BS03 BS04 BS05 BS06 BS07 BS08) | +8 → +9 | `wmat:ember` Phoenix Ember | 3 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 5.0 |
-|  |  | `wmat:star` Dragonstar Heart | 1 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 5.0 |
+|  |  | `wmat:star` Dragonstar Heart | 1 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 5.0 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 90 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Broadsword 6★ (BS09 BS10) | +8 → +9 | `wmat:ember` Phoenix Ember | 4 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 6.7 |
-|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
+|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 90 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Broadsword 3★–5★ (BS01 BS02 BS03 BS04 BS05 BS06 BS07 BS08) | +9 → +10 | `wmat:ember` Phoenix Ember | 4 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 6.7 |
-|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
+|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 100 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Broadsword 6★ (BS09 BS10) | +9 → +10 | `wmat:ember` Phoenix Ember | 5 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 8.3 |
-|  |  | `wmat:star` Dragonstar Heart | 3 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 15 |
+|  |  | `wmat:star` Dragonstar Heart | 3 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 15 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 100 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Claymore 3★–5★ (CL01 CL02 CL03 CL04 CL05 CL06 CL07 CL08) | +0 → +1 | `wmat:iron` Iron Stone | 3 | forest | exchange `stone1`: 1 × Upgrade Stone | exchange `wpart1`: 3 × Antler chip; outside the forest: drops: any monster 10%, elites, mini bosses 2–3, bosses 3–5 (wepMatRoll) | 0.8 |
@@ -253,19 +254,19 @@ Status: **forest** = reachable from renewable forest yields by the exchanges abo
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 80 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Claymore 3★–5★ (CL01 CL02 CL03 CL04 CL05 CL06 CL07 CL08) | +8 → +9 | `wmat:ember` Phoenix Ember | 3 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 5.0 |
-|  |  | `wmat:star` Dragonstar Heart | 1 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 5.0 |
+|  |  | `wmat:star` Dragonstar Heart | 1 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 5.0 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 90 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Claymore 6★ (CL09 CL10) | +8 → +9 | `wmat:ember` Phoenix Ember | 4 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 6.7 |
-|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
+|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 90 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Claymore 3★–5★ (CL01 CL02 CL03 CL04 CL05 CL06 CL07 CL08) | +9 → +10 | `wmat:ember` Phoenix Ember | 4 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 6.7 |
-|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
+|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 100 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Claymore 6★ (CL09 CL10) | +9 → +10 | `wmat:ember` Phoenix Ember | 5 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 8.3 |
-|  |  | `wmat:star` Dragonstar Heart | 3 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 15 |
+|  |  | `wmat:star` Dragonstar Heart | 3 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 15 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 100 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Dual Daggers 3★–5★ (DD01 DD02 DD03 DD04 DD05 DD06 DD07 DD08) | +0 → +1 | `wmat:iron` Iron Stone | 3 | forest | exchange `stone1`: 1 × Upgrade Stone | exchange `wpart1`: 3 × Antler chip; outside the forest: drops: any monster 10%, elites, mini bosses 2–3, bosses 3–5 (wepMatRoll) | 0.8 |
@@ -329,19 +330,19 @@ Status: **forest** = reachable from renewable forest yields by the exchanges abo
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 80 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Dual Daggers 3★–5★ (DD01 DD02 DD03 DD04 DD05 DD06 DD07 DD08) | +8 → +9 | `wmat:ember` Phoenix Ember | 3 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 5.0 |
-|  |  | `wmat:star` Dragonstar Heart | 1 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 5.0 |
+|  |  | `wmat:star` Dragonstar Heart | 1 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 5.0 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 90 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Dual Daggers 6★ (DD09 DD10) | +8 → +9 | `wmat:ember` Phoenix Ember | 4 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 6.7 |
-|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
+|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 90 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Dual Daggers 3★–5★ (DD01 DD02 DD03 DD04 DD05 DD06 DD07 DD08) | +9 → +10 | `wmat:ember` Phoenix Ember | 4 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 6.7 |
-|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
+|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 100 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Dual Daggers 6★ (DD09 DD10) | +9 → +10 | `wmat:ember` Phoenix Ember | 5 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 8.3 |
-|  |  | `wmat:star` Dragonstar Heart | 3 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 15 |
+|  |  | `wmat:star` Dragonstar Heart | 3 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 15 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 100 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Spear 3★–5★ (SP01 SP02 SP03 SP04 SP05 SP06 SP07 SP08) | +0 → +1 | `wmat:iron` Iron Stone | 3 | forest | exchange `stone1`: 1 × Upgrade Stone | exchange `wpart1`: 3 × Antler chip; outside the forest: drops: any monster 10%, elites, mini bosses 2–3, bosses 3–5 (wepMatRoll) | 0.8 |
@@ -405,19 +406,19 @@ Status: **forest** = reachable from renewable forest yields by the exchanges abo
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 80 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Spear 3★–5★ (SP01 SP02 SP03 SP04 SP05 SP06 SP07 SP08) | +8 → +9 | `wmat:ember` Phoenix Ember | 3 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 5.0 |
-|  |  | `wmat:star` Dragonstar Heart | 1 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 5.0 |
+|  |  | `wmat:star` Dragonstar Heart | 1 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 5.0 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 90 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Spear 6★ (SP09 SP10) | +8 → +9 | `wmat:ember` Phoenix Ember | 4 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 6.7 |
-|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
+|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 90 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Spear 3★–5★ (SP01 SP02 SP03 SP04 SP05 SP06 SP07 SP08) | +9 → +10 | `wmat:ember` Phoenix Ember | 4 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 6.7 |
-|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
+|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 100 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Spear 6★ (SP09 SP10) | +9 → +10 | `wmat:ember` Phoenix Ember | 5 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 8.3 |
-|  |  | `wmat:star` Dragonstar Heart | 3 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 15 |
+|  |  | `wmat:star` Dragonstar Heart | 3 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 15 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 100 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Satellite 3★–5★ (SA01 SA02 SA03 SA04 SA05 SA06 SA07 SA08) | +0 → +1 | `wmat:iron` Iron Stone | 3 | forest | exchange `stone1`: 1 × Upgrade Stone | exchange `wpart1`: 3 × Antler chip; outside the forest: drops: any monster 10%, elites, mini bosses 2–3, bosses 3–5 (wepMatRoll) | 0.8 |
@@ -481,19 +482,19 @@ Status: **forest** = reachable from renewable forest yields by the exchanges abo
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 80 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Satellite 3★–5★ (SA01 SA02 SA03 SA04 SA05 SA06 SA07 SA08) | +8 → +9 | `wmat:ember` Phoenix Ember | 3 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 5.0 |
-|  |  | `wmat:star` Dragonstar Heart | 1 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 5.0 |
+|  |  | `wmat:star` Dragonstar Heart | 1 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 5.0 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 90 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Satellite 6★ (SA09 SA10) | +8 → +9 | `wmat:ember` Phoenix Ember | 4 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 6.7 |
-|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
+|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 90 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Satellite 3★–5★ (SA01 SA02 SA03 SA04 SA05 SA06 SA07 SA08) | +9 → +10 | `wmat:ember` Phoenix Ember | 4 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 6.7 |
-|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
+|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 100 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Satellite 6★ (SA09 SA10) | +9 → +10 | `wmat:ember` Phoenix Ember | 5 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 8.3 |
-|  |  | `wmat:star` Dragonstar Heart | 3 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 15 |
+|  |  | `wmat:star` Dragonstar Heart | 3 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 15 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 100 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Anklets 3★–5★ (AN01 AN02 AN03 AN04 AN05 AN06 AN07 AN08) | +0 → +1 | `wmat:iron` Iron Stone | 3 | forest | exchange `stone1`: 1 × Upgrade Stone | exchange `wpart1`: 3 × Antler chip; outside the forest: drops: any monster 10%, elites, mini bosses 2–3, bosses 3–5 (wepMatRoll) | 0.8 |
@@ -557,19 +558,19 @@ Status: **forest** = reachable from renewable forest yields by the exchanges abo
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 80 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Anklets 3★–5★ (AN01 AN02 AN03 AN04 AN05 AN06 AN07 AN08) | +8 → +9 | `wmat:ember` Phoenix Ember | 3 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 5.0 |
-|  |  | `wmat:star` Dragonstar Heart | 1 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 5.0 |
+|  |  | `wmat:star` Dragonstar Heart | 1 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 5.0 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 90 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Anklets 6★ (AN09 AN10) | +8 → +9 | `wmat:ember` Phoenix Ember | 4 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 6.7 |
-|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
+|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 90 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Anklets 3★–5★ (AN01 AN02 AN03 AN04 AN05 AN06 AN07 AN08) | +9 → +10 | `wmat:ember` Phoenix Ember | 4 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 6.7 |
-|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
+|  |  | `wmat:star` Dragonstar Heart | 2 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 10 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 100 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Anklets 6★ (AN09 AN10) | +9 → +10 | `wmat:ember` Phoenix Ember | 5 | forest | exchange `wref`: 2 × any refined weapon part | exchange `cat`: 3 × Catalyst; outside the forest: mini bosses and bosses from floor 22 | 8.3 |
-|  |  | `wmat:star` Dragonstar Heart | 3 | forest | exchange `trophy`: 1 × any trophy [pass 2] | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 15 |
+|  |  | `wmat:star` Dragonstar Heart | 3 | forest | exchange `trophy`: 1 × any trophy | exchange `cat2`: 3 × High-grade Catalyst; outside the forest: bosses only, from floor 30 | 15 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 |  |  | `cur:crystals` Crystals | 100 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 
@@ -592,7 +593,7 @@ Status: **forest** = reachable from renewable forest yields by the exchanges abo
 | Evolution to Mythic | stage 5 → 6 | `gem:sapphire` Sapphire | 1 | forest | exchange `gem2`: 3 × any flawless forest gem | outside the forest: cleared rift stages 40%, bosses, gates (gemDrops) | 2.3 |
 |  |  | `cur:crystals` Crystals | 500 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 |  |  | `req:bond` Bond level | level 16 | requirement | care, meals, heart tarts; a third of a level a cleared stage | — | — |
-| Evolution to Celestial | stage 6 → 7 | `gem:starstone` Starstone | 1 | forest | exchange `trophy`: 1 × any trophy [pass 2] | outside the forest: bosses (5–20%), first seals, Super Fiends, Anima gates | 5.0 |
+| Evolution to Celestial | stage 6 → 7 | `gem:starstone` Starstone | 1 | forest | exchange `trophy`: 1 × any trophy | outside the forest: bosses (5–20%), first seals, Super Fiends, Anima gates | 5.0 |
 |  |  | `cur:crystals` Crystals | 500 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 |  |  | `req:bond` Bond level | level 22 | requirement | care, meals, heart tarts; a third of a level a cleared stage | — | — |
 | Pet level | 1 → 200 | `req:xp` Experience | — | requirement | every kill (the engine’s own gainXP, in the forest too), level foods | — | — |
@@ -621,16 +622,16 @@ Status: **forest** = reachable from renewable forest yields by the exchanges abo
 | Anima ascension (Abaddon, Asmodeus, Leviathan) | form 1 → 2 | `gem:amethyst` Amethyst | 3 | forest | exchange `gem1`: 3 × any forest gem | outside the forest: cleared rift stages 40%, bosses, gates (gemDrops) | 1.3 |
 |  |  | `cur:crystals` Crystals | 500 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Anima ascension (Samael, Michael, Raphael) | form 2 → 3 | `gem:citrine` Citrine | 5 | forest | exchange `gem1`: 3 × any forest gem | outside the forest: cleared rift stages 40%, bosses, gates (gemDrops) | 2.3 |
-|  |  | `gem:starstone` Starstone | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | outside the forest: bosses (5–20%), first seals, Super Fiends, Anima gates | 10 |
+|  |  | `gem:starstone` Starstone | 2 | forest | exchange `trophy`: 1 × any trophy | outside the forest: bosses (5–20%), first seals, Super Fiends, Anima gates | 10 |
 |  |  | `cur:crystals` Crystals | 1000 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Anima ascension (Belial, Gabriel, Mammon) | form 2 → 3 | `gem:emerald` Emerald | 5 | forest | exchange `gem2`: 3 × any flawless forest gem | outside the forest: cleared rift stages 40%, bosses, gates (gemDrops) | 11 |
-|  |  | `gem:starstone` Starstone | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | outside the forest: bosses (5–20%), first seals, Super Fiends, Anima gates | 10 |
+|  |  | `gem:starstone` Starstone | 2 | forest | exchange `trophy`: 1 × any trophy | outside the forest: bosses (5–20%), first seals, Super Fiends, Anima gates | 10 |
 |  |  | `cur:crystals` Crystals | 1000 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Anima ascension (Raziel, Uriel, Jörmungandr, Bahamut) | form 2 → 3 | `gem:sapphire` Sapphire | 5 | forest | exchange `gem2`: 3 × any flawless forest gem | outside the forest: cleared rift stages 40%, bosses, gates (gemDrops) | 11 |
-|  |  | `gem:starstone` Starstone | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | outside the forest: bosses (5–20%), first seals, Super Fiends, Anima gates | 10 |
+|  |  | `gem:starstone` Starstone | 2 | forest | exchange `trophy`: 1 × any trophy | outside the forest: bosses (5–20%), first seals, Super Fiends, Anima gates | 10 |
 |  |  | `cur:crystals` Crystals | 1000 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 | Anima ascension (Abaddon, Asmodeus, Leviathan) | form 2 → 3 | `gem:amethyst` Amethyst | 5 | forest | exchange `gem1`: 3 × any forest gem | outside the forest: cleared rift stages 40%, bosses, gates (gemDrops) | 2.3 |
-|  |  | `gem:starstone` Starstone | 2 | forest | exchange `trophy`: 1 × any trophy [pass 2] | outside the forest: bosses (5–20%), first seals, Super Fiends, Anima gates | 10 |
+|  |  | `gem:starstone` Starstone | 2 | forest | exchange `trophy`: 1 × any trophy | outside the forest: bosses (5–20%), first seals, Super Fiends, Anima gates | 10 |
 |  |  | `cur:crystals` Crystals | 1000 | currency | the game’s own currency: 5 a cleared stage, first clears, rewards, the store. The forest neither grants nor sells it | — | — |
 
 ### Armour
@@ -785,4 +786,4 @@ A weapon from +0 to +10: about **50 minutes** (three- to five-star) or **75 minu
 - Missing consumables: 0. Circular without a source: 0. Closed level bands: 0 (bands checked: pet levels 1–11, 12–27, 28–43, 44–59, 60–200; the forest is open from level 1 and scales to the party, so every forest path is open in every band).
 - Existing currency rows (not gaps): crystals 134, coins 132. Requirements (not spent): 7.
 - Slots with no live recipe: armour, headgear (covered by the proposed Refit; without it they stay "no recipe exists").
-- Not in play yet (pass 2), although counted as reachable above: herb patch, mushroom patch, exchange `trophy`, exchange `page`, the camp panel of the exchange, Refit in the smith's UI.
+- Not in play yet (pass 2), although counted as reachable above: herb patch, mushroom patch, exchange `page`, Refit in the smith's UI.

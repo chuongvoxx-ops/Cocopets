@@ -96,7 +96,7 @@ function build(opt) {
 /* ---- the report ---- */
 const mins = v => (v == null || !isFinite(v) ? '—' : v < 0.095 ? '<0.1' : v < 10 ? (Math.round(v * 10) / 10).toFixed(1) : String(Math.round(v)));
 function report({ G, AF, E, recipes, cov, eff, laps, writes }) {
-  const L = [], P = s => L.push(s), name = id => (E.POOLS[id] ? { 'any:gem1': 'any forest gem', 'any:gem2': 'any flawless forest gem', 'any:part': 'any common part', 'any:trophy': 'any trophy' }[id] || id.replace('any:part:', 'any ').replace('any:ref:', 'any refined ') + ' part' : id === 'req:bond' ? 'Bond level' : id === 'req:xp' ? 'Experience' : id === 'dup:card' ? 'Duplicate card' : E.name(id));
+  const L = [], P = s => L.push(s), name = id => (E.POOLS[id] ? { 'any:gem1': 'any forest gem', 'any:gem2': 'any flawless forest gem', 'any:part': 'any common part', 'any:trophy': 'any trophy', 'any:ref': 'any refined part' }[id] || id.replace('any:part:', 'any ').replace('any:ref:', 'any refined ') + ' part' : id === 'req:bond' ? 'Bond level' : id === 'req:xp' ? 'Experience' : id === 'dup:card' ? 'Duplicate card' : E.name(id));
   const srcName = Object.fromEntries(E.SOURCES.map(s => [s.id, s]));
   const exBy = Object.fromEntries(E.EX.map(x => [x.id, x]));
   const inText = x => x.in.map(q => q[1] + ' × ' + name(q[0])).join(' + ');
@@ -132,7 +132,7 @@ function report({ G, AF, E, recipes, cov, eff, laps, writes }) {
   for (const s of E.SOURCES) P('| ' + s.name + ' | ' + s.what + ' | pass ' + s.pass + ' |');
   P(''); P('### The field exchange (one way; no pets, no equipment, no crystals, nothing for coins)'); P('');
   P('| Id | Pay | Receive | In play |'); P('| --- | --- | --- | --- |');
-  for (const x of E.EX) P('| `' + x.id + '` | ' + inText(x) + ' | ' + (x.out.length > 4 ? x.n + ' × one chosen of: ' + x.out.map(name).join(', ') : x.out.map(o => ((x.outN && x.outN[o]) || x.n) + ' × ' + name(o)).join(' or ')) + ' | ' + (x.pass > 1 ? 'pass 2' : 'callable (`economy.exchange`); the camp panel is pass 2') + ' |');
+  for (const x of E.EX) P('| `' + x.id + '` | ' + inText(x) + ' | ' + (x.out.length > 4 ? x.n + ' × one chosen of: ' + x.out.map(name).join(', ') : x.out.map(o => ((x.outN && x.outN[o]) || x.n) + ' × ' + name(o)).join(' or ')) + ' | ' + (x.pass > 1 ? 'pass 2' : 'yes: a camp\'s exchange screen') + ' |');
   P(''); P('## 4. The effort model'); P('');
   const M = E.MODEL;
   P('Minutes are computed, not measured in play: a mining circuit of one district on the survey\'s ground graph at the pet\'s ' + M.speed + ' tiles/s (1 tile = 2 m), ' + M.mineS.toFixed(2) + ' s a seam (the 0.95 s of strikes and the approach), a ' + M.oreDetour + '-tile detour a seam (ore stands 10 m off its pad\'s centre); a seam is taken once a circuit and no sooner than its timer. **Assumed until the monsters exist**: ' + M.killS + ' s a regular kill (no faster than its slots refill, ' + M.slotRefillS + ' s), ' + M.bossS + ' s a mini-boss kill including the pursuit. Each ingredient is costed alone, as if farmed only for itself, in the best district for it; a circuit\'s by-products are free, so a whole upgrade costs at most the sum shown. Fights on the way, coins and crystals are not in the minutes.');
@@ -168,7 +168,7 @@ function report({ G, AF, E, recipes, cov, eff, laps, writes }) {
   P('- Missing consumables: ' + pr.filter(p => p.kind === 'missing').length + '. Circular without a source: ' + pr.filter(p => p.kind === 'circular').length + '. Closed level bands: ' + pr.filter(p => p.kind === 'band').length + ' (bands checked: pet levels ' + cov.bands.map(b => b[0] + '–' + b[1]).join(', ') + '; the forest is open from level 1 and scales to the party, so every forest path is open in every band).');
   P('- Existing currency rows (not gaps): crystals ' + cov.rows.filter(r => r.cls === 'currency').length + ', coins ' + cov.rows.filter(r => r.cls === 'soft').length + '. Requirements (not spent): ' + cov.rows.filter(r => r.cls === 'requirement').length + '.');
   P('- Slots with no live recipe: armour, headgear' + (E.REFIT ? ' (covered by the proposed Refit; without it they stay "no recipe exists")' : ' (reported as "no recipe exists")') + '.');
-  P('- Not in play yet (pass 2), although counted as reachable above: ' + E.SOURCES.filter(s => s.pass > 1).map(s => s.name).concat(E.EX.filter(x => x.pass > 1).map(x => 'exchange `' + x.id + '`'), ['the camp panel of the exchange', 'Refit in the smith\'s UI']).join(', ') + '.');
+  P('- Not in play yet (pass 2), although counted as reachable above: ' + E.SOURCES.filter(s => s.pass > 1).map(s => s.name).concat(E.EX.filter(x => x.pass > 1).map(x => 'exchange `' + x.id + '`'), ['Refit in the smith\'s UI']).join(', ') + '.');
   for (const p of pr) P('- **PROBLEM** ' + p.kind + ': `' + p.id + '` in `' + p.recipe + '`' + (p.band ? ' (levels ' + p.band.join('–') + ')' : ''));
   P('');
   return L.join('\n');
