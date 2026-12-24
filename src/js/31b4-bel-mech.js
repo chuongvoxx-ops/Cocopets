@@ -222,9 +222,10 @@ const BEL_MECH = (() => {
   function back(p) { const f = fr0(ctxOf()); if (f !== bkF) { bkF = f; A.bake(p.key); A.finish(p); } else A.bake(p.key); }
   const KIN = { socket: v => v[0], leaf: v => v.split('@')[0] }, kinOf = (n, v) => (KIN[n] ? KIN[n](String(v)) : '');
   function kin(name, v, M1) { if (M1.size < 2 || ++kinN % 32) return; const g = kinOf(name, v), t = performance.now(); M1.forEach((p, k) => { if (p.fr.length && kinOf(name, k) === g) p.at = t; }); }
+  function sister(name, v) { const M1 = DEF[name] && DEF[name].m; if (!M1 || !KIN[name]) return null; const g = kinOf(name, v), num = q => parseFloat(String(q).replace(/[^\d.]/g, '')) || 0, n0 = num(v); let b = null, bd = 1e9; M1.forEach((p, k) => { if (!p.fr.length || kinOf(name, k) !== g) return; const d = Math.abs(num(k) - n0); if (d < bd) { bd = d; b = p; } }); return b; }
   const on = () => { try { return !!A && typeof HD !== 'undefined' && HD.on('belfry'); } catch (e) { return false; } };
   /* a piece laid down as BEL_DOORS.pic does */
-  function pic(c, name, v, Xs, Ys, T, o) { if (!on() || !DEF[name]) return false; const p = art(name, v); if (!p) return false; if (!p.fr.length) return false; if (Xs < -5000) return true; if (!o) return A.draw(c, p, Xs, Ys, T, 0);
+  function pic(c, name, v, Xs, Ys, T, o) { if (!on() || !DEF[name]) return false; let p = art(name, v); if (!p) return false; if (!p.fr.length) { p = sister(name, v); if (!p) return false; } if (Xs < -5000) return true;   /* vNEXT HD: (a state still being painted shows the nearest one of the same piece for that moment, never the old flat art) */ if (!o) return A.draw(c, p, Xs, Ys, T, 0);
     const sx = o.sx == null ? 1 : o.sx; c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (sx !== 1) { const pv = o.pv || 0; c.translate(pv, 0); c.scale(sx, 1); c.translate(-pv, 0); } const ok = A.draw(c, p, 0, 0, T, o.frame || 0); c.restore(); return ok; }
 
   /* the doors' own pieces, as BEL_DOORS.pic asks for them: a leaf that is swinging (o.sx, the cosine of its angle, about o.pv) is a picture of the leaf really turned, the nearest of a few */
