@@ -258,7 +258,7 @@ const AF_WAY = (() => {
       /* for the maps: every find, where it stands, whether there is something in it */
       marks: () => { const M2 = self._marks || (self._marks = L.finds.map(q => ({ id: q.id, x: q.x, y: q.y, k: q.k, col: infoOf(q).col, rare: W.isRare(q.k), ready: true }))); for (let i = 0; i < M2.length; i++) M2[i].ready = !!W.has(L.finds[i]); return M2; },
       start() { W.sweep(); slow(); const hud = made.map && made.map.hud; if (hud && hud.offer) offHud = hud.offer({ id: 'way', kind: 'gather', label: 'Gather', can: () => offerNow() || false, act: () => start(cur) }); },
-      update() { cur = null; curD = 9; for (let i = 0; i < near.length; i++) { const q = near[i], d = dist(q); if (d <= REACH && d < curD && same(q)) { cur = q; curD = d; } }
+      update() { cur = null; curD = 9; for (let i = 0; i < near.length; i++) { const q = near[i], d = dist(q); if (d > REACH || !same(q)) continue; const w = d + (W.has(q) ? 0 : 3); if (w < curD) { cur = q; curD = w; } }   /* (a bare one gives way to anything that can be taken: the button is the nearest offer's) */
         const p = pick; if (!p) return; if (me.dead || g.over) return stop('down'); if (me.dodge) return stop('dodge'); if (me.hurtT < p.hurt && p.off < HOLD) { const d = Math.min(STAY, HOLD - p.off); p.t0 += d; p.off += d; } p.hurt = me.hurtT; if (me.ride || me.leap || me.jump) return stop('air'); if (!inReach(p.q)) return stop('reach');
         const t = g.t - p.t0, K = infoOf(p.q), at = [0.05, K.t * 0.55]; while (p.n < 2 && t >= at[p.n]) { tug(p.q, p.n); p.n++; } if (t >= K.t) finish(p.q); },
       slow,

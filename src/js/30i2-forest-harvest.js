@@ -179,7 +179,7 @@
         const hud = made.map && made.map.hud; if (hud && hud.offer) offHud = hud.offer({ id: 'mine', kind: 'mine', label: 'Mine', can: () => offerNow() || false, act: () => pressed() }); },
       update() {
         /* the nearest seam in reach on this surface: what the interact action means here */
-        near = -1; nearD = 9; for (let i = 0; i < LIVE.length; i++) { const s = LIVE[i], dd = hyp(me.x - s.x, me.y - s.y); if (dd <= REACH + 0.6 && dd < nearD && sameSurface(s)) { nearD = dd; near = s.ix; } }
+        near = -1; nearD = 9; for (let i = 0; i < LIVE.length; i++) { const s = LIVE[i], dd = hyp(me.x - s.x, me.y - s.y); if (dd <= REACH + 0.6 && dd < nearD + 3 && sameSurface(s)) { const q = dd + (E.siteReady(s.ix) ? 0 : 3); if (q < nearD) { nearD = q; near = s.ix; } } }   /* (vNEXT WAY: a spent seam never stands before one that can be mined, nor its button before something to gather) */
         if (near >= 0 && !mine && !offHud) { const I = made.map && made.map.interact; if (I && I.offer) { const o = offerNow(), ix = near; try { I.offer({ key: 'mine:' + ix, kind: 'mine', label: o.label, icon: 'mine', d: o.d, ready: o.ready, note: o.note, go: () => pressed() }); } catch (e) {} } }
         const m = mine; if (!m) return;
         const s = SITES[m.ix];
