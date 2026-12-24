@@ -42,7 +42,7 @@ const AF_SPECIES_GL = (() => {
         for (const x of [1, -1]) for (const y of [1, -1]) for (const z of [1, -1]) B.facet([P(x * h[0], y * (h[1] - b), z * (h[2] - b)), P(x * (h[0] - b), y * h[1], z * (h[2] - b)), P(x * (h[0] - b), y * (h[1] - b), z * h[2])], m); return B; },
       prism(Q, z0, z1, m, o) { const n = Q.length, b = o.b || 0.01, inn = p => { const l = hyp(p[0], p[1]) || 1; return [p[0] * (1 - b / l), p[1] * (1 - b / l), z1]; }; B.facet(Q.map(inn), m); for (let i = 0; i < n; i++) { const p = Q[i], q = Q[(i + 1) % n]; B.facet([inn(p), inn(q), [q[0], q[1], z1 - b], [p[0], p[1], z1 - b]], m); B.facet([[p[0], p[1], z1 - b], [q[0], q[1], z1 - b], [q[0], q[1], z0], [p[0], p[1], z0]], m); } return B; },
       crystal(a, b, r, m, o) { o = o || {}; const n = o.n || 5, R = fr(sub(b, a)), L = len(sub(b, a)), th = o.thin == null ? 1 : o.thin, bl = o.belly == null ? 0.3 : o.belly, sd = o.seed || 0, ring = (x, rr) => { const A = []; for (let i = 0; i < n; i++) { const p = sd * 1.3 + i / n * TAU, j = 1 + 0.18 * sin(i * 2.7 + sd * 5.3); A.push(add(a, mv(R, [x, rr * j * cos(p), rr * j * sin(p) * th]))); } return A; }, A0 = ring(0, r * (o.base == null ? 0.6 : o.base)), A1 = ring(L * bl, r); for (let i = 0; i < n; i++) { const j = (i + 1) % n; B.facet([A0[i], A0[j], A1[j], A1[i]], m, [0, 0, bl, bl]); B.facet([A1[i], A1[j], b], m, [bl, bl, 1]); } return B; },
-      done: () => K.done(),
+      done: () => K.done(), K /* vNEXT HD: the builder itself */,
     }; return B; }
   /* DQ: the detail of what is being built (1 near .. 0.5 far) */
   let DQ = 1;
@@ -563,5 +563,7 @@ const AF_SPECIES_GL = (() => {
   function warm(ids, X) { if (!on()) return []; const J = []; for (const id of ids) { const D = DEF[id]; if (!D) continue; J.push(() => parts(id, '', lod(0.44 * AF_ART.res))); } return J; }
   function close() { restore(); LIST = NONE; DEAD.length = 0; PIX.clear(); BYTES = 0; CTX = XX = null; T1 = 0; for (const k in PARTS) delete PARTS[k]; }
   const stats = () => ({ pictures: PIX.size, MB: +(BYTES / 1048576).toFixed(2), solved: ST.solved, solveMs: +(ST.ms / max(1, ST.solved)).toFixed(2), tris: ST.tris, fallen: DEAD.length, list: LIST.length });
-  return { DEF, ST, TY, N, solve, lod, parts, on, ents, over, warm, close, stats, mind, think, lamp, shade, EDGE, LMP, get _pix() { return PIX; } };
+  /* vNEXT HD: the tools these creatures are shaped with, lent to the rifts' broods (31b5): shapes and vectors only, no model and no material of the forest's. det(q) sets the detail of what is built next */
+  const TOOLS = { mk, loft, limb, sheet, lock, inF, joint, gait, spl, ss, lerp, cl, fr, rx, ry, rz, mm, mv, add, sub, mul, nrm, crs, mix3, len, rng, M3, I3, SH, det: q => { DQ = q; } };
+  return { DEF, ST, TY, N, solve, lod, parts, on, ents, over, warm, close, stats, mind, think, lamp, shade, EDGE, LMP, TOOLS, get _pix() { return PIX; } };
 })();
