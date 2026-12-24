@@ -1365,6 +1365,17 @@ view, 30 MB with fewer effects. Kit pictures have a soft ceiling (22 MB, 9 with 
   22 degree gaps from 2.4 tiles out. The quills go out with the creature that threw them.
 - Tests: `_fa-mons-geo.js` and `_fa-mons-live.js` (node), `_fa-mons-sheet.js` (pictures, with tools/forest/art-studio.js). `window.__FM_OFF = 1`: the 2D painters.
 
+### Boss rules, step 2
+
+| boss | file | roams | particular |
+| --- | --- | --- | --- |
+| 04 Vesperax | 30g4 | all twelve (`roam: true`) | Needle flight moves the body in `act` and cuts its own warning where a wall, a ledge or the leash stops it; a mine with no ground under it is drawn in towards the pet (`c.stand`); the heart leans so that a ribbon lies on the pet's place; a stagger in the recovery lasts double (`soft`) |
+| 05 Orivane | 30g5 | all twelve (`roam: true`) | r 1.5 tiles: from an arena's middle he walks at least 4.5 (12) to 8.3 (11) tiles; Split sky locks its aim 0.6 s ahead (a disc must be left on foot); the first line of Conductors runs over the pet, the other two behind it; Royal storm warns of its whole wheel, a shadow (`mark`) shows the spokes and which way they turn |
+
+- Added to the contract (30g, by addition): `c.poly(points, middle)` an area of any outline drawn as one; `c.stand(x, y)`; the facts `chased` and `kited`; `soft(c)`; `roam`, asked by 30h beside
+  `AF_POP.C.BEASTS` (which still holds the bosses without it to 01, 04, 05); `fx(F)` six effect records in the boss's own file, `ahead()` the pieces to bake before it is seen (30g9).
+- Tests: `_forest-boss-vesperax.js`, `_forest-boss-orivane.js` (node: policy, counters at the pet's pace, real ground, roaming), `_forest-boss-sim.js` (shared: drawn = struck at every moment; three kinds of pet), `_forest-boss-fight.js` (the game: BOSS, LVL).
+
 ### FA-boss1 (the living bosses: Thornwake, Raku, Hollow Cantor, Vesperax)
 
 **`AF_BM`** (src/js/30g1a-forest-thornwake-gl.js, first half) is the kit the four are made with, on top of `AF_ART`: a field of round masses meshed once
