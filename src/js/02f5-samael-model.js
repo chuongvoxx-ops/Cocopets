@@ -716,7 +716,7 @@ const SAMAEL_GL = (() => {
   /* AnimaArt's route: the Anima at (x, y) (its feet), size px tall, at time t; o.smP (a pose from the fight) or the form's idle */
   function drawAnima(c, k, x, y, size, t, o) {
     o = o || {}; if (!HDX() && !ensure()) return false;
-    const ip = o.inst && o.inst.smP, P = o.smP || ip || idlePose(k, t), fk = o.fk != null ? o.fk : o.flip ? -1 : 1; if (!o.smP && !ip) P.yaw = fk < 0 ? Math.PI - 0.62 : 0.62;
+    const ip = o.inst && o.inst.smP, P = o.smP || ip || idlePose(k, t), fk = o.fk != null ? o.fk : o.flip ? -1 : 1; if (!o.smP && !ip) { const y0 = HDX() ? 0.98 : 0.62; P.yaw = fk < 0 ? Math.PI - y0 : y0; }
     const K = size / HEIGHT[k];
     const r = draw(c, { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha, inst: o.inst });
     if (o.out) o.out.r = r; if (o.inst && ip) o.inst.smOut = { r };

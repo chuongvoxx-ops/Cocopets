@@ -12,7 +12,7 @@ var SAMAEL_HD = (() => {
   if (typeof HDSM === 'undefined' || !HDSM) return null;
   const { cl, add, sub, mul, mad } = AF_BM, { mv, mm, mT, rotZ } = HDB1, W1 = typeof window !== 'undefined' ? window : {}, K1 = HDSM.K1, EL = 0.62, PITCH = EL * 180 / Math.PI, SE = Math.sin(EL), CE = Math.cos(EL), VIEW = [0, CE, SE];
   const now = () => performance.now(), low = () => { try { return !!(typeof st !== 'undefined' && st && st.lowFx); } catch (e) { return false; } };
-  let bad = 0, badAt = 0, menuT = 0, ticking = 0; const seen = { menu: 0, seen: 0 }; const stats = { ms: 0, n: 0, W: 0, H: 0, fell: 0 };
+  let bad = 0, badAt = 0, menuT = 0, ticking = 0; const seen = { menu: 0, card: 0, seen: 0 }; const stats = { ms: 0, n: 0, W: 0, H: 0, fell: 0 };
   const fail = e => { bad++; badAt = now(); try { console.warn('Samael HD: ' + String(e && e.message || e)); } catch (q) {} };
   /* (asked once with the kit held for a moment, so that the question alone leaves no context open) */
   let can = null; const able = () => { if (AF_ART.gl) return AF_ART.usable(); if (can == null) { can = AF_ART.hold('samael:ask', {}); AF_ART.release('samael:ask'); } return can; };
@@ -24,7 +24,7 @@ var SAMAEL_HD = (() => {
   const release = who => { try { return HDSM.let(who || 'party'); } catch (e) { return false; } };
   /* the two names nobody ends (a picture in a menu; a fight that never asked ahead): let go when they have not been drawn for five seconds */
   function passing(who) { seen[who] = now(); if (!HDSM.wanted.includes(who) && !HDSM.want(who, who === 'menu' ? 0 : 1)) return false; if (!menuT) menuT = setInterval(() => { let n = 0; for (const k in seen) if (HDSM.wanted.includes(k)) { if (now() - seen[k] > 5000) release(k); else n++; } if (!n) { clearInterval(menuT); menuT = 0; } }, 1500); return true; }
-  const menu = () => passing('menu') && HDSM.step(1e9, 0) && AF_ART.ready('samael', true);
+  const menu = lv => passing(lv ? 'card' : 'menu') && HDSM.step(1e9, lv) && AF_ART.ready('samael', true);   /* (small pictures: the fight's level, whose rings are fewer and thicker) */
 
   /* the places the effects ask for, on his body at rest: [bone, place] */
   const at = (n, p) => { const r = HDSM.rest()[n]; return [n, mv(mT(r.R), sub(p, r.o))]; }, loc = (n, p) => [n, p]; let PT = null;
@@ -45,13 +45,13 @@ var SAMAEL_HD = (() => {
   const lightOf = () => HDSM.LIGHT;
 
   function draw(c, o) {
-    if (!on()) return null; const G = SAMAEL_GL, inst = o.inst || null, P0 = o.P;
+    if (!on()) return null; const G = SAMAEL_GL, inst = o.inst || null, P0 = o.P, lv = inst || o.K / K1 * dev(c) < 100 ? 1 : 0;
     try {
-      if (inst) { if (!HDSM.wanted.some(w => w !== 'menu')) passing('seen'); if (!ready(1)) { run(); if (!(HDSM.made(0) && AF_ART.ready('samael', false))) { if ((P0.asm == null ? 1 : P0.asm) < 0.55) { HDSM.tick(6); const v = look(o, null); return out(o, HDSM.pose(v.P, null, null, null), v.P, v.q, null); } stats.fell++; return null; } } }      /* (while he is still being put together out of the air there is little to see: better a moment of light than another body) */
-      else if (!ready(0) && !(HDSM.made(1) && AF_ART.staged && AF_ART.ready('samael', false)) && !menu()) return null; if (!inst) seen.menu = now(); else seen.seen = now();
+      if (inst) { if (!HDSM.wanted.some(w => w !== 'menu' && w !== 'card')) passing('seen'); if (!ready(1)) { run(); if (!(HDSM.made(0) && AF_ART.ready('samael', false))) { if ((P0.asm == null ? 1 : P0.asm) < 0.55) { HDSM.tick(6); const v = look(o, null); return out(o, HDSM.pose(v.P, null, null, null), v.P, v.q, null); } stats.fell++; return null; } } }      /* (while he is still being put together out of the air there is little to see: better a moment of light than another body) */
+      else if (!ready(lv) && !(HDSM.made(1) && AF_ART.staged && AF_ART.ready('samael', false)) && !menu(lv)) return null; seen[inst ? 'seen' : lv ? 'card' : 'menu'] = now();
       const t0 = now(), M = inst ? G.motion(inst, P0) : null, LF = G.life(P0), gait = M ? null : G.gait(P0.ph || 0, cl(P0.mv || 0), P0.gaitK || 1, cl(P0.gal || 0)), v = look(o, inst), P = v.P, q = v.q, N = HDSM.pose(P, M, LF, gait), r = out(o, N, P, q, M), alpha = o.alpha == null ? 1 : o.alpha;
       if (alpha > 0.004 && (P.dis || 0) < 0.995 && q > 0.5) { const d = dev(c) * (inst && typeof GQ !== 'undefined' ? GQ.animaK() : 1), span = Math.max(r.bb[2] - r.bb[0], r.bb[3] - r.bb[1]) * (P.shell > 0.02 ? 1.5 : 1.25) / q, px = Math.max(12, Math.min(q * d, (inst ? 1100 : 1700) / Math.max(1, span)));
-        const it = HDSM.items(P, { M, LF, G: gait, view: VIEW, lv: inst ? 1 : 0, atop: !!inst, N }), l = AF_ART.live(it, { px, pitch: PITCH, light: lightOf(), shadow: 0, ink: 0.6, inkFire: 1, t: (P.t || 0) % 600, sky: inst ? 0 : 1, ss: inst ? 1.6 : 2, wait: !inst });
+        const it = HDSM.items(P, { M, LF, G: gait, view: VIEW, lv, atop: !!inst, N }), l = AF_ART.live(it, { px, pitch: PITCH, light: lightOf(), shadow: 0, ink: 0.6, inkFire: 1, t: (P.t || 0) % 600, sky: inst ? 0 : 1, ss: inst ? 1.6 : 2, wait: !inst });
         if (!l) { if (inst) stats.fell++; return null; } c.save(); c.imageSmoothingEnabled = true; AF_ART.blit(c, l, o.X, o.Y, q, alpha); c.restore(); stats.W = l.sw; stats.H = l.sh; }
       stats.ms = stats.ms * 0.9 + (now() - t0) * 0.1; stats.n++; if (bad && now() - badAt > 20000) bad = 0; if (inst && !AF_ART.staged) AF_ART.pump(2); return r;
     } catch (e) { fail(e); return null; }
