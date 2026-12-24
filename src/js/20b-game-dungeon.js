@@ -2468,6 +2468,7 @@ GAMES.dungeon = {
       if (!isExp(t.x, t.y)) return;
       const T = Tz(), X = sx(t.x), Y = sy(t.y);
       if (self.CATH_PROPS && CATH_PROPS.trap && CATH_PROPS.trap(c, t, sx, sy, T, g.t)) return;   /* v485 YE: Rift 12's dungeons paint their own mines and laser fences (20zzk3) */
+      if (self.BEL_WARDS && BEL_WARDS.trap(c, t, sx, sy, T, g.t)) return;   /* vNEXT HD: the Belfry's mine, dart block, flame block and light fence as models (31e) */
       if (t.kind === 'arrow' || t.kind === 'flame') {
         const a = Math.atan2(t.dy, t.dx), fl = t.kind === 'flame';
         c.save(); c.translate(X, Y - T * 0.1); c.rotate(a);
@@ -2975,7 +2976,7 @@ GAMES.dungeon = {
           case 'shard': put('shard', p.color, 0, a, [X, Y, p.size, p.rot || 0]); break;
           case 'petal': put('petal', p.color, 0, a, [X, Y, p.size, p.rot || 0]); break;
           case 'snow': put('dot', '#FFFFFF', 0, a, [X, Y, p.size]); break;
-          case 'bubble': put('ring', p.color, 0, a, [X, Y, p.size]); break;
+          case 'bubble': if (self.BEL_WARDS && BEL_WARDS.bubble(c, X, Y, p.size * 1.15, a, p.color)) break;   /* vNEXT HD: (31e: a drop of water with its light, not an outline) */ put('ring', p.color, 0, a, [X, Y, p.size]); break;
           case 'glow': { const s = p.size * T * (1.4 - a * 0.4); if (DQ && p.color && p.color[0] === '#') { DQ.glow(X, Y, s * 1.05, hx6(p.color), Math.min(1, a * (p.alpha || 1) * 1.1)); if (s > T * 0.5 && a > 0.5) DQ.eorb(X, Y, s * 0.42, hx6(p.color), 0.9 * a, a * (p.alpha || 1) * 0.7, (p.sd = p.sd || Math.random() * 50), 2); break; } c.globalAlpha = a * (p.alpha || 1); blitSized(c, glowSprite(p.color), X - s, Y - s, s * 2, s * 2); break; }
           case 'ember': { c.globalAlpha = a; const s = p.size * (0.5 + a * 0.5); blitSized(c, glowSprite(p.color), X - s * 1.6, Y - s * 1.6, s * 3.2, s * 3.2); break; }
           case 'ghost': c.globalAlpha = a * 0.5; blitSized(c, glowSprite(p.color), X - T * 0.6, Y - T * 0.9, T * 1.2, T * 1.2); break;
