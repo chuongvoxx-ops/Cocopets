@@ -1166,7 +1166,7 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
 3. **The hunt director knows the 144 only.** A further pack of a district follows its nearest neighbour (`H.par`): held, fleeing and home with it. The passages' packs are never held.
 4. **Cinderquill's places** are held by a kind that exists (`AF_PACKS.STAND`, by the seam's element) until it has rules: then empty `STAND` in the tool. Everything that names a
    territory's kind asks for `STAND` first (30f, 30h `kindOf`, 30e `placeOf`).
-5. **`AF_POP.C`**: `PASS: null` opens all twelve districts; `BEASTS: [1, 4, 5]` is where great beasts roam; `POOL` / `POOL_LOW` bodies awake at once; `CALM` a passage pack's shorter sight.
+5. **`AF_POP.C`**: `PASS: null` opens all twelve districts; `BEASTS: [1, 4, 5]` is where great beasts roam; `POOL` bodies awake at once, the one number to turn (`SHARE`: its part by picture quality, which Auto steps by itself, and with fewer effects); `CALM` a passage pack's shorter sight.
    `AF_POP.passagePacks()` -> `[{ id, passage, d, x, y, z, r, sp, n }]` for whoever lays things along the passages.
 6. **What a crowd may do to one pet** (30f2 `CROWD`): at most `ATK` attack at once, and every attack takes its share (`LOAD`, by how hard its kind hits) of one rhythm. A cap alone made
    it worse: blows one after another waste less of the half second of safety after a hit than blows all at once. Held by `tests/_forest-pop-crowd.js`.

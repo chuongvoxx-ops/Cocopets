@@ -10,13 +10,13 @@
 //   7 captures of each species (SHOTS=1).
 const { open } = require('./_forest-world-lib'); const { floorDef, load } = require('./_forest-pop-lib'), NS = load({}).AF_POP.NS, POOL = load({}).AF_POP.C.POOL;
 let n = 0, bad = 0; const ok = (c, m) => { n++; console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; return !!c; };
-const LV = +(process.env.LVL || 36), GEAR = +(process.env.GEAR || 0.6), only = process.env.ONLY ? process.env.ONLY.split(',') : null, want = k => !only || only.includes(k);
+const LV = +(process.env.LVL || 36), GEAR = +(process.env.GEAR || 0.6), STAGE = +(process.env.STAGE || 3), only = process.env.ONLY ? process.env.ONLY.split(',') : null, want = k => !only || only.includes(k);
 const PACKS = { brinebuck: 'AF01-I', saltstilt: 'AF01-H', lockclaw: 'AF01-F', capback: 'AF04-K', reedvolt: 'AF04-C', veilwing: 'AF05-K' };
 const SPEC = { brinebuck: [0.85, 4.5, 'line', 3], saltstilt: [0.65, 2, 'line', 1.5], lockclaw: [0.95, 2, 'cone', 1.3], capback: [1, 1.5, 'circle', 1.6], reedvolt: [0.9, 4, 'line', 2.2], veilwing: [1, 1.25, 'circle', 2.6] };
 (async () => {
   const T = await open({ lvl: LV }), { page, errors } = T; const t00 = Date.now();
   page.on('console', m => { if (m.type() === 'warning' && /AF/.test(m.text())) errors.push('warn: ' + m.text().slice(0, 300)); });
-  await page.evaluate(g => { const s = window.__pp.st; s.wepLeg = g; s.stage = 3; }, GEAR); await T.enter(); await T.frames(5);
+  await page.evaluate(([g, k]) => { const s = window.__pp.st; s.wepLeg = g; s.stage = k; }, [GEAR, STAGE]); await T.enter(); await T.frames(5);
   /* the page's helpers: the stage stepped by the engine's own update */
   await page.evaluate(() => { const P = window.__pp, A = window.__AF, G = () => P.arc.game, D = () => G()._dbg, pop = () => D().RIFT.made.pop, W = () => D().RIFT.made.world, U = window.U = {};
     U.pop = pop; U.D = D; U.W = W; U.step = k => { for (let i = 0; i < k; i++) G().update(1 / 60); };

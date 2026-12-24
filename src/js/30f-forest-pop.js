@@ -44,7 +44,8 @@ const AF_POP = (() => {
     NEAR: 15 * D.S,         // 15 m in tiles: no arrival this close to the player
     RETRY: 2000,            // ms between tries of a deferred arrival
     GROUP: 3,               // arrivals a pack a try (small groups)
-    POOL: 72, POOL_LOW: 44, // engine bodies at once; with fewer effects
+    POOL: 72,               // engine bodies at once: THE one number to turn if a crowd costs too much
+    SHARE: [1, 1, 0.834, 0.612], SHARE_LOW: 0.612,   // of it by picture quality (09c GQ: High, Balanced, Performance, Performance 30; Auto steps by itself) and with fewer effects: 72, 72, 60, 44; 44
     LEASH: 18,              // tiles from its territory: further and a roused body gives up
   };
   /* ---- the level ---- */
@@ -192,7 +193,7 @@ AF.mod('pop', (X, made) => {
   const W = made.world || null, me = X && X.me, g = X && X.g, hyp = Math.hypot;
   const sv = (X && X.st) || (typeof st !== 'undefined' ? st : null), br = sv && sv.af;
   const SP = () => (typeof AF_SPECIES !== 'undefined' ? AF_SPECIES : null);
-  const body = new Array(NS).fill(null), LIST = [] /* the bodies there are */, POOL = () => (sv && sv.lowFx ? C.POOL_LOW : C.POOL), nb = new Uint8Array(NH), packs = new Map(), want = new Set(), bySector = new Map();
+  const body = new Array(NS).fill(null), LIST = [] /* the bodies there are */, POOL = () => { let k = sv && sv.lowFx ? C.SHARE_LOW : 1; if (typeof GQ !== 'undefined') try { k = Math.min(k, C.SHARE[GQ.level()] || 1); } catch (e) {} return Math.round(C.POOL * k); }, nb = new Uint8Array(NH), packs = new Map(), want = new Set(), bySector = new Map();
   const stats = { spawned: 0, retired: 0, hidden: 0, rouse: 0, calm: 0, peak: 0, idleMs: 0, slowMs: 0, slowN: 0, idleN: 0, fleeStuck: 0 };
   let nBodies = 0, hunt = null, lvT = 0, started = false, FK = null;
   const core = AF_POP.create({ state: br && br.pop, hooks: { gate, arrived, flee: fleeStart, bodies: hab => nb[hab], back } });
@@ -374,6 +375,8 @@ AF.mod('pop', (X, made) => {
     else if (st0 === FLEE) { P.fleeT += sdt; }
   }
   /* the pool is full and a nearer pack waits: the furthest bodies that are neither roused nor seen go back to their records */
+  /* the ceiling came down (Auto quality, fewer effects): the furthest that are neither roused nor seen go back to their records, a few a pass */
+  function shed() { for (let n = 0; n < 6 && nBodies > POOL(); n++) { let far = null, fd = 0; for (const m of LIST) { if (m.aggro || m.af.vis || m.af.flee) continue; const dd = hyp(m.x - me.x, m.y - me.y); if (dd > fd) { fd = dd; far = m; } } if (!far) return; retire(far, 'pool'); } }
   function pressure(needD) { if (nBodies < POOL() || !(needD < 1e8)) return; let far = null, fd = 0; for (const m of LIST) { if (m.aggro || m.af.vis) continue; const dd = hyp(m.x - me.x, m.y - me.y) + (m.af.flee ? 50 : 0); if (dd > fd) { fd = dd; far = m; } } if (far && fd > needD + 8) retire(far, 'pool'); }
   if (W) { for (const H of tb.habs) { const s = W.sectorOf(H.x, H.y); let l = bySector.get(s); if (!l) bySector.set(s, l = []); l.push(H.ix); }
     AF.on('af:sector:in', e => { if (e.level !== 'live') return; const l = bySector.get(e.sector); if (l) for (const hab of l) { want.add(hab); const P = packs.get(hab); if (P) P.sleepy = false; } });
@@ -405,6 +408,7 @@ AF.mod('pop', (X, made) => {
       for (const hab of want) if (!packs.has(hab) && canBody(tb.habs[hab])) mk(hab);
       if (packs.size) { const list = Array.from(packs.values()); if (nBodies >= POOL() - 6) list.sort((p, q) => hyp(p.H.x - me.x, p.H.y - me.y) - hyp(q.H.x - me.x, q.H.y - me.y)); for (const P of list) packTick(P, sdt, NOW); }
       { let needD = 1e9; for (const [hab, P] of packs) if (want.has(hab) && core.pst(hab) === HOME && nb[hab] < core.aliveIn(hab)) needD = Math.min(needD, hyp(P.H.x - me.x, P.H.y - me.y)); pressure(needD); }
+      shed();
       core.flush();
       if (t0) { stats.slowMs += performance.now() - t0; stats.slowN++; } },
     destroy() { for (const m of LIST.slice()) retire(m, 'leave'); core.flush(); packs.clear(); want.clear(); },
