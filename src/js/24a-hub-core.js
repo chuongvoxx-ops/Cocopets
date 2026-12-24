@@ -771,6 +771,7 @@ function hubFrame(dt) {
   if (overlay && typeof tsBusy === 'function' && tsBusy() && t0 - (hub.drawnAt || 0) < 1000) return;
   hub.drawnAt = t0;
   if (globalThis.HubGPU) { try { HubGPU.frame(hub.cam); } catch (e) {} }   /* (v479 TP: the town's pictures baked in a time budget, nearest first, 24e) */
+  if (hub.warm === 0 && globalThis.HubLand && typeof HubLand.prewarm === 'function') { hub.warm = 1; try { hubC.setTransform(hub.dpr, 0, 0, hub.dpr, 0, 0); HubLand.prewarm(hubC, hub.cam, hub.k, hub.W, hub.H); } catch (e) {} }   /* v641: back from a stage that had the town let its ground go (31z) */
   hubDraw(dt);
   const ms = performance.now() - t0; hub.msAvg = hub.msAvg ? hub.msAvg * 0.95 + ms * 0.05 : ms; if (ms > hub.msMax) hub.msMax = ms; hub.frames++;
 }
