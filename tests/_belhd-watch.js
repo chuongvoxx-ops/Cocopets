@@ -12,7 +12,8 @@ const { open } = require('./_bw-lib'), fs = require('fs'), path = require('path'
     K.draw = () => { const c = K.c, q = K.cv.width / (K.cv.clientWidth || 390); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, K.cv.width, K.cv.height); c.setTransform(q, 0, 0, q, 0, 0); dr.call(G, c); };
     K.put = (x, y) => { K.me.x = x; K.me.y = y; K.me.vx = K.me.vy = 0; }; K.look = (x, y) => { K.put(x, y); D.cam.x = x; D.cam.y = y; }; K.clear = () => { for (const q of D.mons) if (!q.boss && !q.dead) { q.aggro = false; q.x = q.y = -60; q.stun = 1e9; } if (D.g.reserve) D.g.reserve.length = 0; }; K.m = D.mons.find(q => q.belGuard);
     K.gate = () => { const H = (window.BEL.dungeonCtx(D.X) || {}).gate; if (!H) return; H.turned = H.need; H.want = 0; if (H.W) H.W.go(0, 1); let i = 0; while (!H.open && i++ < 1800) K.step(1); }; });
-  const shot = async n => { await E(() => { window.__K.draw(); }); await page.screenshot({ path: path.join(OUT, n + '.png') }); console.log('shot', n); };
+  /* the game's own canvas, as the page holds it: no browser screenshot (a second copy of everything: it crashed on a full machine) */
+  const shot = async n => { const u = await E(() => { const K = window.__K; K.draw(); return K.cv.toDataURL('image/jpeg', 0.9); }); fs.writeFileSync(path.join(OUT, n + '.jpg'), Buffer.from(u.split(',')[1], 'base64')); console.log('shot', n); };
   const guard = () => E(() => { const K = window.__K, mod = K.D.RIFT.self.mod; if (!K.m && mod.doorStart) { mod.doorStart(); for (let i = 0; i < 1500 && !K.m; i++) { K.look(52.5, 63); K.step(1); K.m = K.D.mons.find(q => q.belGuard); } } return K.m && K.m.bname; });
   for (const a of process.argv.slice(2)) { const [part, arg] = a.split(':'), t0 = Date.now();
     if (part === 'words') { const s = +arg; await start(s); await hold(); await E(() => { window.__K.pics(); }); const say = async n => { await shot(`${s}-${n}`); };
