@@ -213,7 +213,11 @@ AF.mod('pop', (X, made) => {
   /* ---- a pack in play ---- */
   function tri(H) { const R0 = 2.6 + (H.ix % 3) * 0.5, a0 = H.ix * 2.399963, pts = [];
     for (let k = 0; k < 3; k++) { const a = a0 + k * 2.0944; let p = null; for (let R = R0; R >= 0.5 && !p; R -= 0.5) { const x = H.x + Math.cos(a) * R, y = H.y + Math.sin(a) * R; if (!W || (W.canStand(x, y, 0, 0.45) && Math.abs((W.h(x, y, 0) || 0) - H.z) <= 2)) p = [x, y]; } pts.push(p || [H.x, H.y]); }
+    /* (a walkway two tiles wide: the corners its angles miss are taken along it, each apart from the others) */
+    for (let k = 0; k < 3 && W; k++) if (pts.some((q, i) => i !== k && hyp(q[0] - pts[k][0], q[1] - pts[k][1]) <= 1.2)) pts[k] = ground(H, a0 + k * 2.0944, R0 + 0.8, 2, (x, y) => pts.every((q, i) => i === k || hyp(q[0] - x, q[1] - y) > 1.2)) || pts[k];
     return pts; }
+  /* ground of the pack's own to stand on, the furthest within R first, the nearest to angle a; null when there is none */
+  function ground(H, a, R, up, ok) { for (let r = R; r >= 1.3; r -= 0.4) for (let j = 0; j < 24; j++) { const q = a + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 0.2618, x = H.x + Math.cos(q) * r, y = H.y + Math.sin(q) * r; if (W.canStand(x, y, 0, 0.45) && Math.abs((W.h(x, y, 0) || 0) - H.z) <= up && W.los({ x: H.x, y: H.y, afq: Math.round(H.z * 4), fl: 0, afx: H.x, afy: H.y }, { x, y, afq: Math.round((W.h(x, y, 0) || 0) * 4), fl: 0, afx: x, afy: y }) && ok(x, y)) return [x, y]; } return null; }
   function mk(hab) { let P = packs.get(hab); if (P) return P; const H = tb.habs[hab], t = tri(H), legs = [], sp = SP() && SP().of(H.sp);
     let cyc = 0; for (let k = 0; k < 3; k++) { const a = t[k], b = t[(k + 1) % 3], len = hyp(b[0] - a[0], b[1] - a[1]), walk = len / 0.55, dwell = 9 + (hab * 7 + k * 3) % 8; legs.push({ a, b, t0: cyc, walk, dwell }); cyc += walk + dwell; }
     P = { hab, H, tri: t, legs, cyc, ax: H.x, ay: H.y, moving: false, sleepy: false, calmT: 0, fleeTo: null, from: null, lane: null, fleeT: 0, water: null, beds: null, fish: null, sp, seen: false };
@@ -223,7 +227,8 @@ AF.mod('pop', (X, made) => {
       if (!P.water && (sp.habit === 'fish' || sp.habit === 'graze')) P.water = shore(H, sp.habit === 'fish' ? 13 : 9);
       if (sp.habit === 'forage') { P.beds = []; z.gather.forEach((q, i) => { if (q.type !== 'mushroom') return; const G = W.gather().find(r => r.id === q.id); if (G && hyp(G.x - H.x, G.y - H.y) < 16 && Math.abs((W.h(G.x, G.y, 0) || 0) - H.z) <= 3) P.beds.push([G.x, G.y]); });
         /* (the survey's mushroom patches are few: a pack with none in reach has two small beds of its own, fixed, on its own ground) */
-        if (!P.beds.length) for (let k = 0; k < 2; k++) for (let R = 4.6; R >= 2; R -= 0.6) { const a = H.ix * 1.7 + 0.9 + k * 2.6, x = H.x + Math.cos(a) * R, y = H.y + Math.sin(a) * R; if (W.canStand(x, y, 0, 0.5) && Math.abs((W.h(x, y, 0) || 0) - H.z) <= 1.5 && hyp(x - H.ox, y - H.oy) > 2) { P.beds.push([x, y]); (P.ownBeds = P.ownBeds || []).push([x, y]); break; } } }
+        if (!P.beds.length) for (let k = 0; k < 2; k++) for (let R = 4.6; R >= 2; R -= 0.6) { const a = H.ix * 1.7 + 0.9 + k * 2.6, x = H.x + Math.cos(a) * R, y = H.y + Math.sin(a) * R; if (W.canStand(x, y, 0, 0.5) && Math.abs((W.h(x, y, 0) || 0) - H.z) <= 1.5 && hyp(x - H.ox, y - H.oy) > 2) { P.beds.push([x, y]); (P.ownBeds = P.ownBeds || []).push([x, y]); break; } }
+        if (!P.beds.length) { const q = ground(H, H.ix * 1.7, 5, 2, () => true); if (q) { P.beds.push(q); P.ownBeds = [q]; } } }
     }
     packs.set(hab, P); return P; }
   /* the nearest water of the baked ground (kind 7) with standable ground beside it at the pack's height, walked out to in a
