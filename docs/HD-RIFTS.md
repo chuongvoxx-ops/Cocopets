@@ -44,3 +44,32 @@ recognisable: the same design, made properly. A player must know the place at on
 | Bosses 1 | 31b6-bel-varkul.js, 31b7-bel-kharrox.js | Varkul the Chainbound, Kharrox the Bellback: new models, effects |
 | Bosses 2 | 31b8-bel-nhalu.js, 31b9-bel-uldroth.js | Nhalu the Lantern Eel, Uldroth the Drowned Herald: new models, effects |
 | Gate guards | 31b10-bel-guards.js | the three dungeon gates: Nacrecoil (church), Hollow Cantor (foundry), Orivane (storm), the forest's beasts with their own moves, models, effects and warnings; one line a guard in `BEASTS`. The engine asks a beast's model through `m.hdBoss(c, m, x, y, r)`, the brood's through `m.hdDraw` |
+
+## What the Belfry taught (for every later rift)
+- **Look at the Belfry first**: `/home/claude/work/belfry/try3/s0.jpg .. s7.jpg` is what the user calls "exactly what I want". Each part's Belfry file is the textbook for the same part of a later rift; reuse its helpers where they are general, never its models.
+- **One heavy browser at a time.** A software-GL stage takes 3 to 4 GB in the graphics process; two together are killed and the pictures come out EMPTY (no props, no buttons, sea where the floor was): that is the machine, not the code. Only through `slot-side.sh`, one stage a run, `free -m` first.
+- What a phone pays is counted by `tests/_gl-count.js` and `tests/_ctxlost.js` (live canvases and GL bytes, at `DPR=3`), not by this machine's process size. A new stage may not hold more than its old look did.
+- Files are read in the order of their names. A file that uses another's kit when it loads must sort after it (31b11 came before 31b3a: the seal never showed in the game). Check the game, not the studio alone.
+- A ground picture not painted yet shows a stand-in in the land's own colours, joined to the land (31b1); nothing may ever show a hole, a square or an old picture for more than a moment on arrival.
+- A great beast's body comes out of its models' making in slices of a few ms; nothing is made in one go in play.
+- A lit wall or ground is not darkened twice: 20b's grade is off where HD is on.
+
+## The Garden of Unborn Stars (Rift 2): the design that stays
+A night forest that grows eggs instead of fruit, under three unmoving moons (cream, rose, jade), on islands of loam over a starry void, joined by bridges of braided thorny vines.
+Section 1 (`garden`, stages 0-2): near-black plum loam, dusty rose, muted jade moss, warm cream eggs that glow gold. Section 2 (`garden2`, 3-5): a cool jade-green ground under an aquamarine void.
+Section 3 (`garden3`, 6-8): a deep slate-navy ground under a sapphire void. The user asked for these three colours (v437): they must be told apart at a glance.
+Stages: 0 The Egg Orchard (dungeon), 1 the Seedling March (puzzle), 2 Orrubel the Seed-Mother, 3 The Glassless Conservatory (dungeon), 4 The Falling Nursery (puzzle), 5 Ambrel the Void Moth, 6 The Thorn Walks (dungeon), 7 The Seedshot Gallery (puzzle), 8 Calyx Astrum the Starborn Vine.
+Lights `gargrove`, `garjade`, `garsapph`. Materials (300 + 250 x 2): `garworld` 800-839, `garprops` 840-899, `garmech` 900-939, `garmons` 940-979, `garboss1` 980-1014, `garboss2` 1015-1049.
+Pictures: `RIFT=garden HTML=test.html OUT=dir /home/claude/work/slot-side.sh node tests/_rifthd-shots.js <one stage>`; the state to be replaced: `/home/claude/work/garden/before/`.
+
+| Part | Files | What |
+|---|---|---|
+| Ground | 32b1-gar-ground.js | floors, moss, paths, banks and their tops, wall thickets' ground, the march's moss lane, the three boss arenas' floors and rims; the stand-in; painting ahead |
+| Void and bridges | 32b2-gar-void.js | the starry void, three moons, far isles, islands' undersides with hanging roots, the vine bridges, motes, mist, moonlight through the canopy, arenas' skies |
+| Props | 32b3*-gar-props*.js | the nine trees and plants, undergrowth, breakables, loot boxes, thorn spikes, the six garden traps, set dressing at edges |
+| Puzzles and doors | 32b4*-gar-mech*.js | exits' doors and gates, everything of the Seedling March (gates, blocks, boulders, hedges, bloom posts, gifts), the star-bud, stars and shards, seed pods and the hedge |
+| Monsters | 32b5*-gar-mons*.js | thornling, milkcap, star pollen moth, unborn egg, the seedlings, the Milkcap Colossus, their attacks' effects, leaders' marks |
+| Bosses 1 | 32b6-gar-orrubel.js, 32b7-gar-ambrel.js | Orrubel, Ambrel: new models and effects |
+| Boss 2 | 32b8-gar-calyx.js | Calyx Astrum: new model and effects |
+| Guards | 32b9-gar-guards.js (`GAR_GUARDS`) | the dungeons' lesser bosses: Vesperax (Egg Orchard, for Briar), Raku (Conservatory, for Dust), Thornwake (Thorn Walks, for Root), as 31b10 does it |
+
