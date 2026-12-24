@@ -2,7 +2,7 @@
 //   inside(L, id, ok)   at every moment of every move the area that strikes lies inside the area that is drawn
 //   fight(L, id, o)     a boss (its real runner and policy) against a pet of the game's own speed on free ground, for o.secs seconds;
 //                       o.pet: 'still' (stands and strikes), 'random' (runs about without looking), 'counter' (leaves what is drawn, on
-//                       foot alone, 0.25 s after it is first shown). -> how many casts and sub-hits it was struck by
+//                       foot alone, keeping its way while it is as good as another, 0.25 s after it is first shown). -> how many casts and sub-hits it was struck by
 const { field } = require('./_forest-boss-lib');
 const V = 4.3, PR = 0.3;                                      // the pet: tiles a second, radius
 function dice(n) { let s = n * 7919 + 13; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
@@ -21,7 +21,7 @@ function inside(L, id, ok) {
 function fight(L, id, o) {
   const B = L.AF_BOSS, S = B.S, r = dice(o.seed || 1), F = field(L, id, { d: 8, dmg: 1 }), spec = F.spec, v = F.vic('tgt', 0, 0), t = F.tgt, casts = new Map(), RIM = 10;
   const dt = 1 / 60; let ux = 0, uy = 0, next = 0, plan = 0, moving = 0, steps = 0, near = 0; F.env.fx = (k, c) => { if (k === 'tell') casts.set(c, { ix: c.ix, hits: 0 }); };
-  const hurt0 = F.env.hurt; F.env.hurt = (x, dmg, c, sub) => { casts.get(c).hits++; return hurt0(x, dmg, c, sub); };
+  const hurt0 = F.env.hurt; F.env.hurt = (x, dmg, c, sub) => { casts.get(c).hits++; if (process.env.TRACE) console.log(`    t ${F.t.toFixed(1)} ${c.ix + 1}.${sub.g + 1} at ${(c.t - c.M.w).toFixed(2)}: pet ${c.loc(t.x, t.y).map(q => q.toFixed(1))} aimed ${c.loc(c.tx, c.ty).map(q => q.toFixed(1))} (m, in the cast's frame)`); return hurt0(x, dmg, c, sub); };
   F.env.step = (b, dx, dy) => { const nx = b.x + dx, ny = b.y + dy; if (Math.hypot(nx, ny) > RIM && Math.hypot(nx, ny) > Math.hypot(b.x, b.y)) return true; b.x = nx; b.y = ny; return false; };
   /* what a way would cost: the blows met along it in the next 1.6 s, as far as they can be seen on the ground now */
   const cost = (c, dx, dy) => { let n = 0; const got = new Set(), ta0 = c.t - c.M.w; for (let q = 0.05; q < 1.7; q += 0.05) { const ta = ta0 + q, x = t.x + dx * V * q, y = t.y + dy * V * q; if (Math.hypot(x, y) > RIM) { n += 0.4; break; }
@@ -29,8 +29,8 @@ function fight(L, id, o) {
   F.run(o.secs || 300, dt, () => { steps++; F.late = F.t > (o.lateAt == null ? 30 : o.lateAt); const c = F.R.c, b = F.b;
     if (o.pet === 'still') { ux = uy = 0; const d = Math.hypot(b.x - t.x, b.y - t.y); if (!c && d > 3.2) { ux = (b.x - t.x) / d; uy = (b.y - t.y) / d; } }
     else if (o.pet === 'random') { if (F.t > next) { next = F.t + 0.4 + r() * 0.9; const a = r() * 6.2832; ux = Math.cos(a); uy = Math.sin(a); } }
-    else if (F.t > plan) { plan = F.t + 0.08; ux = uy = 0; const seen = c && c.ph < 2 && c.t > 0.25, dd = Math.hypot(b.x - t.x, b.y - t.y) || 1, wx = (b.x - t.x) / dd, wy = (b.y - t.y) / dd, want = dd > 2.6 ? 1 : 0;
-      if (!seen) { ux = wx * want; uy = wy * want; } else { let bs = cost(c, 0, 0) + 0.02; for (let k = 0; k < 24; k++) { const a = k * 0.2618, dx = Math.cos(a), dy = Math.sin(a), s = cost(c, dx, dy) + 0.03 - 0.012 * (dx * wx + dy * wy) * want; if (s < bs - 1e-6) { bs = s; ux = dx; uy = dy; } } } }
+    else if (F.t > plan) { plan = F.t + 0.08; const px = ux, py = uy; ux = uy = 0; const seen = c && c.ph < 2 && c.t > 0.25, dd = Math.hypot(b.x - t.x, b.y - t.y) || 1, wx = (b.x - t.x) / dd, wy = (b.y - t.y) / dd, want = dd > 2.6 ? 1 : 0;
+      if (!seen) { ux = wx * want; uy = wy * want; } else { let bs = cost(c, 0, 0) + 0.02; for (let k = 0; k < 24; k++) { const a = k * 0.2618, dx = Math.cos(a), dy = Math.sin(a), s = cost(c, dx, dy) + 0.03 - 0.012 * (dx * wx + dy * wy) * want - 0.015 * (dx * px + dy * py); if (s < bs - 1e-6) { bs = s; ux = dx; uy = dy; } } } }
     let nx = t.x + ux * V * dt, ny = t.y + uy * V * dt; const q = Math.hypot(nx, ny); if (q > RIM) { nx *= RIM / q; ny *= RIM / q; next = 0; } if (ux || uy) moving++; t.x = v.x = nx; t.y = v.y = ny; if (Math.hypot(b.x - t.x, b.y - t.y) < 3.4) near++; });
   const by = spec.data.moves.map(m => ({ n: 0, hit: 0, name: m.name })); let power = 0; for (const q of casts.values()) { by[q.ix].n++; if (q.hits) by[q.ix].hit++; } for (const h of F.log) power += h.dmg;
   const n = casts.size, hit = Array.from(casts.values()).filter(q => q.hits).length;
