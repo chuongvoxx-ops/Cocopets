@@ -11,11 +11,14 @@ const path = require('path'), fs = require('fs');
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: +process.env.DPR || 2, hasTouch: true });
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
   await page.addInitScript(() => { window.__ULD_GL = 0; window.__NG_GL = 0; window.__AF_GL = 1; });
+  if (process.env.HD === '0') await page.addInitScript(() => { window.__HD = 0; });
   await page.goto('file://' + path.resolve(__dirname, '..', process.env.HTML || 'test-belB5.html'));
   await page.waitForFunction(() => window.__pp, null, { timeout: 120000 }); await page.waitForTimeout(300);
   const out = process.env.OUT || path.resolve(__dirname, '../shots'), ONLY = (process.env.ONLY || '').split(',').filter(Boolean); if (!fs.existsSync(out)) fs.mkdirSync(out);
   const WHO = (process.env.WHO || 'u,n').split(',');
   await page.evaluate(() => { const P = window.__pp; P.quickStart('Bot'); P.st.energy = 100; P.st.dlv = 10; P.st.lv10Eggs = 1; P.st.lv10Owed = 0; P.st.unlockAll = true; P.st.retro = false; });
+  if (process.env.LOW) await page.evaluate(() => { window.__pp.st.lowFx = true; });
+  const mem = async n => console.log('kit', n, JSON.stringify(await page.evaluate(() => { const r = AF_ART.report(); return { on: !!(window.HD && HD.on('belfry')), total: +(r.total / 1e6).toFixed(1), pictures: r.pictures, meshes: r.meshes, targets: r.targets, shadow: r.shadow, canvas: r.canvas, why: AF_ART.S.why }; }).catch(e => String(e).slice(0, 200))));
   let PRE = '', ev = null; const done = [];
   const shot = async (name, note) => { const t0 = Date.now(); if (ONLY.length && !ONLY.includes(name.slice(0, 2))) return;
     await page.evaluate(() => { window.__ULD_GL = +(window.__GLM || 0); window.__NG_GL = 1; try { AF_ART.jobs().forEach(j => j()); } catch (e) {} const { P } = window.__H; P.arc.game.draw(P.arc.ctx || document.getElementById('arcCanvas').getContext('2d')); window.__ULD_GL = 0; window.__NG_GL = 0; });
@@ -43,7 +46,7 @@ const path = require('path'), fs = require('fs');
   await ev(`const s = isl[M.A.i]; pin(s.vx, s.vy + 0.6); step(3, () => s.want > 0.5); step(0.55); pin(s.vx + 1.5, s.vy + 2);`); await shot('06-island-rise', 'the island rises, water sheeting off it');
   await ev(`const s = isl[M.A.i]; step(14, () => { pin(s.x, s.y); return M.A && M.A.phase === 'crest' && M.A.t > 0.35; });`); await shot('07-flood', 'the flood crests: foam lines, the island a refuge');
   await ev(`step(10, () => !M.A); b.hp = b.maxhp * 0.34; step(5, () => S.phase === 3 && !(S.roarT > 0)); pin(C.x + 4, C.y - 4); step(14, () => M.A && M.A.kind === 'break' && M.A.phase === 'smash' && M.A.t > 1.75); D.banners.length = 0;`); await shot('08-bell-break', 'the bell breaks and falls: the splash');
-  await ev(`step(4, () => !M.A); M.idleT = 99; force('wave'); step(0.05); const sd = M.A.side; pin(C.x + sd * 4.5, C.y + 2); step(6, () => M.waves.length && M.waves[0].d < 8.5); pin(C.x + sd * 4.5, C.y + 2);`); await shot('09-wave', 'a rolling crest over the marked half');
+  await ev(`step(4, () => !M.A); M.idleT = 99; force('wave'); step(0.05); const sd = M.A.side; pin(C.x + sd * 4.5, C.y + 2); step(6, () => M.waves.length && M.waves[0].d < 8.5); pin(C.x + sd * 4.5, C.y + 2);`); await shot('09-wave', 'a rolling crest over the marked half'); await mem('uldroth');
   await ev(`step(4, () => !M.A && !M.waves.length); pin(b.x + 2, b.y + 6); D.hitMon(b, b.hp * 20 + 1e6, { flat: true, pierce: true }); step(1.9);`); await shot('10-drain', 'the fall: the sea drains off the platform'); await ev(`step(2.6);`); await shot('11-fallen', 'fallen, the sun through');
   }
   if (WHO.includes('n')) {   // ---- Nhalu the Lantern Eel (20t4 / 31b8), stage 5 ----
@@ -62,11 +65,11 @@ const path = require('path'), fs = require('fs');
     await en(`step(3, () => M.ac && M.ac.bite && M.ac.bite.hit); step(0.12); calm();`); await shot('n5-lunge', 'the bite');
     await en(`pin(M.wheels[1].x - 2.2, M.wheels[1].y - 1.2); DEF.useWheel(FX, 1); step(0.8); calm();`); await shot('n6-drain', 'the lane drains');
     await en(`step(3.2); pin(b.x - 2.5, b.y + 1.5); calm();`); await shot('n7-beached', 'beached');
-    await en(`step(9, () => !M.beach); b.hp = b.maxhp * 0.45; step(1.5); calm();`); await shot('n8-half', 'the fifty per cent');
+    await en(`step(9, () => !M.beach); b.hp = b.maxhp * 0.45; step(1.5); calm();`); await shot('n8-half', 'the fifty per cent'); await mem('nhalu');
     await en(`step(2.6); pin(b.x + 2, b.y + 3); for (const q of M.leeches.slice()) D.hitMon(q.m, 1e9, { flat: true }); D.hitMon(b, 1e12, { flat: true }); step(1.55); calm();`); await shot('n9-fall', 'its lanterns burst');
     await en(`step(3.4); calm();`); await shot('na-dead', 'fallen');
   }
-  console.log('kit', JSON.stringify(await page.evaluate(() => ({ on: window.HD && HD.on('belfry'), mem: HD.mem() }))));
+  console.log('kit', JSON.stringify(await page.evaluate(() => ({ on: window.HD && HD.on('belfry'), mem: window.HD && HD.mem() }))));
   console.log('page errors', errors.length, errors.slice(0, 6));
   await browser.close();
 })();
