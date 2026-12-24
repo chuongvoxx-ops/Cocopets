@@ -37,7 +37,7 @@ const AF_SPECIES = (() => {
      later. And how often one begins: every attack takes its share of a common clock (LOAD, seconds, by how hard its kind hits), which may run BURST ahead of the time.
      (Attacks one after another hurt more than all at once, when the half second of safety after a hit swallows the rest: a cap alone would have made a crowd worse.)
      Together they bound what a crowd can do to one pet, whatever its size (tests/_forest-pop-crowd.js) */
-  const CROWD = { ATK: 3, BURST: 1.2, LOAD: { afbrinebuck: 1.7, afsaltstilt: 0.55, aflockclaw: 0.58, afcapback: 0.66, afreedvolt: 1.4, afveilwing: 0.9 }, WAIT: [0.2, 0.4] }, IDLE = { rest: 1, turn: 1, pant: 1 }, busy = o => !!(o.afAtk && !o.dead && !IDLE[o.afAtk.k] && !(o.type === 'afveilwing' && o.afAtk.k === 'fold'));
+  const CROWD = { ATK: 3, BURST: 1.2, LOAD: { afbrinebuck: 1.75, afsaltstilt: 0.95, aflockclaw: 1.02, afcapback: 0.76, afreedvolt: 1.45, afveilwing: 1.7 }, WAIT: [0.2, 0.4] }, IDLE = { rest: 1, turn: 1, pant: 1 }, busy = o => !!(o.afAtk && !o.dead && !IDLE[o.afAtk.k] && !(o.type === 'afveilwing' && o.afAtk.k === 'fold'));
   function turn(m) { const L = LIVE.pop && LIVE.pop.live; if (!L) return true; const t = LIVE.X ? LIVE.X.g.t : 0, wait = () => { m.cd = CROWD.WAIT[0] + rnd() * CROWD.WAIT[1]; return false; }; if (LIVE.load > t + 9 + CROWD.BURST) LIVE.load = t; if (LIVE.load > t + CROWD.BURST) return wait(); let n = 0; for (const o of L) if (busy(o) && ++n >= CROWD.ATK) return wait(); LIVE.load = Math.max(LIVE.load || 0, t) + (CROWD.LOAD[m.type] || 0.6); return true; }
   const can = m => !LIVE.pop || (LIVE.pop.canAct(m) && turn(m));
   /* HP: set from hunts measured on the real stage (tests/_forest-pop-play.js: a stage 3 pet of level 36 with a five-star weapon's
