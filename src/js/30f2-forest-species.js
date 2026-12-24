@@ -67,13 +67,22 @@ const AF_SPECIES = (() => {
 
   /* (v635 P2-still) between two attacks a stag and an otter keep an attack's length away instead of standing on the pet: from there the next attack can begin, so a pet that stands still is attacked again and again,
      by attacks that are warned of, not by touch. Cornered, or with a pet on its heels, for 1.1 s: it attacks from where it is. True = it is far enough (or cornered). */
-  function space(m, A, X, near, far) {
+  function space(m, A, X, near, far) { if (m.afWait) { near += 1.4; far += 1.4; }
     if (A.d > far || !A.los()) { m.afPin = 0; A.steer(A.sp); return A.d > near; }
     if (A.d >= near) { m.afPin = 0; const k = (m.afSide = m.afSide || (rnd() < 0.5 ? -1 : 1)) * A.sp * 0.3 * A.dt, x = m.x, y = m.y; X.moveEnt(m, -A.uy * k, A.ux * k); if (hyp(m.x - x, m.y - y) < Math.abs(k) * 0.3) m.afSide = -m.afSide; return true; }
     m.afPin = (m.afPin || 0) + A.dt; const st = A.sp * 0.85 * A.dt, x = m.x, y = m.y; X.moveEnt(m, -A.ux * st, -A.uy * st);
     if (hyp(m.x - x, m.y - y) < st * 0.4) { const k = m.afSide = m.afSide || 1; X.moveEnt(m, -A.uy * st * k, A.ux * st * k); if (hyp(m.x - x, m.y - y) < st * 0.4) m.afSide = -k; }
     return m.afPin > 1.1;
   }
+
+  /* (vNEXT P2-crowd) the ground round one pet holds four or five of them: the nearest stand in front, the rest keep a ring further out and step in as a place falls free (nine crabs
+     once stood in one heap over the pet). Told anew four times a second; one in front, or in the middle of an attack, keeps its place */
+  const FRONT = { n: 5, size: { aflockclaw: 1.3 } }, OUT2 = [3.3, 4.6];
+  function places(X) { const L = LIVE.pop && LIVE.pop.live; if (!L) return; const me = X.me, Q = []; for (const m of L) { if (m.dead || !m.aggro || m.af.flee || m.af.calf || m.type === 'afveilwing') { m.afWait = false; continue; } Q.push([busy(m) ? 0 : hyp(m.x - me.x, m.y - me.y) - (m.afWait === false ? 0.9 : 0), m]); }
+    Q.sort((a, b) => a[0] - b[0]); let n = 0; for (const [, m] of Q) { n += FRONT.size[m.type] || 1; m.afWait = n > FRONT.n + 0.21; } }
+  /* the ring further out: true = it is one that waits, and has been moved */
+  function outer(m, A, X) { if (!m.afWait) return false; m.mode = 'walk'; if (A.d > OUT2[1] || !A.los()) { A.steer(A.sp); return true; } const back = A.d < OUT2[0] ? 0.7 : 0, k = (m.afSide = m.afSide || (rnd() < 0.5 ? -1 : 1)) * A.sp * 0.25 * A.dt, st = A.sp * back * A.dt, x = m.x, y = m.y;
+    X.moveEnt(m, -A.ux * st - A.uy * k, -A.uy * st + A.ux * k); if (hyp(m.x - x, m.y - y) < Math.abs(k) * 0.3) m.afSide = -m.afSide; return true; }
 
   const AI = {
     /* Brinebuck: paw, paw, charge 9 m, turn 1.1 s */
@@ -100,6 +109,7 @@ const AF_SPECIES = (() => {
     afsaltstilt(m, A, X) {
       if (pre(m, X)) return; if (rest(m, X)) return; const a = m.afAtk, me = X.me, C = N.saltstilt, knee = C.knee * S, len = C.thrust * S;
       if (a) { m.mode = a.k === 'fold' ? 'fold' : 'thrust'; m.atkCd = 0.3; return; }
+      if (outer(m, A, X)) return;
       /* it stalks at bill's length */
       if (A.d > len * 0.9 || !A.los()) A.steer(A.sp); else if (A.d < knee + 0.2) X.moveEnt(m, -A.ux * A.sp * 0.5 * A.dt, -A.uy * A.sp * 0.5 * A.dt); m.mode = 'walk';
       if (m.cd <= 0 && A.d < len - 0.1 && A.los() && can(m)) {
@@ -121,7 +131,7 @@ const AF_SPECIES = (() => {
       if (a) { m.mode = 'close'; m.atkCd = 0.3; return; }
       /* it turns to face you slowly: quicker feet reach its small claw's side */
       m.afA = (m.afA == null ? A.a : m.afA) + Math.max(-1.4 * A.dt, Math.min(1.4 * A.dt, angTo(m.afA == null ? A.a : m.afA, A.a)));
-      if (A.d > len * 0.75 || !A.los()) A.steer(A.sp); m.mode = 'walk';
+      if (outer(m, A, X)) return; if (A.d > len * 0.75 || !A.los()) A.steer(A.sp); m.mode = 'walk';
       if (m.cd <= 0 && A.d < len - 0.15 && A.los() && can(m)) { const ang = m.afA + (m.afClaw || 1) * 0.35;
         tell(m, X, 'close', { shape: 'cone', x: m.x, y: m.y, a: ang, len, spread: half, life: C.tell }, atk => {
           if (X.inCone(m.x, m.y, ang, len, half)) hit(m, X, 1.4, { ground: true }); X.boom(m.x + Math.cos(ang) * len * 0.55, m.y + Math.sin(ang) * len * 0.55, len * 0.5, '#7FD3F2', '#FFFFFF', { n: 10, shake: 5, smoke: 3 }); if (X.sfx && X.sfx.thud) X.sfx.thud();
@@ -133,6 +143,7 @@ const AF_SPECIES = (() => {
       if (a) { m.mode = 'inflate';
         /* interrupted: struck for a twentieth of its health while it inhales */
         if (a.k === 'inflate' && m.hp < a.hp0 - m.maxhp * 0.05) { stop(m, X, 1.2); m.afAtk.mode = 'cough0'; m.cd = 2.5; X.text(m.x, m.y - m.r - 0.6, 'Interrupted!', '#FFE9A0', 13); X.sparks(m.x, m.y - 0.3, '#E8C46A', 8, 4); } return; }
+      if (outer(m, A, X)) return;
       /* it ambles off, rump toward you */
       /* (v635 P2-still) and comes back, rump first, as soon as its caps are full again: before, it rested where its cloud could not reach a pet that stood still, for good */
       if (m.cd <= 0.6) { if (A.d > R + 0.6 || !A.los()) A.steer(A.sp * 0.8); }
@@ -345,7 +356,7 @@ const AF_SPECIES = (() => {
     /* the fish a Reedvolt pack chases: a ripple and a small fish, ambient */
     for (const [, P] of pop._dbg.packs) if (!few && P.fish && P.water && pop.inView(P.fish[0], P.fish[1], 1)) { const x = X.sx(P.fish[0]), y = X.sy(P.fish[1]); c.save(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, T * (0.18 + 0.1 * Math.sin(t * 5)), T * 0.08, 0, 0, TAU); c.stroke(); c.fillStyle = '#C9D6DE'; c.beginPath(); c.ellipse(x, y, T * 0.09, T * 0.04, Math.sin(t * 3), 0, TAU); c.fill(); c.restore(); }
   }
-  return { N, DEF, BY, AI, CROWD, PAINT, HAB, LIVE, K_HP, ROOM, claimWarn, keepApart, of: sp => BYSP[sp] || null, drawGround, angTo };
+  return { N, DEF, BY, AI, CROWD, FRONT, places, PAINT, HAB, LIVE, K_HP, ROOM, claimWarn, keepApart, of: sp => BYSP[sp] || null, drawGround, angTo };
 })();
 
 /* the module: the species in a visit. It holds what a visit needs of them (the population, the world, the engine), runs the
@@ -366,7 +377,7 @@ AF.mod('species', (X, made) => {
   return {
     start() { const s = seen(), n = X.g.seenNew || (X.g.seenNew = {}); for (const d of AF_SPECIES.DEF) { n[d.mon] = 1; if (!s || s[d.mon] != null) known.add(d.mon); } },
     N: AF_SPECIES.N, list: AF_SPECIES.DEF, of: AF_SPECIES.of,
-    update(dt) { const cs = L.clouds, t = X.g.t, me = X.me; if (L.pop && dt > 0) AF_SPECIES.keepApart(X, dt); /*(FA-mons)*/
+    update(dt) { const cs = L.clouds, t = X.g.t, me = X.me; if (L.pop && dt > 0) { AF_SPECIES.keepApart(X, dt); if ((L.placeT = (L.placeT || 0) - dt) <= 0) { L.placeT = 0.25; AF_SPECIES.places(X); } } /*(FA-mons)*/
       for (let i = cs.length - 1; i >= 0; i--) { const q = cs[i]; if (t >= q.until || q.src.dead || q.src.afGone) { if (q.src.dead || q.src.afGone) { const zs = X.zones; for (let j = zs.length - 1; j >= 0; j--) if (zs[j].src === q.src && zs[j].kind === 'poison') zs.splice(j, 1); } cs.splice(i, 1); continue; }
         if (t >= q.next) { q.next = t + 0.4; if (Math.hypot(me.x - q.x, me.y - q.y) < q.r) X.hurtPet(q.src.dmg * 0.45, q.src, { dot: true, ground: true }); } } },
     slow(sdt) { if (!L.pop) return; card(sdt); for (const m of L.pop.bodies()) if (m.aggro && !m.mark && !(m.afMarkT > 0) && m.afEl) { m.mark = { el: m.afEl, t: 9 }; m.afMarkT = 6; }   /* (roused: it shows its element) */
