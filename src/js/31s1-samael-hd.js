@@ -14,19 +14,19 @@ var HDSM = (() => {
   const STEEL = 3600, UNDER = 3600.1, GOLD = 3601, FLESH = 3602, HORN = 3603, TAIL = 3603.1, SUN = 3604, CARD = 3605, EYE = 3606, LAVA = 3607, TOOTH = 3608, IRON = 3609;
 
   /* ================= the anatomy, at rest ================= */
-  const BC = [0, 0, 1.5], CORE = [1.20, 0, 1.70], CN = nrm([1, 0, 0.10]), NK0 = [0.66, 0, 1.98], HD0 = [1.20, 0, 2.78], HS = 1.04, HP0 = 0.60, TL0 = [-1.02, 0, 1.62], RC = [-0.10, 0, 2.62];
+  const BC = [0, 0, 1.5], CORE = [1.20, 0, 1.70], CN = nrm([1, 0, 0.10]), NK0 = [0.66, 0, 1.98], HD0 = [1.22, 0, 2.80], HS = 1.08, HP0 = 0.54, TL0 = [-1.02, 0, 1.62], RC = [-0.10, 0, 2.62];
   /* hip, foot, upper / lower / cannon lengths, the cannon's lean and length, which way the middle joint goes */
-  const LEGS = [{ s: 1, f: 1 }, { s: -1, f: 1 }, { s: 1, f: 0 }, { s: -1, f: 0 }].map((l, i) => (l.f ? { i, s: l.s, f: 1, hip: [0.60, l.s * 0.47, 1.60], foot: [0.90, l.s * 0.45], hz: 0.20, L1: 0.58, L2: 0.58, ca: [-0.20, 0, 0.35], pole: [-1, 0, 0.1] } : { i, s: l.s, f: 0, hip: [-0.60, l.s * 0.33, 1.45], foot: [-1.00, l.s * 0.42], hz: 0.17, L1: 0.60, L2: 0.62, ca: [-0.14, 0, 0.56], pole: [1, 0, 0.15] }));
+  const LEGS = [{ s: 1, f: 1 }, { s: -1, f: 1 }, { s: 1, f: 0 }, { s: -1, f: 0 }].map((l, i) => (l.f ? { i, s: l.s, f: 1, hip: [0.60, l.s * 0.47, 1.60], foot: [0.90, l.s * 0.45], hz: 0.20, L1: 0.62, L2: 0.62, ca: [-0.20, 0, 0.35], pole: [-1, 0, 0.1] } : { i, s: l.s, f: 0, hip: [-0.60, l.s * 0.33, 1.45], foot: [-1.00, l.s * 0.42], hz: 0.17, L1: 0.62, L2: 0.62, ca: [-0.14, 0, 0.56], pole: [1, 0, 0.15] }));
   const OLDHOME = [[3.65, 2.65], [3.65, -2.65], [-3.94, 1.85], [-3.94, -1.85]];
-  const NT = 15, TLEN = 0.215;
+  const NT = 15, TLEN = 0.176, STAND = 0.17;
   /* the crown of ruin: each ring's centre, its plane (turn about z, about x, about y), radius; kind 0 a crescent band, 1 a ladder, 2 a halo with hands; its speed */
   const RINGS = [
     { c: [0.22, 0, 3.10], r: [0, 0, PI / 2 - 0.12], R: 0.66, k: 2, sp: 0.10 },
     { c: [-0.30, 0.06, 2.78], r: [0.35, 1.25, 0], R: 0.88, k: 1, a: [0.5, 5.6], sp: -0.07 },
     { c: [-0.20, -0.10, 3.02], r: [-0.5, 1.12, 0], R: 0.64, k: 1, a: [1.2, 6.9], sp: 0.09 },
-    { c: [-0.52, 0, 3.02], r: [0.25, 0.62, 0.30], R: 1.06, k: 0, w: 0.115, a: [0.9, 4.7], sp: 0.05 },
+    { c: [-0.52, 0, 3.02], r: [0.25, 0.62, 0.30], R: 1.06, k: 0, w: 0.090, a: [0.9, 4.7], sp: 0.05 },
     { c: [-0.30, 0, 3.08], r: [-0.4, -0.75, -0.2], R: 0.92, k: 0, w: 0.040, a: [2.2, 8.0], sp: -0.06 },
-    { c: [-0.62, 0, 2.72], r: [0.75, 1.30, 0.1], R: 0.98, k: 0, w: 0.100, a: [0.9, 4.3], sp: 0.04 },
+    { c: [-0.62, 0, 2.72], r: [0.75, 1.30, 0.1], R: 0.98, k: 0, w: 0.080, a: [0.9, 4.3], sp: 0.04 },
     { c: [-0.16, 0, 2.94], r: [-0.95, 1.45, 0], R: 0.52, k: 0, w: 0.035, a: [0.4, 6.4], sp: -0.12 },
     { c: [-0.56, 0, 2.90], r: [-0.35, 1.05, 0.15], R: 1.14, k: 0, w: 0.030, a: [0.4, 5.6], sp: 0.03 }];
   const RT = RINGS.map(r => mm(rotZ(r.r[0]), mm(rotX(r.r[1]), rotY(r.r[2]))));
@@ -45,12 +45,12 @@ var HDSM = (() => {
 
   function blank() { return { yaw: 0, bank: 0, pitch: 0, lift: 0, dx: 0, crouch: 0, rear: 0, head: 0, look: 0, jaw: 0, horn: 0, hornFwd: 0, crown: 0, drill: 0, core: 0.9, coreOpen: 0, heat: 0, air: 0, meteor: 0, live: 0, tail: 0, stagger: 0, spread: 0, shift: 0, squash: 0, crest: 0, eye: 1, glow: 0, feet: null, t: 0, mv: 0, ph: 0, gal: 0 }; }
   /* P: the old model's pose; M: its motion (planted feet, springs), G: its gait when there is no motion, LF: its life */
-  function pose(P, M, LF, G) {
+  function pose(P, M, LF, G, atRest) {
     const o = {}, t = P.t || 0, lv = P.live == null ? 1 : cl(P.live), met = cl(P.meteor || 0), air = max(cl(P.air || 0), met), rear = cl(P.rear || 0), hx = cl(P.heat || 0), D = M || { sx: 0, sy: 0, sz: 0, yr: 0 }; LF = LF || {}; const L = k => LF[k] || 0;
     /* the body: the old one's sums, in this one's size */
     const mvv = cl(P.mv || 0), rock = cl(P.gal || 0) * mvv * (1 - air), gph = P.ph || 0;
     const pitch = (P.pitch || 0) + (P.crouch || 0) * 0.06 - rear * 0.42 + (P.stagger || 0) * 0.08 + D.sx * 0.07 + rock * 0.06 * sin(gph + 0.6) + met * 0.12 + (P.squash || 0) * 0.04, bank = (P.bank || 0) - D.sy * 0.06 - (P.shift || 0) * 0.035 - cl(D.yr * mvv * 0.1, -0.14, 0.14);
-    const Mb = mm(rotX(bank), rotY(pitch)), bo = add(BC, [((P.dx || 0) - rear * 0.35 + D.sx * 0.85) * K1, (D.sy * 0.55 + (P.shift || 0) * 0.3) * K1, ((P.lift || 0) + L('bob') + D.sz * 1.9 - (P.crouch || 0) * 0.9 + rear * 1.6 + rock * 0.32 * (0.5 + 0.5 * sin(gph * 2 + 1.2)) + air * 0.6 - (P.squash || 0) * 0.5) * K1]);
+    const Mb = mm(rotX(bank), rotY(pitch)), bo = add(BC, [((P.dx || 0) - rear * 0.35 + D.sx * 0.85) * K1, (D.sy * 0.55 + (P.shift || 0) * 0.3) * K1, ((P.lift || 0) + L('bob') + D.sz * 1.9 - (P.crouch || 0) * 0.9 + rear * 1.6 + rock * 0.32 * (0.5 + 0.5 * sin(gph * 2 + 1.2)) + air * 0.6 - (P.squash || 0) * 0.5) * K1 + (atRest ? 0 : STAND)]);
     const at = p => add(bo, mv(Mb, sub(p, BC))), br = L('breath') * 0.012;
     o.body = { R: Mb, o: bo, s: 1 + br }; o.rump = { R: mm(Mb, rotY(-0.04 * rock * sin(gph + 2.2))), o: at([-0.35, 0, 1.45]) };
     /* the neck and head */
@@ -67,7 +67,7 @@ var HDSM = (() => {
       /* the shoulder's armour: half with the leg, half with the body */
       o['sh' + i] = { R: Mb, o: H, leg: o['a' + i].R }; }
     /* the tail: out of the rump, back and over, down, and its end curling up */
-    { let p = at(TL0), R = mm(Mb, mm(rotZ(PI), rotY(-0.42 + (P.lift ? 0 : 0)))); const tw = (P.tail || 0) + L('tail'), ty = L('tailY'); for (let i = 0; i < NT; i++) { const u = i / (NT - 1), lag = i, ax = M ? M.tail[min(12, i)] : tw, ay = M ? M.tailP[min(12, i)] : ty, c = i < 3 ? 0.10 : i < 9 ? 0.27 : 0.33; R = mm(R, mm(rotZ(ax * 0.16 + 0.05 * sin(t * 1.1 - i * 0.6) * lv), rotY(c * (1 - 0.7 * met) - ay * 0.06))); o['t' + i] = { R, o: p, s: 1 }; p = add(p, mv(R, [TLEN * mix(1, 0.62, u), 0, 0])); } o.tip = { R, o: p }; }
+    { let p = at(TL0), R = mm(Mb, mm(rotZ(PI), rotY(-0.50))); const tw = (P.tail || 0) + L('tail'), ty = L('tailY'); for (let i = 0; i < NT; i++) { const u = i / (NT - 1), lag = i, ax = M ? M.tail[min(12, i)] : tw, ay = M ? M.tailP[min(12, i)] : ty, c = i < 3 ? 0.10 : i < 9 ? 0.27 : 0.33; R = mm(R, mm(rotZ(ax * 0.16 + 0.05 * sin(t * 1.1 - i * 0.6) * lv), rotY(c * (1 - 0.7 * met) - ay * 0.06))); o['t' + i] = { R, o: p, s: 1 }; p = add(p, mv(R, [TLEN * mix(1, 0.62, u), 0, 0])); } o.tip = { R, o: p }; }
     /* the sun and its gyres */
     const co = at(CORE), Rc = mm(Mb, frame(CN, [0, 0, 1])), op = cl(P.coreOpen || 0); o.core = { R: Rc, o: co, s: 1 + op * 0.35 }; o.g0 = { R: mm(Rc, rotX(t * 0.35)), o: co, s: 1 + op * 0.5 }; o.g1 = { R: mm(Rc, mm(rotY(0.22 * sin(t * 0.5) + op * 0.5), mm(rotZ(0.22 * cos(t * 0.4)), rotX(-t * 0.5)))), o: co, s: 1 + op * 0.7 };
     /* the crown of ruin: every ring turns in its own plane, all of them lag a little behind the body */
@@ -77,7 +77,7 @@ var HDSM = (() => {
     o.eyL = o.eyR = o.head; o.card = { R: Rc, o: co };
     for (const l of LEGS) { const q = o['sh' + l.i], r = REST ? REST['sh' + l.i] : null; if (r) { const turn = mm(q.leg, mT(r.leg)), bt = mm(Mb, mT(REST.body.R)); q.R = mm(slerp(bt, turn, 0.35), r.R); } }
     return o; }
-  let REST = null; const rest = () => { if (!REST) { const r = pose(blank(), null, null, null); REST = r; } return REST; };
+  let REST = null; const rest = () => { if (!REST) { const r = pose(blank(), null, null, null, true); REST = r; } return REST; };
 
   /* ================= the smith: blades, scutes, bands ================= */
   function smith(G) {
@@ -114,9 +114,9 @@ var HDSM = (() => {
     for (const s of [1, -1]) { const n = s > 0 ? 0 : 1, k = s > 0 ? 2 : 3, Y = (x, y, z) => [x, s * y, z];
       /* the shoulder: three great almond blades, their upper points free, over red muscle; a bronze strap above them */
       H('sh' + n);
-      pair([Y(0.36, 0.60, 2.02), Y(0.55, 0.74, 1.74), Y(0.74, 0.74, 1.42), Y(0.86, 0.62, 1.10)], u => Y(0.40 + 0.2 * u, 1, 0.42 - 0.5 * u), 0.190, { md: 0.40, ridge: 0.46, cup: 0.6, tw: 0.016, nu: 13, jag: 0.10 });
-      pair([Y(0.13, 0.62, 1.86), Y(0.33, 0.73, 1.58), Y(0.52, 0.71, 1.28), Y(0.63, 0.60, 0.98)], u => Y(0.10 + 0.1 * u, 1, 0.42 - 0.5 * u), 0.150, { md: 0.40, ridge: 0.46, cup: 0.6, tw: 0.015, nu: 12, jag: 0.12 });
-      blade([Y(-0.02, 0.56, 1.66), Y(0.17, 0.65, 1.40), Y(0.34, 0.63, 1.14), Y(0.42, 0.54, 0.92)], u => Y(-0.12, 1, 0.36 - 0.5 * u), 0.090, { md: 0.45, ridge: 0.4, cup: 0.5, nu: 12 }); yield;
+      pair([Y(0.36, 0.60, 2.02), Y(0.55, 0.74, 1.74), Y(0.74, 0.74, 1.42), Y(0.86, 0.62, 1.10)], u => Y(0.40 + 0.2 * u, 1, 0.42 - 0.5 * u), 0.205, { md: 0.42, ridge: 0.46, cup: 0.6, tw: 0.016, nu: 13, jag: 0.10 });
+      blade([Y(0.06, 0.60, 1.90), Y(0.22, 0.74, 1.62), Y(0.42, 0.73, 1.32), Y(0.60, 0.62, 1.04)], u => Y(0.10 + 0.1 * u, 1, 0.42 - 0.5 * u), 0.150, { md: 0.40, ridge: 0.46, cup: 0.6, tw: 0.015, nu: 12, jag: 0.12 });
+      blade([Y(-0.16, 0.50, 1.58), Y(0.04, 0.63, 1.36), Y(0.24, 0.65, 1.16), Y(0.46, 0.60, 1.00)], u => Y(-0.12, 1, 0.36 - 0.5 * u), 0.090, { md: 0.45, ridge: 0.4, cup: 0.5, nu: 12 }); yield;
       pair([Y(0.66, 0.50, 1.98), Y(0.86, 0.60, 1.74), Y(0.98, 0.56, 1.46), Y(1.02, 0.44, 1.18)], u => Y(0.9, 0.75, 0.35 - 0.3 * u), 0.120, { md: 0.42, ridge: 0.4, cup: 0.45, nu: 12 });
       H('body'); blade([Y(0.98, 0.30, 2.02), Y(0.78, 0.48, 2.12), Y(0.50, 0.56, 2.14), Y(0.22, 0.52, 2.04), Y(0.00, 0.42, 1.90)], u => Y(0.1, 0.75, 0.8), 0.095, { m: GOLD, under: GOLD, md: 0.5, w0: 0.35, ridge: 0.25, cup: 0.6, nu: 16, tip: 0.8 });
       blade([Y(0.60, 0.44, 2.16), Y(0.42, 0.58, 2.30), Y(0.16, 0.68, 2.42)], Y(0.2, 0.8, 0.6), 0.065, { md: 0.3, w0: 0.5 }); blade([Y(0.36, 0.44, 2.10), Y(0.14, 0.58, 2.20), Y(-0.14, 0.66, 2.26)], Y(0.1, 0.8, 0.6), 0.055, { md: 0.3, w0: 0.5 }); yield;
@@ -161,7 +161,7 @@ var HDSM = (() => {
         G.grid((u, v) => { const a = v * TAU, r = mix(0.105, 0.075, u) * hk, z = mix(0.0, 0.25, u) * hk; return [(0.09 + cos(a) * r * 1.35 * (1 - 0.25 * u)), q * 0.075 * hk + sin(a) * r * 0.75, z]; }, 3, 9, 3608.1, { cv: true, a: u => u, ao: u => 0.6 + 0.4 * u }); } yield; }
     G.at();
     /* ---- the tail: lapping cuffs of steel over a rope of fire ---- */
-    for (let i = 0; i < NT; i++) { const q = R0['t' + i], u = i / (NT - 1), r = mix(0.172, 0.055, pow(u, 0.80)), l = TLEN * mix(1, 0.62, u), w = (x, y, z) => [x, y, z]; H('t' + i); G.at(q.R, q.o);
+    for (let i = 0; i < NT; i++) { const q = R0['t' + i], u = i / (NT - 1), r = mix(0.150, 0.050, pow(u, 0.80)), l = TLEN * mix(1, 0.62, u), w = (x, y, z) => [x, y, z]; H('t' + i); G.at(q.R, q.o);
       const pr = [[-0.12, 0.74], [0.04, 0.98], [0.50, 1.04], [1.05, 1.16], [1.10, 1.13], [1.06, 0.86]]; G.grid((a, v) => { const j = Math.round(a * 5), ph = v * TAU, k = 1 + 0.14 * pow(max(0, sin(ph)), 6); return [pr[j][0] * l * 1.06, cos(ph) * r * pr[j][1], sin(ph) * r * pr[j][1] * k]; }, 5, 14, TAIL, { cv: true, a: u, e: a => (Math.round(a * 5) === 4 ? 1 : 0), uv: (a, v) => [i + cl(pr[Math.round(a * 5)][0] * 0.88 + 0.02, 0.02, 0.98), v], ao: a => [0.4, 0.7, 1, 1, 0.9, 0.4][Math.round(a * 5)] });
       G.grid((a, v) => { const ph = v * TAU; return [mix(-0.05, 1.15, a) * l, cos(ph) * r * 0.80, sin(ph) * r * 0.80]; }, 2, 8, LAVA, { cv: true, a: u }); if (i < NT - 1) thorn(w(l * 0.55, 0, r * 1.05), [0.8, 0, 0.75], r * 0.24, r * (i % 2 ? 0.95 : 1.4), GOLD); if (i % 4 === 3) yield; }
     { const q = R0.tip, l = 0.34; H('t' + (NT - 1)); G.at(q.R, q.o); for (const a of [0, PI / 2]) { const n = [0, cos(a), sin(a)]; blade([[-0.05, 0, 0], [0.12, 0, 0.02], [l, 0, 0.10]], n, 0.055, { md: 0.35, w0: 0.5, ridge: 0.6 }); } } G.at(); yield;
@@ -172,14 +172,14 @@ var HDSM = (() => {
     const S = smith(G), { blade, rod, thorn } = S, M = G.M, H = b => { G.hold(ix[b]); return b; }, hd = R0.head;
     /* ---- the skull and its mask; frame: x along the snout, z up out of the brow ---- */
     G.at(hd.R, hd.o, HS); H('head');
-    { const Q = [{ a: [0.10, 0, 0.03], r: [0.24, 0.165, 0.18], k: 0.1 }, { a: [0.28, 0, 0.02], b2: [0.76, 0, -0.03], r: 0.155, r2: 0.055, k: 0.1 }, { a: [0.30, 0.09, -0.05], r: [0.18, 0.07, 0.10], k: 0.08 }, { a: [0.30, -0.09, -0.05], r: [0.18, 0.07, 0.10], k: 0.08 }]; for (const q of Q) q.b = ix.head; const F = B.field(Q); yield* M.skin(F, 0.045, 3602.1, { dent: p => 0.004 * sin(p[0] * 60), tone: () => 0.3, aux: () => 0 }); }
+    { const Q = [{ a: [0.10, 0, 0.03], r: [0.24, 0.165, 0.18], k: 0.1 }, { a: [0.28, 0, 0.02], b2: [0.78, 0, -0.045], r: 0.160, r2: 0.072, k: 0.1 }, { a: [0.30, 0.09, -0.05], r: [0.18, 0.07, 0.10], k: 0.08 }, { a: [0.30, -0.09, -0.05], r: [0.18, 0.07, 0.10], k: 0.08 }]; for (const q of Q) q.b = ix.head; const F = B.field(Q); yield* M.skin(F, 0.045, 3602.1, { dent: p => 0.004 * sin(p[0] * 60), tone: () => 0.3, aux: () => 0 }); }
     /* the ridge of the nose, a narrow blade in three laps, its point hooked over the lip */
     blade([[-0.12, 0, 0.255], [0.14, 0, 0.262], [0.36, 0, 0.215], [0.52, 0, 0.145]], [0, 0, 1], 0.055, { md: 0.4, w0: 0.5, ridge: 0.8, cup: 0.7, nu: 10, tw: 0.010 }); blade([[0.30, 0, 0.225], [0.50, 0, 0.158], [0.68, 0, 0.078], [0.84, 0, 0.000], [0.93, 0, -0.105]], [0.2, 0, 1], 0.062, { md: 0.30, w0: 0.35, ridge: 0.8, cup: 0.8, nu: 14, tw: 0.010, tip: 0.8 });
     for (const s of [1, -1]) { const o = (x, y, z) => [x, s * y, z];
       blade([o(-0.14, 0.13, 0.235), o(0.10, 0.145, 0.240), o(0.32, 0.120, 0.190), o(0.56, 0.055, 0.095)], o(0.05, 0.6, 1), 0.082, { md: 0.42, w0: 0.4, ridge: 0.35, cup: 0.6, nu: 14, tw: 0.012 });          /* the brow's dome */
       blade([o(0.08, 0.245, 0.200), o(0.28, 0.225, 0.185), o(0.46, 0.165, 0.130), o(0.68, 0.075, 0.040)], o(0.10, 0.5, 1), 0.036, { md: 0.4, w0: 0.3, ridge: 0.8, cup: 0.4, tw: 0.012, m: GOLD, under: UNDER });       /* the frowning lid */
       blade([o(0.56, 0.110, 0.015), o(0.66, 0.088, -0.002), o(0.76, 0.066, -0.030), o(0.90, 0.018, -0.110)], o(0.1, 1, 0.6), 0.050, { md: 0.32, w0: 0.3, ridge: 0.45, cup: 0.4, tw: 0.010 });
-      blade([o(0.42, 0.140, -0.055), o(0.58, 0.115, -0.060), o(0.74, 0.078, -0.085), o(0.86, 0.030, -0.130)], o(0.1, 1, 0.1), 0.040, { md: 0.35, w0: 0.3, ridge: 0.5, tw: 0.009, m: GOLD, under: UNDER });             /* the lip */
+      blade([o(0.38, 0.150, -0.075), o(0.56, 0.128, -0.085), o(0.74, 0.092, -0.105), o(0.90, 0.030, -0.150)], o(0.1, 1, 0.0), 0.056, { md: 0.35, w0: 0.3, ridge: 0.5, tw: 0.009, m: GOLD, under: UNDER });             /* the lip */
       blade([o(0.60, 0.108, -0.025), o(0.34, 0.178, -0.050), o(0.10, 0.205, -0.060), o(-0.12, 0.225, -0.010)], o(0.1, 1, 0.1), 0.064, { md: 0.45, ridge: 0.4, cup: 0.5, tw: 0.012 });                 /* the cheek */
       blade([o(0.46, 0.115, -0.115), o(0.26, 0.160, -0.150), o(0.04, 0.180, -0.170), o(-0.14, 0.190, -0.140)], o(0.1, 1, -0.3), 0.052, { md: 0.45, ridge: 0.4, cup: 0.5, tw: 0.011 }); yield;
       /* the eye: a slit of fire under the lid */
@@ -188,15 +188,15 @@ var HDSM = (() => {
       /* the ear, dark outside, red in its hollow */
       blade([o(0.02, 0.20, 0.02), o(-0.03, 0.33, 0.03), o(-0.10, 0.44, 0.055), o(-0.18, 0.54, 0.10)], o(0.8, 0.2, -0.35), 0.070, { md: 0.42, w0: 0.35, ridge: -0.7, cup: -0.6, m: LAVA, under: STEEL }); blade([o(-0.01, 0.19, 0.035), o(-0.06, 0.33, 0.055), o(-0.13, 0.45, 0.08), o(-0.22, 0.58, 0.12)], o(-0.6, -0.1, 0.8), 0.078, { md: 0.42, w0: 0.35, ridge: 0.5, cup: 0.5 });
       /* teeth above */
-      for (let i = 0; i < 7; i++) { const x = 0.46 + i * 0.062; G.cone(o(x, mix(0.105, 0.030, i / 6), -0.085 - 0.010 * i), o(0.1, 0.1, -1), i === 5 ? 0.017 : 0.012, i === 5 ? 0.10 : 0.050 + 0.014 * (i & 1), TOOTH, { seg: 5 }); } yield; }
+      for (let i = 0; i < 7; i++) { const x = 0.46 + i * 0.062; G.cone(o(x, mix(0.112, 0.040, i / 6), -0.110 - 0.008 * i), o(0.1, 0.1, -1), i === 5 ? 0.022 : 0.016, i === 5 ? 0.13 : 0.070 + 0.018 * (i & 1), TOOTH, { seg: 5 }); } yield; }
     /* the fire in the brow and the spikes over it */
     blade([[0.36, 0, 0.250], [0.16, 0, 0.305], [-0.10, 0, 0.300]], [0.1, 0, 1], 0.036, { md: 0.5, ridge: 0.8, m: LAVA, flat: 1 });
     for (const s of [1, -1]) rod([[0.38, 0, 0.240], [0.16, s * 0.043, 0.292], [-0.11, 0, 0.300]], 0.008, GOLD, { nu: 7, nv: 5 });
     { const up = mv(mT(hd.R), [0, 0, 1]), fw = mv(mT(hd.R), [1, 0, 0]), W = (x, y, z) => add(add(mul(fw, x), mul(up, z)), [0, y, 0]); for (const [q, y, l, w, b] of [[[0.00, 0, 0.28], 0, 0.50, 0.045, -0.03], [[0.04, 0.075, 0.26], 0.05, 0.27, 0.030, -0.06], [[0.04, -0.075, 0.26], -0.05, 0.27, 0.030, -0.06]]) blade([q, add(q, W(0.03 + b, y * 0.5, l * 0.4)), add(q, W(b * 2, y, l))], W(1, 0, 0.1), w, { m: GOLD, under: GOLD, md: 0.3, w0: 0.45, ridge: 1.0, nu: 8 });
       for (const [n, s] of [['L', -1], ['R', 1]]) { H('cr' + n); const D = [[0.02, 0.10, 0.17, 0.30], [-0.10, 0.13, 0.26, 0.27], [-0.20, 0.10, 0.30, 0.30], [-0.30, 0.07, 0.30, 0.26]]; D.forEach(([x, y, z, l], i) => { const q = add(add([0, 0, 0], W(x, s * y, z - 0.10)), [0, 0, 0.0]); blade([q, add(q, W(-0.10, s * 0.03, l * 0.45)), add(q, W(-0.14 - l * 0.6, s * 0.09, l * 0.85))], W(0.7, s * 0.6, 0.6), 0.040, { m: i & 1 ? STEEL : GOLD, under: GOLD, md: 0.32, w0: 0.5, ridge: 0.8, nu: 8 }); }); } } yield;
     /* the jaw */
-    { const j = R0.jaw; G.at(j.R, j.o, HS); H('jaw'); G.limb(curve([[0, 0, 0.02], [0.25, 0, -0.035], [0.50, 0, -0.025], [0.72, 0, 0.018]]), u => [mix(0.105, 0.030, u), mix(0.05, 0.024, u)], 8, 8, 3602.1, { a: 0.2, ao: 0.7 });
-      for (const s of [1, -1]) { const o = (x, y, z) => [x, s * y, z]; blade([o(-0.06, 0.130, 0.02), o(0.22, 0.112, -0.045), o(0.50, 0.062, -0.040), o(0.77, 0.008, 0.030)], o(0, 0.8, -0.7), 0.055, { md: 0.3, w0: 0.4, ridge: 0.4, tw: 0.012 }); for (let i = 0; i < 6; i++) G.cone(o(0.34 + i * 0.072, mix(0.080, 0.020, i / 5), 0.005 + i * 0.003), o(0.1, 0.05, 1), i === 5 ? 0.016 : 0.011, i === 5 ? 0.085 : 0.045, TOOTH, { seg: 5 }); blade([o(0.44, 0.045, -0.055), o(0.34, 0.06, -0.13), o(0.18, 0.07, -0.23)], o(0.6, 0.6, -0.4), 0.030, { md: 0.35, w0: 0.4, ridge: 0.7 }); }
+    { const j = R0.jaw; G.at(j.R, j.o, HS); H('jaw'); G.limb(curve([[0, 0, 0.02], [0.25, 0, -0.035], [0.50, 0, -0.025], [0.72, 0, 0.018]]), u => [mix(0.110, 0.044, u), mix(0.075, 0.040, u)], 8, 8, 3602.1, { a: 0.2, ao: 0.7 });
+      for (const s of [1, -1]) { const o = (x, y, z) => [x, s * y, z]; blade([o(-0.06, 0.140, 0.02), o(0.22, 0.120, -0.045), o(0.50, 0.075, -0.045), o(0.80, 0.012, 0.030)], o(0, 0.9, -0.5), 0.076, { md: 0.3, w0: 0.4, ridge: 0.4, tw: 0.012 }); for (let i = 0; i < 6; i++) G.cone(o(0.34 + i * 0.072, mix(0.080, 0.020, i / 5), 0.005 + i * 0.003), o(0.1, 0.05, 1), i === 5 ? 0.021 : 0.015, i === 5 ? 0.115 : 0.062, TOOTH, { seg: 5 }); blade([o(0.44, 0.045, -0.055), o(0.34, 0.06, -0.13), o(0.18, 0.07, -0.23)], o(0.6, 0.6, -0.4), 0.030, { md: 0.35, w0: 0.4, ridge: 0.7 }); }
       blade([[0.68, 0, -0.01], [0.57, 0, -0.10], [0.42, 0, -0.23]], [0.7, 0, -0.6], 0.036, { md: 0.35, w0: 0.4, ridge: 0.8 }); G.limb(curve([[0.05, 0, 0.055], [0.35, 0, 0.03], [0.62, 0, 0.030]]), u => [0.055 * (1 - 0.6 * u), 0.022], 6, 6, LAVA, { a: 0.6 }); yield; }
     /* ---- the horns ---- */
     G.at(); for (const [n, s] of [['L', -1], ['R', 1]]) { H('horn' + n); const C = curve(hornPts(s)), NS = 22, C0 = HC(s), ax = HA(s), U = [], SF = [0, 0.35, 0.80, 0.97, 1.0]; for (let i = 0; i < NS; i++) for (const f of SF) U.push([(i + f) / NS, f, i]); U.push([1, 1, NS]); const nu = U.length - 1, nv = G.n(18, 12);
@@ -206,7 +206,7 @@ var HDSM = (() => {
       /* a cuff of gold leaves at its root, thorns along its back, a spur at the foot of the curl */
       for (let i = 0; i < 6; i++) { const a = -2.2 + i * 0.88, ln = i % 2 ? [3, 9, 15, 21] : [3, 11, 20, 29], pt = (j, k) => { const q = fr[j], d = add(mul(q.o, cos(a)), mul(q.b, sin(a))); return mad(q.p, d, rad(U[j][0]) * k); }, q = fr[12]; blade([pt(ln[0], 1.0), pt(ln[1], 1.10), pt(ln[2], 1.12), pt(ln[3], i % 2 ? 1.10 : 1.22)], add(mul(q.o, cos(a)), mul(q.b, sin(a))), 0.058, { m: i % 2 ? STEEL : GOLD, under: UNDER, md: 0.35, w0: 0.6, ridge: 0.4, cup: 0.7, nu: 9 }); }
       { const j = 82, q = fr[j], u = U[j][0], out = [0.35, s * 0.94, 0]; blade([add(q.p, [0, -s * 0.05, -rad(u) * 0.75]), add(q.p, add(mul(out, 0.20), [0, 0, -rad(u) * 1.0])), add(q.p, add(mul(out, 0.40), [0, 0, -rad(u) * 0.55])), add(q.p, add(mul(out, 0.52), [0, 0, 0.13]))], [0.3, 0, -1], 0.070, { md: 0.32, w0: 0.6, ridge: 0.6, cup: 0.5, m: STEEL, under: LAVA, nu: 12 }); }
-      for (let i = 0; i < 8; i++) { const j = 19 + i * 6, q = fr[j], u = U[j][0]; blade([mad(q.p, q.o, rad(u) * 0.95), add(mad(q.p, q.o, rad(u) * 1.32), mul(q.T, 0.05)), add(mad(q.p, q.o, rad(u) * (1.6 - 0.04 * i)), mul(q.T, 0.20))], add(mul(q.b, s), mul(q.o, 0.2)), 0.030, { m: GOLD, under: GOLD, md: 0.35, w0: 0.6, ridge: 0.8, nu: 6 }); } yield; }
+      for (let i = 0; i < 8; i++) { const j = 19 + i * 6, q = fr[j], u = U[j][0]; blade([mad(q.p, q.o, rad(u) * 0.95), add(mad(q.p, q.o, rad(u) * (i < 4 ? 1.45 : 1.32)), mul(q.T, i < 4 ? 0.09 : 0.05)), add(mad(q.p, q.o, rad(u) * (i < 4 ? 2.0 - 0.1 * i : 1.5)), mul(q.T, i < 4 ? 0.32 - 0.03 * i : 0.20))], add(mul(q.b, s), mul(q.o, 0.2)), i < 4 ? 0.042 : 0.030, { m: GOLD, under: GOLD, md: 0.35, w0: 0.6, ridge: 0.8, nu: 6 }); } yield; }
     /* ---- the sun in its astrolabe; frame: x out of the breast, y and z its face ---- */
     { const q = R0.core; G.at(q.R, q.o); H('core'); G.ball([0.02, 0, 0], [0.05, 0.056, 0.056], SUN, { nu: 9, nv: 14, a: 0 }); const ring = (R, r, x, m, w) => G.grid((u, v) => { const a = u * TAU, b = v * TAU; return [x + sin(b) * r, cos(a) * (R + cos(b) * r * (w || 1)), sin(a) * (R + cos(b) * r * (w || 1))]; }, 40, 6, m, { cu: true, cv: true, a: 0.1, e: (u, v) => 0.4 + 0.6 * abs(sin(v * TAU)), uv: (u, v) => [u * 20, v] });
       ring(0.205, 0.013, 0.03, GOLD, 1.8); G.grid((u, v) => { const a = v * TAU, r = mix(0.10, 0.36, u); return [-0.045 - 0.10 * u * u, cos(a) * r, sin(a) * r]; }, 4, 32, 3607.2, { cv: true, a: u => 1 - u, uv: (u, v) => [u, v] });
@@ -242,7 +242,7 @@ var HDSM = (() => {
   function items(P, o) { o = o || {}; const R0 = rest(), N = pose(P, o.M, o.LF, o.G), F = [cl((P.core == null ? 0.9 : P.core), 0, 3), cl(P.heat || 0), cl((P.hornHeat || 0) + (P.horn || 0) * 0.6 + (P.glow || 0) * 0.3, 0, 2), P.eye == null ? 1 : P.eye, 0, 0, 0, 0], rz = P.yaw || 0;
     if (o.view) { const v = mv(rotZ(-rz), o.view), c = N.card; c.R = frame(v, [0, 0, 1]); c.o = mad(c.o, CN, 0.05); }
     return PARTS.map(p => { const pal = p.pal; p.bones.forEach((b, k) => { const n = N[b], r = R0[b], sc = (n.s == null ? 1 : n.s) / (r.s == null ? 1 : r.s), Q = mm(n.R, mT(r.R)), z = quat(Q), a = sub(n.o, mul(mv(Q, r.o), sc)), j = k * 8; pal[j] = z[0]; pal[j + 1] = z[1]; pal[j + 2] = z[2]; pal[j + 3] = z[3]; pal[j + 4] = a[0]; pal[j + 5] = a[1]; pal[j + 6] = a[2]; pal[j + 7] = sc; }); return { g: p.mesh, bones: p.pal.slice(), f: F, rz, s: o.s || 1, add: !!p.add, two: !!p.add, noShadow: !!p.add, noInk: !!p.add }; }); }
-  const LIGHT = { l: [-0.55, 0.30, 0.78], key: [1.30, 1.20, 1.30], sky: [0.085, 0.062, 0.165], gnd: [0.26, 0.055, 0.025], rim: [0.85, 0.32, 0.30], shade: [0.20, 0.07, 0.14], ink: [0.05, 0.02, 0.03] };
+  const LIGHT = { l: [-0.55, 0.30, 0.78], key: [1.30, 1.20, 1.30], sky: [0.085, 0.062, 0.165], gnd: [0.12, 0.026, 0.016], rim: [0.85, 0.32, 0.30], shade: [0.20, 0.07, 0.14], ink: [0.05, 0.02, 0.03] };
   return { blank, pose, rest, items, step, made, PARTS, LIGHT, LEGS, RINGS, K1, tris: () => PARTS.reduce((n, p) => n + (p.mesh ? p.mesh.tris : 0), 0), bytes: () => PARTS.reduce((n, p) => n + (p.mesh ? p.mesh.v.byteLength + p.mesh.i.byteLength : 0), 0), free() { for (const p of PARTS) { if (p.mesh) AF_ART.freeMesh(p.mesh); p.mesh = null; } job = null; } };
 })();
 if (typeof window !== 'undefined') window.HDSM = HDSM;
@@ -261,7 +261,7 @@ if (HDSM) { const LN = (v, n, w) => `float ${v}_=${n};float ${v}=1.-sm(.35,1.15,
     float gl=max(gd,max(line*.45,ve*.75)*(1.-gd));vec3 F=mix(st*(E+W*.80),br*(E*2.4+W*.9+.025),gl);s.em=F*(.30+.70*s.x.w)+vec3(.55,.34,.62)*fre*.22*(1.-gd);s.a=mix(vec3(.16,.155,.18)*(.4+.6*b),br*.55,gl);s.me=.97;s.ro=mix(.44,.40,gl);s.ri=.35;
     float hot=(1.-sm(0.,.20,u))*.45+s.f0.y*.3;s.em+=vec3(1.,.10,.030)*hot*(.08+.5*sm(.5,.8,b))*(1.-.6*gd)*.7+vec3(1.6,.28,.05)*ve*.10*(1.-sm(.1,.6,u));}`);
   M(3601, 'worn gold and bronze: engraved, dark in its hollows, bright on its edges, warm from the fire', `float e=s.x.x;vec3 p=s.p;float a=fb(p*4.),b=fb(p*13.+3.),f=vn(p*44.);float en=(1.-sm(.05,.16,abs(fract(s.q.x*.9)-.5)))*sm(.75,.45,abs(s.q.y))*step(e,.1)*fine(s,8.);
-    s.n=bmp(s,b*.008-en*.006+f*.001);${ENV}float wr=sat(e*.9+b*.8-.35);vec3 F=mix(vec3(.17,.080,.032),vec3(1.15,.78,.40),wr);F=mix(F,vec3(.07,.032,.016),max(en*.8,sm(.55,.75,a)*.65));s.em=(E*2.2+W*.9+.012)*F*(.30+.70*s.x.w)+vec3(1.,.55,.28)*fre*.30;s.em+=vec3(1.,.28,.05)*sm(.55,.85,fb(p*2.2+9.))*(.16+.5*s.f0.y);s.a=mix(vec3(.07,.030,.010),vec3(.62,.34,.13),wr);s.me=.97;s.ro=.38;s.ri=.5;`);
+    s.n=bmp(s,b*.008-en*.006+f*.001);${ENV}float wr=sat(e*.9+b*.8-.35);vec3 F=mix(vec3(.17,.080,.032),vec3(1.15,.78,.40),wr);F=mix(F,vec3(.07,.032,.016),max(en*.8,sm(.55,.75,a)*.65));s.em=(E*3.0+W*1.25+.03)*F*(.30+.70*s.x.w)+vec3(1.,.55,.28)*fre*.30;s.em+=vec3(1.,.28,.05)*sm(.55,.85,fb(p*2.2+9.))*(.16+.5*s.f0.y);s.a=mix(vec3(.07,.030,.010),vec3(.62,.34,.13),wr);s.me=.97;s.ro=.38;s.ri=.5;`);
   M(3602, 'molten flesh: dark sinew, fire in its folds and cracks, hotter near the sun; .1 the dark of the skull', `float k=fract(s.id),near=s.x.y,fo=s.x.x;vec3 p=s.p;float a=fb(p*2.7),b=fb(p*8.+a*2.),f=vn(p*30.);${LN('l1', 'fb(p*4.3+vec3(0.,a,3.))', '.011')}${LN('l2', 'fb(p*9.7+7.)', '.006')}float r1=max(l1,(1.-sm(.0,.055,abs(l1_-.5)))*.55),r2=l2;
     s.n=bmp(s,b*.035+f*.003-r1*.02);${ENV}
     if(k>.05){s.a=vec3(.020,.012,.014)*(.5+b);s.em=E*.10*b+vec3(1.,.13,.03)*r1*.20;s.ro=.45;s.ri=.4;}else{
