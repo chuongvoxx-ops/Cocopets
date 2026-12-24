@@ -32,7 +32,7 @@
   const Y = { reachM: 2.25, hits: DEF.mineHitsS.slice(), oreS: DEF.oreS, richS: DEF.richOreS, gatherS: DEF.herbS, gems: 2, richGems: 4, catEvery: 3, part2: 0.25, refEvery: 5, bossCats: 3, bossParts: 4, faceCos: 0.34 /* within 70 degrees */, floorM: 1.5 };
   E.Y = Y;
   /* the districts whose seams are in play (pass 1: the slice; pass 2: all twelve) */
-  E.DISTRICTS = [1, 4, 5];
+  E.DISTRICTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];   /* (vNEXT WAY: all twelve; the packs go into all of them in the same version) */
   const inPlay = s => !!s.way || E.DISTRICTS.indexOf(s.d) >= 0;
   /* (vNEXT WAY) every seam there is: the survey's 144 and, numbered on, those along the passages (30e3): mined and paid alike, twice as long in coming back */
   let ALLS = null; E.sites = () => ALLS || (ALLS = typeof AF_WAY !== 'undefined' ? AF.sites().concat(AF_WAY.seams()) : AF.sites());

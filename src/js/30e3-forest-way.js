@@ -221,13 +221,14 @@ const AF_WAY = (() => {
     const me = X.me, g = X.g, L = W.layout(), REACH = AF.m(2.25) + 0.12, hyp = Math.hypot, body = new Map(), stats = { taken: 0, food: 0, rare: 0 };
     const low = () => !!(typeof st !== 'undefined' && st && st.lowFx), calm = () => typeof reduceMotion !== 'undefined' && !!reduceMotion;
     const snd = (k, a, b) => { try { const s = X.sfx && X.sfx[k] ? X.sfx : typeof sfx !== 'undefined' ? sfx : null; if (s && s[k]) s[k](a, b); else AF.miss('sfx.' + k); } catch (e) {} };
+    const STAY = 0.35, HOLD = 1.4;   /* (as in mining, 30i2: a blow that lands puts the hand off, it does not end the work) */
     let near = [], mouths = [], cur = null, curD = 9, pick = null, hit = null, offHud = null, tell = -9; const cards = [];
     const bodyOf = q => { let b = body.get(q.id); if (!b) { b = { x: q.x, y: q.y }; const w = made.world; if (w && w.place) try { w.place(b, q.x, q.y, q.z); } catch (e) {} body.set(q.id, b); } return b; };
     const same = q => { const w = made.world; if (!w || !w.zOf) return true; try { const b = bodyOf(q); return (me.fl | 0) === (b.fl | 0) && Math.abs(w.zOf(me) - w.zOf(b)) <= 1.5; } catch (e) { return true; } };
     const dist = q => hyp(me.x - q.x, me.y - q.y), inReach = q => dist(q) <= REACH && same(q), busy = () => !!(me.dead || g.over || g.won || me.dodge || me.ride || me.leap || me.jump || me.dash || me.z > 0.05 || (made.economy && made.economy.mining && made.economy.mining()));
     const infoOf = q => W.KINDS[q.k] || W.RARE[q.k];
     function start(q) { if (!q || pick) return false; if (busy() || !inReach(q)) return false; if (!W.has(q)) { if (g.t - tell > 0.6) { tell = g.t; snd('chime', 98, 0.6); const I = infoOf(q); try { X.text(q.x, q.y - 0.9, W.isRare(q.k) ? I.empty : 'Growing back \u00b7 ' + W.time(W.left(q)), '#D8DEC8', 13); } catch (e) {} } return false; }
-      pick = { q, t0: g.t, hurt: me.hurtT, n: 0 }; const d = dist(q) || 1; me.ax = (q.x - me.x) / d; me.ay = (q.y - me.y) / d; if (Math.abs(q.x - me.x) > 0.05) me.face = q.x < me.x ? -1 : 1; AF.emit('af:way:start', { id: q.id, k: q.k }); return true; }
+      pick = { q, t0: g.t, hurt: me.hurtT, n: 0, off: 0 }; const d = dist(q) || 1; me.ax = (q.x - me.x) / d; me.ay = (q.y - me.y) / d; if (Math.abs(q.x - me.x) > 0.05) me.face = q.x < me.x ? -1 : 1; AF.emit('af:way:start', { id: q.id, k: q.k }); return true; }
     function stop(why) { const p = pick; if (!p) return; pick = null; AF.emit('af:way:cancel', { id: p.q.id, why }); if (why !== 'reach') try { X.text(me.x, me.y - 1.1, 'Stopped', '#C9CED6', 12); } catch (e) {} }
     /* a tug at it: the pet's own pose, a rustle, a few leaves */
     function tug(q, n) { hit = { id: q.id, t: g.t }; try { if (typeof ATK_POSE !== 'undefined' && me.atk && typeof formOf === 'function') { const P = X.party()[X.partyCur()].p; ATK_POSE.fire(me.atk, g.t, 0.24, q.x - me.x, q.y - me.y, null, formOf(P), me.face < 0 ? -1 : 1); } } catch (e) {} const F = typeof AF_FX !== 'undefined' && AF_FX.cur; if (F && !low()) try { F.burst(q.k === 'glint' ? F.K.GEM : F.K.LEAF, q.x, q.y - 0.05, 4, { z: 0.4, up: 0.8, col: q.k === 'glint' ? '#CFF3FF' : undefined }); } catch (e) {} snd(q.k === 'glint' ? 'crack' : q.k === 'carrot' ? 'dig' : 'pop'); }
@@ -257,7 +258,7 @@ const AF_WAY = (() => {
       marks: () => { const M2 = self._marks || (self._marks = L.finds.map(q => ({ id: q.id, x: q.x, y: q.y, k: q.k, col: infoOf(q).col, rare: W.isRare(q.k), ready: true }))); for (let i = 0; i < M2.length; i++) M2[i].ready = !!W.has(L.finds[i]); return M2; },
       start() { W.sweep(); slow(); const hud = made.map && made.map.hud; if (hud && hud.offer) offHud = hud.offer({ id: 'way', kind: 'gather', label: 'Gather', can: () => offerNow() || false, act: () => start(cur) }); },
       update() { cur = null; curD = 9; for (let i = 0; i < near.length; i++) { const q = near[i], d = dist(q); if (d <= REACH && d < curD && same(q)) { cur = q; curD = d; } }
-        const p = pick; if (!p) return; if (me.dead || g.over) return stop('down'); if (me.dodge) return stop('dodge'); if (me.hurtT < p.hurt) return stop('hit'); p.hurt = me.hurtT; if (me.ride || me.leap || me.jump) return stop('air'); if (!inReach(p.q)) return stop('reach');
+        const p = pick; if (!p) return; if (me.dead || g.over) return stop('down'); if (me.dodge) return stop('dodge'); if (me.hurtT < p.hurt && p.off < HOLD) { const d = Math.min(STAY, HOLD - p.off); p.t0 += d; p.off += d; } p.hurt = me.hurtT; if (me.ride || me.leap || me.jump) return stop('air'); if (!inReach(p.q)) return stop('reach');
         const t = g.t - p.t0, K = infoOf(p.q), at = [0.05, K.t * 0.55]; while (p.n < 2 && t >= at[p.n]) { tug(p.q, p.n); p.n++; } if (t >= K.t) finish(p.q); },
       slow,
       ents() { const out = []; for (const q of near) if (Math.abs(q.x - me.x) < 16 && Math.abs(q.y - me.y) < 16) out.push([q.y, ent(q)]); for (const q of mouths) out.push([q.y - 0.3, ent(q)]); return out; },
