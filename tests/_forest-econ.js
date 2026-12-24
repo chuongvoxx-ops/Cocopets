@@ -94,7 +94,7 @@ const SLICE = [1, 4, 5];
   ec.slow(0.2); ok(T.names('site:ready') === 1, 'and not announced again'); }
 
 /* ---- every cancel costs nothing ---- */
-for (const [why, act, at] of [['dodge', T => { T.me.dodge = { t: 0 }; }, 0.6], ['hit', T => { T.me.hurtT = 0; }, 0.6], ['reach', T => { T.me.x -= 0.5; }, 0.6], ['down', T => { T.me.dead = true; }, 0.9], ['air', T => { T.me.jump = { kind: 'hop' }; }, 0.3], ['dodge', T => { T.me.dodge = { t: 0 }; }, 0.94]]) {
+for (const [why, act, at] of [['dodge', T => { T.me.dodge = { t: 0 }; }, 0.6], ['reach', T => { T.me.x -= 0.5; }, 0.6], ['down', T => { T.me.dead = true; }, 0.9], ['air', T => { T.me.jump = { kind: 'hop' }; }, 0.3], ['dodge', T => { T.me.dodge = { t: 0 }; }, 0.94]]) {
   const T = boot(), ec = T.econ, ix = T.AF.sites().findIndex(s => s.d === 5 && !s.rich); T.at(ix); const before = J(T.st().af.eco);
   ec.mine(ix); T.tick(at); act(T); T.tick(0.02);
   ok(!ec.mining() && T.names('mine:cancel') === 1 && T.ev.find(q => q[0] === 'mine:cancel')[1].why === why, why + ' at ' + at + ' s cancels: ' + J(T.ev.filter(q => q[0] === 'mine:cancel').map(q => q[1].why)));
@@ -102,6 +102,10 @@ for (const [why, act, at] of [['dodge', T => { T.me.dodge = { t: 0 }; }, 0.6], [
   T.me.dodge = null; T.me.dead = false; T.me.jump = null; T.at(ix); ok(ec.mine(ix), '… and it can be mined again at once'); }
 { /* a blow that lands BEFORE mining began is not a cancel; one during it is */
   const T = boot(), ec = T.econ, ix = T.AF.sites().findIndex(s => s.d === 4 && !s.rich); T.at(ix); T.me.hurtT = 0.05; ec.mine(ix); T.tick(1.0); ok(T.names('mine:done') === 1, 'hurt a moment before starting: the mining goes through'); }
+{ /* (P2) a blow that lands during the work puts the next strike off and does not end it; however many land, it is done within 1.4 s more, and pays once */
+  const base = (() => { const T = boot(), ec = T.econ, ix = T.AF.sites().findIndex(s => s.d === 4 && !s.rich); T.at(ix); ec.mine(ix); let n = 0; while (!T.names('mine:done') && n++ < 600) T.tick(1 / 60); return n / 60; })();
+  for (const [every, most] of [[99, 0.4], [0.25, 1.45]]) { const T = boot(), ec = T.econ, ix = T.AF.sites().findIndex(s => s.d === 4 && !s.rich); T.at(ix); ec.mine(ix); T.tick(0.1); T.me.hurtT = 0; let n = 6, w = 0; while (!T.names('mine:done') && n++ < 900) { T.tick(1 / 60); w += 1 / 60; if (w >= every) { w = 0; T.me.hurtT = 0; } }
+    T.tick(1); ok(T.names('mine:done') === 1 && T.names('mine:cancel') === 0 && n / 60 > base + 0.2 && n / 60 <= base + most + 0.05, (every > 9 ? 'one blow' : 'blow after blow') + ': the seam is mined all the same, once, ' + (n / 60 - base).toFixed(2) + ' s later'); } }
 { /* stepping back INSIDE reach does not cancel */
   const T = boot(), ec = T.econ, ix = T.AF.sites().findIndex(s => s.d === 4 && !s.rich); T.at(ix, -0.5, 0); ec.mine(ix); T.tick(0.4); T.me.x -= 0.5; T.tick(0.6); ok(T.names('mine:done') === 1, 'moving inside 2.25 m keeps mining'); }
 
