@@ -38,8 +38,8 @@ var BEL_GUARDS = (() => {
     church: { id: 'nacrecoil', sub: 'A pearl dragon the alien sea has swallowed bars the gate to the Hall of Three Tides', need: { 0: 2 }, band: 0, life: 0.157 },
     foundry: { id: 'hollowcantor', sub: 'A bell demon rings for the drowned at the foundry gate', need: { 3: 3 }, band: 1, life: 0.142 },
     storm: { id: 'orivane', sub: 'A crowned thunder dragon holds the stair to the bell platform', need: {}, lock: { 2: 0.65 }, band: 1, life: 0.140 },
-    hall: { id: 'sirocca', sub: 'A forktail wyvern stoops out of the storm and lands before the risen door', need: {}, lock: { 2: 0.42 }, band: 0, life: 0.47, zone: { x: 41.5, y: 43.5, w: 22, h: 22 } },
-    cistern: { id: 'raku', sub: 'A red-handed ape has made the lift his throne', need: {}, lock: { 0: 0.45, 5: 0.7 }, band: 0, life: 0.46, zone: { x: 22.5, y: 14, w: 14, h: 12 }, dir: [-1, 0] },
+    hall: { id: 'sirocca', sub: 'A forktail wyvern stoops out of the storm and lands before the risen door', need: {}, lock: { 2: 0.42 }, band: 0, life: 1.51, zone: { x: 41.5, y: 43.5, w: 22, h: 22 } },
+    cistern: { id: 'raku', sub: 'A red-handed ape has made the lift his throne', need: {}, lock: { 0: 0.45, 5: 0.7 }, band: 0, life: 1.47, zone: { x: 22.5, y: 14, w: 14, h: 12 }, dir: [-1, 0] },
   };
   const C = { SPRING: 1.5, AT: 1.2, SIXTH: 2.25, HARD: 1.5, POST: 2.75, LATE: 0.6, FULL: 11, SMALL: 0.85, OUT_S: 2, WALL: 0.93 };
   const W1 = typeof window !== 'undefined' ? window : {}, hyp = Math.hypot, TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v);
