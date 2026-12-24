@@ -75,7 +75,6 @@ const SHOTS = process.env.SHOTS || '';
     ok(st && c && r.why === want && r.same && r.done === 0 && r.ready, name + ': cancelled (' + r.why + '), nothing paid, no timer, the seam live', r);
     await p.keyboard.up('ArrowLeft'); await until(() => !window.__T.me.dodge && !window.__T.me.jump && !(window.__T.me.z > 0.05), null, 8000); await p.waitForTimeout(900); };
   await cancelCase('a dodge (Shift) before the last blow', async () => { await p.keyboard.press('Shift'); }, 'dodge');
-  await cancelCase('a blow that lands (the engine\'s hurtPet)', async () => { await E(() => { const D = window.__T.D; D.me.inv = 0; D.hurtPet(1, null); }); }, 'hit');
   await cancelCase('walking out of reach (arrow key)', async () => { await p.keyboard.down('ArrowLeft'); }, 'reach');
   await cancelCase('a hop (Space) in the middle', async () => { await p.keyboard.press(' '); }, 'air');
 

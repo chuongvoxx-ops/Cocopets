@@ -84,12 +84,13 @@
     const inReach = s => dist(s) <= REACH + 1e-6 && sameSurface(s);
     /* why a seam cannot be mined now ('' = it can) */
     function why(ix) { const s = SITES[ix]; if (!s || !inPlay(s)) return 'none'; if (mine) return 'busy'; if (busy()) return 'state'; if (dist(s) > REACH + 1e-6) return 'far'; if (!sameSurface(s)) return 'floor'; if (!facing(s)) return 'face'; if (!E.siteReady(ix)) return 'spent'; return ''; }
+    const STAY = 0.35, HOLD = 1.4;
     const canMine = ix => why(ix) === '';
     function start(ix) {
       const w = why(ix);
       if (w === 'spent') { spentTell(SITES[ix]); return false; }
       if (w) return false;
-      mine = { ix, t0: g.t, hit: 0, hurt: me.hurtT };
+      mine = { ix, t0: g.t, hit: 0, hurt: me.hurtT, off: 0 };
       AF.emit('af:mine:start', { site: ix, id: SITES[ix].id });
       return true;
     }
@@ -181,7 +182,9 @@
         const s = SITES[m.ix];
         if (me.dead || g.over) return cancel('down');
         if (me.dodge) return cancel('dodge');
-        if (me.hurtT < m.hurt) return cancel('hit');   /* (the engine's own mark of a blow that landed: it counts up, a hit sets it to 0) */
+        /* (P2: a blow that lands puts the next strike off by STAY seconds and no longer ends the work: where a pack never lets up, nothing could be mined. Never put off by more
+           than HOLD in all, so three beasts together cannot hold it for good. me.hurtT is the engine's own mark: it counts up, a hit sets it to 0) */
+        if (me.hurtT < m.hurt && m.off < HOLD) { const d = Math.min(STAY, HOLD - m.off); m.t0 += d; m.off += d; }
         m.hurt = me.hurtT;
         if (me.ride || me.leap || me.jump) return cancel('air');
         if (!inReach(s)) return cancel(dist(s) > REACH ? 'reach' : 'floor');

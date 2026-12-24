@@ -1118,7 +1118,7 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
    the ring (only `g.` ids have the low-water mark), so the seam's own generation is checked inside the same step: a
    harvest is refused unless the seam is ready **and** its generation is the one the id was made of.
 6. **§5.3 events.** `af:mine:start { site, id }`, `af:mine:hit { site, n }`, `af:mine:done { site, id, tx, list, queued,
-   dueAt }`, `af:mine:cancel { site, why, hit }` (`why`: `dodge | hit | reach | floor | air | down | full | late`),
+   dueAt }`, `af:mine:cancel { site, why, hit }` (`why`: `dodge | reach | floor | air | down | full | late`; a blow that lands only puts the next strike off, 0.35 s each, 1.4 s at most),
    `af:site:ready { site, id }`, `af:grant { tx, list, queued, why }`, **new** `af:exchange { tx, id, paid, got }`.
 7. **Kills: what the economy needs from W3 and W4/W5.** It pays on `af:pop:dead` **or** `af:kill` (either name; the
    same kill told on both is one kill): `{ slot, gen, sp, x, y, loot, base, xp, coin }`. `sp` is the species index, id or
