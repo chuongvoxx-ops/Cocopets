@@ -1,4 +1,4 @@
-// (vNEXT P2-crowd) What a crowd does to ONE pet that stands still in it for 60 s, all roused: harm in shares of its health, attacks begun, how many at once. The limit: no more
+// (v636 P2-crowd) What a crowd does to ONE pet that stands still in it for 60 s, all roused: harm in shares of its health, attacks begun, how many at once. The limit: no more
 // a second than the packs of before at twice their size, everyone attacking at will.   node tests/_forest-pop-crowd.js   LEVELS=36,117   ATK=n: another cap   REPORT=1
 const { load, world } = require('./_forest-pop-lib'), IDS = ['brinebuck', 'saltstilt', 'lockclaw', 'capback', 'reedvolt', 'veilwing'], LV = (process.env.LEVELS || '36,117').split(',').map(Number), SEEDS = [1, 3, 7, 11]; let bad = 0, n = 0; const ok = (c, s) => { n++; if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + s); };
 const mean = L => L.reduce((a, b) => a + b, 0) / (L.length || 1);

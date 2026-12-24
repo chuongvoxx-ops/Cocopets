@@ -492,7 +492,7 @@ const AF_SPECIES_GL = (() => {
     const cap = few() ? CAP / 2 : CAP; if (BYTES < cap) return; const L = [...PIX.values()].filter(e => e.bytes && TICK - e.t > 20).sort((a, b) => a.t - b.t); for (const e of L) { if (BYTES < cap * 0.8) break; BYTES -= e.bytes; PIX.delete(e.key); AF_ART.drop(e.key); } }
 
   /* ---- a body: where it faces, what it does, how far into it ---- */
-  /* (vNEXT P2-crowd) one coat a kind and district (a pack's own before): with two or three packs of a kind in view, two coats would have asked for every picture twice */
+  /* (v636 P2-crowd) one coat a kind and district (a pack's own before): with two or three packs of a kind in view, two coats would have asked for every picture twice */
   const coatOf = b => { const H = typeof AF_POP !== 'undefined' && b.hab != null ? AF_POP.T().habs[b.hab] : null; return H ? (H.d + H.sp) % 2 : 0; };
   function mind(m) { let S = SEEN.get(m); if (!S) { const t = TY[m.type], b = m.af || {}, s = ((b.slot || 0) * 2654435761) >>> 0; S = { id: t[0], T: t, form: b.calf ? 'calf' : t[0] === 'lockclaw' && m.afClaw < 0 ? 'l' : '', head: m.face < 0 ? PI - 0.4 : 0.4, dir: null, x: m.x, y: m.y, v: 0, g: (s % 97) / 97, act: 'idle', t0: 0, clip: null, end: 0, rnd: rng(s % 2147483 + 7), hp: m.hp, hit: -9, atk: null, aim: 0, n: 0, last: null, size: 0.95 + ((s >> 8) % 100) / 100 * 0.11, coat: coatOf(b), i: 0, u: 0 }; SEEN.set(m, S); } return S; }
   function next(S, role, t) { const L = LIFE[role] || LIFE.sentry; let tot = 0; for (const q of L) tot += q[3]; let k = S.rnd() * tot, q = L[0]; for (const w of L) { k -= w[3]; if (k <= 0) { q = w; break; } } S.clip = q[0]; S.t0 = t; S.end = t + lerp(q[1], q[2], S.rnd()); }

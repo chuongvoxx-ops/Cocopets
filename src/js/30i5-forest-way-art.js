@@ -1,4 +1,4 @@
-/* ---------- AF_WAYART: what there is to find along the passages, as models (vNEXT WAY; the shared kit is AF_PK, 30e9) ----------
+/* ---------- AF_WAYART: what there is to find along the passages, as models (v636 WAY; the shared kit is AF_PK, 30e9) ----------
      FOOD       the four of the farm, grown wild and told by their own colours: a bush hung with sunberries, a row of carrots with their shoulders out of the earth, pumpkins on
                 the vine, a starfruit tree. Picked: the same plant without its fruit.
      RARE       the hive on its broken trunk with a comb of moon honey; the jar of ambrosia in an old tree's hollow or under a small stone roof; the forgotten picnic: a rug and

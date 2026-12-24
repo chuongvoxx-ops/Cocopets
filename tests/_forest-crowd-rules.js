@@ -1,4 +1,4 @@
-// (vNEXT P2-crowd) The further packs (30a3) in the population's rules and bodies. Node only:  node tests/_forest-crowd-rules.js   [HOURS=2]
+// (v636 P2-crowd) The further packs (30a3) in the population's rules and bodies. Node only:  node tests/_forest-crowd-rules.js   [HOURS=2]
 // counts a district, before and after; where the packs stand (ground, camps, arenas, courses, devices, traps); the passages' rhythm; kills, returns and saves of the further slots,
 // an older save; packs that leave and come home with their neighbour under the real hunt director; the pool, the bodies awake on a walk through a district and a passage.
 const { rig, world, load, seeded } = require('./_forest-pop-lib'); const J = JSON.stringify; let bad = 0, n = 0; const ok = (c, s) => { n++; if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + s); };

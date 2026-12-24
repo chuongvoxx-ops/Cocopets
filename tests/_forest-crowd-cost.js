@@ -1,4 +1,4 @@
-// (vNEXT P2-crowd) What the crowd costs a frame, in the game itself: the same places, the pet at peace and then with every body on the screen roused. Milliseconds of the game's own
+// (v636 P2-crowd) What the crowd costs a frame, in the game itself: the same places, the pet at peace and then with every body on the screen roused. Milliseconds of the game's own
 // update and drawing (medians of 200 frames; software GL on a shared machine: only good for comparing two builds run one after the other).   HTML=/abs/test.html [LOW=1] [SHOTS=1 SHOTDIR=/dir] slot.sh node tests/_forest-crowd-cost.js
 const { open, AF } = require('./_forest-world-lib'), path = require('path'), DIR = process.env.SHOTDIR || '/tmp';
 (async () => { const T = await open({ lvl: +(process.env.LVL || 36), inject: 'window.__AF_GL = 1; window.__ART = typeof AF_ART !== "undefined" ? AF_ART : null; window.__SG = typeof AF_SPECIES_GL !== "undefined" ? AF_SPECIES_GL : null;\n' }), { page } = T, E = (f, a) => page.evaluate(f, a); if (process.env.LOW) await E(() => { window.__pp.st.lowFx = true; }); await T.enter();

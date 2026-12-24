@@ -1,4 +1,4 @@
-// (vNEXT WAY) The passages at phone size without the game: the forest's real modules (ground, scenery, far view, traps, seams, finds) over the stand-in stage of
+// (v636 WAY) The passages at phone size without the game: the forest's real modules (ground, scenery, far view, traps, seams, finds) over the stand-in stage of
 // _fa-props-scene.js, a stand-in pet in the middle. For judging what stands along a way; the play itself is _fa-way-play.js.
 //   /home/claude/work/slot.sh node tests/_fa-way-view.js <outdir> "name:x,y;name:AFP04-R1;..."   a find, a seam, a trap or a set piece (AFP04-alley) by its name, or a place
 //   env: W, H (390, 844), DPR (2), ZOOM (1), WARN=1 (the traps in view shown at their warning), SPENT=1 (everything picked), DAY=n, LOW=1

@@ -32,7 +32,7 @@
    API   AF_HUNT.create(o) -> H; AF_HUNT.fresh() / .clean(o) (the save branch); AF_HUNT.plan(route) (the planner trails share);
      AF_HUNT.C. In the game the module `hunt` (made.hunt) is H plus the frame hooks. ---------- */
 const AF_HUNT = (() => {
-  /* (vNEXT P2-crowd) who lives in a territory now: Cinderquill's are held by another kind until it has its rules (30a3) */
+  /* (v636 P2-crowd) who lives in a territory now: Cinderquill's are held by another kind until it has its rules (30a3) */
   const kindOf = h => (typeof AF_PACKS !== 'undefined' && AF_PACKS.STAND[h.ix] != null ? AF_PACKS.STAND[h.ix] : h.sp);
   const D = AF_DATA, DF = D.defaults, PADS = 'ABCDEFGHIJKLMNOP', ND = D.districts.length, NSP = D.bosses.length;
   const C = {

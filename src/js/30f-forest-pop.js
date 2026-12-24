@@ -27,7 +27,7 @@
      record) and cannot strand a slot: a due time further away than one refill is brought back to one refill from now.
    SAVE   st.af.pop = { v, t (last clock seen), n (kills, the serial), L, g (the 880 generation counters, base 36, three
      characters each; '' while all are 0), s: [ix, due, hp, ...] flat triples of the slots that are defeated or hurt }.
-   THE CROWD (vNEXT P2-crowd; the user: "increase the amount of monsters by 2.5x", "these long connection pathways ... put more monsters")
+   THE CROWD (v636 P2-crowd; the user: "increase the amount of monsters by 2.5x", "these long connection pathways ... put more monsters")
      Behind the survey's 880 slots and 144 territories stand those of AF_PACKS (30a3, laid by tools/forest/packs-make.js): more bodies for every
      territory (H.ixs lists a territory's slots: no longer one run), further packs in the districts, small ones along the 23 passages. A further pack
      shares the comings and goings of the nearest survey territory (H.par): the hunt director knows the 144 only. passagePacks() says where the

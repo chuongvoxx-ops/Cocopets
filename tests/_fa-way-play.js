@@ -1,4 +1,4 @@
-// (vNEXT WAY) The passages in the game itself: everything there is to gather taken with the interact button, one passage walked with its traps, the cost of a frame with
+// (v636 WAY) The passages in the game itself: everything there is to gather taken with the interact button, one passage walked with its traps, the cost of a frame with
 // and without what stands along the ways, pictures at phone size.
 //   python3 src/build.py --test-only /abs/test.html;  HTML=/abs/test.html SHOTDIR=/abs/dir SHOTS=1 /home/claude/work/slot.sh node tests/_fa-way-play.js
 //   env: TAKE=0 leaves the gathering out, TAKE=patch,hive takes those only (patch: one of the districts' own); PICS=name:AFP08-hive,...  places to photograph (a find, a seam, a trap or a set piece by name; AFP06-R1=sundae: a day on which that lies there); COST=0, WALK=0 leave those parts out

@@ -33,7 +33,7 @@ const AF_SPECIES = (() => {
   };
   const LANE = 0.6;   // the width of a Reedvolt's marked lane, tiles
   const LIVE = { pop: null, world: null, X: null, clouds: [], marks: [], load: 0 };
-  /* (vNEXT P2-crowd) how many may be at it at once, warning or striking, all packs together: the rest hold their distance and wait their turn, each asking again a moment
+  /* (v636 P2-crowd) how many may be at it at once, warning or striking, all packs together: the rest hold their distance and wait their turn, each asking again a moment
      later. And how often one begins: every attack takes its share of a common clock (LOAD, seconds, by how hard its kind hits), which may run BURST ahead of the time.
      (Attacks one after another hurt more than all at once, when the half second of safety after a hit swallows the rest: a cap alone would have made a crowd worse.)
      Together they bound what a crowd can do to one pet, whatever its size (tests/_forest-pop-crowd.js) */
@@ -75,7 +75,7 @@ const AF_SPECIES = (() => {
     return m.afPin > 1.1;
   }
 
-  /* (vNEXT P2-crowd) the ground round one pet holds four or five of them: the nearest stand in front, the rest keep a ring further out and step in as a place falls free (nine crabs
+  /* (v636 P2-crowd) the ground round one pet holds four or five of them: the nearest stand in front, the rest keep a ring further out and step in as a place falls free (nine crabs
      once stood in one heap over the pet). Told anew four times a second; one in front, or in the middle of an attack, keeps its place */
   const FRONT = { n: 5, size: { aflockclaw: 1.3 } }, OUT2 = [3.3, 4.6];
   function places(X) { const L = LIVE.pop && LIVE.pop.live; if (!L) return; const me = X.me, Q = []; for (const m of L) { if (m.dead || !m.aggro || m.af.flee || m.af.calf || m.type === 'afveilwing') { m.afWait = false; continue; } Q.push([busy(m) ? 0 : hyp(m.x - me.x, m.y - me.y) - (m.afWait === false ? 0.9 : 0), m]); }

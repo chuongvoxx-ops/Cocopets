@@ -36,10 +36,10 @@ const SHOTS = process.env.SHOTS || '';
       at(ix) { const s = EC.site(ix); let best = null; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, x = s.x + Math.cos(a) * 0.8, y = s.y + Math.sin(a) * 0.8; if (!D.blocked(x, y, me.r, 0) && (!W.canStand || W.canStand(x, y, 0, me.r) !== false)) { best = [x, y]; break; } } if (!best) return false; W.place(me, best[0], best[1], s.z); me.vx = me.vy = 0; const d = Math.hypot(s.x - me.x, s.y - me.y); me.ax = (s.x - me.x) / d; me.ay = (s.y - me.y) / d; me.dodge = null; me.jump = null; D.g.dodgeCd = 0; if (D.cam) { D.cam.x = me.x; D.cam.y = me.y; } return { d, z: W.zOf(me), ore: W.zOf(Object.assign({ x: s.x, y: s.y }, { af: { z: s.z } })) }; },
       n: k => log.filter(e => e[0] === k).length, last: k => log.filter(e => e[0] === k).pop() }; });
   const info = await E(() => { const T = window.__T; return { econ: !!T.EC, sites: T.EC.sites().length, d: T.EC.sites().map(s => s.d).filter((v, i, a) => a.indexOf(v) === i), took: T.D.RIFT.names, here: T.W.where(T.me.x, T.me.y).d }; });
-  ok(info.econ && info.took.includes('map') && info.sites >= 144 && info.here === 1, 'the economy is a module of the real stage; every seam in play (vNEXT WAY); the party stands in 01', info);
+  ok(info.econ && info.took.includes('map') && info.sites >= 144 && info.here === 1, 'the economy is a module of the real stage; every seam in play (v636 WAY); the party stands in 01', info);
   /* every seam of the slice can be stood beside on its own surface */
   const reach = await E(() => { const T = window.__T, out = []; for (const s of T.EC.sites()) { const r = T.at(s.ix); out.push(r && T.EC.why(s.ix) === '' ? 1 : 0); if (!(r && T.EC.why(s.ix) === '')) out.why = (out.why || '') + ' ' + s.id + ':' + (r ? T.EC.why(s.ix) : 'no ground'); } return { n: out.reduce((a, b) => a + b, 0), why: out.why || '' }; });
-  ok(reach.n === info.sites, 'every seam, the twelve districts and the passages (vNEXT WAY: ' + info.sites + '): ground beside each on its own surface, within 2.25 m, minable', reach);
+  ok(reach.n === info.sites, 'every seam, the twelve districts and the passages (v636 WAY: ' + info.sites + '): ground beside each on its own surface, within 2.25 m, minable', reach);
 
   /* ---- 2 a real harvest with the real key ---- */
   const ix = await E(() => { const T = window.__T, s = T.EC.sites().find(q => q.d === 1 && !q.rich); T.at(s.ix); return s.ix; });
@@ -113,7 +113,7 @@ const SHOTS = process.env.SHOTS || '';
         for (let go = 0; go < 3 && T.n('mine:done') === n0; go++) { /* (a pack in a hurry may shove the pet out of reach: begun again) */ T.at(s.ix); const c0 = T.n('mine:cancel'); for (let i = 0; i < 40; i++) { await raf(); const c = T.hud.current(); if (c && c.label === 'MINE' && c.ready) break; } T.hud.press('api'); const t0 = performance.now(); while (T.n('mine:done') === n0 && T.n('mine:cancel') === c0 && performance.now() - t0 < 12000) await raf(); }
         const e = T.eco(), due = e.due[s.ix] - T.AF.clock.now(), lim = (s.rich ? 360000 : 180000) * (s.way ? 2 : 1) /* (a passage's: twice as long) */; if (T.n('mine:done') === n0 + 1 && (e.inv[g] || 0) - (b[g] || 0) === want && due > lim - 20000 && due <= lim) { done++; byD[s.d] = (byD[s.d] || 0) + 1; } else bad.push(s.id + ':' + T.EC.why(s.ix) + ':' + JSON.stringify(T.last('mine:cancel') || 0)); }
       return { done, spent, byD, bad, ore: T.eco().ore, stones: T.eco().inv.af_stone }; });
-    ok(out.done + out.spent === info.sites && out.bad.length === 0 && out.stones === info.sites && Object.keys(out.byD).length === 12, 'every seam mined on the stage (vNEXT WAY: the twelve districts and the passages): its own element, its number, its timer (those already spent above were mined above)', out); }
+    ok(out.done + out.spent === info.sites && out.bad.length === 0 && out.stones === info.sites && Object.keys(out.byD).length === 12, 'every seam mined on the stage (v636 WAY: the twelve districts and the passages): its own element, its number, its timer (those already spent above were mined above)', out); }
 
   /* ---- 6 the recipes in the page are the report's; cost; a reload ---- */
   { const T = require(path.resolve(__dirname, '..', 'tools/forest-recipes.js')), node = T.build();

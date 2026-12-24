@@ -32,9 +32,9 @@
   const Y = { reachM: 2.25, hits: DEF.mineHitsS.slice(), oreS: DEF.oreS, richS: DEF.richOreS, gatherS: DEF.herbS, gems: 2, richGems: 4, catEvery: 3, part2: 0.25, refEvery: 5, bossCats: 3, bossParts: 4, faceCos: 0.34 /* within 70 degrees */, floorM: 1.5 };
   E.Y = Y;
   /* the districts whose seams are in play (pass 1: the slice; pass 2: all twelve) */
-  E.DISTRICTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];   /* (vNEXT WAY: all twelve; the packs go into all of them in the same version) */
+  E.DISTRICTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];   /* (v636 WAY: all twelve; the packs go into all of them in the same version) */
   const inPlay = s => !!s.way || E.DISTRICTS.indexOf(s.d) >= 0;
-  /* (vNEXT WAY) every seam there is: the survey's 144 and, numbered on, those along the passages (30e3): mined and paid alike, twice as long in coming back */
+  /* (v636 WAY) every seam there is: the survey's 144 and, numbered on, those along the passages (30e3): mined and paid alike, twice as long in coming back */
   let ALLS = null; E.sites = () => ALLS || (ALLS = typeof AF_WAY !== 'undefined' ? AF.sites().concat(AF_WAY.seams()) : AF.sites());
   E.backS = s => (s.rich ? Y.richS : Y.oreS) * (s.way ? AF_WAY.SEAM_K : 1);
   /* ---- the pure tables ---- */
@@ -179,7 +179,7 @@
         const hud = made.map && made.map.hud; if (hud && hud.offer) offHud = hud.offer({ id: 'mine', kind: 'mine', label: 'Mine', can: () => offerNow() || false, act: () => pressed() }); },
       update() {
         /* the nearest seam in reach on this surface: what the interact action means here */
-        near = -1; nearD = 9; for (let i = 0; i < LIVE.length; i++) { const s = LIVE[i], dd = hyp(me.x - s.x, me.y - s.y); if (dd <= REACH + 0.6 && dd < nearD + 3 && sameSurface(s)) { const q = dd + (E.siteReady(s.ix) ? 0 : 3); if (q < nearD) { nearD = q; near = s.ix; } } }   /* (vNEXT WAY: a spent seam never stands before one that can be mined, nor its button before something to gather) */
+        near = -1; nearD = 9; for (let i = 0; i < LIVE.length; i++) { const s = LIVE[i], dd = hyp(me.x - s.x, me.y - s.y); if (dd <= REACH + 0.6 && dd < nearD + 3 && sameSurface(s)) { const q = dd + (E.siteReady(s.ix) ? 0 : 3); if (q < nearD) { nearD = q; near = s.ix; } } }   /* (v636 WAY: a spent seam never stands before one that can be mined, nor its button before something to gather) */
         if (near >= 0 && !mine && !offHud) { const I = made.map && made.map.interact; if (I && I.offer) { const o = offerNow(), ix = near; try { I.offer({ key: 'mine:' + ix, kind: 'mine', label: o.label, icon: 'mine', d: o.d, ready: o.ready, note: o.note, go: () => pressed() }); } catch (e) {} } }
         const m = mine; if (!m) return;
         const s = SITES[m.ix];
@@ -198,7 +198,7 @@
       /* the interact action until the HUD's own button is there (30j2): key G / pad X arrive as 'act'; a tap on a seam in reach */
       key(k, on) { if (k !== 'act' || !on) return false; if (made.map && made.map.interact) return false; if (near < 0 || mine) return false; start(near); return true; },
       tap(x, y) { if (made.map && made.map.interact) return false; if (near < 0 || mine) return false; let w; try { w = X.toWorld(x, y); } catch (e) { return false; } const s = SITES[near]; if (!w || hyp(w[0] - s.x, w[1] - s.y) > 0.9) return false; if (!facing(s)) { const dx = s.x - me.x, dy = s.y - me.y, d = hyp(dx, dy) || 1; me.ax = dx / d; me.ay = dy / d; } start(near); return true; },
-      ents() { const out = []; for (let i = 0; i < LIVE.length; i++) { const s = LIVE[i]; if (Math.abs(s.x - me.x) < 30 && Math.abs(s.y - me.y) < 30) out.push([s.y, DRAW.get(s.ix)]); } /*<FA-props>*/ if (typeof AF_PROPS !== 'undefined' && !made.way /* (vNEXT WAY: 30e3 draws them, it knows which are picked) */) AF_PROPS.patchEnts(X, world(), out, null); /*</FA-props>*/ return out; },
+      ents() { const out = []; for (let i = 0; i < LIVE.length; i++) { const s = LIVE[i]; if (Math.abs(s.x - me.x) < 30 && Math.abs(s.y - me.y) < 30) out.push([s.y, DRAW.get(s.ix)]); } /*<FA-props>*/ if (typeof AF_PROPS !== 'undefined' && !made.way /* (v636 WAY: 30e3 draws them, it knows which are picked) */) AF_PROPS.patchEnts(X, world(), out, null); /*</FA-props>*/ return out; },
       /* (only when no population module answers the engine's kill hook: a forest body's base pay and its parts) */
       onKill(m, big, how) { if (!m || !m.af || m.af.kind !== 'mon') return false; const a = m.af, sp = spIx(a.sp != null ? a.sp : m.type);
         try { X.sparks(m.x, m.y, m.color || '#FFFFFF', 10, 5); X.ring(m.x, m.y, 0.2, m.r * 2.6, 0.3, '#FFFFFF', 0.12); snd('pop'); } catch (e) {}
