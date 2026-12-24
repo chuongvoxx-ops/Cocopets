@@ -1539,7 +1539,7 @@ GAMES.dungeon = {
     function updBoss(m, dt) {
       if (m.fiend) { if (FD) FD.updBoss(m, dt); return; }
       if (FR && m.af) { FR.boss(m, dt); return; }   /* AF H6: a roaming mini-boss: its own move runner (30g) */
-      if (m.lesser && !m.aggro) { if (hyp(me.x - m.x, me.y - m.y) < 9 && los(m.x, m.y, me.x, me.y)) { m.aggro = true; if (!m.brute) banner(m.bname.toUpperCase(), 'A lesser boss', m.glow || '#FF9F43', 1.6); ring(m.x, m.y, 0.3, 4, 0.7, m.glow || '#FF9F43', 0.35); api.sfx.hum(); } else return; }
+      if (m.lesser && !m.aggro) { if (hyp(me.x - m.x, me.y - m.y) < 9 && los(m.x, m.y, me.x, me.y)) { m.aggro = true; if (!m.belBeast) { if (!m.brute) banner(m.bname.toUpperCase(), 'A lesser boss', m.glow || '#FF9F43', 1.6); ring(m.x, m.y, 0.3, 4, 0.7, m.glow || '#FF9F43', 0.35); api.sfx.hum(); } /* vNEXT HD guards: a beast at a gate is announced once, by name, as it wakes (20zz9 wake) */ } else return; }
       const B = m.bk, dx = me.x - m.x, dy = me.y - m.y, d = hyp(dx, dy) || 1, a = Math.atan2(dy, dx);
       if (m.act === 'enter') {
         // it drops out of the sky (or bursts from the ground) during the intro
