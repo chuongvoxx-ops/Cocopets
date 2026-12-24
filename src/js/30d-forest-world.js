@@ -61,7 +61,16 @@ AF.terrain = (() => {
       for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (o.hq[(y - o.y) * o.w + (x - o.x)] >= 0) patSec[(y >> 4) * SW + (x >> 4)] = 1;
       return o; });
     const secRefs = new Map(); for (const r of Q.secRefs) secRefs.set(r[0], r.slice(1));
-    return { NOH, MW, MH, N, SEC, SW, SH, Q: Q.Q, STEP: Q.STEP, WALL: 6, K, G, H, BI, WK, secD, bandOf, pats, patSec, secRefs, raw: Q, ms: typeof performance !== 'undefined' ? performance.now() - t0 : 0,
+    /* (FA-blend) WHERE ONE LAND PASSES INTO THE NEXT (the user: 'transition between each area could be blended better, smoother and more gradual'). shares: how much of each
+       district lies in the square of r tiles either way of a place, so a share runs evenly from 0 to 1 over 2 r tiles across a sector line: [d, share, d, share, ...], the most first.
+       over: that share broken into patches that thicken as one goes (0 the first land .. 1 the second; d1 < d2, so that everyone asks alike). look: the district a plant or a
+       blade there belongs to; j -1..1, its own dice. Everything that is only seen asks these; whatever counts (where one is, names, packs) keeps to the sectors */
+    const LAND = 8, h1 = (x, y, n) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(n, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }, vn1 = (x, y, n) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = h1(i, j, n) * (1 - u) + h1(i + 1, j, n) * u, b = h1(i, j + 1, n) * (1 - u) + h1(i + 1, j + 1, n) * u; return a * (1 - v) + b * v; };
+    const shares = (x, y, r) => { r = r || LAND; const x0 = x - r, x1 = x + r, y0 = y - r, y1 = y + r, a0 = Math.floor(x0 / SEC), a1 = Math.ceil(x1 / SEC) - 1, b0 = Math.floor(y0 / SEC), b1 = Math.ceil(y1 / SEC) - 1, L = []; for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) { const d = secD[Math.max(0, Math.min(SH - 1, b)) * SW + Math.max(0, Math.min(SW - 1, a))], w = (Math.min(x1, (a + 1) * SEC) - Math.max(x0, a * SEC)) * (Math.min(y1, (b + 1) * SEC) - Math.max(y0, b * SEC)) / (4 * r * r); let k = 0; while (k < L.length && L[k] !== d) k += 2; if (k < L.length) L[k + 1] += w; else L.push(d, w); }
+      for (let i = 2; i < L.length; i += 2) for (let k = i; k > 0 && L[k + 1] > L[k - 1]; k -= 2) { const d = L[k], w = L[k + 1]; L[k] = L[k - 2]; L[k + 1] = L[k - 1]; L[k - 2] = d; L[k - 1] = w; } return L; };
+    const over = (x, y, w1, w2) => { const t = w1 + w2; if (!(t > 0)) return 0; const v = w2 / t; return v <= 0 ? 0 : v >= 1 ? 1 : v * 1.3 - 0.15 + (vn1(x * 0.23, y * 0.23, 9) * 0.34 + vn1(x * 0.52, y * 0.52, 10) * 0.40 + vn1(x * 1.15, y * 1.15, 11) * 0.26 - 0.5) * 1.25 * Math.min(1, 5 * Math.min(v, 1 - v)); /* (at the very ends the patches die away) */ };
+    const look = (x, y, j) => { const L = shares(x, y); if (L.length < 4 || L[3] < 0.01) return L[0]; const a = L[0] < L[2] ? 0 : 2, b = 2 - a; return over(x, y, L[a + 1], L[b + 1]) + (j || 0) * 0.18 > 0.5 ? L[b] : L[a]; };
+    return { shares, over, look, NOH, MW, MH, N, SEC, SW, SH, Q: Q.Q, STEP: Q.STEP, WALL: 6, K, G, H, BI, WK, secD, bandOf, pats, patSec, secRefs, raw: Q, ms: typeof performance !== 'undefined' ? performance.now() - t0 : 0,
       bytes: K.byteLength + G.byteLength + H.byteLength + BI.byteLength + secD.byteLength + patSec.byteLength + pats.reduce((s, p) => s + p.hq.byteLength, 0) };
   }
   const get = () => T || (T = decode());
