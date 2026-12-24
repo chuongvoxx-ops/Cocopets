@@ -21,9 +21,9 @@
    Tests: tests/_belhd-guards.js (node), tests/_belhd-guards-play.js (the game, a picture sheet). ---------- */
 var BEL_GUARDS = (() => {
   const NAMES = {
-    nacrecoil: { name: 'Nacrecoil the Pearl Coil', short: 'Nacrecoil', core: '#F1FFFD', cry: ['Hrrrm...', 'Hssss...', 'Hrrooooh!'] },
+    nacrecoil: { name: 'Nacrecoil', short: 'Nacrecoil', core: '#F1FFFD', cry: ['Hrrrm...', 'Hssss...', 'Hrrooooh!'] },
     hollowcantor: { name: 'The Hollow Cantor', short: 'Hollow Cantor', core: '#EBDDFF', cry: ['Hmmmm...', 'Ooooh...', 'Dong.'] },
-    orivane: { name: 'Orivane the Crowned Storm', short: 'Orivane', core: '#FFF9E2', cry: ['Grrr...', 'Rrrah!', 'Hrraaaah!'] },
+    orivane: { name: 'Orivane', short: 'Orivane', core: '#FFF9E2', cry: ['Grrr...', 'Rrrah!', 'Hrraaaah!'] },
   };
   /* need: metres of open way towards the pet that a move must have, or it is not chosen; lock: seconds before the blow at which its aim stands still, where the
      forest's own leave no way out on foot in a walled hall */
@@ -142,7 +142,7 @@ var BEL_GUARDS = (() => {
   function dress(key) { SET[key] = can(key); return SET[key]; }
   /* and hands the engine's body over once it stands there */
   function take(X, key, m, Cx) {
-    const B = BEASTS[key]; if (!SET[key] || !m || !m.calMini) return null; const N = NAMES[B.id], S = m.calMini, room = ((X.M && X.M.rooms) || []).find(r => m.x >= r.x && m.x < r.x + r.w && m.y >= r.y && m.y < r.y + r.h) || null;
+    const B = BEASTS[key]; if (!SET[key] || !m || !m.calMini) return null; const N = NAMES[B.id], S = m.calMini, room = ((X.M && X.M.rooms) || []).filter(r => m.x >= r.x && m.x < r.x + r.w && m.y >= r.y && m.y < r.y + r.h).sort((p, q) => q.w * q.h - p.w * p.h)[0] || null;
     let b; try { b = run({ X, m, id: B.id, k: scaleOf(room), room, leash: S.leash || 15, need: B.need, lock: B.lock, fx, lay: b2 => lay(b2) }); } catch (e) { say('take', e); return null; }
     S.home.x = m.x; S.home.y = m.y; b.X = X; b.key = key; b.band = B.band; b.view = viewOf(b); LIVE = b; m.belBeast = b; m.phase = 0; m.bk = Object.assign({}, m.bk, { ai: 'belbeast', spd: (b.spec.speed || 3) * b.k }); m.z = 0;
     const G = ((typeof EVIL_MINI !== 'undefined' && EVIL_MINI.guards(X)) || []).find(q => q.m === m); b.G = G || null; if (G) { G.def = S.def = Object.assign({}, S.def, { cry: N.cry, short: N.short }); }
