@@ -32,7 +32,7 @@
     policy: [{ when: 'open', late: true, alt: [5, 0] }, { when: 'open', m: 0 }, { after: 0, m: 1 }, { when: 'contact', m: 2 }, { after: 3, m: 4 }, { when: 'far', m: 3 }],
     fallback: [3, 4, 2, 1, 0],
     moves: [
-      { range: [0, 16], room: 6, tell: 'A wing shadow locks in place',
+      { range: [0, 16], room: 4, tell: 'A wing shadow locks in place',
         begin(c, env) { if (c.run == null) c.run = 0; if (due(c)) c.len = Math.min(RUN, way(c, env, [c.ox, c.oy], 0, RUN).d); },
         subs: c => [{ g: 0, t0: 0, t1: c.M.a, fx: 'burst', sw: c.lane(-NOSE, 0, 0, c.len + 2 * NOSE, 4), s: () => { const x0 = Math.max(-NOSE, c.run - HALF), x1 = Math.min(c.len + NOSE, c.run + HALF); return c.lane(x0, 0, 0, x1 - x0, 4); } }],
         /* the dive (0.54 s), then the skid, talons first */
@@ -57,7 +57,7 @@
       { range: [4.5, 14], tell: 'Down spirals up on both sides',
         subs: c => [{ g: 0, t0: 0, t1: c.M.a, fx: 'burst', sw: c.sect(0, 0, ORBIT - EYE, ORBIT + EYE), s: u => [1, -1].map(q => { const a = q * PI / 2 + side(c) * PI * u; return c.sect(ORBIT * Math.cos(a), ORBIT * Math.sin(a), 0, EYE); }) }],
         safe: () => [[3.2, 0, 'inside the orbit'], [-1, 3, 'inside the orbit, at her flank']] },
-      { range: [3, 14], room: 8, tell: 'Twin red trails draw a cross',
+      { range: [0, 14], room: 2, tell: 'Twin red trails draw a cross',
         /* the cross lies over the pet (5 to 10 m ahead); each arm is as long as she can fly it */
         begin(c, env) { if (!due(c) && c.armQ === side(c)) return; const q = (c.armQ = side(c)), l = c.loc(c.tx, c.ty), C = way(c, env, [c.ox, c.oy], 0, clamp(l[0], 5, 10)); c.cx = C.d; c.arm = [PI, 0, q * PI / 2, -q * PI / 2].map(a => { const w = both(c, env, C.at, a, ARM); return Object.assign(w, { px: C.d + Math.cos(a) * w.d, py: Math.sin(a) * w.d }); }); },
         subs: c => { const q = side(c), A = c.arm, X = c.cx, L1 = A[0].d + A[1].d + 2 * NOSE, L2 = A[2].d + A[3].d + 2 * NOSE, cut = (at, L) => { const x0 = Math.max(0, at - HALF), x1 = Math.min(L, at + HALF); return [x0, Math.max(0.01, x1 - x0)]; };

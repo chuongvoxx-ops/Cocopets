@@ -272,12 +272,12 @@ AF.mod('bosses', (X, made) => {
   }
 
   /* the same step taken by nobody: how far along a line this body could go (a tenth of a tile at a time, the mover's own rule) */
-  function wayOf(b, x0, y0, x1, y1, pad) {      // (pad: room to spare beside it, tiles: a flight at any frame rate)
+  function wayOf(b, x0, y0, x1, y1, pad) {      // (pad: room to spare beside it, tiles: a flight at any frame rate; and then every place on the way is one it can stand on with all its width)
     const m = b.m, q = { m: { x: m.x, y: m.y, r: m.r + (pad || 0), fl: m.fl | 0, mv: m.mv, af: m.af, afq: m.afq, afx: m.afx, afy: m.afy }, home: b.home, spec: b.spec }, e = q.m;
     if (hyp(x0 - m.x, y0 - m.y) > 1e-3) stepBody(q, x0 - m.x, y0 - m.y);          // (the start of a second leap: the first one's landing)
     const dx = x1 - e.x, dy = y1 - e.y, l = hyp(dx, dy), n = Math.ceil(l / 0.1); let x = e.x, y = e.y;
     const f0 = m.fl | 0, z0 = zq(m);
-    for (let i = 0; i < n; i++) { if (stepBody(q, dx / n, dy / n) || (W && ((e.fl | 0) !== f0 || Math.abs(zq(e) - z0) > 11))) break; x = e.x; y = e.y; }   /* (and on the floor of the cast, within the height at which its blow counts: level) */
+    for (let i = 0; i < n; i++) { if (stepBody(q, dx / n, dy / n) || (W && ((e.fl | 0) !== f0 || Math.abs(zq(e) - z0) > 11 || (pad && !W.canStand(e.x, e.y, f0, m.r))))) break; x = e.x; y = e.y; }   /* (and on the floor of the cast, within the height at which its blow counts: level) */
     return [x, y];
   }
 
