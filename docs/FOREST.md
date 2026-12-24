@@ -1382,9 +1382,9 @@ The user: 'I find these long connection pathways really boring ... put more mons
 - **Places** (`AF_WAY.layout()`): worked out once a page from the baked centre-lines and tiles with seeded dice; nothing baked changes, `AF.traps()` and `AF.sites()` stay the survey's.
   Traps are rows for 30e2 (`ix` from 72 on), seams rows for 30i2 (`AF_ECON.sites()` = the survey's 144 and these, `ix` from 144 on, twice as long in coming back: `E.backS`), finds belong to the
   module `way` (in `AF.ORDER` after `economy`). `TABLE=1 node tests/_forest-way.js` prints what each passage has.
-- **Packs.** `AF_POP.passagePacks()` (`[{ x, y, r }]`) is asked once, after the set pieces are laid: every trap within 6 tiles of a pack goes, the rest is filled in round the packs. A pack inside a trap alley
-  therefore takes the alley away: lay them outside `AF_WAY.quiet()` (`[{ id, x, y, r }]`, which asks nothing of the packs), or take `AF_WAY.room()`, one place every 12 to 16 tiles that keeps every rule.
-  Neither may be called from inside the other's working out (`layout` answers empty while it is busy).
+- **Packs.** `AF_POP.passagePacks()` (`[{ id, x, y, r }]`) is asked once, first. A pack has the right of way: each set piece takes the place with the fewest packs among its traps, and a trap that still
+  stands within 6 tiles of one is not there. `AF_WAY.yielded()` names the packs that cost a set piece its traps (15 of the first 175: `node tests/_forest-way.js` prints them); laid without those, every
+  trap alley is whole. `AF_WAY.quiet()` and `AF_WAY.room()` (a place every 12 to 16 tiles that keeps every rule) are there for whoever lays packs anew.
 - **Rules** (`tests/_forest-way.js`): traps six tiles from gates, landings, devices, camps and packs, none overlapping another, none over a find or all the ground round it; with all of a passage live
   at once the largest pet still walks through. A whip roots 0.4 tile inside the wood's edge and leaves 2 m; the others 2.8 m of dry ground.
 - **Finds.** One interact button (kind `gather`); `KINDS` has pieces and hours, `RARE` the hive, hollow, shrine and basket. `AF_WAY.take(q)` is the one way in: one `AF.tx.grant` step with its timer.

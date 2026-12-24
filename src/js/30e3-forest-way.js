@@ -8,7 +8,8 @@
                  .seams  [{ ix (144 + n), id, d, x, y, z, el, rich, way, s }]                 rows for 30i2 (E.sites()), mined as every seam is
                  .finds  [{ id, k, x, y, z, d, b (band 0..2), way, s, f (which way it faces) }]  k: a key of KINDS (food, herbs, crystals) or of RARE
                  .sets   [{ way, k, s0, s1, x, y }] the set pieces: hive, mine, patch, orchard, alley        .room  [{ id, x, y, s, r }] where a pack has room
-               AF_WAY.quiet() -> [{ id, x, y, r }] the set pieces' own ground: packs keep off it (it asks nothing of the packs).
+               AF_WAY.yielded() -> the ids of the packs (AF_POP.passagePacks()) that stand among a set piece's traps, which are therefore not there: laid without these few, every set
+               piece is whole. AF_WAY.quiet() -> [{ id, x, y, r }] the set pieces' own ground.
      RULE      a trap covers one side of the way and comes a quarter tile past its middle; nearly three metres beside it stay dry (30e2's own rule), so each is walked round, and
                with every trap of a passage live at once there is still a way through (tests/_forest-way.js walks it). Never within APART (6 tiles) of a camp, a landing
                or device, a passage's gate or a pack; never two overlapping; none that covers a find or the spot one stands on to take it.
@@ -116,6 +117,10 @@ const AF_WAY = (() => {
     const mix = W => { const N = {}; for (const d of [W.p.a, W.p.b]) for (const t of AF.district(d).traps) if (TW[t.type]) N[t.type] = (N[t.type] || 0) + 1; const b = bandOf(W.p.b); for (const t of b === 0 ? ['T', 'V', 'R'] : b === 1 ? ['S', 'V', 'E'] : ['B', 'S', 'E']) N[t] = (N[t] || 0) + 0.7; return N; };
     const draw = (N, dice, not) => { let t = 0; for (const k in N) if (k !== not) t += N[k]; let r = dice.next() * t; for (const k in N) { if (k === not) continue; r -= N[k]; if (r < 0) return k; } return Object.keys(N)[0]; };
 
+    /* ---- the packs: 30f's own places where it has them (asked once, before anything is laid) ---- */
+    let packs = null; try { if (typeof AF_POP !== 'undefined' && AF_POP.passagePacks) packs = AF_POP.passagePacks(); } catch (e) { packs = null; } if (packs && !packs.length) packs = null;
+    const crowd = m => (packs ? packs.filter(p => L.traps.slice(m[0]).some(t => hyp(p.x - t.x, p.y - t.y) < APART)).length : 0);
+
     /* ---- the set pieces ---- */
     const PIECE = {
       /* five traps in a row, their dry sides in turn, no two of a kind together; what is worth it lies past the last one, with something sure beside it */
@@ -129,19 +134,22 @@ const AF_WAY = (() => {
       patch(W, s, dice, end) { const A = []; for (const [d, k] of [[0, 'pumpkin'], [1.8, 'pumpkin'], [-1.8, 'carrot'], [3.6, 'pumpkin'], [-3.6, 'carrot'], [5.2, 'sunberry']]) { const q = near(W, s + d, k, dice, 0.15, 4); if (q) A.push(q); } if (A.filter(q => q.k === 'pumpkin').length < 3 || A.length < 5) return null; if (end) { const q = near(W, s + 7.4, end, dice, 0.4, 9) || near(W, s - 6.2, end, dice, 0.4, 9); if (!q) return null; A.push(q); } return [Math.min(...A.map(q => q.s)) - 1, Math.max(...A.map(q => q.s)) + 1]; },
       orchard(W, s, dice, end) { const A = []; for (const [d, k] of [[0, 'starfruit'], [2.6, 'starfruit'], [5.2, 'starfruit'], [-2.4, 'herb'], [1.3, 'sunberry']]) { const q = near(W, s + d, k, dice, 0.3, 6); if (q) A.push(q); } if (A.filter(q => q.k === 'starfruit').length < 2 || A.length < 4) return null; if (end) { const q = near(W, s + 7.5, end, dice, 0.4, 11) || near(W, s - 4.6, end, dice, 0.4, 9); if (!q) return null; A.push(q); } return [Math.min(...A.map(q => q.s)) - 1, Math.max(...A.map(q => q.s)) + 1]; },
     };
-    profs.forEach((W, wi) => { const list = SETS[W.p.id] || [], span = W.g1 - W.g0; let from = W.g0 + 6.5; list.forEach((def, n) => { const [k, end] = def.split(':'), dice = AF.dice(7001 + wi * 97 + n * 13), aim = W.g0 + span * (list.length === 1 ? 0.36 + 0.2 * dice.next() : (n + 0.5) / list.length) - (k === 'alley' ? 9 : 0); let got = null;
-        for (let i = 0; i < 240 && !got; i++) { const j = i % 160, s = aim + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * (k === 'mine' ? 0.8 : 0.5); if (s < from || s > W.g1 - 6) continue; const m = mark(); got = PIECE[k](W, s, dice, end, i >= 160); if (got && got[0] < from - 1.5) got = null; if (!got) undo(m); }
+    profs.forEach((W, wi) => { const list = SETS[W.p.id] || [], span = W.g1 - W.g0; let from = W.g0 + 6.5; list.forEach((def, n) => { const [k, end] = def.split(':'), aim = W.g0 + span * (list.length === 1 ? 0.36 + 0.2 * AF.dice(7001 + wi * 97 + n * 13).next() : (n + 0.5) / list.length) - (k === 'alley' ? 9 : 0); let got = null;
+        /* the nearest place to where it is wanted that fits; where packs stand already, the one with the fewest of them among its traps */
+        const dice = AF.dice(7001 + wi * 97 + n * 13), at = i => { const j = i % 160, s = aim + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * (k === 'mine' ? 0.8 : 0.5); if (s < from || s > W.g1 - 6) return null; const q = PIECE[k](W, s, dice, end, i >= 160); return q && q[0] >= from - 1.5 ? q : null; }; let best = null;
+        for (let i = 0; i < 240 && !got; i++) { const m = mark(), s0 = dice.s, q = at(i), c = q ? crowd(m) : 9; if (c < (best ? best.c : 9)) best = { c, i, s0 }; if (q && !c) got = q; else undo(m); if (best && i - best.i > 60 && i >= 60) break; } if (!got && best) { dice.s = best.s0; got = at(best.i); }
         if (got) { const c = W.i((got[0] + got[1]) / 2); L.sets.push({ way: W.p.id, k, end: end || '', s0: got[0], s1: got[1], x: +c.x.toFixed(1), y: +c.y.toFixed(1) }); from = got[1] + 5; } else L.sets.push({ way: W.p.id, k, end: end || '', miss: true }); }); });
     /* a way without one gets a trap or two before the packs' room is measured out, so that no passage is without */
-    profs.forEach((W, wi) => { const dice = AF.dice(8101 + wi * 17), N = mix(W), want = Math.max(1, Math.floor((W.g1 - W.g0) / 48)); let have = L.traps.filter(t => t.way === W.p.id).length; for (let n = 0; have < want && n < want; n++) { const aim = W.g0 + (W.g1 - W.g0) * (n + 0.5) / want; let t = null; for (let i = 0; i < 320 && !t; i++) { const j = i >> 2; t = trapAt(W, aim + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * 0.5, draw(N, dice), i & 1); } if (t) have++; } });
+    profs.forEach((W, wi) => { const dice = AF.dice(8101 + wi * 17), N = mix(W), want = Math.max(1, Math.floor((W.g1 - W.g0) / 48)); let have = L.traps.filter(t => t.way === W.p.id).length; for (let n = 0; have < want && n < want; n++) { const aim = W.g0 + (W.g1 - W.g0) * (n + 0.5) / want; let t = null; for (let i = packs ? -480 : 0; i < 320 && !t; i++) { const j = (i + 480) % 480 >> 2, m = mark(); t = trapAt(W, aim + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * 0.5, draw(N, dice), i & 1); if (t && i < 0 && crowd(m)) { undo(m); t = null; } } if (t) have++; } });   /* (first where no pack is) */
     L.finds.forEach(q => { q.set = true; }); L.seams.forEach(q => { q.set = true; }); L.traps.forEach(q => { q.set = true; });
 
     /* ---- where the packs are: 30f's own places, or the room kept for them ---- */
-    let packs = null; try { if (typeof AF_POP !== 'undefined' && AF_POP.passagePacks) packs = AF_POP.passagePacks(); } catch (e) { packs = null; }
     profs.forEach((W, wi) => { const dice = AF.dice(9001 + wi * 31), sets = L.sets.filter(q => q.way === W.p.id && !q.miss); let s = W.g0 + 4 + dice.next() * 4; while (s < W.g1 - 3) { const c = W.i(s), t = L.traps.find(q => hyp(q.x - c.x, q.y - c.y) < APART + 0.2), z = sets.find(q => s > q.s0 - 1 && s < q.s1 + 1); if (t || z || c.over || c.zq == null) { s += 1; continue; } L.room.push({ id: W.p.id, x: +c.x.toFixed(2), y: +c.y.toFixed(2), s: c.s, r: 2 }); s += 12 + dice.next() * 4; } });
-    for (const q of packs && packs.length ? packs : L.room) L.packs.push({ x: q.x, y: q.y, r: q.r || 2 });
-    /* (packs laid without knowing of the set pieces: a trap of one that stands nearer than the rule allows is not there) */
-    if (packs && packs.length) L.traps = L.traps.filter(t => !L.packs.some(q => hyp(q.x - t.x, q.y - t.y) < APART));
+    /* a pack has the right of way: a set piece's trap that stands nearer to one than the rule allows is not there. L.yielded names the packs that cost one: laid without them
+       (tools/forest/packs-make.js, 30a3), every set piece finds its place whole */
+    L.yielded = packs ? packs.filter(q => L.traps.some(t => hyp(q.x - t.x, q.y - t.y) < APART)).map(q => q.id) : [];
+    for (const q of packs || L.room) L.packs.push({ x: q.x, y: q.y, r: q.r || 2 });
+    if (packs) L.traps = L.traps.filter(t => !L.packs.some(q => hyp(q.x - t.x, q.y - t.y) < APART));
 
     /* what no way is without: something to eat, something to mine, something to gather */
     profs.forEach((W, wi) => { const dice = AF.dice(10007 + wi * 41), kinds = f => L.finds.some(q => q.way === W.p.id && KINDS[q.k] && KINDS[q.k][f]), b = bandOf(W.p.b), span = W.g1 - W.g0; const put = (k, u) => { const q = near(W, W.g0 + span * u, k(), dice, 1.4, 60); if (q) q.must = true; }; const any = o => () => draw(o, dice);
@@ -168,7 +176,7 @@ const AF_WAY = (() => {
   }
   /* the set pieces' own ground, as rounds (30f: no pack inside): the pieces themselves, and six tiles about each trap that was laid before the packs */
   const quiet = () => layout().sets.filter(q => !q.miss).map(q => ({ id: q.way, k: q.k, x: q.x, y: q.y, r: +((q.s1 - q.s0) / 2 + 1).toFixed(1) })).concat(layout().traps.filter(t => t.set).map(t => ({ id: t.way, k: 'trap', x: t.x, y: t.y, r: APART })));
-  return { KINDS, RARE, SETS, SETNAME, SEAM_K, SEAM0, TRAP0, SEAM_MAX: 400, APART, TW, TR, DAY, isRare, layout, quiet, room: () => layout().room, traps: () => layout().traps, seams: () => layout().seams, finds: () => layout().finds, drop() { LAY = null; }, _prof: () => { const G = ground(); return D.passages.map(p => profile(G, p)); } };
+  return { KINDS, RARE, SETS, SETNAME, SEAM_K, SEAM0, TRAP0, SEAM_MAX: 400, APART, TW, TR, DAY, isRare, layout, quiet, room: () => layout().room, yielded: () => layout().yielded, traps: () => layout().traps, seams: () => layout().seams, finds: () => layout().finds, drop() { LAY = null; }, _prof: () => { const G = ground(); return D.passages.map(p => profile(G, p)); } };
 })();
 
 /* ======================= what was taken, and when it is back (the save's own branch) ======================= */
