@@ -30,11 +30,11 @@ var BEL_GUARDS = (() => {
   /* need: metres of open way towards the pet that a move must have, or it is not chosen; lock: seconds before the blow at which its aim stands still, where the
      forest's own leave no way out on foot in a walled hall */
   const BEASTS = {
-    church: { id: 'nacrecoil', sub: 'A pearl dragon the alien sea has swallowed bars the gate to the Hall of Three Tides', need: { 0: 2 }, band: 0, life: 0.064 },
-    foundry: { id: 'hollowcantor', sub: 'A bell demon rings for the drowned at the foundry gate', need: { 3: 3 }, band: 1, life: 0.063 },
-    storm: { id: 'orivane', sub: 'A crowned thunder dragon holds the stair to the bell platform', need: {}, lock: { 2: 0.65 }, band: 1, life: 0.060 },
+    church: { id: 'nacrecoil', sub: 'A pearl dragon the alien sea has swallowed bars the gate to the Hall of Three Tides', need: { 0: 2 }, band: 0, life: 0.157 },
+    foundry: { id: 'hollowcantor', sub: 'A bell demon rings for the drowned at the foundry gate', need: { 3: 3 }, band: 1, life: 0.142 },
+    storm: { id: 'orivane', sub: 'A crowned thunder dragon holds the stair to the bell platform', need: {}, lock: { 2: 0.65 }, band: 1, life: 0.140 },
   };
-  const C = { SPRING: 1.5, AT: 1.2, SIXTH: 2.25, HARD: 1.68, POST: 2.75, LATE: 0.6, FULL: 11, SMALL: 0.85, OUT_S: 2, WALL: 0.93 };
+  const C = { SPRING: 1.5, AT: 1.2, SIXTH: 2.25, HARD: 1.5, POST: 2.75, LATE: 0.6, FULL: 11, SMALL: 0.85, OUT_S: 2, WALL: 0.93 };
   const W1 = typeof window !== 'undefined' ? window : {}, hyp = Math.hypot, TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v);
   const have = id => typeof AF_BOSS !== 'undefined' && !!AF_BOSS.of(id);
   const hdOn = () => { try { return typeof HD !== 'undefined' && !!HD && HD.gpu(); } catch (e) { return false; } };

@@ -12,8 +12,8 @@ const results = []; const ok = (name, pass, info) => { results.push(pass); conso
   await page.goto('file://' + path.resolve(__dirname, '..', process.env.HTML), { timeout: 240000 }); await page.waitForFunction(() => window.__pp, null, { timeout: 240000 });
   // a Belfry dungeon floor (the first stage), its X and H caught as it is made
   await page.evaluate(() => { const P = window.__pp; P.quickStart('Bot'); P.st.dun.god = false; P.st.energy = 100; P.st.dlv = 10; P.st.dun.best = 10;
-    const S = P.RIFT_BY_ID.belfry.stages[0]; if (!S.__wrapped) { const mk = S.make; S.make = function (X, self, H) { window.__XH = { X, H }; return mk.call(this, X, self, H); }; S.__wrapped = true; }
-    P.openMap(); P.dun.setMapTab('rift', true); P.startRift('belfry', 0); });
+    const B = self.BEL_TRAPS; if (!B.__wrapped) { const pl = B.place; B.place = function (X, H, o) { window.__XH = window.__XH || { X, H }; return pl.call(this, X, H, o); }; B.__wrapped = true; }
+    P.openMap(); P.dun.setMapTab('rift', true); P.startRift('belfry', +(window.__STG || 0)); });
   await page.waitForFunction(() => window.__pp.arc.state === 'ready'); await page.evaluate(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play');
   const G = 'window.__pp.arc.game';
   if (on('place')) {

@@ -4,6 +4,7 @@
                                            As its keeper weakens the pane cracks and the chains part; when he falls the light goes out and the wheel breaks in four.
      BEL_SEAL.lamp(c, X, Y, T, t, i)       20t3 drawPropArt asks: a drowned plinth, a shaft, an upturned bronze bell with cold light in it, its light on the floor
    false: the old drawing (no kit, __HD = 0, no GPU, or not painted yet). ---------- */
+/* (called 31c so that it is read after 31b3a, whose kit it needs: files are joined in the order of their names) */
 var BEL_SEAL = (() => {
   if (typeof BELP_KIT === 'undefined' || !BELP_KIT || typeof HD === 'undefined') return null;
   const K = BELP_KIT, { A, V, M, COL, TAU, PI, cl, lerp, sst, hsh } = K, sin = Math.sin, cos = Math.cos;
@@ -51,7 +52,9 @@ var BEL_SEAL = (() => {
     K.grit(B, 9, 0.55, 0.85, S, 0.055); K.kelp(B, -0.42, 0.40, 6, 0.36, S, { r: 0.12 }); B.sw(0); return B.done(); }
   const lampPic = i => HD.pic('belfontlamp' + (i & 1), q => [{ g: lampMesh(q, i & 1), f: [0, 0, 1 + (i & 1), 0.42, 1.15, 0, 0, 0] }], { h: 2, angle: (i & 1) * 40, glow: [0.30, 0.95, 0.92, 1.9, 0.34] });
   function lamp(c, X, Y, T, t, i) { if (!on() || !A.draw(c, lampPic(i), X, Y, T, 0)) return false; const k = calm() ? 0.85 : 0.78 + 0.16 * sin(t * 1.7 + i * 1.9) + 0.06 * sin(t * 4.3 + i), y = Y - 1.60 * 0.695 * T; glow(c, X, y, T * 1.25, T * 1.0, '#61D9D2', 0.34 * k); glow(c, X, y, T * 0.42, T * 0.32, '#E8FFFA', 0.5 * k); glow(c, X, Y + T * 0.25, T * 1.9, T * 1.25, '#3FB8C0', 0.13 * k); return true; }
-  HD.use('belfry', 'seal', { jobs(ctx) { const L = [], S = ctx.S || {}; if (S.boss === 'belkharrox') L.push(() => { lampPic(0); lampPic(1); }); if (!S.boss && S.guard) L.push(() => { seal(); bare(); }); return L; } });
-  return { draw, lamp, seal, bare, lampPic };
+  HD.use('belfry', 'seal', { jobs(ctx) { const L = [], S = ctx.S || {}; if (S.boss === 'belkharrox') L.push(() => { lampPic(0); lampPic(1); }); if (!S.boss && (S.guard || S.dun)) L.push(() => { seal(); bare(); }); return L; } });
+  /* tests: every picture still waiting is made now; -> how many wait after it, and what went wrong last */
+  const finish = () => { for (const j of A.jobs()) j(); return { left: A.mem().queued, fails: A.S.fails, why: A.S.why }; };
+  return { draw, lamp, seal, bare, lampPic, finish };
 })();
 if (typeof window !== 'undefined') window.BEL_SEAL = BEL_SEAL;
