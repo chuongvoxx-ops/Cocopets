@@ -39,8 +39,8 @@
   E.whyNot = (u, q, kept) => {
     if (q.why === 'choice') return 'Choose what you want.'; if (q.why === 'none' || q.why === 'save') return 'This trade is not open right now. Nothing was taken.';
     if (q.why === 'short') { const n = q.need.find(k => k.have < k.n), pool = isPool(n.id), what = k => (pool ? plural(k, u.one, u.many) : plural(k, E.name(n.id)));
-      return `Needs ${n.n} ${what(n.n)}, you have ${n.have || 'none'}${pool && kept ? ' that you don\u2019t keep' : pool && E.POOLS[n.id].indexOf(q.choice) >= 0 && E.have(q.choice) ? ' besides the one you chose' : ''}.`; }
-    if (q.why === 'full') { const left = q.cap - q.hold, per = q.got[0][1] / q.times; return left < per ? `No room: you already hold ${q.hold} of ${E.name(q.choice)}, ${q.cap} is the most.` : `Room for ${left} more of ${E.name(q.choice)} only (${q.cap} is the most).`; }
+      return `Needs ${n.n} ${what(n.n)}, you have ${n.have || 'none'}${pool && kept ? ' besides the kept ones' : pool && E.POOLS[n.id].indexOf(q.choice) >= 0 && E.have(q.choice) ? ' besides the one you chose' : ''}.`; }
+    if (q.why === 'full') { const left = q.cap - q.hold, per = q.got[0][1] / q.times; return left < per ? `No room for another ${E.name(q.choice)}: you have ${q.hold}, and ${q.cap} is the most.` : `Room for only ${left} more (${E.name(q.choice)}: ${q.cap} is the most).`; }
     return ''; };
 
   /* mount the service on a stage's camp; ic(id): an item's picture as HTML (30i3). Returns its off() */
@@ -49,7 +49,7 @@
     let S = null, rest = 0, cssIn = false; const keep = new Set();
     const now = () => performance.now(), here = () => camp.here();
     const css = () => { if (cssIn || document.getElementById('afxCss')) return; cssIn = true; const el = document.createElement('style'); el.id = 'afxCss';
-      el.textContent = '.afx h3{margin:14px 0 6px;font-family:var(--f-display);font-weight:400;font-size:13px;text-align:left;color:var(--muted)}.afx .ico{flex:none;width:30px;height:30px;display:grid;place-items:center}.afx .ico svg,.afx .ico img{width:30px;height:30px;display:block}'
+      el.textContent = '.ar-card.afx{animation:none;scroll-padding-bottom:150px}.afx h3{margin:14px 0 6px;font-family:var(--f-display);font-weight:400;font-size:13px;text-align:left;color:var(--muted)}.afx .ico{flex:none;width:30px;height:30px;display:grid;place-items:center}.afx .ico svg,.afx .ico img{width:30px;height:30px;display:block}'
         + '.afx-list{display:grid;gap:7px}.afx-row{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;align-items:center;gap:10px;width:100%;min-height:56px;padding:7px 11px;border:0;border-radius:14px;background:var(--track);color:var(--fg);text-align:left;font:inherit;cursor:pointer}.afx-row b{display:block;font-family:var(--f-display);font-weight:400;font-size:14.5px;line-height:1.2}.afx-row small{display:block;font-size:12px;line-height:1.3;color:var(--muted)}.afx-row.off .ico{opacity:.5}.afx-row.off b{color:var(--muted)}'
         + '.afx-get{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}.afx-get .afx-row{grid-template-columns:30px minmax(0,1fr) auto;border:2.5px solid transparent;padding:5px 9px;min-height:52px}.afx-get .afx-row[aria-pressed=true]{border-color:var(--line);background:var(--paper);box-shadow:0 3px 0 var(--line)}.afx-get .own{font-size:12px;color:var(--muted);text-align:right}'
         + '.afx-pay{display:grid;gap:5px}.afx-pay>div{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:46px;padding:2px 4px 2px 9px;border-radius:12px;background:var(--track);text-align:left}.afx-pay b{display:block;font-weight:600;font-size:13.5px;line-height:1.2}.afx-pay small{display:block;font-size:12px;color:var(--muted)}.afx-pay .keep{min-height:44px;min-width:62px;padding:0 10px;border:0;border-radius:10px;background:none;color:var(--fg);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}.afx-pay .kept{opacity:.6}'
@@ -86,12 +86,12 @@
       const pay = x.in.map(([p]) => { if (!isPool(p)) return `<div>${pic(p)}<span><b>${per * S.times} \u00d7 ${esc(E.name(p))}</b><small>you have ${E.have(p)}</small></span></div>`;
         const own = E.POOLS[p].filter(i => E.have(i) > 0); if (!own.length) return `<div style="grid-template-columns:minmax(0,1fr)"><span><small>You have no ${esc(u.many)} yet.</small></span></div>`;
         return own.map(i => { const k = keep.has(i), same = i === S.choice, n = pays.get(i) || 0; return `<div class="${k || same ? 'kept' : ''}">${pic(i)}<span><b>${n ? n + ' \u00d7 ' : ''}${esc(E.name(i))}</b><small>you have ${E.have(i)}${same ? ' \u00b7 the one you chose' : k ? ' \u00b7 kept' : n ? '' : q.paid ? ' \u00b7 not used' : ''}</small></span>${same ? '' : `<button class="keep" type="button" data-afx="keep" data-id="${i}" aria-pressed="${k}" aria-label="${k ? 'Use' : 'Keep'} ${esc(E.name(i))}">${k ? 'Use' : 'Keep'}</button>`}</div>`; }).join(''); }).join('');
-      const used = x.in.some(([p]) => isPool(p) && E.POOLS[p].some(i => keep.has(i) && E.have(i))), why = E.whyNot(u, q, used), say = why && !(S.msg && S.good && q.why !== 'choice') ? why : S.msg || why;
+      const used = x.in.some(([p]) => isPool(p) && E.POOLS[p].some(i => keep.has(i) && E.have(i))), why = E.whyNot(u, q, used), say = S.msg && S.good ? S.msg + (why ? ' ' + why : '') : why || S.msg;
       open(`<div class="ar-card af-pause afx" data-page="${S.id}">${head(esc(u.take))}<p class="note">for ${esc(u.give)}</p>
         <h3>You get</h3><div class="afx-get" role="group" aria-label="You get">${get}</div>
         <h3>You give${isPool(x.in[0][0]) ? ` ${per * S.times} of these` : ''}</h3><div class="afx-pay">${pay}</div>
         <div class="afx-foot"><div class="afx-step"><button class="btn" type="button" data-afx="less" aria-label="Fewer trades"${S.times <= 1 ? ' aria-disabled="true"' : ''}>\u2212</button><output>${S.times} ${plural(S.times, 'trade')}</output><button class="btn" type="button" data-afx="more" aria-label="More trades"${S.times >= q.max ? ' aria-disabled="true"' : ''}>+</button><button class="btn" type="button" data-afx="max"${q.max <= 1 || S.times >= q.max ? ' aria-disabled="true"' : ''}>Max${q.max > 1 ? ' ' + q.max : ''}</button></div>
-        <p class="afx-say${say === S.msg && S.good ? ' good' : ''}" role="status">${esc(say || 'Ready.')}</p>
+        <p class="afx-say${S.msg && S.good ? ' good' : ''}" role="status">${esc(say || 'Ready.')}</p>
         <div class="ar-row"><button class="btn" type="button" data-afx="list">Back</button><button class="btn primary" type="button" data-afx="do"${q.ok && here() ? '' : ' aria-disabled="true"'}>Trade</button></div></div></div>`); }
 
     const play = n => { try { (sfx[n] || sfx.boop)(); } catch (e) {} };
