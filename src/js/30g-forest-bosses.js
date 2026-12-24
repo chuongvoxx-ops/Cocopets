@@ -20,7 +20,9 @@
          { range: [min, max] metres to the target at which it may be chosen,  aim: 'pet' (default) | 'keep' (cast as it stands)
            commit   seconds before the wind-up ends at which the aim locks (default 0.3: always before impact)
            ok(f, b) optional extra condition on the facts
-           begin(c) at every aim (idempotent): choose a side, a centre ... into c
+           begin(c, env) at every aim (idempotent): choose a side, a centre ... into c
+                    env.way(b, x0, y0, x1, y1) -> [x, y] (tiles): how far the body gets from the one place towards the other over ground it may walk (its
+                    own mover, dry: no wall, no edge, its leash, no camp). A leap lands there and is drawn there; env.step then takes it along that line
            subs(c)  -> the sub-hits: [{ g, t0, t1, s(u), sw, ground, push: [localAngle | 'in' | 'out', metres], fx }]
                     g: the sub-hit's number (a victim takes each number once a cast; power is divided by how many numbers there are)
                     t0, t1: seconds from the start of the active window;  s(u): the volume at u = 0..1 of that window (one shape
@@ -129,7 +131,7 @@ const AF_BOSS = (() => {
     }
     /* the aim: followed while the wind-up runs, locked COMMIT s before it ends */
     function aim(c) { const t = c.tgt; if (t) { c.tx = t.x; c.ty = t.y; } const l0 = [(c.tx - b.x), (c.ty - b.y)], ca = Math.cos(b.a), sa = Math.sin(b.a); c.side = l0[1] * ca - l0[0] * sa >= 0 ? 1 : -1;
-      frame(c, b.a, b.x, b.y); if (c.mv.begin) c.mv.begin(c); c.subs = c.mv.subs(c); if (!c.ng) { const gs = new Set(); for (const s of c.subs) gs.add(s.g); c.ng = gs.size; c.dmg = env.dmg() * c.M.p / c.ng; } }
+      frame(c, b.a, b.x, b.y); if (c.mv.begin) c.mv.begin(c, env); c.subs = c.mv.subs(c); if (!c.ng) { const gs = new Set(); for (const s of c.subs) gs.add(s.g); c.ng = gs.size; c.dmg = env.dmg() * c.M.p / c.ng; } }
     /* (AF-int) the blows a cast from here would strike, before it is begun: each sub-hit's swept volume (a low one left out: a hop
        is always its way out). Nothing is changed by asking */
     function blowsOf(subs) { const m = new Map(); for (const s of subs) { if (s.ground || !s.sw) continue; const a = m.get(s) || []; m.set(s, a.concat(s.sw)); } return Array.from(m.values()); }
@@ -246,6 +248,7 @@ AF.mod('bosses', (X, made) => {
     level: (v, c) => !W || ((v.ref.fl | 0) === c.fl && Math.abs(zq(v.ref) - c.afq) <= 12),
     hurt: (v, dmg, c, sub) => { if (v.pet) { if (inLane(v.x, v.y)) return false; return !!call('hurtPet', dmg, b.m, { ground: !!sub.ground, afAny: true }); } return rivalHit(b, v, c); },
     step: (m, dx, dy) => stepBody(b, dx, dy),
+    way: (m, x0, y0, x1, y1) => wayOf(b, x0, y0, x1, y1),
     push: (v, a, d) => { if (v.pet && X.push) X.push(a, d); },
     pull: (v, x, y, d) => { if (!v.pet || me.dead || me.ride || (X.jumpAir && X.jumpAir())) return; const dx = x - me.x, dy = y - me.y, l = hyp(dx, dy); if (l > 0.3 && X.moveEnt) X.moveEnt(me, dx / l * d, dy / l * d, 0); },
     fx: (k, c, sub) => fx(b, k, c, sub),
@@ -261,6 +264,15 @@ AF.mod('bosses', (X, made) => {
     if (X.moveEnt) hit = !!X.moveEnt(m, dx, dy, 0); else { m.x = nx; m.y = ny; }
     if (hit === false && hyp(m.x - x0, m.y - y0) < hyp(dx, dy) * 0.5) hit = true;
     return hit;
+  }
+
+  /* the same step taken by nobody: how far along a line this body could go (a tenth of a tile at a time, the mover's own rule) */
+  function wayOf(b, x0, y0, x1, y1) {
+    const m = b.m, q = { m: { x: m.x, y: m.y, r: m.r, fl: m.fl | 0, mv: m.mv, af: m.af, afq: m.afq, afx: m.afx, afy: m.afy }, home: b.home, spec: b.spec }, e = q.m;
+    if (hyp(x0 - m.x, y0 - m.y) > 1e-3) stepBody(q, x0 - m.x, y0 - m.y);          // (the start of a second leap: the first one's landing)
+    const dx = x1 - e.x, dy = y1 - e.y, l = hyp(dx, dy), n = Math.ceil(l / 0.1); let x = e.x, y = e.y;
+    for (let i = 0; i < n; i++) { if (stepBody(q, dx / n, dy / n)) break; x = e.x; y = e.y; }
+    return [x, y];
   }
 
   /* ---------- a body ---------- */
