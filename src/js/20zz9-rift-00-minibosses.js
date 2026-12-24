@@ -804,7 +804,7 @@ const CAL_MINI = (() => {
       const nf = (DunArt.NF && DunArt.NF[q.type]) || 4; for (const md of modesOf(q.type)) for (let f = 0; f < nf; f++) jobs.push(() => { try { DunArt.monSprite(q.type, rpx, (f + 0.5) / nf, q.color, md, false); } catch (e) {} }); }
     return jobs; }
   function warm(P, specs) { if (!P || (typeof window !== 'undefined' && window.__MINI_WARM === 0)) return []; const jobs = [], T = P.Tz ? P.Tz() : (P.T || 40), sc = Math.min(2, P.k || 1), guards = [];
-    for (const m of (P.mons || [])) if (m && m.calMini && !m.dead && m.evil) guards.push({ E: m.evil, r: m.r, def: m.calMini.def });
+    for (const m of (P.mons || [])) if (m && m.calMini && !m.dead && m.evil && !m.belBeast /* vNEXT HD guards: drawn by its own model (31b10): no Cocopet baked for it */) guards.push({ E: m.evil, r: m.r, def: m.calMini.def });
     for (const o of specs || []) { try { const d = specOf(o); guards.push({ E: evilOf(d), r: d.r * (RiftEvil.SIZE || 1) /* v469 MB */, def: d }); } catch (e) {} }
     const anyLeader = (P.mons || []).some(m => m && m.calLeader) || (P.reserve || []).some(m => m && m.calLeader);
     if (!guards.length && !anyLeader) return [];

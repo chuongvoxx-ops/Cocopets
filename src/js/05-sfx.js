@@ -62,8 +62,13 @@ const sfx = (() => {
     }, 30);
     return { stop() { if (!alive) return; fade = 0.5; setTimeout(() => { alive = false; clearInterval(id); }, 400); }, beat() { lastBeat = performance.now(); } };
   }
+  /* vNEXT HD guards: samples made elsewhere (AF_VOICE), once: vol, pan, off (seconds in) -> { stop() } (let go over 40 ms: no click) */
+  function voice(a, sr, o) { if (!on() || !a || !(o.vol > 0.0008)) return null;
+    try { const b = ctx.createBuffer(1, a.length, sr), s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null, t = ctx.currentTime; b.getChannelData(0).set(a); s.buffer = b; g.gain.setValueAtTime(o.off > 0.02 ? 0 : o.vol, t); if (o.off > 0.02) g.gain.linearRampToValueAtTime(o.vol, t + 0.02); s.connect(g); if (p) { p.pan.value = o.pan || 0; g.connect(p); p.connect(ctx.destination); } else g.connect(ctx.destination);
+      let over = false; s.onended = () => { over = true; try { s.disconnect(); g.disconnect(); if (p) p.disconnect(); } catch (e) {} }; s.start(t, Math.max(0, o.off || 0));
+      return { stop() { if (over) return; over = true; try { const n = ctx.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, n + 0.04); s.stop(n + 0.05); } catch (e) {} } }; } catch (e) { return null; } }
   return {
-    unlock, theme,
+    unlock, theme, voice,
     boop: () => tone(520, 0.14, 'sine', 0.8, 900),
     chirp: () => { tone(900, 0.07, 'triangle', 0.5, 1300); tone(1150, 0.08, 'triangle', 0.45, 1600, 0.07); },
     giggle: () => { for (let i = 0; i < 4; i++) tone(700 + i * 80, 0.07, 'triangle', 0.45, 1050 + i * 80, i * 0.075); },
