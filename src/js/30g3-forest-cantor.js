@@ -24,7 +24,7 @@
     col: { tell: '#A98BF0', edge: '#3B1D6B', body: '#54287A', bar: '#9A6BE8' },
     facts: m => ({ hushed: gone(m) === 2 }),
     policy: [{ late: true, after: 4, m: 5 }, { when: 'open', m: 0 }, { when: 'flanked', m: 3 }, { after: 0, m: 1 }, { late: true, m: 4 }, { late: true, when: 'hushed', m: 5 }, { when: 'far', m: 2 }],
-    fallback: [0, 1, 3, 4, 2],
+    fallback: [0, 1, 2, 3, 4],      // (a pet that stays by him sees the Procession too)
     moves: [
       { range: [0, 12], aim: 'keep', tell: 'A bell swings outwards', chain: f => Math.abs(f.brg) > 1.35,
         /* the wedge lies a short walk to one side of the pet, and stays where it is from the first moment */
@@ -51,7 +51,7 @@
         begin(c, env) { const m = c.b;
           if (c.bell) return; const l = c.loc(c.tx, c.ty), d = hyp(l[0], l[1]) || 1, k = Math.max(1, 4.5 / d), th = Math.atan2(l[1], l[0]), out = clamp(d - 5.5, 1, 6), at = s => [out * Math.cos(th) - 3.8 * s * Math.sin(th), out * Math.sin(th) + 3.8 * s * Math.cos(th)];
           c.bell = [-1, 1].map((s, i) => { const x = c.px(...at(s)), y = c.py(...at(s)), p = env && env.way ? env.way(m, c.ox, c.oy, x, y) : [x, y], q = { x: p[0], y: p[1], on: whole(m, HANG[i]), fx: 0 };
-              if (q.on && c.at != null && env && env.prop) env.prop(c, { x: q.x, y: q.y, r: 0.5, h: 1.5, hp: 3, onBreak() { q.on = false; if (!m.afBells) m.afBells = [1, 1, 1, 1, 1]; m.afBells[HANG[i]] = 0; for (const s of c.subs) if (s.bell === i) { s.sw = null; s.label = ''; } } }); return q; });
+              if (q.on && c.at != null && env && env.prop) env.prop(c, { x: q.x, y: q.y, r: 0.5, h: 1.5, hp: 6, onBreak() { q.on = false; if (!m.afBells) m.afBells = [1, 1, 1, 1, 1]; m.afBells[HANG[i]] = 0; for (const s of c.subs) if (s.bell === i) { s.sw = null; s.label = ''; } } }); return q; });
           for (const q of c.bell) { const p = c.loc(q.x, q.y); q.lx = p[0]; q.ly = p[1]; q.a = Math.atan2(l[1] * k - p[1], l[0] * k - p[0]); } },
         subs: c => HIT(4).map((t, i) => { const q = c.bell[i % 2]; return { g: i, bell: i % 2, t0: t, t1: t + 0.15, fx: 'burst', sw: q.on ? c.sect(q.lx, q.ly, 0, CONE, q.a, LEAN) : null }; }),
         act(c) { if (!c.bell[0].on && !c.bell[1].on) c.cut = true; },                       // (nothing left to ring)
