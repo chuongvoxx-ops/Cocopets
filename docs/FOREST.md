@@ -1413,4 +1413,5 @@ The user: 'I find these long connection pathways really boring ... put more mons
 - **Models**: material 259 (`.0` berry, `.1` carrot, `.2` pumpkin, `.3` starfruit, `.4` honeycomb), everything else from AF_PK. The boughs overhead keep off all places (30d2 `keepOff`).
 - **Maps**: `made.way.marks()`; a dot with a leaf in the food's colour, a star for a rare place. The big map does not tell whether a rare place holds anything today.
 - `node tests/_fa-way-view.js <dir> "name:AFP08-hive"` draws any place, find or set piece in seconds, without the game.
-- **Open**: the 72 herb and mushroom patches of the districts look the same and still offer nothing (their rules are pass 2).
+- **The districts' 72 herb and mushroom patches** (`layout().patches`, ids `AF01-G1` ..) are gathered as those of the ways are: 1 Leaf polish or Cap resin, back in 3 minutes, on both maps.
+- **Open**: Leaf polish and Cap resin are spent by Refit alone, and Refit has no screen yet: until it has, they only lie in the bag.
