@@ -140,7 +140,7 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
   T.run2(12); ok(card().length === 1, 'once'); T.leave(); }
 
 /* ---------- K: the attack key aims at a trap's part ---------- */
-{ const T = open(), tv = T.made.traverse, FR = T.FR, one = k => tv._traps.TR.find(t => t.type === k && t.d === 1) || tv._traps.TR.find(t => t.type === k), P = T.pop; P.C.POOL = 0; for (const m of P.bodies()) P._dbg.retire(m, 'test');
+{ const T = open(), tv = T.made.traverse, FR = T.FR, one = k => tv._traps.TR.find(t => t.type === k && t.d === 1 && t.ix < 72) || tv._traps.TR.find(t => t.type === k && t.ix < 72), P = T.pop; P.C.POOL = 0; for (const m of P.bodies()) P._dbg.retire(m, 'test');
   const by = (t, a, d) => { for (let k = 0; k < 16; k++) { const q = a + k * 0.39, x = t.P.x + Math.cos(q) * d, y = t.P.y + Math.sin(q) * d; if (T.W.canStand(x, y, 0, 0.3)) { T.goto(x, y, t.zq / 4); if (T.W.los(T.me, t.body)) { tv.slow(); return Math.atan2(t.P.y - 0.35 - T.me.y, t.P.x - T.me.x); } } } return null; };
   const near = (a, b) => a != null && b != null && Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.02, ask = () => { const r = FR.tapAim(T.me.y); return r ? r.a : null; };
   ok(T.AF.game.live().took.tapAim === 'traverse', 'the engine asks the traps');
