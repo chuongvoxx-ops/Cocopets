@@ -1041,7 +1041,7 @@ const BEL_ULDROTH = (() => {
     paintGround(c, A2) { if (typeof BEL_GROUND !== 'undefined' && BEL_GROUND.arena('uldroth', c, A2, { marks: mkIslands({ x: 0, y: 0 }).map(s => [s.x, s.y, s.vx, s.vy]) })) return; /* vNEXT HD (31b1) */ paintFloor(c, A2); },
     sky(c, W, H, t, cam, T, FX) { paintSky(c, W, H, T, FX); },
     skyKey(FX) { const M = FX.mem || {}; return `${Math.round((M.sun || 0) * 6)}|${Math.round((M.drain || 0) * 4)}`; },
-    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); if (FX.mem && FX.mem.ok) { groundFx(c, FX, T, t); drawGroundArt(c, FX, T, t); } },   // (v398 B5: the ground pass of the water effects)
+    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); if (FX.mem && FX.mem.ok) { if (!(def.hdGround && def.hdGround(c, FX, T, t, groundFx))) groundFx(c, FX, T, t); drawGroundArt(c, FX, T, t); } },   // vNEXT HD: 31b9 paints the water of his blows on the floor (hdGround), under the warnings; (v398 B5: the ground pass of the water effects)
     drawProp(c, FX, p, X, Y, T, t) { drawPropArt(c, FX, p, X, Y, T, t); },
     drawObj(c, FX, o, X, Y, T, t) { drawObjArt(c, FX, o, X, Y, T, t); },
     camFocus(FX, m) { const M = FX.mem; if (!M.ok) return null; const C = FX.C, me = FX.me;

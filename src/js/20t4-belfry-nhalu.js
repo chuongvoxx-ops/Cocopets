@@ -591,7 +591,8 @@ const BEL_NHALU = (() => {
       if (tt > 2.6) M.p2 = null; }
     fxTick(M, dt);
     // the lanes: telegraphs counting down, discharges, the water's level
-    let armedN = 0; for (const L of M.lanes) { if (L.dr && L.wetTo < 0.5) { L.dr.t += dt; const u = Math.min(1, L.dr.t / L.dr.dur); L.wet = L.dr.from * (1 - (typeof BEL_DRAIN !== 'undefined' ? BEL_DRAIN.ease(u) : ease(u))); if (u >= 1) L.dr = null; } else { L.dr = null; L.wet = toward(L.wet, L.wetTo, dt, L.wetTo < L.wet ? 1.6 : 1.0); }   // v430 BW: a drain runs its eased course (the thunder in a lane reads this level); a refill as before if (L.fx > 0) L.fx = Math.max(0, L.fx - dt);
+    let armedN = 0; for (const L of M.lanes) { if (L.dr && L.wetTo < 0.5) { L.dr.t += dt; const u = Math.min(1, L.dr.t / L.dr.dur); L.wet = L.dr.from * (1 - (typeof BEL_DRAIN !== 'undefined' ? BEL_DRAIN.ease(u) : ease(u))); if (u >= 1) L.dr = null; } else { L.dr = null; L.wet = toward(L.wet, L.wetTo, dt, L.wetTo < L.wet ? 1.6 : 1.0); }   // v430 BW: a drain runs its eased course (the thunder in a lane reads this level); a refill as before
+      if (L.fx > 0) L.fx = Math.max(0, L.fx - dt);   // vNEXT HD: (since v430 this stood inside the comment above: a lane's lightning never went out; a picture only, no rule reads it)
       if (L.armed && !M.end) { armedN++; L.armed.t += dt; if (L.armed.t >= L.armed.T) discharge(FX, M, L.i); } }
     if (armedN >= 3) M.stat.noSafe++;
     // the wheels and the leeches
