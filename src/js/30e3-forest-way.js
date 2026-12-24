@@ -158,7 +158,7 @@ const AF_WAY = (() => {
     /* ---- the rest of the way: something every few steps, in moods: a quiet stretch, a plain one, a rich pocket ---- */
     profs.forEach((W, wi) => { const dice = AF.dice(11003 + wi * 61), sets = L.sets.filter(q => q.way === W.p.id && !q.miss), N = mix(W); let s = W.g0 + 2.5 + dice.next() * 2, mood = 1, till = s + 14, lastT = '', side = dice.int(2), lastK = '';
       const has = l => l.some(q => q.way === W.p.id);
-      const tight = sets.length ? 1.08 : 0.88, step = () => tight * (mood === 0 ? 13 + dice.next() * 3 : mood === 1 ? 9 + dice.next() * 3 : 4.8 + dice.next() * 2);
+      const tight = (sets.length ? 1.08 : 0.88) * (packs ? 1.25 : 1), step = () => tight * (mood === 0 ? 13 + dice.next() * 3 : mood === 1 ? 9 + dice.next() * 3 : 4.8 + dice.next() * 2);
       while (s < W.g1 - 2) { if (s > till) { const r = dice.next(); mood = mood === 0 ? (r < 0.6 ? 1 : 2) : r < 0.22 ? 0 : r < 0.62 ? 1 : 2; till = s + (mood === 0 ? 12 : 16) + dice.next() * 10; }
         const z = sets.find(q => s > q.s0 - 2 && s < q.s1 + 2); if (z) { s = z.s1 + 2.5; continue; } let got = null;
         if (dice.next() < 0.8) for (let i = 0; i < 14 && !got; i++) got = trapAt(W, s + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.5, draw(N, dice, lastT), i < 8 ? side : 1 - side);   /* (between two packs there is room for one, or a pair) */
