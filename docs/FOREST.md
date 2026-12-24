@@ -1158,7 +1158,7 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
 6. **Pictures nobody looks at (30a2 `trim`)** go after 20 s, below the ceiling too. `stay: 1` in a bake's options keeps a picture that is wanted the moment something happens (the
    effects' shards, the pearl); `keep: 1` is never let go. Whoever draws asks again ahead of the view (30e9 `want`, 30f3 `ents`). `tests/_fa-int-back.js` walks and travels away and back.
 
-#### Pass 2: the crowd (vNEXT)
+#### Pass 2: the crowd (v636)
 
 1. **Counts.** The survey's 144 territories keep their place and slots 0..879 and have grown; 272 further packs (`AF_PACKS`, 30a3, made by `node tools/forest/packs-make.js` from the
    survey and the baked ground) stand along the districts' walks (each district 2.5 x the survey) and along the 23 passages (165 packs, 3 to 5 bodies, one about every 13 tiles).
@@ -1412,7 +1412,7 @@ springs for what hangs. One mesh a boss, one item of `AF_ART.live` a frame. Mate
   device. It throws a shadow (`onAir` 'flora-shade', under the warnings) and slides at most 0.45 tile with the camera, as raised crowns do.
 - **Values**: agreed with the ground the user chose (rich, olive, a little less dark): in my Node view, green pixels at a median of about 88..100 of 255, red / green about 0.7.
 
-### vNEXT WAY: something to do on the passages (`30e3-forest-way.js` AF_WAY, `30i5-forest-way-art.js` AF_WAYART)
+### v636 WAY: something to do on the passages (`30e3-forest-way.js` AF_WAY, `30i5-forest-way-art.js` AF_WAYART)
 
 The user: 'I find these long connection pathways really boring ... put more monsters, traps and things you can gather or mines here ... You can also gather materials here as well for food'.
 

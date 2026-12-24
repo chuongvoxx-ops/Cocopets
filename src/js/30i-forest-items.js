@@ -129,7 +129,7 @@ const AF_ECON = (() => {
       const s = { v: 1, inv: {}, due: {}, gen: {}, ore: cnt(o.ore, 1e9), kills: cnt(o.kills, 1e9), dice: fin(o.dice) ? o.dice | 0 : 0x2F6E2B1 | 0, inbox: [], pend: [], gat: {}, bon: {}, pin: typeof o.pin === 'string' && o.pin.length <= 64 ? o.pin : '' };
       const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
       for (const id of ORDER) { const n = cnt(obj(o.inv)[id], CAP); if (n) s.inv[id] = n; }
-      const NS = D.counts.sites + (typeof AF_WAY !== 'undefined' ? AF_WAY.SEAM_MAX : 0);   /* (vNEXT WAY: the passages' seams are numbered on after the survey's) */
+      const NS = D.counts.sites + (typeof AF_WAY !== 'undefined' ? AF_WAY.SEAM_MAX : 0);   /* (v636 WAY: the passages' seams are numbered on after the survey's) */
       for (const k in obj(o.due)) { const ix = +k; if (ix === Math.floor(ix) && ix >= 0 && ix < NS && fin(o.due[k]) && o.due[k] > 0) s.due[ix] = Math.floor(o.due[k]); }
       for (const k in obj(o.gen)) { const ix = +k; if (ix === Math.floor(ix) && ix >= 0 && ix < NS) { const n = cnt(o.gen[k], 1e9); if (n) s.gen[ix] = n; } }
       if (Array.isArray(o.inbox)) for (const it of o.inbox.slice(0, INBOX_MAX)) if (it && typeof it.tx === 'string' && TXR.test(it.tx) && typeof it.l === 'string' && it.l.length < 400 && dec(it.l) && noPaid(dec(it.l))) s.inbox.push({ tx: it.tx, l: enc(dec(it.l)), t: cnt(it.t, 9e15) });

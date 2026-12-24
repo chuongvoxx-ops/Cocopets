@@ -1,4 +1,4 @@
-// (vNEXT WAY) Something to do on the long ways, in node, on the baked ground and with the forest's real modules (30e3 and what it feeds).   usage: node tests/_forest-way.js   (TABLE=1: a line a passage)
+// (v636 WAY) Something to do on the long ways, in node, on the baked ground and with the forest's real modules (30e3 and what it feeds).   usage: node tests/_forest-way.js   (TABLE=1: a line a passage)
 //   A  the places: the same on every machine; every passage's traps, seams, herbs, food; how thick they stand; the set pieces
 //   B  the traps' rules: distances, no two overlapping (their own shapes), none over a find or where one stands to take it; with ALL of a passage live at once a pet of the
 //      largest size still walks through it; the same with packs laid by the population (AF_POP.passagePacks)

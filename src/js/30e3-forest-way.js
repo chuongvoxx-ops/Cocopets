@@ -1,4 +1,4 @@
-/* ---------- AF_WAY: something to do on the long ways (vNEXT WAY) ----------
+/* ---------- AF_WAY: something to do on the long ways (v636 WAY) ----------
    The user: 'I find these long connection pathways really boring, they're beautiful but boring to play, put more monsters, traps and things you can
    gather or mines here so player have something to do on the way. You can also gather materials here as well for food'. The 23 passages (AF.D.passages) had
    nothing on them. This file puts traps, seams, herbs and food along them; the monsters are 30f's (AF_POP.passagePacks, respected where it is there).
