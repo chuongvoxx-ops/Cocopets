@@ -8,9 +8,12 @@
              gem, or the game's evolution gem of that grade), 4 common parts for 1 chosen part, 8 fibres for 1 chosen refined
              part, 3 catalysts for 1 chosen rare smith's material, 5 catalysts for 1 Fusion Stone. All one way: nothing the
              exchange gives can be handed back for what it cost. No pet, no equipment, no crystals, nothing sold for coins.
-             AF_ECON.exchange(id, choice, { times, pay }) is the one step (pay and receive together, exactly once).
-             The camp panel that offers it, trophy refinement and Refit in the smith's UI are pass 2; the data is here so the
-             coverage is computed on the real graph.
+             AF_ECON.exchange(id, choice, { times, pay, keep, tx }) is the one step (pay and receive together, exactly once; `keep`:
+             items of a pool that must not be paid with; `tx`: an id made when the trade was shown, so a second press of the same
+             button is refused). AF_ECON.quote(…) says beforehand exactly what that step would do, or why it cannot be done.
+             The camp's screen for it is 30i5 (vNEXT P2-exchange). The study page (`page`) and Refit in the smith's UI are not in play.
+             (vNEXT P2-exchange) `ref`, 3 refined parts for 1 chosen: refined armour and headgear parts had no use without Refit, and
+             they are given in play: everything collected must be good for something.
    REFIT     AF_ECON.REFIT (30i): armour and headgear have no upgrade in the live game. With the switch on, the recipe list
              carries the proposed Refit (five steps of a piece's own roll inside its rarity's band, never its rarity; forest
              parts and coins, no crystals); with it off those slots are reported as having no recipe.
@@ -28,9 +31,9 @@
   const POOLS = {
     'any:gem1': E.ofKind('gem', 1), 'any:gem2': E.ofKind('gem', 2), 'any:part': E.ofKind('part'), 'any:trophy': E.ofKind('trophy'),
     'any:part:weapon': E.ofKind('part').filter(id => E.ITEMS[id].slot === 'weapon'), 'any:part:armour': E.ofKind('part').filter(id => E.ITEMS[id].slot === 'armour'), 'any:part:headgear': E.ofKind('part').filter(id => E.ITEMS[id].slot === 'headgear'),
-    'any:ref:weapon': E.ofKind('ref').filter(id => E.ITEMS[id].slot === 'weapon'), 'any:ref:armour': E.ofKind('ref').filter(id => E.ITEMS[id].slot === 'armour'), 'any:ref:headgear': E.ofKind('ref').filter(id => E.ITEMS[id].slot === 'headgear'),
+    'any:ref': E.ofKind('ref'), 'any:ref:weapon': E.ofKind('ref').filter(id => E.ITEMS[id].slot === 'weapon'), 'any:ref:armour': E.ofKind('ref').filter(id => E.ITEMS[id].slot === 'armour'), 'any:ref:headgear': E.ofKind('ref').filter(id => E.ITEMS[id].slot === 'headgear'),
   };
-  const POOL_NAME = { 'any:gem1': 'any forest gems', 'any:gem2': 'any flawless forest gems', 'any:part': 'any common parts', 'any:trophy': 'any trophy', 'any:part:weapon': 'weapon parts (Antler chip, Coil tendon, Ember pin)', 'any:part:armour': 'armour parts (Basalt plate, Corkhide)', 'any:part:headgear': 'headgear parts (Sail plume, Petal veil)', 'any:ref:weapon': 'refined weapon parts', 'any:ref:armour': 'refined armour parts', 'any:ref:headgear': 'refined headgear parts' };
+  const POOL_NAME = { 'any:gem1': 'any forest gems', 'any:gem2': 'any flawless forest gems', 'any:part': 'any common parts', 'any:trophy': 'any trophy', 'any:part:weapon': 'weapon parts (Antler chip, Coil tendon, Ember pin)', 'any:part:armour': 'armour parts (Basalt plate, Corkhide)', 'any:part:headgear': 'headgear parts (Sail plume, Petal veil)', 'any:ref': 'any refined parts', 'any:ref:weapon': 'refined weapon parts', 'any:ref:armour': 'refined armour parts', 'any:ref:headgear': 'refined headgear parts' };
   E.POOLS = POOLS;
   const label = id => POOL_NAME[id] || E.name(id);
 
@@ -40,6 +43,7 @@
     { id: 'gem2', name: '3 flawless gems for 1 chosen gem (high grade)', in: [['any:gem2', 3]], out: E.ofKind('gem', 2).concat(['gem:emerald', 'gem:sapphire']), n: 1 },
     { id: 'part', name: '4 common parts for 1 chosen part', in: [['any:part', 4]], out: E.ofKind('part'), n: 1 },
     { id: 'fibre', name: '8 binding fibres for 1 chosen refined part', in: [['af_fibre', 8]], out: E.ofKind('ref'), n: 1 },
+    { id: 'ref', name: '3 refined parts for 1 chosen refined part', in: [['any:ref', 3]], out: E.ofKind('ref'), n: 1 },
     { id: 'cat', name: '3 catalysts for 1 chosen rare smith\u2019s material', in: [['af_cat', 3]], out: ['wmat:sky', 'wmat:ember'], n: 1 },
     { id: 'cat2', name: '3 high-grade catalysts for 1 Dragonstar Heart', in: [['af_cat2', 3]], out: ['wmat:star'], n: 1 },
     { id: 'catdown', name: '1 high-grade catalyst for 2 catalysts', in: [['af_cat2', 1]], out: ['af_cat'], n: 2 },
@@ -50,35 +54,48 @@
     { id: 'wpart2', name: '3 Coil tendons for 1 Moonsilver Stone', in: [['af_part_reedvolt', 3]], out: ['wmat:moon'], n: 1 },
     { id: 'wpart3', name: '3 Ember pins for 1 Skyglass Shard', in: [['af_part_cinderquill', 3]], out: ['wmat:sky'], n: 1 },
     { id: 'wref', name: '2 refined weapon parts for 1 Phoenix Ember', in: [['any:ref:weapon', 2]], out: ['wmat:ember'], n: 1 },
-    { id: 'trophy', name: 'a trophy refined into 1 chosen top-grade input', in: [['any:trophy', 1]], out: ['gem:starstone', 'wmat:star', 'af_cat2'], outN: { 'af_cat2': 2 }, n: 1, pass: 2 },
+    { id: 'trophy', name: 'a trophy refined into 1 chosen top-grade input', in: [['any:trophy', 1]], out: ['gem:starstone', 'wmat:star', 'af_cat2'], outN: { 'af_cat2': 2 }, n: 1 },
     { id: 'page', name: '3 catalysts for 1 ability study page', in: [['af_cat', 3]], out: ['af_page'], n: 1, pass: 2 },
   ];
   E.EX = EX;
   const exOf = id => EX.find(x => x.id === id) || null;
-  /* pay a pool from the bag: what was named, else the fullest stacks first (never the item being asked for) */
-  function payPlan(x, choice, pay) {
+  /* pay a pool from the bag: what was named, else the fullest stacks first (never the item being asked for, nor one the player keeps) */
+  const poolOf = (p, choice, keep) => POOLS[p].filter(q => q !== choice && !(keep && keep.indexOf(q) >= 0));
+  function payPlan(x, choice, pay, keep) {
     const out = [];
     for (const [id, n] of x.in) { if (!POOLS[id]) { out.push([id, n]); continue; }
       let left = n; const took = new Map();
       if (Array.isArray(pay)) for (const p of pay) if (POOLS[id].indexOf(p[0]) >= 0 && left > 0) { const k = Math.min(left, p[1] | 0, E.have(p[0]) - (took.get(p[0]) || 0)); if (k > 0) { took.set(p[0], (took.get(p[0]) || 0) + k); left -= k; } }
-      const rest = POOLS[id].filter(q => q !== choice).sort((a, b) => E.have(b) - E.have(a) || POOLS[id].indexOf(a) - POOLS[id].indexOf(b));
+      const rest = poolOf(id, choice, keep).sort((a, b) => E.have(b) - E.have(a) || POOLS[id].indexOf(a) - POOLS[id].indexOf(b));
       for (const q of rest) { if (left <= 0) break; const k = Math.min(left, E.have(q) - (took.get(q) || 0)); if (k > 0) { took.set(q, (took.get(q) || 0) + k); left -= k; } }
       if (left > 0) return null; took.forEach((k, q) => out.push([q, k])); }
     return out;
   }
-  /* one exchange, `times` over: paid and received in one step (all or nothing; no room for what it gives: refused) */
+  const outOf = (x, choice) => (x.outN && x.outN[choice]) || x.n, timesOf = o => Math.max(1, Math.min(99, o.times | 0 || 1));
+  /* what a trade would do, without doing it: { ok, why: '' | none | choice | short | full, times, need: [{ id, n, have }], paid, got, max,
+     hold, cap }. have: what may be paid with (a pool without the chosen item and the kept ones); max: how often it can be done now */
+  E.quote = (id, choice, o) => {
+    o = o || {}; const x = exOf(id); if (!x) return { ok: false, why: 'none' };
+    choice = choice || (x.out.length === 1 ? x.out[0] : null); if (x.out.indexOf(choice) < 0) return { ok: false, why: 'choice' };
+    const times = timesOf(o), per = outOf(x, choice), cap = E.capOf(choice), hold = E.have(choice);
+    const need = x.in.map(([q, k]) => ({ id: q, n: k * times, per: k, have: POOLS[q] ? poolOf(q, choice, o.keep).reduce((s, i) => s + E.have(i), 0) : E.have(q) }));
+    const byPay = Math.min.apply(null, need.map(q => Math.floor(q.have / q.per))), byRoom = Math.floor((cap - hold) / per), max = Math.max(0, Math.min(99, byPay, byRoom));
+    const why = need.some(q => q.have < q.n) ? 'short' : byRoom < times ? 'full' : '';
+    return { ok: !why, why, times, choice, need, paid: why === 'short' ? null : payPlan({ in: x.in.map(q => [q[0], q[1] * times]) }, choice, null, o.keep), got: [[choice, per * times]], max, byPay, byRoom, hold, cap };
+  };
+  /* one exchange, `times` over: paid and received in one step (all or nothing; no room for what it gives: refused, nothing taken) */
   E.exchange = (id, choice, o) => {
-    o = o || {}; const x = exOf(id), times = Math.max(1, Math.min(99, o.times | 0 || 1));
+    o = o || {}; const x = exOf(id), times = timesOf(o);
     if (!x) return { ok: false, why: 'none' };
     choice = choice || (x.out.length === 1 ? x.out[0] : null); if (x.out.indexOf(choice) < 0) return { ok: false, why: 'choice' };
     if (!AF.tx || !E.eco()) return { ok: false, why: 'save' };
-    let paid = null; const got = [[choice, ((x.outN && x.outN[choice]) || x.n) * times]];
-    const tx = AF.tx.next('ex'), r = AF.tx.grant(tx, () => {
-      const need = x.in.map(q => [q[0], q[1] * times]), plan = payPlan({ in: need }, choice, o.pay); if (!plan || !plan.every(q => E.have(q[0]) >= q[1])) return false;
-      if (!E.fits(E.norm(got))) return false;
+    let paid = null, no = ''; const got = [[choice, outOf(x, choice) * times]];
+    const tx = o.tx || AF.tx.next('ex'), r = AF.tx.grant(tx, () => {
+      const need = x.in.map(q => [q[0], q[1] * times]), plan = payPlan({ in: need }, choice, o.pay, o.keep); if (!plan || !plan.every(q => E.have(q[0]) >= q[1])) { no = 'short'; return false; }
+      if (!E.fits(E.norm(got))) { no = 'full'; return false; }
       plan.forEach(q => E.put(q[0], -q[1])); got.forEach(q => E.put(q[0], q[1])); paid = plan; });
     if (r.ok) AF.emit('af:exchange', { tx, id, paid, got });
-    return { ok: !!r.ok, tx, paid, got, why: r.ok ? '' : 'short' };
+    return { ok: !!r.ok, tx, paid, got, why: r.ok ? '' : r.dup ? 'dup' : no || 'save' };
   };
 
   /* ---- the Refit (proposed; behind AF_ECON.REFIT): what one step asks, by slot and rarity ---- */
@@ -202,7 +219,7 @@
   AF.mod('economy', (X, made) => {
     const H = E.harvest(X, made);
     const ICONS = new Map();
-    const iconURL = id => { if (ICONS.has(id)) return ICONS.get(id); let u = ''; try { const cv = document.createElement('canvas'); cv.width = cv.height = 48; E.icon(cv.getContext('2d'), id, 24, 24, 17); u = cv.toDataURL(); } catch (e) {} ICONS.set(id, u); return u; };
+    const iconURL = id => { if (ICONS.has(id)) return ICONS.get(id); let u = ''; try { const cv = document.createElement('canvas'); cv.width = cv.height = 72; E.icon(cv.getContext('2d'), id, 36, 36, 26); u = cv.toDataURL(); } catch (e) {} ICONS.set(id, u); return u; };
     const ic = id => `<img alt="" width="24" height="24" style="vertical-align:middle;margin-right:6px" src="${iconURL(id)}">`;
     /* the plain bag (pass 1): what the party carries of the forest's own, and the rewards that wait for a choice */
     function bagHTML() { const e = E.eco(), inv = e ? E.ORDER.filter(id => e.inv[id] > 0) : [], ch = E.choices();
@@ -213,20 +230,21 @@
         ${inv.length ? `<div class="af-camps">${inv.map(row).join('')}</div>` : '<p class="note">Nothing gathered yet. Ore, parts and trophies from the forest are kept here.</p>'}
         ${e && e.inbox.length ? `<p class="note">${e.inbox.length} ${e.inbox.length > 1 ? 'deliveries' : 'delivery'} waiting in the inbox for room in the bag.</p>` : ''}
         <div class="ar-row"><button class="btn" type="button" data-af="back">Back</button></div></div>`; }
-    let offClick = null;
+    let offClick = null, offEx = null;
     const api = {
       items: E.ITEMS, have: E.have, grant: E.grant, spend: (tx, list) => E.spend(tx, list).ok, claim: E.claim, choices: E.choices, choose: E.choose, inbox: () => { const e = E.eco(); return e ? e.inbox.length : 0; },
       site: H.site, sites: () => H.sites, mine: H.mine, canMine: H.canMine, why: H.why, mining: H.mining, nearest: H.nearest, cancelMine: H.cancel,
       patch: () => null,                                    /* (gather patches: pass 2) */
-      recipes: () => E.recipes(E.live()), coverage: () => E.coverage(E.recipes(E.live())), effort: E.effort, exchange: E.exchange,
+      recipes: () => E.recipes(E.live()), coverage: () => E.coverage(E.recipes(E.live())), effort: E.effort, exchange: E.exchange, quote: E.quote,
       pin: () => false, pinned: () => null,                 /* (pins: pass 2) */
       bagHTML,
       engine: { onKill: H.onKill },
       start() { H.start();
         const camp = made.camp; if (camp && camp.service) camp.service({ key: 'afbag', label: 'Field bag', note: 'What you have gathered, and rewards to choose', ready: () => true, open() { if (typeof arcPanel !== 'undefined' && arcPanel) arcPanel.innerHTML = bagHTML(); } });
+        if (E.exchangeScreen) offEx = E.exchangeScreen(X, made, id => `<img alt="" width="30" height="30" src="${iconURL(id)}">`);   /* (vNEXT P2-exchange: 30i5) */
         if (typeof arcPanel !== 'undefined' && arcPanel) { const fn = ev => { const b = ev.target.closest('[data-afe]'); if (!b) return; if (b.dataset.afe === 'choose') { const r = E.choose(+b.dataset.i, b.dataset.id); try { (r.ok ? sfx.chirp : sfx.wrong)(); } catch (e) {} arcPanel.innerHTML = bagHTML(); } }; arcPanel.addEventListener('click', fn); offClick = () => arcPanel.removeEventListener('click', fn); } },
       update(dt) { H.update(dt); }, slow(dt) { H.slow(dt); }, key: H.key, tap: H.tap, ents: H.ents,
-      destroy() { H.destroy(); if (offClick) { offClick(); offClick = null; } },
+      destroy() { H.destroy(); if (offClick) { offClick(); offClick = null; } if (offEx) { offEx(); offEx = null; } },
     };
     return api;
   });

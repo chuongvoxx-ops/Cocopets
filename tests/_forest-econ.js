@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..'), rd = f => fs.readFileSync(path.join(ROOT, 'src/js', f), 'utf8');
 let n = 0, bad = 0; const ok = (c, msg) => { n++; if (!c) { bad++; console.log('FAIL', msg); } };
 const J = v => JSON.stringify(v), clone = v => JSON.parse(JSON.stringify(v));
-const SRC = ['30a-forest-data.js', '30b-forest-core.js', '30k3-forest-save.js', '30i-forest-items.js', '30i2-forest-harvest.js', '30i3-forest-exchange.js'].map(rd).join('\n');
+const SRC = ['30a-forest-data.js', '30b-forest-core.js', '30k3-forest-save.js', '30i-forest-items.js', '30i2-forest-harvest.js', '30i3-forest-exchange.js', '30i5-forest-exchange-ui.js'].map(rd).join('\n');
 function boot(o) {
   o = o || {};
   const C = { console, writes: 0 }; vm.createContext(C);
@@ -284,6 +284,25 @@ for (const [why, act, at] of [['dodge', T => { T.me.dodge = { t: 0 }; }, 0.6], [
   /* nothing the exchange gives can be handed back */
   const outs = new Set(); E.EX.forEach(x => x.out.forEach(o => outs.add(o))); const ins = new Set(); E.EX.forEach(x => x.in.forEach(q => (E.POOLS[q[0]] || [q[0]]).forEach(i => ins.add(i))));
   ok(Array.from(outs).filter(o => !E.ITEMS[o]).every(o => !ins.has(o)), 'what leaves for the game\'s own pouches never comes back in (one way)'); }
+
+/* ---- (vNEXT P2-exchange) the camp screen's rules: shown before paid, kept items, one press one trade, a full bag, nothing left without a use ---- */
+{ const T = boot(), E = T.E, st = T.st(), inv = () => T.inv(); let k = 0; const give = (id, m) => E.grant('y.' + (++k), [[id, m]]), all = () => J([T.eco().inv, st.gems, st.wmats, st.fusionStones]);
+  give('af_gem_water', 5); give('af_gem_fire', 2); let b = all(), q = E.quote('gem1', 'gem:quartz', { times: 2 });
+  ok(q.ok && q.max === 2 && J(q.paid) === '[["af_gem_water",5],["af_gem_fire",1]]' && J(q.got) === '[["gem:quartz",2]]' && all() === b, 'a quote says what will be paid and changes nothing');
+  let r = E.exchange('gem1', 'gem:quartz', { times: 2, pay: q.paid, tx: T.AF.tx.next('ex') }); ok(r.ok && J(r.paid) === J(q.paid) && st.gems.quartz === 2 && J(inv()) === '{"af_gem_fire":1}', 'and exactly that is paid');
+  give('af_gem_water', 9); const tx = T.AF.tx.next('ex'); ok(E.exchange('gem1', 'gem:citrine', { tx }).ok, 'a button\'s trade'); b = all(); r = E.exchange('gem1', 'gem:citrine', { tx }); ok(!r.ok && r.why === 'dup' && all() === b, 'pressed twice: paid once, given once');
+  q = E.quote('gem1', 'gem:citrine', { keep: ['af_gem_water'] }); ok(!q.ok && q.why === 'short' && q.need[0].have === 1 && !E.exchange('gem1', 'gem:citrine', { keep: ['af_gem_water'] }).ok && all() === b, 'what the player keeps is not paid with');
+  st.gems.citrine = 99; b = all(); q = E.quote('gem1', 'gem:citrine'); r = E.exchange('gem1', 'gem:citrine'); ok(q.why === 'full' && r.why === 'full' && all() === b, 'no room for a hundredth gemstone: refused, nothing taken'); st.gems.citrine = 98; q = E.quote('gem1', 'gem:citrine', { times: 2 }); ok(q.why === 'full' && q.max === 1 && E.quote('gem1', 'gem:citrine').ok, 'room for one: one trade');
+  give('af_trophy_thornwake', 1); st.gems.starstone = 99; r = E.exchange('trophy', 'gem:starstone'); ok(!r.ok && r.why === 'full' && inv().af_trophy_thornwake === 1, 'a trophy is not lost to a full pouch'); r = E.exchange('trophy', 'af_cat2'); ok(r.ok && inv().af_cat2 === 2 && !inv().af_trophy_thornwake, 'the same trophy for 2 High-grade Catalysts'); give('af_trophy_nacrecoil', 1); ok(E.exchange('trophy', 'wmat:star').ok && st.wmats.star === 1, 'or a Dragonstar Heart');
+  give('af_ref_capback', 2); give('af_ref_saltstilt', 1); ok(E.exchange('ref', 'af_ref_brinebuck').ok && inv().af_ref_brinebuck === 1 && !inv().af_ref_capback && !inv().af_ref_saltstilt, '3 refined parts of armour and headgear for 1 refined weapon part');
+  /* the words */
+  const u = E.EX_UI.find(x => x.id === 'cat'); ok(E.whyNot(u, E.quote('cat', 'wmat:sky')) === 'Needs 3 Catalysts, you have none.', 'a plain reason: ' + E.whyNot(u, E.quote('cat', 'wmat:sky')));
+  /* the screen offers what the rules know, says the rates they have, and everything the forest gives in play ends in a store of the game */
+  ok(E.EX_UI.every(x => { const X = E.EX.find(y => y.id === x.id); return X && !(X.pass > 1) && (x.get || X.out).every(o => X.out.includes(o)); }) && !E.EX_UI.some(x => x.id === 'page'), 'every row is a live rule and offers its own outputs; the study page is left out');
+  ok(E.EX_UI.every(x => +x.take.match(/^\d+/)[0] === E.EX.find(y => y.id === x.id).in[0][1]), 'the counts written are the counts paid');
+  const use = new Set(); for (let i = 0; i < 9; i++) for (const x of E.EX_UI) { const X = E.EX.find(y => y.id === x.id); if ((x.get || X.out).some(o => !E.ITEMS[o] || use.has(o))) X.in.forEach(p => (E.POOLS[p[0]] || [p[0]]).forEach(o => use.add(o))); }
+  const given = new Set(); E.SOURCES.filter(s => !(s.pass > 1)).forEach(s => s.gives.forEach(o => given.add(o))); const dead = Array.from(given).filter(o => !use.has(o)); ok(given.size > 30 && !dead.length, 'all ' + given.size + ' things that can be collected lead to something the game uses' + (dead.length ? ': not ' + dead : ''));
+  ok(E.EX_UI.every(x => (x.get || E.EX.find(y => y.id === x.id).out).every(o => E.useOf(o))), 'and every output offered says what it is good for'); }
 
 /* ---- the save branch ---- */
 { const T = boot(), AF = T.AF, f = AF.save.fresh().eco;
