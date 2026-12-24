@@ -407,7 +407,7 @@ const AF_SPECIES_GL = (() => {
       if (hang) L.push(P('leaf', [0.05, -0.30, 1.10], mm(rz(0.12), ry(-0.10)), { s: 0.86, sc: [1, 0.80, 1] }));
       return { parts: L, skinGlow: glow, halos: [[at([0, 0, 0.1]), 0.95, '#FF9BD2', 0.34 * min(1, glow)]], acc: at([0, 0, 0.1]), fixed: hang }; } };
 
-  /* ---- Cinderquill: a squirrel whose tail is a hearth of charcoal blades (no rules yet: the model and its moments) ---- */
+  /* ---- Cinderquill: a squirrel whose tail is a hearth of charcoal blades ---- */
   DEF.cinderquill = { k: 1.36, foot: 0.68,
     build(q) { const out = {};
       const head = (shut, open) => { const B = mk(); loft(B, 1, [[-0.14, 0, 0], [-0.03, 0, 0.03], [0.09, 0, 0.015], [0.19, 0, -0.025], [0.245, 0, -0.045]], [[0.08, 0.075, 0.08], [0.145, 0.115, 0.12], [0.13, 0.095, 0.105], [0.075, 0.055, 0.06], [0.028, 0.022, 0.024]], 147.1, { n: 13, seg: 15, ez: 0.35 }); B.ell([0.245, 0, -0.028], [0.022, 0.030, 0.020], 133.2, { seg: 8, rings: 5 });

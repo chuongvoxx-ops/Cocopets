@@ -1,4 +1,4 @@
-/* ---------- Ancient Forest: the ordinary species (W3). PASS 1: the six that districts 01, 04 and 05 hold ----------
+/* ---------- Ancient Forest: the ordinary species (W3): all seven ----------
    Each is an ordinary engine monster (a MON entry, a DunAI.mon behaviour, a DunArt.MP painter) on the game's own resolver:
    every blow on the pet goes through hurtPet with the monster as its source (so the forest's floor rule answers for it: nothing
    lands through another floor), every tell is an engine warn zone (a shape on the ground, the game's tell red) whose own end IS
@@ -10,6 +10,7 @@
      Capback    Earth    three mushrooms inflate 1 s, then a 3 m rear cloud for 2 s. Attack the snout or interrupt the inhale.
      Reedvolt   Thunder  gold whiskers mark an 8 m zigzag 0.9 s, then it slides through twice. Hold the inside corner.
      Veilwing   Light    pink hearts trace a landing 1 s, then a 2.5 m dive; it lies folded 1.4 s. Dodge away, then hit it.
+     Cinderquill Fire    the tail flares 0.8 s, then five quills fly 10 m over 60 degrees. Slip through the wide outer gaps.
    A tell's seconds are the engine's own (a warn zone's life): chill slows a monster's walk, not its tell. A monster stunned or
    frozen when its tell ends does not strike. Recoveries are stamps of the stage clock (g.t).
    ELEMENT: the game's element system for monsters is the mark a hit leaves and the reaction a second element sets off (20j).
@@ -30,14 +31,17 @@ const AF_SPECIES = (() => {
     capback: { tell: 1.0, cloud: 3, lasts: 2.0, caps: 3 },
     reedvolt: { tell: 0.9, path: 8, passes: 2 },
     veilwing: { tell: 1.0, dive: 2.5, fold: 1.4 },
+    /* the five quills, degrees off the aim: three close together, the outer two wide of them. A pet fits between from 2.4 tiles out (22 degrees); through the middle three it never does */
+    cinderquill: { tell: 0.8, range: 10, fan: 60, quills: [-30, -8, 0, 8, 30], dull: 1.0 },
   };
+  const QUILL = { w: 0.28, v: 12, from: 0.25 };   // a quill's lane (tiles across), its speed (tiles a second), how far from the body's middle it starts
   const LANE = 0.6;   // the width of a Reedvolt's marked lane, tiles
-  const LIVE = { pop: null, world: null, X: null, clouds: [], marks: [], load: 0 };
+  const LIVE = { pop: null, world: null, X: null, clouds: [], quills: [], marks: [], load: 0 };
   /* (vNEXT P2-crowd) how many may be at it at once, warning or striking, all packs together: the rest hold their distance and wait their turn, each asking again a moment
      later. And how often one begins: every attack takes its share of a common clock (LOAD, seconds, by how hard its kind hits), which may run BURST ahead of the time.
      (Attacks one after another hurt more than all at once, when the half second of safety after a hit swallows the rest: a cap alone would have made a crowd worse.)
      Together they bound what a crowd can do to one pet, whatever its size (tests/_forest-pop-crowd.js) */
-  const CROWD = { ATK: 3, BURST: 1.2, LOAD: { afbrinebuck: 1.75, afsaltstilt: 0.95, aflockclaw: 1.02, afcapback: 0.76, afreedvolt: 1.45, afveilwing: 1.7 }, WAIT: [0.2, 0.4] }, IDLE = { rest: 1, turn: 1, pant: 1 }, busy = o => !!(o.afAtk && !o.dead && !IDLE[o.afAtk.k] && !(o.type === 'afveilwing' && o.afAtk.k === 'fold'));
+  const CROWD = { ATK: 3, BURST: 1.2, LOAD: { afbrinebuck: 1.75, afsaltstilt: 0.95, aflockclaw: 1.02, afcapback: 0.76, afreedvolt: 1.45, afveilwing: 1.7, afcinderquill: 1.2 }, WAIT: [0.2, 0.4] }, IDLE = { rest: 1, turn: 1, pant: 1 }, busy = o => !!(o.afAtk && !o.dead && !IDLE[o.afAtk.k] && !(o.type === 'afveilwing' && o.afAtk.k === 'fold'));
   function turn(m) { const L = LIVE.pop && LIVE.pop.live; if (!L) return true; const t = LIVE.X ? LIVE.X.g.t : 0, wait = () => { m.cd = CROWD.WAIT[0] + rnd() * CROWD.WAIT[1]; return false; }; if (LIVE.load > t + 9 + CROWD.BURST) LIVE.load = t; if (LIVE.load > t + CROWD.BURST) return wait(); let n = 0; for (const o of L) if (busy(o) && ++n >= CROWD.ATK) return wait(); LIVE.load = Math.max(LIVE.load || 0, t) + (CROWD.LOAD[m.type] || 0.6); return true; }
   const can = m => !LIVE.pop || (LIVE.pop.canAct(m) && turn(m));
   /* HP: set from hunts measured on the real stage (tests/_forest-pop-play.js: a stage 3 pet of level 36 with a five-star weapon's
@@ -50,6 +54,7 @@ const AF_SPECIES = (() => {
     { id: 'capback', hp: 90, spd: 1.5, r: 0.46, dmg: 8, xp: 9, coin: 0.6, color: '#4A3F3A', ext: 2.3, tip: 'Turns its back, swells its three mushrooms and coughs a cloud behind it. Go for the snout, or hit it hard while it inhales.' },
     { id: 'reedvolt', hp: 89, spd: 2.7, r: 0.36, dmg: 10, xp: 8, coin: 0.55, color: '#6B4A32', ext: 2.6, tip: 'Gold whiskers draw a zigzag, then it slides along it and back. Stand in the crook of a bend.' },
     { id: 'veilwing', hp: 75, spd: 2.4, r: 0.36, dmg: 11, xp: 8, coin: 0.55, color: '#3FA89A', ext: 2.6, fly: true, tip: 'Pink hearts ring where it will land. Roll out, then hit it while it lies folded.' },
+    { id: 'cinderquill', hp: 78, spd: 2.6, r: 0.36, dmg: 11, xp: 9, coin: 0.6, color: '#4A3B3E', ext: 2.6, tip: 'Its tail flares, then five quills fly in a fan. Slip into the wide gap on either side, and strike while its tail is dull.' },
   ];
   const BY = {}; DEF.forEach((d, i) => { d.sp = AF_DATA.species.findIndex(s => s.id === d.id); d.mon = 'af' + d.id; d.el = AF_DATA.species[d.sp].el; d.name = AF_DATA.species[d.sp].name; BY[d.mon] = d; });
   /* ---- an attack: its tell is a warn zone, the zone's end is the strike ---- */
@@ -193,7 +198,27 @@ const AF_SPECIES = (() => {
           X.ring(cx, cy, 0.2, R, 0.3, '#FF9BD2', 0.18); if (X.sfx && X.sfx.thud) X.sfx.thud(); m.afAtk = { k: 'fold', until: X.g.t + C.fold }; });
         k.x = cx; k.y = cy; k.z0 = m.z || 1.1; }
     },
+    /* Cinderquill: the tail flares for 0.8 s, then five quills fly 10 m; the wide gaps either side of the middle three are safe */
+    afcinderquill(m, A, X) {
+      if (pre(m, X)) return; if (rest(m, X)) return; const C = N.cinderquill, L = C.range * S;
+      if (m.afAtk) { m.mode = 'flare'; m.atkCd = 0.3; return; }
+      const free = space(m, A, X, 2.2, 3.8); m.mode = 'walk';
+      if (m.cd <= 0 && free && A.d < L - 0.4 && A.los() && can(m)) { m.afPin = 0; const ang = A.a, zs = [], rays = C.quills.map(d => { const a = ang + d * Math.PI / 180, x = m.x + Math.cos(a) * QUILL.from, y = m.y + Math.sin(a) * QUILL.from; return { a, x, y, len: fly(X, m, a, L) - QUILL.from }; }).filter(q => q.len > 0.2);
+        if (!rays.length) { m.cd = 0.5; return; }
+        const zone = q => ({ shape: 'line', x: q.x, y: q.y, a: q.a, len: q.len, w: QUILL.w, life: C.tell, max: C.tell, src: m });
+        for (const q of rays.slice(1)) { X.warn(zone(q)); zs.push(X.zones[X.zones.length - 1]); }
+        const k = tell(m, X, 'flare', zone(rays[0]), () => { LIVE.quills.push({ src: m, t0: X.g.t, f: 0, rays, hit: false }); if (X.sfx && X.sfx.whoosh) X.sfx.whoosh(); if (X.sfx && X.sfx.note) X.sfx.note(320, 0.12, 'sawtooth', 0.04, 900);
+          m.afAtk = { k: 'rest', until: X.g.t + C.dull, mode: 'fire' }; m.cd = 2.4 + rnd() * 0.8; });
+        k.a = ang; k.zs = zs; }
+    },
   };
+
+  /* how far a quill gets along a bearing: to the first wall or ledge that shuts the sight, tiles. (The lane on the ground is drawn exactly so long) */
+  function fly(X, m, a, L) { let d = 0; for (let s = 0.25; s <= L + 1e-6; s += 0.25) { const x = m.x + Math.cos(a) * s, y = m.y + Math.sin(a) * s; if (X.blocked(x, y, 0.1, 1) || !X.los(m.x, m.y, x, y)) break; d = s; } return d; }
+  /* the quills in the air: each frame the stretch of its lane a quill has crossed since the last one; one blow a volley. They go out with the creature that threw them */
+  function quills(X) { const Q = LIVE.quills, me = X.me; for (let i = Q.length - 1; i >= 0; i--) { const q = Q[i], f0 = q.f, f = q.f = QUILL.v * (X.g.t - q.t0); let on = false;
+      if (!(q.src.dead || q.src.afGone || (q.src.af && q.src.af.flee))) for (const r of q.rays) { if (f0 >= r.len) continue; on = true; if (q.hit) continue; const p0 = Math.max(0, f0 - 0.3), p1 = Math.min(r.len, f), dx = me.x - r.x, dy = me.y - r.y, ca = Math.cos(r.a), sa = Math.sin(r.a), al = dx * ca + dy * sa; if (al > p0 - me.r && al < p1 + me.r && Math.abs(dy * ca - dx * sa) < QUILL.w / 2 + me.r) { q.hit = true; hit(q.src, X, 1.1); } }
+      if (!on) Q.splice(i, 1); } }
 
   /* ---------- habits: what the population asks of a species (30f) ---------- */
   const HAB = {
@@ -236,6 +261,8 @@ const AF_SPECIES = (() => {
       idle(m, b) { const want = m.moved ? 0.9 : 1.35; m.z = (m.z || 0) + (want - (m.z || 0)) * 0.1; }, walkMode: () => 'fly',
       born(m) { m.z = 1.35; m.afClaw = m.af.n % 2 ? -1 : 1; }, rouse: (m, b, P, d) => d < 3.4,
     },
+    /* one on watch with its tail up, the rest at their nuts, never walking where they can run */
+    cinderquill: { role: n => (n === 0 ? 'sentry' : n % 5 === 4 ? 'rest' : 'feed'), walkMode: () => 'run', rouse: (m, b, P, d) => d < (b.role === 'sentry' ? 5.6 : 4) },
   };
   /*<FA-mons>*/ const ROOM = { afsaltstilt: 1.10, aflockclaw: 1.70, afveilwing: 1.10 }, REST = Object.assign({ afcapback: 1.30 }, ROOM, { aflockclaw: 1.45 });   /* (chasing: ROOM; at home: REST. Measured over 16 seeds: Brinebuck and Reedvolt run through one another by nature and gain nothing; Capbacks held apart while they chase spread a quarter more of their clouds' harm, a matter of balance: they keep apart at home only) */ /*</FA-mons>*/
   const BYSP = []; DEF.forEach(d => { BYSP[d.sp] = Object.assign({ def: d, room: REST[d.mon] || 0, mon: d.mon, el: d.el }, HAB[d.id]); const born0 = BYSP[d.sp].born; BYSP[d.sp].born = (m, b, P) => { m.afEl = d.el; m.cd = 0.6 + rnd(); if (born0) born0(m, b, P); }; });
@@ -316,6 +343,12 @@ const AF_SPECIES = (() => {
       b.ell(0, 0, 0.85, 0.27, 0, '#3FA89A').dot(-0.3, 0, 0.09, '#FF9BD2').dot(0.15, 0, 0.09, '#FF9BD2');
       b.ell(0.95, dive ? 0.1 : 0, 0.3, 0.24, 0, '#3FA89A').dot(1.02, -0.1, 0.07, '#FFE37A').dot(1.02, 0.1, 0.07, '#FFE37A');
       if (fold) b.line([[-0.2, -0.45], [0.2, -0.45]], '#FFFFFF', 0.8); },
+    /* a charcoal squirrel, its tail a fan of blades: the tips glow, white-hot in the tell, dull after the volley */
+    afcinderquill(c, r, ph, o) { const md = o.mode || '', b = B(c, r), w = Math.sin(ph * TAU), run = md === 'walk' || md === 'run', fl = md === 'flare', fi = md === 'fire', eat = md === 'feed', lie = md === 'rest', sw = run ? w * 0.3 : 0, open = fl ? 1.5 : fi ? 0.7 : lie ? 0.45 : 0.85, base = fl ? -1.9 : fi ? -1.15 : lie ? -2.9 : -2.25;
+      for (const k of [-1, 0, 1]) for (let i = 0; i < 4; i++) { const a = base + k * 0.42 * open + (i - 1.5) * 0.13 * open + w * 0.04, l = 1.15 + (i % 2) * 0.16, x = -0.55, y = 0.0, ca = Math.cos(a), sa = Math.sin(a), n = 0.11; b.poly([[x, y], [x + ca * l * 0.6 - sa * n, y + sa * l * 0.6 + ca * n], [x + ca * l, y + sa * l], [x + ca * l * 0.6 + sa * n, y + sa * l * 0.6 - ca * n]], '#3A2F33').line([[x + ca * l * 0.76, y + sa * l * 0.76], [x + ca * l, y + sa * l]], fl ? '#FFF1C0' : fi ? '#6B4A40' : '#FF9F43', 1.3); }
+      if (!lie) b.leg(-0.35, 0.25, 0.42, -sw, '#3A2F33', 2.2).leg(0.35, 0.25, 0.42, sw, '#3A2F33', 2);
+      b.ell(-0.05, 0.1, 0.68, 0.4, eat ? -0.5 : -0.1, '#4A3B3E').ell(0.15, 0.25, 0.36, 0.17, 0, '#E9D3B4', false);
+      const hx = eat ? 0.5 : 0.75, hy = eat ? -0.45 : lie ? 0.1 : -0.25; b.ell(hx, hy, 0.33, 0.27, 0.1, '#4A3B3E').ell(hx + 0.12, hy + 0.1, 0.17, 0.12, 0, '#E9D3B4', false).poly([[hx - 0.22, hy - 0.15], [hx - 0.14, hy - 0.56], [hx + 0.04, hy - 0.22]], '#4A3B3E').dot(hx + 0.12, hy - 0.05, 0.06, '#FFB45A').dot(hx + 0.32, hy + 0.05, 0.04, LN); if (eat) b.ell(hx + 0.28, hy + 0.28, 0.11, 0.13, 0, '#A86E3A'); },
   };
   if (typeof DunArt !== 'undefined') for (const d of DEF) { DunArt.MP[d.mon] = PAINT[d.mon]; DunArt.EXT[d.mon] = d.ext; }
 
@@ -356,14 +389,19 @@ const AF_SPECIES = (() => {
     /* the fish a Reedvolt pack chases: a ripple and a small fish, ambient */
     for (const [, P] of pop._dbg.packs) if (!few && P.fish && P.water && pop.inView(P.fish[0], P.fish[1], 1)) { const x = X.sx(P.fish[0]), y = X.sy(P.fish[1]); c.save(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, T * (0.18 + 0.1 * Math.sin(t * 5)), T * 0.08, 0, 0, TAU); c.stroke(); c.fillStyle = '#C9D6DE'; c.beginPath(); c.ellipse(x, y, T * 0.09, T * 0.04, Math.sin(t * 3), 0, TAU); c.fill(); c.restore(); }
   }
-  return { N, DEF, BY, AI, CROWD, FRONT, places, PAINT, HAB, LIVE, K_HP, ROOM, claimWarn, keepApart, of: sp => BYSP[sp] || null, drawGround, angTo };
+  /* the quills as they fly: a charcoal blade with a white-hot tip over its own small shadow, embers behind it */
+  function quillEnts(X) { const out = []; for (const q of LIVE.quills) for (const r of q.rays) { const d = Math.min(q.f, r.len); if (q.f > r.len + 0.3) continue; const x = r.x + Math.cos(r.a) * d, y = r.y + Math.sin(r.a) * d; if (LIVE.pop && !LIVE.pop.inView(x, y, 2)) continue;
+      out.push([y, { draw(c) { const T = X.Tz(), X0 = X.sx(x), Y0 = X.sy(y), w = QUILL.w * T * 0.5; c.save(); c.globalAlpha = 0.28; c.fillStyle = '#10181A'; c.translate(X0, Y0); c.rotate(r.a); c.beginPath(); c.ellipse(-0.2 * T, 0, 0.34 * T, w * 0.7, 0, 0, TAU); c.fill(); c.rotate(-r.a); c.translate(0, -0.34 * T); c.rotate(r.a); c.lineCap = 'round';
+        if (!low()) for (let i = 0; i < 4; i++) { c.globalAlpha = 0.75 - i * 0.17; c.fillStyle = i % 2 ? '#FFC06A' : '#FF7A2E'; c.beginPath(); c.arc((-0.72 - i * 0.17) * T, Math.sin(i * 2.1 + q.f * 5) * w * 0.7, Math.max(1, (0.06 - i * 0.009) * T), 0, TAU); c.fill(); }
+        const blade = (k, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(0.12 * T * k, 0); c.quadraticCurveTo(-0.2 * T, -w * 1.1 * k, -0.62 * T * k, 0); c.quadraticCurveTo(-0.2 * T, w * 1.1 * k, 0.12 * T * k, 0); c.fill(); }; c.globalAlpha = 0.5; blade(1.35, '#FF9F43'); c.globalAlpha = 1; blade(1, '#33282C'); c.fillStyle = '#FF9F43'; c.beginPath(); c.moveTo(0.12 * T, 0); c.lineTo(-0.16 * T, -w * 0.62); c.lineTo(-0.16 * T, w * 0.62); c.closePath(); c.fill(); c.fillStyle = '#FFF6D8'; c.beginPath(); c.moveTo(0.12 * T, 0); c.lineTo(-0.05 * T, -w * 0.36); c.lineTo(-0.05 * T, w * 0.36); c.closePath(); c.fill(); c.restore(); } }]); } return out; }
+  return { N, DEF, BY, AI, QUILL, quills, quillEnts, CROWD, FRONT, places, PAINT, HAB, LIVE, K_HP, ROOM, claimWarn, keepApart, of: sp => BYSP[sp] || null, drawGround, angTo };
 })();
 
 /* the module: the species in a visit. It holds what a visit needs of them (the population, the world, the engine), runs the
    Capbacks' clouds (their harm goes through hurtPet with the Capback as its source, so the floor rule answers for it), keeps
    every body's own element on it, and draws the species' marks */
 AF.mod('species', (X, made) => {
-  const L = AF_SPECIES.LIVE; L.pop = made.pop || null; L.world = made.world || null; L.X = X; L.clouds.length = 0;
+  const L = AF_SPECIES.LIVE; L.pop = made.pop || null; L.world = made.world || null; L.X = X; L.clouds.length = L.quills.length = 0;
   let acc = 0;
   /* (AF-int) THE NEW MONSTER CARD waits for the end of the fight: the engine's own lies over the middle of a phone at the first blow, with
      the first tell under it. Here the engine is told it has shown them; ours comes 1.2 s after the last body has calmed or fallen. */
@@ -377,7 +415,7 @@ AF.mod('species', (X, made) => {
   return {
     start() { const s = seen(), n = X.g.seenNew || (X.g.seenNew = {}); for (const d of AF_SPECIES.DEF) { n[d.mon] = 1; if (!s || s[d.mon] != null) known.add(d.mon); } },
     N: AF_SPECIES.N, list: AF_SPECIES.DEF, of: AF_SPECIES.of,
-    update(dt) { const cs = L.clouds, t = X.g.t, me = X.me; if (L.pop && dt > 0) { AF_SPECIES.keepApart(X, dt); if ((L.placeT = (L.placeT || 0) - dt) <= 0) { L.placeT = 0.25; AF_SPECIES.places(X); } } /*(FA-mons)*/
+    update(dt) { const cs = L.clouds, t = X.g.t, me = X.me; if (L.quills.length) AF_SPECIES.quills(X); if (L.pop && dt > 0) { AF_SPECIES.keepApart(X, dt); if ((L.placeT = (L.placeT || 0) - dt) <= 0) { L.placeT = 0.25; AF_SPECIES.places(X); } } /*(FA-mons)*/
       for (let i = cs.length - 1; i >= 0; i--) { const q = cs[i]; if (t >= q.until || q.src.dead || q.src.afGone) { if (q.src.dead || q.src.afGone) { const zs = X.zones; for (let j = zs.length - 1; j >= 0; j--) if (zs[j].src === q.src && zs[j].kind === 'poison') zs.splice(j, 1); } cs.splice(i, 1); continue; }
         if (t >= q.next) { q.next = t + 0.4; if (Math.hypot(me.x - q.x, me.y - q.y) < q.r) X.hurtPet(q.src.dmg * 0.45, q.src, { dot: true, ground: true }); } } },
     slow(sdt) { if (!L.pop) return; card(sdt); for (const m of L.pop.bodies()) if (m.aggro && !m.mark && !(m.afMarkT > 0) && m.afEl) { m.mark = { el: m.afEl, t: 9 }; m.afMarkT = 6; }   /* (roused: it shows its element) */
@@ -385,8 +423,8 @@ AF.mod('species', (X, made) => {
       for (const m of L.pop.bodies()) { if (m.dead || !m.afEl) continue; if (!m.aggro) { if (m.mark && m.mark.el === m.afEl) m.mark = null; m.afMarkT = 0; continue; } if (m.mark) { if (m.mark.el === m.afEl) m.mark.t = 9; m.afMarkT = 6; } else { m.afMarkT = (m.afMarkT == null ? 6 : m.afMarkT) - 1; if (m.afMarkT <= 0) { m.mark = { el: m.afEl, t: 9 }; m.afMarkT = 6; } } } },
     drawGround: AF_SPECIES.drawGround,
     /*<FA-mons>*/ /* the modelled bodies (30f3): once a frame before the drawing, and after the engine's marks are painted; without a GPU both do nothing and the painters above are used */
-    ents() { AF_SPECIES.claimWarn(X); return typeof AF_SPECIES_GL !== 'undefined' ? AF_SPECIES_GL.ents(X) : []; }, drawOver() { if (typeof AF_SPECIES_GL !== 'undefined') AF_SPECIES_GL.over(); },
+    ents() { AF_SPECIES.claimWarn(X); const E = typeof AF_SPECIES_GL !== 'undefined' ? AF_SPECIES_GL.ents(X) : []; return L.quills.length ? E.concat(AF_SPECIES.quillEnts(X)) : E; }, drawOver() { if (typeof AF_SPECIES_GL !== 'undefined') AF_SPECIES_GL.over(); },
     preload() { return typeof AF_SPECIES_GL !== 'undefined' ? AF_SPECIES_GL.warm(AF_SPECIES.DEF.map(d => d.id), X) : []; }, /*</FA-mons>*/
-    destroy() { /*<FA-mons>*/ if (typeof AF_SPECIES_GL !== 'undefined') AF_SPECIES_GL.close(); /*</FA-mons>*/ L.pop = L.world = L.X = null; L.clouds.length = 0; },
+    destroy() { /*<FA-mons>*/ if (typeof AF_SPECIES_GL !== 'undefined') AF_SPECIES_GL.close(); /*</FA-mons>*/ L.pop = L.world = L.X = null; L.clouds.length = L.quills.length = 0; },
   };
 });

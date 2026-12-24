@@ -1,4 +1,4 @@
-// (AF-species, W3) Ancient Forest: the six species of pass 1 and the population's bodies, on the baked ground and the real
+// (AF-species, W3) Ancient Forest: the seven species and the population's bodies, on the baked ground and the real
 // world module, behind a stand-in engine (tests/_forest-pop-lib.js says exactly what it stands in for). Node only:
 //   node tests/_forest-species.js
 // Each species' attack is measured against the brief's stated timings and ranges (the tell's seconds from the zone's birth to
@@ -13,7 +13,7 @@ const DT = 1 / 60, hyp = Math.hypot, near = (a, b, e) => Math.abs(a - b) <= (e =
 /* a forest with the pet standing at a pack of one species, one body of it left, facing the pet at a distance */
 function one(spId, o) {
   o = o || {}; const E = world({ levels: o.levels || [36], seed: o.seed || 7 }), D = E.D, sp = D.species.findIndex(s => s.id === spId);
-  const H = E.L.AF_POP.T().habs.find(q => q.sp === sp && [1, 4, 5].includes(q.d) && (o.hab == null || q.ix === o.hab));
+  const H = E.L.AF_POP.T().habs.find(q => q.sp === sp && (spId === 'cinderquill' || [1, 4, 5].includes(q.d)) && (o.hab == null || q.ix === o.hab));
   E.goto(H.x, H.y, H.z); E.run(0.5);
   const all = E.pop.bodies().filter(m => m.af.hab === H.ix), m = all.find(q => !q.af.calf && q.af.n === (o.n == null ? 1 : o.n)) || all[0];
   for (const q of E.pop.bodies()) if (q !== m) E.pop._dbg.retire(q, 'test'); E.pop.C.POOL = 1; E.run(0.05);
@@ -114,6 +114,24 @@ function one(spId, o) {
   const E2 = one('veilwing'), m2 = E2.m; let moved = false, f2At = null; E2.after = () => { const a = m2.afAtk; if (a && a.k === 'trace' && !moved && E2.g.t - a.t0 > 0.5) { moved = true; E2.W.place(E2.me, E2.me.x + Math.cos(E2.home) * 1.9, E2.me.y + Math.sin(E2.home) * 1.9, E2.H.z); } if (a && a.k === 'fold') { f2At = 1; return false; } };
   E2.attack(2.6, 0, 8); ok(moved && f2At && E2.hurts.length === 0, 'rolled 1.9 tiles away during the tell: it lands on nothing');
   ok(m2.atkCd > 0 && m2.z === 0, 'folded, it can be hit and does not hurt by touch'); }
+
+/* ---------- Cinderquill: the tail flares 0.8 s, then five quills fly 10 m over 60 degrees; the wide outer gaps are safe ---------- */
+{ const E = one('cinderquill', { n: 1 }), m = E.m, Q = E.L.AF_SPECIES.LIVE.quills, V = E.L.AF_SPECIES.QUILL; let born = null, far = 0, dull = null, up = null, modes = new Set(), hitAt = null; E.after = () => { modes.add(m.mode); const a = m.afAtk; if (Q.length) { if (born == null) born = E.g.t; far = Math.max(far, Math.min(Q[0].f, Q[0].rays[0].len) + V.from); } if (E.hurts.length && hitAt == null) hitAt = E.g.t; if (a && a.k === 'rest' && dull == null) dull = E.g.t; if (dull != null && !a && up == null) { up = E.g.t; return false; } };
+  const r = E.attack(3.2, 0, 8), zs = r.zones, deg = zs.map(z => E.L.AF_SPECIES.angTo(r.zones.reduce((s, q) => s + q.a, 0) / zs.length, z.a) * 180 / Math.PI).sort((a, b) => a - b);
+  ok(zs.length === 5 && zs.every(z => z.shape === 'line' && near(z.life0, 0.8, 1e-9)), `Cinderquill: five lanes for 0.8 s (${zs.length}, ${zs[0] && zs[0].life0} s)`);
+  ok(near(deg[4] - deg[0], 60, 1e-6), `they span 60 degrees (${f2(deg[4] - deg[0])})`); ok(zs.some(z => near(z.len + V.from, 5, 1e-6)) && zs.every(z => z.len + V.from <= 5 + 1e-6), `and reach 5 tiles = 10 m where nothing is in the way (${zs.map(z => f2(z.len + V.from)).join(', ')})`);
+  ok(deg[1] - deg[0] > 20 && deg[4] - deg[3] > 20 && deg[2] - deg[1] < 10 && deg[3] - deg[2] < 10, `the two outer gaps are wide, the inner two shut (${deg.map(d => d.toFixed(0)).join(' ')} degrees)`);
+  const st = zs.find(z => z.struck); ok(st && near(st.struck - st.born, 0.8) && born != null && near(born, st.struck, 2 * DT), `the quills leave 0.8 s after the flare begins (${st && f2(st.struck - st.born)} s)`);
+  ok(E.hurts.length === 1 && E.hurts[0].src === m && near(E.hurts[0].d, m.dmg * 1.1, 1e-6), `a pet that stands still is struck once by the volley (${E.hurts.length}), with the squirrel as the source`); ok(hitAt - st.struck > 0.12 && hitAt - st.struck < 0.3, `when the quill gets there, ${f2(hitAt - st.struck)} s later at 3.2 tiles`);
+  ok(far > 4.5, `they fly to the end of their lanes (${f2(far)} tiles)`); ok(up != null && near(up - dull, 1.0, 2 * DT), `its tail is dull for 1 s after (${up && f2(up - dull)} s)`); ok(modes.has('flare') && modes.has('fire'), 'the model\'s own moments: flare, fire');
+  /* the gaps: either of them, from 2.4 tiles out to the end */
+  for (const [d, side] of [[2.4, 1], [2.4, -1], [3.4, 1], [4.6, -1]]) { const E2 = one('cinderquill', { n: 1 }), m2 = E2.m; let put = false, rested = false; E2.after = () => { const a = m2.afAtk; if (a && a.k === 'flare' && !put) { put = true; const b = a.a + side * 19 * Math.PI / 180; E2.W.place(E2.me, m2.x + Math.cos(b) * d, m2.y + Math.sin(b) * d, E2.H.z); } if (a && a.k === 'rest') rested = true; if (rested && !a) return false; }; E2.attack(3.2, 0, 8); ok(put && rested && E2.hurts.filter(h => !h.contact).length === 0, `in the ${side > 0 ? 'right' : 'left'} outer gap at ${d} tiles: untouched`); }
+  /* what is drawn is what strikes: pets all over the fan */
+  { const E3 = one('cinderquill', { n: 1 }), m3 = E3.m; let wrong = 0, n3 = 0, struck = 0; for (let k = 0; k < 40; k++) { let P = null, lanes = null, rested = false; const u = ((k * 0.618) % 1 - 0.5) * 76 * Math.PI / 180, d = 1.2 + (k % 8) * 0.55; E3.after = () => { const a = m3.afAtk; if (a && a.k === 'flare' && !P) { P = [m3.x + Math.cos(a.a + u) * d, m3.y + Math.sin(a.a + u) * d]; E3.W.place(E3.me, P[0], P[1], E3.H.z); lanes = [a.z].concat(a.zs).map(z => ({ x: z.x, y: z.y, a: z.a, len: z.len, w: z.w })); } if (P) { E3.me.x = P[0]; E3.me.y = P[1]; } if (a && a.k === 'rest') rested = true; if (rested && !a) return false; }; E3.attack(3.2, 0, 8); if (!P) continue; n3++;
+      const over = e => lanes.some(z => { const dx = P[0] - z.x, dy = P[1] - z.y, al = dx * Math.cos(z.a) + dy * Math.sin(z.a), of = Math.abs(dy * Math.cos(z.a) - dx * Math.sin(z.a)), R = E3.me.r + e; return al > -R && al < z.len + R && of < z.w / 2 + R; }), got = E3.hurts.filter(h => !h.contact).length; if (got) struck++; if (got > 1 || (got && !over(0.03)) || (!got && over(-0.03))) wrong++; }
+    ok(n3 >= 30 && struck > 5 && struck < n3 && wrong === 0, `the red is what strikes: ${n3} places over the fan, ${struck} struck, ${wrong} not as drawn`); }
+  /* killed with its quills in the air */
+  { const E4 = one('cinderquill', { n: 1 }), m4 = E4.m; let shot = false, w = 0; E4.after = () => { if (E4.L.AF_SPECIES.LIVE.quills.length && !shot) { shot = true; E4.killMon ? E4.killMon(m4) : (m4.dead = true); } if (shot && (w += DT) > 0.6) return false; }; E4.attack(3.6, 0, 8); ok(shot && E4.hurts.filter(h => !h.contact).length === 0 && !E4.L.AF_SPECIES.LIVE.quills.length, 'killed as they leave: the quills go out and strike nobody'); } }
 
 /* ---------- floors: nothing is aimed or lands across a floor ---------- */
 { for (const id of ['brinebuck', 'saltstilt', 'lockclaw', 'capback', 'reedvolt', 'veilwing']) { const E = one(id, { n: id === 'lockclaw' ? 0 : 1 }), m = E.m;
