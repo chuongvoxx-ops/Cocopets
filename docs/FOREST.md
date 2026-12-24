@@ -1406,6 +1406,10 @@ springs for what hangs. One mesh a boss, one item of `AF_ART.live` a frame. Mate
   picture, `LONG` its long side. Measured with report() at a phone's fight scale, the most over a full turn: Nacrecoil 24.7 MB, Orivane 19.2, Sirocca 16.9, Nacrecoil and Orivane together 24.2.
   A timer gives the buffers back 1.5 s after the last beast was drawn, and lets the meshes go once the kit has left.
 - To add the rules of 05 and 06: in the boss file's `draw(c, b, V)` fill an S as `AF_NACRE.body` does (30g7a) and call `paint`. Heights: `S.z` is the body's height from the rules in tiles; the dives add their own.
+- **Made ahead: `AF_WARM` (30g95-forest-boss-warm.js), both kits.** A model is a generator now (`AF_BM.making(D, 1)`, `AF_B2.MODELS[id].making()`; `build()` / `mesh()` finish it in one go). `bosses.update` calls `AF_WARM.tick`:
+  a beast with a body, in or announced for the pet's district, or within 70 tiles is made a shape at a time (2.6 ms a frame in a fight, 6 on the road, 14 while a body stands there unseen), then sent to the GPU; one that has been none of
+  these for 8 s gives everything back. A body put down before its model is there is veiled in dust (`veiled`, `veil`) for a second at most and does nothing. A modeller of `AF_BM` must `yield` between pieces of a millisecond or so
+  (`M.comb` and `M.done` are generators: `yield*`); one of `AF_B2` need not (its shapes are written down and made one by one). `tests/_forest-boss-warm.js`, `_forest-boss-warm-play.js`.
 - Tests: `tests/_fa-boss2-models.js` (node: budgets, poses, ground contact, the rules unchanged by the model), `tests/_fa-boss2-arena.js` (a small page with the real 30g), `tests/_fa-boss2-sheet.js` (studio sheet).
 
 ### FA-props (the graphics round: props, devices, traps, effects, icons)
