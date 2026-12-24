@@ -6,7 +6,7 @@
 //                      here) with the real director on a clock the test owns: step(seconds) is the game's frame loop
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..'), rd = f => fs.readFileSync(path.join(ROOT, 'src/js', f), 'utf8');
-const BOSS_FILES = fs.readdirSync(path.join(ROOT, 'src/js')).filter(f => /^30g\d*-forest-.*\.js$/.test(f)).sort();
+const BOSS_FILES = fs.readdirSync(path.join(ROOT, 'src/js')).filter(f => /^30g\d*a?-forest-.*\.js$/.test(f)).sort();      // (the models too, 30g1a .. 30g7a: the rules of Raku, Cantor and Vesperax read the moment of each blow from them)
 const BASE = ['30a-forest-data.js', '30b-forest-core.js'], HUNT = ['30h-forest-hunt.js', '30h2-forest-trails.js'];
 /* (o.world of stage(): load(true, null, true) adds the REAL ground, 30c and 30d, with the few names 30d expects around it) */
 const GROUND = () => ({ performance, BIOMES: {}, BIOME_ORDER: ['halls'], DARK_COL: {}, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), lerp: (a, b, t) => a + (b - a) * t, reduceMotion: false, st: { lowFx: false } });

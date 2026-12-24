@@ -14,17 +14,19 @@
        col      { tell, edge, body, bar }: telegraph fill, telegraph edge, a body colour, the HP bar's end colour
        policy   the priority policy AS DATA, tried in order: [{ m | alt: [m, m], when: fact | [facts], after: m, late: true, early: true }]
                 facts: open (first cast of an engagement), miss (the last cast struck nothing), contact, far, near, flanked,
-                circling, still; after: the move just cast; late: the sixth-move condition; alt: taken in turn at each opening
+                circling, still, chased (the pet comes on), kited (it runs from the body); after: the move just cast; late: the sixth-move condition; alt: taken in turn at each opening
        fallback [m, ..] tried in order when no rule gives a legal move
        moves    six, in the order of AF_DATA.bosses[].moves (which holds the seconds w / a / r / cd and the power p):
          { range: [min, max] metres to the target at which it may be chosen,  aim: 'pet' (default) | 'keep' (cast as it stands)
            aim      may also be (c) => the heading it turns to in the wind-up (a tail's blow), rate: rad/s in place of spec.turn
            room     optional: metres of open way it needs towards the target (env.way), or it is not chosen
            commit   seconds before the wind-up ends at which the aim locks (default 0.3: always before impact)
-           ok(f, b) optional extra condition on the facts
+           ok(f, b) optional extra condition on the facts;  chain(f) optional: true, and no breath is drawn after its recovery (a pet that
+                    has got behind the body is still behind it when the next move is chosen)
            begin(c, env) at every aim (idempotent): choose a side, a centre ... into c
                     env.way(b, x0, y0, x1, y1, pad) -> [x, y] (tiles): how far the body gets from the one place towards the other over ground it may walk (its
                     own mover, dry: no wall, no edge, its leash, no camp). A leap lands there and is drawn there; env.step then takes it along that line
+                    env.prop(c, { x, y, r, h, hp, onBreak }) -> a thing the player can break, gone with the cast (c.at == null: the cast is only being weighed)
            subs(c)  -> the sub-hits: [{ g, t0, t1, s(u), sw, ground, push: [localAngle | 'in' | 'out', metres], fx }]
                     g: the sub-hit's number (a victim takes each number once a cast; power is divided by how many numbers there are)
                     t0, t1: seconds from the start of the active window;  s(u): the volume at u = 0..1 of that window (one shape
@@ -33,13 +35,16 @@
            act(c, u, dt, env)  the body's own motion during the active window (a rush: env.step; c.cut = true ends it early)
            safe     [[x, y, note]] metres in the cast's frame (x ahead, y to its right): where the stated counter stands (tests)
            tell     the tell in words (drawn over the body during the wind-up, with the move's name) }
+       facts(m)  optional: facts of its own for the policy (m: the body), beside the ones above
        roam      optional: true, or the districts whose arenas it may stand in beyond AF_POP.C.BEASTS (30h asks)
        fx(kit), ahead(band)   optional: its own six effects, and the pieces to paint before its first blow (30g9)
        draw(c, b, V)   the body, V = { X, Y, T (px a tile), t, pose: { k, ix, u, side }, gl }  (k: idle | walk | tell | strike |
                        recover | stun | stagger | call | run | threat | exposed)
+       soft(c)   optional: true while it lies open (c: the cast in hand, or null): a stagger then lasts twice as long
        spawn(b)  optional: per-body state (a spline's history ...);  frame(b, dt) optional: per frame (keeps that state) }
      Shapes come from the cast: c.lane(x, y, a, len, w) and c.sect(x, y, r0, r1, a, h, gapA, gapH) take METRES and local angles and
-     give world shapes in tiles (x S): nothing is retyped. c.th is the committed aim, c.ox / c.oy the origin, c.tx / c.ty where the
+     give world shapes in tiles (x S): nothing is retyped. c.poly([[x, y], ..], mid) is any outline (a curved ribbon, a fork) as ONE area, so
+     that it is drawn without seams; mid: the points of its middle line, for the effects. c.stand(x, y) says whether the cast's floor holds there. c.th is the committed aim, c.ox / c.oy the origin, c.tx / c.ty where the
      target stood when the aim locked, c.side its side (+1 right, -1 left), c.b the body.
 
    THE RULES (the brief's, each with its test in tests/_forest-boss*.js)
@@ -52,7 +57,7 @@
      aim         locked before impact; volumes live on the floor the cast was made on (never through another floor)
      stale       a flight, a death, an unload or a stagger in a wind-up drops the cast and everything it had on the ground
      HP          the director's: the body reports what it lost (af:boss:hit) and mirrors hunt.actor(id).hp. Level clamp(L + 2),
-                 health 80 s of a reference pet's damage (stats), both frozen from the first blow (the director keeps hpMax; the
+                 health 80 s of the party's best pet's damage (stats), both frozen from the first blow (the director keeps hpMax; the
                  level rides in the actor's saved fx as `lv`) through pursuit, clash, unload and reload ---------- */
 const AF_BOSS = (() => {
   const D = AF_DATA, S = D.S, PI = Math.PI, TAU = PI * 2, hyp = Math.hypot;
@@ -64,8 +69,10 @@ const AF_BOSS = (() => {
     COMMIT: 0.3,           // the aim locks this long before the wind-up ends
     BREATH: 0.5,           // between a recovery and the next wind-up
     HUNT_S: 80,            // the solo hunt the health is sized for (60-100 s)
-    DPS_K: 3.5,            // a reference pet's damage a second over a real hunt, in attacks' worth: the middle of two test pets with different kits, whose
-                           // rates lay 1.9 x apart (tests/_forest-boss-play.js, PART=solo; FOREST.md W4 11): OPEN until measured over a set of pets
+    DPS_K: 6.6, GEAR_P: 1.3, GEAR_MAX: 12,   // what a pet takes off a beast in a second of a real fight, leaving every warning: measured in the game (tests/_forest-hunt-dps.js,
+                           // 60 fights, levels 36 and 117) at 5.4 x the reference attack x gear^1.55, whatever the level; gear = the party's best attack over the reference
+                           // pet's (1 bare, 2 at a second or third stage with a 4-star weapon, 5.4 at the last stage with a full 6-star). Health goes with gear^1.3: a lone
+                           // pet fights 98 s bare, 82 s at 2, 74 s at 3, 64 s at 5.4: always inside the brief's 60-100, and better gear is still felt
     LMAX: 200, LPLUS: 2,
     AGGRO: 9, KEEP: 16, LOSE_S: 4, LEASH: 13,        // tiles: notices at 18 m, holds to 32 m, gives up after 4 s
     RESIST_S: 20, STAGGER_S: 0.6, WALL_STUN: 1.2,
@@ -77,12 +84,21 @@ const AF_BOSS = (() => {
   /* the existing level tables (02d petCombat's base: health 80 + 12 L, attack 8 + 1.6 L at stage 1, no gear) */
   const ref = L => ({ hp: 80 + 12 * L, atk: 8 + 1.6 * L });
   const level = L => clamp(Math.round(+L || 1) + C.LPLUS, 1, C.LMAX);          // clamp(L + 2)
-  const stats = Lb => { const L = clamp(Math.round(+Lb || 1), 1, C.LMAX), r = ref(L); return { L, hp: Math.round(C.HUNT_S * C.DPS_K * r.atk), dmg: C.BASE * r.hp }; };
+  const stats = (Lb, gear) => { const L = clamp(Math.round(+Lb || 1), 1, C.LMAX), r = ref(L), q = clamp(+gear || 1, 1, C.GEAR_MAX); return { L, hp: Math.round(C.HUNT_S * C.DPS_K * Math.pow(q, C.GEAR_P) * r.atk), dmg: C.BASE * r.hp }; };
 
   /* ---- shapes, in world tiles: a lane (a rectangle from a point along an angle) and a sector (ring, disc, cone; a gap) ---- */
   const lane = (x, y, a, len, w) => ({ k: 0, x, y, a, len, w });
   const sect = (x, y, r0, r1, a, h, ga, gh) => ({ k: 1, x, y, r0, r1, a: a || 0, h: h == null ? PI : h, ga: ga || 0, gh: gh || 0 });
+  /* any outline, in tiles; x, y, a, r1 (its first middle point and how far it reaches) serve whoever asks for a place in it */
+  const poly = (pts, mid) => { const m = mid && mid.length ? mid : pts, e = m[m.length - 1], p = m[0]; let r1 = 0; for (const q of pts) r1 = Math.max(r1, hyp(q[0] - p[0], q[1] - p[1])); return { k: 2, pts, mid: m, x: p[0], y: p[1], a: Math.atan2(e[1] - p[1], e[0] - p[0]), r0: 0, r1, h: PI, ga: 0, gh: 0 }; };
+  function inPoly(s, px, py, pr) {
+    const P = s.pts, n = P.length; let ins = false, d2 = Infinity;
+    for (let i = 0, j = n - 1; i < n; j = i++) { const [ax, ay] = P[j], [bx, by] = P[i]; if ((by > py) !== (ay > py) && px < (ax - bx) * (py - by) / (ay - by) + bx) ins = !ins;
+      const ex = bx - ax, ey = by - ay, l = ex * ex + ey * ey, u = l > 0 ? clamp(((px - ax) * ex + (py - ay) * ey) / l, 0, 1) : 0, qx = px - ax - ex * u, qy = py - ay - ey * u; d2 = Math.min(d2, qx * qx + qy * qy); }
+    return pr >= 0 ? ins || d2 < pr * pr : ins && d2 > pr * pr;
+  }
   function inShape(s, px, py, pr) {
+    if (s.k === 2) return inPoly(s, px, py, pr);
     const dx = px - s.x, dy = py - s.y;
     if (s.k === 0) { const ca = Math.cos(s.a), sa = Math.sin(s.a), al = dx * ca + dy * sa, of = Math.abs(dy * ca - dx * sa); return al > -pr && al < s.len + pr && of < s.w / 2 + pr; }
     const d = hyp(dx, dy); if (d > s.r1 + pr || d < s.r0 - pr) return false;
@@ -104,6 +120,7 @@ const AF_BOSS = (() => {
     c.px = (x, y) => ox + (x * ca - y * sa) * S; c.py = (x, y) => oy + (x * sa + y * ca) * S;
     c.lane = (x, y, a, len, w) => lane(c.px(x, y), c.py(x, y), th + a, len * S, w * S);
     c.sect = (x, y, r0, r1, a, h, ga, gh) => sect(c.px(x, y), c.py(x, y), r0 * S, r1 * S, th + (a || 0), h, ga == null ? 0 : th + ga, gh || 0);
+    c.poly = (pts, mid) => poly(pts.map(p => [c.px(p[0], p[1]), c.py(p[0], p[1])]), mid && mid.map(p => [c.px(p[0], p[1]), c.py(p[0], p[1])]));
     /* the target's place in the cast's own frame, metres */
     c.loc = (x, y) => { const dx = (x - ox) / S, dy = (y - oy) / S; return [dx * ca + dy * sa, dy * ca - dx * sa]; };
   }
@@ -120,8 +137,10 @@ const AF_BOSS = (() => {
       const dx = tgt.x - b.x, dy = tgt.y - b.y, d = hyp(dx, dy) / S, brg = angd(Math.atan2(dy, dx), b.a), h = R.hist;
       let path = 0, turn = 0; for (let i = 1; i < h.length; i++) { path += hyp(h[i][1] - h[i - 1][1], h[i][2] - h[i - 1][2]); turn += Math.abs(angd(h[i][3], h[i - 1][3])); }
       const span = h.length > 1 ? h[h.length - 1][0] - h[0][0] : 0;
-      return { d, brg, open: R.n === 0, miss: R.n > 0 && !R.landed, contact: d < b.r / S + 1.6, far: d >= (spec.far || 9), near: d < (spec.far || 9), flanked: Math.abs(brg) > 1.2,
+      const f = { d, brg, open: R.n === 0, miss: R.n > 0 && !R.landed, contact: d < b.r / S + 1.6, far: d >= (spec.far || 9), near: d < (spec.far || 9), flanked: Math.abs(brg) > 1.2,
+        chased: span >= 0.7 && d < 10 && hyp(h[0][1] - b.x, h[0][2] - b.y) / S - d >= 1.5, kited: span >= 0.7 && d - hyp(h[0][1] - b.x, h[0][2] - b.y) / S >= 1.5,      // the pet's own steps towards the body, or away from it, whatever the body did
         circling: span >= 1 && turn >= 1 && d < 14, still: span >= 1.2 && path / S < 1.5, last: R.last, late: !!env.late() };
+      return spec.facts ? Object.assign(f, spec.facts(b)) : f;
     }
     function legal(ix, f, tgt, now) { const m = spec.moves[ix]; return (ix < 5 || f.late) && now >= R.cd[ix] && ix !== R.last && f.d >= m.range[0] && f.d <= m.range[1] && (!m.ok || m.ok(f, b)) && env.reach(b, tgt) && (!m.room || !env.way || roomy(m.room * S, tgt)); }
     function roomy(l, tgt) { const a = Math.atan2(tgt.y - b.y, tgt.x - b.x), p = env.way(b, b.x, b.y, b.x + Math.cos(a) * l, b.y + Math.sin(a) * l); return hyp(p[0] - b.x, p[1] - b.y) > l - 0.12; }
@@ -136,7 +155,7 @@ const AF_BOSS = (() => {
     }
     /* the aim: followed while the wind-up runs, locked COMMIT s before it ends */
     function aim(c) { const t = c.tgt; if (t) { c.tx = t.x; c.ty = t.y; } const l0 = [(c.tx - b.x), (c.ty - b.y)], ca = Math.cos(b.a), sa = Math.sin(b.a); c.side = l0[1] * ca - l0[0] * sa >= 0 ? 1 : -1;
-      frame(c, b.a, b.x, b.y); if (c.mv.begin) c.mv.begin(c, env); c.subs = c.mv.subs(c); if (!c.ng) { const gs = new Set(); for (const s of c.subs) gs.add(s.g); c.ng = gs.size; c.dmg = env.dmg() * c.M.p / c.ng; } }
+      frame(c, b.a, b.x, b.y); c.stand = (x, y) => (env.stand ? env.stand(b, c.px(x, y), c.py(x, y)) : true); if (c.mv.begin) c.mv.begin(c, env); c.subs = c.mv.subs(c); if (!c.ng) { const gs = new Set(); for (const s of c.subs) gs.add(s.g); c.ng = gs.size; c.dmg = env.dmg() * c.M.p / c.ng; } }
     /* (AF-int) the blows a cast from here would strike, before it is begun: each sub-hit's swept volume (a low one left out: a hop
        is always its way out). Nothing is changed by asking */
     function blowsOf(subs) { const m = new Map(); for (const s of subs) { if (s.ground || !s.sw) continue; const a = m.get(s) || []; m.set(s, a.concat(s.sw)); } return Array.from(m.values()); }
@@ -160,7 +179,7 @@ const AF_BOSS = (() => {
       if (c.ph === 0 && c.t >= M.w) { c.ph = 1; env.fx('strike', c, null); }
       if (c.ph === 1) { const ta = c.t - M.w; if (c.mv.act) c.mv.act(c, clamp(ta / M.a, 0, 1), dt, env); resolve(c, ta);
         if (c.t >= M.w + M.a || c.cut) { c.ph = 2; c.endAt = c.t + M.r + c.extra; R.landed = c.landed > 0; if (c.key && !c.reported) { c.reported = true; env.miss(c); } env.fx('end', c, null); } }
-      if (c.ph === 2 && c.t >= c.endAt) { R.c = null; R.breath = env.now() + C.BREATH; }
+      if (c.ph === 2 && c.t >= c.endAt) { R.c = null; R.breath = env.now() + (c.mv.chain && c.tgt && c.mv.chain(facts(c.tgt)) ? 0 : C.BREATH); }
     }
     Object.assign(R, {
       spec, facts, choose, legal, probe, blowsOf,
@@ -197,7 +216,7 @@ const AF_BOSS = (() => {
     ell(c, x, y, rx, ry, fill, line, lw) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = lw || 0.06; c.stroke(); } },
     poly(c, pts, fill, line, lw) { c.beginPath(); for (let i = 0; i < pts.length; i++) { if (i) c.lineTo(pts[i][0], pts[i][1]); else c.moveTo(pts[i][0], pts[i][1]); } c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = lw || 0.06; c.stroke(); } },
   };
-  return { C, S, ref, level, stats, lane, sect, inShape, inAny, angd, def, of, DEFS, frame, runner, heavy, art };
+  return { C, S, ref, level, stats, lane, sect, poly, inShape, inAny, angd, def, of, DEFS, frame, runner, heavy, art };
 })();
 
 AF.mod('bosses', (X, made) => {
@@ -209,6 +228,8 @@ AF.mod('bosses', (X, made) => {
   const call = (fn, a, b, c2, d, e, f) => { if (typeof X[fn] !== 'function') { AF.miss('X.' + fn); return undefined; } try { return X[fn](a, b, c2, d, e, f); } catch (err) { AF.miss('X.' + fn + ': ' + err.message); return undefined; } };
   const FL = () => (X.F && X.F.forest && X.F.forest.L) || 1;
   const partyL = () => (made.pop && made.pop.level ? made.pop.level() : FL());
+  /* the party's best attack over the reference pet's at the party's level, in tenths (1: no better than its level) */
+  const gear = () => { let a = 0; try { const p = X.party ? X.party() : null; if (p) for (const q of p) if (q && q.ST && q.ST.atk > a) a = q.ST.atk; } catch (e) {} return a > 0 ? Math.round(clamp(a / AF_BOSS.ref(partyL()).atk, 1, C.GEAR_MAX) * 10) / 10 : 1; };
   const zq = e => { if (W) W.zOf(e); return e.afq || 0; };
   const sameLevel = (a, b) => (W ? W.sameFloor(a, b) : true);
   const sight = (a, b) => (W ? W.los(a, b) : true);
@@ -219,7 +240,7 @@ AF.mod('bosses', (X, made) => {
   function fx(b, kind, c, sub) {
     /*<FA-props>*/ if (typeof AF_FX !== 'undefined' && AF_FX.boss(b, kind, c, sub)) { if (kind === 'sub') call('shake', 4, 0.15); return; } /*</FA-props>*/
     const col = b.spec.col.tell;
-    if (kind === 'tell') { AF.emit('af:boss:cast', { id: b.id, sp: b.sp, move: c.ix, name: c.M.name, key: c.key || null }); if (X.sfx && X.sfx.hum) try { X.sfx.hum(); } catch (e) {} return; }
+    if (kind === 'tell') { const e = { id: b.id, sp: b.sp, move: c.ix, name: c.M.name, key: c.key || null }; AF.emit('af:boss:cast', e); if (!e.heard /* (30k4 gives the move its own warning: the plain hum only without it) */ && X.sfx && X.sfx.hum) try { X.sfx.hum(); } catch (e) {} return; }
     if (kind === 'retire') { b.pose.k = 'idle'; return; }
     if (kind === 'strike') { call('shake', 3, 0.12); return; }
     if (kind === 'sub' && sub) { const sh0 = sub.s ? sub.s(0) : sub.sw, sh = Array.isArray(sh0) ? sh0[0] : sh0; if (!sh) return;
@@ -249,14 +270,16 @@ AF.mod('bosses', (X, made) => {
     reach: (m, t) => sameLevel(m, t) && sight(m, t),
     shuts: (blows, w) => { const Tv = made.traverse; return !!(Tv && Tv.castShuts && Tv.castShuts(blows, Math.min(3.4, 4.3 * w * 0.8))); },   // (AF-int: the pet's reach in that wind-up, as the traps measure it)
     floor: m => ({ fl: m.fl | 0, afq: zq(m) }),
+    stand: (m, x, y) => !W || (W.canStand(x, y, m.fl | 0, 0.3) && Math.abs(W.h(x, y, m.fl | 0) * 4 - zq(m)) <= 11),   // on the body's floor, and within the height at which a blow there counts (level)
     victims: c => { const out = []; if (!me.dead) out.push({ key: 'pet', ref: me, x: me.x, y: me.y, r: me.r, pet: true }); if (b.clash) { const ob = bodies.get(b.clash.other); if (ob && !ob.m.dead) out.push({ key: ob.id, ref: ob.m, x: ob.m.x, y: ob.m.y, r: ob.m.r, body: ob }); } return out; },
     level: (v, c) => !W || ((v.ref.fl | 0) === c.fl && Math.abs(zq(v.ref) - c.afq) <= 12),
     hurt: (v, dmg, c, sub) => { if (v.pet) { if (inLane(v.x, v.y)) return false; return !!call('hurtPet', dmg, b.m, { ground: !!sub.ground, afAny: true }); } return rivalHit(b, v, c); },
     step: (m, dx, dy) => stepBody(b, dx, dy),
     way: (m, x0, y0, x1, y1, pad) => wayOf(b, x0, y0, x1, y1, pad),
+    prop: (c, o) => propOf(b, c, o),
     push: (v, a, d) => { if (!v.pet || !X.push) return; const q = shove(a, d); if (q > 0.05) X.push(a, q); },
     pull: (v, x, y, d) => { if (!v.pet || me.dead || me.ride || (X.jumpAir && X.jumpAir())) return; const dx = x - me.x, dy = y - me.y, l = hyp(dx, dy); if (l > 0.3 && X.moveEnt) X.moveEnt(me, dx / l * d, dy / l * d, 0); },
-    fx: (k, c, sub) => fx(b, k, c, sub),
+    fx: (k, c, sub) => { if ((k === 'end' || k === 'retire') && c && c.props) { for (const q of c.props) { q.broken = true; q.own = null; } c.props = null; } if (k === 'sub' && sub && !sub.sw) return; fx(b, k, c, sub); },      // (a sub-hit without a volume: silenced before its time)
     miss: c => { const h = H(); if (h && h.exchange) h.exchange(c.key, { landed: false }); },
   });
   /* a body's own step: the engine's mover (the world's walk rule: no ledge over a metre down), kept on its arena and out of a camp */
@@ -271,13 +294,20 @@ AF.mod('bosses', (X, made) => {
     return hit;
   }
 
+  /* things a cast sets out for the player to break (the engine's breakables: blows, shots and areas find them). They lie in a pool: the engine
+     keeps every one it was ever given. A pet on another level does not break one */
+  const PROPS = [];
+  function propOf(b, c, o) {
+    if (!X.breakable) return null; let q = PROPS.find(p => p.broken && !p.own); if (!q) { q = X.breakable({ x: o.x, y: o.y, r: o.r, h: o.h, hp: o.hp, el: o.el || 'shadow', onBreak: w => { const k = q.own; if (!k) return; if (!sameLevel(k.b.m, me)) { q.broken = false; q.hp = k.o.hp; return; } q.own = null; if (k.o.onBreak) k.o.onBreak(w); } }); if (!q) return null; PROPS.push(q); if (X.propBody) X.propBody(q, o.r, o.h); }
+    q.x = o.x; q.y = o.y; q.r = o.r; q.h = o.h; q.hp = o.hp; q.flash = 0; q.broken = false; q.own = { b, o }; (c.props || (c.props = [])).push(q); return q;
+  }
   /* the same step taken by nobody: how far along a line this body could go (a tenth of a tile at a time, the mover's own rule) */
   function wayOf(b, x0, y0, x1, y1, pad) {      // (pad: room to spare beside it, tiles: a flight at any frame rate; and then every place on the way is one it can stand on with all its width)
     const m = b.m, q = { m: { x: m.x, y: m.y, r: m.r + (pad || 0), fl: m.fl | 0, mv: m.mv, af: m.af, afq: m.afq, afx: m.afx, afy: m.afy }, home: b.home, spec: b.spec }, e = q.m;
     if (hyp(x0 - m.x, y0 - m.y) > 1e-3) stepBody(q, x0 - m.x, y0 - m.y);          // (the start of a second leap: the first one's landing)
     const dx = x1 - e.x, dy = y1 - e.y, l = hyp(dx, dy), n = Math.ceil(l / 0.1); let x = e.x, y = e.y;
     const f0 = m.fl | 0, z0 = zq(m);
-    for (let i = 0; i < n; i++) { if (stepBody(q, dx / n, dy / n) || (W && ((e.fl | 0) !== f0 || Math.abs(zq(e) - z0) > 11 || (pad && !W.canStand(e.x, e.y, f0, m.r))))) break; x = e.x; y = e.y; }   /* (and on the floor of the cast, within the height at which its blow counts: level) */
+    for (let i = 0; i < n; i++) { if (stepBody(q, dx / n, dy / n) || (W && ((e.fl | 0) !== f0 || Math.abs(zq(e) - z0) > 11 || !W.canStand(e.x, e.y, f0, pad ? m.r : 0.36)))) break; x = e.x; y = e.y; }   /* (and on the floor of the cast, within the height at which its blow counts: level) */
     return [x, y];
   }
 
@@ -292,7 +322,7 @@ AF.mod('bosses', (X, made) => {
     if (!A || !A.id) return null; const had = bodies.get(A.id); if (had) return had.m;
     if (bodies.size >= 2) return null;                                         // two bodies at most (a clash); the third stays an actor
     const spec = AF_BOSS.of(A.sp); if (!spec || !X.makeBoss) return null;
-    const h = A.free ? null : H(), row = (h && h.actor && h.actor(A.id)) || A, lv = (row.fx && row.fx.lv) || AF_BOSS.level(partyL()), st = AF_BOSS.stats(lv);
+    const h = A.free ? null : H(), row = (h && h.actor && h.actor(A.id)) || A, lv = (row.fx && row.fx.lv) || AF_BOSS.level(partyL()), st = AF_BOSS.stats(lv, gear());
     const kind = { id: 'af' + spec.id, name: spec.data.name, hp: 1300, r: spec.r, spd: spec.speed || 3, color: spec.col.body, glow: spec.col.bar, dmg: st.dmg };
     const Fl = typeof floorDef === 'function' && AF.game && AF.game.floorOf ? floorDef(AF.game.floorOf(lv)) : null;
     const m = X.makeBoss(kind, { lesser: true, F: Fl, name: spec.data.name }); if (!m) return null;
@@ -317,7 +347,8 @@ AF.mod('bosses', (X, made) => {
   /* a stagger: visible, and it costs the boss a wind-up. A trap's mechanism staggers once, then is resisted for 20 s */
   function stagger(b, s, by, type) {
     if (by === 'trap' && type) { if ((b.resist[type] || 0) > g.t) return false; b.resist[type] = g.t + C.RESIST_S; }
-    b.R.stagger(s || C.STAGGER_S); b.stagT = g.t + (s || C.STAGGER_S);
+    s = (s || C.STAGGER_S) * (b.spec.soft && b.spec.soft(b.R.c) ? 2 : 1);                    // (a body that lies open staggers twice as long)
+    b.R.stagger(s); b.stagT = g.t + s;
     call('text', b.m.x, b.m.y - b.m.r - 0.6, 'Staggered', '#FFE9A0', 13);
     if (by !== 'rival') AF.emit('af:boss:stagger', { id: b.id, by: by || 'player', type: type || null });
     return true;
@@ -447,6 +478,7 @@ AF.mod('bosses', (X, made) => {
   const font = (px, w) => `${w || 800} ${px}px ${typeof arcFont !== 'undefined' ? arcFont : 'sans-serif'}`;
   function pathShape(c, s, T) {
     c.beginPath();
+    if (s.k === 2) { s.pts.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](X.sx(p[0]), X.sy(p[1]))); c.closePath(); return; }
     if (s.k === 0) { const ca = Math.cos(s.a), sa = Math.sin(s.a), hw = s.w / 2, X0 = X.sx(s.x), Y0 = X.sy(s.y); c.moveTo(X0 - sa * -hw * T, Y0 + ca * -hw * T); c.lineTo(X0 + (ca * s.len + sa * hw) * T, Y0 + (sa * s.len - ca * hw) * T); c.lineTo(X0 + (ca * s.len - sa * hw) * T, Y0 + (sa * s.len + ca * hw) * T); c.lineTo(X0 - sa * hw * T, Y0 + ca * hw * T); c.closePath(); return; }
     const X0 = X.sx(s.x), Y0 = X.sy(s.y); let a0 = s.a - s.h, a1 = s.a + s.h; if (s.h >= PI) { a0 = 0; a1 = TAU; } if (s.gh > 0) { a0 = s.ga + s.gh; a1 = s.ga - s.gh + TAU; }
     if (a1 - a0 >= TAU - 1e-6) { c.arc(X0, Y0, Math.max(0.01, s.r1 * T), 0, TAU); c.closePath(); if (s.r0 > 0.01) { c.moveTo(X0 + s.r0 * T, Y0); c.arc(X0, Y0, s.r0 * T, TAU, 0, true); c.closePath(); } return; }   /* (a whole ring: two circles, no seam) */
@@ -518,7 +550,7 @@ AF.mod('bosses', (X, made) => {
   const self = {
     C,
     /* ---- 5.3 / W5: what the director and the others ask ---- */
-    stats: Lq => AF_BOSS.stats(made.pop && made.pop.level ? Lq : Math.max(+Lq || 1, AF_BOSS.level(FL()))),   // (no population module yet: the director asks with level 1; the forest's own level stands in)
+    stats: Lq => AF_BOSS.stats(made.pop && made.pop.level ? Lq : Math.max(+Lq || 1, AF_BOSS.level(FL())), gear()), gear,   // (no population module yet: the director asks with level 1; the forest's own level stands in)
     level: () => AF_BOSS.level(partyL()),
     spawn, despawn,
     body: id => { const b = bodies.get(id); return b ? b.m : null; },

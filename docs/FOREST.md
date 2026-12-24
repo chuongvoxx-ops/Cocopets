@@ -415,6 +415,8 @@ Every forest file is `src/js/30*.js`: after everything else, so `MON`, `DunAI`, 
 | `30f2-forest-species.js`, `30f3-forest-species-gl.js` | W3 | module `species`: 7 `MON` entries, `DunAI.mon` behaviours and tells; models, LODs, sprite bake |
 | `30g-forest-bosses.js` | W4 | module `bosses`: body, stat template, move runner, bars, stagger, hazard retirement |
 | `30g1-forest-thornwake.js` … `30g7-forest-nacrecoil.js` | W4 (one sub-helper each) | a boss's model and its six moves |
+| `30g2-forest-raku.js` | boss2 | Raku's rules and effects: his leaps are walked beforehand (`env.way`) and drawn where he lands; `roam: true` |
+| `30g3-forest-cantor.js` | boss2 | Hollow Cantor's rules and effects: five bells on the body (`m.afBells`, shown by the model), two of them breakable in the choir (`env.prop`); `roam: true` |
 | `30h-forest-hunt.js`, `30h2-forest-trails.js` | W5 | module `hunt`: roster of three, arrivals, flights, clashes, distant simulation, persistence; trail data and drawing |
 | `30i-forest-items.js`, `30i2-forest-harvest.js`, `30i3-forest-exchange.js` | W6 | module `economy`: item table and transactions; mining, gathering, drops; recipes, exchanges, coverage, pins |
 | `30j-forest-map.js`, `30j2-forest-hud.js` | W7 | module `map`: minimap, big map, filters, lists, boss cards; interact button, height chip, banners |
@@ -1193,7 +1195,7 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
 4. **One reference hit.** `stats(L).dmg = 0.12 × (80 + 12 L)`: 12% of the health `petCombat` gives a stage-1 pet with no gear at
    the boss's level. A sub-hit costs `dmg × power / (number of sub-hits of the move)`; it is resolved once a cast, a victim and
    a sub-hit, at first contact, through `hurtPet(d, body, { ground, afAny })` (the floor is checked here, at the volume: the
-   victim must be on the cast's floor within 3 m of its height). `stats(L).hp = 80 s × 3.5 × (8 + 1.6 L)`: measured by `tests/_forest-boss-play.js` (dps, solo);
+   victim must be on the cast's floor within 3 m of its height). `stats(L, gear).hp = 80 s × 6.6 × gear^1.3 × (8 + 1.6 L)`: see 11;
    The body is made by `makeBoss(kind, { lesser: true, F: floorDef(AF.game.floorOf(L)), name })` and then
    given these numbers; the director's `hpMax` is the snapshot, and the level a boss was first struck at is kept in its
    actor's saved `fx.lv` (`hunt.status`), so a reload or a stronger party changes neither.
@@ -1221,17 +1223,22 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
 10. **The fight's camera.** `bosses.cam()`; `start()` puts it behind the composer's own order (hunt, traverse, world first). A phone sees
     8.3 tiles across and the moves run to 8: the view eases to 0.70 (0.82 on a wide screen) with a boss awake within 13 tiles and
     leans a third of the way to it; in a contest it holds both bodies and the pet; it stays for the winner's 2.5 s.
-11. **Health: measured in play, not yet settled** (`_forest-boss-play.js`, PART=dps,solo, level 12 against boss level 14, no gear; a
-    scripted pet that leaves every telegraph and closes in again). The test's pet is rolled anew each session, and its kit decides:
-    one pet needed 101 s (Thornwake) and 109 s (Nacrecoil) for 8,755 health, another 53 s and 45 s for 6,810. Those four hunts
-    are 80-151 damage a second, 1.9 x apart, wider than the 60-100 s band (1.67 x), so no one constant puts every pet inside
-    it. 3.5 is the middle (8,512 health at boss level 14; by proportion 98 / 106 s and 66 / 56 s, NOT run). Pass 2: measure a fixed
-    set of pets and gear, and calibrate on their median.
-12. **Sirocca (30g6).** Her dives are measured before they are drawn (`env.way`, her own size and 0.15 tile to spare, there and back): the red ends where she ends, she never meets a wall and lands on the cast's floor.
+11. **Health and the hunt's length (vNEXT).** Measured in the game (`tests/_forest-hunt-dps.js`: four pets, levels 36 and 117, bare to fully armed,
+    leaving every warning): a pet takes off 5.4 × the reference attack × gear^1.55 a second, whatever its level; gear = the party's best attack over the
+    reference pet's at the party's level (`bosses.gear()`, in tenths). The old 80 × 3.5 knew no gear: a pet with arms on needed 9-16 s of blows. Now
+    98 s bare, 82 s at gear 2, 74 s at 3, 64 s at 5.4 (the brief: 60-100). The director's `rescale()` follows the party's gear once a second for
+    beasts nobody has struck; a struck one, and a saved hunt from before, keeps its health. Second flight (30%): 0.85 × the pet's run
+    (`AF_HUNT.C.HURT_K`, `af:hunt:flee`.hurt; the brief says 1.15 for both), so it ends in a running fight.
+    `tests/_forest-hunt-length.js` (node, before / after), `tests/_forest-hunt-play.js` (whole hunts in the game).
+12. **Waiting on others.** The arena's broken scenery restored at a safe respawn (W2's breakables: `af:hunt:spawn` is the
+    moment); the map's cards (W7).
+13. **Told by ear (vNEXT, `30k4a` AF_VOICE + `30k4`).** Every boss has a call (arrival; lower in retreat), a warning for each move and a blow. A
+    warning starts at `af:boss:cast` and ends as the first sub-hit lands (`M.w` + the least `t0` of `c.subs`), by boss id and move index: a new rules file
+    needs nothing. The listener sets `e.heard`, and 30g leaves out its plain hum. The cast itself is watched every frame (`c.dead`, `c.t`,
+    `sub.on`). Pure samples, so node hears what the game plays: `tests/_forest-boss-sound.js` (`WAV=/dir` writes files to listen to).
+14. **Sirocca (30g6).** Her dives are measured before they are drawn (`env.way`, her own size and 0.15 tile to spare, there and back): the red ends where she ends, she never meets a wall and lands on the cast's floor.
     New in the contract, all optional: `aim: c => heading` with `rate` (a tail's blow), `room` (open metres a move needs), `roam` (districts beyond `AF_POP.C.BEASTS`: hers are her seven homes, each tried in
     `tests/_forest-boss-sirocca.js`), `fx` (her effects stand in her own file). Any blow's `push` now stops at a lip (Backdraft, Floodplain).
-13. **Waiting on others.** The arena's broken scenery restored at a safe respawn (W2's breakables: `af:hunt:spawn` is the
-    moment); sounds (W8 hears `af:hunt:arrive / :flee`; `af:boss:cast` is there for a tell's sound); the map's cards (W7).
 
 ### AF-int (the integration of pass 1; lines a later merge must keep)
 
@@ -1357,6 +1364,17 @@ view, 30 MB with fewer effects. Kit pictures have a soft ceiling (22 MB, 9 with 
 - Cinderquill (30f2): `flare` 0.8 s, then `AF_SPECIES.LIVE.quills`, five quills at -30, -8, 0, 8, 30 degrees, 12 tiles/s, each as far as nothing shuts the sight (the lane is drawn that long); one blow a volley. A pet fits the
   22 degree gaps from 2.4 tiles out. The quills go out with the creature that threw them.
 - Tests: `_fa-mons-geo.js` and `_fa-mons-live.js` (node), `_fa-mons-sheet.js` (pictures, with tools/forest/art-studio.js). `window.__FM_OFF = 1`: the 2D painters.
+
+### Boss rules, step 2
+
+| boss | file | roams | particular |
+| --- | --- | --- | --- |
+| 04 Vesperax | 30g4 | all twelve (`roam: true`) | Needle flight moves the body in `act` and cuts its own warning where a wall, a ledge or the leash stops it; a mine with no ground under it is drawn in towards the pet (`c.stand`); the heart leans so that a ribbon lies on the pet's place; a stagger in the recovery lasts double (`soft`) |
+| 05 Orivane | 30g5 | all twelve (`roam: true`) | r 1.5 tiles: from an arena's middle he walks at least 4.5 (12) to 8.3 (11) tiles; Split sky locks its aim 0.6 s ahead (a disc must be left on foot); the first line of Conductors runs over the pet, the other two behind it; Royal storm warns of its whole wheel, a shadow (`mark`) shows the spokes and which way they turn |
+
+- Added to the contract (30g, by addition): `c.poly(points, middle)` an area of any outline drawn as one; `c.stand(x, y)`; the facts `chased` and `kited`; `soft(c)`; `roam`, asked by 30h beside
+  `AF_POP.C.BEASTS` (which still holds the bosses without it to 01, 04, 05); `fx(F)` six effect records in the boss's own file, `ahead()` the pieces to bake before it is seen (30g9).
+- Tests: `_forest-boss-vesperax.js`, `_forest-boss-orivane.js` (node: policy, counters at the pet's pace, real ground, roaming), `_forest-boss-sim.js` (shared: drawn = struck at every moment; three kinds of pet), `_forest-boss-fight.js` (the game: BOSS, LVL).
 
 ### FA-boss1 (the living bosses: Thornwake, Raku, Hollow Cantor, Vesperax)
 

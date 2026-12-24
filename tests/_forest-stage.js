@@ -151,7 +151,7 @@ const spy = (C, name, extra) => C.AF.mod(name, (X, made) => Object.assign({ star
   /* twenty visits */
   const made0 = C.audio.made, ctx0 = C.audio.ctxs.length; let maxL = 0;
   for (let k = 0; k < 20; k++) { const e = C.engine(AF.game.def()); e.attach(); AF.game.begin(); e.game.run.coins = 1; e.tick(2.2); maxL = Math.max(maxL, AF.listeners()); const A = AF.game.live().made.audio; C.advance(500); AF.game.close(); ok(A.state().nodes === 0, 'visit ' + (k + 2) + ': no audio node is left alive'); }
-  ok(AF.listeners() === base && maxL < base + 12, 'after 20 more visits the listeners are where they began: ' + AF.listeners());
+  ok(AF.listeners() === base && maxL < base + 20, 'after 20 more visits the listeners are where they began: ' + AF.listeners());
   ok(AF.visit.count === 21 && st.coins === 382, '21 visits counted, each one\'s pickings banked once: ' + st.coins);
   ok(C.audio.ctxs.length === 1, 'one AudioContext in all: ' + C.audio.ctxs.length); ok(C.audio.ctxs[0].state === 'suspended', 'suspended between visits');
   ok(J(st.af).length < 24000, 'the sub-tree after all that: ' + J(st.af).length + ' bytes');

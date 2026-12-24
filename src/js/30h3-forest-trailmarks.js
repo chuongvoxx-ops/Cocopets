@@ -52,6 +52,8 @@ const AF_TRAILMARKS = (X, H, made) => {
     const said = now.at ? 'It is close: ' + zone(now.at) : cross && !cross.done ? 'Its trail makes for ' + zone(cross.to) : 'Its trail goes on through ' + zone(now.d); try { X.banner(now.name.toUpperCase(), said, AF_TRAILS.STYLE[now.sp].col, 2.2); } catch (err) {} return true; }
   AF.on('af:hunt:arrive', e => { if (!e || e.sp == null || e.sp < 0 || !W || !W.where) return; if (W.where(me.x, me.y).d !== e.to) return; const z = AF.district(e.to), b = D.bosses[e.sp];
     try { X.banner('SOMETHING COMES', b.name + ' nears ' + z.arena, AF_TRAILS.STYLE[e.sp].col, 2.6); } catch (err) {} });
+  /* the second flight is a slow one (30h HURT_K): said to whoever is there to run it down */
+  AF.on('af:hunt:flee', e => { if (!e || !e.hurt || e.sp == null || e.sp < 0) return; const p = H.pos(e.id); if (!p || Math.hypot(p.x - me.x, p.y - me.y) > 16) return; try { X.banner(D.bosses[e.sp].name.toUpperCase() + ' IS LIMPING', 'Stay on it: it can be run down now', AF_TRAILS.STYLE[e.sp].col, 2.2); } catch (err) {} });
   return {
     start() { const hud = made.map && made.map.hud; if (hud && hud.offer) off = hud.offer({ id: 'print', kind: 'examine', label: 'Examine', can: () => { const f = fresh(); return f ? { d: f.d, ready: true, at: { x: f.lp.x, y: f.lp.y } } : false; }, act: examine }); },
     read, draw, fresh, examine, seen: () => seen,
