@@ -377,7 +377,7 @@ const BELK = (() => {
     carve(set, C) { /* the pillars stand on the floor without blocking it (orientation, not cover) */ },
     start(C) { return ARENA.start(C); },
     props(C) { return ARENA.pillars(C).map(p => ({ kind: 'pillar', i: p.i, x: p.x, y: p.y })); },
-    paintGround(c, A) { paintFloor(c, A); },
+    paintGround(c, A) { if (typeof BEL_GROUND !== 'undefined' && BEL_GROUND.arena('kharrox', c, A)) return; /* vNEXT HD (31b1) */ paintFloor(c, A); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, T); },
     overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); },
     drawProp(c, FX, p, X, Y, T, t) { drawPropArt(c, FX, p, X, Y, T, t); },

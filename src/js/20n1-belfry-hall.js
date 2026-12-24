@@ -284,14 +284,16 @@ var BELFRY_HALL = (() => {
 
   /* ======================= the hall's floor dressing ======================= */
   const onScreen = (X, x, y, r) => { const T = X.Tz(), Xs = X.sx(x), Ys = X.sy(y), R = r * T; return Xs + R > -T && Xs - R < X.W() + T && Ys + R > -T * 3 && Ys - R < X.H() + T * 2; };
+  /* vNEXT HD: the still floors of the hall, the chapel, the cistern and the foundry are in the HD ground's own pictures (31b1): only what moves is drawn here then */
+  const HDG = () => { try { return typeof BEL_GROUND !== 'undefined' && BEL_GROUND.hall(); } catch (e) { return false; } };
   function hallGround(X, c, L, S) { if (!onScreen(X, H0.x, H0.y, H0.r + 2)) return; const T = X.Tz(), t = X.g.t, cx = X.sx(H0.x), cy = X.sy(H0.y);
     c.save();
     // the ring of shallow water round the dais (walkable: decoration on the floor), ripples moving on it
-    c.beginPath(); c.arc(cx, cy, 9.5 * T, 0, TAU); c.arc(cx, cy, 7.3 * T, 0, TAU, true); const wg = c.createRadialGradient(cx, cy, 7.3 * T, cx, cy, 9.5 * T); wg.addColorStop(0, 'rgba(40,120,140,.62)'); wg.addColorStop(0.5, 'rgba(30,96,122,.7)'); wg.addColorStop(1, 'rgba(20,70,92,.55)'); c.fillStyle = wg; c.fill('evenodd');
+    c.beginPath(); c.arc(cx, cy, 9.5 * T, 0, TAU); c.arc(cx, cy, 7.3 * T, 0, TAU, true); const wg = c.createRadialGradient(cx, cy, 7.3 * T, cx, cy, 9.5 * T); wg.addColorStop(0, 'rgba(40,120,140,.62)'); wg.addColorStop(0.5, 'rgba(30,96,122,.7)'); wg.addColorStop(1, 'rgba(20,70,92,.55)'); c.fillStyle = wg; const hg = HDG(); if (!hg) c.fill('evenodd');
     c.strokeStyle = 'rgba(190,245,250,.28)'; c.lineWidth = Math.max(1, T * 0.04); for (let i = 0; i < 10; i++) { const a = i * 0.63 + t * 0.07 * (i % 2 ? 1 : -1), r = (7.7 + (i % 4) * 0.45) * T; c.beginPath(); c.arc(cx, cy, r, a, a + 0.5); c.stroke(); }
     c.strokeStyle = 'rgba(220,250,250,.45)'; c.lineWidth = Math.max(1, T * 0.035); c.beginPath(); c.arc(cx, cy, 7.32 * T, 0, TAU); c.stroke();
     // the dry dais: a raised limestone disc, its step in shadow to the south, joints in rings and rays
-    const BPd = BPZ(), dOK = !!(BPd && BPd.draw(c, 'dais', 0, cx, cy, T)); if (!dOK) {   // v392 PR: the repainted dais (bevelled segments, the brass channels' riveted walls, the seam's plates); else the old 2D
+    const BPd = BPZ(), dOK = hg || !!(BPd && BPd.draw(c, 'dais', 0, cx, cy, T)); if (!dOK) {   // v392 PR: the repainted dais (bevelled segments, the brass channels' riveted walls, the seam's plates); else the old 2D
     c.fillStyle = 'rgba(10,20,26,.45)'; ell(c, cx, cy + T * 0.22, 6.5 * T, 6.5 * T); c.fill();
     const dg = c.createRadialGradient(cx - T * 1.5, cy - T * 2.2, T, cx, cy, 6.4 * T); dg.addColorStop(0, '#DCDFD1'); dg.addColorStop(0.7, P.LIME); dg.addColorStop(1, '#A9AE9F'); c.fillStyle = dg; c.beginPath(); c.arc(cx, cy, 6.4 * T, 0, TAU); c.fill();
     c.strokeStyle = 'rgba(60,70,64,.28)'; c.lineWidth = Math.max(1, T * 0.03); for (const r of [2.0, 4.1]) { c.beginPath(); c.arc(cx, cy, r * T, 0, TAU); c.stroke(); } c.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.13, r0 = i % 2 ? 2.0 : 4.1; c.moveTo(cx + Math.cos(a) * r0 * T, cy + Math.sin(a) * r0 * T); c.lineTo(cx + Math.cos(a) * 6.4 * T, cy + Math.sin(a) * 6.4 * T); } c.stroke();
@@ -312,7 +314,7 @@ var BELFRY_HALL = (() => {
     // water lit by the oculus (GPU): caustics on the ring
     L.q(Q => { Q.caustic(cx, cy, 9.4 * T, '#7FE0F0', lowFx() ? 0.12 : 0.2, 4.2, 1); Q.glow(cx - T * 0.6, cy - T * 0.9, T * 5, '#CFE4FF', 0.12); });
     // the walls' brass ribs and the turquoise light leaking through their cracks (the north half, whose faces we see)
-    for (let i = 0; i < 9; i++) { const a = Math.PI + (i + 0.5) / 9 * Math.PI, x = cx + Math.cos(a) * (H0.r - 0.15) * T, y = cy + Math.sin(a) * (H0.r - 0.15) * T; if (!(BPd && BPd.draw(c, 'rib', 0, x, y, T))) { c.fillStyle = P.BRASS_D; c.fillRect(x - T * 0.13, y - T * 1.4, T * 0.26, T * 1.4); c.fillStyle = P.BRASS; c.fillRect(x - T * 0.09, y - T * 1.4, T * 0.12, T * 1.4); }   // (v392 PR: a repainted brass rib)
+    if (!hg) for (let i = 0; i < 9; i++) { const a = Math.PI + (i + 0.5) / 9 * Math.PI, x = cx + Math.cos(a) * (H0.r - 0.15) * T, y = cy + Math.sin(a) * (H0.r - 0.15) * T; if (!(BPd && BPd.draw(c, 'rib', 0, x, y, T))) { c.fillStyle = P.BRASS_D; c.fillRect(x - T * 0.13, y - T * 1.4, T * 0.26, T * 1.4); c.fillStyle = P.BRASS; c.fillRect(x - T * 0.09, y - T * 1.4, T * 0.12, T * 1.4); }   // (v392 PR: a repainted brass rib)
       if (i % 2) { const k2 = 0.5 + 0.5 * Math.sin(t * 1.3 + i); L.q(Q => Q.glow(x + T * 0.5, y - T * 0.7, T * 0.7, P.TURQ, 0.35 * k2, 1.6), c2 => glow(c2, x + T * 0.5, y - T * 0.7, T * 0.6, P.TURQ, 0.3 * k2, 1.6)); c.strokeStyle = rgba(P.TURQ_HI, 0.5 + 0.3 * k2); c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + T * 0.35, y - T * 1.2); c.lineTo(x + T * 0.55, y - T * 0.8); c.lineTo(x + T * 0.45, y - T * 0.4); c.stroke(); } }
     c.restore(); }
   /* the causeway: broken railings either side, and three low waves sliding across it */
@@ -484,10 +486,10 @@ var BELFRY_HALL = (() => {
       PAT = c.createPattern(cv, 'repeat'); return PAT; }
     T.ground = (c, L, active) => { const cxm = (E.x0 + E.x1) / 2, cym = (E.y0 + E.y1) / 2; if (!onScreen(X, cxm, cym, 19)) return; const T2 = X.Tz(), t = X.g.t;
       c.save(); c.beginPath(); c.rect(X.sx(E.x0 + 0.1), X.sy(E.y0 + 0.1), (E.x1 - E.x0 - 0.2) * T2, (E.y1 - E.y0 - 0.2) * T2); c.clip();
-      c.save(); c.translate(X.sx(0), X.sy(0)); c.scale(T2 / 64, T2 / 64); c.fillStyle = floorPat(c); c.fillRect(E.x0 * 64, E.y0 * 64, (E.x1 - E.x0) * 64, (E.y1 - E.y0) * 64); c.restore();
+      if (!HDG()) { c.save(); c.translate(X.sx(0), X.sy(0)); c.scale(T2 / 64, T2 / 64); c.fillStyle = floorPat(c); c.fillRect(E.x0 * 64, E.y0 * 64, (E.x1 - E.x0) * 64, (E.y1 - E.y0) * 64); c.restore();
       // the shallow water along the foundry's edge
       c.strokeStyle = 'rgba(60,150,170,.45)'; c.lineWidth = T2 * 1.1; c.strokeRect(X.sx(E.x0 + 0.55), X.sy(E.y0 + 0.55), (E.x1 - E.x0 - 1.1) * T2, (E.y1 - E.y0 - 1.1) * T2);
-      c.strokeStyle = 'rgba(200,245,250,.3)'; c.lineWidth = Math.max(1, T2 * 0.04); c.strokeRect(X.sx(E.x0 + 1.1), X.sy(E.y0 + 1.1), (E.x1 - E.x0 - 2.2) * T2, (E.y1 - E.y0 - 2.2) * T2);
+      c.strokeStyle = 'rgba(200,245,250,.3)'; c.lineWidth = Math.max(1, T2 * 0.04); c.strokeRect(X.sx(E.x0 + 1.1), X.sy(E.y0 + 1.1), (E.x1 - E.x0 - 2.2) * T2, (E.y1 - E.y0 - 2.2) * T2); }
       c.restore();
       // the drainage mouths: dark arches with bars, water spilling out
       for (const mo of MOUTH) { const Xs = X.sx(mo.x), Ys = X.sy(mo.y), top = mo.y < 55, w = T2 * 1.5; c.save(); if (!(BPZ() && BPZ().draw(c, top ? 'drain' : 'drainS', 0, Xs, Ys, T2))) { /* v392 PR: a repainted arch or floor grate; else the old 2D */ c.fillStyle = '#060E12'; c.beginPath(); if (top) { c.ellipse(Xs, Ys - T2 * 0.1, w, T2 * 0.9, 0, Math.PI, TAU); } else { c.ellipse(Xs, Ys + T2 * 0.3, w, T2 * 0.6, 0, 0, Math.PI); } c.fill(); c.strokeStyle = P.BRASS_D; c.lineWidth = Math.max(2, T2 * 0.08); for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(Xs + i * w * 0.35, Ys + (top ? -T2 * 0.8 : T2 * 0.2)); c.lineTo(Xs + i * w * 0.35, Ys + (top ? 0 : T2 * 0.8)); c.stroke(); } } c.restore();
@@ -598,12 +600,14 @@ var BELFRY_HALL = (() => {
       if (T.state === 'run') { const n = threat(); APP.forEach((a, i) => { if (n[i] > 0) edgeMark(X, c, a.mouth.x, a.mouth.y, n[i] > 12 ? '#FF8A7A' : BR.W.col, `${a.name} ${n[i]}`, 'shield'); }); } };
     T.ground = (c, L, active) => { if (!onScreen(X, C.x, C.y, C.r + 8)) return; const T2 = X.Tz(), t = X.g.t, cx = X.sx(C.x), cy = X.sy(C.y);
       c.save();
+      if (!HDG()) {
       // the chapel floor: pale limestone in rings, a slightly darker outer band
       const fg = c.createRadialGradient(cx, cy, T2, cx, cy, C.r * T2); fg.addColorStop(0, '#D7DACB'); fg.addColorStop(0.75, '#C4C8B8'); fg.addColorStop(1, '#9EA394'); c.fillStyle = fg; c.beginPath(); c.arc(cx, cy, (C.r - 0.25) * T2, 0, TAU); c.fill();
       c.strokeStyle = 'rgba(90,100,90,.25)'; c.lineWidth = Math.max(1, T2 * 0.03); for (const r of [3.4, 6.6, 9.6]) { c.beginPath(); c.arc(cx, cy, r * T2, 0, TAU); c.stroke(); }
       // the three approaches, each outlined by a shallow trench
       for (const a of APP) { const px = -a.dir[1], py = a.dir[0]; for (const sd of [-1, 1]) { const x0 = a.mouth.x - a.dir[0] * 4 + px * sd * 2.7, y0 = a.mouth.y - a.dir[1] * 4 + py * sd * 2.7, x1 = a.mouth.x + a.dir[0] * 5.5 + px * sd * 1.8, y1 = a.mouth.y + a.dir[1] * 5.5 + py * sd * 1.8;
           c.lineCap = 'round'; c.strokeStyle = 'rgba(30,90,110,.55)'; c.lineWidth = T2 * 0.42; c.beginPath(); c.moveTo(X.sx(x0), X.sy(y0)); c.lineTo(X.sx(x1), X.sy(y1)); c.stroke(); c.strokeStyle = 'rgba(190,240,250,.45)'; c.lineWidth = Math.max(1, T2 * 0.05); c.stroke(); } }
+      }
       // the shield of light the crystal throws on the floor (dimming and cracking with its integrity)
       const lk = T.state === 'won' ? 1 : 0.35 + 0.65 * (T.integ / TUNE.INTEG); c.save(); c.globalCompositeOperation = 'lighter'; const sg = c.createRadialGradient(cx, cy, 0, cx, cy, T2 * 3.2); sg.addColorStop(0, rgba('#BFFFE6', 0.45 * lk)); sg.addColorStop(1, rgba('#7FEFC0', 0)); c.fillStyle = sg; emblemPath(c, 'shield', cx, cy + T2 * 0.3, T2 * 3.0); c.fill(); c.strokeStyle = rgba('#DFFFF0', 0.55 * lk); c.lineWidth = Math.max(1.5, T2 * 0.06); c.stroke(); c.restore();
       L.q(Q => { Q.glow(cx, cy + T2 * 0.2, T2 * 3.6, BR.W.col, 0.3 * lk, 0.75); Q.caustic(cx, cy, T2 * 3.2, '#BFFFE6', 0.25 * lk, 2.4, 0.8); });
@@ -781,10 +785,12 @@ var BELFRY_HALL = (() => {
       label(c, 'MOVEMENT AND DODGE ROLL ONLY', W2 / 2, y + 38, 10, BR.N.hi, { w: 900 }); };
     T.ground = (c, L, active) => { if (T.ownLayer) T.ownLayer.drawGround(c);   /* v392 B2: the duel's mini-boss layer when the rift has none */ if (!onScreen(X, C.x, C.y, C.r + 2)) return; const T2 = X.Tz(), t = X.g.t, cx = X.sx(C.x), cy = X.sy(C.y);
       c.save();
+      if (!HDG()) {
       // smooth slate, the shallow water round its edge, three broad brass rings
       const fg = c.createRadialGradient(cx - T2 * 3, cy - T2 * 4, T2 * 2, cx, cy, C.r * T2); fg.addColorStop(0, '#3E505C'); fg.addColorStop(0.7, P.SLATE); fg.addColorStop(1, '#1E2A32'); c.fillStyle = fg; c.beginPath(); c.arc(cx, cy, (C.r - 0.2) * T2, 0, TAU); c.fill();
       c.beginPath(); c.arc(cx, cy, (C.r - 0.2) * T2, 0, TAU); c.arc(cx, cy, (C.r - 1.5) * T2, 0, TAU, true); c.fillStyle = 'rgba(40,110,135,.55)'; c.fill('evenodd'); c.strokeStyle = 'rgba(200,245,250,.35)'; c.lineWidth = Math.max(1, T2 * 0.04); c.beginPath(); c.arc(cx, cy, (C.r - 1.5) * T2, 0, TAU); c.stroke();
       for (const r of [5, 9.5, 13.4]) { c.strokeStyle = 'rgba(30,22,10,.55)'; c.lineWidth = T2 * 0.3; c.beginPath(); c.arc(cx, cy, r * T2, 0, TAU); c.stroke(); c.strokeStyle = P.BRASS; c.lineWidth = T2 * 0.2; c.stroke(); c.strokeStyle = 'rgba(255,235,180,.35)'; c.lineWidth = T2 * 0.05; c.stroke(); }
+      }
       L.q(Q => Q.caustic(cx, cy, (C.r - 0.3) * T2, '#7FE0F0', lowFx() ? 0.06 : 0.1, 5.3, 1));
       // the committed lines: each spinning roller shows where it will go, a countdown ring round it
       if (T.state === 'run') for (const r of T.rol) { if (!r.alive || r.s !== 'spin') continue; const u = clamp(r.t / r.spinT, 0, 1), a = 0.55 + 0.45 * u, x0 = X.sx(r.x), y0 = X.sy(r.y), x1 = X.sx(r.end.x), y1 = X.sy(r.end.y);

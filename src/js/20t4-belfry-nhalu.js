@@ -363,7 +363,7 @@ const BEL_NHALU = (() => {
       return out; },
     propKeep: { every: 30, only: p => p.kind !== 'wheel', box: p => p.kind === 'nwall' ? [-p.w / 2 - 0.5, -4.2, p.w / 2 + 0.5, 0.6] : [-1.2, -4.6, 1.2, 0.8] },
     drawProp(c, FX, p, X, Y, T, t) { if (p.kind === 'column') drawColumn(c, X, Y, T, p); else if (p.kind === 'nwall') drawNorthWall(c, X, Y, T, p); else if (p.kind === 'wheel') drawWheel(c, FX, p, X, Y, T, t); },
-    paintGround(c, A) { paintGround(c, A); },
+    paintGround(c, A) { if (typeof BEL_GROUND !== 'undefined' && BEL_GROUND.arena('nhalu', c, A)) return; /* vNEXT HD (31b1) */ paintGround(c, A); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, t, cam, T); },
     overlay(c, FX, t, T) { overlay(c, FX, t, T); },
     init(FX) { const m = FX.m, M = FX.mem, C = FX.C; m.noTouch = true; m.touchK = 0; m.r = 1.0;

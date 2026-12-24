@@ -22,11 +22,11 @@ var BEL_GROUND = (() => {
   const LAND = {
     belnave:    { fam: 0, g: [2.15, 1.62], base: '#8B9A96', base2: '#6F8286', seam: '#12282B', q: [0.62, 0.75, 0.7, 0.8], t: [1, 1, 1, 1], wall: '#B9BCAE', deep: '#06161C' },
     belcistern: { fam: 0, g: [1.45, 1.10], base: '#9CA5A0', base2: '#7F8D8B', seam: '#16292C', q: [0.30, 0.35, 0.45, 0.8], t: [1, 1, 0.6, 0.5], wall: '#B4B7AA', deep: '#06161C' },
-    belfry:     { fam: 3, g: [2.35, 1.55], base: '#C6C8B8', base2: '#A9B0A4', seam: '#234443', q: [0.36, 0.4, 0.4, 0.6], t: [0.8, 1, 1, 0.5], wall: '#CFCEBE', deep: '#081C24', rings: 1 },
-    belcause:   { fam: 0, g: [3.15, 0.98], base: '#B4B8A8', base2: '#949F95', seam: '#1D3C3D', q: [0.65, 0.75, 0.7, 0.9], t: [1, 0.5, 0, 1], wall: '#C2C3B4', deep: '#081C24' },
-    belbapt:    { fam: 0, g: [1.60, 1.25], base: '#CDCEBF', base2: '#B2B8AA', seam: '#2A5150', q: [0.30, 0.25, 0.3, 0.5], t: [0.8, 1, 1, 0.3], wall: '#D2D1C2', deep: '#081C24', rings: 1 },
-    beltide:    { fam: 0, g: [2.70, 1.25], base: '#B0B5A6', base2: '#929C92', seam: '#1F4241', q: [0.55, 0.6, 0.5, 0.7], t: [1, 0.6, 0.4, 0.8], wall: '#C2C3B4', deep: '#081C24' },
-    belplat:    { fam: 0, g: [2.10, 1.65], base: '#C2C5B8', base2: '#A2AAA4', seam: '#26474A', q: [0.5, 0.45, 0.35, 0.8], t: [0.8, 0.6, 0, 1], wall: '#C8C8BA', deep: '#081C24', rings: 1 },
+    belfry:     { fam: 3, g: [2.35, 1.55], base: '#A5A99B', base2: '#818C85', seam: '#183436', q: [0.36, 0.4, 0.4, 0.6], t: [0.8, 1, 1, 0.5], wall: '#BBBBAC', deep: '#081C24', rings: 1 },
+    belcause:   { fam: 0, g: [3.15, 0.98], base: '#9CA296', base2: '#7B8881', seam: '#17302F', q: [0.65, 0.75, 0.7, 0.9], t: [1, 0.5, 0, 1], wall: '#C2C3B4', deep: '#081C24' },
+    belbapt:    { fam: 0, g: [1.60, 1.25], base: '#A8AC9F', base2: '#87918A', seam: '#1B3A3A', q: [0.30, 0.25, 0.3, 0.5], t: [0.8, 1, 1, 0.3], wall: '#D2D1C2', deep: '#081C24', rings: 1 },
+    beltide:    { fam: 0, g: [2.70, 1.25], base: '#979E93', base2: '#76827D', seam: '#1F4241', q: [0.55, 0.6, 0.5, 0.7], t: [1, 0.6, 0.4, 0.8], wall: '#C2C3B4', deep: '#081C24' },
+    belplat:    { fam: 0, g: [2.10, 1.65], base: '#9BA19A', base2: '#747F80', seam: '#17302F', q: [0.5, 0.45, 0.35, 0.8], t: [0.8, 0.6, 0, 1], wall: '#C8C8BA', deep: '#081C24', rings: 1 },
     belfoundry: { fam: 1, g: [1.85, 1.20], base: '#5A6266', base2: '#454D51', seam: '#0C1012', q: [0.4, 0.1, 0.5, 0.7], t: [0.7, 1, 1, 0.3], wall: '#6A5A50', deep: '#04121A' },
     belstorm:   { fam: 2, g: [0.42, 0.42], base: '#62627A', base2: '#43465A', seam: '#12131D', q: [0.8, 0.5, 0.3, 0.7], t: [0.6, 0.4, 1, 0.8], wall: '#7F8494', deep: '#0C1020' },
   };
