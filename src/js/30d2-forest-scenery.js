@@ -112,6 +112,19 @@ var AF_SCENERY = (() => {
     const GX = 10, GYY = 8, GT = new Map(); function greats(i, j) { const id = j * 4096 + i; let g0 = GT.get(id); if (g0 !== undefined) return g0; g0 = null; const C = []; for (let n = 0; n < 40; n++) { const x = (i + 0.14 + 0.72 * hsh(i, j * 41 + n, 81)) * GX, y = (j + 0.12 + 0.76 * hsh(i, j * 41 + n, 82)) * GYY; if (x < 2 || y < 2 || x >= MW - 2 || y >= MH - 2) continue; const d = dep(x, y); if (d < 1 || d > 5 || !solid(x, y + 0.6) || thin(x, y) || deck(Math.floor(x), Math.floor(y))) continue; C.push([d - (WK[at(Math.floor(x), Math.floor(y + d + 0.7))] ? 1.5 : 0), x, y]); }
       if (C.length) { C.sort((a, b) => a[0] - b[0]); const H = heroes(dis(C[0][1], C[0][2])), k = KIT[bandOf[kin(C[0][1], C[0][2])]].great; out: for (const [, x, y] of C) { if (H.some(h => Math.abs(h.x - x) < h.w + 2.4 && Math.abs(h.y - y) < 5)) continue; for (const s of [1, 0.84, 0.7]) for (const v of [0, 1]) for (const f of v ? [1, -1] : [1]) if (clear(k, v, s, f, x, y)) { g0 = { k, v, x, y, s, f, z: 0, t: 2, sh: 1, big: 1, w: (shape(k, v).b[2] - shape(k, v).b[0]) * s * (v ? 0.36 : 0.44) }; break out; } } }
       GT.set(id, g0); return g0; }
+    /* ---- where a cliff's rock changes (30d5: the even share at the lip passes the half, and the two lands' faces differ) a patch of vines, leaves and flowers hangs over the join: [x, the lip's y,
+       the lower land's number, the higher's]. Found once for the whole forest ---- */
+    const FACE = [0, 0, 1, 0, 2, 1, 2, 3, 1, 4, 4, 4, 4], stands = (x, y) => { const i = y * MW + x; return K[i] !== 8 && K[i] !== 7 && !(K[i] === 0 && T.V && T.V[i]); }, drops = (x, y) => { const i = y * MW + x; return K[i] === 8 || (K[i] === 0 && !!T.V && !!T.V[i]); };
+    const joins = () => { if (T._joins) return T._joins; const J = [], lipOf = (x, y) => { for (const d of [0, 1, -1, 2, -2]) if (stands(x, y + d) && drops(x, y + d + 1)) return y + d + 1; return -1; }, half = (x, y) => { const L = T.shares(x, y); if (L.length < 4 || L[0] + 0 === L[2]) return null; const a = Math.min(L[0], L[2]), b = Math.max(L[0], L[2]); return [a, b, (L[0] === b ? L[1] : L[3]) / (L[1] + L[3])]; };
+      for (let y = 2; y < MH - 5; y++) for (let x = 2; x < MW - 3; x++) { if (!stands(x, y) || !drops(x, y + 1)) continue; const p = half(x, y + 1); if (!p || p[2] < 0.3 || p[2] > 0.7 || FACE[p[0]] === FACE[p[1]]) continue; const y2 = lipOf(x + 1, y), q = half(x + 1, y2 < 0 ? y + 1 : y2); if (!q || q[0] !== p[0] || q[1] !== p[1] || (p[2] - 0.5) * (q[2] - 0.5) > 0) continue;
+        const u = Math.abs(p[2] - q[2]) < 1e-6 ? 0.5 : cl((0.5 - p[2]) / (q[2] - p[2]), 0, 1), jx = x + u, jy = lerp(y + 1, y2 < 0 ? y + 1 : y2, u); if (!drops(x, y + 2) && !drops(x, y + 3)) continue; if (J.some(o => Math.abs(o[0] - jx) < 3.4 && Math.abs(o[1] - jy) < 4)) continue; J.push([jx, jy, p[0], p[1]]); }
+      return (T._joins = J); };
+    const lipAt = (x, y) => { x = Math.floor(x); for (const d of [0, 1, -1, 2, -2, 3, -3]) { const q = Math.floor(y) + d; if (q > 1 && q < MH - 2 && stands(x, q - 1) && drops(x, q)) return q; } return null; };
+    function patches(L, x0, y0) { for (const [jx, jy, a, b] of joins()) { if (jx < x0 || jx >= x0 + 8 || jy < y0 || jy >= y0 + 8) continue; const h = n => hsh(Math.round(jx * 8), Math.round(jy * 8), n), add = (k, v, x, y, s, f, far, must) => { for (const q of [1, 0.86, 0.72]) if (clear(k, v, s * q, f, x, y, far) && !hides(shape(k, v).p, s * q, f, x, y)) { L.push({ k, v, x, y, s: s * q, f, z: 0, run: -1, e2: 1 }); return true; } if (must) L.push({ k, v, x, y, s: s * 0.66, f, z: 0, run: -1, e2: 1 }); return false; };
+        /* the lands' own flowers and lesser falls to either side, thinning out, and the patch itself over them */
+        for (let i = 0; i < 8; i++) { const sd = i & 1 ? 1 : -1, dx = sd * (1.25 + (i >> 1) * 0.62 + 0.3 * h(110 + i)), ly = lipAt(jx + dx, jy); if (ly == null) continue; const r1 = h(120 + i), k = i < 2 || r1 < 0.34 ? 'vinefall' : r1 < 0.68 ? F.FLW[sd < 0 ? landLeft(jx, jy, a, b) : landLeft(jx, jy, b, a)] : 'fern'; add(k, Math.floor(h(130 + i) * F.SP[k].n), jx + dx, ly + (k === 'vinefall' ? 0.02 : 0.10), (k === 'vinefall' ? 1.05 : 0.85) * (1.05 - 0.09 * (i >> 1)), h(140 + i) < 0.5 ? -1 : 1, 0.8); }
+        add('spill', Math.floor(h(101) * 3), jx, jy + 0.04, 1.0 + 0.16 * h(102), h(103) < 0.5 ? -1 : 1, 0.95, true); } }
+    const landLeft = (x, y, a, b) => { const L = T.shares(x - 2, y); let u = 0, v = 0; for (let i = 0; i < L.length; i += 2) { if (L[i] === a) u = L[i + 1]; if (L[i] === b) v = L[i + 1]; } return u >= v ? a : b; };
     /* ---- the plants whose foot is in block (bx, by) of 8 x 8 tiles ---- */
     const BL = new Map();
     function block(bx, by) { const key = by * 4096 + bx; let L = BL.get(key); if (L) return L; L = []; const x0 = bx * 8, y0 = by * 8, HS = []; for (const d of new Set([dis(x0 - 4, y0 - 4), dis(x0 + 12, y0 - 4), dis(x0 - 4, y0 + 12), dis(x0 + 12, y0 + 12), dis(x0 + 4, y0 + 4)])) for (const h of heroes(d)) if (h.x > x0 - 6 && h.x < x0 + 14 && h.y > y0 - 6 && h.y < y0 + 14) { HS.push(h); if (h.x >= x0 && h.x < x0 + 8 && h.y >= y0 && h.y < y0 + 8) L.push(h); }
@@ -141,7 +154,7 @@ var AF_SCENERY = (() => {
           if (at(x, y + 1) === 8 && r2 < 0.5) put('vinefall', x + 0.5 + (r1 - 0.5) * 0.4, y + 1.04, 0.8 + r3 * 0.35, r1 < 0.5, { e: 1 });
           const p = kk === 3 ? (w <= 1.6 ? 0.16 : 0) : kk === 4 || kk === 5 ? (w <= 1.1 ? 0.22 : 0) : w <= 1.6 ? 0.34 : 0.05 * (nz(x / 4, y / 4, 61) > 0.55 ? 2.2 : 0.4);
           if (kk !== 6 && r1 < p) { const fl = r2 < 0.24; if (!solid(x + 0.2 + r3 * 0.6, y + 0.35 + r4 * 0.5 + 0.55)) /* (not where a crown from the south hangs over it: grass is drawn over the ground's picture) */ L.push({ k: fl ? F.FLW[dd] : 'tuft', v: Math.floor(r3 * (fl ? 2 : 3)) + (bn === 0 && !fl && r4 < 0.6 ? 3 - Math.floor(r3 * 3) : 0), x: x + 0.2 + r3 * 0.6, y: y + 0.35 + r4 * 0.5, s: fl ? 0.62 + r4 * 0.2 : 0.62 + r4 * 0.4, f: r4 < 0.5 ? -1 : 1, z: 0, g: 1 }); } } }
-      L.sort((a, b) => a.y - b.y); if (BL.size > 400) for (const k2 of BL.keys()) { BL.delete(k2); if (BL.size <= 300) break; } BL.set(key, L); stats.plants += L.length; return L; }
+      patches(L, x0, y0); L.sort((a, b) => a.y - b.y); if (BL.size > 400) for (const k2 of BL.keys()) { BL.delete(k2); if (BL.size <= 300) break; } BL.set(key, L); stats.plants += L.length; return L; }
 
     /* ---- paint one chunk's share of it (c is in tile px, the whole map's place) ---- */
     function lay(c, q, P, TS) { const w = P.w * TS * q.s, h = P.h * TS * q.s, X0 = q.x * TS, Y0 = q.y * TS; if (q.f < 0) { c.save(); c.translate(X0, 0); c.scale(-1, 1); c.drawImage(P.cv, P.x, P.y, P.w0, P.h0, P.b[0] * TS * q.s, Y0 + P.b[1] * TS * q.s, w, h); c.restore(); } else c.drawImage(P.cv, P.x, P.y, P.w0, P.h0, X0 + P.b[0] * TS * q.s, Y0 + P.b[1] * TS * q.s, w, h); }
@@ -159,7 +172,7 @@ var AF_SCENERY = (() => {
       L.sort((a, b) => (b.run | 0) - (a.run | 0));
       for (const q of L) { const P = PX.get(q.k, q.v, S); if (P.todo) { whole = false; lack.add(q.k + q.v); } if (P.plain) continue;   /* (not painted yet: nothing stands there; a flat shape is never shown) */
         
-        if (q.sh) { shade(c, q, P, TS, 0.5, 0.26, 0.55); foot(c, q.x, q.y + 0.05, 0.55 * q.s, 0.4, TS); } else if (q.e) { shade(c, q, P, TS, 0.12, 0.10, 0.34); }
+        if (q.sh) { shade(c, q, P, TS, 0.5, 0.26, 0.55); foot(c, q.x, q.y + 0.05, 0.55 * q.s, 0.4, TS); } else if (q.e || q.e2) { shade(c, q, P, TS, 0.12, 0.10, 0.34); }
         lay(c, q, P, TS); const dk = q.dk ? 0.42 : q.sh ? [0.30, 0.16, 0][q.t || 0] + (q.dd > 0.62 ? (q.dd - 0.62) * 0.75 : 0) : 0; if (dk) shade(c, q, P, TS, 0, 0, dk); }
       stats.paints++; stats.paintMs += performance.now() - t0; const ck = cy * 4096 + cx; miss.delete(ck); if (!whole) { miss.set(ck, lack); if (miss.size > 60) miss.delete(miss.keys().next().value); } return whole; }
 
@@ -168,7 +181,7 @@ var AF_SCENERY = (() => {
     const me = X.me, g = X.g; let t = 0, lastS = 0, need = '', slow = 0, half = false; const leaves = [], who = [], LAST = new WeakMap();
     const sharp = () => Math.round(X.TS() * Math.min(1.5, X.SK ? X.SK() : 1.5)) * 1.05;
     /* every picture a band can ask for, the commonest first */
-    const LISTS = {}; function names(set, d) { const id = set + '|' + d; if (LISTS[id]) return LISTS[id]; const N = new Set(); if (set < 3) { const B = KIT[set]; for (const q of ['tall', 'mid', 'low', 'under']) for (const e of B[q]) N.add(e[0]); if (B.water) N.add(B.water); N.add(B.great); N.add(B.over); N.add('runroot'); } for (const k of ['tuft', 'vinefall', 'fern', 'rootmat', F.FLW[d]]) if (k) N.add(k); if (d) N.add('hero' + d); const out = []; for (const k of N) for (let v = 0; v < F.SP[k].n; v++) out.push([k, v]); return (LISTS[id] = out); }
+    const LISTS = {}; function names(set, d) { const id = set + '|' + d; if (LISTS[id]) return LISTS[id]; const N = new Set(); if (set < 3) { const B = KIT[set]; for (const q of ['tall', 'mid', 'low', 'under']) for (const e of B[q]) N.add(e[0]); if (B.water) N.add(B.water); N.add(B.great); N.add(B.over); N.add('runroot'); } for (const k of ['tuft', 'vinefall', 'fern', 'rootmat', 'spill', F.FLW[d]]) if (k) N.add(k); if (d) N.add('hero' + d); const out = []; for (const k of N) for (let v = 0; v < F.SP[k].n; v++) out.push([k, v]); return (LISTS[id] = out); }
     /* the bands and districts within REACH of the pet: what they need is asked for (nearest first), the rest let go */
     function plan() { const x = me.x, y = me.y, S = sharp(), seen = new Map(); for (const r of [0, REACH * 0.5, REACH]) for (let i = 0; i < (r ? 8 : 1); i++) { const a = i / 8 * TAU, d = dis(x + Math.cos(a) * r, y + Math.sin(a) * r); if (!seen.has(d)) seen.set(d, r); }
       const key = [...seen.keys()].join() + '|' + Math.round(S) + low(); if (key === need) return; need = key; if (low() !== half) { half = low(); PX.setLow(half); } const sets = new Set([3]); for (const d of seen.keys()) { sets.add(bandOf[d]); sets.add(10 + d); } PX.keep(sets); for (const d of seen.keys()) for (const [k, v] of names(bandOf[d], d)) PX.rec(k, v, S); }
@@ -235,7 +248,7 @@ var AF_SCENERY = (() => {
     /* (always true: this file asks for the second painting itself, once: the ground would try again every other frame) */
     const off = GRD ? GRD.onChunk('flora', 40, (c, R) => { chunk(c, R); return true; }) : null;
     const destroy = () => { if (off) off(); if (offA) offA(); SH.length = 0; miss.clear(); PX.free(); BL.clear(); GT.clear(); LB.clear(); L1.clear(); KEEP = null; BOX.clear(); F.drop(); leaves.length = 0; };
-    const self = { ents, update, drawGround, preload, destroy, chunk, warned, plan, bytes: PX.bytes, leaves, who, miss, stats, PX, block, paint, clear, okPt, shape, box, KIT, lay, shade, solid, dis, dep, limb, LCX, LCY };
+    const self = { ents, update, drawGround, preload, destroy, chunk, warned, plan, bytes: PX.bytes, leaves, who, miss, stats, PX, block, paint, clear, okPt, shape, box, KIT, lay, shade, solid, dis, dep, joins, limb, LCX, LCY };
     return self; }
   API.make = make; API.fields = fields; API.hsh = hsh; API.nz = nz; return API;
 })();
