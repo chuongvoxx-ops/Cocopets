@@ -8,7 +8,8 @@
 const { load, rig } = require('./_forest-hunt-lib.js'), BL = require('./_forest-boss-lib').load(true); const SEEDS = +process.env.SEEDS || 40, L = load(), D = L.AF_DATA, C = L.AF_HUNT.C, hyp = Math.hypot;
 let n = 0, bad = 0; const ok = (c, s) => { n++; if (!c) bad++; if (!c || process.env.V) console.log((c ? 'ok   ' : 'FAIL ') + s); return !!c; };
 /* measured: [level, how many pets, attacks a second over a fight, gear (its attack over the reference pet's), what that gear is] */
-const PET = [[36, 1, 17.4, 2, 'third stage, 4-star weapon +2'], [36, 3, 21, 2, 'the same, three of them'], [117, 1, 32, 3.2, 'fifth stage, 5-star weapon +4'], [117, 3, 38, 3.2, 'the same, three of them']], ROAD = +(process.env.ROAD || 0.6);
+/* ROAD: the share of that while running beside a beast in flight (tests/_forest-hunt-play.js) */
+const PET = [[36, 1, 17.4, 2, 'third stage, 4-star weapon +2'], [36, 3, 21, 2, 'the same, three of them'], [117, 1, 32, 3.2, 'fifth stage, 5-star weapon +4'], [117, 3, 38, 3.2, 'the same, three of them']], ROAD = +(process.env.ROAD || 0.75);
 const BARE = [[36, 1, 5.6, 1, 'first stage, no weapon'], [117, 1, 5.4, 1, 'first stage, no weapon'], [36, 1, 73, 5.4, 'last stage, 6-star weapon +10'], [117, 1, 74, 5.4, 'last stage, 6-star weapon +10']];
 const REACH = 5, V = C.PET_V, STEP = 100;
 function hunt(sp, seed, hpMax, dps) {
