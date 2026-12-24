@@ -874,6 +874,7 @@ AF.mod('hunt', (X, made) => {
     pickMove: (id, q) => (Bm.pick ? Bm.pick(id, q) : -1),
     retire: id => { if (Bm.retire) Bm.retire(id); },
   } : null;
+  const roams = (sp, d) => { const q = typeof AF_BOSS !== 'undefined' && AF_BOSS.of(sp), r = q && q.roam; return r === true || !!(r && r.includes(d)); };
   const H = AF_HUNT.create({
     state: br && br.hunt,
     stats: () => { const L = Pm && Pm.level ? Pm.level() : 1, s = Bm && Bm.stats ? Bm.stats(L + 2) : null; return s && s.hp > 0 ? s.hp : 1000; },
@@ -881,7 +882,7 @@ AF.mod('hunt', (X, made) => {
     /* (AF-int) what this build can show: a species whose boss file is not here yet has no body, and a district the population does
        not fill yet is bare: neither is given a roaming beast. Both open by themselves as the files and AF_POP.C.PASS do */
     able: sp => !Bm || typeof AF_BOSS === 'undefined' || !!AF_BOSS.of(sp),
-    legal: (sp, d) => !Pm || !Bm || typeof AF_POP === 'undefined' || !AF_POP.C.BEASTS || AF_POP.C.BEASTS.includes(d),
+    legal: (sp, d) => !Pm || !Bm || typeof AF_POP === 'undefined' || !AF_POP.C.BEASTS || AF_POP.C.BEASTS.includes(d) || roams(sp, d),   // (a boss file may say that its body has been tried in more arenas: spec.roam)
     geo: W && W.along && W.line ? (ref, f) => { const l = W.line(ref); if (!l || l.length < 2) return null; let len = 0; for (let i = 1; i < l.length; i++) len += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); return W.along(ref, f * len); } : null,
   });
   if (br) br.hunt = H.state();                    // the director's state is the save branch: saving st saves the hunt
