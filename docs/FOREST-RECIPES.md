@@ -38,8 +38,8 @@ Not upgrades, listed so nothing is hidden: the Armoury forge makes a *new* piece
 | rich seam | 24 seams, back in 360 s: 4 flawless gems of its element, 1 upgrade stone, 1 high-grade catalyst | pass 1 |
 | a regular defeated | 880 home slots, back in 90–114 s: its species’ part and 1 binding fibre, a second part 1 time in 4; every fifth kill a refined part of that slot to choose | pass 1 |
 | a mini-boss defeated | 3 roam at a time, replaced 120–180 s after a kill: its trophy, 3 catalysts, 4 ordinary parts to choose | pass 1 |
-| herb patch | 36 patches, back in 90 s: leaf polish | pass 2 |
-| mushroom patch | 36 patches, back in 90 s: cap resin | pass 2 |
+| herb patch | 36 patches, back in 180 s: leaf polish (and the herbs along the passages) | pass 1 |
+| mushroom patch | 36 patches, back in 180 s: cap resin (and the mushrooms along the passages) | pass 1 |
 
 ### The field exchange (one way; no pets, no equipment, no crystals, nothing for coins)
 
@@ -49,6 +49,7 @@ Not upgrades, listed so nothing is hidden: the Armoury forge makes a *new* piece
 | `gem2` | 3 × any flawless forest gem | 1 × one chosen of: Flawless Aquamarine, Flawless Frost Opal, Flawless Moss Agate, Flawless Pyrope, Flawless Peridot, Flawless Heliodor, Flawless Rose Quartz, Flawless Night Amethyst, Emerald, Sapphire | yes: a camp's exchange screen |
 | `part` | 4 × any common part | 1 × one chosen of: Antler chip, Sail plume, Basalt plate, Corkhide, Coil tendon, Petal veil, Ember pin | yes: a camp's exchange screen |
 | `fibre` | 8 × Binding fibre | 1 × one chosen of: Honed antler, Dressed sail plume, Cut basalt plate, Cured corkhide, Wound coil tendon, Pressed petal veil, Tempered ember pin | yes: a camp's exchange screen |
+| `herb` | 6 × any:herb part | 1 × one chosen of: Honed antler, Dressed sail plume, Cut basalt plate, Cured corkhide, Wound coil tendon, Pressed petal veil, Tempered ember pin | yes: a camp's exchange screen |
 | `ref` | 3 × any refined part | 1 × one chosen of: Honed antler, Dressed sail plume, Cut basalt plate, Cured corkhide, Wound coil tendon, Pressed petal veil, Tempered ember pin | yes: a camp's exchange screen |
 | `cat` | 3 × Catalyst | 1 × Skyglass Shard or 1 × Phoenix Ember | yes: a camp's exchange screen |
 | `cat2` | 3 × High-grade Catalyst | 1 × Dragonstar Heart | yes: a camp's exchange screen |
@@ -93,8 +94,8 @@ Minutes are computed, not measured in play: a mining circuit of one district on 
 | `af_fibre` Binding fibre | 0.2 | a regular defeated |
 | `any:ref:weapon` any refined weapon part | 0.8 | drop: regulars (3 kinds) |
 | `any:trophy` any trophy | 5.0 | drop: mini-bosses (7 kinds) |
-| `af_polish` Leaf polish | 0.8 | herb patch [pass 2] |
-| `af_resin` Cap resin | 0.8 | mushroom patch [pass 2] |
+| `af_polish` Leaf polish | 1.0 | herb patch |
+| `af_resin` Cap resin | 1.0 | mushroom patch |
 | `wmat:iron` Iron Stone | 0.3 | exchange `stone1`: 1 × Upgrade Stone |
 | `wmat:moon` Moonsilver Stone | 0.4 | exchange `wpart2`: 3 × Coil tendon |
 | `wmat:sky` Skyglass Shard | 0.4 | exchange `wpart3`: 3 × Ember pin |
@@ -641,39 +642,39 @@ Status: **forest** = reachable from renewable forest yields by the exchanges abo
 | Armour (73 designs, 6 rarities) | every rank | — | — | — | NO upgrade recipe exists in the live game: a piece’s rarity and roll are fixed when it drops | — | — |
 | Armour Refit, Common (9 designs) *(proposed)* | each of 5 steps | `any:part:armour` any armour part | 2 | forest | drop: regulars (2 kinds) | — | 0.3 |
 |  |  | `af_fibre` Binding fibre | 2 | forest | a regular defeated | — | 0.3 |
-|  |  | `af_polish` Leaf polish | 1 | forest | herb patch [pass 2] | — | 0.8 |
+|  |  | `af_polish` Leaf polish | 1 | forest | herb patch | — | 1.0 |
 |  |  | `af_stone` Upgrade Stone | 1 | forest | ordinary seam | rich seam | 0.3 |
 |  |  | `cur:coins` Coins | 250 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 | | | | | | *raises the piece’s own roll by a fifth of its rarity’s band, never its rarity* | | |
 | Armour Refit, Uncommon (9 designs) *(proposed)* | each of 5 steps | `any:part:armour` any armour part | 3 | forest | drop: regulars (2 kinds) | — | 0.4 |
 |  |  | `af_fibre` Binding fibre | 3 | forest | a regular defeated | — | 0.5 |
-|  |  | `af_polish` Leaf polish | 1 | forest | herb patch [pass 2] | — | 0.8 |
+|  |  | `af_polish` Leaf polish | 1 | forest | herb patch | — | 1.0 |
 |  |  | `af_stone` Upgrade Stone | 2 | forest | ordinary seam | rich seam | 0.5 |
 |  |  | `cur:coins` Coins | 500 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 | | | | | | *raises the piece’s own roll by a fifth of its rarity’s band, never its rarity* | | |
 | Armour Refit, Rare (13 designs) *(proposed)* | each of 5 steps | `any:part:armour` any armour part | 4 | forest | drop: regulars (2 kinds) | — | 0.5 |
 |  |  | `af_fibre` Binding fibre | 4 | forest | a regular defeated | — | 0.7 |
-|  |  | `af_polish` Leaf polish | 2 | forest | herb patch [pass 2] | — | 1.7 |
+|  |  | `af_polish` Leaf polish | 2 | forest | herb patch | — | 2.0 |
 |  |  | `af_stone` Upgrade Stone | 3 | forest | ordinary seam | rich seam | 0.8 |
 |  |  | `cur:coins` Coins | 750 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 | | | | | | *raises the piece’s own roll by a fifth of its rarity’s band, never its rarity* | | |
 | Armour Refit, Epic (13 designs) *(proposed)* | each of 5 steps | `any:part:armour` any armour part | 5 | forest | drop: regulars (2 kinds) | — | 0.7 |
 |  |  | `af_fibre` Binding fibre | 5 | forest | a regular defeated | — | 0.8 |
-|  |  | `af_polish` Leaf polish | 2 | forest | herb patch [pass 2] | — | 1.7 |
+|  |  | `af_polish` Leaf polish | 2 | forest | herb patch | — | 2.0 |
 |  |  | `af_stone` Upgrade Stone | 4 | forest | ordinary seam | rich seam | 1.1 |
 |  |  | `any:ref:armour` any refined armour part | 1 | forest | drop: regulars (2 kinds) | — | 0.8 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 | | | | | | *raises the piece’s own roll by a fifth of its rarity’s band, never its rarity* | | |
 | Armour Refit, Legendary (13 designs) *(proposed)* | each of 5 steps | `any:part:armour` any armour part | 6 | forest | drop: regulars (2 kinds) | — | 0.8 |
 |  |  | `af_fibre` Binding fibre | 6 | forest | a regular defeated | — | 1.0 |
-|  |  | `af_polish` Leaf polish | 3 | forest | herb patch [pass 2] | — | 2.5 |
+|  |  | `af_polish` Leaf polish | 3 | forest | herb patch | — | 3.0 |
 |  |  | `af_stone` Upgrade Stone | 5 | forest | ordinary seam | rich seam | 1.4 |
 |  |  | `any:ref:armour` any refined armour part | 2 | forest | drop: regulars (2 kinds) | — | 1.7 |
 |  |  | `cur:coins` Coins | 1250 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 | | | | | | *raises the piece’s own roll by a fifth of its rarity’s band, never its rarity* | | |
 | Armour Refit, Mythic (13 designs) *(proposed)* | each of 5 steps | `any:part:armour` any armour part | 7 | forest | drop: regulars (2 kinds) | — | 0.9 |
 |  |  | `af_fibre` Binding fibre | 7 | forest | a regular defeated | — | 1.2 |
-|  |  | `af_polish` Leaf polish | 3 | forest | herb patch [pass 2] | — | 2.5 |
+|  |  | `af_polish` Leaf polish | 3 | forest | herb patch | — | 3.0 |
 |  |  | `af_stone` Upgrade Stone | 6 | forest | ordinary seam | rich seam | 1.6 |
 |  |  | `any:ref:armour` any refined armour part | 3 | forest | drop: regulars (2 kinds) | — | 2.5 |
 |  |  | `cur:coins` Coins | 1500 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
@@ -686,39 +687,39 @@ Status: **forest** = reachable from renewable forest yields by the exchanges abo
 | Headgear (72 designs, 6 rarities) | every rank | — | — | — | NO upgrade recipe exists in the live game: a piece’s rarity and roll are fixed when it drops | — | — |
 | Headgear Refit, Common (8 designs) *(proposed)* | each of 5 steps | `any:part:headgear` any headgear part | 2 | forest | drop: regulars (2 kinds) | — | 0.3 |
 |  |  | `af_fibre` Binding fibre | 2 | forest | a regular defeated | — | 0.3 |
-|  |  | `af_resin` Cap resin | 1 | forest | mushroom patch [pass 2] | — | 0.8 |
+|  |  | `af_resin` Cap resin | 1 | forest | mushroom patch | — | 1.0 |
 |  |  | `af_stone` Upgrade Stone | 1 | forest | ordinary seam | rich seam | 0.3 |
 |  |  | `cur:coins` Coins | 250 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 | | | | | | *raises the piece’s own roll by a fifth of its rarity’s band, never its rarity* | | |
 | Headgear Refit, Uncommon (8 designs) *(proposed)* | each of 5 steps | `any:part:headgear` any headgear part | 3 | forest | drop: regulars (2 kinds) | — | 0.4 |
 |  |  | `af_fibre` Binding fibre | 3 | forest | a regular defeated | — | 0.5 |
-|  |  | `af_resin` Cap resin | 1 | forest | mushroom patch [pass 2] | — | 0.8 |
+|  |  | `af_resin` Cap resin | 1 | forest | mushroom patch | — | 1.0 |
 |  |  | `af_stone` Upgrade Stone | 2 | forest | ordinary seam | rich seam | 0.5 |
 |  |  | `cur:coins` Coins | 500 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 | | | | | | *raises the piece’s own roll by a fifth of its rarity’s band, never its rarity* | | |
 | Headgear Refit, Rare (16 designs) *(proposed)* | each of 5 steps | `any:part:headgear` any headgear part | 4 | forest | drop: regulars (2 kinds) | — | 0.5 |
 |  |  | `af_fibre` Binding fibre | 4 | forest | a regular defeated | — | 0.7 |
-|  |  | `af_resin` Cap resin | 2 | forest | mushroom patch [pass 2] | — | 1.7 |
+|  |  | `af_resin` Cap resin | 2 | forest | mushroom patch | — | 2.0 |
 |  |  | `af_stone` Upgrade Stone | 3 | forest | ordinary seam | rich seam | 0.8 |
 |  |  | `cur:coins` Coins | 750 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 | | | | | | *raises the piece’s own roll by a fifth of its rarity’s band, never its rarity* | | |
 | Headgear Refit, Epic (16 designs) *(proposed)* | each of 5 steps | `any:part:headgear` any headgear part | 5 | forest | drop: regulars (2 kinds) | — | 0.7 |
 |  |  | `af_fibre` Binding fibre | 5 | forest | a regular defeated | — | 0.8 |
-|  |  | `af_resin` Cap resin | 2 | forest | mushroom patch [pass 2] | — | 1.7 |
+|  |  | `af_resin` Cap resin | 2 | forest | mushroom patch | — | 2.0 |
 |  |  | `af_stone` Upgrade Stone | 4 | forest | ordinary seam | rich seam | 1.1 |
 |  |  | `any:ref:headgear` any refined headgear part | 1 | forest | drop: regulars (2 kinds) | — | 0.8 |
 |  |  | `cur:coins` Coins | 1000 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 | | | | | | *raises the piece’s own roll by a fifth of its rarity’s band, never its rarity* | | |
 | Headgear Refit, Legendary (12 designs) *(proposed)* | each of 5 steps | `any:part:headgear` any headgear part | 6 | forest | drop: regulars (2 kinds) | — | 0.8 |
 |  |  | `af_fibre` Binding fibre | 6 | forest | a regular defeated | — | 1.0 |
-|  |  | `af_resin` Cap resin | 3 | forest | mushroom patch [pass 2] | — | 2.5 |
+|  |  | `af_resin` Cap resin | 3 | forest | mushroom patch | — | 3.0 |
 |  |  | `af_stone` Upgrade Stone | 5 | forest | ordinary seam | rich seam | 1.4 |
 |  |  | `any:ref:headgear` any refined headgear part | 2 | forest | drop: regulars (2 kinds) | — | 1.7 |
 |  |  | `cur:coins` Coins | 1250 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
 | | | | | | *raises the piece’s own roll by a fifth of its rarity’s band, never its rarity* | | |
 | Headgear Refit, Mythic (12 designs) *(proposed)* | each of 5 steps | `any:part:headgear` any headgear part | 7 | forest | drop: regulars (2 kinds) | — | 0.9 |
 |  |  | `af_fibre` Binding fibre | 7 | forest | a regular defeated | — | 1.2 |
-|  |  | `af_resin` Cap resin | 3 | forest | mushroom patch [pass 2] | — | 2.5 |
+|  |  | `af_resin` Cap resin | 3 | forest | mushroom patch | — | 3.0 |
 |  |  | `af_stone` Upgrade Stone | 6 | forest | ordinary seam | rich seam | 1.6 |
 |  |  | `any:ref:headgear` any refined headgear part | 3 | forest | drop: regulars (2 kinds) | — | 2.5 |
 |  |  | `cur:coins` Coins | 1500 | soft | every fight (the engine’s own coin drops, in the forest too), town | — | — |
@@ -765,20 +766,20 @@ Status: **forest** = reachable from renewable forest yields by the exchanges abo
 | Anima ascension (Belial, Gabriel, Mammon) | form 2 → 3 | 21 | — | 1000 |
 | Anima ascension (Raziel, Uriel, Jörmungandr, Bahamut) | form 2 → 3 | 21 | — | 1000 |
 | Anima ascension (Abaddon, Asmodeus, Leviathan) | form 2 → 3 | 12 | — | 1000 |
-| Armour Refit, Common (9 designs) | each of 5 steps | 1.7 | 250 | — |
-| Armour Refit, Uncommon (9 designs) | each of 5 steps | 2.3 | 500 | — |
-| Armour Refit, Rare (13 designs) | each of 5 steps | 3.7 | 750 | — |
-| Armour Refit, Epic (13 designs) | each of 5 steps | 5.1 | 1000 | — |
-| Armour Refit, Legendary (13 designs) | each of 5 steps | 7.3 | 1250 | — |
-| Armour Refit, Mythic (13 designs) | each of 5 steps | 8.8 | 1500 | — |
-| Headgear Refit, Common (8 designs) | each of 5 steps | 1.7 | 250 | — |
-| Headgear Refit, Uncommon (8 designs) | each of 5 steps | 2.3 | 500 | — |
-| Headgear Refit, Rare (16 designs) | each of 5 steps | 3.7 | 750 | — |
-| Headgear Refit, Epic (16 designs) | each of 5 steps | 5.1 | 1000 | — |
-| Headgear Refit, Legendary (12 designs) | each of 5 steps | 7.3 | 1250 | — |
-| Headgear Refit, Mythic (12 designs) | each of 5 steps | 8.8 | 1500 | — |
+| Armour Refit, Common (9 designs) | each of 5 steps | 1.9 | 250 | — |
+| Armour Refit, Uncommon (9 designs) | each of 5 steps | 2.4 | 500 | — |
+| Armour Refit, Rare (13 designs) | each of 5 steps | 4.0 | 750 | — |
+| Armour Refit, Epic (13 designs) | each of 5 steps | 5.4 | 1000 | — |
+| Armour Refit, Legendary (13 designs) | each of 5 steps | 7.8 | 1250 | — |
+| Armour Refit, Mythic (13 designs) | each of 5 steps | 9.2 | 1500 | — |
+| Headgear Refit, Common (8 designs) | each of 5 steps | 1.9 | 250 | — |
+| Headgear Refit, Uncommon (8 designs) | each of 5 steps | 2.4 | 500 | — |
+| Headgear Refit, Rare (16 designs) | each of 5 steps | 4.0 | 750 | — |
+| Headgear Refit, Epic (16 designs) | each of 5 steps | 5.4 | 1000 | — |
+| Headgear Refit, Legendary (12 designs) | each of 5 steps | 7.8 | 1250 | — |
+| Headgear Refit, Mythic (12 designs) | each of 5 steps | 9.2 | 1500 | — |
 
-A weapon from +0 to +10: about **50 minutes** (three- to five-star) or **75 minutes** (six-star) of forest play for the materials, beside 10000 coins and 550 crystals. A pet's six evolutions: about **11 minutes** for the gems, beside 3000 crystals and the bond levels. A Mythic piece's five Refit steps: about **44 minutes** (armour), **44 minutes** (headgear).
+A weapon from +0 to +10: about **50 minutes** (three- to five-star) or **75 minutes** (six-star) of forest play for the materials, beside 10000 coins and 550 crystals. A pet's six evolutions: about **11 minutes** for the gems, beside 3000 crystals and the bond levels. A Mythic piece's five Refit steps: about **46 minutes** (armour), **46 minutes** (headgear).
 
 ## 7. Verdict
 
@@ -786,4 +787,4 @@ A weapon from +0 to +10: about **50 minutes** (three- to five-star) or **75 minu
 - Missing consumables: 0. Circular without a source: 0. Closed level bands: 0 (bands checked: pet levels 1–11, 12–27, 28–43, 44–59, 60–200; the forest is open from level 1 and scales to the party, so every forest path is open in every band).
 - Existing currency rows (not gaps): crystals 134, coins 132. Requirements (not spent): 7.
 - Slots with no live recipe: armour, headgear (covered by the proposed Refit; without it they stay "no recipe exists").
-- Not in play yet (pass 2), although counted as reachable above: herb patch, mushroom patch, exchange `page`, Refit in the smith's UI.
+- Not in play yet (pass 2), although counted as reachable above: exchange `page`, Refit in the smith's UI.
