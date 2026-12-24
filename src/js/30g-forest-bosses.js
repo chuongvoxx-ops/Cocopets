@@ -212,7 +212,7 @@ AF.mod('bosses', (X, made) => {
   function fx(b, kind, c, sub) {
     /*<FA-props>*/ if (typeof AF_FX !== 'undefined' && AF_FX.boss(b, kind, c, sub)) { if (kind === 'sub') call('shake', 4, 0.15); return; } /*</FA-props>*/
     const col = b.spec.col.tell;
-    if (kind === 'tell') { AF.emit('af:boss:cast', { id: b.id, sp: b.sp, move: c.ix, name: c.M.name, key: c.key || null }); if (X.sfx && X.sfx.hum) try { X.sfx.hum(); } catch (e) {} return; }
+    if (kind === 'tell') { const e = { id: b.id, sp: b.sp, move: c.ix, name: c.M.name, key: c.key || null }; AF.emit('af:boss:cast', e); if (!e.heard /* (30k4 gives the move its own warning: the plain hum only without it) */ && X.sfx && X.sfx.hum) try { X.sfx.hum(); } catch (e) {} return; }
     if (kind === 'retire') { b.pose.k = 'idle'; return; }
     if (kind === 'strike') { call('shake', 3, 0.12); return; }
     if (kind === 'sub' && sub) { const sh0 = sub.s ? sub.s(0) : sub.sw, sh = Array.isArray(sh0) ? sh0[0] : sh0; if (!sh) return;
