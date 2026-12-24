@@ -1,10 +1,13 @@
-/* ---------- BEL_GUARDS: three beasts of the Ancient Forest at the Belfry's dungeon gates (v639 HD guards) ----------
+/* ---------- BEL_GUARDS: five beasts of the Ancient Forest at the Belfry's gates (v639 HD guards; vNEXT HD: the hall's and the lift's) ----------
    The user: "Just use 3 of the mini bosses from ancient forest for the mini bosses in belfry ... Adjust the hp and damage of it accordingly to the
    level recommended here." The giant evil Cocopets at the three gates give their places to
        church   the Drowned Lower Church      Gloomfin   -> Nacrecoil
        foundry  the Bell Foundry Undercroft   Clangrot   -> the Hollow Cantor
        storm    the Storm Galleries           Squallmaw  -> Orivane
-   ONE LINE A GUARD: BEASTS below. A line for `hall` (Brinefang) or `cistern` (Knellmaw) and that guard changes too; take one away and the old one is back.
+       hall     the Hall of Three Tides       Brinefang  -> Sirocca   (she comes out as the doorway rises)
+       cistern  the Clapper Counterweights    Knellmaw   -> Raku      (at the lift)
+   ONE LINE A GUARD: BEASTS below; take one away and the old one is back. `zone`: its hall where the stage is one big grid of its own (world tiles); `dir`: which way
+   the gate looks, if not south.
    WHAT STAYS THE OLD GUARD'S (20zz9, 20n placeGuard): its body in the engine (a lesser boss), its health and its blow's unit, its post, asleep and waking,
    its way home, the seal on the gate, the plate over its head, its fall and all that follows from it. The beast takes over what it DOES (AF_BOSS's move
    runner with the beast's own six moves) and how it LOOKS (its model, its effects, its warning sounds). No flight, no clash, no trophy.
@@ -26,6 +29,8 @@ var BEL_GUARDS = (() => {
     nacrecoil: { name: 'Nacrecoil', short: 'Nacrecoil', core: '#F1FFFD', cry: ['Hrrrm...', 'Hssss...', 'Hrrooooh!'] },
     hollowcantor: { name: 'The Hollow Cantor', short: 'Hollow Cantor', core: '#EBDDFF', cry: ['Hmmmm...', 'Ooooh...', 'Dong.'] },
     orivane: { name: 'Orivane', short: 'Orivane', core: '#FFF9E2', cry: ['Grrr...', 'Rrrah!', 'Hrraaaah!'] },
+    sirocca: { name: 'Sirocca', short: 'Sirocca', core: '#F2FFF6', cry: ['Krrr...', 'Skree!', 'Skreeeee!'] },
+    raku: { name: 'Raku', short: 'Raku', core: '#FFF0DC', cry: ['Hoo...', 'Hoo-ha!', 'Hraaah!'] },
   };
   /* need: metres of open way towards the pet that a move must have, or it is not chosen; lock: seconds before the blow at which its aim stands still, where the
      forest's own leave no way out on foot in a walled hall */
@@ -33,6 +38,8 @@ var BEL_GUARDS = (() => {
     church: { id: 'nacrecoil', sub: 'A pearl dragon the alien sea has swallowed bars the gate to the Hall of Three Tides', need: { 0: 2 }, band: 0, life: 0.157 },
     foundry: { id: 'hollowcantor', sub: 'A bell demon rings for the drowned at the foundry gate', need: { 3: 3 }, band: 1, life: 0.142 },
     storm: { id: 'orivane', sub: 'A crowned thunder dragon holds the stair to the bell platform', need: {}, lock: { 2: 0.65 }, band: 1, life: 0.140 },
+    hall: { id: 'sirocca', sub: 'A forktail wyvern stoops out of the storm and lands before the risen door', need: {}, lock: { 2: 0.42 }, band: 0, life: 1.51, zone: { x: 41.5, y: 43.5, w: 22, h: 22 } },
+    cistern: { id: 'raku', sub: 'A red-handed ape has made the lift his throne', need: {}, lock: { 0: 0.45, 5: 0.7 }, band: 0, life: 1.47, zone: { x: 22.5, y: 14, w: 14, h: 12 }, dir: [-1, 0] },
   };
   const C = { SPRING: 1.5, AT: 1.2, SIXTH: 2.25, HARD: 1.5, POST: 2.75, LATE: 0.6, FULL: 11, SMALL: 0.85, OUT_S: 2, WALL: 0.93 };
   const W1 = typeof window !== 'undefined' ? window : {}, hyp = Math.hypot, TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -46,8 +53,8 @@ var BEL_GUARDS = (() => {
   /* its numbers, in play: a blow is HARD of the old guard's five (20n m.belHard), its health `life` of what the old one's comes to */
   function tune(key, m) { const B = BEASTS[key]; if (!SET[key] || !B || !m) return; m.belHard = C.HARD; m.maxhp = m.hp = Math.round(m.maxhp * B.life); }
   /* its post: in front (south) of the gate where its body has room all round, near the middle, in sight of the gate; null: the old guard's */
-  function post(X, key, g) { if (!SET[key] || !g) return null; const M = X.M, rm = ((M && M.rooms) || []).filter(r => g.x >= r.x && g.x <= r.x + r.w && g.y >= r.y - 1 && g.y <= r.y + r.h).sort((p, q) => q.w * q.h - p.w * p.h)[0]; let best = null, bs = -1e9;
-    for (let dy = 2; dy <= 4.5; dy += 0.25) for (let dx = -3; dx <= 3; dx += 0.5) { const x = g.x + dx, y = g.y + dy; if (X.blocked(x, y, C.WALL, 0) || (rm && (x < rm.x + 1 || x > rm.x + rm.w - 1 || y > rm.y + rm.h - 1))) continue; let open = 0; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, c = Math.cos(a), s = Math.sin(a); if (!X.blocked(x + c * 1.7, y + s * 1.7, 0.4, 0)) open++; if (s > -0.3 && !X.blocked(x + c * 2.6, y + s * 2.6, 0.3, 0)) open += 0.5; } const q = open * 0.22 - Math.abs(dy - C.POST) * 1.1 - Math.abs(dx) * 0.4; if (q > bs) { bs = q; best = { x, y }; } }
+  function post(X, key, g) { if (!SET[key] || !g) return null; const M = X.M, D = BEASTS[key].dir || [0, 1], rm = BEASTS[key].zone || ((M && M.rooms) || []).filter(r => g.x >= r.x && g.x <= r.x + r.w && g.y >= r.y - 1 && g.y <= r.y + r.h).sort((p, q) => q.w * q.h - p.w * p.h)[0]; let best = null, bs = -1e9;
+    for (let dy = 2; dy <= 4.5; dy += 0.25) for (let dx = -3; dx <= 3; dx += 0.5) { const x = g.x + dx * D[1] + dy * D[0], y = g.y + dy * D[1] + dx * D[0]; if (X.blocked(x, y, C.WALL, 0) || (rm && (x < rm.x + 1 || x > rm.x + rm.w - 1 || y > rm.y + rm.h - 1))) continue; let open = 0; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, c = Math.cos(a), s = Math.sin(a); if (!X.blocked(x + c * 1.7, y + s * 1.7, 0.4, 0)) open++; if (s > -0.3 && !X.blocked(x + c * 2.6, y + s * 2.6, 0.3, 0)) open += 0.5; } const q = open * 0.22 - Math.abs(dy - C.POST) * 1.1 - Math.abs(dx) * 0.4; if (q > bs) { bs = q; best = { x, y }; } }
     return best; }
   /* the scale for a hall */
   const scaleOf = room => (room ? cl(Math.min(room.w, room.h) / C.FULL, C.SMALL, 1) : 1);
@@ -150,12 +157,13 @@ var BEL_GUARDS = (() => {
   function dress(key) { SET[key] = can(key); return SET[key]; }
   /* and hands the engine's body over once it stands there */
   function take(X, key, m, Cx) {
-    const B = BEASTS[key]; if (!SET[key] || !m || !m.calMini) return null; const N = NAMES[B.id], S = m.calMini, room = ((X.M && X.M.rooms) || []).filter(r => m.x >= r.x && m.x < r.x + r.w && m.y >= r.y && m.y < r.y + r.h).sort((p, q) => q.w * q.h - p.w * p.h)[0] || null;
+    const B = BEASTS[key]; if (!SET[key] || !m || !m.calMini) return null; const N = NAMES[B.id], S = m.calMini, room = B.zone || ((X.M && X.M.rooms) || []).filter(r => m.x >= r.x && m.x < r.x + r.w && m.y >= r.y && m.y < r.y + r.h).sort((p, q) => q.w * q.h - p.w * p.h)[0] || null;
     let b; try { b = run({ X, m, id: B.id, k: scaleOf(room), room, leash: S.leash || 15, need: B.need, lock: B.lock, fx, lay: b2 => lay(b2) }); } catch (e) { say('take', e); return null; }
     S.home.x = m.x; S.home.y = m.y; b.X = X; b.key = key; b.band = B.band; b.view = viewOf(b); LIVE = b; m.belBeast = b; m.phase = 0; m.bk = Object.assign({}, m.bk, { ai: 'belbeast', spd: (b.spec.speed || 3) * b.k }); m.z = 0;
     const G = ((typeof EVIL_MINI !== 'undefined' && EVIL_MINI.guards(X)) || []).find(q => q.m === m); b.G = G || null; if (G) { G.def = S.def = Object.assign({}, S.def, { cry: N.cry, short: N.short }); }
     m.hdBoss = (c, q, x, y, r) => drawBody(b, c, x, y, r);
     { const h = typeof HD !== 'undefined' && HD && HD.on('belfry') && HD.ctx(); if (h && h.X === X) equip(b, h); }      // (a guard that comes later than its stage)
+    { const A = VO(); if (A) b.todo = [() => sound(b, 'call', () => A.arrive(B.id)), () => sound(b, 'blow', () => A.blow(B.id))].concat([0, 1, 2, 3, 4, 5].map(ix => () => sound(b, ix, () => A.warn(B.id, ix, leadOf(b, ix))))); }      // (its voice, for one that comes later than its stage's loading: one sound every few frames; those made already cost nothing)
     const L = Cx.layer; Cx.layer = { update(dt) { if (L) L.update(dt); try { frame(b, dt); } catch (e) { if (!b.bad) { b.bad = 1; say('frame', e); } } }, drawGround(c) { if (L) L.drawGround(c); drawGround(b, c); }, drawOver(c) { if (L) L.drawOver(c); words(b, c); } };
     return b;
   }
@@ -178,7 +186,9 @@ var BEL_GUARDS = (() => {
 
   /* every frame of play, after the old layer's */
   function frame(b, dt) {
-    const m = b.em, X = b.X, G = b.G;
+    const m = b.em, X = b.X, G = b.G; if (b.todo && b.todo.length && (b.todoN = (b.todoN || 0) + 1) % 6 === 0) try { b.todo.shift()(); } catch (e) { b.todo = null; }
+    /* (the loading screen ends after 22 s on a slow device, its work done or not: what is left of the model is made while the beast waits, and at once when the pet comes near) */
+    if (!m.dead && !b.whole && typeof AF_WARM !== 'undefined') { const id = b.spec.id; if (AF_WARM.ready(id)) b.whole = true; else { if (!AF_WARM.list.includes(id)) AF_WARM.want([id], 0); if (hyp(X.me.x - m.x, X.me.y - m.y) < 11) { AF_WARM.finish(id); b.whole = true; } else AF_WARM.work(6); } }
     if (!m.dead) { b.frame(dt); if (b.aiT != null && X.g.t - b.aiT > 0.05 && m.stun > 0) b.pose.k = 'stun'; if (!m.aggro && b.R.c) b.R.retire(); if (!m.aggro && !b.R.c) b.pose.k = 'idle'; voiceTick(b, dt); }
     else if (!b.fell) { b.fell = true; b.R.retire(); hush(b); for (const p of b.props) { p.broken = true; p.own = null; } if (G && G.fall && !G.fall.cv) lastLook(b, G.fall); }
     if (b.F) b.F.update(dt); view(b);
@@ -218,7 +228,7 @@ var BEL_GUARDS = (() => {
   const VW = { X: 0, Y: 0, T: 0, t: 0, pose: null };
   function drawBody(b, c, x, y, r) { c.save(); if (b.em.flash > 0) c.globalAlpha = 0.75; VW.X = x; VW.Y = y; VW.T = b.X.Tz() * b.k; VW.t = b.X.g.t; VW.pose = b.pose; try { b.spec.draw(c, b, VW); } catch (e) { if (!b.bad2) { b.bad2 = 1; say('draw', e); } c.fillStyle = b.spec.col.body; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } c.restore(); b.em.ownShade = !!b.m.ownShade; return true; }
   /* the move's name and its tell over the plate, with the wind-up's gauge */
-  function words(b, c) { const m = b.em, cs = b.R.c, X = b.X; if (m.dead || !m.aggro) return; const stun = b.pose.k === 'stun'; if (!stun && (!cs || cs.ph !== 0)) return; const T = X.Tz(), x = X.sx(m.x), top = X.sy(m.y) - (1.75 * m.r + 0.35) * T - Math.max(11, T * 0.28) - T * 0.95;
+  function words(b, c) { const m = b.em, cs = b.R.c, X = b.X; if (m.dead || !m.aggro) return; const stun = b.pose.k === 'stun'; if (!stun && (!cs || cs.ph !== 0)) return; const T = X.Tz(), hw = T * 1.9, q = hudFree(X.sx(m.x) - hw, X.sy(m.y) - (1.75 * m.r + 0.35) * T - Math.max(11, T * 0.28) - T * 1.4, hw * 2, T * 1.05, X.W()), x = q.x + hw, top = q.y + T * 0.45;      // (moved aside where the HUD would cover them: they are the warning)
     const a = stun ? 'STUNNED' : b.up && b.up.c === cs ? b.up.s : (b.up = { c: cs, s: cs.M.name.toUpperCase() }).s, t = stun ? '' : cs.mv.tell || ''; c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = font(Math.max(11, T * 0.34), 900); c.lineWidth = 3.5; c.strokeStyle = 'rgba(0,0,0,.72)'; c.strokeText(a, x, top); c.fillStyle = '#FFFFFF'; c.fillText(a, x, top);
     if (t) { c.font = font(Math.max(9, T * 0.24), 700); c.strokeText(t, x, top + T * 0.36); c.fillStyle = '#FFE9A0'; c.fillText(t, x, top + T * 0.36); } if (!stun) { const w = T * 1.6; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(x - w / 2 - 1, top - T * 0.42, w + 2, 6); c.fillStyle = '#FFFFFF'; c.fillRect(x - w / 2, top - T * 0.42 + 1, w * cl(cs.t / cs.M.w, 0, 1), 4); } c.restore(); }
 

@@ -326,7 +326,7 @@ var BEL_DOORS = (() => {
     if (!(kind === 'lift' ? liftDoor(c, Xs, Ys, T, D, t, false) : leaves(c, Xs, Ys, T, D, kind, t))) return false;
     pic(c, 'frame', kind, Xs + vib * 0.4, Ys, T); if (kind === 'lift') liftDoor(c, Xs, Ys, T, D, t, true);
     light(c, Xs, Ys, T, D, kind, G, on, t, lit);
-    if (kind === 'lift' && !D.want) label(c, 'LIFT · LOCKED', Xs, Ys - (G.ZA + G.RW + 0.75) * T, T * 0.62, '#FFD9C8');
+    if (kind === 'lift' && !D.want) { const W = LIVE && LIVE.X ? LIVE.X.W() : 1e4, y = Ys - (G.ZA + G.RW + 0.75) * T, q = hudFree(Xs - T * 1.3, y - T * 0.4, T * 2.6, T * 0.6, W), a = hudFade(q.m, T * 1.4); if (a > 0.01) { c.save(); c.globalAlpha *= a; label(c, 'LIFT · LOCKED', q.x + T * 1.3, q.y + T * 0.4, T * 0.62, '#FFD9C8'); c.restore(); } }   /* vNEXT HD: clear of the HUD (12b) */
     if (on && text) label(c, text, Xs, Ys - (G.ZA + G.RW + (kind === 'boss' ? 1.55 : 0.9)) * T, T * 0.75, '#FFFFFF');
     return true; }
 

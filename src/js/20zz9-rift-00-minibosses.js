@@ -676,9 +676,10 @@ const CAL_MINI = (() => {
           tag(c, 'PACK LEADER', Xs, top - T * 0.42 - 2, Math.max(9, Math.round(T * 0.22)), '#FFD27A'); }
         for (const G of R.guards) { const m = G.m;
         // the guardian's own plate over its head
-        if (m && !m.dead) { const dd = Math.hypot(m.x - me.x, m.y - me.y); if (dd < 14) { const Xs = X.sx(m.x), Ys = X.sy(m.y) - (m.z || 0) * T, h = m.r * T * 2.5, top = Ys + m.r * T * 0.75 - h - T * 0.35; plate(c, Xs, top, T, m, G); } }
+        if (m && !m.dead) { const dd = Math.hypot(m.x - me.x, m.y - me.y); if (dd < 14) { const Xs = X.sx(m.x), Ys = X.sy(m.y) - (m.z || 0) * T, h = m.r * T * 2.5, top = Ys + m.r * T * 0.75 - h - T * 0.35; { const w = Math.max(96, T * 2.8) + 8, hh = Math.max(6, T * 0.14) + 22, q = hudFree(Xs - w / 2, top - hh, w, hh, W), want = q.m > 1 && m.aggro ? 0 : 1; G.plA = G.plA == null ? want : G.plA + (want - G.plA) * 0.14; if (G.plA > 0.02) { c.save(); c.globalAlpha *= G.plA; plate(c, Xs, top, T, m, G); c.restore(); } }   /* vNEXT HD: its name and health stand in the HUD's strip too: where the two would touch, the strip keeps them */ } }
         // the gate's words while it is sealed
-        if (G.exit && sealed(G) && m && !m.dead && Math.hypot(G.exit.x - me.x, G.exit.y - me.y) < 10) { const Xs = X.sx(G.exit.x), Ys = X.sy(G.exit.y); tag(c, `Defeat ${G.def.short} to open the gate`, Xs, Ys - T * 3.35, Math.max(11, Math.round(T * 0.3)), '#FFD9C8'); }
+        if (G.exit && sealed(G) && m && !m.dead && Math.hypot(G.exit.x - me.x, G.exit.y - me.y) < 10) { const Xs = X.sx(G.exit.x), Ys = X.sy(G.exit.y); const s = `Defeat ${G.def.short} to open the gate`, sz = Math.max(11, Math.round(T * 0.3)), P2 = tagPic(s, sz, '#FFD9C8', scOf(c)), x0 = Xs - P2.w / 2, y0 = Ys - T * 3.35 - P2.base, q = hudFree(x0, y0, P2.w, P2.h, W), a = hudFade(q.m, T * 2.6);   /* vNEXT HD: whole on the screen and clear of the HUD (12b), or gone: the objectives say it */
+          if (a > 0.01) { c.save(); c.globalAlpha *= a; tag(c, s, q.x + P2.w / 2, q.y + P2.base, sz, '#FFD9C8'); c.restore(); } }
         if (m && m.calMini && m.calMini.beams && m.calMini.beams.length) drawBeams(c, X, m, G, Q);
         if (G.fall) drawFall(c, X, G, Q); }
         gpuEnd(c, Gq);
@@ -746,7 +747,7 @@ const CAL_MINI = (() => {
      (the engine has already given the lesser boss's reward; this is the picture: 2.2 s) */
   function startFall(X, G) { const m = G.m, S = m.calMini; let LF = S && S.lastFrame; if (LF && LF.baked) { try { LF = fallPic(LF); } catch (e) { LF = null; } } /* v471 EV: (from a baked frame) */ G.fall = { t: 0, x: m.x, y: m.y, face: m.eface || 1, burst: false, sealed: false };
     if (LF && LF.cv) { const [o] = [document.createElement('canvas')]; o.width = LF.cv.width; o.height = LF.cv.height; o.getContext('2d').drawImage(LF.cv, 0, 0); G.fall.cv = o; G.fall.sc = LF.sc; G.fall.sz = LF.sz; G.fall.cw = LF.cw || LF.sz; G.fall.ch = LF.ch || LF.sz; G.fall.oy = LF.oy; G.fall.h = LF.h / X.Tz(); }
-    try { X.banner(`${G.def.short.toUpperCase()} FALLS`, 'The black fire leaves it: the gate is free', G.def.col, 2.6, true); X.g.slowT = Math.max(X.g.slowT || 0, 0.6); X.flash(0.35, '#FFFFFF'); } catch (e) {}
+    try { X.banner(`${G.def.short.toUpperCase()} FALLS`, G.m && G.m.belBeast ? 'The seal breaks: the gate is free' /* vNEXT HD */ : 'The black fire leaves it: the gate is free', G.def.col, 2.6, true); X.g.slowT = Math.max(X.g.slowT || 0, 0.6); X.flash(0.35, '#FFFFFF'); } catch (e) {}
     if (G.onFall) try { G.onFall(m, G); } catch (e) {}
     snd(X, 'hum'); }
   function tickFall(X, G, dt) { const F = G.fall; F.t += dt;

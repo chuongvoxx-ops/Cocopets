@@ -174,11 +174,12 @@ const DunRift = (() => {
        is a thing that stands: it is sorted by depth with the props, monsters and pet (its foot at the exit), over all ground art; its
        ground glow (the open exit's pointer) is laid with it, over its threshold, as before */
     const gateO = { gate: true, dy: 0.1, get x() { return exit ? exit.x : 0; }, get y() { return exit ? exit.y : 0; },
-      draw(c, Xs, Ys, T) { if (!exit || exit.hide) return; riftGate(c, Xs, Ys, T, self.done, self.t, exit.label); for (const f of self.gateFx) { try { f(c, Xs, Ys, T); } catch (e) {} } const hp = hintObj(); if (hp === exit && !self.cine) pointer(c, exit.x, exit.y, '#8FE0A6'); } };
+      draw(c, Xs, Ys, T) { if (!exit || exit.hide) return; riftGate(c, Xs, Ys, T, self.done && !(exit.r < 0), self.t, exit.label);   /* vNEXT HD: a way still held by its guard (exit.r < 0) is not lit nor named yet */
+        for (const f of self.gateFx) { try { f(c, Xs, Ys, T); } catch (e) {} } const hp = hintObj(); if (hp === exit && !self.cine) pointer(c, exit.x, exit.y, '#8FE0A6'); } };
     function drawObj(c, o) { const T = X.Tz(), Xs = X.sx(o.x), Ys = X.sy(o.y); if (o.draw) o.draw(c, Xs, Ys, T, o);
       if (o.label && Math.hypot(me.x - o.x, me.y - o.y) < 4) { c.save(); c.font = `800 ${Math.round(T * 0.24)}px ${arcFont}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.55)'; c.fillStyle = '#FFFFFF'; const s = typeof o.label === 'function' ? o.label(o) : o.label; c.strokeText(s, Xs, Ys - T * (o.h || 1.1)); c.fillText(s, Xs, Ys - T * (o.h || 1.1)); c.restore(); } }
     function drawOver(c) { if (mod.drawOver) mod.drawOver(c); if (amb.drawOver) amb.drawOver(c); const hp = hintObj(); if (hp && hp === exit && !self.cine && !me.dead) edgeArrow(c, hp.x, hp.y, '#8FE0A6', '');   /* v491 JB: an edge pointer only toward the open exit, with no words (no '◀ Zip line'); the rest show only their ground glow */ if (self.cine && mod.drawCine) mod.drawCine(c, self.cine); }
-    const goal = () => { const g = mod.goal ? mod.goal() : self.goalText; return g + (self.done && !/^Cleared!/.test(g || '') ? ' · go on' : ''); };   // (v388: no ' · go on' after a goal that already says where to go)
+    const goal = () => { const g = mod.goal ? mod.goal() : self.goalText; return g + (self.done && !(exit && exit.r < 0) /* vNEXT HD: (its guard holds it still) */ && !/^Cleared!/.test(g || '') ? ' · go on' : ''); };   // (v388: no ' · go on' after a goal that already says where to go)
     function onBossDeath(m) { return mod.onBossDeath ? mod.onBossDeath(m) : false; }
     function startCine(kind) { self.cine = { kind, t: 0, step: 0 }; }
     // (v388 R: cineCam, the sealing's own camera, asked first by 20b's camPick while it plays; hideHud, the HUD set aside then)
