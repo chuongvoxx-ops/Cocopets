@@ -15,6 +15,6 @@ const OUT = process.env.OUT || '/tmp/belhd'; fs.mkdirSync(OUT, { recursive: true
     let i = 1; for (const p of info.pick) { await to(p[0], p[1]); await calm(); await runG(1.0); await calm(); await runG(0.15); await shot(`${s}-${i++}-room`); }
     if (info.exit) { await to(info.exit[0], info.exit[1] + 3.2); await calm(); await runG(1.0); await calm(); await runG(0.15); await shot(s + '-7-exit'); }
     if (info.boss) { await to(info.boss.x, info.boss.y + 3.6); await runG(6); await shot(s + '-8-boss'); await runG(4); await shot(s + '-9-boss'); }
-    console.log('stage', s, ((Date.now() - t0) / 1000).toFixed(0), 's'); }
+    console.log('kit', s, JSON.stringify(await D(() => { const H = window.HD, m = H && H.mem(), c = H && H.ctx(); return { on: H && H.on('belfry'), dpr: window.__pp.arc.dpr, res: c && +(c.X.TS ? c.X.TS() * Math.min(1.5, c.X.SK ? c.X.SK() : 1) : 0).toFixed(0), mb: m && +(m.total / 1e6).toFixed(1), pics: m && +(m.pictures / 1e6).toFixed(1), by: m && Object.fromEntries(Object.entries(m.by).map(([k, v]) => [k, +(v / 1e6).toFixed(1)])), why: m && m.why }; }))); console.log('stage', s, ((Date.now() - t0) / 1000).toFixed(0), 's'); }
   console.log('kit', JSON.stringify(await D(() => { const H = window.HD, A = window.AF_ART || null; return { on: H && H.on('belfry'), light: H && H.ctx() && H.ctx().light, mem: H && H.mem() }; }))); console.log('errors', errors.slice(0, 4)); await T.browser.close();
 })().catch(e => { console.error(e); process.exit(2); });
