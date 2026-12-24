@@ -21,10 +21,12 @@
            aim      may also be (c) => the heading it turns to in the wind-up (a tail's blow), rate: rad/s in place of spec.turn
            room     optional: metres of open way it needs towards the target (env.way), or it is not chosen
            commit   seconds before the wind-up ends at which the aim locks (default 0.3: always before impact)
-           ok(f, b) optional extra condition on the facts
+           ok(f, b) optional extra condition on the facts;  chain(f) optional: true, and no breath is drawn after its recovery (a pet that
+                    has got behind the body is still behind it when the next move is chosen)
            begin(c, env) at every aim (idempotent): choose a side, a centre ... into c
                     env.way(b, x0, y0, x1, y1, pad) -> [x, y] (tiles): how far the body gets from the one place towards the other over ground it may walk (its
                     own mover, dry: no wall, no edge, its leash, no camp). A leap lands there and is drawn there; env.step then takes it along that line
+                    env.prop(c, { x, y, r, h, hp, onBreak }) -> a thing the player can break, gone with the cast (c.at == null: the cast is only being weighed)
            subs(c)  -> the sub-hits: [{ g, t0, t1, s(u), sw, ground, push: [localAngle | 'in' | 'out', metres], fx }]
                     g: the sub-hit's number (a victim takes each number once a cast; power is divided by how many numbers there are)
                     t0, t1: seconds from the start of the active window;  s(u): the volume at u = 0..1 of that window (one shape
@@ -33,6 +35,7 @@
            act(c, u, dt, env)  the body's own motion during the active window (a rush: env.step; c.cut = true ends it early)
            safe     [[x, y, note]] metres in the cast's frame (x ahead, y to its right): where the stated counter stands (tests)
            tell     the tell in words (drawn over the body during the wind-up, with the move's name) }
+       facts(m)  optional: facts of its own for the policy (m: the body), beside the ones above
        roam      optional: true, or the districts whose arenas it may stand in beyond AF_POP.C.BEASTS (30h asks)
        fx(kit), ahead(band)   optional: its own six effects, and the pieces to paint before its first blow (30g9)
        draw(c, b, V)   the body, V = { X, Y, T (px a tile), t, pose: { k, ix, u, side }, gl }  (k: idle | walk | tell | strike |
@@ -122,8 +125,9 @@ const AF_BOSS = (() => {
       const dx = tgt.x - b.x, dy = tgt.y - b.y, d = hyp(dx, dy) / S, brg = angd(Math.atan2(dy, dx), b.a), h = R.hist;
       let path = 0, turn = 0; for (let i = 1; i < h.length; i++) { path += hyp(h[i][1] - h[i - 1][1], h[i][2] - h[i - 1][2]); turn += Math.abs(angd(h[i][3], h[i - 1][3])); }
       const span = h.length > 1 ? h[h.length - 1][0] - h[0][0] : 0;
-      return { d, brg, open: R.n === 0, miss: R.n > 0 && !R.landed, contact: d < b.r / S + 1.6, far: d >= (spec.far || 9), near: d < (spec.far || 9), flanked: Math.abs(brg) > 1.2,
+      const f = { d, brg, open: R.n === 0, miss: R.n > 0 && !R.landed, contact: d < b.r / S + 1.6, far: d >= (spec.far || 9), near: d < (spec.far || 9), flanked: Math.abs(brg) > 1.2,
         circling: span >= 1 && turn >= 1 && d < 14, still: span >= 1.2 && path / S < 1.5, last: R.last, late: !!env.late() };
+      return spec.facts ? Object.assign(f, spec.facts(b)) : f;
     }
     function legal(ix, f, tgt, now) { const m = spec.moves[ix]; return (ix < 5 || f.late) && now >= R.cd[ix] && ix !== R.last && f.d >= m.range[0] && f.d <= m.range[1] && (!m.ok || m.ok(f, b)) && env.reach(b, tgt) && (!m.room || !env.way || roomy(m.room * S, tgt)); }
     function roomy(l, tgt) { const a = Math.atan2(tgt.y - b.y, tgt.x - b.x), p = env.way(b, b.x, b.y, b.x + Math.cos(a) * l, b.y + Math.sin(a) * l); return hyp(p[0] - b.x, p[1] - b.y) > l - 0.12; }
@@ -162,7 +166,7 @@ const AF_BOSS = (() => {
       if (c.ph === 0 && c.t >= M.w) { c.ph = 1; env.fx('strike', c, null); }
       if (c.ph === 1) { const ta = c.t - M.w; if (c.mv.act) c.mv.act(c, clamp(ta / M.a, 0, 1), dt, env); resolve(c, ta);
         if (c.t >= M.w + M.a || c.cut) { c.ph = 2; c.endAt = c.t + M.r + c.extra; R.landed = c.landed > 0; if (c.key && !c.reported) { c.reported = true; env.miss(c); } env.fx('end', c, null); } }
-      if (c.ph === 2 && c.t >= c.endAt) { R.c = null; R.breath = env.now() + C.BREATH; }
+      if (c.ph === 2 && c.t >= c.endAt) { R.c = null; R.breath = env.now() + (c.mv.chain && c.tgt && c.mv.chain(facts(c.tgt)) ? 0 : C.BREATH); }
     }
     Object.assign(R, {
       spec, facts, choose, legal, probe, blowsOf,
@@ -258,9 +262,10 @@ AF.mod('bosses', (X, made) => {
     hurt: (v, dmg, c, sub) => { if (v.pet) { if (inLane(v.x, v.y)) return false; return !!call('hurtPet', dmg, b.m, { ground: !!sub.ground, afAny: true }); } return rivalHit(b, v, c); },
     step: (m, dx, dy) => stepBody(b, dx, dy),
     way: (m, x0, y0, x1, y1, pad) => wayOf(b, x0, y0, x1, y1, pad),
+    prop: (c, o) => propOf(b, c, o),
     push: (v, a, d) => { if (!v.pet || !X.push) return; const q = shove(a, d); if (q > 0.05) X.push(a, q); },
     pull: (v, x, y, d) => { if (!v.pet || me.dead || me.ride || (X.jumpAir && X.jumpAir())) return; const dx = x - me.x, dy = y - me.y, l = hyp(dx, dy); if (l > 0.3 && X.moveEnt) X.moveEnt(me, dx / l * d, dy / l * d, 0); },
-    fx: (k, c, sub) => fx(b, k, c, sub),
+    fx: (k, c, sub) => { if ((k === 'end' || k === 'retire') && c && c.props) { for (const q of c.props) { q.broken = true; q.own = null; } c.props = null; } if (k === 'sub' && sub && !sub.sw) return; fx(b, k, c, sub); },      // (a sub-hit without a volume: silenced before its time)
     miss: c => { const h = H(); if (h && h.exchange) h.exchange(c.key, { landed: false }); },
   });
   /* a body's own step: the engine's mover (the world's walk rule: no ledge over a metre down), kept on its arena and out of a camp */
@@ -275,13 +280,20 @@ AF.mod('bosses', (X, made) => {
     return hit;
   }
 
+  /* things a cast sets out for the player to break (the engine's breakables: blows, shots and areas find them). They lie in a pool: the engine
+     keeps every one it was ever given. A pet on another level does not break one */
+  const PROPS = [];
+  function propOf(b, c, o) {
+    if (!X.breakable) return null; let q = PROPS.find(p => p.broken && !p.own); if (!q) { q = X.breakable({ x: o.x, y: o.y, r: o.r, h: o.h, hp: o.hp, el: o.el || 'shadow', onBreak: w => { const k = q.own; if (!k) return; if (!sameLevel(k.b.m, me)) { q.broken = false; q.hp = k.o.hp; return; } q.own = null; if (k.o.onBreak) k.o.onBreak(w); } }); if (!q) return null; PROPS.push(q); if (X.propBody) X.propBody(q, o.r, o.h); }
+    q.x = o.x; q.y = o.y; q.r = o.r; q.h = o.h; q.hp = o.hp; q.flash = 0; q.broken = false; q.own = { b, o }; (c.props || (c.props = [])).push(q); return q;
+  }
   /* the same step taken by nobody: how far along a line this body could go (a tenth of a tile at a time, the mover's own rule) */
   function wayOf(b, x0, y0, x1, y1, pad) {      // (pad: room to spare beside it, tiles: a flight at any frame rate; and then every place on the way is one it can stand on with all its width)
     const m = b.m, q = { m: { x: m.x, y: m.y, r: m.r + (pad || 0), fl: m.fl | 0, mv: m.mv, af: m.af, afq: m.afq, afx: m.afx, afy: m.afy }, home: b.home, spec: b.spec }, e = q.m;
     if (hyp(x0 - m.x, y0 - m.y) > 1e-3) stepBody(q, x0 - m.x, y0 - m.y);          // (the start of a second leap: the first one's landing)
     const dx = x1 - e.x, dy = y1 - e.y, l = hyp(dx, dy), n = Math.ceil(l / 0.1); let x = e.x, y = e.y;
     const f0 = m.fl | 0, z0 = zq(m);
-    for (let i = 0; i < n; i++) { if (stepBody(q, dx / n, dy / n) || (W && ((e.fl | 0) !== f0 || Math.abs(zq(e) - z0) > 11 || (pad && !W.canStand(e.x, e.y, f0, m.r))))) break; x = e.x; y = e.y; }   /* (and on the floor of the cast, within the height at which its blow counts: level) */
+    for (let i = 0; i < n; i++) { if (stepBody(q, dx / n, dy / n) || (W && ((e.fl | 0) !== f0 || Math.abs(zq(e) - z0) > 11 || !W.canStand(e.x, e.y, f0, pad ? m.r : 0.36)))) break; x = e.x; y = e.y; }   /* (and on the floor of the cast, within the height at which its blow counts: level) */
     return [x, y];
   }
 

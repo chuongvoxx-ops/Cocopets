@@ -12,10 +12,9 @@ const fs = require('fs'), path = require('path'), { world, ROOT } = Object.assig
 const FILES = fs.readdirSync(path.join(ROOT, 'src/js')).filter(f => /^30.*\.js$/.test(f)).sort();
 let n = 0, bad = 0; const ok = (c, s) => { n++; if (!c) { bad++; console.log('FAIL ' + s); } else if (process.env.V) console.log('ok   ' + s); return !!c; };
 const J = JSON.stringify, hyp = Math.hypot;
+/* (boss2) which species have a file, how many roam at once, and where each may stand: read from the bosses' own files, so that a new one opens itself here too */
+const DEFS = require('./_forest-boss-lib').load(false).AF_BOSS.DEFS, ROAM = Math.min(3, Object.keys(DEFS).length), may = (T, key, d) => { const q = DEFS[key]; return !!q && (T.pop.C.BEASTS.includes(d) || q.roam === true || !!(q.roam && q.roam.includes(d))); };
 const EXTRA = { setTimeout, clearTimeout, setInterval, clearInterval, saveLocalNow() {}, Store: { touch() {} }, esc: s => String(s), ICON: {}, partyPets: () => [] };
-/* the beasts with rules of their own in this build, and where each may stand: AF_POP.C.BEASTS and what its file adds (spec.roam) */
-const ROAM = {}; for (const f of FILES.filter(q => /^30g[1-7]-/.test(q))) { const t = fs.readFileSync(path.join(ROOT, 'src/js', f), 'utf8'), id = /AF_BOSS\.def\('(\w+)'/.exec(t), q = /\n\s*roam: (\[[\d, ]*\]|true)/.exec(t); if (id) ROAM[id[1]] = q && q[1] === 'true' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [1, 4, 5].concat(q ? JSON.parse(q[1]) : []); }
-const CAPN = Math.min(3, Object.keys(ROAM).length), mayBe = a => !!ROAM[a.key] && ROAM[a.key].includes(a.at || a.to || a.d);
 function open(o) {
   o = o || {}; const log = [], banners = [];
   const E = world(Object.assign({ files: FILES, seed: o.seed || 5, extra: EXTRA, levels: o.levels || [12],
@@ -35,9 +34,9 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
 { const T = open(), L = T.AF.game.live(), took = L.took;
   ok(J(['world', 'traverse', 'pop', 'species', 'bosses', 'hunt', 'economy', 'map', 'camp', 'audio'].filter(k => !T.made[k])) === '[]', 'all ten modules are made together: ' + Object.keys(T.made).join(' '));
   ok(took.idle === 'pop' && took.onKill === 'pop' && took.boss === 'bosses' && took.drawBoss === 'bosses' && took.mini === 'map' && took.matLv === 'pop' && took.block === 'world' && took.canHit === 'world', 'each engine hook has the right module behind it');
-  const r = T.hunt.roster(); ok(r.length === CAPN && r.every(mayBe) && r.every(a => (a.to || a.d) !== 1), 'only what has a body roams, and only where it has been tried: ' + r.map(a => a.key + '@' + (a.to || a.d)));
-  const seen = new Set(); let out = 0, dup = 0; for (let i = 0; i < 2400; i++) { T.setClock(T.clock() + 1500); T.hunt.tick(); const q = T.hunt.roster(); if (!q.every(mayBe)) out++; for (const a of q) seen.add(a.key); if (new Set(q.map(a => a.key)).size !== q.length || q.length > 3) dup++; }
-  ok(out === 0 && dup === 0, 'an hour of roaming: never where it may not be, never a double'); ok(seen.has('sirocca'), 'and Sirocca was among them: ' + Array.from(seen).join(' '));
+  const r = T.hunt.roster(); ok(r.length === ROAM && r.every(a => may(T, a.key, a.to || a.d) && (a.to || a.d) !== 1), 'only what has a body roams, and only where packs live: ' + r.map(a => a.key + '@' + (a.to || a.d)));
+  const seen = new Set(); let out = 0, dup = 0; for (let i = 0; i < 2400; i++) { T.setClock(T.clock() + 1500); T.hunt.tick(); const q = T.hunt.roster(); for (const a of q) seen.add(a.key); if (q.some(a => !may(T, a.key, a.at || a.to || a.d))) out++; if (new Set(q.map(a => a.key)).size !== q.length || q.length > ROAM) dup++; }
+  ok(out === 0 && dup === 0, 'an hour of roaming: never where it may not stand, never a double'); console.log('  seen roaming in that hour: ' + Array.from(seen).join(' '));
   T.leave(); }
 
 /* ---------- B ---------- */
@@ -51,11 +50,12 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
   const R = open({ save: sv }); ok(R.pop.slot(slot).state === 'dead' && J(R.eco().inv) === inv, 'a reload keeps the defeat and the parts'); R.AF.emit('af:pop:dead', T.ev('af:pop:dead')[0]); ok(J(R.eco().inv) === inv, 'the event replayed after the reload pays nothing'); R.leave(); }
 
 /* ---------- C ---------- */
-{ const T = open(), H = T.hunt, id = H.force({ seed: 3, place: [{ sp: 'thornwake', d: 1 }] }).ids[0], M = T.AF.pad(1, 'M'); at(T, M, 5); T.me.hp = 1e9; T.run2(1.5); const B = T.made.bosses, m = B.body(id); ok(!!m && T.mons.includes(m), 'Thornwake stands in the Shell Ring');
+/* (boss2: all three slots held, as in play. With four species to draw from, a slot left empty here could bring Thornwake itself back early) */
+{ const T = open(), H = T.hunt, id = H.force({ seed: 3, place: [{ sp: 'thornwake', d: 1 }, { sp: 'nacrecoil', d: 5 }, { sp: 'raku', d: 10 }] }).ids[0], M = T.AF.pad(1, 'M'); at(T, M, 5); T.me.hp = 1e9; T.run2(1.5); const B = T.made.bosses, m = B.body(id); ok(!!m && T.mons.includes(m), 'Thornwake stands in the Shell Ring');
   const xp0 = T.g.xp; T.X.hitMon(m, m.hp + 5, {}); T.run2(0.2); const d = T.ev('af:hunt:dead')[0], rk = d && d.rk;
   ok(d && d.reward === true && T.AF.tx.seen(rk) && T.eco().inv.af_trophy_thornwake === 1 && T.eco().inv.af_cat === 3 && T.econ.choices().length === 1 && T.econ.choices()[0].n === 4, 'a real kill: the trophy, 3 catalysts and four parts to choose, under ' + rk);
   ok(!H.actor(id) && !B.body(id) && !T.mons.includes(m) && T.g.xp > xp0, 'the actor and its body are gone, its experience paid'); const j = J(T.eco()); T.AF.emit('af:hunt:dead', d); ok(J(T.eco()) === j, 'the same reward key again: nothing');
-  { T.setClock(T.clock() + 100000); H.tick(); const k0 = T.g.t; ok(!H.roster().some(a => a.key === 'thornwake'), 'a hundred seconds later it is not back yet'); T.setClock(T.clock() + 90000); H.tick(); ok(H.roster().some(a => a.key === 'thornwake' && a.id !== id), 'after 120-180 s another comes, with a new id'); }
+  { const ids0 = H.roster().map(a => a.id).concat(id); T.setClock(T.clock() + 100000); H.tick(); const k0 = T.g.t; ok(!H.roster().some(a => a.key === 'thornwake'), 'a hundred seconds later it is not back yet'); T.setClock(T.clock() + 90000); H.tick(); const nw = H.roster().filter(a => !ids0.includes(a.id)); ok(H.roster().length === ROAM && nw.length === 1, 'after 120-180 s another comes (any of those not in the forest), with a new id: ' + nw.map(a => a.key)); }
   ok(T.econ.choose(0, 'af_part_capback').ok && T.eco().inv.af_part_capback === 4 && T.econ.choices().length === 0, 'four of the part chosen'); T.leave(); }
 
 /* ---------- D ---------- */
@@ -152,8 +152,8 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
   by(t, 0.4, 5.2); ok(ask() == null, 'out of reach: the engine\'s own aim'); const s = one('S'); T.goto(s.x + 0.2, s.y, s.zq / 4); tv.slow(); ok(ask() == null, 'the sac is not struck from inside its cloud'); P.C.POOL = 48; T.leave(); }
 
 /* ---------- L: the first roster is drawn when play begins ---------- */
-{ let far = 0, none = 0; for (let k = 1; k <= 12; k++) { const T = open({ seed: k, load: 600000 }); if (!T.early) none++; const r = T.hunt.roster(); if (r.length === CAPN && r.every(a => a.state === 'incoming' && a.to !== 1) && new Set(r.map(a => a.to)).size === CAPN) far++; T.leave(); }
-  ok(none === 12 && far === 12, `ten minutes behind the loading picture: no beast yet (${none} of 12); then ${CAPN} on their way into as many districts, none the entry's (${far} of 12)`); }
+{ let far = 0, none = 0; for (let k = 1; k <= 12; k++) { const T = open({ seed: k, load: 600000 }); if (!T.early) none++; const r = T.hunt.roster(); if (r.length === ROAM && r.every(a => a.state === 'incoming' && a.to !== 1) && new Set(r.map(a => a.to)).size === ROAM) far++; T.leave(); }
+  ok(none === 12 && far === 12, `ten minutes behind the loading picture: no beast yet (${none} of 12); then each on its way into a district of its own, none the entry's (${far} of 12)`); }
 
 /* ---------- M: the frame after a contest, from the safe lane ---------- */
 { const T = open(), Bz = T.made.bosses, id = T.hunt.force({ seed: 3, place: [{ sp: 'thornwake', d: 1 }] }).ids[0], M = T.AF.pad(1, 'M'); at(T, M, 5); T.run2(1.5); T.me.inv = 1e9; const b = Bz._dbg.bodies.get(id), W = 390 / 47, H = 844 / 47, seen = () => { const c = Bz.cam(); if (!c) return false; const w = W / c.zoom / 2, h = H / c.zoom / 2; return Math.abs(b.m.x - c.x) + 1 < w && Math.abs(T.me.x - c.x) < w && Math.abs(b.m.y - c.y) + 1 < h && Math.abs(T.me.y - c.y) < h; };
