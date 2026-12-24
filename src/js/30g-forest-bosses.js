@@ -18,10 +18,12 @@
        fallback [m, ..] tried in order when no rule gives a legal move
        moves    six, in the order of AF_DATA.bosses[].moves (which holds the seconds w / a / r / cd and the power p):
          { range: [min, max] metres to the target at which it may be chosen,  aim: 'pet' (default) | 'keep' (cast as it stands)
+           aim      may also be (c) => the heading it turns to in the wind-up (a tail's blow), rate: rad/s in place of spec.turn
+           room     optional: metres of open way it needs towards the target (env.way), or it is not chosen
            commit   seconds before the wind-up ends at which the aim locks (default 0.3: always before impact)
            ok(f, b) optional extra condition on the facts
            begin(c, env) at every aim (idempotent): choose a side, a centre ... into c
-                    env.way(b, x0, y0, x1, y1) -> [x, y] (tiles): how far the body gets from the one place towards the other over ground it may walk (its
+                    env.way(b, x0, y0, x1, y1, pad) -> [x, y] (tiles): how far the body gets from the one place towards the other over ground it may walk (its
                     own mover, dry: no wall, no edge, its leash, no camp). A leap lands there and is drawn there; env.step then takes it along that line
            subs(c)  -> the sub-hits: [{ g, t0, t1, s(u), sw, ground, push: [localAngle | 'in' | 'out', metres], fx }]
                     g: the sub-hit's number (a victim takes each number once a cast; power is divided by how many numbers there are)
@@ -121,7 +123,8 @@ const AF_BOSS = (() => {
       return { d, brg, open: R.n === 0, miss: R.n > 0 && !R.landed, contact: d < b.r / S + 1.6, far: d >= (spec.far || 9), near: d < (spec.far || 9), flanked: Math.abs(brg) > 1.2,
         circling: span >= 1 && turn >= 1 && d < 14, still: span >= 1.2 && path / S < 1.5, last: R.last, late: !!env.late() };
     }
-    function legal(ix, f, tgt, now) { const m = spec.moves[ix]; return (ix < 5 || f.late) && now >= R.cd[ix] && ix !== R.last && f.d >= m.range[0] && f.d <= m.range[1] && (!m.ok || m.ok(f, b)) && env.reach(b, tgt); }
+    function legal(ix, f, tgt, now) { const m = spec.moves[ix]; return (ix < 5 || f.late) && now >= R.cd[ix] && ix !== R.last && f.d >= m.range[0] && f.d <= m.range[1] && (!m.ok || m.ok(f, b)) && env.reach(b, tgt) && (!m.room || !env.way || roomy(m.room * S, tgt)); }
+    function roomy(l, tgt) { const a = Math.atan2(tgt.y - b.y, tgt.x - b.x), p = env.way(b, b.x, b.y, b.x + Math.cos(a) * l, b.y + Math.sin(a) * l); return hyp(p[0] - b.x, p[1] - b.y) > l - 0.12; }
     function choose(f, tgt, now) {
       for (const r of spec.policy) {
         if (r.late && !f.late) continue; if (r.early && f.late) continue; if (r.after != null && f.last !== r.after) continue;
@@ -153,7 +156,7 @@ const AF_BOSS = (() => {
     }
     function advance(c, dt) {
       const M = c.M; c.t += dt;
-      if (!c.committed) { if (c.mv.aim !== 'keep' && c.tgt) turnTo(c.tgt.x, c.tgt.y, dt); aim(c); if (c.t >= M.w - (c.mv.commit != null ? c.mv.commit : C.COMMIT)) { c.committed = true; const lv = env.floor ? env.floor(b) : null; if (lv) { c.fl = lv.fl; c.afq = lv.afq; } env.fx('commit', c, null); } }
+      if (!c.committed) { if (typeof c.mv.aim === 'function') { if (c.tgt) { const w = c.mv.aim(c); turnTo(b.x + Math.cos(w), b.y + Math.sin(w), dt, c.mv.rate); } } else if (c.mv.aim !== 'keep' && c.tgt) turnTo(c.tgt.x, c.tgt.y, dt); aim(c); if (c.t >= M.w - (c.mv.commit != null ? c.mv.commit : C.COMMIT)) { c.committed = true; const lv = env.floor ? env.floor(b) : null; if (lv) { c.fl = lv.fl; c.afq = lv.afq; } env.fx('commit', c, null); } }
       if (c.ph === 0 && c.t >= M.w) { c.ph = 1; env.fx('strike', c, null); }
       if (c.ph === 1) { const ta = c.t - M.w; if (c.mv.act) c.mv.act(c, clamp(ta / M.a, 0, 1), dt, env); resolve(c, ta);
         if (c.t >= M.w + M.a || c.cut) { c.ph = 2; c.endAt = c.t + M.r + c.extra; R.landed = c.landed > 0; if (c.key && !c.reported) { c.reported = true; env.miss(c); } env.fx('end', c, null); } }
@@ -250,8 +253,8 @@ AF.mod('bosses', (X, made) => {
     level: (v, c) => !W || ((v.ref.fl | 0) === c.fl && Math.abs(zq(v.ref) - c.afq) <= 12),
     hurt: (v, dmg, c, sub) => { if (v.pet) { if (inLane(v.x, v.y)) return false; return !!call('hurtPet', dmg, b.m, { ground: !!sub.ground, afAny: true }); } return rivalHit(b, v, c); },
     step: (m, dx, dy) => stepBody(b, dx, dy),
-    way: (m, x0, y0, x1, y1) => wayOf(b, x0, y0, x1, y1),
-    push: (v, a, d) => { if (v.pet && X.push) X.push(a, d); },
+    way: (m, x0, y0, x1, y1, pad) => wayOf(b, x0, y0, x1, y1, pad),
+    push: (v, a, d) => { if (!v.pet || !X.push) return; const q = shove(a, d); if (q > 0.05) X.push(a, q); },
     pull: (v, x, y, d) => { if (!v.pet || me.dead || me.ride || (X.jumpAir && X.jumpAir())) return; const dx = x - me.x, dy = y - me.y, l = hyp(dx, dy); if (l > 0.3 && X.moveEnt) X.moveEnt(me, dx / l * d, dy / l * d, 0); },
     fx: (k, c, sub) => fx(b, k, c, sub),
     miss: c => { const h = H(); if (h && h.exchange) h.exchange(c.key, { landed: false }); },
@@ -269,13 +272,19 @@ AF.mod('bosses', (X, made) => {
   }
 
   /* the same step taken by nobody: how far along a line this body could go (a tenth of a tile at a time, the mover's own rule) */
-  function wayOf(b, x0, y0, x1, y1) {
-    const m = b.m, q = { m: { x: m.x, y: m.y, r: m.r, fl: m.fl | 0, mv: m.mv, af: m.af, afq: m.afq, afx: m.afx, afy: m.afy }, home: b.home, spec: b.spec }, e = q.m;
+  function wayOf(b, x0, y0, x1, y1, pad) {      // (pad: room to spare beside it, tiles: a flight at any frame rate)
+    const m = b.m, q = { m: { x: m.x, y: m.y, r: m.r + (pad || 0), fl: m.fl | 0, mv: m.mv, af: m.af, afq: m.afq, afx: m.afx, afy: m.afy }, home: b.home, spec: b.spec }, e = q.m;
     if (hyp(x0 - m.x, y0 - m.y) > 1e-3) stepBody(q, x0 - m.x, y0 - m.y);          // (the start of a second leap: the first one's landing)
     const dx = x1 - e.x, dy = y1 - e.y, l = hyp(dx, dy), n = Math.ceil(l / 0.1); let x = e.x, y = e.y;
     const f0 = m.fl | 0, z0 = zq(m);
     for (let i = 0; i < n; i++) { if (stepBody(q, dx / n, dy / n) || (W && ((e.fl | 0) !== f0 || Math.abs(zq(e) - z0) > 11))) break; x = e.x; y = e.y; }   /* (and on the floor of the cast, within the height at which its blow counts: level) */
     return [x, y];
+  }
+
+  /* how far of d tiles a blow may shove the pet: only over ground a beast would walk (the engine lets the pet itself drop from any ledge), so never over an edge */
+  function shove(a, d) {
+    if (!W || !W.engine) return d; const q = { x: me.x, y: me.y, r: me.r, mv: 0, fl: me.fl | 0, afq: me.afq }, n = Math.ceil(d / 0.1), ca = Math.cos(a) * d / n, sa = Math.sin(a) * d / n; let k = 0;
+    while (k < n && !W.engine.move(q, ca, sa, 0)) k++; return k < n ? Math.max(0, d * k / n - 0.15) : d;
   }
 
   /* ---------- a body ---------- */
