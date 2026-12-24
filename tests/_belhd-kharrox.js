@@ -28,5 +28,6 @@ const OUT = process.env.OUT || '/tmp/kx', OLD = process.env.OLD === '1', ONLY = 
   await go('brood', home + `DEF.force(FX, 'brood'); step(1.1, 0.02);`);
   await ev(home + `for (const q of D.mons) if (!q.boss) q.hp = 0;`);
   await go('dying', `D.hitMon(b, 1e12, { flat: true, pierce: true }); for (let i = 0; i < 300 && !(M.end && M.end.t > 1.0); i++) step(0.02, 0.02);`); await go('shatter', `for (let i = 0; i < 300 && !(M.end && M.end.t > 1.62); i++) step(0.02, 0.02);`); await go('dead', `for (let i = 0; i < 500 && !(M.end && M.end.t > 4.2); i++) step(0.02, 0.02);`);
-  console.log('kit', JSON.stringify(await page.evaluate(() => ({ on: window.HD && HD.on('belfry'), light: window.HD && HD.ctx() && HD.ctx().light, mem: window.HD && HD.mem(), kx: window.HDKX && HDKX.stats })))); console.log('errors', errors.slice(0, 5)); await T.browser.close();
+  if (!ONLY.length && process.env.VK !== '0') await require('./_belhd-varkul.js').shoot(T, OUT);
+  console.log('kit', JSON.stringify(await page.evaluate(() => ({ on: window.HD && HD.on('belfry'), light: window.HD && HD.ctx() && HD.ctx().light, mem: window.HD && HD.mem(), kx: window.HDB1 && HDB1.stats })))); console.log('errors', errors.slice(0, 5)); await T.browser.close();
 })().catch(e => { console.error(e); process.exit(2); });
