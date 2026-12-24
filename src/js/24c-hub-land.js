@@ -358,7 +358,7 @@ const HubLand = (() => {
     if (budget.n <= 0) return null; budget.n--;
     const t0 = performance.now(), cv = paintChunk(cx, cy, kq, S); stats.paints++; stats.lastPaint = performance.now() - t0;
     chunks.set(key, { cv, at: frameNo }); chunkPx += cv.width * cv.height;
-    while (chunkPx > CHUNK_BUDGET && chunks.size > 1) { let oldK = null, old = 1e18; for (const [k2, v] of chunks) if (v.at < old && k2 !== key) { old = v.at; oldK = k2; } if (!oldK) break; const v = chunks.get(oldK); chunkPx -= v.cv.width * v.cv.height; chunks.delete(oldK); }
+    while (chunkPx > CHUNK_BUDGET && chunks.size > 1) { let oldK = null, old = 1e18; for (const [k2, v] of chunks) if (v.at < old && k2 !== key) { old = v.at; oldK = k2; } if (!oldK) break; const v = chunks.get(oldK); chunkPx -= v.cv.width * v.cv.height; v.cv.width = v.cv.height = 1; /* v641: given back at once */ chunks.delete(oldK); }
     return cv;
   }
   let frameNo = 0; const stats = { paints: 0, lastPaint: 0, blit: 0, live: 0 };
@@ -418,6 +418,8 @@ const HubLand = (() => {
   /* paint every chunk the view (plus a margin) needs right now; the core may call it at start so the first frames do
      not stutter. all = the whole map (the harness overview). */
   function prewarm(c, cam, k, W, H, all) { const prev = paintAll; paintAll = true; if (all) { const S = resOf(c), kc = cacheZoom(k, S); for (let cy = 0; cy * CH < L().H; cy++) for (let cx = 0; cx * CH < L().W; cx++) getChunk(cx, cy, kc, S, { n: 1e9 }); } else paintGround(c, cam, k, W + 2 * CH * k, H + 2 * CH * k, 0); paintAll = prev; }
+  /* v641: a dungeon begins: the town's ground (up to 96 MB on a phone) and its cached things go; the town paints them again when it is next entered (24a: hub.warm) */
+  function letGo() { let n = 0; const z = e => { const cv = e && (e.cv || e); if (cv && cv.getContext && cv.width > 1) { n += cv.width * cv.height * 4; try { cv.width = cv.height = 1; } catch (q) {} } }; chunks.forEach(z); chunks.clear(); chunkPx = 0; cacheK = 0; sprites.clear(); spritePx = 0; return n; }
   /* =====================================================================================================================
      ENTITIES: trees, shrubs, rocks, reeds, flower clumps — cached sprites, crown separate from trunk
      ===================================================================================================================== */
@@ -568,7 +570,7 @@ const HubLand = (() => {
      player while standing in front of them? ease(cur, target, dt) steps the fade over 0.25 s. ---- */
   function occludes(e, X, Y, k, px, py, petBaseY) { if (petBaseY != null && Y <= petBaseY) return false; const hw = Math.max(18, (e.w || 20) * 0.8) * k; return px > X - hw && px < X + hw && py < Y && py > Y - (e.top || 60) * k; }
   const ease = (cur, target, dt) => { const sp = dt / 0.25; return cur < target ? Math.min(target, cur + sp) : Math.max(target, cur - sp); };
-  return { paintGround, entities, update, drawOver, setPets, lift, prewarm, lvAt, occludes, ease, flutter, stats, CH, layout: L, get wind() { return windNow; }, riverNear,
+  return { paintGround, entities, update, drawOver, setPets, lift, prewarm, letGo, lvAt, occludes, ease, flutter, stats, CH, layout: L, get wind() { return windNow; }, riverNear,
     /* (v479 TG: a chunk by its cell at a view's zoom k and backing scale S: is it cached, or paint it now (paint); the cache's fill; the play budget) */ chunk(cx, cy, k, S, paint) { const kc = cacheZoom(k, S), key = cx + ',' + cy + ',' + kc.toFixed(3) + ',' + S; if (chunks.has(key)) { if (paint) chunks.get(key).at = frameNo; return true; } return paint ? !!getChunk(cx, cy, kc, S, { n: 1 }) : false; }, chunkFill: () => ({ n: chunks.size, px: chunkPx, cap: CHUNK_BUDGET }), set playChunks(n) { PLAYN = n; },
     air: () => ({ petals, flies, puffs, steam, drops, rings, embers, motes, pets, windVec, hearths, flowers, fountain: L().props.find(p => p.kind === 'fountain') }),   /* (v479 TP: the ambience's particles, for the GPU-made air layer, 24h) */ _reset() { chunks.clear(); chunkPx = 0; cacheK = 0; sprites.clear(); spritePx = 0; entList = null; pathCache.clear(); flowerSpots = null; } };
 })();
