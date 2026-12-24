@@ -13,6 +13,11 @@
               'chime', 'spent' (a seam's bright chime, a spent one's deep one), 'camp', 'thud'.
               audio.def(name, fn(A, o)) adds or replaces one: A = { ctx, out, t, tone, hiss, vol } (a workstream's own sound).
               audio.hush(s) and audio.life(on) quiet the wildlife; audio.bed(d) sets the bed; audio.state() says what is playing.
+     warnings every boss's every move is told by ear (30k4a AF_VOICE: 42 of them, seven calls, seven blows): a sound that starts with the
+              wind-up and ends as the first blow lands, then a blow of its own for every part of the attack as it strikes. Driven by
+              the framework alone (af:boss:cast, then the cast itself, watched every frame), by boss id and move index: a boss whose
+              rules come later is told with no further work. Dropped with its cast (a flight, a stagger, a death); held to the cast's
+              own clock (a frozen boss is silent, and takes up where it stopped). At most two warnings, one call and two blows at once.
      song     over the bed the game's own music plays as everywhere (05b): in the forest it is the calm roaming song (Exploratory
               World), held at under half its level so the bed and the tells can be heard; audio.song(k) holds another for a
               while (a hunt's fight: 'triumph'), audio.song(null) goes back. An arrival tell dips the song for its five seconds.
@@ -59,19 +64,13 @@
     kite(A) { const f = rnd(2600, 3000); A.tone(f, f * 0.62, 0.55, 'triangle', 0.3); },
     moth(A) { for (let i = 0; i < 5; i++) A.hiss(900, 0.8, 0.03, 0.2, i * 0.05); },
   };
-  /* the seven species' calls and the seven bosses' arrival calls: place-holders with the right shape and register, one each, to be
-     replaced by their own workstreams through audio.def('call:<species id>', fn) and audio.def('arrive:<boss id>', fn) */
+  /* the seven species' calls: place-holders with the right shape and register, one each, to be replaced by their own workstreams through
+     audio.def('call:<species id>', fn). The bosses' calls are AF_VOICE's (30k4a); audio.def('arrive:<boss id>', fn) still replaces one */
   const CALL = {
     brinebuck(A) { A.tone(196, 147, 0.4, 'sawtooth', 0.2); A.tone(220, 165, 0.3, 'sawtooth', 0.16, 0.45); }, saltstilt(A) { A.tone(1250, 900, 0.12, 'square', 0.14); A.tone(1250, 900, 0.12, 'square', 0.12, 0.2); },
     lockclaw(A) { for (let i = 0; i < 4; i++) A.hiss(2400, 5, 0.03, 0.5, i * 0.09); }, capback(A) { A.tone(110, 82, 0.5, 'triangle', 0.3); A.hiss(500, 1, 0.3, 0.2, 0.2); },
     reedvolt(A) { for (let i = 0; i < 5; i++) A.tone(1500 + i * 180, 1700 + i * 180, 0.04, 'square', 0.12, i * 0.05); }, veilwing(A) { A.tone(2200, 2900, 0.18, 'sine', 0.3); A.tone(2900, 2200, 0.22, 'sine', 0.26, 0.2); },
     cinderquill(A) { for (let i = 0; i < 3; i++) A.tone(3200, 2500, 0.05, 'triangle', 0.3, i * 0.08); A.hiss(5000, 2, 0.12, 0.25, 0.26); },
-  };
-  const ARRIVE = {
-    thornwake(A) { A.tone(73, 55, 1.1, 'sawtooth', 0.4); A.tone(98, 62, 0.9, 'sawtooth', 0.3, 0.25); }, raku(A) { for (let i = 0; i < 3; i++) A.tone(520 - i * 60, 700 - i * 60, 0.16, 'square', 0.2, i * 0.2); },
-    hollowcantor(A) { A.tone(207, 207, 2.2, 'sine', 0.4); A.tone(311, 311, 1.8, 'sine', 0.22, 0.05); A.tone(98, 98, 2.4, 'sine', 0.3); }, vesperax(A) { A.tone(1760, 2640, 0.3, 'sine', 0.3); A.tone(2640, 1760, 0.4, 'sine', 0.3, 0.32); A.hiss(6000, 4, 0.5, 0.18, 0.1); },
-    orivane(A) { A.hiss(900, 0.6, 0.9, 0.5); A.tone(330, 660, 0.7, 'sawtooth', 0.18, 0.2); A.hiss(3000, 1, 0.12, 0.6, 0.85); }, sirocca(A) { A.tone(1400, 520, 0.9, 'triangle', 0.36); A.hiss(1600, 1.5, 0.8, 0.3, 0.1); },
-    nacrecoil(A) { A.tone(130, 196, 1.2, 'sine', 0.42); A.tone(392, 523, 0.9, 'sine', 0.16, 0.5); A.hiss(700, 0.7, 1.1, 0.22, 0.2); },
   };
   const spId = v => (typeof v === 'number' ? (D.species[v] || {}).id : typeof v === 'string' ? v.replace(/^af/, '') : null);
   const bossId = v => (typeof v === 'number' ? (D.bosses[v] || {}).id : v);
@@ -127,6 +126,46 @@
     }
     function play(fn, o) { if (!ctx || gone || !audible()) return false; const K = kit(o || {}); try { fn(K.A, o || {}); } catch (e) {} K.done(); return true; }
     const audible = () => soundOn() && ctx && ctx.state === 'running' && level > 0;
+    /* ---- the bosses' voices: samples made once (AF_VOICE), one source, one gain and a pan a voice ---- */
+    const VO = typeof AF_VOICE !== 'undefined' ? AF_VOICE : null, SND = new Map(), WARN = [], BLOWS = [], NEAR = 9, FAR = 34;
+    let callV = null, callT = null;
+    function sound(key, make) { let b = SND.get(key); if (b) { SND.delete(key); SND.set(key, b); return b; }      /* (the last used stay longest) */
+      if (!VO || !ctx) return null; const a = make(); if (!a) return null;
+      try { b = ctx.createBuffer(1, a.length, VO.SR); const c = b.getChannelData(0); c.set(a); } catch (e) { return null; } SND.set(key, b); return b; }
+    const warnKey = (id, ix, lead) => id + ':' + ix + ':' + Math.round(lead * 50), warnBuf = (id, ix, lead) => sound(warnKey(id, ix, lead), () => VO.warn(id, ix, lead));
+    /* whole within 9 tiles of the pet, gone at 34; a little to its side */
+    function hear(x, y) { const dx = x - me.x, d = Math.hypot(dx, y - me.y), k = Math.max(0, 1 - Math.max(0, d - NEAR) / (FAR - NEAR)); return { k: k * k, pan: Math.max(-0.7, Math.min(0.7, dx / 12)) }; }
+    function voice(buf, h, vol, off, rate) { if (!buf || !audible() || !(h.k * vol > 0.004)) return null;
+      try { const s = keep(ctx.createBufferSource()), gn = keep(ctx.createGain()), p = ctx.createStereoPanner ? keep(ctx.createStereoPanner()) : null, t = ctx.currentTime, v = { s, g: gn, p, vol, t0: t - off, over: false };
+        s.buffer = buf; if (rate) s.playbackRate.value = rate; gn.gain.setValueAtTime(off > 0.02 ? 0 : h.k * vol, t); if (off > 0.02) gn.gain.linearRampToValueAtTime(h.k * vol, t + 0.02); s.connect(gn); if (p) { p.pan.value = h.pan; gn.connect(p); p.connect(master); } else gn.connect(master);
+        s.onended = () => { v.over = true; for (const n of [s, gn, p]) if (n) drop(n); }; s.start(t, Math.max(0, off)); return v; } catch (e) { return null; } }
+    /* let go over 40 ms: never a click */
+    function cut(v) { if (!v || v.over || v.cut) return; v.cut = true; try { const t = ctx.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + 0.04); v.s.stop(t + 0.05); } catch (e) { for (const n of [v.s, v.g, v.p]) if (n) drop(n); } }
+    const bodyOf = id => { const B = made.bosses; return B && B.info ? B.info(id) : null; };
+    /* a wind-up begins (af:boss:cast): e.heard tells the framework that its plain hum is not wanted */
+    function onCast(e) { if (gone || !VO || !e) return; const b = bodyOf(e.id), c = b && b.R && b.R.c; if (!c || c.ix !== e.move) return; const id = b.spec.id; if (!VO.ids.includes(id)) return;
+      for (let i = WARN.length - 1; i >= 0; i--) if (WARN[i].b === b) { cut(WARN[i].v); WARN.splice(i, 1); }
+      while (WARN.length >= 2) cut(WARN.shift().v);
+      const lead = c.M.w + VO.first(c.subs), w = { b, c, id, lead, v: null, seen: 0, still: 0, hit: 0, moved: -1 }; WARN.push(w); if (!audible()) return;
+      w.v = voice(warnBuf(id, c.ix, lead), hear(b.m.x, b.m.y), 1, 0); e.heard = !!w.v; }
+    /* every frame: a dropped cast is silent at once; the sound keeps to the cast's clock; each part of the attack lands with a blow */
+    function warnTick(dt) {
+      for (let i = WARN.length - 1; i >= 0; i--) { const w = WARN[i], c = w.c, b = w.b;
+        if (c.dead || b.R.c !== c || b.m.dead || b.m.afGone) { cut(w.v); WARN.splice(i, 1); continue; }
+        if (c.subs) { let n = 0; for (const s of c.subs) if (s.on) n++; if (n > w.hit) { w.hit = n; blow(w); } }
+        if (c.ph > 1) { WARN.splice(i, 1); continue; }
+        if (c.t >= w.lead - 0.02) continue;                                   /* (it has said what it had to say) */
+        if (c.t === w.moved) { w.still += dt; if (w.still > 0.1 && w.v) { cut(w.v); w.v = null; } continue; }
+        w.moved = c.t; w.still = 0; w.seen -= dt; const at = w.v ? ctx.currentTime - w.v.t0 : -9;
+        if (Math.abs(at - c.t) > 0.11 && w.seen <= 0 && audible()) { cut(w.v); w.v = voice(warnBuf(w.id, c.ix, w.lead), hear(b.m.x, b.m.y), 1, c.t); w.seen = 0.3; } }
+    }
+    function blow(w) { const h = hear(w.b.m.x, w.b.m.y); for (let i = BLOWS.length - 1; i >= 0; i--) if (BLOWS[i].over) BLOWS.splice(i, 1); while (BLOWS.length >= 2) cut(BLOWS.shift()); const v = voice(sound(w.id + ':blow', () => VO.blow(w.id)), h, 0.9, 0); if (v) BLOWS.push(v); }
+    function call(id, o, vol, rate) { const buf = sound(id + ':call', () => VO.arrive(id)); if (!buf) return false; if (callV) cut(callV); const h = o && o.x != null ? { k: Math.max(0.35, hear(o.x, o.y).k), pan: hear(o.x, o.y).pan } : { k: 1, pan: 0 }; callV = voice(buf, h, vol, 0, rate); if (callV) callV.id = id; return !!callV; }      /* (a call carries: never less than a third) */
+    /* one sound a call, a fifth of a second apart, while a boss has a body near by: its first wind-up must not be the one that waits */
+    function ready() { const B = made.bosses; if (!VO || !ctx || !B || !B.bodies) return; for (const b of B.bodies()) { const id = b.spec.id; if (!VO.ids.includes(id)) continue; const L = b.vo || (b.vo = b.spec.moves.map((m, ix) => VO.lead(b.spec, ix)));
+        if (!SND.has(id + ':blow')) { sound(id + ':blow', () => VO.blow(id)); return; } for (let ix = 0; ix < 6; ix++) if (!SND.has(warnKey(id, ix, L[ix]))) { warnBuf(id, ix, L[ix]); return; } }
+      if (SND.size > 26) for (const k of SND.keys()) { SND.delete(k); if (SND.size <= 26) break; } }      /* (three bosses' worth, some 2 MB, at most) */
+    const quiet = () => { for (const w of WARN) { cut(w.v); w.v = null; } while (BLOWS.length) cut(BLOWS.pop()); cut(callV); callV = null; };
     function hush(s) { hushT = Math.max(hushT, +s || 5); hushGain = 0; for (const b of beds) ramp(b.lifeBus.gain, 0, 0.5); }
     /* the game's music under the bed (05b music: hold, release, duck) */
     const MU = () => (typeof music !== 'undefined' && music && music.hold ? music : null);
@@ -138,8 +177,8 @@
       if (name === 'hush') { hush(o.s); return true; }
       const own = DEFS[name] || (name === 'call' && DEFS['call:' + spId(o.sp)]) || (name === 'arrive' && DEFS['arrive:' + bossId(o.boss)]); if (own) return play(own, o);
       if (name === 'call') { const f = CALL[spId(o.sp)]; return f ? play(f, o) : false; }
-      if (name === 'arrive') { hush(o.s || 5); dipSong(0.12, o.s || 5); const f = ARRIVE[bossId(o.boss)]; return play(A => { A.hiss(70, 0.7, 2.6, 0.9); A.tone(46, 38, 2.4, 'sine', 0.5, 0.2); if (f) { const B = Object.assign({}, A, { tone: (a, b, c, d2, e, dl) => A.tone(a, b, c, d2, e, (dl || 0) + 1.6), hiss: (a, b, c, d2, dl) => A.hiss(a, b, c, d2, (dl || 0) + 1.6) }); f(B); } }, Object.assign({ reach: 90 }, o)); }
-      if (name === 'retreat') { const f = ARRIVE[bossId(o.boss)]; return f ? play(f, o) : false; }
+      if (name === 'arrive') { hush(o.s || 5); dipSong(0.12, o.s || 5); const id = bossId(o.boss), ok = play(A => { A.hiss(70, 0.7, 2.6, 0.9); A.tone(46, 38, 2.4, 'sine', 0.5, 0.2); A.hiss(260, 0.8, 1.4, 0.35, 0.1); }, Object.assign({ reach: 90 }, o)); if (ok && VO && VO.ids.includes(id)) callT = { id, o, t: 1.2 }; return ok; }      /* (the call itself 1.2 s after the ground: update()) */
+      if (name === 'retreat') return !!VO && audible() && call(bossId(o.boss), o, 0.75, 0.86);      /* (its own voice, lower and softer: beaten back) */
       if (name === 'chime') return play(A => { A.tone(1568, 1568, 0.7, 'sine', 0.35); A.tone(2349, 2349, 0.5, 'sine', 0.16, 0.05); }, o);
       if (name === 'spent') return play(A => { A.tone(196, 185, 1.2, 'sine', 0.45); A.tone(98, 98, 1.4, 'sine', 0.25); }, o);
       if (name === 'camp') return play(A => { A.tone(523, 523, 0.3, 'sine', 0.3); A.tone(659, 659, 0.3, 'sine', 0.3, 0.12); A.tone(784, 784, 0.6, 'sine', 0.3, 0.24); }, o);
@@ -147,14 +186,14 @@
       const m = MOTIF[name]; return m ? play(m, o) : false;
     }
     /* loud only while the stage is really being played: a paused stage sends no updates */
-    function watch() { if (gone || !ctx) return; const playing = performance.now() - lastTick < 450, tgt = playing && soundOn() ? LEVEL : 0; if (tgt !== level) { level = tgt; ramp(master.gain, tgt, tgt ? 0.6 : 0.25); } }
-    const wake = () => { if (ctx && !gone && ctx.state === 'suspended' && soundOn()) { try { ctx.resume(); } catch (e) {} } };
+    function watch() { if (gone || !ctx) return; const playing = performance.now() - lastTick < 450, tgt = playing && soundOn() ? LEVEL : 0; if (tgt !== level) { if (!tgt) quiet(); level = tgt; ramp(master.gain, tgt, tgt ? 0.6 : 0.25); } }
+    const wake = () => { if (ctx && !gone && ctx.state !== 'running' && ctx.state !== 'closed' && soundOn()) { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } };      /* (an iPhone says 'interrupted' after a call or a locked screen, not 'suspended') */
     const offs = [];
     const api = {
       cue, def(name, fn) { if (typeof name === 'string' && typeof fn === 'function') DEFS[name] = fn; }, hush, bed: setBed,
       life(on) { lifeOn = !!on; }, song(k) { if (!gone && started) setSong(k || null); },   /* (the wildlife's own sparse calls, on or off: a scene that wants the air to itself) */
       beds: BEDS, motifs: Object.keys(MOTIF),
-      state: () => ({ ctx: ctx ? ctx.state : 'none', on: soundOn(), level, d: cur ? cur.d : 0, want, beds: beds.length, nodes: live.size, hush: hushT > 0 }),
+      state: () => ({ ctx: ctx ? ctx.state : 'none', on: soundOn(), level, d: cur ? cur.d : 0, want, beds: beds.length, nodes: live.size, hush: hushT > 0, warn: WARN.map(w => ({ boss: w.id, move: w.c.ix, lead: w.lead, on: !!(w.v && !w.v.over && !w.v.cut) })), blows: BLOWS.filter(v => !v.over && !v.cut).length, call: !!(callV && !callV.over && !callV.cut), kept: SND.size }),
       start() {
         started = true; { const m = MU(); if (m && m.force) m.force(null); }   /* (no song behind the loading picture: the forest's own begins with play, af:enter) */
         setSong(null); if (!context()) return; wake();
@@ -162,15 +201,15 @@
         timer = setInterval(watch, 200); lastTick = performance.now();
         setBed(want || (AF.game && AF.game.where ? AF.game.where().d : 1));
       },
-      update() { lastTick = performance.now(); },
+      update(dt) { lastTick = performance.now(); if (!ctx || gone) return; if (WARN.length) warnTick(dt || 1 / 60); if (callT && (callT.t -= dt || 1 / 60) <= 0) { const q = callT; callT = null; call(q.id, q.o, 1); } },
       slow(dt) {
-        if (!ctx || gone) return;
+        if (!ctx || gone) return; ready();
         if (hushT > 0) { hushT -= dt; if (hushT <= 0) { hushGain = 1; for (const b of beds) ramp(b.lifeBus.gain, 1, 2.5); dipSong(SONG_K, 1e6); } }
         if ((songT -= dt) <= 0) { songT = 2; if (!(hushT > 0)) dipSong(SONG_K, 1e6); }   /* (kept under the bed: the song's own engine may have started since) */
         if (!cur || !lifeOn || !audible() || hushT > 0) return;
         for (const c of cur.calls) { c.t -= dt; if (c.t <= 0) { c.t = rnd(c.lo, c.hi); const m = MOTIF[c.m]; if (m) play(m, { vol: rnd(0.5, 1), x: me.x + rnd(-16, 16), y: me.y + rnd(-10, 10), reach: 60 }); } }
       },
-      destroy() { gone = true; { const m = MU(); if (m) { if (m.force) m.force(undefined); if (song) m.release(song); m.duck(1, 0); } song = null; } clearInterval(timer); for (const f of offs) f(); offs.length = 0; for (const b of beds.slice()) freeBed(b); for (const n of Array.from(live)) drop(n); cur = null;
+      destroy() { gone = true; { const m = MU(); if (m) { if (m.force) m.force(undefined); if (song) m.release(song); m.duck(1, 0); } song = null; } clearInterval(timer); for (const f of offs) f(); offs.length = 0; for (const b of beds.slice()) freeBed(b); WARN.length = BLOWS.length = 0; callV = callT = null; SND.clear(); for (const n of Array.from(live)) drop(n); cur = null;
         if (ctx) { try { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.value = 0; } catch (e) {} try { ctx.suspend(); } catch (e) {} } },
     };
     AF.on('af:district', o => { if (o && o.d) setBed(o.d); });
@@ -178,6 +217,8 @@
     AF.on('af:camp:enter', o => { if (o && o.first) cue('camp'); });
     /* the hunt director (30h): an arrival is told 5 s ahead where the party can hear it (its district, or within earshot of the
        flock that bolts from the arena): the wildlife falls silent, the ground rumbles, the species calls. A retreat is its call */
+    AF.on('af:boss:cast', onCast);
+    AF.on('af:hunt:dead', e => { if (e && callV && callV.id === bossId(e.sp)) cut(callV); if (e && callT && bossId(e.sp) === callT.id) callT = null; });      /* (no call from the dead) */
     const near = (e, f) => { const here = AF.game && AF.game.where ? AF.game.where().d : 0; return (e.to && e.to === here) || (e.d && e.d === here) || (f && Math.hypot(f.x - me.x, f.y - me.y) < 90); };
     AF.on('af:hunt:arrive', e => { if (!e) return; const f = e.flock || null; if (!near(e, f)) return; const s = Math.max(2, Math.min(8, (e.in > 0 ? e.in : 5000) / 1000)); cue('arrive', { boss: e.call != null ? e.call : e.sp, x: f ? f.x : undefined, y: f ? f.y : undefined, s, reach: 240 }); });
     AF.on('af:hunt:flee', e => { if (!e || !near(e, null)) return; cue('retreat', { boss: e.key != null ? e.key : e.sp }); });
