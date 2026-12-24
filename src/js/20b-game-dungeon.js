@@ -2522,12 +2522,13 @@ GAMES.dungeon = {
       if (m.fiend) { if (FD) FD.drawBoss(c, m, X, Yg); return; }
       if (FR && m.af && m.boss && FR.drawBoss && FR.drawBoss(c, m, X, Yg - z, r)) return;   /* AF H6 */
       if (m.boss) { drawBoss(c, m, X, Yg - z, r); return; }
-      if (m.falling != null) { const u = 1 - m.falling / 0.55; c.save(); c.globalAlpha = 1 - u; c.translate(X, Yg + u * T * 0.8); c.scale(1 - u * 0.7, 1 - u * 0.7); c.rotate(u * 4); const s = DunArt.monSprite(m.type, m.r * TS * SK(), m.ph, m.color, '', false), k2 = g.zoom / SK(); c.drawImage(s.cv, -s.half * k2, -s.half * k2, s.half * 2 * k2, s.half * 2 * k2); c.restore(); return; }
+      if (m.falling != null) { const u = 1 - m.falling / 0.55; c.save(); c.globalAlpha = 1 - u; c.translate(X, Yg + u * T * 0.8); c.scale(1 - u * 0.7, 1 - u * 0.7); c.rotate(u * 4); if (m.hdDraw && m.hdDraw(c, m, 0, 0, 0, T, 1)) { c.restore(); return; } /* vNEXT HD */ const s = DunArt.monSprite(m.type, m.r * TS * SK(), m.ph, m.color, '', false), k2 = g.zoom / SK(); c.drawImage(s.cv, -s.half * k2, -s.half * k2, s.half * 2 * k2, s.half * 2 * k2); c.restore(); return; }
       const lit = hyp(m.x - me.x, m.y - me.y) < 8;
       // aura for elites, and a purple flare while a monster winds up its ult
       if (m.elite) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45 + 0.15 * Math.sin(g.t * 5); const col = AFFIXES[m.affixes[0]].color, s2 = r * 2.4; blitSized(c, glowSprite(col), X - s2, Yg - z - s2, s2 * 2, s2 * 2); c.restore(); }
       if (m.ultFx > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(0.7, m.ultFx) * (0.7 + 0.3 * Math.sin(g.t * 20)); const s2 = r * 2.6; blitSized(c, glowSprite('#E07BF0'), X - s2, Yg - z - s2, s2 * 2, s2 * 2); c.restore(); }
       if (m.hasted > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3; const s2 = r * 1.8; blitSized(c, glowSprite('#B983F5'), X - s2, Yg - z - s2, s2 * 2, s2 * 2); c.restore(); }
+      if (!(m.hdDraw && m.hdDraw(c, m, X, Yg, z, T))) {   /* vNEXT HD: a rift's modelled brood draws itself (31b5b); else the old sprite */
       const mode = m.type === 'roller' && (m.act === 'roll' || m.act === 'curl') ? 'ball' : m.type === 'crab' && m.block > 0 ? 'block' : m.type === 'skull' && m.pile ? 'pile' : (typeof m.mode === 'string' ? m.mode : '');
       const fcd = m.face < 0 && DunArt.FACED && DunArt.FACED(m.type);   /* v463 SM: a model baked facing each way (Rift 04's brood, 20s7): its own left-facing frames ('<'), not the right-facing one mirrored */
       const s = DunArt.monSprite(m.type, m.r * TS * SK(), m.ph, m.color, fcd ? mode + '<' : mode, m.flash > 0 && !m.boss), k2 = g.zoom / SK();
@@ -2541,7 +2542,7 @@ GAMES.dungeon = {
       if (m.type === 'wisp' || m.type === 'gremlin' && m.life < 3 && Math.floor(g.t * 10) % 2) c.globalAlpha = m.type === 'wisp' ? 0.85 : 0.5;
       c.drawImage(s.cv, -s.half * k2, -s.half * k2, s.half * 2 * k2, s.half * 2 * k2);
       if (m.flash > 0 && !m.boss && DunArt.LITEFL && DunArt.LITEFL[m.type]) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6; c.drawImage(s.cv, -s.half * k2, -s.half * k2, s.half * 2 * k2, s.half * 2 * k2); }   /* v540 MP: (a hit's flash: the picture added on, no white copy kept) */
-      c.restore();
+      c.restore(); }
       if (m.elite) DunArt.crown(c, X, Yg - z - r * 1.05, r * 0.7);
       if (m.shield > 0) { c.save(); c.globalAlpha = 0.35 + 0.2 * (m.shield / m.shieldMax); c.strokeStyle = '#8FE3F0'; c.lineWidth = 2.5; c.beginPath(); c.arc(X, Yg - z, r * 1.3, 0, 6.283); c.stroke(); c.fillStyle = 'rgba(143,227,240,.15)'; c.fill(); c.restore(); }
       if (m.freeze > 0) {   // frozen: a block of ice round it, faceted, lit from within, a frost star over it

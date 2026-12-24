@@ -377,7 +377,7 @@ var BELFRY_HALL = (() => {
     { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const c = cv.getContext('2d'), g = c.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); RSP.shadow = cv; }
     return RSP; }
   /* the roller drawn for BREAK_FX's shards (its feet at 0, 0; P px per tile) */
-  const rollerPaint = (c, Pp) => { const r = Pp * 0.4, y = -r; const g = c.createRadialGradient(-r * 0.35, y - r * 0.4, r * 0.1, 0, y, r); g.addColorStop(0, '#3D58A8'); g.addColorStop(0.55, '#1A2A62'); g.addColorStop(1, '#0A1230'); c.fillStyle = g; c.beginPath(); c.arc(0, y, r, 0, TAU); c.fill(); c.strokeStyle = '#D2AE5E'; c.lineWidth = r * 0.22; c.beginPath(); c.ellipse(0, y, r, r * 0.3, 0, 0, Math.PI); c.stroke(); c.fillStyle = '#DFFFFF'; ell(c, 0, y - r * 0.3, r * 0.3, r * 0.06); c.fill(); };
+  const rollerPaint = (c, Pp) => { if (typeof BEL_MONS !== 'undefined' && BEL_MONS && BEL_MONS.rollerPaint(c, Pp)) return;   /* vNEXT HD */ const r = Pp * 0.4, y = -r; const g = c.createRadialGradient(-r * 0.35, y - r * 0.4, r * 0.1, 0, y, r); g.addColorStop(0, '#3D58A8'); g.addColorStop(0.55, '#1A2A62'); g.addColorStop(1, '#0A1230'); c.fillStyle = g; c.beginPath(); c.arc(0, y, r, 0, TAU); c.fill(); c.strokeStyle = '#D2AE5E'; c.lineWidth = r * 0.22; c.beginPath(); c.ellipse(0, y, r, r * 0.3, 0, 0, Math.PI); c.stroke(); c.fillStyle = '#DFFFFF'; ell(c, 0, y - r * 0.3, r * 0.3, r * 0.06); c.fill(); };
 
   /* ---- the balance knobs (the lead's tuning pass; tests read them) ---- */
   const TUNE = { CRAWL_K: 1.15, LEECH_K: 0.9, CRAWL_DMG: 0.55, LEECH_DMG: 0.5, GNAW_K: 0.5, GNAW_DMG: 0.3, BITE: 3.0, INTEG: 110,   /* v392 B2: 120 a wave: the queue refills each strike place at once and the crowd soaks shots, so a little more integrity and softer gnawers (clumps fall to area hits); still six strike places */ WIND: 1.0, REC: 0.75, ROLL_DMG: 0.12, VARKUL_K: 105, VARKUL_KHARROX: 0.25 };
@@ -555,7 +555,7 @@ var BELFRY_HALL = (() => {
     /* the gnawer's turn (the engine calls it through DunAI.mon.reefgnawer while this trial runs) */
     function ai(m, A, X2) { const s = m.gn || (m.gn = { s: 'go', t: 0, fl: m.flash || 0, slot: -1, q: 0, side: Math.random() < 0.5 ? -1 : 1 }), dt = A.dt; s.t += dt;
       const hitNow = (m.flash || 0) > s.fl + 0.01; s.fl = m.flash || 0;
-      const dx = W.cx - m.x, dy = W.cy - m.y, d = hyp(dx, dy) || 1;
+      const dx = W.cx - m.x, dy = W.cy - m.y, d = hyp(dx, dy) || 1; m.hdA = Math.atan2(dy, dx);   /* vNEXT HD: where the crystal is, for its picture's facing (31b5b) */
       const step = (tx, ty, sp) => { const ex = tx - m.x, ey = ty - m.y, e = hyp(ex, ey); if (e < 0.02) return e; const v = Math.min(e, sp * dt); X2.moveEnt(m, ex / e * v, ey / e * v); return e; };
       if (s.s === 'go') { m.mode = ''; const lat = Math.sin(s.t * 2.2 + (m.wob || 0)) * 0.4; step(W.cx - dy / d * lat * 3, W.cy + dx / d * lat * 3, A.sp); if (d < QR + 0.5) { const sl = claim(m); if (sl >= 0) { s.s = 'slot'; s.slot = sl; } else s.s = 'queue'; } return; }
       if (s.s === 'queue') { m.mode = ''; s.q -= dt; if (s.q <= 0) { s.q = 0.2; const sl = claim(m); if (sl >= 0) { s.s = 'slot'; s.slot = sl; return; } } const a = Math.atan2(m.y - W.cy, m.x - W.cx) + s.side * 0.55 * dt * 2, rr = QR + 0.45 * Math.sin((m.wob || 0) + s.t * 1.3); step(W.cx + Math.cos(a) * rr, W.cy + Math.sin(a) * rr, A.sp * 0.65); return; }
@@ -581,7 +581,7 @@ var BELFRY_HALL = (() => {
       if (g.t >= T.deadline) { success(); return; }
       if (waveAlive() === 0) spawnWave(); };
     function success() { T.state = 'won'; T.ev.length = 0; W.live = false; if (WEST === W) WEST = null; let n = 0;
-      for (const m of T.all) if (!m.dead) { n++; for (let i = 0; i < 3; i++) X.part({ kind: 'bubble', x: m.x + (Math.random() - 0.5) * 0.5, y: m.y - 0.1, vx: (Math.random() - 0.5) * 0.8, vy: -1 - Math.random() * 1.5, g: 2, life: 0.9, max: 0.9, size: 3 + Math.random() * 4, color: '#F2FFFF' }); T.foam.push({ x: m.x, y: m.y, t: 0 }); silent(m); }
+      for (const m of T.all) if (!m.dead) { n++; for (let i = 0; i < 3; i++) X.part({ kind: 'bubble', x: m.x + (Math.random() - 0.5) * 0.5, y: m.y - 0.1, vx: (Math.random() - 0.5) * 0.8, vy: -1 - Math.random() * 1.5, g: 2, life: 0.9, max: 0.9, size: 3 + Math.random() * 4, color: '#F2FFFF' }); T.foam.push({ x: m.x, y: m.y, t: 0 }); if (m.hdS) m.hdS.gone = 1; /* vNEXT HD: foam, no fallen body */ silent(m); }
       T.foamed = n; X.ring(CR.x, CR.y, 0.4, C.r - 1, 1.0, '#E8FFF8', 0.35); X.flash(0.35, '#E8FFF8');
       X.banner('THE BEACON HOLDS', `Thirty seconds, integrity ${Math.ceil(T.integ)}%: the gnawers dissolve into foam. Collect the Ward Crystal`, BR.W.col, 3.2, true, true); }
     function breakCrystal() { if (typeof BREAK_FX !== 'undefined') try { BREAK_FX.burst(X, CR.x, CR.y + 0.3, { paint: (c, Pp) => crystalArt(c, 'W', 0, -Pp * 1.5, Pp * 1.2, 0, { noGlow: true }), key: 'belward', w: 1.4, h: 2.2, mat: 'glass', size: 1.8, cols: ['#7FEFC0', '#2E9C78', '#DFFFF0'], rubble: false }); } catch (e) {}
@@ -695,7 +695,7 @@ var BELFRY_HALL = (() => {
         if (best) { commit(A, best, px, py); return; } } }
     function destroy(a, b) { if (!a.alive || !b.alive || a === b) return false; a.alive = false; b.alive = false; T.left = Math.max(0, T.left - 2);   // (atomic: both at once, never one in two pairs)
       const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; T.bursts.push({ x, y, t: 0 });
-      if (typeof BREAK_FX !== 'undefined') try { for (const r of [a, b]) BREAK_FX.burst(X, r.x, r.y + 0.35, { paint: rollerPaint, key: 'belroller', w: 0.9, h: 0.95, mat: 'stone', size: 0.8, cols: ['#1E2A55', '#0A1230', '#D2AE5E'], quiet: true, shake: 0.4, rubble: false, from: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }); } catch (e) {}
+      if (typeof BREAK_FX !== 'undefined') try { for (const r of [a, b]) BREAK_FX.burst(X, r.x, r.y + 0.35, { paint: rollerPaint, key: typeof BEL_MONS !== 'undefined' && BEL_MONS && BEL_MONS.on() ? 'belrollerhd' : 'belroller', w: 0.9, h: 0.95, mat: 'stone', size: 0.8, cols: ['#1E2A55', '#0A1230', '#D2AE5E'], quiet: true, shake: 0.4, rubble: false, from: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }); } catch (e) {}
       X.sparks(x, y - 0.3, '#9FE8FF', 10, 6); X.ring(x, y, 0.2, 1.5, 0.35, '#9FE8FF', 0.3); if (X.sfx.crack) X.sfx.crack(); if (X.sfx.note && Math.random() < 0.6) X.sfx.note(660 + Math.random() * 220, 0.18, 'triangle', 0.12);
       if (T.left === N0 - 2) X.banner('THEY BREAK EACH OTHER', `Enemies remaining: ${T.left}. Bait the next pair`, BR.N.hi, 2.6, true); return true; }
     function pursue(r, dt) { const dx = me.x - r.x, dy = me.y - r.y, d = hyp(dx, dy) || 1; let vx = 0, vy = 0;
@@ -796,8 +796,10 @@ var BELFRY_HALL = (() => {
     /* the rollers: drawn in two batches, those behind the pet and those in front of it */
     function drawRollers(c, front) { if (T.state === 'won' || !onScreen(X, C.x, C.y, C.r + 2)) return; const T2 = X.Tz(), m = c.getTransform ? c.getTransform() : null, dpr = Math.min(2.5, m ? Math.max(1, Math.hypot(m.a, m.b)) : 1), SP = rollerSprites(T2, dpr), s = SP.px / dpr, W2 = X.W(), Hh = X.H(), t = X.g.t;
       for (const r of T.rol) { if (!r.alive || (r.y >= me.y) !== front) continue; const Xs = X.sx(r.x), Ys = X.sy(r.y); if (Xs < -T2 || Xs > W2 + T2 || Ys < -T2 * 2 || Ys > Hh + T2) continue;
-        c.drawImage(SP.shadow, Xs - T2 * 0.42, Ys - T2 * 0.12, T2 * 0.84, T2 * 0.28);
-        if (r.s === 'pursue' || r.s === 'idle' && false) { const img = SP.walk[Math.floor(r.f) % 2]; c.save(); c.translate(Xs, Ys - s * 0.5); if (r.face < 0) c.scale(-1, 1); c.drawImage(img, -s / 2, -s / 2, s, s); c.restore(); }
+        const hd = typeof BEL_MONS !== 'undefined' && BEL_MONS && BEL_MONS.roller(c, r, Xs, Ys, T2, X); if (hd && r.s !== 'stun') continue;   /* vNEXT HD: the modelled roller (31b5b); a stunned one keeps its stars */
+        if (!hd) c.drawImage(SP.shadow, Xs - T2 * 0.42, Ys - T2 * 0.12, T2 * 0.84, T2 * 0.28);
+        if (hd) { for (let i = 0; i < 3; i++) { const aa = t * 5 + i * 2.09; c.fillStyle = '#FFE37A'; c.beginPath(); c.arc(Xs + Math.cos(aa) * T2 * 0.35, Ys - T2 * 0.62 + Math.sin(aa) * T2 * 0.1, Math.max(1.5, T2 * 0.05), 0, TAU); c.fill(); } }
+        else if (r.s === 'pursue' || r.s === 'idle' && false) { const img = SP.walk[Math.floor(r.f) % 2]; c.save(); c.translate(Xs, Ys - s * 0.5); if (r.face < 0) c.scale(-1, 1); c.drawImage(img, -s / 2, -s / 2, s, s); c.restore(); }
         else { const img = SP.ball[Math.floor(r.f) % 8], lift = r.s === 'roll' ? 0 : r.s === 'spin' ? Math.abs(Math.sin(r.t * 18)) * T2 * 0.04 : 0; if (r.s === 'roll') { c.save(); c.globalAlpha = 0.35; c.drawImage(img, Xs - r.dx * T2 * 0.45 - s / 2, Ys - r.dy * T2 * 0.45 - s * 0.55, s, s); c.restore(); } c.drawImage(img, Xs - s / 2, Ys - s * 0.55 - lift, s, s);
           if (r.s === 'stun') for (let i = 0; i < 3; i++) { const aa = t * 5 + i * 2.09; c.fillStyle = '#FFE37A'; c.beginPath(); c.arc(Xs + Math.cos(aa) * T2 * 0.35, Ys - T2 * 0.95 + Math.sin(aa) * T2 * 0.1, Math.max(1.5, T2 * 0.05), 0, TAU); c.fill(); } } } }
     const oA = H.obj({ x: 0, y: 0, kind: 'belrollA', r: 0, label: '', draw(c) { drawRollers(c, false); } }), oB = H.obj({ x: 0, y: 0, kind: 'belrollB', r: 0, label: '', draw(c) { drawRollers(c, true); } });
