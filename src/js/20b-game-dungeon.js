@@ -1381,6 +1381,7 @@ GAMES.dungeon = {
     }
     const chillPet = t => { me.chill = Math.max(me.chill, t); };
     const X = {
+      TS: () => TS, SK: () => SK(),   /* vNEXT HD: how sharp the screen is (31a HD.res): without them every HD picture was painted at 1 x */
       F, M, me, g, mons, eshots, zones, sfx: api.sfx, freeSpot,   // (freeSpot: the rift brood and their mini bosses place what they call or lay with it)
       ST: () => ST,   // the pet's live stats (monsters' onDeath hooks use it, e.g. the Torn Hull's charge cell hurting a pet standing too close)
       walkPoint, unstick, moveEnt, blocked, los, rayLen, fleeStep: m => flowStep(m, true),
