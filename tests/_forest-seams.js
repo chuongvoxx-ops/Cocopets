@@ -101,6 +101,7 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
 
 /* ---------- G ---------- */
 { let first = null, same = true; for (let i = 0; i < 20; i++) { const T = open({ seed: 9 }); T.run2(0.5); T.leave(); const L = T.AF.listeners(), b = T.pop.bodies().length; if (first == null) first = L; if (L !== first || b) same = false; } ok(same, 'twenty visits: the same listeners left each time (' + first + ', the test\'s and load-time ones) and no body');
+  { const T = open(), L = T.L.AF_PK && T.L.AF_PK.AHEAD, n = L ? L.length : 0; T.leave(); ok(L && L.length === n - 1, 'leaving takes the visit\'s own entry off the page\'s list of what to paint ahead (it held the whole visit in memory): ' + n + ' -> ' + (L && L.length)); }
   const T = open(); const AF = T.AF, before = AF.listeners(); T.leave(); ok(AF.listeners() < before, 'leaving takes the visit\'s listeners off (' + before + ' -> ' + AF.listeners() + ')'); const f = AF.save.clean(undefined); ok(f.core && f.eco && f.hunt && f.pop && f.camp && f.trav && f.world, 'a save from before the forest gets every branch: ' + Object.keys(f).join(' ')); }
 
 /* ---------- H: the writes. DISK is what a reload would find ---------- */

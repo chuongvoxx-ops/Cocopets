@@ -15,7 +15,7 @@ const floorDef = n => { const k = n - 1, gh = Math.max(0, Math.min(1, (n - 1) / 
 const SRC = {};
 function load(o) {
   o = o || {}; const files = o.files || ['30a-forest-data.js', '30b-forest-core.js'].concat(o.world ? ['30c-forest-terrain.js', '30d-forest-world.js'] : [], ['30f-forest-pop.js', '30f2-forest-species.js', '30h-forest-hunt.js', '30h2-forest-trails.js']), key = files.join('|');
-  if (!SRC[key]) SRC[key] = `(() => { 'use strict';\n${files.map(rd).join('\n')}\nreturn { AF, AF_DATA, AF_POP, AF_SPECIES, AF_HUNT, AF_TRAILS, AF_TERRAIN: typeof AF_TERRAIN !== 'undefined' ? AF_TERRAIN : null }; })()`;
+  if (!SRC[key]) SRC[key] = `(() => { 'use strict';\n${files.map(rd).join('\n')}\nreturn { AF, AF_PK: typeof AF_PK !== 'undefined' ? AF_PK : null, AF_DATA, AF_POP, AF_SPECIES, AF_HUNT, AF_TRAILS, AF_TERRAIN: typeof AF_TERRAIN !== 'undefined' ? AF_TERRAIN : null }; })()`;
   const M2 = Object.create(Math); M2.random = seeded(o.seed || 12345);
   const ctx = Object.assign({ console, performance, Math: M2, DLV_MAX: 200, TOWER_TOP: 120, floorDef, MON: {}, DunAI: { mon: {} }, DunArt: { MP: {}, EXT: {}, NF: {} },
     BIOMES: {}, BIOME_ORDER: ['halls'], DARK_COL: {}, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), lerp: (a, b, t) => a + (b - a) * t, reduceMotion: false, st: null }, o.extra || {});
