@@ -11,7 +11,7 @@ async function open(o) { o = o || {};
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
   await page.goto(FILE());
   await page.waitForFunction(() => window.__pp, null, { timeout: 120000 }); await page.waitForTimeout(300);
-  await page.evaluate(o => { const P = window.__pp; P.quickStart('Bot'); P.st.dun.god = true; P.st.energy = 100; P.st.dlv = o.lvl || 14; P.st.unlockAll = true; if (o.lowFx) P.st.lowFx = true; P.st.dun.best = Math.max(P.st.dun.best || 0, 10); P.openMap(); P.dun.setMapTab('rift', true); }, o);
+  await page.evaluate(o => { const P = window.__pp; P.quickStart('Bot'); P.st.dun.god = true; P.st.energy = 100; P.st.dlv = o.lvl || 14; P.st.unlockAll = true; if (o.lowFx) P.st.lowFx = true; P.st.dun.best = Math.max(P.st.dun.best || 0, 10); P.openMap(); P.dun.setMapTab('rift', true); }, Object.assign({}, o, { init: undefined }));
   const start = async stage => { await page.evaluate(stage => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); P.st.energy = 100; P.openMap(); P.dun.setMapTab('rift', true); P.startRift('belfry', stage); }, stage);
     await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 400000 }); await page.evaluate(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 400000 }); await page.waitForTimeout(400); };
   // run the game for secs of real time, the pet kept alive; sample(fn source) is evaluated every frame and its results kept

@@ -16,5 +16,5 @@ const OUT = process.env.OUT || '/tmp/belhd'; fs.mkdirSync(OUT, { recursive: true
     if (info.exit) { await to(info.exit[0], info.exit[1] + 3.2); await calm(); await runG(1.0); await calm(); await runG(0.15); await shot(s + '-7-exit'); }
     if (info.boss) { await to(info.boss.x, info.boss.y + 3.6); await runG(6); await shot(s + '-8-boss'); await runG(4); await shot(s + '-9-boss'); }
     console.log('stage', s, ((Date.now() - t0) / 1000).toFixed(0), 's'); }
-  console.log('errors', errors.slice(0, 4)); await T.browser.close();
+  console.log('kit', JSON.stringify(await D(() => { const H = window.HD, A = window.AF_ART || null; return { on: H && H.on('belfry'), light: H && H.ctx() && H.ctx().light, mem: H && H.mem() }; }))); console.log('errors', errors.slice(0, 4)); await T.browser.close();
 })().catch(e => { console.error(e); process.exit(2); });
