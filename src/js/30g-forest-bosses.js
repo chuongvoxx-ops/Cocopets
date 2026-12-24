@@ -46,7 +46,7 @@
      aim         locked before impact; volumes live on the floor the cast was made on (never through another floor)
      stale       a flight, a death, an unload or a stagger in a wind-up drops the cast and everything it had on the ground
      HP          the director's: the body reports what it lost (af:boss:hit) and mirrors hunt.actor(id).hp. Level clamp(L + 2),
-                 health 80 s of a reference pet's damage (stats), both frozen from the first blow (the director keeps hpMax; the
+                 health 80 s of the party's best pet's damage (stats), both frozen from the first blow (the director keeps hpMax; the
                  level rides in the actor's saved fx as `lv`) through pursuit, clash, unload and reload ---------- */
 const AF_BOSS = (() => {
   const D = AF_DATA, S = D.S, PI = Math.PI, TAU = PI * 2, hyp = Math.hypot;
@@ -58,8 +58,10 @@ const AF_BOSS = (() => {
     COMMIT: 0.3,           // the aim locks this long before the wind-up ends
     BREATH: 0.5,           // between a recovery and the next wind-up
     HUNT_S: 80,            // the solo hunt the health is sized for (60-100 s)
-    DPS_K: 3.5,            // a reference pet's damage a second over a real hunt, in attacks' worth: the middle of two test pets with different kits, whose
-                           // rates lay 1.9 x apart (tests/_forest-boss-play.js, PART=solo; FOREST.md W4 11): OPEN until measured over a set of pets
+    DPS_K: 6.6, GEAR_P: 1.3, GEAR_MAX: 12,   // what a pet takes off a beast in a second of a real fight, leaving every warning: measured in the game (tests/_forest-hunt-dps.js,
+                           // 60 fights, levels 36 and 117) at 5.4 x the reference attack x gear^1.55, whatever the level; gear = the party's best attack over the reference
+                           // pet's (1 bare, 2 at a second or third stage with a 4-star weapon, 5.4 at the last stage with a full 6-star). Health goes with gear^1.3: a lone
+                           // pet fights 98 s bare, 82 s at 2, 74 s at 3, 64 s at 5.4: always inside the brief's 60-100, and better gear is still felt
     LMAX: 200, LPLUS: 2,
     AGGRO: 9, KEEP: 16, LOSE_S: 4, LEASH: 13,        // tiles: notices at 18 m, holds to 32 m, gives up after 4 s
     RESIST_S: 20, STAGGER_S: 0.6, WALL_STUN: 1.2,
@@ -71,7 +73,7 @@ const AF_BOSS = (() => {
   /* the existing level tables (02d petCombat's base: health 80 + 12 L, attack 8 + 1.6 L at stage 1, no gear) */
   const ref = L => ({ hp: 80 + 12 * L, atk: 8 + 1.6 * L });
   const level = L => clamp(Math.round(+L || 1) + C.LPLUS, 1, C.LMAX);          // clamp(L + 2)
-  const stats = Lb => { const L = clamp(Math.round(+Lb || 1), 1, C.LMAX), r = ref(L); return { L, hp: Math.round(C.HUNT_S * C.DPS_K * r.atk), dmg: C.BASE * r.hp }; };
+  const stats = (Lb, gear) => { const L = clamp(Math.round(+Lb || 1), 1, C.LMAX), r = ref(L), q = clamp(+gear || 1, 1, C.GEAR_MAX); return { L, hp: Math.round(C.HUNT_S * C.DPS_K * Math.pow(q, C.GEAR_P) * r.atk), dmg: C.BASE * r.hp }; };
 
   /* ---- shapes, in world tiles: a lane (a rectangle from a point along an angle) and a sector (ring, disc, cone; a gap) ---- */
   const lane = (x, y, a, len, w) => ({ k: 0, x, y, a, len, w });
@@ -202,6 +204,8 @@ AF.mod('bosses', (X, made) => {
   const call = (fn, a, b, c2, d, e, f) => { if (typeof X[fn] !== 'function') { AF.miss('X.' + fn); return undefined; } try { return X[fn](a, b, c2, d, e, f); } catch (err) { AF.miss('X.' + fn + ': ' + err.message); return undefined; } };
   const FL = () => (X.F && X.F.forest && X.F.forest.L) || 1;
   const partyL = () => (made.pop && made.pop.level ? made.pop.level() : FL());
+  /* the party's best attack over the reference pet's at the party's level, in tenths (1: no better than its level) */
+  const gear = () => { let a = 0; try { const p = X.party ? X.party() : null; if (p) for (const q of p) if (q && q.ST && q.ST.atk > a) a = q.ST.atk; } catch (e) {} return a > 0 ? Math.round(clamp(a / AF_BOSS.ref(partyL()).atk, 1, C.GEAR_MAX) * 10) / 10 : 1; };
   const zq = e => { if (W) W.zOf(e); return e.afq || 0; };
   const sameLevel = (a, b) => (W ? W.sameFloor(a, b) : true);
   const sight = (a, b) => (W ? W.los(a, b) : true);
@@ -268,7 +272,7 @@ AF.mod('bosses', (X, made) => {
     if (!A || !A.id) return null; const had = bodies.get(A.id); if (had) return had.m;
     if (bodies.size >= 2) return null;                                         // two bodies at most (a clash); the third stays an actor
     const spec = AF_BOSS.of(A.sp); if (!spec || !X.makeBoss) return null;
-    const h = A.free ? null : H(), row = (h && h.actor && h.actor(A.id)) || A, lv = (row.fx && row.fx.lv) || AF_BOSS.level(partyL()), st = AF_BOSS.stats(lv);
+    const h = A.free ? null : H(), row = (h && h.actor && h.actor(A.id)) || A, lv = (row.fx && row.fx.lv) || AF_BOSS.level(partyL()), st = AF_BOSS.stats(lv, gear());
     const kind = { id: 'af' + spec.id, name: spec.data.name, hp: 1300, r: spec.r, spd: spec.speed || 3, color: spec.col.body, glow: spec.col.bar, dmg: st.dmg };
     const Fl = typeof floorDef === 'function' && AF.game && AF.game.floorOf ? floorDef(AF.game.floorOf(lv)) : null;
     const m = X.makeBoss(kind, { lesser: true, F: Fl, name: spec.data.name }); if (!m) return null;
@@ -493,7 +497,7 @@ AF.mod('bosses', (X, made) => {
   const self = {
     C,
     /* ---- 5.3 / W5: what the director and the others ask ---- */
-    stats: Lq => AF_BOSS.stats(made.pop && made.pop.level ? Lq : Math.max(+Lq || 1, AF_BOSS.level(FL()))),   // (no population module yet: the director asks with level 1; the forest's own level stands in)
+    stats: Lq => AF_BOSS.stats(made.pop && made.pop.level ? Lq : Math.max(+Lq || 1, AF_BOSS.level(FL())), gear()), gear,   // (no population module yet: the director asks with level 1; the forest's own level stands in)
     level: () => AF_BOSS.level(partyL()),
     spawn, despawn,
     body: id => { const b = bodies.get(id); return b ? b.m : null; },
