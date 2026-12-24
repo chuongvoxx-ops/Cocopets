@@ -2396,7 +2396,7 @@ GAMES.dungeon = {
         if (was && !stale.has(k)) fresh++;
         if (!cv || SKIP.chunks) continue;
         if (!had) paints++;
-        if (FR && FR.chunk) { /* FA: laid edge to edge on whole pixels: its water is see-through, and two pictures over one another by half a pixel print a line through a pool */ const m = c.getTransform(), rx = v => (m.b || m.c ? v : (Math.round(v * m.a + m.e) - m.e) / m.a), ry = v => (m.b || m.c ? v : (Math.round(v * m.d + m.f) - m.f) / m.d), X0 = rx(sx(cx * CH)), Y0 = ry(sy(cy * CH)); c.drawImage(cv, X0, Y0, rx(sx((cx + 1) * CH)) - X0, ry(sy((cy + 1) * CH)) - Y0); }
+        if ((FR && FR.chunk) || hdO /* vNEXT HD: the sea lies under it too */) { /* FA: laid edge to edge on whole pixels: its water is see-through, and two pictures over one another by half a pixel print a line through a pool */ const m = c.getTransform(), rx = v => (m.b || m.c ? v : (Math.round(v * m.a + m.e) - m.e) / m.a), ry = v => (m.b || m.c ? v : (Math.round(v * m.d + m.f) - m.f) / m.d), X0 = rx(sx(cx * CH)), Y0 = ry(sy(cy * CH)); c.drawImage(cv, X0, Y0, rx(sx((cx + 1) * CH)) - X0, ry(sy((cy + 1) * CH)) - Y0); }
         else c.drawImage(cv, sx(cx * CH), sy(cy * CH), CH * T + 0.5, CH * T + 0.5);
       }
       // warm the next ring of chunks a little at a time (while there is room for it, or something farther off to let go)
