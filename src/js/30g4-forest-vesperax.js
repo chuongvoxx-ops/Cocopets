@@ -38,7 +38,7 @@
         /* the right blade comes over from her right to just past the middle, then the left one from her left: where the first has been is spent */
         subs: c => [1, -1].map((s, g) => ({ g, t0: 0.5 * g, t1: 0.5 * g + 0.28, label: String(g + 1), sw: c.sect(0, 0, 0, 6, s * 50 * R, 57.5 * R), s: u => c.sect(0, 0, 0, 6, s * (93.5 - 87 * u) * R, 14 * R) })),
         safe: () => [[-4, 0, 'behind her']] },
-      { range: [3, 14], tell: 'Wing cases meet in a point',
+      { range: [0, 14], tell: 'Wing cases meet in a point',      // (from close too: she flies through a pet that hugs her, and the brief opens with it)
         begin(c) { if (c.run == null) { c.run = c.was = 0; c.len = PATH; } },
         subs: c => [{ g: 0, t0: 0, t1: 0.35, sw: c.lane(0, 0, 0, PATH, 2.5), s: () => { const x = Math.max(0, c.was - NOSE); return c.lane(x, 0, 0, Math.min(c.len, c.run + NOSE) - x, 2.5); } },
           { g: 1, t0: 0.35, t1: c.M.a, sw: c.lane(0, 0, 0, PATH, 1.2), s: u => { const x = c.len * Math.max(0, 1.3 * u - 0.4); return c.lane(x, 0, 0, c.len * Math.min(1, 1.3 * u + 0.05) - x, 1.2); } }],
