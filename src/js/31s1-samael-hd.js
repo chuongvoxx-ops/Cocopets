@@ -24,11 +24,11 @@ var HDSM = (() => {
     { c: [0.22, 0, 3.10], r: [0, 0, PI / 2 - 0.12], R: 0.66, k: 2, sp: 0.10 },
     { c: [-0.30, 0.06, 2.78], r: [0.35, 1.25, 0], R: 0.88, k: 1, a: [0.5, 5.6], sp: -0.07 },
     { c: [-0.20, -0.10, 3.02], r: [-0.5, 1.12, 0], R: 0.64, k: 1, a: [1.2, 6.9], sp: 0.09 },
-    { c: [-0.52, 0, 3.02], r: [0.25, 0.62, 0.30], R: 1.12, k: 0, w: 0.115, a: [-1.2, 2.9], sp: 0.05 },
+    { c: [-0.52, 0, 3.02], r: [0.25, 0.62, 0.30], R: 1.06, k: 0, w: 0.115, a: [0.9, 4.7], sp: 0.05 },
     { c: [-0.30, 0, 3.08], r: [-0.4, -0.75, -0.2], R: 0.92, k: 0, w: 0.040, a: [2.2, 8.0], sp: -0.06 },
-    { c: [-0.62, 0, 2.72], r: [0.75, 1.30, 0.1], R: 1.06, k: 0, w: 0.105, a: [2.6, 6.2], sp: 0.04 },
+    { c: [-0.62, 0, 2.72], r: [0.75, 1.30, 0.1], R: 0.98, k: 0, w: 0.100, a: [0.9, 4.3], sp: 0.04 },
     { c: [-0.16, 0, 2.94], r: [-0.95, 1.45, 0], R: 0.52, k: 0, w: 0.035, a: [0.4, 6.4], sp: -0.12 },
-    { c: [-0.56, 0, 2.90], r: [-0.35, 1.05, 0.15], R: 1.24, k: 0, w: 0.032, a: [-0.6, 4.4], sp: 0.03 }];
+    { c: [-0.56, 0, 2.90], r: [-0.35, 1.05, 0.15], R: 1.14, k: 0, w: 0.030, a: [0.4, 5.6], sp: 0.03 }];
   const RT = RINGS.map(r => mm(rotZ(r.r[0]), mm(rotX(r.r[1]), rotY(r.r[2]))));
 
   /* ================= the horn's line: s = 1 the south one =================
@@ -177,13 +177,13 @@ var HDSM = (() => {
     blade([[-0.12, 0, 0.255], [0.14, 0, 0.262], [0.36, 0, 0.215], [0.52, 0, 0.145]], [0, 0, 1], 0.055, { md: 0.4, w0: 0.5, ridge: 0.8, cup: 0.7, nu: 10, tw: 0.010 }); blade([[0.30, 0, 0.225], [0.50, 0, 0.158], [0.68, 0, 0.078], [0.84, 0, 0.000], [0.93, 0, -0.105]], [0.2, 0, 1], 0.062, { md: 0.30, w0: 0.35, ridge: 0.8, cup: 0.8, nu: 14, tw: 0.010, tip: 0.8 });
     for (const s of [1, -1]) { const o = (x, y, z) => [x, s * y, z];
       blade([o(-0.14, 0.13, 0.235), o(0.10, 0.145, 0.240), o(0.32, 0.120, 0.190), o(0.56, 0.055, 0.095)], o(0.05, 0.6, 1), 0.082, { md: 0.42, w0: 0.4, ridge: 0.35, cup: 0.6, nu: 14, tw: 0.012 });          /* the brow's dome */
-      blade([o(0.06, 0.225, 0.150), o(0.26, 0.215, 0.135), o(0.46, 0.170, 0.085), o(0.66, 0.090, 0.010)], o(0.15, 0.6, 0.9), 0.040, { md: 0.4, w0: 0.3, ridge: 0.8, cup: 0.4, tw: 0.012, m: GOLD, under: UNDER });       /* the frowning lid */
-      blade([o(0.44, 0.128, 0.035), o(0.60, 0.100, 0.015), o(0.76, 0.066, -0.030), o(0.90, 0.018, -0.110)], o(0.1, 1, 0.6), 0.050, { md: 0.32, w0: 0.3, ridge: 0.45, cup: 0.4, tw: 0.010 });
+      blade([o(0.08, 0.245, 0.200), o(0.28, 0.225, 0.185), o(0.46, 0.165, 0.130), o(0.68, 0.075, 0.040)], o(0.10, 0.5, 1), 0.036, { md: 0.4, w0: 0.3, ridge: 0.8, cup: 0.4, tw: 0.012, m: GOLD, under: UNDER });       /* the frowning lid */
+      blade([o(0.56, 0.110, 0.015), o(0.66, 0.088, -0.002), o(0.76, 0.066, -0.030), o(0.90, 0.018, -0.110)], o(0.1, 1, 0.6), 0.050, { md: 0.32, w0: 0.3, ridge: 0.45, cup: 0.4, tw: 0.010 });
       blade([o(0.42, 0.140, -0.055), o(0.58, 0.115, -0.060), o(0.74, 0.078, -0.085), o(0.86, 0.030, -0.130)], o(0.1, 1, 0.1), 0.040, { md: 0.35, w0: 0.3, ridge: 0.5, tw: 0.009, m: GOLD, under: UNDER });             /* the lip */
-      blade([o(0.60, 0.108, -0.025), o(0.34, 0.178, -0.050), o(0.10, 0.205, -0.045), o(-0.12, 0.225, 0.010)], o(0.1, 1, 0.1), 0.076, { md: 0.45, ridge: 0.4, cup: 0.5, tw: 0.012 });                 /* the cheek */
+      blade([o(0.60, 0.108, -0.025), o(0.34, 0.178, -0.050), o(0.10, 0.205, -0.060), o(-0.12, 0.225, -0.010)], o(0.1, 1, 0.1), 0.064, { md: 0.45, ridge: 0.4, cup: 0.5, tw: 0.012 });                 /* the cheek */
       blade([o(0.46, 0.115, -0.115), o(0.26, 0.160, -0.150), o(0.04, 0.180, -0.170), o(-0.14, 0.190, -0.140)], o(0.1, 1, -0.3), 0.052, { md: 0.45, ridge: 0.4, cup: 0.5, tw: 0.011 }); yield;
       /* the eye: a slit of fire under the lid */
-      blade([o(0.590, 0.118, 0.010), o(0.480, 0.172, 0.046), o(0.350, 0.212, 0.092)], o(0.35, 1, 0.45), 0.030, { md: 0.45, ridge: 0.6, cup: 0.3, m: EYE, flat: 1, nu: 8 }); rod([o(0.61, 0.112, -0.014), o(0.48, 0.180, 0.012), o(0.33, 0.222, 0.056)], 0.008, GOLD, { nu: 6, nv: 4 });
+      blade([o(0.635, 0.118, 0.012), o(0.520, 0.182, 0.052), o(0.375, 0.238, 0.104)], o(0.55, 1, 0.55), 0.029, { md: 0.50, ridge: 0.7, cup: 0.3, m: EYE, flat: 1, nu: 8 }); rod([o(0.66, 0.110, -0.014), o(0.52, 0.188, 0.012), o(0.35, 0.246, 0.060)], 0.008, GOLD, { nu: 6, nv: 4 });
       rod([o(0.80, 0.042, -0.025), o(0.86, 0.036, -0.050)], 0.012, LAVA, { nu: 2, nv: 5 });
       /* the ear, dark outside, red in its hollow */
       blade([o(0.02, 0.20, 0.02), o(-0.03, 0.33, 0.03), o(-0.10, 0.44, 0.055), o(-0.18, 0.54, 0.10)], o(0.8, 0.2, -0.35), 0.070, { md: 0.42, w0: 0.35, ridge: -0.7, cup: -0.6, m: LAVA, under: STEEL }); blade([o(-0.01, 0.19, 0.035), o(-0.06, 0.33, 0.055), o(-0.13, 0.45, 0.08), o(-0.22, 0.58, 0.12)], o(-0.6, -0.1, 0.8), 0.078, { md: 0.42, w0: 0.35, ridge: 0.5, cup: 0.5 });
@@ -204,7 +204,7 @@ var HDSM = (() => {
       const pos = (i, ph) => { const [u, f] = U[i], q = fr[i], r = max(0.003, rad(u) * (0.925 + 0.115 * pow(f, 0.8))), c = cos(ph), d = sin(ph), ro = r * (c > 0 ? 1.05 : 0.90) , rb = r * (1 - 0.10 * c); return add(q.p, add(mul(q.o, c * ro), mul(q.b, d * rb))); };
       G.grid((u, v) => pos(Math.round(u * nu), v * TAU), nu, nv, HORN, { cv: true, a: (u, v) => U[Math.round(u * nu)][0], e: (u, v) => 0.5 - 0.5 * cos(v * TAU), uv: (u, v) => { const q = U[Math.round(u * nu)]; return [q[2] + q[1], v]; }, ao: 1 }); yield;
       /* a cuff of gold leaves at its root, thorns along its back, a spur at the foot of the curl */
-      for (let i = 0; i < 5; i++) { const a = -1.9 + i * 0.95, q = fr[6], q2 = fr[27], d = add(mul(q.o, cos(a)), mul(q.b, sin(a))), d2 = add(mul(q2.o, cos(a)), mul(q2.b, sin(a))), A0 = mad(fr[1].p, d, rad(0.02) * 1.0), A1 = mad(q.p, d, rad(0.06) * 1.22), A2 = mad(q2.p, d2, rad(0.2) * 1.20); blade([A0, lerp(A1, A0, 0.2), A1, lerp(A1, A2, i % 2 ? 0.55 : 0.85)], d, 0.052, { m: i % 2 ? STEEL : GOLD, under: GOLD, md: 0.35, w0: 0.5, ridge: 0.5, nu: 8 }); }
+      for (let i = 0; i < 6; i++) { const a = -2.2 + i * 0.88, ln = i % 2 ? [3, 9, 15, 21] : [3, 11, 20, 29], pt = (j, k) => { const q = fr[j], d = add(mul(q.o, cos(a)), mul(q.b, sin(a))); return mad(q.p, d, rad(U[j][0]) * k); }, q = fr[12]; blade([pt(ln[0], 1.0), pt(ln[1], 1.10), pt(ln[2], 1.12), pt(ln[3], i % 2 ? 1.10 : 1.22)], add(mul(q.o, cos(a)), mul(q.b, sin(a))), 0.058, { m: i % 2 ? STEEL : GOLD, under: UNDER, md: 0.35, w0: 0.6, ridge: 0.4, cup: 0.7, nu: 9 }); }
       { const j = 82, q = fr[j], u = U[j][0], out = [0.35, s * 0.94, 0]; blade([add(q.p, [0, -s * 0.05, -rad(u) * 0.75]), add(q.p, add(mul(out, 0.20), [0, 0, -rad(u) * 1.0])), add(q.p, add(mul(out, 0.40), [0, 0, -rad(u) * 0.55])), add(q.p, add(mul(out, 0.52), [0, 0, 0.13]))], [0.3, 0, -1], 0.070, { md: 0.32, w0: 0.6, ridge: 0.6, cup: 0.5, m: STEEL, under: LAVA, nu: 12 }); }
       for (let i = 0; i < 8; i++) { const j = 19 + i * 6, q = fr[j], u = U[j][0]; blade([mad(q.p, q.o, rad(u) * 0.95), add(mad(q.p, q.o, rad(u) * 1.32), mul(q.T, 0.05)), add(mad(q.p, q.o, rad(u) * (1.6 - 0.04 * i)), mul(q.T, 0.20))], add(mul(q.b, s), mul(q.o, 0.2)), 0.030, { m: GOLD, under: GOLD, md: 0.35, w0: 0.6, ridge: 0.8, nu: 6 }); } yield; }
     /* ---- the sun in its astrolabe; frame: x out of the breast, y and z its face ---- */
@@ -251,17 +251,17 @@ if (typeof window !== 'undefined') window.HDSM = HDSM;
 if (HDSM) { const LN = (v, n, w) => `float ${v}_=${n};float ${v}=1.-sm(.35,1.15,abs(${v}_-.5)/max(fwidth(${v}_),1e-5)/max(1.,s.px*${w}));`;
   const M = (id, n, g, v) => AF_ART.mat(id, { n, g, v });
   /* the world that polished things mirror: a violet sky, a white window up left, a pink horizon, embers below, a warm strip behind right */
-  const ENV = `vec3 rr=reflect(-s.v,s.n);float up=rr.z;vec3 E=mix(vec3(.010,.006,.018),vec3(.062,.052,.105),sm(-.1,.95,up));E+=vec3(.62,.25,.36)*exp(-pow((up-.02)*5.5,2.))*.20;E+=vec3(1.1,.20,.05)*sm(-.05,-.85,up)*.24;
-    float wd=dot(rr,normalize(vec3(-.55,.42,.72)));vec3 W=vec3(1.12,1.08,1.25)*(sm(.88,.97,wd)*2.2+sm(.55,.97,wd)*.34)+vec3(1.4,.58,.28)*sm(.86,.98,dot(rr,normalize(vec3(.80,-.10,.45))))*1.1;E+=W*.5;float fre=pow(1.-sat(dot(s.n,s.v)),4.);`;
+  const ENV = `vec3 rr=reflect(-s.v,s.n);float up=rr.z;vec3 E=mix(vec3(.010,.006,.018),vec3(.062,.052,.105),sm(-.1,.95,up));E+=vec3(.62,.25,.36)*exp(-pow((up-.02)*6.,2.))*.13;E+=vec3(1.1,.24,.07)*sm(-.05,-.85,up)*.13;
+    float wd=dot(rr,normalize(vec3(-.55,.42,.72)));vec3 W=vec3(1.12,1.08,1.25)*(sm(.90,.98,wd)*1.5+sm(.55,.97,wd)*.24)+vec3(1.4,.58,.28)*sm(.86,.98,dot(rr,normalize(vec3(.80,-.10,.45))))*1.1;E+=W*.5;float fre=pow(1.-sat(dot(s.n,s.v)),4.);`;
   M(3600, 'black steel: along its blade, edge = its bronze bevel; .1 its inner face, lit by the fire under it', `float k=fract(s.id),e=s.x.x,u=s.x.y;vec3 p=s.p;float a=fb(p*3.1),b=fb(p*9.+2.),g=vn(vec2(s.q.x*3.,s.q.y*46.)),sc=sm(.80,.90,rg(vec2(s.q.x*.9,s.q.y*2.3)+a));
-    if(k>.05){s.a=vec3(.010,.007,.010);s.em=vec3(.85,.085,.030)*(.05+.22*b)*(1.-.5*u);s.ro=.7;s.ri=0.;s.me=.2;}else{
+    if(k>.05){s.a=vec3(.008,.006,.009);s.em=vec3(.75,.060,.022)*(.012+.11*sm(.35,.8,b))*(1.-.6*u);s.ro=.75;s.ri=.15;s.me=.2;}else{
     float gd=sm(.12,.34,e);s.n=bmp(s,(a*.030+b*.0045)*(1.-gd));${ENV}
     ${LN('vq', 'fb(p*2.6+vec3(4.,1.,9.))', '.0045')}float ve=vq*sm(.46,.60,fb(p*1.6+20.));float line=(1.-sm(.02,.06,abs(abs(s.q.y)-.66)))*fine(s,14.);
-    float av=abs(s.q.y),cut=(1.-sm(.02,.07,abs(fract(s.q.x*.55+av*.9)-.5)))*fine(s,9.)*step(av,.86);vec3 st=vec3(.40,.385,.43)*mix(.50,1.05,sat(b*1.6-.3))*(.35+.65*sm(.02,.55,u))*(1.-.5*cut)*(1.-.65*sm(.70,.94,av)*(1.-gd));vec3 br=mix(vec3(.30,.12,.04),vec3(1.15,.70,.34),sat(b*2.-.5));
+    float av=abs(s.q.y),cut=(1.-sm(.02,.07,abs(fract(s.q.x*.55+av*.9)-.5)))*fine(s,9.)*step(av,.86);vec3 st=vec3(.40,.385,.43)*mix(.50,1.05,sat(b*1.6-.3))*(.35+.65*sm(.02,.55,u))*(1.-.5*cut)*(1.-.65*sm(.70,.94,av)*(1.-gd));vec3 br=mix(vec3(.32,.16,.065),vec3(1.20,.78,.40),sat(b*2.-.45));
     float gl=max(gd,max(line*.45,ve*.75)*(1.-gd));vec3 F=mix(st*(E+W*.80),br*(E*2.4+W*.9+.025),gl);s.em=F*(.30+.70*s.x.w)+vec3(.55,.34,.62)*fre*.22*(1.-gd);s.a=mix(vec3(.16,.155,.18)*(.4+.6*b),br*.55,gl);s.me=.97;s.ro=mix(.44,.40,gl);s.ri=.35;
     float hot=(1.-sm(0.,.20,u))*.45+s.f0.y*.3;s.em+=vec3(1.,.10,.030)*hot*(.08+.5*sm(.5,.8,b))*(1.-.6*gd)*.7+vec3(1.6,.28,.05)*ve*.10*(1.-sm(.1,.6,u));}`);
   M(3601, 'worn gold and bronze: engraved, dark in its hollows, bright on its edges, warm from the fire', `float e=s.x.x;vec3 p=s.p;float a=fb(p*4.),b=fb(p*13.+3.),f=vn(p*44.);float en=(1.-sm(.05,.16,abs(fract(s.q.x*.9)-.5)))*sm(.75,.45,abs(s.q.y))*step(e,.1)*fine(s,8.);
-    s.n=bmp(s,b*.008-en*.006+f*.001);${ENV}float wr=sat(e*.9+b*.7-.25);vec3 F=mix(vec3(.22,.10,.040),vec3(1.10,.72,.36),wr);F=mix(F,vec3(.07,.032,.016),max(en*.8,sm(.55,.75,a)*.65));s.em=(E*2.2+W*.9+.012)*F*(.30+.70*s.x.w)+vec3(1.,.55,.28)*fre*.30;s.em+=vec3(1.,.28,.05)*sm(.55,.85,fb(p*2.2+9.))*(.16+.5*s.f0.y);s.a=mix(vec3(.07,.030,.010),vec3(.62,.34,.13),wr);s.me=.97;s.ro=.38;s.ri=.5;`);
+    s.n=bmp(s,b*.008-en*.006+f*.001);${ENV}float wr=sat(e*.9+b*.8-.35);vec3 F=mix(vec3(.17,.080,.032),vec3(1.15,.78,.40),wr);F=mix(F,vec3(.07,.032,.016),max(en*.8,sm(.55,.75,a)*.65));s.em=(E*2.2+W*.9+.012)*F*(.30+.70*s.x.w)+vec3(1.,.55,.28)*fre*.30;s.em+=vec3(1.,.28,.05)*sm(.55,.85,fb(p*2.2+9.))*(.16+.5*s.f0.y);s.a=mix(vec3(.07,.030,.010),vec3(.62,.34,.13),wr);s.me=.97;s.ro=.38;s.ri=.5;`);
   M(3602, 'molten flesh: dark sinew, fire in its folds and cracks, hotter near the sun; .1 the dark of the skull', `float k=fract(s.id),near=s.x.y,fo=s.x.x;vec3 p=s.p;float a=fb(p*2.7),b=fb(p*8.+a*2.),f=vn(p*30.);${LN('l1', 'fb(p*4.3+vec3(0.,a,3.))', '.011')}${LN('l2', 'fb(p*9.7+7.)', '.006')}float r1=max(l1,(1.-sm(.0,.055,abs(l1_-.5)))*.55),r2=l2;
     s.n=bmp(s,b*.035+f*.003-r1*.02);${ENV}
     if(k>.05){s.a=vec3(.020,.012,.014)*(.5+b);s.em=E*.10*b+vec3(1.,.13,.03)*r1*.20;s.ro=.45;s.ri=.4;}else{
@@ -279,7 +279,7 @@ if (HDSM) { const LN = (v, n, w) => `float ${v}_=${n};float ${v}=1.-sm(.35,1.15,
     s.em=mix(st,lv,ht);s.em=mix(s.em,mix((E*2.+W*.5+.08)*vec3(1.1,.66,.32),vec3(1.6,.45,.09)*(.3+b),ht*.7),ln*.8);s.em+=vec3(1.,.2,.05)*s.f0.z*.35*ht;s.a=mix(vec3(.012,.011,.016),vec3(.05,.006,.006),ht);s.me=.4;s.ro=.30;s.ri=mix(.6,.9,ht);}`);
   M(3604, 'the sun in his breast', `float nv=sat(dot(s.n,s.v));float g=fb(s.p*16.+s.t*.4),h=rg(s.p.yz*22.+s.t*.2);s.a=vec3(0.);s.ro=1.;s.ri=0.;s.em=mix(vec3(2.6,.70,.12),vec3(6.,4.,1.7),sat(nv*1.2-.35+g*.5))*(.6+.6*h)*(.4+.75*s.f0.x);`);
   M(3605, 'a glow laid over: the sun\'s halo and its rays', `vec2 q=s.q;float d=length(q),an=atan(q.y,q.x);float ray=pow(abs(sin(an*6.+.3*sin(s.t*.7))),18.)*.6+pow(abs(sin(an*2.)),60.)*1.3+.35*vn(vec2(an*9.,s.t*.6));float c=exp(-d*15.)*.70+exp(-d*4.4)*.24+ray*exp(-d*4.4)*.60;c*=1.-sm(.72,1.,d);s.a=vec3(0.);s.ro=1.;s.ri=0.;s.em=mix(vec3(2.6,.55,.09),vec3(5.,3.2,1.3),sat(exp(-d*9.)*1.6));s.al=sat(c*(.45+.6*s.f0.x))*.9;`);
-  M(3606, 'the eyes', `float v=abs(s.q.y),u=s.x.y;s.a=vec3(0.);s.ro=.3;s.ri=0.;s.em=mix(vec3(6.,4.6,2.6),vec3(2.6,.36,.06),sat(v*.9+abs(u-.45)*.8))*(.25+.85*s.f0.w);`);
+  M(3606, 'the eyes', `float v=abs(s.q.y),u=s.x.y;s.a=vec3(0.);s.ro=.3;s.ri=0.;s.em=mix(vec3(5.,2.6,.9),vec3(2.0,.16,.03),sat(v*1.15+abs(u-.45)*1.1))*(.25+.85*s.f0.w);`);
   M(3607, 'open fire: a rope, a gem, the hollow of an ear; .2 the ground the sun burns in: uv.x out from it', `float k=fract(s.id);vec3 p=s.p;float b=fb(p*7.+vec3(0.,0.,-s.t*.25)),c=1.-sm(0.,.09,abs(fb(p*11.)-.5));if(k>.15){float r=s.q.x,an=s.q.y*6.2832;float ry=vn(vec2(an*7.,1.))*.6+vn(vec2(an*19.,3.))*.4;float h=(1.-r)*(1.-r)*.75+sm(.45,.75,ry)*(1.-r)*1.25+c*.5*(1.-r*.6);s.em=ramp(vec3(.35,.02,.012),vec3(1.8,.32,.05),vec3(4.2,2.2,.7),sat(h*.62))*h*(.35+.7*s.f0.x);s.a=vec3(.02,.004,.004);s.ro=.8;s.ri=0.;}
     else{${ENV}s.a=vec3(.06,.006,.006);s.em=ramp(vec3(.42,.016,.018),vec3(1.4,.16,.035),vec3(2.7,1.1,.26),sat(b*1.15-.18+c*.35))*(.55+.75*b)*(1.+.6*s.f0.y)+E*vec3(.25,.08,.08)*.5;s.ro=.25;s.ri=.5;}`);
   M(3608, 'teeth; .1 the cloven stone of the hoof', `float k=fract(s.id),b=fb(s.p*9.);${ENV}if(k>.05){float c=1.-sm(0.,.06,abs(fb(s.p*7.+3.)-.5));s.a=vec3(.030,.018,.024)*(.5+b);s.n=bmp(s,b*.02);s.em=E*vec3(.22,.18,.24)*(.4+b)+vec3(1.2,.16,.035)*c*.55*s.x.y;s.ro=.6;s.ri=.5;}else{s.a=mix(vec3(.20,.10,.07),vec3(.62,.50,.42),s.x.y);s.em=E*.10;s.ro=.3;}`);
