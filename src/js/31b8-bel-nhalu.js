@@ -6,7 +6,7 @@
 const BEL_B2 = (() => {
   if (typeof AF_B2 === 'undefined' || typeof AF_ART === 'undefined') return null;
   const { sin, cos, max, min, pow, abs, sqrt, hypot, PI, TAU, GY, cl, lerp, ss, hash, add, sub, mul, dot, cross, nrm, mix, floor } = AF_B2;
-  const M = { SKIN: 515, WEB: 516, RAY: 517, SLIT: 518, LAMP: 519, EYE: 520, TOOTH: 521, MOUTH: 522, BARN: 523, WEED: 524, EEL: 530, VEIL: 531, BRASS: 532, GLASS: 533, FLAME: 534, IRIS: 535 };
+  const M = { SKIN: 515, WEB: 516, RAY: 517, SLIT: 518, LAMP: 519, EYE: 520, TOOTH: 521, MOUTH: 522, BARN: 523, WEED: 524, EEL: 530, VEIL: 531, BRASS: 532, GLASS: 533, FLAME: 534, IRIS: 535, WATER: 525 };
 
   /* ================= shapes ================= */
   /* a fin about its own root: a fan of rays, u 0 at the root .. 1 at the edge, v across it. o: { L its length, sp its spread (radians), n spans between rays, ch the root's
@@ -60,7 +60,7 @@ const BEL_B2 = (() => {
       float gr=abs(fract(s.q.y*9.+.5)-.5)*2.,gv=k<.25?bel:bel*.3;vec3 b=mix(lin(vec3(.42,.47,.45)),lin(vec3(.74,.76,.70)),sm(.2,.8,B));b=mix(b,b*vec3(1.05,.86,.86),sm(.45,.8,A)*.5);c=mix(c,b*(.72+.36*C),bel);c*=mix(1.,.40,(1.-sm(.05,.42,gr))*gv);
       /* old wounds: pale crossed scars; new ones that show the light within */
       float sc=(1.-sm(.006,.022,abs(vn(p*1.7+11.)-.52)))*sm(.58,.66,vn(p*.9+5.));c=mix(c,lin(vec3(.60,.68,.62)),sc*(k>.25?.0:.42));
-      float hk=sm(.28,.40,hurt)*.5+sm(.60,.72,hurt)*.5,ck=hk>.01?sm(.79-.09*hk,.87,rg(p.xy*1.35+p.z*1.1))*hk:0.;
+      float hk=sm(.28,.40,hurt)*.5+sm(.60,.72,hurt)*.5,ck=hk>.01?sm(.84-.05*hk,.90,rg(p.xy*1.9+p.z*1.3))*hk:0.;
       float h=B*.055+C*.012+D*.0035-sp*on*.012+gr*gv*.028-ck*.03;s.n=bmp(s,h);s.oc=mix(.62,1.,sm(.25,.6,B))*(1.-.4*(1.-gr)*gv);
       vec3 ir=.5+.5*cos(6.283*(nv*1.1+A*1.2+vec3(.05,.38,.62)));c+=ir*vec3(.02,.055,.06)*pow(1.-nv,1.3)*(1.-.5*bel);
       s.a=mix(c,lin(vec3(.03,.05,.06)),ck*.9);float wet=sm(.35,.7,vn(vec3(p.xy*2.,p.z*.7-s.t*.25))*.6+C*.4);s.ro=mix(.44,.13,wet)+.3*ck;s.ri=1.35-.75*bel;s.sh=.10;s.tr=.10*bel;
@@ -87,5 +87,45 @@ const BEL_B2 = (() => {
   mat(M.BARN, { n: 'barnacles: bone grey cones, ribbed, dark mouths', g: `float u=s.x.y,rb=.5+.5*sin(s.q.y*56.5),n=vn(s.p*9.);s.a=mix(lin(vec3(.36,.38,.34)),lin(vec3(.78,.76,.66)),sat(rb*.6+n*.5));s.a=mix(s.a,lin(vec3(.40,.52,.46)),sm(.5,.8,n)*.4);s.a*=mix(1.,.10,sm(.62,.86,u));s.n=bmp(s,rb*.012);s.ro=.75;s.oc=mix(.5,1.,sm(0.,.35,u));${LIT}${FL}${SEA}` });
   mat(M.WEED, { n: 'sea weed: a ribbon with a rib, olive to amber, clear at its frill', g: `float v=s.x.x,n=vn(vec2(s.q.x*7.,v*3.)),sp=sm(.62,.7,vn(vec2(s.q.x*19.,v*7.)+4.));s.a=ramp(lin(vec3(.05,.085,.055)),lin(vec3(.17,.21,.10)),lin(vec3(.44,.38,.17)),sat(v*.75+n*.45-.1));s.a=mix(s.a,lin(vec3(.46,.42,.20)),(1.-sm(.05,.14,v))*.4);s.a*=1.-.35*sp;s.tr=.65;s.ro=.2;s.ri=1.1;s.em=s.a*.05;s.n=bmp(s,n*.015);${LIT}${FL}${SEA}` });
 
-  return { M, fan, rays, web, turned, barnacles, tooth, strand, rope, SEA, LIT, HD0, TQ, FL };
+  mat(M.WATER, { n: 'the sea thrown about: glassy teal, white where it breaks; .1 a rushing sheet seen from above (uv 0..1, seamless along u)', g: `float k=fract(s.id),nv=sat(abs(dot(s.n,s.v)));
+      if(k>.05){float u=s.q.x*6.2832,v=s.q.y;vec3 p=vec3(cos(u)*.62,sin(u)*.62,v*2.4),st=vec3(p.xy*.9,v*11.);float a=fb(p*2.1),b=fb(st+a*1.4),l=rg(vec2(b*1.6+cos(u)*.8,v*9.+sin(u)*.9+a*2.)),e=min(v,1.-v)*2.;
+        float edge=sm(.0,.30,e+(vn(vec3(p.xy*4.5,v*5.))-.5)*.34),foam=sm(.66,.92,l*.55+b*.62)*.9+sm(.70,.82,vn(p*17.))*sm(.4,.7,b)*.5;foam=sat(foam+sm(.42,.12,e+(b-.5)*.6)*.65);
+        s.a=mix(mix(lin(vec3(.035,.20,.26)),lin(vec3(.10,.46,.50)),sm(.3,.7,b)),lin(vec3(.86,.98,.96)),foam);s.n=bmp(s,b*.05+foam*.02);s.ro=mix(.08,.6,foam);s.em=s.a*mix(.10,.22,foam);s.al=edge*mix(.80,.96,foam);s.oc=1.;}
+      else{float h=s.x.y,e=s.x.x,n=fb(s.p*3.7+1.),f=fb(vec3(s.p.xy*6.5,s.p.z*3.)),foam=sat(sm(.52,.95,h+.55*(n-.45))+sm(.60,.72,f)*.55*sm(.1,.6,h)+s.x.z);vec3 c=mix(lin(vec3(.03,.19,.25)),lin(vec3(.13,.58,.60)),sm(.0,.85,h*.8+n*.35));s.a=mix(c,lin(vec3(.88,.98,.97)),foam);s.n=bmp(s,n*.07+f*.02);s.ro=mix(.07,.7,foam);s.tr=.5;s.em=s.a*mix(.13,.20,foam)+vec3(.12,.34,.33)*pow(1.-nv,2.)*(1.-foam);s.ri=1.4;s.al=mix(.86,.97,foam)*sm(1.,.80,e);}` });
+
+  /* ================= water, on the canvas: a few baked pieces laid many times, everything told by the clock =================
+     sheet: rushing water from above, seamless along its flow; crest: a piece of a breaker, painted in sixteen directions (four frames, a loop) */
+  const LOW = AF_B2.low, own = 'hd:b2', P1 = (q, f) => AF_B2.part(q, f).g;
+  const CREST = [[-1.35, 0.0], [-0.95, 0.22], [-0.55, 0.66], [-0.20, 1.12], [0.12, 1.38], [0.42, 1.36], [0.62, 1.12], [0.64, 0.92], [0.50, 1.02], [0.33, 0.98], [0.26, 0.62], [0.30, 0.28], [0.46, 0.0]], ND = 16;
+  const PIECE = {
+    sheet: () => AF_ART.bake(own + 'sheet', q => P1(1, G => G.sheet((u, v) => [u * 4, (v - 0.5) * 2.4, 0], 2, 2, M.WATER + 0.1, { out: [0, 0, 1], e: (u, v) => v })), { px: LOW() ? 40 : 72, pitch: 90, shadow: 0, ink: 0, keep: 1, h: 3 }),
+    crest: k => AF_ART.bake(own + 'crest' + k, (q, ph) => P1(q, G => { const C = CREST, w = ph * TAU;
+      G.on(0, () => G.sheet((u, v) => { const x = u * (C.length - 1), i = min(C.length - 2, floor(x)), e = x - i, y = (v * 2 - 1), k = (0.84 + 0.16 * sin(y * 2.6 + w) + 0.07 * sin(y * 6.3 - w * 2)) * (1 - 0.22 * pow(abs(y), 3)), dx = 0.13 * sin(y * 2.1 + w + 1) + 0.05 * sin(y * 7 + w * 2); return [lerp(C[i][0], C[i + 1][0], e) + dx * lerp(C[i][1], C[i + 1][1], e), y * 0.98, lerp(C[i][1], C[i + 1][1], e) * k]; }, 24, 18, M.WATER, { out: () => [-0.3, 0, 1], e: (u, v) => 0, x: (u, v) => max(pow(abs(v * 2 - 1), 2.2), 1 - ss(0, 0.16, u) * 0.999), l: u => (u < 0.5 ? ss(0.12, 0.44, u) : 0.72 - 0.62 * ss(0.62, 0.9, u)) }));
+      G.on(0, () => { for (let i = 0; i < 36; i++) { const y = hash(i * 1.7) * 1.7 - 0.85, h = (0.84 + 0.16 * sin(y * 2.6 + w)) * (1 - 0.22 * pow(abs(y), 3)), o = (hash(i * 5.1) + ph * (1 + floor(hash(i) * 2))) % 1, r = (0.030 + 0.050 * hash(i * 3)) * (1 - 0.5 * y * y) * (1 - 0.5 * o); G.ell([0.46 + 0.13 * sin(y * 2.1 + w + 1) + 0.34 * o, y, (1.34 + 0.10 * sin(o * 9) - 1.15 * o * o) * h], [r * 1.2, r * 1.5, r], M.WATER, 6, 4, 0); }
+        G.sheet((u, v) => { const y = v * 1.9 - 0.95, k = 0.5 + 0.5 * sin(y * 9 + w) * sin(y * 4 - w); return [0.34 + u * (0.42 + 0.25 * k) + 0.1 * sin(y * 5 + w), y, 0.16 * sin(PI * u) * (0.6 + 0.8 * k) + 0.02]; }, 5, 22, M.WATER, { out: [0, 0, 1], x: (u, v) => max(pow(abs(v * 2 - 1), 2.2), pow(u, 3)), l: () => 0.95 }); }, 1); }), { h: 1.6, frames: 4, angle: k * 360 / ND, shadow: 0, ink: 0, stay: 1 }),
+  };
+  const PICS = {}; let PGEN = -1; const piece = (n, k) => { if (PGEN !== AF_ART.gen) { PGEN = AF_ART.gen; for (const k in PICS) delete PICS[k]; } const q = k == null ? n : CR[k]; return PICS[q] && AF_ART.has(own + q) ? PICS[q] : (PICS[q] = PIECE[n](k)); }, CR = Array.from({ length: ND }, (_, k) => 'crest' + k);
+  const NOW = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  /* the sheet laid along a path: P = [[x, y, half width], ..] in canvas px, T a tile, sc how far it has run (tiles), al(i / n) its strength */
+  function flow(c, P, T, sc, al, wide) { const p = piece('sheet'), r = p.ready && p.fr[0]; if (!r) return; p.at = NOW(); const x0 = r.x + 2, W = r.w - 4, H = r.h, k = W / 3.94, m = c.getTransform(), a0 = c.globalAlpha; let acc = 0; const n = P.length - 1;
+    for (let i = 0; i < n; i++) { const A = P[i], B = P[i + 1], dx = B[0] - A[0], dy = B[1] - A[1], l = hypot(dx, dy); if (l < 0.5) continue; const a = al(i / n) * a0; acc += l / T; if (a < 0.01) continue; const w = (A[2] + B[2]) / 2 * (wide || 1), co = dx / l, si = dy / l; c.setTransform(m.a * co, m.d * si, -m.a * si, m.d * co, m.a * A[0] + m.e, m.d * A[1] + m.f); c.globalAlpha = min(1, a);
+      const s0 = ((((acc - l / T) - sc) * k) % W + W) % W, sw = max(1, l / T * k), ov = 0.8; if (s0 + sw <= W) c.drawImage(r.cv, x0 + s0, r.y, sw, H, 0, -w, l + ov, w * 2); else { const f = (W - s0) / sw; c.drawImage(r.cv, x0 + s0, r.y, max(0.5, W - s0), H, 0, -w, l * f + ov, w * 2); c.drawImage(r.cv, x0, r.y, sw * (1 - f), H, l * f, -w, l * (1 - f) + ov, w * 2); } }
+    c.setTransform(m); c.globalAlpha = a0; }
+  /* a piece of a breaker (two tiles wide, one and a half high at s 1) rolling along the canvas angle a: one of the sixteen ways it is painted */
+  const roller = (c, x, y, T, t, s, al, a) => AF_ART.draw(c, piece('crest', ((Math.round(a / TAU * ND) % ND) + ND) % ND), x, y, T * s, floor(t * 9), al);
+  /* drops flung from a point (u 0..1 of their flight): n of them, reach R and height Z in tiles */
+  let DROP = null; const dropPic = () => { if (DROP) return DROP; DROP = document.createElement('canvas'); DROP.width = 16; DROP.height = 24; const g = DROP.getContext('2d'); const q = g.createLinearGradient(0, 0, 16, 24); q.addColorStop(0, '#FFFFFF'); q.addColorStop(0.45, '#BDEFEA'); q.addColorStop(1, '#2C8C98'); g.fillStyle = q; g.beginPath(); g.moveTo(8, 1); g.bezierCurveTo(15, 11, 15, 23, 8, 23); g.bezierCurveTo(1, 23, 1, 11, 8, 1); g.fill(); g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(6, 15, 1.7, 3.6, 0.2, 0, TAU); g.fill(); return DROP; };
+  function drops(c, x, y, T, u, n, R, Z, sd, sz, z0) { if (u <= 0 || u >= 1) return; const D = dropPic(), a0 = c.globalAlpha; if (LOW()) n = Math.ceil(n * 0.4); for (let i = 0; i < n; i++) { const a = hash(i * 3.1 + sd) * TAU, r = R * (0.25 + 0.75 * hash(i * 5.3 + sd)) * u, h = Z * (0.5 + 0.7 * hash(i * 7.7 + sd)), z = (z0 || 0) * (1 - u) + 4 * h * u * (1 - u), s = (sz || 0.16) * (0.6 + 0.8 * hash(i * 9 + sd)) * T; c.globalAlpha = a0 * min(1, (1 - u) * 3); c.drawImage(D, x + cos(a) * r * T - s * 0.33, y + sin(a) * r * GY * T - z * AF_B2.ZK * T - s, s * 0.66, s); } c.globalAlpha = a0; }
+  /* a ring of breakers r tiles round a point, sq as flat, from the far side to the near one; half: 0 its far half (behind what stands there), 1 the near one, 2 both */
+  const RING = {}, ringOf = n => RING[n] || (RING[n] = Array.from({ length: n }, (_, i) => (i + 0.5) / n * TAU).sort((p, q) => sin(p) - sin(q)));
+  function ring(c, x, y, T, t, r, s, al, n, half, sq) { if (al < 0.02 || r <= 0) return; const L = ringOf(LOW() ? Math.ceil(n * 0.6) : n), q = LOW() ? 1.25 : 1; for (let i = 0; i < L.length; i++) { const a = L[i], sn = sin(a); if (half === 0 ? sn >= -0.05 : half === 1 ? sn < -0.05 : false) continue; const rr = r * (1 + 0.035 * sin(a * 5 + t * 9)); roller(c, x + cos(a) * rr * T, y + sn * rr * (sq || 1) * T + T * 0.12 * s, T, t + hash(i), s * q * (0.9 + 0.2 * hash(i * 3)), al, a); } }
+  /* a splash s tiles wide where something strikes the water: a small breaker runs out from it, beads fly up; u 0..1 */
+  function splash(c, x, y, T, u, s, al, sd) { if (u <= 0 || u >= 1) return; const v = 1 - (1 - u) * (1 - u), a0 = c.globalAlpha; lay(c, MIST(), x, y - T * s * 0.35, T * s * (0.5 + 0.6 * u), T * s * (0.5 + 0.4 * u), 0.7 * (1 - u) * al); ring(c, x, y, T, u + sd, s * (0.16 + 0.42 * v), s * 0.40 * sin(PI * min(1, 0.22 + 0.80 * u)), al * (1 - ss(0.6, 1, u)), 9, 2, 0.8); c.globalAlpha = a0 * al; drops(c, x, y, T, u, 16, s * 0.9, s * 1.25, sd * 7, 0.11 + 0.05 * s); c.globalAlpha = a0; }
+  /* a bank of mist, a ring of white water (broken arcs that creep), a wet place on the stone */
+  const MIST = () => AF_B2.glow('rgba(226,248,246,.55)', 'rgba(206,238,238,.36)', 'rgba(190,226,228,.14)'), DARK = () => AF_B2.glow('rgba(6,26,34,.62)', 'rgba(8,32,40,.50)', 'rgba(10,38,46,.24)');
+  const lay = (c, p, x, y, rx, ry, al) => { if (al < 0.01) return; const g = c.globalAlpha; c.globalAlpha = g * min(1, al); c.drawImage(p, x - rx, y - ry, rx * 2, ry * 2); c.globalAlpha = g; };
+  function foam(c, x, y, rx, ry, T, t, al, sd) { const n = LOW() ? 9 : 18, g = c.globalAlpha; c.lineCap = 'round'; for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const a = (i + 0.35 * sin(t * 0.7 + i * 1.7 + sd)) / n * TAU + k * 0.5 + t * 0.05 * (k ? -1 : 1), w = 0.5 + 0.5 * sin(i * 2.3 + sd + t * 1.9), d = (k ? 0.16 : 0.03) + 0.07 * sin(i * 1.3 + t * 1.4 + k), l = (0.5 + 0.5 * w) * TAU / n * 0.52; c.globalAlpha = g * al * (k ? 0.35 : 0.85) * (0.35 + 0.65 * w); c.strokeStyle = k ? '#BFE9E6' : '#F1FFFC'; c.lineWidth = max(1, T * (0.035 + 0.075 * w) * (k ? 0.7 : 1)); c.beginPath(); c.ellipse(x, y, rx + d * T, ry + d * T * GY, 0, a - l, a + l); c.stroke(); } c.globalAlpha = g; }
+  const waterJobs = () => [() => piece('sheet'), ...CR.map((_, k) => () => piece('crest', k))];
+
+  return { dropPic, flow, ring, splash, roller, drops, lay, foam, MIST, DARK, piece, waterJobs, M, fan, rays, web, turned, barnacles, tooth, strand, rope, SEA, LIT, HD0, TQ, FL };
 })();
