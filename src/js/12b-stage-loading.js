@@ -27,7 +27,9 @@ const LOAD_PICS = (() => {
 })();
 const StageLoad = (() => {
   const POOL = ['meadow', 'belfry', 'dunes', 'yuggoth', 'garden', 'castle'], BY_RIFT = { belfry: 'belfry', dunes: 'dunes', yuggoth: 'yuggoth', garden: 'garden' };
-  const MIN = 1.1, CAP = 10, FADE = 0.4, BASE = 'loading/';   /* (v373: shorter now that the start-up loading prepares most of it) */
+  const MIN = 1.1, CAP0 = 10, FADE = 0.4, BASE = 'loading/';   /* (v373: shorter now that the start-up loading prepares most of it) */
+  /* vNEXT HD: a rift drawn by the forest's kit makes its pictures here: up to 22 s on a slow device (it ends as soon as they are made); __LOAD_CAP: tests */
+  const capOf = () => { try { if (window.__LOAD_CAP) return window.__LOAD_CAP; return typeof HD !== 'undefined' && HD.on() ? 22 : CAP0; } catch (e) { return CAP0; } };
   const TIPS = ['Roll through a warning zone to take no damage from it.', 'Hits earn MP: keep attacking to charge your Strong and Ult.', 'Tap a party portrait to switch pets mid-fight.',
     'Elements react: try Fire after Ice, or Thunder on wet monsters.', 'Bosses resist slows and pushes, but not defence cuts.', 'Wind moves knock monsters around: herd them together.', 'A full combo meter pays out extra rewards.'];
   let el = null, bar = null, pic = null, tip = null, ttl = null, sub = null, lbl = null, t0 = 0, token = 0;
@@ -66,7 +68,7 @@ const StageLoad = (() => {
     // (v374) every party pet drawn as the fight draws it, every monster on the floor in every frame: the game's own list of
     // jobs, a few ms a frame, all of it unless the whole screen would pass CAP s
     try { const jobs = game && game.preloadJobs ? game.preloadJobs(ctx) : []; let j = 0; set(0.84, 'Getting your team ready');
-      while (j < jobs.length && now() - t0 < CAP) { const f0 = performance.now(); while (j < jobs.length && performance.now() - f0 < 10) { try { jobs[j](); } catch (e) {} j++; } set(0.84 + 0.12 * j / jobs.length); await frame(); } } catch (e) {}
+      while (j < jobs.length && now() - t0 < capOf()) { const f0 = performance.now(); while (j < jobs.length && performance.now() - f0 < 10) { try { jobs[j](); } catch (e) {} j++; } set(0.84 + 0.12 * j / jobs.length); await frame(); } } catch (e) {}
     // the first frames of the stage, drawn behind the picture (what was just made, now used once)
     try { if (game && game.draw && ctx) for (let k = 0; k < 3; k++) { ctx.save(); game.draw(ctx); ctx.restore(); await frame(); } } catch (e) {}
     // idle time for the bakes started above, and the picture shown at least MIN s

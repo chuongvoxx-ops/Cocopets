@@ -4,7 +4,7 @@
 const { open } = require('./_bw-lib'); const fs = require('fs'), path = require('path');
 const OUT = process.env.OUT || '/tmp/belhd'; fs.mkdirSync(OUT, { recursive: true }); const want = process.argv.slice(2).map(Number);
 (async () => {
-  const T = await open({ lvl: 30, dpr: +process.env.DPR || 2, init: () => { window.__AF_GL = 1; } }), { page, start, runG, errors } = T; page.setDefaultTimeout(900000);
+  const T = await open({ lvl: 30, dpr: +process.env.DPR || 2, init: () => { window.__AF_GL = 1; window.__LOAD_CAP = 1500; } }), { page, start, runG, errors } = T; page.setDefaultTimeout(900000);
   const D = (f, a) => page.evaluate(f, a), shot = async n => { await page.screenshot({ path: path.join(OUT, n + '.png') }); console.log('shot', n); };
   const calm = () => D(() => { const D = window.__pp.arc.game._dbg; for (const m of D.mons) if (!m.boss) { m.aggro = false; if (Math.hypot(m.x - D.me.x, m.y - D.me.y) < 14) { m.x0h = m.x; m.y0h = m.y; m.x = -40; m.y = -40; } } if (D.banners) D.banners.length = 0; });
   const to = (x, y) => D(([x, y]) => { const D = window.__pp.arc.game._dbg; D.me.x = x; D.me.y = y; D.me.vx = D.me.vy = 0; }, [x, y]);
