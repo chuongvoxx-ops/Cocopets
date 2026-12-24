@@ -733,7 +733,7 @@ if (typeof window !== 'undefined') window.BEL = BEL;
     C.doorWant = () => liftOpen;   // v430 BW: the grille rises when the lift unlocks (its light comes on when the stage is done)
     H.setExit(E.x, E.y, 'The lift');
     const gp = mk.G[0]; placeGuard(X, 'cistern', gp.x, gp.y, { x: E.x, y: E.y });
-    X.after(1.6, () => X.banner('THE CLAPPER COUNTERWEIGHTS', 'Load both pans to exactly three: lift a clapper, set it on a pan', BRASS_HI, 3.0, true, true));
+    X.after(1.6, () => X.banner('THE CLAPPER COUNTERWEIGHTS', 'Load both pans to exactly three with the clappers', BRASS_HI, 3.0, true, true));
     // what to do next: the plan follows what is already on the pans (the three alone on one, the one and two on the other)
     function panFor(n) { const p3 = pans.find(P => P.items.some(o => o.n === 3)), p12 = pans.find(P => P.items.some(o => o.n !== 3)); if (n === 3) return p12 ? pans[1 - p12.i] : pans.find(P => !P.items.length) || pans[0]; return p3 ? pans[1 - p3.i] : p12 || pans[1]; }
     function wrongPan() { return pans.find(P => P.w > WANT || (P.items.some(o => o.n === 3) && P.items.length > 1)); }
@@ -793,7 +793,7 @@ if (typeof window !== 'undefined') window.BEL = BEL;
       c.beginPath(); c.rect(Xs - w / 2, Ys - h, w, h); c.clip(); const lift = k * h * 0.95; c.strokeStyle = LN; c.lineWidth = Math.max(3, T * 0.12); for (let i = 0; i <= 6; i++) { const x = Xs - w / 2 + i * w / 6; c.beginPath(); c.moveTo(x, Ys - h - lift); c.lineTo(x, Ys - T * 0.2 - lift); c.stroke(); } c.strokeStyle = open ? BRASS_HI : BRASS; c.lineWidth = Math.max(1.5, T * 0.06); for (let i = 0; i <= 6; i++) { const x = Xs - w / 2 + i * w / 6; c.beginPath(); c.moveTo(x, Ys - h - lift); c.lineTo(x, Ys - T * 0.2 - lift); c.stroke(); }
       c.restore(); if (!open) label(c, 'LIFT · LOCKED', Xs, Ys - h - T * 0.25, T * 0.26, '#FFD9C8'); }
   }
-  const CLAPPERS = { name: 'The Clapper Counterweights', card: 'Load both pans to exactly three: lift a clapper, set it on a pan' /* vNEXT HD: its opening card's line (20b), as its banner says it */, biome: 'belcistern', guard: 'cistern', vista: { x: 19, y: 40 }, goal: 'Balance both scale pans at exactly three weight units, then take the lift',
+  const CLAPPERS = { name: 'The Clapper Counterweights', card: 'Load both pans to exactly three with the clappers' /* vNEXT HD: its opening card's line (20b), as its banner says it */, biome: 'belcistern', guard: 'cistern', vista: { x: 19, y: 40 }, goal: 'Balance both scale pans at exactly three weight units, then take the lift',
     how: 'Stand at a clapper to lift it into a Resonance bubble beside your pet; stand at a scale pan to set it down (or, carrying nothing, to take the top clapper back off). Each pan must read 3: the three-ring clapper alone on one, the one- and two-ring clappers together on the other. Leeches hold the three-ring clapper to its rack. The lift unlocks when both needles read three and the drain crawlers are beaten; its guardian must fall.',
     layout: CLAP_G, legend: CLAP_LEGEND, make: makeClappers };
 

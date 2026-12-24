@@ -187,6 +187,8 @@ var BEL_GUARDS = (() => {
   /* every frame of play, after the old layer's */
   function frame(b, dt) {
     const m = b.em, X = b.X, G = b.G; if (b.todo && b.todo.length && (b.todoN = (b.todoN || 0) + 1) % 6 === 0) try { b.todo.shift()(); } catch (e) { b.todo = null; }
+    /* (the loading screen ends after 22 s on a slow device, its work done or not: what is left of the model is made while the beast waits, and at once when the pet comes near) */
+    if (!m.dead && !b.whole && typeof AF_WARM !== 'undefined') { const id = b.spec.id; if (AF_WARM.ready(id)) b.whole = true; else { if (!AF_WARM.list.includes(id)) AF_WARM.want([id], 0); if (hyp(X.me.x - m.x, X.me.y - m.y) < 11) { AF_WARM.finish(id); b.whole = true; } else AF_WARM.work(6); } }
     if (!m.dead) { b.frame(dt); if (b.aiT != null && X.g.t - b.aiT > 0.05 && m.stun > 0) b.pose.k = 'stun'; if (!m.aggro && b.R.c) b.R.retire(); if (!m.aggro && !b.R.c) b.pose.k = 'idle'; voiceTick(b, dt); }
     else if (!b.fell) { b.fell = true; b.R.retire(); hush(b); for (const p of b.props) { p.broken = true; p.own = null; } if (G && G.fall && !G.fall.cv) lastLook(b, G.fall); }
     if (b.F) b.F.update(dt); view(b);
