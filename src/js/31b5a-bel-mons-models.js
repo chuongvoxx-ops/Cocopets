@@ -53,7 +53,7 @@ const BEL_MONS_GL = (() => {
     /* the lantern's shell: thin; the light inside is reckoned where the look passes the heart (f1.xyz, in the model's space), so it is brighter where one looks at it through the wall */
     M(447, 'lantern shell: e crown to hem, a round; .1 rib .2 hem frill .3 inside', `float b=fb(L*3.4+4.),nv=sat(dot(n,s.v));vec3 hi=vec3(.86,.96,1.),mi=vec3(.50,.76,.88),lo=vec3(.16,.36,.56),wm=vec3(1.,.86,.50);if(vr>.5&&vr<1.5){mi=vec3(.62,.70,.76);lo=vec3(.34,.24,.32);wm=vec3(1.,.68,.32);}else if(vr>1.5&&vr<2.5){mi=vec3(.58,.70,.94);lo=vec3(.22,.28,.58);wm=vec3(.90,.94,1.);}
       vec3 q=s.f1.xyz-L;float al0=dot(q,s.v),d=length(q-s.v*al0),D=length(q),in1=exp(-d*d*(6.5-2.2*min(glow,1.)))*.80+exp(-D*D*2.4)*.35;float gw=.5+.5*sin(e*46.+b*4.);
-      al=mix(lo,mi,sat(-.05+.9*b+.35*(1.-e)));al=mix(al,hi,.16*gw*b);float seg=abs(sin(a*25.13));al*=(.62+.38*pow(seg,.5))*(.84+.18*gw);float k=.62+.50*glow;
+      al=mix(lo,mi,sat(-.05+.9*b+.35*(1.-e)));al=mix(al,hi,.16*gw*b);float seg=abs(sin(a*25.13));al*=(.62+.38*pow(seg,.5))*(.84+.18*gw);float k=.62+.30*glow;
       if(sb==1.){al=mix(mi*.7,hi*.85,.2+.6*b);in1*=.35;rel=.01*b;}
       if(sb==2.){float ry1=.5+.5*sin(a*150.);al=mix(mi*.8,hi*.9,e*.6+.25*ry1);in1*=.3;em=mix(vec3(.30,.80,.92),wm,.35)*sm(.5,1.,e)*(.10+.42*glow);th=.5;}
       if(sb==3.){al=mix(vec3(.05,.07,.10),wm*.55,sat(exp(-D*D*1.6)));in1=exp(-D*D*1.7)*(.75+.35*gw);}
@@ -213,7 +213,7 @@ const BEL_MONS_GL = (() => {
       const nT = 3; for (let i = 0; i < nT; i++) { const a = PI / 2 + (i - 1) * 0.98, c = at([cos(a) * 0.52, sin(a) * 0.52, 0.34]), out2 = [cos(a) * 1.2, sin(a) * 0.6, 0], dw = 1 - sag, ph = g + i * 1.7, L1 = (i === 1 ? 0.60 : 0.74) * (lead ? 1.12 : 1); const pts = [c]; let p = c; for (let j = 1; j <= 4; j++) { const t = j / 4; let q2 = add(p, [out2[0] * 0.05 * spread + sway * 0.5 * sin(ph - t * 1.8) * t, out2[1] * 0.05 * spread + 0.03 * sin(ph * 1.0 + 1 - t), -L1 / 4 * lerp(1, 0.35, sag)]); if (sag) q2 = add(q2, mul(out2, 0.11 * sag)); q2[2] = max(0.045, q2[2]); pts.push(q2); p = q2; }
         limb(B, 1, pts, [0.030, 0.024, 0.024], 449, { n: 7, seg: 6 }); const e1 = pts[4], d = nrm(sub(pts[4], pts[2])); B.tube(sub(e1, mul(d, 0.06)), add(e1, mul(d, 0.06)), 0.062, 0.082, 446, { seg: 9 });
         for (let j = 0; j < 9; j++) { const b = j / 9 * TAU, sd = [cos(b), sin(b), 0]; lock(B, 1, add(add(e1, mul(d, 0.04)), mul(sd, 0.045)), nrm(add(d, mul(sd, 0.22 * spread))), sd, 0.24 + 0.03 * sin(j * 2.4), 0.032, 449, { nu: 4, nv: 2, curl: 0.12 }); } B.ell(add(e1, mul(d, 0.33)), [0.070, 0.070, 0.082], 449.1, { seg: 10, rings: 7 }); B.ell(mix3(pts[1], pts[2], 0.4), [0.052, 0.052, 0.052], 449.1, { seg: 8, rings: 6 }); }
-      const col = o.coat === 1 ? '#FFB066' : o.coat === 2 ? '#DCE8FF' : '#FFF0B8'; return { parts: L, skinGlow: glow, halos: [[H, 1.5 + 0.9 * min(1.4, glow), col, 0.30 + 0.40 * min(1.2, glow)], [H, 0.62, '#FFFFFF', 0.16 + 0.30 * min(1.2, glow)]] }; } };
+      const col = o.coat === 1 ? '#FFB066' : o.coat === 2 ? '#DCE8FF' : '#FFF0B8'; return { parts: L, skinGlow: glow, halos: [[H, 1.5 + 0.9 * min(1.4, glow), col, 0.30 + 0.26 * min(1.2, glow)], [H, 0.62, '#FFFFFF', 0.16 + 0.10 * min(1.2, glow)]] }; } };
 
   /* ======================= the reef gnawer ======================= */
   DEF.gnawer = { foot: 0.52, r: 0.3,
