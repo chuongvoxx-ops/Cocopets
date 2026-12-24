@@ -2543,7 +2543,7 @@ GAMES.dungeon = {
       c.drawImage(s.cv, -s.half * k2, -s.half * k2, s.half * 2 * k2, s.half * 2 * k2);
       if (m.flash > 0 && !m.boss && DunArt.LITEFL && DunArt.LITEFL[m.type]) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6; c.drawImage(s.cv, -s.half * k2, -s.half * k2, s.half * 2 * k2, s.half * 2 * k2); }   /* v540 MP: (a hit's flash: the picture added on, no white copy kept) */
       c.restore(); }
-      if (m.elite) DunArt.crown(c, X, Yg - z - r * 1.05, r * 0.7);
+      if (m.elite) DunArt.crown(c, X, Yg - z - r * (1.05 + (m.hdUp || 0)), r * 0.7);
       if (m.shield > 0) { c.save(); c.globalAlpha = 0.35 + 0.2 * (m.shield / m.shieldMax); c.strokeStyle = '#8FE3F0'; c.lineWidth = 2.5; c.beginPath(); c.arc(X, Yg - z, r * 1.3, 0, 6.283); c.stroke(); c.fillStyle = 'rgba(143,227,240,.15)'; c.fill(); c.restore(); }
       if (m.freeze > 0) {   // frozen: a block of ice round it, faceted, lit from within, a frost star over it
         const ix = X, iy = Yg - z - r * 0.1, R2 = r * 1.3; c.save(); c.globalAlpha = Math.min(1, m.freeze * 3);
@@ -2558,7 +2558,7 @@ GAMES.dungeon = {
       if (m.burn > 0 && g.t - (m.emberT || -1) > 0.1 && parts.length < 300) { m.emberT = g.t; part({ kind: 'ember', x: m.x + (Math.random() - 0.5) * m.r, y: m.y - m.r * 0.6, vx: 0, vy: -1.5, life: 0.35, max: 0.35, size: 3, color: '#FF9F43' }); }
       if (m.venom > 0) { c.fillStyle = '#9BE07A'; for (let i = 0; i < Math.min(3, m.venom); i++) { c.beginPath(); c.arc(X + (i - 1) * r * 0.5, Yg - z - r * 1.15 - Math.abs(Math.sin(g.t * 4 + i)) * 4, 2.6, 0, 6.283); c.fill(); } }
       if (m.type === 'gremlin') { const w = Math.max(28, r * 2.4); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(X - w / 2, Yg - z - r - 16, w, 5); c.fillStyle = '#9BD15E'; c.fillRect(X - w / 2 + 1, Yg - z - r - 15, (w - 2) * clamp(m.life / 15, 0, 1), 3); }
-      if (m.hp < m.maxhp && lit && m.type !== 'gremlin') { const w = Math.max(22, r * 2); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(X - w / 2, Yg - z - r - 10, w, 5); c.fillStyle = m.elite ? '#FFD447' : m.pile ? '#EDE6D6' : '#FF5C5C'; c.fillRect(X - w / 2 + 1, Yg - z - r - 9, (w - 2) * Math.max(0, m.hp / m.maxhp), 3); }
+      if (m.hp < m.maxhp && lit && m.type !== 'gremlin' && !(m.hdDraw && m.calLeader) /* vNEXT HD: a modelled leader has its own bar above its head (20zz9) */) { const w = Math.max(22, r * 2), hu = (m.hdUp || 0) * r; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(X - w / 2, Yg - z - r - hu - 10, w, 5); c.fillStyle = m.elite ? '#FFD447' : m.pile ? '#EDE6D6' : '#FF5C5C'; c.fillRect(X - w / 2 + 1, Yg - z - r - hu - 9, (w - 2) * Math.max(0, m.hp / m.maxhp), 3); }
       if (m.elite && lit && hyp(m.x - me.x, m.y - me.y) < 5.5) GFX.textS(c, m.ename, X, Yg - z - r - 22, 10, AFFIXES[m.affixes[0]].color);
     }
     function drawBoss(c, m, X, Y, r) {

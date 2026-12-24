@@ -671,8 +671,8 @@ const CAL_MINI = (() => {
         if (Q) for (const G of R.guards) { const m = G.m, S = m && m.calMini; if (!S || m.dead || !S.look || S.look.t !== t || !S.gl || S.fxInline) continue; const A = lookAt(X, S); if (A) frontFx(Q, S, m.evil, A.Xs, A.fy, A.foot, A.h, t); }
         // the leaders: a crown, the tag and a bar
         for (const L of R.leaders) { if (L.dead || (res && res.has(L))) continue; const Xs = X.sx(L.x), Yg = X.sy(L.y), z = (L.z || 0) * T, r = L.r * T; if (Xs < -T * 2 || Xs > W + T * 2 || Yg < -T * 3 || Yg > Hh + T * 2) continue; if (Math.hypot(L.x - me.x, L.y - me.y) > 13) continue;
-          const top = Yg - z - r * 1.25; crown(c, Xs, top - T * 0.08, Math.max(9, T * 0.32), t + L.leaderSeed, Q);
-          const w = Math.max(30, r * 2.4), by = Yg - z - r - 10; c.fillStyle = 'rgba(0,0,0,.7)'; c.fillRect(Xs - w / 2 - 1, by - 1, w + 2, 7); c.fillStyle = '#FFB347'; c.fillRect(Xs - w / 2, by, w * clamp(L.hp / L.maxhp, 0, 1), 5); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(Xs - w / 2, by, w * clamp(L.hp / L.maxhp, 0, 1), 2);
+          const up = L.hdUp || 0 /* vNEXT HD: a modelled leader stands taller than its old sprite: its marks clear its head */, top = Yg - z - r * (1.25 + up); crown(c, Xs, top - T * 0.08, Math.max(9, T * 0.32), t + L.leaderSeed, Q);
+          const w = Math.max(30, r * 2.4), by = Yg - z - r * (1 + up) - 10; c.fillStyle = 'rgba(0,0,0,.7)'; c.fillRect(Xs - w / 2 - 1, by - 1, w + 2, 7); c.fillStyle = '#FFB347'; c.fillRect(Xs - w / 2, by, w * clamp(L.hp / L.maxhp, 0, 1), 5); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(Xs - w / 2, by, w * clamp(L.hp / L.maxhp, 0, 1), 2);
           tag(c, 'PACK LEADER', Xs, top - T * 0.42 - 2, Math.max(9, Math.round(T * 0.22)), '#FFD27A'); }
         for (const G of R.guards) { const m = G.m;
         // the guardian's own plate over its head
