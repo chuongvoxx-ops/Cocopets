@@ -107,6 +107,8 @@ const AF_MAP = (() => {
   function drawCamp(c, x, y, r, seen) { c.save(); c.translate(x, y); c.beginPath(); c.moveTo(-r, r * 0.8); c.lineTo(0, -r); c.lineTo(r, r * 0.8); c.closePath(); c.lineWidth = Math.max(1.5, r * 0.28); c.strokeStyle = '#120E1E'; c.lineJoin = 'round'; c.stroke(); c.fillStyle = seen ? '#FFFDF8' : 'rgba(255,253,248,.35)'; c.fill(); c.beginPath(); c.moveTo(0, r * 0.8); c.lineTo(0, -r * 0.1); c.strokeStyle = '#120E1E'; c.lineWidth = Math.max(1, r * 0.2); c.stroke(); c.restore(); }
   /* an ore seam: a diamond, filled in its element's colour when it can be mined, hollow when it is spent; a rich one has a second rim */
   function drawOre(c, x, y, r, col, ready, rich) { c.save(); c.translate(x, y); const dia = q => { c.beginPath(); c.moveTo(0, -q); c.lineTo(q * 0.8, 0); c.lineTo(0, q); c.lineTo(-q * 0.8, 0); c.closePath(); }; if (rich) { dia(r * 1.55); c.lineWidth = 1; c.strokeStyle = ready ? '#FFFFFF' : 'rgba(255,255,255,.4)'; c.stroke(); } dia(r); c.lineWidth = Math.max(1, r * 0.3); c.strokeStyle = '#120E1E'; c.stroke(); if (ready) { c.fillStyle = col; c.fill(); } else { c.fillStyle = 'rgba(18,14,30,.7)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1; c.stroke(); } c.restore(); }
+  /* (vNEXT WAY) a thing to gather: a drop with its leaf in its own colour, hollow while it grows back; a rare one is a star */
+  function drawFind(c, x, y, r, col, ready, rare) { c.save(); c.translate(x, y); c.beginPath(); if (rare) for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.48 : r * 1.15; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } else c.arc(0, 0, r, 0, 6.283); c.closePath(); c.lineJoin = 'round'; c.lineWidth = Math.max(1, r * 0.5); c.strokeStyle = '#120E1E'; c.stroke(); c.fillStyle = ready ? col : 'rgba(18,14,30,.7)'; c.fill(); if (!ready) { c.lineWidth = 1; c.strokeStyle = rare ? 'rgba(255,214,107,.8)' : 'rgba(255,255,255,.45)'; c.stroke(); } else if (!rare) { c.strokeStyle = '#7CC46E'; c.lineWidth = Math.max(1, r * 0.45); c.beginPath(); c.moveTo(0, -r * 0.8); c.lineTo(r * 0.7, -r * 1.5); c.stroke(); } c.restore(); }
   /* the pet: an arrow the way it heads, white with a dark rim */
   function drawPet(c, x, y, r, a) { c.save(); c.translate(x, y); c.rotate(a || 0); c.beginPath(); c.moveTo(r * 1.35, 0); c.lineTo(-r * 0.9, -r * 0.85); c.lineTo(-r * 0.4, 0); c.lineTo(-r * 0.9, r * 0.85); c.closePath(); c.lineWidth = Math.max(2, r * 0.45); c.strokeStyle = '#120E1E'; c.lineJoin = 'round'; c.stroke(); c.fillStyle = '#FFFFFF'; c.fill(); c.restore(); }
   /* one boss on a map: x, y where its mark goes (already clamped or interpolated by the caller); r the mark's size */
@@ -120,7 +122,7 @@ const AF_MAP = (() => {
   function drawClash(c, a, b, x, y, r, t, calm) { const o = { fight: true, t: calm ? 0 : t }; drawBossHead(c, x - r * 1.45, y, r, a.col, o); if (b) drawBossHead(c, x + r * 1.45, y, r, b.col, o); drawCrown(c, x, y - r * 1.75, r * 0.85); }
   /* the marks of a contest as one: [first, second] by the pair, the second skipped where it comes up */
   function pairOf(list, m) { if (m.kind !== 'clash') return null; const o = list.find(q => q.id === m.with && q.kind === 'clash') || null; return { a: m, b: o, lead: !o || list.indexOf(m) < list.indexOf(o) }; }
-  return { drawClash, pairOf, HZ, MINI_SPAN, S_MAX, EL, BANDS, pixels, bossMark, fitS, sMin, clampView, whole, fitRect, zoomAt, toScreen, toTile, districtAt, edge, miniCut, drawBossHead, drawHead, drawPrint, drawCrown, drawCamp, drawOre, drawPet, drawBoss };
+  return { drawClash, pairOf, HZ, MINI_SPAN, S_MAX, EL, BANDS, pixels, bossMark, fitS, sMin, clampView, whole, fitRect, zoomAt, toScreen, toTile, districtAt, edge, miniCut, drawBossHead, drawHead, drawPrint, drawCrown, drawCamp, drawOre, drawFind, drawPet, drawBoss };
 })();
 
 AF.mod('map', (X, made) => {
@@ -171,7 +173,7 @@ AF.mod('map', (X, made) => {
       m.moving = m.kind === 'trail' && hyp(m.x - m.x0, m.y - m.y0) > 1e-3; list.push(m); }
     S.bosses = list; S.clash = null; if (H && H.clash) { try { S.clash = H.clash(); } catch (e) {} }
     /* ore: the 144 seams, where they stand (the survey), whether each can be mined now (the economy's getter; ready until it lands) */
-    const E = eco(), sites = AF.sites(); if (!S.ore) S.ore = sites.map(s => ({ ix: s.ix, x: s.x, y: s.y, d: s.d, col: M.EL[s.el] || '#FFFFFF', rich: s.rich, ready: true, dueAt: 0 }));
+    const E = eco(), sites = typeof AF_ECON !== 'undefined' && AF_ECON.sites ? AF_ECON.sites() : AF.sites(); S.way = made.way && made.way.marks ? made.way.marks() : null; if (!S.ore) S.ore = sites.map(s => ({ ix: s.ix, x: s.x, y: s.y, d: s.d, col: M.EL[s.el] || '#FFFFFF', rich: s.rich, ready: true, dueAt: 0 }));
     if (E && E.site) for (const o of S.ore) { try { const q = E.site(o.ix); if (q) { o.ready = q.ready !== false; o.dueAt = q.dueAt || 0; } } catch (e) {} }
     S.camps = AF.camps ? AF.camps.list.map(cp => ({ d: cp.d, x: cp.x, y: cp.y, name: cp.name, seen: !!AF.camps.seen(cp.d) })) : [];
     S.h = AF_HUD.height(me, World); try { S.where = World && World.where ? World.where(me.x, me.y) : null; } catch (e) { S.where = null; }
@@ -188,6 +190,7 @@ AF.mod('map', (X, made) => {
     c.fillStyle = '#10181E'; c.fillRect(x0, y0, mm, mm);
     if (pic) { const q = M.miniCut(me.x - patch.x, me.y - patch.y, span, mm, x0, y0, PN, PN); if (q) { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(pic, q.sx, q.sy, q.sw, q.sh, q.dx, q.dy, q.dw, q.dh); c.imageSmoothingEnabled = sm; } }
     if (S.ore) for (const o of S.ore) if (inside(o.x, o.y)) M.drawOre(c, X0(o.x), Y0(o.y), 3.2, o.col, o.ready, o.rich);
+    if (S.way) for (const o of S.way) if (inside(o.x, o.y)) M.drawFind(c, X0(o.x), Y0(o.y), o.rare ? 3.8 : 2.5, o.col, o.ready, o.rare);   /* (vNEXT WAY) */
     for (const cp of S.camps) { const e = M.edge(X0(cp.x), Y0(cp.y), x0, y0, mm, mm - 15, 6); if (!e[2] || cp.seen) { c.globalAlpha = e[2] ? 0.7 : 1; M.drawCamp(c, e[0], e[1], e[2] ? 3.4 : 4.6, cp.seen); c.globalAlpha = 1; } }
     for (const m of S.bosses) {
       if (m.kind === 'search' && m.glow) { c.save(); c.globalAlpha = 0.2 + (calm() ? 0 : 0.08 * Math.sin(t * 3)); c.fillStyle = m.col; c.beginPath(); c.arc(X0(m.glow.x), Y0(m.glow.y), m.glow.r * k, 0, 6.283); c.fill(); c.restore(); }
@@ -247,7 +250,7 @@ AF.mod('map', (X, made) => {
     el.addEventListener('wheel', e => e.preventDefault(), { passive: false });
     /* (nothing that happens on the sheet goes on to the stage or the page) */
     for (const ev of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'dblclick']) el.addEventListener(ev, e => e.stopPropagation());
-    el.querySelector('#afMapKey').innerHTML = '<i style="background:#FFFFFF;clip-path:polygon(100% 50%,0 0,25% 50%,0 100%)"></i>You &nbsp; <i style="background:#FFFDF8;clip-path:polygon(50% 0,100% 100%,0 100%)"></i>Camp &nbsp; <i style="background:#9FD8FF;clip-path:polygon(50% 0,90% 50%,50% 100%,10% 50%)"></i>Ore<br><i style="background:#C9A45C;border-radius:50%"></i>Great beast &nbsp; <i style="background:#C9A45C;clip-path:polygon(100% 50%,0 0,30% 50%,0 100%)"></i>Fleeing &nbsp; ? Search';
+    el.querySelector('#afMapKey').innerHTML = '<i style="background:#FFFFFF;clip-path:polygon(100% 50%,0 0,25% 50%,0 100%)"></i>You &nbsp; <i style="background:#FFFDF8;clip-path:polygon(50% 0,100% 100%,0 100%)"></i>Camp &nbsp; <i style="background:#9FD8FF;clip-path:polygon(50% 0,90% 50%,50% 100%,10% 50%)"></i>Ore &nbsp; <i style="background:#FFAA3D;border-radius:50%"></i>Food, herbs &nbsp; <i style="background:#FFD66B;clip-path:polygon(50% 0,64% 34%,100% 38%,72% 62%,82% 100%,50% 78%,18% 100%,28% 62%,0 38%,36% 34%)"></i>Rare food<br><i style="background:#C9A45C;border-radius:50%"></i>Great beast &nbsp; <i style="background:#C9A45C;clip-path:polygon(100% 50%,0 0,30% 50%,0 100%)"></i>Fleeing &nbsp; ? Search';
     return true;
   }
   function pinchStart() { const a = Array.from(sheet.ptrs.values()); if (a.length < 2) { sheet.pinch = null; return; } sheet.pinch = { d: Math.max(8, hyp(a[0][0] - a[1][0], a[0][1] - a[1][1])), mx: (a[0][0] + a[1][0]) / 2, my: (a[0][1] + a[1][1]) / 2 }; }
@@ -293,6 +296,8 @@ AF.mod('map', (X, made) => {
     const t0 = now(), c = sheet.ctx, k = sheet.dpr, v = sheet.v, vw = sheet.vw, vh = sheet.vh, t = ms / 1000, lk = lerpK(ms), cm = calm(), P = (x, y) => M.toScreen(v, vw, vh, x, y), vis = (p, m) => p[0] > -m && p[1] > -m && p[0] < vw + m && p[1] < vh + m;
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(sheet.stat, 0, 0); c.setTransform(k, 0, 0, k, 0, 0);
     if (S.ore && v.s >= 1.5) { const r = clamp(v.s * 1.3, 3, 7); for (const o of S.ore) { const p = P(o.x, o.y); if (vis(p, 10)) M.drawOre(c, p[0], p[1], r, o.col, o.ready, o.rich); } }
+    /* (vNEXT WAY: the finds of the passages; of a rare one the big map tells the place, not whether today it holds anything) */
+    if (S.way && v.s >= 1.5) { const r = clamp(v.s * 1.1, 2.6, 6); for (const o of S.way) { const p = P(o.x, o.y); if (vis(p, 10)) M.drawFind(c, p[0], p[1], o.rare ? r * 1.4 : r, o.col, o.rare ? false : o.ready, o.rare); } }
     for (const cp of S.camps) { const p = P(cp.x, cp.y); if (!vis(p, 12)) continue; M.drawCamp(c, p[0], p[1], clamp(v.s * 3, 7, 12), cp.seen); if (cp.seen && v.s >= 1.2) label(c, cp.name, p[0], p[1] + clamp(v.s * 3, 7, 12) + 9, 11); }
     const laid = [];   /* (AF-int: a challenger on its way to an arena that is held stands on the same spot as its holder: its mark goes beside, its words below) */
     for (const m of S.bosses) {

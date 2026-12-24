@@ -45,7 +45,9 @@ AF_TRAV.parts.push((X, made, self) => {
   const mvMod = (k, v) => { const q = g.mvMods || (g.mvMods = {}); if (v == null) delete q[k]; else q[k] = v; };
   const note = (...a) => { try { if (X.sfx && X.sfx.note) X.sfx.note(...a); } catch (e) {} };
   const TR = AF_COURSE_DATA.traps.map(q => { const s = ALL[q[0]], T = D[s.type]; return { ix: q[0], id: s.id, d: s.d, on: s.on, type: s.type, x: q[1], y: q[2], zq: q[3], fl: 0, ux: q[4], uy: q[5], dry: q[6], trig: q[11], tell: +T.tell, live: +T.active, reset: +T.reset,
-    state: 'idle', t: 0, n: 0, hold: 0, told: false, hit: new Set(), P: null, body: { x: q[1], y: q[2], afq: q[3], fl: 0, afx: q[1], afy: q[2] } }; }), byIx = new Map(TR.map(t => [t.ix, t]));
+    state: 'idle', t: 0, n: 0, hold: 0, told: false, hit: new Set(), P: null, body: { x: q[1], y: q[2], afq: q[3], fl: 0, afx: q[1], afy: q[2] } }; })
+    /* (vNEXT WAY) and those of the passages (30e3): rows of the same measures, laid beside the baked ones; ix goes on after the survey's 72 */
+    .concat((typeof AF_WAY !== 'undefined' ? AF_WAY.traps() : []).map(w => { const T = D[w.type]; return { ix: w.ix, id: w.id, d: w.d, on: w.on, way: w.way, type: w.type, x: w.x, y: w.y, zq: w.zq, fl: 0, ux: w.ux, uy: w.uy, dry: w.dry, trig: w.trig, tell: +T.tell, live: +T.active, reset: +T.reset, state: 'idle', t: 0, n: 0, hold: 0, told: false, hit: new Set(), P: null, body: { x: w.x, y: w.y, afq: w.zq, fl: 0, afx: w.x, afy: w.y } }; })), byIx = new Map(TR.map(t => [t.ix, t]));
   let near = [], grip = null; const resist = new Map(), stats = { warns: 0, fires: 0, petHits: 0, cuts: 0, delays: 0 };
   self.trapStats = stats;
   const tell = (name, t, o) => AF.emit('af:trap:' + name, Object.assign({ trap: t.ix, id: t.id, type: t.type, d: t.d, x: t.x, y: t.y }, o));

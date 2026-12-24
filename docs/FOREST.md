@@ -409,6 +409,7 @@ Every forest file is `src/js/30*.js`: after everything else, so `MON`, `DunAI`, 
 | `30d-forest-world.js` | W1 | module `world`: map, height, floors, collision rules, falls, sectors, camera hints, ground and cliff art, biomes |
 | `30d2-forest-scenery.js`, `30d3-forest-farview.js` | W1 | dressing props (GLM-baked), water, canopy masks, cutaway; far-view layers and overlooks |
 | `30e-forest-traverse.js` | W2 | module `traverse`: 36 courses, 36 devices (72 ends), fall catch routes |
+| `30e3-forest-way.js`, `30i5-forest-way-art.js` | WAY | the traps, seams, herbs and food along the 23 passages (last section) |
 | `30e2-forest-traps.js`, `30e3-forest-breakables.js`, `30e9-forest-traverse-gl.js` | W2 | 72 traps of 8 kinds; breakables and the 12 bonus interactions; device/trap/breakable models and marks |
 | `30f-forest-pop.js` | W3 | module `pop`: slot records, packs, respawn, adaptive level L, evacuation, body pool |
 | `30f2-forest-species.js`, `30f3-forest-species-gl.js` | W3 | module `species`: 7 `MON` entries, `DunAI.mon` behaviours and tells; models, LODs, sprite bake |
@@ -1391,3 +1392,25 @@ springs for what hangs. One mesh a boss, one item of `AF_ART.live` a frame. Mate
   whole (no fading, no holes) and keeps clear by where it hangs: at most 0.85 tile over standable ground, 2.8 square tiles in all, never over an arena, camp, find, trap or
   device. It throws a shadow (`onAir` 'flora-shade', under the warnings) and slides at most 0.45 tile with the camera, as raised crowns do.
 - **Values**: agreed with the ground the user chose (rich, olive, a little less dark): in my Node view, green pixels at a median of about 88..100 of 255, red / green about 0.7.
+
+### vNEXT WAY: something to do on the passages (`30e3-forest-way.js` AF_WAY, `30i5-forest-way-art.js` AF_WAYART)
+
+The user: 'I find these long connection pathways really boring ... put more monsters, traps and things you can gather or mines here ... You can also gather materials here as well for food'.
+
+- **Places** (`AF_WAY.layout()`): worked out once a page from the baked centre-lines and tiles with seeded dice; nothing baked changes, `AF.traps()` and `AF.sites()` stay the survey's.
+  Traps are rows for 30e2 (`ix` from 72 on), seams rows for 30i2 (`AF_ECON.sites()` = the survey's 144 and these, `ix` from 144 on, twice as long in coming back: `E.backS`), finds belong to the
+  module `way` (in `AF.ORDER` after `economy`). `TABLE=1 node tests/_forest-way.js` prints what each passage has.
+- **Packs.** `AF_POP.passagePacks()` (`[{ id, x, y, r }]`) is asked once, first. A pack has the right of way: each set piece takes the place with the fewest packs among its traps, and a trap that still
+  stands within 6 tiles of one is not there. `AF_WAY.yielded()` names the packs that cost a set piece its traps (15 of 30a3's 175). `tests/fixtures/way-moves.json` says where 5 of them can stand instead and
+  which 10 find no room on their passage (`to: null`); with those moved or left out all nine trap alleys are whole (the test proves it on the real list). `AF_WAY.quiet()` and `AF_WAY.room()` (a place every 12 to 16 tiles that keeps every rule) are there for whoever lays packs anew.
+- **Rules** (`tests/_forest-way.js`): traps six tiles from gates, landings, devices, camps and packs, none overlapping another, none over a find or all the ground round it; with all of a passage live
+  at once the largest pet still walks through. A whip roots 0.4 tile inside the wood's edge and leaves 2 m; the others 2.8 m of dry ground.
+- **Seams of all twelve districts** are in play (`AF_ECON.DISTRICTS`); each of the 144, and of the passages', is walked to from the survey tent and mined in the test.
+- **Blows** put the picking hand off as they do the pick (0.35 s each, 1.4 s in all): they do not end the work.
+- **Finds.** One interact button (kind `gather`); `KINDS` has pieces and hours, `RARE` the hive, hollow, shrine and basket. `AF_WAY.take(q)` is the one way in: one `AF.tx.grant` step with its timer.
+- **Rare food.** 16 places, but the forest clock's day fills 5 or 6 of them (`AF_WAY.rares(day, seed)`): 5.5 a day however often one comes. The day's list and what was taken of it are in `st.af.way`.
+- **Bare plants stay**: a picked bush is the same bush without its fruit (`Growing`), an empty hive a hive without comb (`Empty`).
+- **Models**: material 259 (`.0` berry, `.1` carrot, `.2` pumpkin, `.3` starfruit, `.4` honeycomb), everything else from AF_PK. The boughs overhead keep off all places (30d2 `keepOff`).
+- **Maps**: `made.way.marks()`; a dot with a leaf in the food's colour, a star for a rare place. The big map does not tell whether a rare place holds anything today.
+- `node tests/_fa-way-view.js <dir> "name:AFP08-hive"` draws any place, find or set piece in seconds, without the game.
+- **Open**: the 72 herb and mushroom patches of the districts look the same and still offer nothing (their rules are pass 2).
