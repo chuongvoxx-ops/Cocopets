@@ -49,6 +49,7 @@ const newSt = C => ({ stage: 1, coins: 300, gems: {}, accs: [], wmats: {}, dun: 
   perf += 5000; ok(AF.clock.now() === t0 + 5000, 'and real time still passes while it is set back');
   wall = w0; ok(AF.clock.now() === t0 + 5000, 'set forward again to where it was: nothing a second time');
   wall = w0 + 9000; perf += 9000; ok(AF.clock.now() === t0 + 14000, 'past the old mark: time again, once (session and device agree)');
+  { const w1 = wall, p1 = perf, c1 = AF.clock.now(), base = wall; for (let f = 0; f < 3600; f++) for (let i = 0; i < 40; i++) { perf = p1 + (f + i / 100) * (1000 / 60); wall = base + Math.floor(perf - p1); AF.clock.now(); } const r = (AF.clock.now() - c1) / (perf - p1); ok(Math.abs(r - 1) < 0.002, 'asked forty times a frame for a minute, the clock runs at the pace of real time (' + r.toFixed(3) + '; it ran up to 1.6 times too fast)'); void w1; }
   const t1 = AF.clock.now(); wall += 60 * 864e5; ok(AF.clock.now() === t1 + AF.clock.AWAY_CAP, 'sixty days away count as fourteen (the cap the save system has)');
   /* a seam on a timer: rollback never re-arms it */
   const due = AF.clock.now() + 180e3; perf += 60e3; wall += 60e3; ok(AF.clock.now() < due, 'a 180 s seam is not back after 60 s');

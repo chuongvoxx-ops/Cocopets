@@ -43,14 +43,17 @@
   const core = () => (typeof st !== 'undefined' && st && st.af && st.af.core ? st.af.core : null);
   /* ---- the clock ---- */
   const SRC = { wall: () => Date.now(), perf: () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) };
-  let seenCore = null, perfAt = 0, rem = 0;
+  let seenCore = null, perfAt = 0, rem = 0, over = 0;
   function tick() {
     const c = core(); if (!c) return 0;
-    const p = +SRC.perf(), w = +SRC.wall();
-    if (c !== seenCore) { seenCore = c; perfAt = p; rem = 0; AF.clock.reset(c.clk); }   /* another save was adopted: its own clock, nothing carried over */
+    const p = +SRC.perf(), w = Math.floor(+SRC.wall());
+    if (c !== seenCore) { seenCore = c; perfAt = p; rem = 0; over = 0; AF.clock.reset(c.clk); }   /* another save was adopted: its own clock, nothing carried over */
     let add = 0;
     const dp = p - perfAt; perfAt = p; if (dp > 0) add = Math.min(dp, AWAY_CAP);        /* real time this session: a device clock set back cannot stop it or feed it */
-    if (w > c.wall) { if (c.wall > 0) { const dw = Math.min(w - c.wall, AWAY_CAP); if (dw > add) add = dw; } c.wall = Math.floor(w); }   /* only device time never seen before */
+    if (w > c.wall) { if (c.wall > 0) { const dw = w - c.wall; if (dw - over > add) add = Math.min(dw - over, AWAY_CAP); over -= dw; } c.wall = w; }   /* only device time never seen before */
+    /* the two clocks tell the same moment a little apart (whole milliseconds against parts of one): taking the larger at every call counted some time
+       twice, and the forest ran fast. What has been counted beyond the device's is remembered, up to a twentieth of a second, and not counted again */
+    over = Math.max(0, Math.min(50, over + add));
     if (add > 0) { rem += add; const whole = Math.floor(rem); if (whole > 0) { c.clk += whole; rem -= whole; } }
     return c.clk;
   }
