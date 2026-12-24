@@ -1290,7 +1290,7 @@ view, 30 MB with fewer effects. Kit pictures have a soft ceiling (22 MB, 9 with 
 - **The cover rule** (`clear`): a plant is planted only if its picture, column by column, stays within 0.42 tile of the wood wherever it lies over standable
   ground (decks too), and nothing is rooted where the far view shows (`T.V`). Landmark trees and raised crowns (at both ends of their slide) obey it too, so nothing needs a cutaway.
 - **Layers**: painted into the ground chunks (`chunk(c, R)`, tile units, `R.bare === false` paints a floor of its own): under pets, beasts, pickups and
-  warnings. `drawGround` lies OVER the warnings (the engine paints them before it): what lives there fades by `warned(x, y, r)`, and
+  warnings. `drawGround` lies OVER the warnings (the engine paints them before it): its grasses and flowers fade by `warned(x, y, r)` (no leaf of a tree does), and
   over pickups by `lies`.
 - **Pictures**: `PX.get` answers at once with the picture or a plain stand-in; `feed()` bakes one at a time, `preload()` does the first place on the loading
   screen. A finished picture is cut out of the kit's sheet into a canvas of its own size and the sheet given back. Sets (a band 0..2, shared 3, a landmark 10 + d)
@@ -1368,6 +1368,8 @@ springs for what hangs. One mesh a boss, one item of `AF_ART.live` a frame. Mate
 - **Next pass.** `AF_PROPS.BREAK` (nine looks: whole, four pieces, what is left; `drawBreak`), the crosswind log, its rib and the burst fig (`AF_PK.TRAP.wind, rib, fig, figGone`), the
   cut herbs and mushrooms (`patchEnts`' fourth argument) are built and wait for their rules. The patches stand as plants: they offer nothing yet.
 - **Presence** (FA-flora round 2): the wide grounds are 10 to 21 tiles across and a phone shows 8.3, so no rim can be seen from their middle. `great` trees stand at every rim (one a
-  cell of 10 x 8 tiles, by the cover rule); BOUGHS hang overhead (`ents`, the last of the standing things): they slide 1.35 times as fast as the ground, throw a shadow on it
-  (`onAir` 'flora-shade', under the warnings) and open a soft hole round every pet, beast, pickup, shot and warning zone under them. Not over arenas: a beast's tells are no zones.
+  cell of 10 x 8 tiles, by the cover rule); BOUGHS hang overhead (`ents`, the last of the standing things).
+  FA-flora 2 (the user: they stay, fewer, spread out): each has its own place at the wood's edge (`limb(i, j)`, one at most a cell of 6 x 6 tiles, 3.6 tiles apart), is always
+  whole (no fading, no holes) and keeps clear by where it hangs: at most 0.85 tile over standable ground, 2.8 square tiles in all, never over an arena, camp, find, trap or
+  device. It throws a shadow (`onAir` 'flora-shade', under the warnings) and slides at most 0.45 tile with the camera, as raised crowns do.
 - **Values**: agreed with the ground the user chose (rich, olive, a little less dark): in my Node view, green pixels at a median of about 88..100 of 255, red / green about 0.7.
