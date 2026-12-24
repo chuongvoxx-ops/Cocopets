@@ -1313,8 +1313,10 @@ view, 30 MB with fewer effects. Kit pictures have a soft ceiling (22 MB, 9 with 
   body's own: pictures are shared by the whole pack.
 - Drawn size (`BIG` in 30f3): larger than modelled, full in height and width, in length only until head to rump stands a fifth of a tile past the hit circle, the body's middle
   over that circle. `tests/_fa-mons-size.js` holds it there. Hit circles are 30f2's and unchanged. The bodies cast no long shadow: one soft dark contact shadow, laid live.
-- Warnings of the packs are painted by `drawWarn` in 30f2 in the great beasts' style (red, dark rim, white broken line, thinner); the engine's own faint one is told so (`z.drawn`).
-- `ROOM` / `REST` (30f2): bodies of a kind keep apart by their drawn size, while chasing sideways only and at most at half pace; at home through 30f's own push (`room`).
+- Warnings of the packs are painted by `drawWarn` in 30f2 as the great beasts' are, with `AF.redArea`: one soft red shape, no outline; the engine's own faint one is told so (`z.drawn`).
+- `EDGE` (30f3): the rim's strength and the ink a band (lower x3, elsewhere x2, a dark ink). Chosen from the sheet's kind `rim` on the lighter earth's own colours, with red under half of each body: a pale ink blurs the shapes, a stronger rim under a dark line does not.
+- The crab's pictures are painted at 74 px a tile at most (`CRAB`): at High quality (94) they did not fit the monsters' 16 MB and were painted over and over.
+- `ROOM` / `REST` (30f2): bodies of a kind keep apart by their drawn size, while chasing sideways only and at most at half pace (a crab behind another counts as nearer than one beside it); at home through 30f's own push (`room`).
 - Cinderquill has no rules yet: actions `flare` (0.8 s tell) and `fire`; give its `afAtk.k` those names (or its `mode`) and it plays them.
 - Tests: `_fa-mons-geo.js` and `_fa-mons-live.js` (node), `_fa-mons-sheet.js` (pictures, with tools/forest/art-studio.js). `window.__FM_OFF = 1`: the 2D painters.
 
