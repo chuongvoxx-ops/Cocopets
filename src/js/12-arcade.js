@@ -642,7 +642,7 @@ function arcFrame(ms) {
       if (first ? med > 0.021 : med > 0.026 && !lit) { arc.dunCap = first ? 1.5 : 1.25; arcLayout(); } }
   } else if (!live) arc.frames.length = 0;
   else if (arc.state === 'end' && arc.game.idle) arc.game.idle(dt);
-  if (arc.relay) { arc.relay = false; try { arcLayout(); } catch (e) {} }   /* (vNEXT: the visual quality's new canvas size: here, so that it is never shown empty) */
+  if (arc.relay) { arc.relay = false; try { arcLayout(); } catch (e) {} }   /* (v633: the visual quality's new canvas size: here, so that it is never shown empty) */
   const c = arcCtx;
   c.save();
   arc.game.draw(c);

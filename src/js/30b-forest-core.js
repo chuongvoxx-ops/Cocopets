@@ -23,7 +23,7 @@
               clock does); AF.clock.bind(read) is the integration's to call. Timers store absolute values of it.
      DICE     AF.dice(seed) -> { s, next(), int(n), pick(list) }: s is the whole state (save it, restore it with AF.dice(s, true)). */
 const AF = (() => {
-  /* vNEXT FA-warn (the user: 'The red area indicator doesn't need to have a hard dotted outline like that, remove the bold red outline'): every attack area of the
+  /* v633 FA-warn (the user: 'The red area indicator doesn't need to have a hard dotted outline like that, remove the bold red outline'): every attack area of the
      forest (packs, great beasts, traps) is one soft red shape: a flat fill of the game's TELL_RED that deepens toward the blow (u 0..1) and a little more red
      toward its own edge, painted INSIDE the shape. No outline, no dashes. Its strength is the user's too ('a bit too strong, can be something in between the first and second pic'):
      half way between the engine's faint marking and the first soft version (0.3 .. 0.5, live 0.62). `path` lays the shape's path; what is drawn is still exactly what strikes */

@@ -33,7 +33,7 @@ const GQ = (() => {
   const level = () => (off() ? 0 : mode() === 'auto' ? A : MODES[mode()]);
   const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[b.length >> 1] : 0; };
   function apply() { const L = level(); if (L === lastLvl) return; const capCh = lastLvl < 0 || CAP[L] !== CAP[lastLvl]; lastLvl = L; settle = 60; win.length = 0; busy.length = 0;
-    if (capCh && typeof arc !== 'undefined' && arc.open && arc.mode === 'dungeon' && typeof arcLayout === 'function') arc.relay = true; /* (vNEXT: laid out just before the next drawing, 12-arcade's arcFrame: a canvas sized after it was drawn is empty, and was shown black for a frame) */ }
+    if (capCh && typeof arc !== 'undefined' && arc.open && arc.mode === 'dungeon' && typeof arcLayout === 'function') arc.relay = true; /* (v633: laid out just before the next drawing, 12-arcade's arcFrame: a canvas sized after it was drawn is empty, and was shown black for a frame) */ }
   /* one drawn arcade frame: its interval (ms since the last drawn one) and the JavaScript time it took; live: the fight is being played */
   function tick(iv, js, live) {
     if (off() || !live || hold || mode() !== 'auto') { win.length = 0; busy.length = 0; return; }
