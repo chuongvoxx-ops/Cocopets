@@ -60,13 +60,13 @@ const BEL_B2 = (() => {
       float gr=abs(fract(s.q.y*9.+.5)-.5)*2.,gv=k<.25?bel:bel*.3;vec3 b=mix(lin(vec3(.42,.47,.45)),lin(vec3(.74,.76,.70)),sm(.2,.8,B));b=mix(b,b*vec3(1.05,.86,.86),sm(.45,.8,A)*.5);c=mix(c,b*(.72+.36*C),bel);c*=mix(1.,.40,(1.-sm(.05,.42,gr))*gv);
       /* old wounds: pale crossed scars; new ones that show the light within */
       float sc=(1.-sm(.006,.022,abs(vn(p*1.7+11.)-.52)))*sm(.58,.66,vn(p*.9+5.));c=mix(c,lin(vec3(.60,.68,.62)),sc*(k>.25?.0:.42));
-      float hk=sm(.28,.40,hurt)*.5+sm(.60,.72,hurt)*.5,ck=hk>.01?sm(.84-.05*hk,.90,rg(p.xy*1.9+p.z*1.3))*hk:0.;
+      float hk=sm(.28,.40,hurt)*.5+sm(.60,.72,hurt)*.5,wq=abs(fb(p*1.7+20.)-.5),wm=sm(.60-.22*hk,.72-.22*hk,vn(p*1.1+31.))*step(.01,hk),ck=(1.-sm(.012,.045,wq))*wm,cc=(1.-sm(.004,.013,wq))*wm;
       float h=B*.055+C*.012+D*.0035-sp*on*.012+gr*gv*.028-ck*.03;s.n=bmp(s,h);s.oc=mix(.62,1.,sm(.25,.6,B))*(1.-.4*(1.-gr)*gv);
       vec3 ir=.5+.5*cos(6.283*(nv*1.1+A*1.2+vec3(.05,.38,.62)));c+=ir*vec3(.02,.055,.06)*pow(1.-nv,1.3)*(1.-.5*bel);
       s.a=mix(c,lin(vec3(.03,.05,.06)),ck*.9);float wet=sm(.35,.7,vn(vec3(p.xy*2.,p.z*.7-s.t*.25))*.6+C*.4);s.ro=mix(.44,.13,wet)+.3*ck;s.ri=1.35-.75*bel;s.sh=.10;s.tr=.10*bel;
       /* the light of the throat through the skin near it, and in the wounds */
       vec3 tc=k<.05?vec3(1.02,0.,3.22):k<.15?vec3(.30,0.,-.60):vec3(.25,0.,-.45);float td=length((p-tc)*(k<.05?vec3(1.,.85,.9):vec3(.8,.75,1.)));float g=k<.25?s.f0.x*exp(-td*td*(k<.05?1.35:1.1)):0.;
-      s.em=${TQ}*(g*(.16+.42*bel)*(.65+.35*gr)+ck*(.35+.5*s.f0.x)*(1.-dead*.9));s.a*=1.-.35*dead;${LIT}${FL}${SEA}` });
+      s.em=${TQ}*(g*(.16+.42*bel)*(.65+.35*gr)+cc*(.45+.6*s.f0.x)*(1.-dead*.9));s.a*=1.-.35*dead;${LIT}${FL}${SEA}` });
   mat(M.WEB, { n: "a fin's web: clear, wet, teal at the root, violet and rose at its torn edge, light in its veins", v: `float a=uTm*2.1+P.z*1.6+P.x*1.9+P.y*1.3,am=.045*x.y*x.y;P.x+=am*sin(a);P.z+=am*.6*cos(a*1.3+1.);`,
     g: `${HD0}float u=sat(s.x.y),r=fract(s.q.y),m=min(r,1.-r),nv=sat(abs(dot(s.n,s.v))),w=vn(vec2(s.q.y*1.7,u*3.)),id=floor(s.q.y);
       float br=u*7.+abs(r-.5)*3.+w*1.5,vv=abs(fract(br)-.5)*2.,vein=(1.-sm(.0,.16,1.-vv))*fine(s,8.)*sm(.05,.25,u),ray=1.-sm(.02,.12,m);
