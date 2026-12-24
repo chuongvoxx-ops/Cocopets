@@ -370,7 +370,7 @@ AF.mod('pop', (X, made) => {
     if (want.has(hab) && st0 === HOME && nb[hab] < core.aliveIn(hab) && nBodies < POOL()) for (const ix of H.ixs) { if (nBodies >= POOL()) break; if (body[ix] || core.isDead(ix)) continue; const sl = tb.slot[ix];
       if (!P.seen || !inView(sl.x, sl.y, 6)) spawn(ix, null); else { const p = hiddenSpot(H, sl.x, sl.y); if (p) spawn(ix, p); } }
     P.seen = true;
-    if (!want.has(hab) && !anyAggro) { for (const m of ms) if (!m.af.vis && !inView(m.x, m.y, 2.5)) retire(m, 'asleep'); if (!nb[hab]) { packs.delete(hab); return; } }
+    if (!want.has(hab) && !anyAggro) { for (const m of ms) if (!m.af.vis && !inView(m.x, m.y, 2.5)) retire(m, 'asleep'); if (!nb[hab]) { if (core.engaged(hab)) core.calm(hab, 'far'); packs.delete(hab); return; } }
     /* an evacuating pack with every body out of sight has left */
     if (st0 === FLEE && !nb[hab]) core.gone(hab);
     else if (st0 === FLEE) { P.fleeT += sdt; }
