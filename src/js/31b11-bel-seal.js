@@ -51,7 +51,7 @@ var BEL_SEAL = (() => {
     K.grit(B, 9, 0.55, 0.85, S, 0.055); K.kelp(B, -0.42, 0.40, 6, 0.36, S, { r: 0.12 }); B.sw(0); return B.done(); }
   const lampPic = i => HD.pic('belfontlamp' + (i & 1), q => [{ g: lampMesh(q, i & 1), f: [0, 0, 1 + (i & 1), 0.42, 1.15, 0, 0, 0] }], { h: 2, angle: (i & 1) * 40, glow: [0.30, 0.95, 0.92, 1.9, 0.34] });
   function lamp(c, X, Y, T, t, i) { if (!on() || !A.draw(c, lampPic(i), X, Y, T, 0)) return false; const k = calm() ? 0.85 : 0.78 + 0.16 * sin(t * 1.7 + i * 1.9) + 0.06 * sin(t * 4.3 + i), y = Y - 1.60 * 0.695 * T; glow(c, X, y, T * 1.25, T * 1.0, '#61D9D2', 0.34 * k); glow(c, X, y, T * 0.42, T * 0.32, '#E8FFFA', 0.5 * k); glow(c, X, Y + T * 0.25, T * 1.9, T * 1.25, '#3FB8C0', 0.13 * k); return true; }
-  HD.use('belfry', 'seal', { jobs(ctx) { const L = [], S = ctx.S || {}; if (S.boss === 'belkharrox') L.push(() => { lampPic(0); lampPic(1); }); if (!S.boss && S.guard) L.push(() => { seal(); bare(); }); return L; } });
+  HD.use('belfry', 'seal', { jobs(ctx) { const L = [], S = ctx.S || {}; if (S.boss === 'belkharrox') L.push(() => { lampPic(0); lampPic(1); }); if (!S.boss && (S.guard || S.dun)) L.push(() => { seal(); bare(); }); return L; } });
   return { draw, lamp, seal, bare, lampPic };
 })();
 if (typeof window !== 'undefined') window.BEL_SEAL = BEL_SEAL;
