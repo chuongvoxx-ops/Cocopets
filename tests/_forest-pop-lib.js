@@ -14,8 +14,8 @@ const floorDef = n => { const k = n - 1, gh = Math.max(0, Math.min(1, (n - 1) / 
   return { n, k, hpMul: (1 + 0.26 * k + 0.012 * k * k) * 0.9, dmgMul: (1 + 0.13 * k) * 1.1, monHp: (4 + 6 * gh) * secHp * (n <= 9 ? 0.7 : 1), monDmg: (1.35 + 0.65 * gh) * secDmg * (n <= 9 ? 0.7 : 1) }; };
 const SRC = {};
 function load(o) {
-  o = o || {}; const files = o.files || ['30a-forest-data.js', '30b-forest-core.js'].concat(o.world ? ['30c-forest-terrain.js', '30d-forest-world.js'] : [], ['30f-forest-pop.js', '30f2-forest-species.js', '30h-forest-hunt.js', '30h2-forest-trails.js']), key = files.join('|');
-  if (!SRC[key]) SRC[key] = `(() => { 'use strict';\n${files.map(rd).join('\n')}\nreturn { AF, AF_PK: typeof AF_PK !== 'undefined' ? AF_PK : null, AF_DATA, AF_POP, AF_SPECIES, AF_HUNT, AF_TRAILS, AF_TERRAIN: typeof AF_TERRAIN !== 'undefined' ? AF_TERRAIN : null }; })()`;
+  o = o || {}; const files = o.files || ['30a-forest-data.js', '30a3-forest-packs.js', '30b-forest-core.js'].concat(o.world ? ['30c-forest-terrain.js', '30d-forest-world.js'] : [], ['30f-forest-pop.js', '30f2-forest-species.js', '30h-forest-hunt.js', '30h2-forest-trails.js']), key = files.join('|') + (o.packs ? JSON.stringify(o.packs) : '');
+  if (!SRC[key]) SRC[key] = `(() => { 'use strict';\n${files.map(f => (o.packs && f === '30a3-forest-packs.js' ? 'const AF_PACKS = ' + JSON.stringify(o.packs) + ';' : rd(f))).join('\n')}\nreturn { AF, AF_PACKS, AF_PK: typeof AF_PK !== 'undefined' ? AF_PK : null, AF_DATA, AF_POP, AF_SPECIES, AF_HUNT, AF_TRAILS, AF_TERRAIN: typeof AF_TERRAIN !== 'undefined' ? AF_TERRAIN : null }; })()`;
   const M2 = Object.create(Math); M2.random = seeded(o.seed || 12345);
   const ctx = Object.assign({ console, performance, Math: M2, DLV_MAX: 200, TOWER_TOP: 120, floorDef, MON: {}, DunAI: { mon: {} }, DunArt: { MP: {}, EXT: {}, NF: {} },
     BIOMES: {}, BIOME_ORDER: ['halls'], DARK_COL: {}, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), lerp: (a, b, t) => a + (b - a) * t, reduceMotion: false, st: null }, o.extra || {});
@@ -38,7 +38,7 @@ function rig(o) {
 }
 /* the forest's modules behind a stand-in engine */
 function world(o) {
-  o = o || {}; const L = load({ world: true, seed: o.seed, files: o.files, extra: o.extra }), { AF, ctx } = L, D = L.AF_DATA;
+  o = o || {}; const L = load({ world: true, seed: o.seed, files: o.files, extra: o.extra, packs: o.packs }), { AF, ctx } = L, D = L.AF_DATA;
   if (o.pool) L.AF_POP.C.POOL = o.pool;
   const at = o.at || AF.pad(1, 'P'), lv = o.levels || [12], n0 = L.AF_POP.floorOf(L.AF_POP.level(lv));
   const st = ctx.st = { lowFx: false, dlv: lv[0], af: null, dun: { seen: {} } }; st.af = AF.save.clean(o.save);

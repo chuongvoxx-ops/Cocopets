@@ -27,15 +27,24 @@
      record) and cannot strand a slot: a due time further away than one refill is brought back to one refill from now.
    SAVE   st.af.pop = { v, t (last clock seen), n (kills, the serial), L, g (the 880 generation counters, base 36, three
      characters each; '' while all are 0), s: [ix, due, hp, ...] flat triples of the slots that are defeated or hurt }.
-   PASS 1 populates districts 01, 04 and 05 (C.PASS); the other nine districts' 599 slots are records, counted, never bodies. */
+   THE CROWD (vNEXT P2-crowd; the user: "increase the amount of monsters by 2.5x", "these long connection pathways ... put more monsters")
+     Behind the survey's 880 slots and 144 territories stand those of AF_PACKS (30a3, laid by tools/forest/packs-make.js): more bodies for every
+     territory (H.ixs lists a territory's slots: no longer one run), further packs in the districts, small ones along the 23 passages. A further pack
+     shares the comings and goings of the nearest survey territory (H.par): the hunt director knows the 144 only. passagePacks() says where the
+     passages' packs stand, for whoever lays traps and finds there. All twelve districts have bodies (C.PASS null); the great beasts keep to C.BEASTS.
+     How many may strike at once is 30f2's (AF_SPECIES.CROWD.ATK), whatever the size of the crowd.
+     Save: g holds the 880 as ever, h the further slots' generations, two characters each. */
 const AF_POP = (() => {
-  const D = AF_DATA, NS = D.counts.slots, NH = D.counts.sites, HOME = 0, FLEE = 2, AWAY = 3;
+  const D = AF_DATA, PK = typeof AF_PACKS !== 'undefined' ? AF_PACKS : { MORE: [], STAND: {}, PACKS: [] }, N0 = D.counts.slots, H0 = D.counts.sites, HOME = 0, FLEE = 2, AWAY = 3;
+  const NS = N0 + PK.MORE.reduce((a, b) => a + b, 0) + PK.PACKS.reduce((a, q) => a + q[7], 0), NH = H0 + PK.PACKS.length;
   const C = {
-    PASS: [1, 4, 5],        // districts with bodies in this pass (null: all twelve)
+    PASS: null,             // districts with bodies (null: all twelve)
+    BEASTS: [1, 4, 5],      // districts the great beasts roam (30h asks; null: all)
+    CALM: 0.75,             // a passage's pack is roused from this share of the usual distance: there is a breath between two
     NEAR: 15 * D.S,         // 15 m in tiles: no arrival this close to the player
     RETRY: 2000,            // ms between tries of a deferred arrival
     GROUP: 3,               // arrivals a pack a try (small groups)
-    POOL: 48,               // engine bodies at once (Rift 13's live cap)
+    POOL: 72, POOL_LOW: 44, // engine bodies at once; with fewer effects
     LEASH: 18,              // tiles from its territory: further and a roused body gives up
   };
   /* ---- the level ---- */
@@ -52,19 +61,26 @@ const AF_POP = (() => {
   let TB = null;
   function T() {
     if (TB) return TB;
-    const habs = AF.sites().map(s => { const h = s.hab; return { ix: h.ix, key: h.id, d: s.d, pad: h.pad, sp: h.sp, s0: h.s0, n: h.slots.length, x: h.pack[0], y: h.pack[1], z: h.pack[2], ox: h.ore[0], oy: h.ore[1], oz: h.ore[2], h }; });
-    const sh = new Uint8Array(NS), sn = new Uint8Array(NS), refill = new Float64Array(NS), sd = new Uint8Array(NS);
-    for (const s of AF.slots()) { sh[s.ix] = s.hab.ix; sn[s.ix] = s.ix - s.hab.s0; refill[s.ix] = s.refill * 1000; sd[s.ix] = s.d; }
-    return (TB = { habs, sh, sn, refill, sd });
+    const slot = AF.slots().slice(), refillOf = ix => 90 + (ix * 37) % 25, off = (n, of, R) => { const a = n * 2.399963 + of, q = R * Math.sqrt((n + 0.6) / 6); return [+(Math.cos(a) * q).toFixed(3), +(Math.sin(a) * q).toFixed(3)]; };
+    const habs = AF.sites().map((s, i) => { const h0 = s.hab, sp = PK.STAND[h0.ix] != null ? PK.STAND[h0.ix] : h0.sp, h = Object.assign({}, h0, { sp, slots: h0.slots.slice() }), ixs = h0.slots.map((_, n) => h0.s0 + n);
+      for (let n = 0; n < (PK.MORE[i] || 0); n++) { const ix = slot.length, o = off(h.slots.length, i, 2.4); h.slots.push([o[0], o[1], refillOf(ix)]); slot.push({ ix, id: h.id + '-' + String(h.slots.length).padStart(2, '0'), d: s.d, hab: h, x: h.pack[0] + o[0], y: h.pack[1] + o[1], z: h.pack[2], refill: refillOf(ix) }); ixs.push(ix); }
+      return { ix: h.ix, key: h.id, d: s.d, pad: h.pad, sp, s0: h.s0, ixs, n: ixs.length, x: h.pack[0], y: h.pack[1], z: h.pack[2], ox: h.ore[0], oy: h.ore[1], oz: h.ore[2], par: -1, p: -1, kids: [], h }; });
+    { const seq = {}; PK.PACKS.forEach(([d, p, par, sp, x, y, z, k], j) => { const ix = H0 + j, t = p >= 0 ? D.passages[p].id + '-' : 'AF' + String(d).padStart(2, '0') + '-X', id = t + (seq[t] = (seq[t] || 0) + 1), h = { ix, id, sp, pad: par >= 0 ? habs[par].pad : '', pack: [x, y, z], ore: [x, y, z], slots: [] }, ixs = [];
+        for (let n = 0; n < k; n++) { const i = slot.length, o = off(n, j, p >= 0 ? 1.9 : 2.4); h.slots.push([o[0], o[1], refillOf(i)]); slot.push({ ix: i, id: id + '-' + String(n + 1).padStart(2, '0'), d, hab: h, x: x + o[0], y: y + o[1], z, refill: refillOf(i) }); ixs.push(i); }
+        habs.push({ ix, key: id, d, pad: h.pad, sp, s0: ixs[0], ixs, n: k, x, y, z, ox: x, oy: y, oz: z, par, p, kids: [], h }); if (par >= 0) habs[par].kids.push(ix); }); }
+    const sh = new Uint16Array(NS), sn = new Uint8Array(NS), refill = new Float64Array(NS), sd = new Uint8Array(NS);
+    for (const H of habs) H.ixs.forEach((ix, n) => { sh[ix] = H.ix; sn[ix] = n; refill[ix] = slot[ix].refill * 1000; sd[ix] = H.d; });
+    return (TB = { habs, slot, sh, sn, refill, sd });
   }
   const b36 = (v, w) => { let s = Math.max(0, v | 0).toString(36); while (s.length < w) s = '0' + s; return s.slice(-w); };
   /* ---- the save branch ---- */
-  const fresh = () => ({ v: 1, t: 0, n: 0, L: 0, g: '', s: [] });
+  const fresh = () => ({ v: 1, t: 0, n: 0, L: 0, g: '', h: '', s: [] });
   function clean(o) {
     const s = fresh(); if (!o || typeof o !== 'object') return s;
     const num = (v, lo, hi) => (typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo);
     s.t = num(o.t, 0, 9e15); s.n = Math.floor(num(o.n, 0, 9e15)); s.L = Math.floor(num(o.L, 0, top()));
-    if (typeof o.g === 'string' && o.g.length === NS * 3 && /^[0-9a-z]*$/.test(o.g)) s.g = o.g;
+    if (typeof o.g === 'string' && o.g.length === N0 * 3 && /^[0-9a-z]*$/.test(o.g)) s.g = o.g;
+    if (typeof o.h === 'string' && o.h.length % 2 === 0 && o.h.length <= 1e5 && /^[0-9a-z]+$/.test(o.h)) s.h = o.h.slice(0, (NS - N0) * 2).padEnd((NS - N0) * 2, '0');   /* (laid anew with other numbers: what fits is kept) */
     if (Array.isArray(o.s)) { const seen = new Set(); for (let i = 0; i + 2 < o.s.length; i += 3) { const ix = o.s[i], due = o.s[i + 1], hp = o.s[i + 2];
       if (!Number.isInteger(ix) || ix < 0 || ix >= NS || seen.has(ix) || typeof due !== 'number' || !isFinite(due) || due < 0 || typeof hp !== 'number' || !isFinite(hp)) continue;
       const h2 = Math.max(1, Math.min(1000, Math.round(hp))); if (!(due > 0) && h2 >= 1000) continue; seen.add(ix); s.s.push(ix, Math.floor(due), due > 0 ? 0 : h2); } }
@@ -79,16 +95,17 @@ const AF_POP = (() => {
     const pst = new Uint8Array(NH), eng = new Uint8Array(NH), plv = new Uint8Array(NH), started = new Uint8Array(NH), leaveAt = new Float64Array(NH), rfx = new Float64Array(NH), rfy = new Float64Array(NH), by = new Array(NH).fill(''), since = new Float64Array(NH);
     const stats = { kills: 0, arrivals: 0, rejected: 0, mended: 0, deferred: { evac: 0, group: 0, sight: 0, near: 0, hitbox: 0, pool: 0, other: 0 }, lastReject: '' };
     let L = S.L || 0, list = [], nextAt = 0, dirty = false, hunt = o.hunt || null, fleeing = [];
-    if (S.g) for (let i = 0; i < NS; i++) gen[i] = parseInt(S.g.substr(i * 3, 3), 36) || 0;
+    if (S.g) for (let i = 0; i < N0; i++) gen[i] = parseInt(S.g.substr(i * 3, 3), 36) || 0;
+    if (S.h) for (let i = N0; i < NS; i++) gen[i] = parseInt(S.h.substr((i - N0) * 2, 2), 36) || 0;
     for (let i = 0; i + 2 < S.s.length; i += 3) { const ix = S.s[i]; if (S.s[i + 1] > 0) { dead[ix] = 1; due[ix] = S.s[i + 1]; hp[ix] = 0; list.push(ix); } else hp[ix] = S.s[i + 2]; }
     /* (a clock that ran backwards: no due time may be further away than the slot's own refill) */
     function mend(NOW) { for (const ix of list) if (due[ix] > NOW + tb.refill[ix]) { due[ix] = NOW + tb.refill[ix]; tryAt[ix] = 0; stats.mended++; dirty = true; } nextAt = 0; }
     mend(now());
-    function flush() { if (!dirty) return; dirty = false; const s = []; let any = false;
-      for (let ix = 0; ix < NS; ix++) { if (gen[ix]) any = true; if (dead[ix]) s.push(ix, due[ix], 0); else if (hp[ix] < 1000) s.push(ix, 0, hp[ix]); }
-      S.s = s; if (any) { let gs = ''; for (let ix = 0; ix < NS; ix++) gs += b36(gen[ix], 3); S.g = gs; } else S.g = ''; }
+    function flush() { if (!dirty) return; dirty = false; const s = []; let any = false, more = false;
+      for (let ix = 0; ix < NS; ix++) { if (gen[ix]) { if (ix < N0) any = true; else more = true; } if (dead[ix]) s.push(ix, due[ix], 0); else if (hp[ix] < 1000) s.push(ix, 0, hp[ix]); }
+      S.s = s; if (any) { let gs = ''; for (let ix = 0; ix < N0; ix++) gs += b36(gen[ix], 3); S.g = gs; } else S.g = ''; if (more) { let hs = ''; for (let ix = N0; ix < NS; ix++) hs += b36(gen[ix], 2); S.h = hs; } else S.h = ''; }
     const info = hab => tb.habs[hab];
-    const aliveIn = hab => { const H = tb.habs[hab]; let n = 0; for (let i = 0; i < H.n; i++) if (!dead[H.s0 + i]) n++; return n; };
+    const aliveIn = hab => { const H = tb.habs[hab]; let n = 0; for (const ix of H.ixs) if (!dead[ix]) n++; return n; };
     const stateOf = hab => (pst[hab] === AWAY ? 'away' : pst[hab] === FLEE ? 'fleeing' : eng[hab] ? 'engaged' : 'home');
     /* ---- engaged / calm: the level snapshot ---- */
     function engage(hab) { if (pst[hab] !== HOME || eng[hab]) return false; eng[hab] = 1; plv[hab] = L; say('af:pack:aggro', { hab, key: info(hab).key, d: info(hab).d, L, t: now() }); return true; }
@@ -100,16 +117,16 @@ const AF_POP = (() => {
       const no = why => { stats.rejected++; stats.lastReject = why; return null; };
       if (!Number.isInteger(ix) || ix < 0 || ix >= NS) return no('slot');
       if (dead[ix]) return no('dead'); if (g != null && g !== gen[ix]) return no('stale'); const hab = tb.sh[ix]; if (pst[hab] === AWAY) return no('away');
-      const NOW = now(), H = info(hab), sp = D.species[H.sp], sl = AF.slots()[ix]; if (NOW > S.t) S.t = NOW;
+      const NOW = now(), H = info(hab), sp = D.species[H.sp], sl = tb.slot[ix]; if (NOW > S.t) S.t = NOW;
       dead[ix] = 1; hp[ix] = 0; due[ix] = NOW + tb.refill[ix]; tryAt[ix] = 0; list.push(ix); if (due[ix] < nextAt) nextAt = due[ix]; S.n++; stats.kills++; dirty = true; flush();
       const p = { tx: 'pk' + ix + 'g' + gen[ix], slot: ix, id: sl.id, sp: H.sp, mon: sp.mon, species: sp.id, part: sp.part, el: sp.el, hab, key: H.key, d: H.d, x: at && at.x != null ? at.x : sl.x, y: at && at.y != null ? at.y : sl.y, z: at && at.z != null ? at.z : sl.z, fl: (at && at.fl) | 0, gen: gen[ix], seq: S.n, due: due[ix], L: levelOf(hab), how: (at && at.how) || '', t: NOW };
       say('af:pop:dead', p); say('af:kill', p);
       return p.tx;
     }
     /* ---- respawns ---- */
-    function arrive(ix, NOW) { const d0 = due[ix], hab = tb.sh[ix]; dead[ix] = 0; due[ix] = 0; tryAt[ix] = 0; hp[ix] = 1000; gen[ix] = (gen[ix] + 1) % 46656; const i = list.indexOf(ix); if (i >= 0) list.splice(i, 1); stats.arrivals++; dirty = true; flush();
-      say('af:pop:arrive', { slot: ix, id: AF.slotId(ix), hab, d: tb.sd[ix], sp: info(hab).sp, due: d0, late: NOW - d0, gen: gen[ix], t: NOW }); if (hooks.arrived) hooks.arrived(ix); }
-    const heldSlot = ix => pst[tb.sh[ix]] !== HOME || !!(hunt && hunt.heldSlot && hunt.heldSlot(ix));
+    function arrive(ix, NOW) { const d0 = due[ix], hab = tb.sh[ix]; dead[ix] = 0; due[ix] = 0; tryAt[ix] = 0; hp[ix] = 1000; gen[ix] = (gen[ix] + 1) % (ix < N0 ? 46656 : 1296); const i = list.indexOf(ix); if (i >= 0) list.splice(i, 1); stats.arrivals++; dirty = true; flush();
+      say('af:pop:arrive', { slot: ix, id: tb.slot[ix].id, hab, d: tb.sd[ix], sp: info(hab).sp, due: d0, late: NOW - d0, gen: gen[ix], t: NOW }); if (hooks.arrived) hooks.arrived(ix); }
+    const heldSlot = ix => pst[tb.sh[ix]] !== HOME || !!(hunt && hunt.heldSlot && hunt.heldSlot(tb.habs[tb.sh[ix]].par >= 0 ? tb.habs[tb.habs[tb.sh[ix]].par].s0 : ix < N0 ? ix : tb.sh[ix] < H0 ? tb.habs[tb.sh[ix]].s0 : -1));
     function tick() {
       const NOW = now(); if (NOW < S.t - 1) mend(NOW); S.t = NOW; let n = 0;
       if (fleeing.length) for (let i = fleeing.length - 1; i >= 0; i--) { const hab = fleeing[i]; if (pst[hab] !== FLEE) { fleeing.splice(i, 1); continue; } if (NOW < leaveAt[hab]) continue;
@@ -125,7 +142,8 @@ const AF_POP = (() => {
     }
     /* ---- the director's holds ---- */
     function away(hab, hidden) { if (pst[hab] !== FLEE) return; pst[hab] = AWAY; say('af:evac:done', { hab, key: info(hab).key, d: info(hab).d, hidden: !!hidden, refuge: [rfx[hab], rfy[hab]], t: now() }); }
-    function hold(p) {
+    function hold(p) { hold1(p); if (p && Number.isInteger(p.hab) && p.hab >= 0 && p.hab < H0) tb.habs[p.hab].kids.forEach((k, i) => hold1(Object.assign({}, p, { hab: k, delay: Math.max(0, p.delay | 0) + 150 * (i + 1) }))); }   /* (the packs that share this territory's comings and goings) */
+    function hold1(p) {
       if (!p || !Number.isInteger(p.hab) || p.hab < 0 || p.hab >= NH) return; const hab = p.hab, NOW = now();
       if (p.on) { if (p.by) by[hab] = String(p.by); if (p.refuge) { rfx[hab] = +p.refuge[0] || 0; rfy[hab] = +p.refuge[1] || 0; } if (pst[hab] !== HOME) return;
         calm(hab, 'evac'); pst[hab] = FLEE; started[hab] = 0; since[hab] = NOW; leaveAt[hab] = (typeof p.t === 'number' ? Math.max(p.t, NOW) : NOW) + Math.max(0, p.delay | 0); fleeing.push(hab);
@@ -134,24 +152,26 @@ const AF_POP = (() => {
         say('af:evac:back', { hab, key: info(hab).key, d: info(hab).d, hidden: was === AWAY, t: NOW }); if (hooks.back) hooks.back(hab); }
     }
     /* (a load: the packs the director's saved state holds away are away, with no flight to show) */
-    function restore(h) { if (h !== undefined) hunt = h; if (!hunt || !hunt.holds) return 0; let n = 0; for (const q of hunt.holds()) { if (pst[q.hab] === AWAY) continue; pst[q.hab] = AWAY; eng[q.hab] = 0; by[q.hab] = (q.by && q.by[0]) || ''; if (q.refuge) { rfx[q.hab] = q.refuge[0]; rfy[q.hab] = q.refuge[1]; } n++; } return n; }
+    function restore(h) { if (h !== undefined) hunt = h; if (!hunt || !hunt.holds) return 0; let n = 0; for (const q of hunt.holds()) for (const h of [q.hab].concat(tb.habs[q.hab].kids)) { if (pst[h] === AWAY) continue; pst[h] = AWAY; eng[h] = 0; by[h] = (q.by && q.by[0]) || ''; if (q.refuge) { rfx[h] = q.refuge[0]; rfy[h] = q.refuge[1]; } n++; } return n; }
     function gone(hab) { if (pst[hab] === FLEE && started[hab]) { const i = fleeing.indexOf(hab); if (i >= 0) fleeing.splice(i, 1); away(hab, false); return true; } return false; }
     function hurt(ix, frac) { if (dead[ix]) return; const v = Math.max(1, Math.min(1000, Math.round(frac * 1000))); if (v !== hp[ix]) { hp[ix] = v; dirty = true; } }
     /* ---- what the others read ---- */
     function census() { const here = new Array(D.counts.districts + 1).fill(0); let aw = 0, al = 0; for (let ix = 0; ix < NS; ix++) { if (pst[tb.sh[ix]] === AWAY) aw++; else here[tb.sd[ix]]++; if (!dead[ix]) al++; } return { here, away: aw, alive: al, dead: NS - al, total: aw + here.reduce((a, b) => a + b, 0) }; }
-    function pack(hab) { const H = tb.habs[hab]; if (!H) return null; let nd = 0, nx = 0; for (let i = 0; i < H.n; i++) { const ix = H.s0 + i; if (dead[ix]) { nd++; if (!nx || due[ix] < nx) nx = due[ix]; } }
-      const aw = pst[hab] !== HOME; return { hab, id: H.key, d: H.d, pad: H.pad, sp: H.sp, mon: D.species[H.sp].mon, part: D.species[H.sp].part, state: stateOf(hab), x: aw && pst[hab] === AWAY ? rfx[hab] : H.x, y: aw && pst[hab] === AWAY ? rfy[hab] : H.y, z: H.z, home: [H.x, H.y], n: H.n, alive: H.n - nd, dead: nd, nextDue: nx, refuge: aw ? [rfx[hab], rfy[hab]] : null, by: by[hab] || null, level: levelOf(hab), live: enabled(H.d) }; }
+    function pack(hab) { const H = tb.habs[hab]; if (!H) return null; let nd = 0, nx = 0; for (const ix of H.ixs) { if (dead[ix]) { nd++; if (!nx || due[ix] < nx) nx = due[ix]; } }
+      const aw = pst[hab] !== HOME; return { hab, id: H.key, d: H.d, pad: H.pad, sp: H.sp, mon: D.species[H.sp].mon, part: D.species[H.sp].part, state: stateOf(hab), x: aw && pst[hab] === AWAY ? rfx[hab] : H.x, y: aw && pst[hab] === AWAY ? rfy[hab] : H.y, z: H.z, home: [H.x, H.y], n: H.n, alive: H.n - nd, dead: nd, nextDue: nx, refuge: aw ? [rfx[hab], rfy[hab]] : null, by: by[hab] || null, level: levelOf(hab), live: enabled(H.d), passage: H.p >= 0 ? D.passages[H.p].id : null }; }
     const packs = () => tb.habs.map(H => pack(H.ix));
     function where(sp) { const out = []; for (const H of tb.habs) if (H.sp === sp && pst[H.ix] === HOME && enabled(H.d) && !out.includes(H.d) && aliveIn(H.ix) > 0) out.push(H.d); return out; }
     /* the packs that are not where the map says they live, and where their kind can still be found */
     function displaced() { const out = []; for (const H of tb.habs) if (pst[H.ix] !== HOME) out.push({ hab: H.ix, id: H.key, d: H.d, pad: H.pad, sp: H.sp, state: stateOf(H.ix), refuge: [rfx[H.ix], rfy[H.ix]], by: by[H.ix] || null, since: since[H.ix], alive: aliveIn(H.ix), found: where(H.sp) }); return out; }
-    const slot = ix => (ix >= 0 && ix < NS ? { ix, id: AF.slotId(ix), hab: tb.sh[ix], d: tb.sd[ix], state: dead[ix] ? 'dead' : pst[tb.sh[ix]] === AWAY ? 'away' : 'alive', dueAt: due[ix], hp: hp[ix] / 1000, gen: gen[ix], refill: tb.refill[ix] } : null);
+    const slot = ix => (ix >= 0 && ix < NS ? { ix, id: tb.slot[ix].id, hab: tb.sh[ix], d: tb.sd[ix], state: dead[ix] ? 'dead' : pst[tb.sh[ix]] === AWAY ? 'away' : 'alive', dueAt: due[ix], hp: hp[ix] / 1000, gen: gen[ix], refill: tb.refill[ix] } : null);
     return { C, state: () => S, tick, flush, kill, hold, restore, gone, hurt, engage, calm, levelOf, setLevel, level: () => L, census, pack, packs, where, displaced, slot, stats, enabled,
       bind(x) { if (x && x.hunt !== undefined) hunt = x.hunt; if (x && x.hooks) Object.assign(hooks, x.hooks); },
       isDead: ix => !!dead[ix], genOf: ix => gen[ix], hpOf: ix => hp[ix] / 1000, pst: hab => pst[hab], engaged: hab => !!eng[hab], aliveIn, deadList: () => list.slice(), nextAt: () => nextAt,
       _arr: { dead, due, hp, gen, tryAt, pst, eng, plv } };
   }
-  return { C, T, level, floorOf, fresh, clean, create, HOME, FLEE, AWAY };
+  /* the packs along the passages, for whoever lays traps and finds there: [{ id, passage, x, y, z, r (tiles: they keep within it at home), sp, n }] */
+  const passagePacks = () => T().habs.filter(H => H.p >= 0).map(H => ({ id: H.key, passage: D.passages[H.p].id, d: H.d, x: H.x, y: H.y, z: H.z, r: 4, sp: H.sp, n: H.n }));
+  return { C, T, NS, NH, N0, level, floorOf, fresh, clean, create, passagePacks, HOME, FLEE, AWAY };
 })();
 
 /* the pop branch of st.af */
@@ -168,11 +188,11 @@ AF.save.reg('pop', { init: () => AF_POP.fresh(), clean: o => AF_POP.clean(o) });
    A body on screen is exact (every frame); a body off screen thinks at about 6 Hz; a pack with no body does not think at all.
    Only a body can hurt the pet, and a body that is given back takes its tells and shots with it. ---------- */
 AF.mod('pop', (X, made) => {
-  const C = AF_POP.C, tb = AF_POP.T(), D = AF_DATA, NS = D.counts.slots, NH = D.counts.sites, HOME = AF_POP.HOME, FLEE = AF_POP.FLEE;
+  const C = AF_POP.C, tb = AF_POP.T(), D = AF_DATA, NS = AF_POP.NS, NH = AF_POP.NH, HOME = AF_POP.HOME, FLEE = AF_POP.FLEE;
   const W = made.world || null, me = X && X.me, g = X && X.g, hyp = Math.hypot;
   const sv = (X && X.st) || (typeof st !== 'undefined' ? st : null), br = sv && sv.af;
   const SP = () => (typeof AF_SPECIES !== 'undefined' ? AF_SPECIES : null);
-  const body = new Array(NS).fill(null), nb = new Uint8Array(NH), packs = new Map(), want = new Set(), bySector = new Map();
+  const body = new Array(NS).fill(null), LIST = [] /* the bodies there are */, POOL = () => (sv && sv.lowFx ? C.POOL_LOW : C.POOL), nb = new Uint8Array(NH), packs = new Map(), want = new Set(), bySector = new Map();
   const stats = { spawned: 0, retired: 0, hidden: 0, rouse: 0, calm: 0, peak: 0, idleMs: 0, slowMs: 0, slowN: 0, idleN: 0, fleeStuck: 0 };
   let nBodies = 0, hunt = null, lvT = 0, started = false, FK = null;
   const core = AF_POP.create({ state: br && br.pop, hooks: { gate, arrived, flee: fleeStart, bodies: hab => nb[hab], back } });
@@ -234,7 +254,7 @@ AF.mod('pop', (X, made) => {
   /* ---- bodies ---- */
   const canBody = H => core.enabled(H.d) && !!(SP() && SP().of(H.sp)) && typeof MON !== 'undefined' && !!MON[D.species[H.sp].mon] && !!W;
   function spawn(ix, at) {
-    if (body[ix] || core.isDead(ix) || nBodies >= C.POOL) return null; const hab = tb.sh[ix], H = tb.habs[hab]; if (!canBody(H) || core.pst(hab) !== HOME) return null;
+    if (body[ix] || core.isDead(ix) || nBodies >= POOL()) return null; const hab = tb.sh[ix], H = tb.habs[hab]; if (!canBody(H) || core.pst(hab) !== HOME) return null;
     const P = mk(hab), n = tb.sn[ix], spc = P.sp, b = { kind: 'mon', slot: ix, hab, gen: core.genOf(ix), n, role: '', fl: 0, acc: Math.random() * 0.16, vis: false, tx: 0, ty: 0, fa: 0, sep: [0, 0], sepT: 0, rouseT: Math.random() * 0.2, crumbs: [], ret: false, flee: null, stuck: 0, lost: 0, calf: !!(spc.calf && spc.calf(n, H.n)), b0: null, L: 0, done: false, lastHp: -1 };
     b.role = b.calf ? 'calf' : roleOf(P, n);
     let x, y; if (at) { x = at[0]; y = at[1]; } else { const q = place(P, b); x = q[0]; y = q[1]; }
@@ -244,15 +264,16 @@ AF.mod('pop', (X, made) => {
     W.place(m, m.x, m.y, H.z); b.fl = m.fl | 0; if (b.calf) { m.r *= 0.72; m.hp *= 0.5; m.maxhp = m.hp; m.xp *= 0.5; m.atkCd = 1e9; }
     b.b0 = { hp: m.maxhp, dmg: m.dmg, xp: m.xp }; m.maxhp = b.b0.hp; m.hp = m.maxhp * core.hpOf(ix); scale(m, core.levelOf(hab));
     if (spc.born) spc.born(m, b, P);
-    body[ix] = m; nb[hab]++; nBodies++; stats.spawned++; if (nBodies > stats.peak) stats.peak = nBodies; return m;
+    body[ix] = m; LIST.push(m); nb[hab]++; nBodies++; stats.spawned++; if (nBodies > stats.peak) stats.peak = nBodies; return m;
   }
   /* a body's own things in the world: its tells, its shots. Gone with it: an enemy that is not there cannot hit */
   function strip(m) { const zs = X.zones; for (let i = zs.length - 1; i >= 0; i--) if (zs[i].src === m && zs[i].own === 'enemy') zs.splice(i, 1); const es = X.eshots; for (let i = es.length - 1; i >= 0; i--) if (es[i].src === m) es.splice(i, 1);
     m.state = 'move'; m.st = 0; m.afAtk = null; m.mode = ''; m.sk = null; }
+  const unlist = m => { const i = LIST.indexOf(m); if (i >= 0) LIST.splice(i, 1); };
   /* give a body back: its record keeps its HP fraction; the engine drops it from its list on the next frame */
   function retire(m, why) { const b = m.af; if (!b || b.done) return; b.done = true; strip(m); if (!m.dead && m.maxhp > 0) core.hurt(b.slot, m.hp / m.maxhp); m.afGone = true; m.dead = true; m.aggro = false;
-    if (body[b.slot] === m) { body[b.slot] = null; nb[b.hab]--; nBodies--; } stats.retired++; if (why === 'hidden') stats.hidden++; }
-  const bodiesOf = hab => { const H = tb.habs[hab], out = []; for (let i = 0; i < H.n; i++) { const m = body[H.s0 + i]; if (m) out.push(m); } return out; };
+    if (body[b.slot] === m) { body[b.slot] = null; unlist(m); nb[b.hab]--; nBodies--; } stats.retired++; if (why === 'hidden') stats.hidden++; }
+  const bodiesOf = hab => { const H = tb.habs[hab], out = []; for (const ix of H.ixs) { const m = body[ix]; if (m) out.push(m); } return out; };
   /* ---- arrivals: a defeated slot comes back (the rules ask this gate; null = it may) ---- */
   const approach = new Map();
   /* a place out of sight to set a returning body down: standable, at the pack's height, not near the player, not in a hitbox;
@@ -270,9 +291,9 @@ AF.mod('pop', (X, made) => {
   function gate(ix) {
     const hab = tb.sh[ix], H = tb.habs[hab]; approach.delete(ix);
     if (!started || !canBody(H) || !W || W.level(W.sectorOf(H.x, H.y)) !== 'live') return null;   // nothing near to see it: it simply is home again
-    if (nBodies >= C.POOL) return 'pool';
+    if (nBodies >= POOL()) return 'pool';
     /* (a member's place is within six tiles of its slot: the margins make the test hold for wherever it will stand) */
-    const sl = AF.slots()[ix], near = hyp(sl.x - me.x, sl.y - me.y) < C.NEAR + 6, sight = inView(sl.x, sl.y, 6), box = inHitbox(sl.x, sl.y);
+    const sl = tb.slot[ix], near = hyp(sl.x - me.x, sl.y - me.y) < C.NEAR + 6, sight = inView(sl.x, sl.y, 6), box = inHitbox(sl.x, sl.y);
     if (!near && !sight && !box) return null;
     const p = hiddenSpot(H, sl.x, sl.y); if (p) { approach.set(ix, p); return null; }
     return sight ? 'sight' : near ? 'near' : 'hitbox';
@@ -282,8 +303,8 @@ AF.mod('pop', (X, made) => {
   const LANES = new Map(), GR = AF.graph();
   /* the pad to run to from pad v: along a walk link, the neighbour furthest from the entrant, never the arena, never back */
   function nextPad(v, fx, fy, not) { let best = -1, bd = -1; for (const e of GR.adj[v]) { if (e.kind !== 'walk') continue; const u = e.a === v ? e.b : e.a; if (u === not || (u & 15) === 12) continue; const q = GR.nodes[u], dq = hyp(q.x - fx, q.y - fy); if (dq > bd) { bd = dq; best = u; } } return best; }
-  function fleeStart(hab) { const P = packs.get(hab), ms = bodiesOf(hab); if (!ms.length) return; const H = tb.habs[hab], ln = LANES.get(hab) || {}, M = AF.pad(H.d, 'M'), from = ln.from || { x: M.x, y: M.y };
-    const a = AF.pad(H.d, H.pad).ix, lp = ln.lane ? AF.pad(H.d, ln.lane) : null, b = lp ? lp.ix : nextPad(a, from.x, from.y, -1);
+  function fleeStart(hab) { const P = packs.get(hab), ms = bodiesOf(hab); if (!ms.length) return; const H = tb.habs[hab], ln = LANES.get(H.par >= 0 ? H.par : hab) || {}, M = AF.pad(H.d, 'M'), from = ln.from || { x: M.x, y: M.y };
+    const a = AF.pad(H.d, H.pad || 'M').ix, lp = ln.lane ? AF.pad(H.d, ln.lane) : null, b = lp ? lp.ix : nextPad(a, from.x, from.y, -1);
     for (const m of ms) { m.aggro = false; strip(m); m.af.ret = false; m.af.crumbs.length = 0; m.af.flee = { a, b, fx: from.x, fy: from.y, t: 0, still: 0, alt: 0 }; m.mode = 'run'; }
     if (P) P.fleeT = 0; }
   /* the visible flight: down the exit lane (the walk link's own line, pad to pad, and on to the next), away from the entrant,
@@ -316,7 +337,7 @@ AF.mod('pop', (X, made) => {
     if (b.calf) m.mode = 'k' + m.mode;
     if (P.sp && P.sp.idle) P.sp.idle(m, b, P, dt);
     /* rousing: by the species' own rule, never from an evacuating pack, never by a body out of sight */
-    b.rouseT -= dt; if (b.rouseT <= 0) { b.rouseT = 0.2; if (b.vis && !me.dead && !me.ride && core.pst(b.hab) === HOME && !b.calmT) { const r = P.sp && P.sp.rouse ? P.sp.rouse(m, b, P, d, api) : (d < (b.role === 'sentry' ? 6.5 : b.role === 'rest' ? 3 : 4.5)); if (r && W.sameFloor(m, me) && W.los(m, me)) { stats.rouse++; X.aggroPack(m); } } if (b.calmT > 0) b.calmT = Math.max(0, b.calmT - 0.2); }
+    b.rouseT -= dt; if (b.rouseT <= 0) { b.rouseT = 0.2; if (b.vis && !me.dead && !me.ride && core.pst(b.hab) === HOME && !b.calmT) { const r = P.sp && P.sp.rouse ? P.sp.rouse(m, b, P, P.H.p >= 0 ? d / C.CALM : d, api) : (d < (b.role === 'sentry' ? 6.5 : b.role === 'rest' ? 3 : 4.5)); if (r && W.sameFloor(m, me) && W.los(m, me)) { stats.rouse++; X.aggroPack(m); } } if (b.calmT > 0) b.calmT = Math.max(0, b.calmT - 0.2); }
   }
   /* ---- 5 Hz: the packs ---- */
   function levels() { let p = null; try { p = X.party ? X.party() : null; } catch (e) {} const out = []; if (p) for (const q of p) if (q && q.p) out.push(q.p.dlv || 1); if (!out.length && sv) out.push(sv.dlv || 1); return out; }
@@ -344,7 +365,7 @@ AF.mod('pop', (X, made) => {
     if (anyAggro && st0 === HOME) { if (core.engage(hab)) { for (const m of ms) if (m.af.L !== core.levelOf(hab)) scale(m, core.levelOf(hab)); } P.calmT = 0; }
     else if (core.engaged(hab)) { P.calmT += sdt; let clear = true; for (const z of X.zones) if (z.own === 'enemy' && z.src && z.src.af && z.src.af.hab === hab) { clear = false; break; } if (clear && P.calmT >= 3) { core.calm(hab, 'safe'); stats.calm++; for (const m of ms) scale(m, core.levelOf(hab)); } }
     /* bodies: made while the territory is live, given back out of sight once it is not */
-    if (want.has(hab) && st0 === HOME && nb[hab] < core.aliveIn(hab) && nBodies < C.POOL) for (let i = 0; i < H.n && nBodies < C.POOL; i++) { const ix = H.s0 + i; if (body[ix] || core.isDead(ix)) continue; const sl = AF.slots()[ix];
+    if (want.has(hab) && st0 === HOME && nb[hab] < core.aliveIn(hab) && nBodies < POOL()) for (const ix of H.ixs) { if (nBodies >= POOL()) break; if (body[ix] || core.isDead(ix)) continue; const sl = tb.slot[ix];
       if (!P.seen || !inView(sl.x, sl.y, 6)) spawn(ix, null); else { const p = hiddenSpot(H, sl.x, sl.y); if (p) spawn(ix, p); } }
     P.seen = true;
     if (!want.has(hab) && !anyAggro) { for (const m of ms) if (!m.af.vis && !inView(m.x, m.y, 2.5)) retire(m, 'asleep'); if (!nb[hab]) { packs.delete(hab); return; } }
@@ -353,7 +374,7 @@ AF.mod('pop', (X, made) => {
     else if (st0 === FLEE) { P.fleeT += sdt; }
   }
   /* the pool is full and a nearer pack waits: the furthest bodies that are neither roused nor seen go back to their records */
-  function pressure(needD) { if (nBodies < C.POOL || !(needD < 1e8)) return; let far = null, fd = 0; for (let ix = 0; ix < NS; ix++) { const m = body[ix]; if (!m || m.aggro || m.af.vis) continue; const dd = hyp(m.x - me.x, m.y - me.y) + (m.af.flee ? 50 : 0); if (dd > fd) { fd = dd; far = m; } } if (far && fd > needD + 8) retire(far, 'pool'); }
+  function pressure(needD) { if (nBodies < POOL() || !(needD < 1e8)) return; let far = null, fd = 0; for (const m of LIST) { if (m.aggro || m.af.vis) continue; const dd = hyp(m.x - me.x, m.y - me.y) + (m.af.flee ? 50 : 0); if (dd > fd) { fd = dd; far = m; } } if (far && fd > needD + 8) retire(far, 'pool'); }
   if (W) { for (const H of tb.habs) { const s = W.sectorOf(H.x, H.y); let l = bySector.get(s); if (!l) bySector.set(s, l = []); l.push(H.ix); }
     AF.on('af:sector:in', e => { if (e.level !== 'live') return; const l = bySector.get(e.sector); if (l) for (const hab of l) { want.add(hab); const P = packs.get(hab); if (P) P.sleepy = false; } });
     AF.on('af:sector:out', e => { if (e.level !== 'live') return; const l = bySector.get(e.sector); if (l) for (const hab of l) want.delete(hab); }); }
@@ -364,7 +385,7 @@ AF.mod('pop', (X, made) => {
     level: () => core.level() || AF_POP.level(levels()),
     pack: hab => { const p = core.pack(hab), P = packs.get(hab); if (p && P && p.state !== 'away') { p.x = P.ax; p.y = P.ay; p.bodies = nb[hab]; } return p; },
     packs: () => core.packs(), where: sp => core.where(sp), displaced: () => core.displaced(), slot: ix => core.slot(ix), census: () => core.census(),
-    bodies: () => { const out = []; for (let ix = 0; ix < NS; ix++) if (body[ix]) out.push(body[ix]); return out; }, bodyOf: ix => body[ix] || null, count: () => nBodies,
+    bodies: () => LIST.slice(), live: LIST, bodyOf: ix => body[ix] || null, count: () => nBodies,
     /* the director's direct calls (30h): the lanes and the entrant; the holds themselves arrive as af:hunt:hold */
     evacuate(d, o) { if (!o || !o.habs) return; for (const q of o.habs) LANES.set(q.hab, { lane: q.lane || null, from: o.from || null, by: o.by }); },
     resume() {}, hold(d, on) { for (const H of tb.habs) if (H.d === d) core.hold({ hab: H.ix, on: !!on, delay: 0, refuge: [H.x, -24], by: 'hold' }); },
@@ -376,17 +397,17 @@ AF.mod('pop', (X, made) => {
          drops) to the engine's own kill rules; a body that is no longer its slot's life pays nothing */
       onKill(m, big, how) { const b = m.af; if (!b || b.kind !== 'mon') return false; if (b.done) return true; b.done = true; strip(m);
         const tx = core.kill(b.slot, b.gen, { x: m.x, y: m.y, z: W ? W.zOf(m) : 0, fl: m.fl | 0, how: how || '' });
-        if (body[b.slot] === m) { body[b.slot] = null; nb[b.hab]--; nBodies--; } return !tx; } },
+        if (body[b.slot] === m) { body[b.slot] = null; unlist(m); nb[b.hab]--; nBodies--; } return !tx; } },
     start() { hunt = made.hunt || null; core.bind({ hunt }); core.restore(); VW = view(); relevel(); started = true; for (const hab of want) mk(hab); for (const [, P] of packs) packTick(P, 0, AF.clock.now()); },
     update() { core.tick(); },
     slow(sdt) { const t0 = typeof performance !== 'undefined' ? performance.now() : 0, NOW = AF.clock.now(); VW = view();
       lvT -= sdt; if (lvT <= 0) { lvT = 1; relevel(); }
       for (const hab of want) if (!packs.has(hab) && canBody(tb.habs[hab])) mk(hab);
-      if (packs.size) { const list = Array.from(packs.values()); if (nBodies >= C.POOL - 6) list.sort((p, q) => hyp(p.H.x - me.x, p.H.y - me.y) - hyp(q.H.x - me.x, q.H.y - me.y)); for (const P of list) packTick(P, sdt, NOW); }
+      if (packs.size) { const list = Array.from(packs.values()); if (nBodies >= POOL() - 6) list.sort((p, q) => hyp(p.H.x - me.x, p.H.y - me.y) - hyp(q.H.x - me.x, q.H.y - me.y)); for (const P of list) packTick(P, sdt, NOW); }
       { let needD = 1e9; for (const [hab, P] of packs) if (want.has(hab) && core.pst(hab) === HOME && nb[hab] < core.aliveIn(hab)) needD = Math.min(needD, hyp(P.H.x - me.x, P.H.y - me.y)); pressure(needD); }
       core.flush();
       if (t0) { stats.slowMs += performance.now() - t0; stats.slowN++; } },
-    destroy() { for (let ix = 0; ix < NS; ix++) { const m = body[ix]; if (m) retire(m, 'leave'); } core.flush(); packs.clear(); want.clear(); },
+    destroy() { for (const m of LIST.slice()) retire(m, 'leave'); core.flush(); packs.clear(); want.clear(); },
     _dbg: { body, nb, packs, want, spawn, retire, mk, place, anchor, tri, hiddenSpot, kOf, scale, gate, LANES, relevel, levels, view: () => VW, strip },
   };
   return api;

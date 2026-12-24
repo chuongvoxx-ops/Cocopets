@@ -32,8 +32,14 @@ const AF_SPECIES = (() => {
     veilwing: { tell: 1.0, dive: 2.5, fold: 1.4 },
   };
   const LANE = 0.6;   // the width of a Reedvolt's marked lane, tiles
-  const LIVE = { pop: null, world: null, X: null, clouds: [], marks: [] };
-  const can = m => !LIVE.pop || LIVE.pop.canAct(m);
+  const LIVE = { pop: null, world: null, X: null, clouds: [], marks: [], load: 0 };
+  /* (vNEXT P2-crowd) how many may be at it at once, warning or striking, all packs together: the rest hold their distance and wait their turn, each asking again a moment
+     later. And how often one begins: every attack takes its share of a common clock (LOAD, seconds, by how hard its kind hits), which may run BURST ahead of the time.
+     (Attacks one after another hurt more than all at once, when the half second of safety after a hit swallows the rest: a cap alone would have made a crowd worse.)
+     Together they bound what a crowd can do to one pet, whatever its size (tests/_forest-pop-crowd.js) */
+  const CROWD = { ATK: 3, BURST: 1.2, LOAD: { afbrinebuck: 1.7, afsaltstilt: 0.55, aflockclaw: 0.58, afcapback: 0.66, afreedvolt: 1.4, afveilwing: 0.9 }, WAIT: [0.2, 0.4] }, IDLE = { rest: 1, turn: 1, pant: 1 }, busy = o => !!(o.afAtk && !o.dead && !IDLE[o.afAtk.k] && !(o.type === 'afveilwing' && o.afAtk.k === 'fold'));
+  function turn(m) { const L = LIVE.pop && LIVE.pop.live; if (!L) return true; const t = LIVE.X ? LIVE.X.g.t : 0, wait = () => { m.cd = CROWD.WAIT[0] + rnd() * CROWD.WAIT[1]; return false; }; if (LIVE.load > t + 9 + CROWD.BURST) LIVE.load = t; if (LIVE.load > t + CROWD.BURST) return wait(); let n = 0; for (const o of L) if (busy(o) && ++n >= CROWD.ATK) return wait(); LIVE.load = Math.max(LIVE.load || 0, t) + (CROWD.LOAD[m.type] || 0.6); return true; }
+  const can = m => !LIVE.pop || (LIVE.pop.canAct(m) && turn(m));
   /* HP: set from hunts measured on the real stage (tests/_forest-pop-play.js: a stage 3 pet of level 36 with a five-star weapon's
      power, its normal attack and its Strongs, alone against a whole pack), for the brief's 60..100 s. K_HP scales them all */
   const K_HP = 1;
@@ -86,7 +92,7 @@ const AF_SPECIES = (() => {
         m.afAtk = null;
       }
       const free = space(m, A, X, 1.9, 3.2); m.mode = 'walk';
-      if (m.cd <= 0 && free && A.d < N.brinebuck.charge * S - 0.3 && can(m) && A.los()) { m.afPin = 0; const ang = A.a;
+      if (m.cd <= 0 && free && A.d < N.brinebuck.charge * S - 0.3 && A.los() && can(m)) { m.afPin = 0; const ang = A.a;
         const k = tell(m, X, 'paw', { shape: 'line', x: m.x, y: m.y, a: ang, len: N.brinebuck.charge * S, w: m.r * 2 + 0.2, life: N.brinebuck.tell }, atk => { atk.k = 'charge'; atk.run = 0; atk.hit = false; if (X.sfx && X.sfx.whoosh) X.sfx.whoosh(); });
         k.a = ang; k.paws = 0; }
     },
@@ -96,7 +102,7 @@ const AF_SPECIES = (() => {
       if (a) { m.mode = a.k === 'fold' ? 'fold' : 'thrust'; m.atkCd = 0.3; return; }
       /* it stalks at bill's length */
       if (A.d > len * 0.9 || !A.los()) A.steer(A.sp); else if (A.d < knee + 0.2) X.moveEnt(m, -A.ux * A.sp * 0.5 * A.dt, -A.uy * A.sp * 0.5 * A.dt); m.mode = 'walk';
-      if (m.cd <= 0 && A.d < len - 0.1 && can(m) && A.los()) {
+      if (m.cd <= 0 && A.d < len - 0.1 && A.los() && can(m)) {
         const stab = (atk, ang) => { atk.k = 'thrust'; atk.n = (atk.n || 0) + 1; atk.a = ang; const dd = hyp(me.x - m.x, me.y - m.y);
           if (dd >= knee - me.r && X.inLine(m.x + Math.cos(ang) * knee, m.y + Math.sin(ang) * knee, ang, len - knee, 0.5)) hit(m, X, 1);
           X.slash(m.x + Math.cos(ang) * len * 0.6, m.y + Math.sin(ang) * len * 0.6, ang, 0.7, '#FF9F43'); if (X.sfx && X.sfx.whoosh) X.sfx.whoosh(); };
@@ -116,7 +122,7 @@ const AF_SPECIES = (() => {
       /* it turns to face you slowly: quicker feet reach its small claw's side */
       m.afA = (m.afA == null ? A.a : m.afA) + Math.max(-1.4 * A.dt, Math.min(1.4 * A.dt, angTo(m.afA == null ? A.a : m.afA, A.a)));
       if (A.d > len * 0.75 || !A.los()) A.steer(A.sp); m.mode = 'walk';
-      if (m.cd <= 0 && A.d < len - 0.15 && can(m) && A.los()) { const ang = m.afA + (m.afClaw || 1) * 0.35;
+      if (m.cd <= 0 && A.d < len - 0.15 && A.los() && can(m)) { const ang = m.afA + (m.afClaw || 1) * 0.35;
         tell(m, X, 'close', { shape: 'cone', x: m.x, y: m.y, a: ang, len, spread: half, life: C.tell }, atk => {
           if (X.inCone(m.x, m.y, ang, len, half)) hit(m, X, 1.4, { ground: true }); X.boom(m.x + Math.cos(ang) * len * 0.55, m.y + Math.sin(ang) * len * 0.55, len * 0.5, '#7FD3F2', '#FFFFFF', { n: 10, shake: 5, smoke: 3 }); if (X.sfx && X.sfx.thud) X.sfx.thud();
           m.afAtk = { k: 'rest', until: X.g.t + 0.8, mode: 'slam' }; m.cd = 2.6 + rnd() * 0.8; }); }
@@ -131,7 +137,7 @@ const AF_SPECIES = (() => {
       /* (vNEXT P2-still) and comes back, rump first, as soon as its caps are full again: before, it rested where its cloud could not reach a pet that stood still, for good */
       if (m.cd <= 0.6) { if (A.d > R + 0.6 || !A.los()) A.steer(A.sp * 0.8); }
       else if (A.d < 3.2) X.moveEnt(m, -A.ux * A.sp * 0.55 * A.dt, -A.uy * A.sp * 0.55 * A.dt); else if (A.d > 5 || !A.los()) A.steer(A.sp * 0.7); m.mode = 'walk';
-      if (m.cd <= 0 && A.d < R + 0.9 && can(m) && A.los()) { const cx = m.x + A.ux * 1.1, cy = m.y + A.uy * 1.1;
+      if (m.cd <= 0 && A.d < R + 0.9 && A.los() && can(m)) { const cx = m.x + A.ux * 1.1, cy = m.y + A.uy * 1.1;
         const k = tell(m, X, 'inflate', { x: cx, y: cy, r: R, life: C.tell }, atk => {
           LIVE.clouds.push({ x: cx, y: cy, r: R, until: X.g.t + C.lasts, next: X.g.t, src: m }); X.zone({ kind: 'poison', own: 'enemy', x: cx, y: cy, r: R, life: C.lasts, max: C.lasts, col: '#D9B24A', src: m });
           if (X.sfx && X.sfx.pop) X.sfx.pop(); m.afAtk = { k: 'rest', until: X.g.t + 1.1, mode: 'cough' }; m.cd = 3.4 + rnd(); });
@@ -153,7 +159,7 @@ const AF_SPECIES = (() => {
         m.afAtk = null;
       }
       const free = space(m, A, X, 1.4, 2.8); m.mode = 'walk';
-      if (m.cd <= 0 && free && A.d < 3.6 && can(m) && A.los()) { m.afPin = 0; const n = 4, seg = C.path * S / n, side = rnd() < 0.5 ? 1 : -1, pts = [[m.x, m.y]], zs = []; let x = m.x, y = m.y, last = null;
+      if (m.cd <= 0 && free && A.d < 3.6 && A.los() && can(m)) { m.afPin = 0; const n = 4, seg = C.path * S / n, side = rnd() < 0.5 ? 1 : -1, pts = [[m.x, m.y]], zs = []; let x = m.x, y = m.y, last = null;
         for (let i = 0; i < n; i++) { const ang = A.a + side * (i % 2 ? -0.55 : 0.55), z = { shape: 'line', x, y, a: ang, len: seg, w: LANE, life: C.tell, max: C.tell, src: m }; x += Math.cos(ang) * seg; y += Math.sin(ang) * seg; pts.push([x, y]);
           if (i < n - 1) { X.warn(z); zs.push(X.zones[X.zones.length - 1]); } else last = z; }
         const k = tell(m, X, 'mark', last, atk => { atk.k = 'slide'; atk.dir = 1; atk.i = 1; atk.pass = 0; atk.hit = false; if (X.sfx && X.sfx.note) { X.sfx.note(880, 0.09, 'sawtooth', 0.05, 220); X.sfx.note(1480, 0.05, 'square', 0.03, 740, 0.03); }   /* (AF-int: the game has no `zap`: the slide was silent) */ });
@@ -169,7 +175,7 @@ const AF_SPECIES = (() => {
       /* it hovers a little way off */
       m.z = Math.min(1.1, (m.z || 0) + A.dt * 2.5); m.mode = 'fly';
       if (A.d > 3.6 || !A.los()) A.steer(A.sp); else if (A.d < 2) X.moveEnt(m, -A.ux * A.sp * 0.7 * A.dt, -A.uy * A.sp * 0.7 * A.dt, 1); else X.moveEnt(m, -A.uy * A.sp * 0.4 * A.dt * (m.afClaw || 1), A.ux * A.sp * 0.4 * A.dt * (m.afClaw || 1), 1);
-      if (m.cd <= 0 && A.d < 4.2 && can(m) && A.los()) { const cx = me.x, cy = me.y;
+      if (m.cd <= 0 && A.d < 4.2 && A.los() && can(m)) { const cx = me.x, cy = me.y;
         const k = tell(m, X, 'trace', { x: cx, y: cy, r: R, life: C.tell }, atk => {
           if (X.blocked(cx, cy, m.r, 0)) { /* (nowhere to land: it pulls out) */ m.afAtk = null; m.cd = 1.5; return; }
           m.z = 0; if (hyp(me.x - cx, me.y - cy) < R + me.r * 0.5) hit(m, X, 1.2, { air: true });
@@ -196,7 +202,7 @@ const AF_SPECIES = (() => {
     lockclaw: {
       habit: 'shelter', leash: 0.5, role: n => (n === 1 ? 'feed' : 'shelter'),
       /* round the seam, tucked; one of them forages along the pack's path */
-      place(P, b, out, q) { if (b.role !== 'shelter') return false; out[0] = P.H.ox + q.dx / q.dl * 1.35; out[1] = P.H.oy + q.dy / q.dl * 1.35; out[2] = 'shelter'; out[3] = Math.atan2(q.dy, q.dx); return true; },
+      place(P, b, out, q) { if (b.role !== 'shelter') return false; const R = Math.max(1.35, P.H.n * 0.23); out[0] = P.H.ox + q.dx / q.dl * R; out[1] = P.H.oy + q.dy / q.dl * R; out[2] = 'shelter'; out[3] = Math.atan2(q.dy, q.dx); return true; },
       rouse(m, b, P, d) { const me = LIVE.X.me; return d < 2.6 || hyp(me.x - P.H.ox, me.y - P.H.oy) < 3; },
       born(m) { m.afClaw = m.af.n % 2 ? -1 : 1; m.guardFn = (mm, o) => { const me = LIVE.X && LIVE.X.me; if (!me || mm.afA == null) return 1; const rel = angTo(mm.afA, Math.atan2(me.y - mm.y, me.x - mm.x)) * (mm.afClaw || 1); return rel < -0.6 ? 1 : 0.5; }; },
     },
@@ -339,7 +345,7 @@ const AF_SPECIES = (() => {
     /* the fish a Reedvolt pack chases: a ripple and a small fish, ambient */
     for (const [, P] of pop._dbg.packs) if (!few && P.fish && P.water && pop.inView(P.fish[0], P.fish[1], 1)) { const x = X.sx(P.fish[0]), y = X.sy(P.fish[1]); c.save(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, T * (0.18 + 0.1 * Math.sin(t * 5)), T * 0.08, 0, 0, TAU); c.stroke(); c.fillStyle = '#C9D6DE'; c.beginPath(); c.ellipse(x, y, T * 0.09, T * 0.04, Math.sin(t * 3), 0, TAU); c.fill(); c.restore(); }
   }
-  return { N, DEF, BY, AI, PAINT, HAB, LIVE, K_HP, ROOM, claimWarn, keepApart, of: sp => BYSP[sp] || null, drawGround, angTo };
+  return { N, DEF, BY, AI, CROWD, PAINT, HAB, LIVE, K_HP, ROOM, claimWarn, keepApart, of: sp => BYSP[sp] || null, drawGround, angTo };
 })();
 
 /* the module: the species in a visit. It holds what a visit needs of them (the population, the world, the engine), runs the
