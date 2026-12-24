@@ -24,6 +24,7 @@
            begin(c, env) at every aim (idempotent): choose a side, a centre ... into c
                     env.way(b, x0, y0, x1, y1) -> [x, y] (tiles): how far the body gets from the one place towards the other over ground it may walk (its
                     own mover, dry: no wall, no edge, its leash, no camp). A leap lands there and is drawn there; env.step then takes it along that line
+                    env.prop(c, { x, y, r, h, hp, onBreak }) -> a thing the player can break, gone with the cast (c.at == null: the cast is only being weighed)
            subs(c)  -> the sub-hits: [{ g, t0, t1, s(u), sw, ground, push: [localAngle | 'in' | 'out', metres], fx }]
                     g: the sub-hit's number (a victim takes each number once a cast; power is divided by how many numbers there are)
                     t0, t1: seconds from the start of the active window;  s(u): the volume at u = 0..1 of that window (one shape
@@ -32,6 +33,7 @@
            act(c, u, dt, env)  the body's own motion during the active window (a rush: env.step; c.cut = true ends it early)
            safe     [[x, y, note]] metres in the cast's frame (x ahead, y to its right): where the stated counter stands (tests)
            tell     the tell in words (drawn over the body during the wind-up, with the move's name) }
+       facts(m)  optional: facts of its own for the policy (m: the body), beside the ones above
        roam      optional: true, or the districts whose arenas it may stand in beyond AF_POP.C.BEASTS (30h asks)
        fx(kit), ahead(band)   optional: its own six effects, and the pieces to paint before its first blow (30g9)
        draw(c, b, V)   the body, V = { X, Y, T (px a tile), t, pose: { k, ix, u, side }, gl }  (k: idle | walk | tell | strike |
@@ -119,8 +121,9 @@ const AF_BOSS = (() => {
       const dx = tgt.x - b.x, dy = tgt.y - b.y, d = hyp(dx, dy) / S, brg = angd(Math.atan2(dy, dx), b.a), h = R.hist;
       let path = 0, turn = 0; for (let i = 1; i < h.length; i++) { path += hyp(h[i][1] - h[i - 1][1], h[i][2] - h[i - 1][2]); turn += Math.abs(angd(h[i][3], h[i - 1][3])); }
       const span = h.length > 1 ? h[h.length - 1][0] - h[0][0] : 0;
-      return { d, brg, open: R.n === 0, miss: R.n > 0 && !R.landed, contact: d < b.r / S + 1.6, far: d >= (spec.far || 9), near: d < (spec.far || 9), flanked: Math.abs(brg) > 1.2,
+      const f = { d, brg, open: R.n === 0, miss: R.n > 0 && !R.landed, contact: d < b.r / S + 1.6, far: d >= (spec.far || 9), near: d < (spec.far || 9), flanked: Math.abs(brg) > 1.2,
         circling: span >= 1 && turn >= 1 && d < 14, still: span >= 1.2 && path / S < 1.5, last: R.last, late: !!env.late() };
+      return spec.facts ? Object.assign(f, spec.facts(b)) : f;
     }
     function legal(ix, f, tgt, now) { const m = spec.moves[ix]; return (ix < 5 || f.late) && now >= R.cd[ix] && ix !== R.last && f.d >= m.range[0] && f.d <= m.range[1] && (!m.ok || m.ok(f, b)) && env.reach(b, tgt); }
     function choose(f, tgt, now) {
@@ -252,9 +255,10 @@ AF.mod('bosses', (X, made) => {
     hurt: (v, dmg, c, sub) => { if (v.pet) { if (inLane(v.x, v.y)) return false; return !!call('hurtPet', dmg, b.m, { ground: !!sub.ground, afAny: true }); } return rivalHit(b, v, c); },
     step: (m, dx, dy) => stepBody(b, dx, dy),
     way: (m, x0, y0, x1, y1) => wayOf(b, x0, y0, x1, y1),
+    prop: (c, o) => propOf(b, c, o),
     push: (v, a, d) => { if (v.pet && X.push) X.push(a, d); },
     pull: (v, x, y, d) => { if (!v.pet || me.dead || me.ride || (X.jumpAir && X.jumpAir())) return; const dx = x - me.x, dy = y - me.y, l = hyp(dx, dy); if (l > 0.3 && X.moveEnt) X.moveEnt(me, dx / l * d, dy / l * d, 0); },
-    fx: (k, c, sub) => fx(b, k, c, sub),
+    fx: (k, c, sub) => { if ((k === 'end' || k === 'retire') && c && c.props) { for (const q of c.props) { q.broken = true; q.own = null; } c.props = null; } if (k === 'sub' && sub && !sub.sw) return; fx(b, k, c, sub); },      // (a sub-hit without a volume: silenced before its time)
     miss: c => { const h = H(); if (h && h.exchange) h.exchange(c.key, { landed: false }); },
   });
   /* a body's own step: the engine's mover (the world's walk rule: no ledge over a metre down), kept on its arena and out of a camp */
@@ -269,6 +273,13 @@ AF.mod('bosses', (X, made) => {
     return hit;
   }
 
+  /* things a cast sets out for the player to break (the engine's breakables: blows, shots and areas find them). They lie in a pool: the engine
+     keeps every one it was ever given. A pet on another level does not break one */
+  const PROPS = [];
+  function propOf(b, c, o) {
+    if (!X.breakable) return null; let q = PROPS.find(p => p.broken && !p.own); if (!q) { q = X.breakable({ x: o.x, y: o.y, r: o.r, h: o.h, hp: o.hp, el: o.el || 'shadow', onBreak: w => { const k = q.own; if (!k) return; if (!sameLevel(k.b.m, me)) { q.broken = false; q.hp = k.o.hp; return; } q.own = null; if (k.o.onBreak) k.o.onBreak(w); } }); if (!q) return null; PROPS.push(q); if (X.propBody) X.propBody(q, o.r, o.h); }
+    q.x = o.x; q.y = o.y; q.r = o.r; q.h = o.h; q.hp = o.hp; q.flash = 0; q.broken = false; q.own = { b, o }; (c.props || (c.props = [])).push(q); return q;
+  }
   /* the same step taken by nobody: how far along a line this body could go (a fifth of a tile at a time, the mover's own rule) */
   function wayOf(b, x0, y0, x1, y1) {
     const m = b.m, q = { m: { x: m.x, y: m.y, r: m.r, fl: m.fl | 0, mv: m.mv, af: m.af, afq: m.afq, afx: m.afx, afy: m.afy }, home: b.home, spec: b.spec }, e = q.m;
