@@ -1,4 +1,4 @@
-/* ---------- the Drowned Belfry's machines, 2 (BEL_MECH, vNEXT HD): the Hall of Three Tides (its dais and channels, sockets, crystals, stands and
+/* ---------- the Drowned Belfry's machines, 2 (BEL_MECH, v639 HD): the Hall of Three Tides (its dais and channels, sockets, crystals, stands and
    cages, gates, plaques, the raised door), the Clapper Counterweights (beam, pans, dials, clappers), the valves and the shrines. 31b4's head has the measures. ---------- */
 (() => {
   const BM = BEL_MECH, A = typeof AF_ART !== 'undefined' ? AF_ART : null; if (!A) return;

@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT, docs/HD-RIFTS.md) · KHARROX THE BELLBACK, a new body (the pen and the materials: 31b6, HDB1) ----------
+/* ---------- HD (v639, docs/HD-RIFTS.md) · KHARROX THE BELLBACK, a new body (the pen and the materials: 31b6, HDB1) ----------
    A deep-sea crab that has grown into a fallen bronze bell and wears it as a hermit wears a shell: crown up, tilted back over its face, cast with waves, words and
    fishes, green in its hollows and bright where it rubs, a garden of barnacles, weed, worms and anemones on it, a broken chain at its crown; a crack from lip to
    shoulder one looks into, the pale coils of the beast behind it and its one eye on a stalk in the gap. Six ivory legs, a great crusher and a small one, a face

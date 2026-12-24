@@ -1,4 +1,4 @@
-/* ---------- The Drowned Belfry in HD (vNEXT HD): its props as models (materials and shapes: 31b3a BELP_KIT; into the game: 31b3d) ----------
+/* ---------- The Drowned Belfry in HD (v639 HD): its props as models (materials and shapes: 31b3a BELP_KIT; into the game: 31b3d) ----------
    BELP_DEF[kind] = { n: how many variants (a prop's own v picks one), h: about how tall (tiles), m(B, v, D): the solid model, b(B, v, D): what is laid over it (water, flames; blended),
      add(B, v, D): light laid over it, frames, sway, glow(v, D): its light on the ground, tide: how high the sea stained it, D: 1 the drowned church, 2 the foundry (soot), 3 the storm galleries (rain) }.
    This file: the Drowned Lower Church and what every dungeon shares. Each is the v392 design (20n9) made as a thing: the drums and the brass band of the column, its torn white top, the pew in

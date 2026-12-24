@@ -318,7 +318,7 @@ const BEL_NHALU = (() => {
     c.fillStyle = '#F2F0E2'; c.fillRect(X - w * 1.12, Y - h - T * 0.18, w * 2.24, T * 0.2); c.fillStyle = 'rgba(149,121,67,.9)'; c.fillRect(X - w * 1.02, Y - h * 0.62, w * 2.04, T * 0.1);
     if (p.v % 3 === 0) { c.strokeStyle = 'rgba(97,217,210,.75)'; c.lineWidth = Math.max(1, T * 0.035); c.beginPath(); c.moveTo(X - w * 0.3, Y - h * 0.8); c.lineTo(X + w * 0.1, Y - h * 0.7); c.lineTo(X - w * 0.05, Y - h * 0.58); c.stroke(); glowAt(c, X, Y - h * 0.7, T * 0.6, TEAL, 0.25); }
     c.fillStyle = 'rgba(140,220,230,.18)'; c.beginPath(); c.ellipse(X, Y, w * 1.25, w * 0.4, 0, 0, TAU); c.fill(); }
-  function drawNorthWall(c, X, Y, T, p) { if (typeof BEL_GROUND !== 'undefined' && BEL_GROUND.nave && BEL_GROUND.nave(c, X, Y, T, p.w)) return; /* vNEXT HD (31b1) */ const w = T * p.w / 2, h = T * 3.6;
+  function drawNorthWall(c, X, Y, T, p) { if (typeof BEL_GROUND !== 'undefined' && BEL_GROUND.nave && BEL_GROUND.nave(c, X, Y, T, p.w)) return; /* v639 HD (31b1) */ const w = T * p.w / 2, h = T * 3.6;
     { const BP = typeof window !== 'undefined' && window.BELPROPS; if (BP && BP.has('wallseg')) { let ok = true; c.save(); c.beginPath(); c.rect(X - w, Y - h - T * 0.6, w * 2, h + T * 1.2); c.clip(); for (let x = X - w; x < X + w && ok; x += T * 4.8) ok = BP.draw(c, 'wallseg', 0, x, Y, T); c.restore(); if (ok) { glowAt(c, X - w * 0.15, Y - h * 0.75, T * 1.2, TEAL, 0.3); return; } } }   // v392 PR: the wall repainted in bays (20n9)
     const g = c.createLinearGradient(0, Y - h, 0, Y); g.addColorStop(0, '#DCDACA'); g.addColorStop(0.62, '#B2B6A6'); g.addColorStop(0.64, '#1A2226'); g.addColorStop(1, '#0A1014'); c.fillStyle = g; c.fillRect(X - w, Y - h, w * 2, h);
     c.strokeStyle = 'rgba(20,70,72,.6)'; c.lineWidth = Math.max(1, T * 0.04); for (let k = 1; k < 4; k++) { const y = Y - h + h * 0.62 * k / 4; c.beginPath(); c.moveTo(X - w, y); c.lineTo(X + w, y); c.stroke(); }
@@ -363,7 +363,7 @@ const BEL_NHALU = (() => {
       return out; },
     propKeep: { every: 30, only: p => p.kind !== 'wheel', box: p => p.kind === 'nwall' ? [-p.w / 2 - 0.5, -4.2, p.w / 2 + 0.5, 0.6] : [-1.2, -4.6, 1.2, 0.8] },
     drawProp(c, FX, p, X, Y, T, t) { if (p.kind === 'column') drawColumn(c, X, Y, T, p); else if (p.kind === 'nwall') drawNorthWall(c, X, Y, T, p); else if (p.kind === 'wheel') drawWheel(c, FX, p, X, Y, T, t); },
-    paintGround(c, A) { if (typeof BEL_GROUND !== 'undefined' && BEL_GROUND.arena('nhalu', c, A)) return; /* vNEXT HD (31b1) */ paintGround(c, A); },
+    paintGround(c, A) { if (typeof BEL_GROUND !== 'undefined' && BEL_GROUND.arena('nhalu', c, A)) return; /* v639 HD (31b1) */ paintGround(c, A); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, t, cam, T); },
     overlay(c, FX, t, T) { overlay(c, FX, t, T); },
     init(FX) { const m = FX.m, M = FX.mem, C = FX.C; m.noTouch = true; m.touchK = 0; m.r = 1.0;
@@ -592,7 +592,7 @@ const BEL_NHALU = (() => {
     fxTick(M, dt);
     // the lanes: telegraphs counting down, discharges, the water's level
     let armedN = 0; for (const L of M.lanes) { if (L.dr && L.wetTo < 0.5) { L.dr.t += dt; const u = Math.min(1, L.dr.t / L.dr.dur); L.wet = L.dr.from * (1 - (typeof BEL_DRAIN !== 'undefined' ? BEL_DRAIN.ease(u) : ease(u))); if (u >= 1) L.dr = null; } else { L.dr = null; L.wet = toward(L.wet, L.wetTo, dt, L.wetTo < L.wet ? 1.6 : 1.0); }   // v430 BW: a drain runs its eased course (the thunder in a lane reads this level); a refill as before
-      if (L.fx > 0) L.fx = Math.max(0, L.fx - dt);   // vNEXT HD: (since v430 this stood inside the comment above: a lane's lightning never went out; a picture only, no rule reads it)
+      if (L.fx > 0) L.fx = Math.max(0, L.fx - dt);   // v639 HD: (since v430 this stood inside the comment above: a lane's lightning never went out; a picture only, no rule reads it)
       if (L.armed && !M.end) { armedN++; L.armed.t += dt; if (L.armed.t >= L.armed.T) discharge(FX, M, L.i); } }
     if (armedN >= 3) M.stat.noSafe++;
     // the wheels and the leeches
@@ -667,7 +667,7 @@ const BEL_NHALU = (() => {
   function overlay(c, FX, t, T) { const M = FX.mem, m = FX.m, C = FX.C; if (!M || !M.ok) return; const sx = FX.sx, sy = FX.sy, yN = sy(C.y - NY), yS = sy(C.y + NY);
     // the water in each lane: a translucent sheet over the sunk flags, slow caustic light drifting through it
     let pat = null; try { pat = c.createPattern(causticTile(), 'repeat'); } catch (e) { pat = null; }
-    for (const L of M.lanes) { const x0 = sx(laneX(C, L.i) - LWW), x1 = sx(laneX(C, L.i) + LWW), wet = L.wet; if (typeof BEL_SEA !== 'undefined' && BEL_SEA.lane && BEL_SEA.lane(c, FX, t, T, L.i, x0, x1, yN, yS, wet)) continue;   /* vNEXT HD: (31b2: the lane's water) */
+    for (const L of M.lanes) { const x0 = sx(laneX(C, L.i) - LWW), x1 = sx(laneX(C, L.i) + LWW), wet = L.wet; if (typeof BEL_SEA !== 'undefined' && BEL_SEA.lane && BEL_SEA.lane(c, FX, t, T, L.i, x0, x1, yN, yS, wet)) continue;   /* v639 HD: (31b2: the lane's water) */
       if (wet < 0.98) { c.fillStyle = `rgba(40,54,58,${0.25 * (1 - wet)})`; c.fillRect(x0, yN, x1 - x0, yS - yN); }
       if (wet > 0.02) { const top = lerp(yS, yN, Math.min(1, wet * 1.05)); const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, `rgba(18,60,82,${0.55 * wet})`); g.addColorStop(0.5, `rgba(26,84,104,${0.42 * wet})`); g.addColorStop(1, `rgba(18,60,82,${0.55 * wet})`); c.fillStyle = g; c.fillRect(x0, top, x1 - x0, yS - top);
         if (pat && !lowFx() && pat.setTransform && typeof DOMMatrix !== 'undefined') { const k = T * 3.2 / 96; pat.setTransform(new DOMMatrix([k, 0, 0, k * GY, sx(C.x) + Math.sin(t * 0.13 + L.i) * T * 1.5 + t * T * 0.12, sy(C.y) + t * T * 0.3 + L.i * T])); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16 * wet; c.fillStyle = pat; c.fillRect(x0, top, x1 - x0, yS - top); c.restore(); }

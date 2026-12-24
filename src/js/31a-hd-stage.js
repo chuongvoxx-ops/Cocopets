@@ -1,4 +1,4 @@
-/* ---------- HD: the Ancient Forest's art kit (AF_ART, 30a2) at work in the rifts (vNEXT HD; docs/HD-RIFTS.md is the guide) ----------
+/* ---------- HD: the Ancient Forest's art kit (AF_ART, 30a2) at work in the rifts (v639 HD; docs/HD-RIFTS.md is the guide) ----------
    The user: "upgrade the graphics of rift 0 to 12 up to the standard of the ancient forest while still keeping the core design and the art
    direction in each dungeon the same, including the transitional mechanics / machines". Only what is SEEN changes: no rule, map, hit area, timing or
    number is touched from here.

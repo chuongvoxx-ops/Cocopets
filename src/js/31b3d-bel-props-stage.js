@@ -1,4 +1,4 @@
-/* ---------- The Drowned Belfry in HD (vNEXT HD): its props in the game (BELP_HD). The models are 31b3b + 31b3c (BELP_DEF), their materials and shapes 31b3a (BELP_KIT) ----------
+/* ---------- The Drowned Belfry in HD (v639 HD): its props in the game (BELP_HD). The models are 31b3b + 31b3c (BELP_DEF), their materials and shapes 31b3a (BELP_KIT) ----------
    HOW   a picture a kind, variant and dungeon is made once by the art kit, copied off its working page into a picture of its own (with its halo, its fade into the dark) and handed
          to whoever asks for the old one: DunWorld.propSprite (the props and the loot; so BREAK_FX shatters the new picture, 20b2), BELPROPS.draw / sprite (the arenas' things),
          TRAP_ART's own cache (saw, track, spike plate: 20n9f asks trap()), the four floor traps (20n7 asks floor()). What was not made behind the loading screen is made one a frame,

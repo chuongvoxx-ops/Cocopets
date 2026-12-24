@@ -1,4 +1,4 @@
-/* ---------- the Drowned Belfry's brood in play (vNEXT HD, bel-mons): 31b5a's models as pictures ----------
+/* ---------- the Drowned Belfry's brood in play (v639 HD, bel-mons): 31b5a's models as pictures ----------
    Every picture is painted once on the GPU by the art kit and shared by all bodies of a kind: one a kind, leader or not, action, step and facing (8); a body on
    screen costs the drawImage or two it always cost. 20b's drawMon asks m.hdDraw (set here each frame for the bodies in view) before its old sprite; 20n1 asks
    BEL_MONS.roller for its hundred rollers. Nothing here moves a body, strikes a blow or changes a time: it reads the rules' own clocks (20n: pinch, recT, spitT,

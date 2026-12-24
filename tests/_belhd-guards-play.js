@@ -1,4 +1,4 @@
-// (vNEXT HD guards) the forest's beasts at the Belfry's gates, in the game. usage: HTML=test.html OUT=/tmp/x /home/claude/work/slot-side.sh node tests/_belhd-guards-play.js [stage ...]   (0 church, 3 foundry, 6 storm)
+// (v639 HD guards) the forest's beasts at the Belfry's gates, in the game. usage: HTML=test.html OUT=/tmp/x /home/claude/work/slot-side.sh node tests/_belhd-guards-play.js [stage ...]   (0 church, 3 foundry, 6 storm)
 //   MODE=look   per stage: it waits at its post, wakes, casts its six moves (pictures at the end of the wind-up and in the blow), falls; the gate opens once, the save moves on; memory; times
 //   MODE=fight  per stage and pet (LV=level[:stage:weapon stars:weapon rank], 10:1:3:1,30:3:4:1) the beast (OLD=1: and the old guard, window.__HD = 0) against a scripted pet that
 //               leaves every warning, for SECS seconds: health, every whole move's damage, damage a second, how long the fight is; then it stands still for STAND seconds

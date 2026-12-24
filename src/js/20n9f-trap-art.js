@@ -265,7 +265,7 @@ var TRAP_ART = (() => {
     const cv = mkc(S.w, S.h); cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1;   // (the work canvas, read back often, given back at once: a plain copy is kept)
     if (LOOK[L] && LOOK[L].grade) { try { LOOK[L].grade(cv, name); } catch (e) {} }   // (v485 YE: a land's own colour grade over the painted picture: Rift 12's dungeons' metals)
     const ms = now() - t0; STATS.painted++; STATS.paintMs += ms; budMs += ms; return { cv, ax: S.ax, ay: S.ay, P }; }
-  function sprite(name, v, P, L, force) { if (!DEF[name] || !BP()) return null; P = Math.max(8, Math.round(P)); if (HAS_W && window.BELP_HD) { const h = BELP_HD.trap(name, v, P); if (h) return h; }   /* vNEXT HD: the Belfry's own models (31b3c) */ L = LT[L] ? L : 'neutral'; const key = name + '|' + v + '|' + L + '|' + P; let s = CACHE.get(key); if (s) return s;
+  function sprite(name, v, P, L, force) { if (!DEF[name] || !BP()) return null; P = Math.max(8, Math.round(P)); if (HAS_W && window.BELP_HD) { const h = BELP_HD.trap(name, v, P); if (h) return h; }   /* v639 HD: the Belfry's own models (31b3c) */ L = LT[L] ? L : 'neutral'; const key = name + '|' + v + '|' + L + '|' + P; let s = CACHE.get(key); if (s) return s;
     const t = now(); if (t - budT > 30) { budT = t; budMs = 0; } if (!force && budMs > 10) { STATS.misses++; return null; }   // (a painting budget: what does not fit waits a frame, the old art drawn meanwhile)
     s = paint(name, v, P, L); if (s) { if (CACHE.size > 90) release(); CACHE.set(key, s); } return s; }
   /* the kit's grain (an overlay of fine noise), kept to what is painted: the kit's own fills the whole canvas (its pictures

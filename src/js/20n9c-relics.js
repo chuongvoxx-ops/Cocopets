@@ -127,7 +127,7 @@ var RELICS = (() => {
   const star = (c, x, y, s, a, col) => op(c, ['star', x, y, s, a, col]);
 
   /* ======================= drawing ======================= */
-  function shrine(c, s, X, Y, T, near, Sd) { if (off()) return false; Sd = Sd || SHRINES[s.kind]; if (!Sd) return false; const hd = typeof BEL_MECH !== 'undefined' && BEL_MECH.shrine(c, s, X, Y, T, Sd, true) /* vNEXT HD: the Belfry's own shrine (31b4b) */, sp = hd ? 1 : get('relshrine', s.kind + (s.used ? '~' : ''), T, c); if (!sp) return false;
+  function shrine(c, s, X, Y, T, near, Sd) { if (off()) return false; Sd = Sd || SHRINES[s.kind]; if (!Sd) return false; const hd = typeof BEL_MECH !== 'undefined' && BEL_MECH.shrine(c, s, X, Y, T, Sd, true) /* v639 HD: the Belfry's own shrine (31b4b) */, sp = hd ? 1 : get('relshrine', s.kind + (s.used ? '~' : ''), T, c); if (!sp) return false;
     const col = Sd.color, t = s.t || 0;
     if (!s.used) glow(c, X, Y - T * 0.05, T * 1.15, col, 0.2, 0.42);   // (its light pooled on the floor)
     if (hd) BEL_MECH.shrine(c, s, X, Y, T, Sd); else blit(c, sp, X, Y, T);

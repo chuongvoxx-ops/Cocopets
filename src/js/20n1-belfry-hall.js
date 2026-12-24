@@ -284,7 +284,7 @@ var BELFRY_HALL = (() => {
 
   /* ======================= the hall's floor dressing ======================= */
   const onScreen = (X, x, y, r) => { const T = X.Tz(), Xs = X.sx(x), Ys = X.sy(y), R = r * T; return Xs + R > -T && Xs - R < X.W() + T && Ys + R > -T * 3 && Ys - R < X.H() + T * 2; };
-  /* vNEXT HD: the still floors of the hall, the chapel, the cistern and the foundry are in the HD ground's own pictures (31b1): only what moves is drawn here then */
+  /* v639 HD: the still floors of the hall, the chapel, the cistern and the foundry are in the HD ground's own pictures (31b1): only what moves is drawn here then */
   const HDG = () => { try { return typeof BEL_GROUND !== 'undefined' && BEL_GROUND.hall(); } catch (e) { return false; } };
   function hallGround(X, c, L, S) { if (!onScreen(X, H0.x, H0.y, H0.r + 2)) return; const T = X.Tz(), t = X.g.t, cx = X.sx(H0.x), cy = X.sy(H0.y);
     c.save();
@@ -301,7 +301,7 @@ var BELFRY_HALL = (() => {
     // moonlight through the oculus, a soft pool on the dais
     glow(c, cx - T * 0.6, cy - T * 0.9, T * 5.2, '#DDEBFF', 0.16 + 0.03 * Math.sin(t * 0.7));
     // the seam in the middle (open while the door rises, gone under it after)
-    const D = S.door; if (dOK && D.seam > 0 && (D.rise < 1 || D.open < 1) && typeof BEL_MECH !== 'undefined' && BEL_MECH.seam(c, cx, cy, T, ease(D.seam))) {} else if ((D.rise < 1 || D.open < 1) && !(dOK && !(D.seam > 0))) {   /* vNEXT HD: the seam's plates drawn apart over the dark (31b4b) */ const op = ease(D.seam);   // (v392 PR: the repainted dais carries the closed seam) c.fillStyle = '#0A1418'; c.beginPath(); c.arc(cx, cy, 1.3 * T, 0, TAU); c.fill();
+    const D = S.door; if (dOK && D.seam > 0 && (D.rise < 1 || D.open < 1) && typeof BEL_MECH !== 'undefined' && BEL_MECH.seam(c, cx, cy, T, ease(D.seam))) {} else if ((D.rise < 1 || D.open < 1) && !(dOK && !(D.seam > 0))) {   /* v639 HD: the seam's plates drawn apart over the dark (31b4b) */ const op = ease(D.seam);   // (v392 PR: the repainted dais carries the closed seam) c.fillStyle = '#0A1418'; c.beginPath(); c.arc(cx, cy, 1.3 * T, 0, TAU); c.fill();
       for (const sd of [-1, 1]) { const off = sd * op * T * 1.25; c.save(); c.beginPath(); c.rect(cx - 1.4 * T, sd < 0 ? cy - 1.4 * T : cy, 2.8 * T, 1.4 * T); c.clip(); const lg = c.createLinearGradient(cx - 1.3 * T, 0, cx + 1.3 * T, 0); lg.addColorStop(0, '#B6BBAC'); lg.addColorStop(1, '#8E9488'); c.fillStyle = lg; c.beginPath(); c.arc(cx, cy + off, 1.24 * T, 0, TAU); c.fill(); c.strokeStyle = 'rgba(20,30,30,.6)'; c.lineWidth = Math.max(1, T * 0.04); c.stroke(); c.restore(); }
       c.strokeStyle = '#13202A'; c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.moveTo(cx - 1.25 * T, cy); c.lineTo(cx + 1.25 * T, cy); c.stroke();
       c.strokeStyle = rgba(P.TURQ, 0.35 + 0.25 * Math.sin(t * 2)); c.lineWidth = Math.max(1, T * 0.03); c.beginPath(); c.arc(cx, cy, 1.3 * T, 0, TAU); c.stroke(); }
@@ -318,7 +318,7 @@ var BELFRY_HALL = (() => {
       if (i % 2) { const k2 = 0.5 + 0.5 * Math.sin(t * 1.3 + i); L.q(Q => Q.glow(x + T * 0.5, y - T * 0.7, T * 0.7, P.TURQ, 0.35 * k2, 1.6), c2 => glow(c2, x + T * 0.5, y - T * 0.7, T * 0.6, P.TURQ, 0.3 * k2, 1.6)); c.strokeStyle = rgba(P.TURQ_HI, 0.5 + 0.3 * k2); c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + T * 0.35, y - T * 1.2); c.lineTo(x + T * 0.55, y - T * 0.8); c.lineTo(x + T * 0.45, y - T * 0.4); c.stroke(); } }
     c.restore(); }
   /* the causeway: broken railings either side, and three low waves sliding across it */
-  function causewayGround(X, c, L) { if (HDG()) return; /* vNEXT HD: (its parapet is modelled in 31b1's pictures) */ const T = X.Tz(), t = X.g.t, x0 = 50, x1 = 55, y0 = 65, y1 = 81; if (!onScreen(X, 52.5, 73, 9)) return;
+  function causewayGround(X, c, L) { if (HDG()) return; /* v639 HD: (its parapet is modelled in 31b1's pictures) */ const T = X.Tz(), t = X.g.t, x0 = 50, x1 = 55, y0 = 65, y1 = 81; if (!onScreen(X, 52.5, 73, 9)) return;
     c.save();
     // (the three low waves sliding across it are the rift's own, B1's every-stage layer: this stage names the causeway)
     for (const x of [x0 + 0.1, x1 - 0.1]) for (let y = y0; y < y1; y += 1.6) { const broken = ((y * 7 + x * 3) | 0) % 5 === 0, Xs = X.sx(x), Ys = X.sy(y);
@@ -379,7 +379,7 @@ var BELFRY_HALL = (() => {
     { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const c = cv.getContext('2d'), g = c.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); RSP.shadow = cv; }
     return RSP; }
   /* the roller drawn for BREAK_FX's shards (its feet at 0, 0; P px per tile) */
-  const rollerPaint = (c, Pp) => { if (typeof BEL_MONS !== 'undefined' && BEL_MONS && BEL_MONS.rollerPaint(c, Pp)) return;   /* vNEXT HD */ const r = Pp * 0.4, y = -r; const g = c.createRadialGradient(-r * 0.35, y - r * 0.4, r * 0.1, 0, y, r); g.addColorStop(0, '#3D58A8'); g.addColorStop(0.55, '#1A2A62'); g.addColorStop(1, '#0A1230'); c.fillStyle = g; c.beginPath(); c.arc(0, y, r, 0, TAU); c.fill(); c.strokeStyle = '#D2AE5E'; c.lineWidth = r * 0.22; c.beginPath(); c.ellipse(0, y, r, r * 0.3, 0, 0, Math.PI); c.stroke(); c.fillStyle = '#DFFFFF'; ell(c, 0, y - r * 0.3, r * 0.3, r * 0.06); c.fill(); };
+  const rollerPaint = (c, Pp) => { if (typeof BEL_MONS !== 'undefined' && BEL_MONS && BEL_MONS.rollerPaint(c, Pp)) return;   /* v639 HD */ const r = Pp * 0.4, y = -r; const g = c.createRadialGradient(-r * 0.35, y - r * 0.4, r * 0.1, 0, y, r); g.addColorStop(0, '#3D58A8'); g.addColorStop(0.55, '#1A2A62'); g.addColorStop(1, '#0A1230'); c.fillStyle = g; c.beginPath(); c.arc(0, y, r, 0, TAU); c.fill(); c.strokeStyle = '#D2AE5E'; c.lineWidth = r * 0.22; c.beginPath(); c.ellipse(0, y, r, r * 0.3, 0, 0, Math.PI); c.stroke(); c.fillStyle = '#DFFFFF'; ell(c, 0, y - r * 0.3, r * 0.3, r * 0.06); c.fill(); };
 
   /* ---- the balance knobs (the lead's tuning pass; tests read them) ---- */
   const TUNE = { CRAWL_K: 1.15, LEECH_K: 0.9, CRAWL_DMG: 0.55, LEECH_DMG: 0.5, GNAW_K: 0.5, GNAW_DMG: 0.3, BITE: 3.0, INTEG: 110,   /* v392 B2: 120 a wave: the queue refills each strike place at once and the crowd soaks shots, so a little more integrity and softer gnawers (clumps fall to area hits); still six strike places */ WIND: 1.0, REC: 0.75, ROLL_DMG: 0.12, VARKUL_K: 105, VARKUL_KHARROX: 0.25 };
@@ -557,7 +557,7 @@ var BELFRY_HALL = (() => {
     /* the gnawer's turn (the engine calls it through DunAI.mon.reefgnawer while this trial runs) */
     function ai(m, A, X2) { const s = m.gn || (m.gn = { s: 'go', t: 0, fl: m.flash || 0, slot: -1, q: 0, side: Math.random() < 0.5 ? -1 : 1 }), dt = A.dt; s.t += dt;
       const hitNow = (m.flash || 0) > s.fl + 0.01; s.fl = m.flash || 0;
-      const dx = W.cx - m.x, dy = W.cy - m.y, d = hyp(dx, dy) || 1; m.hdA = Math.atan2(dy, dx);   /* vNEXT HD: where the crystal is, for its picture's facing (31b5b) */
+      const dx = W.cx - m.x, dy = W.cy - m.y, d = hyp(dx, dy) || 1; m.hdA = Math.atan2(dy, dx);   /* v639 HD: where the crystal is, for its picture's facing (31b5b) */
       const step = (tx, ty, sp) => { const ex = tx - m.x, ey = ty - m.y, e = hyp(ex, ey); if (e < 0.02) return e; const v = Math.min(e, sp * dt); X2.moveEnt(m, ex / e * v, ey / e * v); return e; };
       if (s.s === 'go') { m.mode = ''; const lat = Math.sin(s.t * 2.2 + (m.wob || 0)) * 0.4; step(W.cx - dy / d * lat * 3, W.cy + dx / d * lat * 3, A.sp); if (d < QR + 0.5) { const sl = claim(m); if (sl >= 0) { s.s = 'slot'; s.slot = sl; } else s.s = 'queue'; } return; }
       if (s.s === 'queue') { m.mode = ''; s.q -= dt; if (s.q <= 0) { s.q = 0.2; const sl = claim(m); if (sl >= 0) { s.s = 'slot'; s.slot = sl; return; } } const a = Math.atan2(m.y - W.cy, m.x - W.cx) + s.side * 0.55 * dt * 2, rr = QR + 0.45 * Math.sin((m.wob || 0) + s.t * 1.3); step(W.cx + Math.cos(a) * rr, W.cy + Math.sin(a) * rr, A.sp * 0.65); return; }
@@ -583,7 +583,7 @@ var BELFRY_HALL = (() => {
       if (g.t >= T.deadline) { success(); return; }
       if (waveAlive() === 0) spawnWave(); };
     function success() { T.state = 'won'; T.ev.length = 0; W.live = false; if (WEST === W) WEST = null; let n = 0;
-      for (const m of T.all) if (!m.dead) { n++; for (let i = 0; i < 3; i++) X.part({ kind: 'bubble', x: m.x + (Math.random() - 0.5) * 0.5, y: m.y - 0.1, vx: (Math.random() - 0.5) * 0.8, vy: -1 - Math.random() * 1.5, g: 2, life: 0.9, max: 0.9, size: 3 + Math.random() * 4, color: '#F2FFFF' }); T.foam.push({ x: m.x, y: m.y, t: 0 }); if (m.hdS) m.hdS.gone = 1; /* vNEXT HD: foam, no fallen body */ silent(m); }
+      for (const m of T.all) if (!m.dead) { n++; for (let i = 0; i < 3; i++) X.part({ kind: 'bubble', x: m.x + (Math.random() - 0.5) * 0.5, y: m.y - 0.1, vx: (Math.random() - 0.5) * 0.8, vy: -1 - Math.random() * 1.5, g: 2, life: 0.9, max: 0.9, size: 3 + Math.random() * 4, color: '#F2FFFF' }); T.foam.push({ x: m.x, y: m.y, t: 0 }); if (m.hdS) m.hdS.gone = 1; /* v639 HD: foam, no fallen body */ silent(m); }
       T.foamed = n; X.ring(CR.x, CR.y, 0.4, C.r - 1, 1.0, '#E8FFF8', 0.35); X.flash(0.35, '#E8FFF8');
       X.banner('THE BEACON HOLDS', `Thirty seconds, integrity ${Math.ceil(T.integ)}%: the gnawers dissolve into foam. Collect the Ward Crystal`, BR.W.col, 3.2, true, true); }
     function breakCrystal() { if (typeof BREAK_FX !== 'undefined') try { BREAK_FX.burst(X, CR.x, CR.y + 0.3, { paint: (c, Pp) => crystalArt(c, 'W', 0, -Pp * 1.5, Pp * 1.2, 0, { noGlow: true }), key: 'belward', w: 1.4, h: 2.2, mat: 'glass', size: 1.8, cols: ['#7FEFC0', '#2E9C78', '#DFFFF0'], rubble: false }); } catch (e) {}
@@ -612,14 +612,14 @@ var BELFRY_HALL = (() => {
       const lk = T.state === 'won' ? 1 : 0.35 + 0.65 * (T.integ / TUNE.INTEG); c.save(); c.globalCompositeOperation = 'lighter'; const sg = c.createRadialGradient(cx, cy, 0, cx, cy, T2 * 3.2); sg.addColorStop(0, rgba('#BFFFE6', 0.45 * lk)); sg.addColorStop(1, rgba('#7FEFC0', 0)); c.fillStyle = sg; emblemPath(c, 'shield', cx, cy + T2 * 0.3, T2 * 3.0); c.fill(); c.strokeStyle = rgba('#DFFFF0', 0.55 * lk); c.lineWidth = Math.max(1.5, T2 * 0.06); c.stroke(); c.restore();
       L.q(Q => { Q.glow(cx, cy + T2 * 0.2, T2 * 3.6, BR.W.col, 0.3 * lk, 0.75); Q.caustic(cx, cy, T2 * 3.2, '#BFFFE6', 0.25 * lk, 2.4, 0.8); });
       // the strike places, and each gnawer winding up a bite there: a filling arc and a line to the crystal
-      for (let i = 0; i < NSLOT; i++) { const p = slotPos(i), Xs = X.sx(p.x), Ys = X.sy(p.y); if (typeof BEL_MECH !== 'undefined' && BEL_MECH.pic(c, 'spot', 0, Xs, Ys, T2)) continue;   /* vNEXT HD: a ring of bronze let into the floor */ c.strokeStyle = 'rgba(40,70,60,.35)'; c.lineWidth = Math.max(1, T2 * 0.04); c.beginPath(); c.arc(Xs, Ys, T2 * 0.36, 0, TAU); c.stroke(); }
+      for (let i = 0; i < NSLOT; i++) { const p = slotPos(i), Xs = X.sx(p.x), Ys = X.sy(p.y); if (typeof BEL_MECH !== 'undefined' && BEL_MECH.pic(c, 'spot', 0, Xs, Ys, T2)) continue;   /* v639 HD: a ring of bronze let into the floor */ c.strokeStyle = 'rgba(40,70,60,.35)'; c.lineWidth = Math.max(1, T2 * 0.04); c.beginPath(); c.arc(Xs, Ys, T2 * 0.36, 0, TAU); c.stroke(); }
       if (T.state === 'run') for (const m of T.all) { if (m.dead || !m.gn || m.gn.s !== 'wind') continue; const u = clamp(m.gn.t / TUNE.WIND, 0, 1), Xs = X.sx(m.x), Ys = X.sy(m.y);
         c.strokeStyle = 'rgba(10,20,30,.7)'; c.lineWidth = T2 * 0.13; c.beginPath(); c.arc(Xs, Ys, T2 * 0.5, 0, TAU); c.stroke(); c.strokeStyle = u > 0.7 ? '#FF5A4D' : '#FFB347'; c.lineWidth = T2 * 0.08; c.beginPath(); c.arc(Xs, Ys, T2 * 0.5, -Math.PI / 2, -Math.PI / 2 + TAU * u); c.stroke();
         c.strokeStyle = rgba('#FF7A5A', 0.3 + 0.5 * u); c.lineWidth = T2 * 0.06; c.beginPath(); c.moveTo(Xs, Ys); c.lineTo(cx, cy); c.stroke(); label(c, '!', Xs, Ys - T2 * 0.95, T2 * 0.34, u > 0.7 ? '#FF5A4D' : '#FFD27A', { w: 900 });
         L.q(Q => Q.glow(Xs, Ys, T2 * 0.8, '#FF7A5A', 0.25 + 0.4 * u)); }
       // the approaches under pressure: a direction marker with the shield at each mouth
       if (T.state === 'run') { const n = threat(); APP.forEach((a, i) => { if (!n[i]) return; const Xs = X.sx(a.mouth.x + a.dir[0] * 0.9), Ys = X.sy(a.mouth.y + a.dir[1] * 0.9), k = 0.6 + 0.4 * Math.sin(t * 6 + i), hot = n[i] > 12;
-        if (typeof BEL_MECH !== 'undefined' && BEL_MECH.lane(c, Xs, Ys, T2, Math.atan2(a.dir[1], a.dir[0]), hot, k)) { label(c, `${a.name} · ${n[i]}`, Xs, Ys - T2 * 0.95, T2 * 0.26, hot ? '#FFD3CC' : '#FFFFFF'); return; }   // vNEXT HD
+        if (typeof BEL_MECH !== 'undefined' && BEL_MECH.lane(c, Xs, Ys, T2, Math.atan2(a.dir[1], a.dir[0]), hot, k)) { label(c, `${a.name} · ${n[i]}`, Xs, Ys - T2 * 0.95, T2 * 0.26, hot ? '#FFD3CC' : '#FFFFFF'); return; }   // v639 HD
         c.save(); c.translate(Xs, Ys); c.rotate(Math.atan2(a.dir[1], a.dir[0])); c.fillStyle = rgba(hot ? '#FF7A5A' : BR.W.col, 0.55 * k); c.beginPath(); c.moveTo(T2 * 0.9, 0); c.lineTo(-T2 * 0.3, -T2 * 0.6); c.lineTo(-T2 * 0.3, T2 * 0.6); c.closePath(); c.fill(); c.restore();
         emblem(c, 'shield', Xs, Ys, T2 * 0.28, hot ? '#FFD3CC' : BR.W.hi); label(c, `${a.name} · ${n[i]}`, Xs, Ys - T2 * 0.75, T2 * 0.26, hot ? '#FFD3CC' : '#FFFFFF'); }); }
       // ribbed windows round the north side: the dark sea pressing on the glass
@@ -790,7 +790,7 @@ var BELFRY_HALL = (() => {
       // smooth slate, the shallow water round its edge, three broad brass rings
       const fg = c.createRadialGradient(cx - T2 * 3, cy - T2 * 4, T2 * 2, cx, cy, C.r * T2); fg.addColorStop(0, '#3E505C'); fg.addColorStop(0.7, P.SLATE); fg.addColorStop(1, '#1E2A32'); c.fillStyle = fg; c.beginPath(); c.arc(cx, cy, (C.r - 0.2) * T2, 0, TAU); c.fill();
       c.beginPath(); c.arc(cx, cy, (C.r - 0.2) * T2, 0, TAU); c.arc(cx, cy, (C.r - 1.5) * T2, 0, TAU, true); c.fillStyle = 'rgba(40,110,135,.55)'; c.fill('evenodd'); c.strokeStyle = 'rgba(200,245,250,.35)'; c.lineWidth = Math.max(1, T2 * 0.04); c.beginPath(); c.arc(cx, cy, (C.r - 1.5) * T2, 0, TAU); c.stroke();
-      if (!(typeof BEL_MECH !== 'undefined' && BEL_MECH.rings(c, cx, cy, T2, [5, 9.5, 13.4]))) for (const r of [5, 9.5, 13.4]) { /* vNEXT HD: the three rings as bronze rails let into the floor (31b4b) */ c.strokeStyle = 'rgba(30,22,10,.55)'; c.lineWidth = T2 * 0.3; c.beginPath(); c.arc(cx, cy, r * T2, 0, TAU); c.stroke(); c.strokeStyle = P.BRASS; c.lineWidth = T2 * 0.2; c.stroke(); c.strokeStyle = 'rgba(255,235,180,.35)'; c.lineWidth = T2 * 0.05; c.stroke(); }
+      if (!(typeof BEL_MECH !== 'undefined' && BEL_MECH.rings(c, cx, cy, T2, [5, 9.5, 13.4]))) for (const r of [5, 9.5, 13.4]) { /* v639 HD: the three rings as bronze rails let into the floor (31b4b) */ c.strokeStyle = 'rgba(30,22,10,.55)'; c.lineWidth = T2 * 0.3; c.beginPath(); c.arc(cx, cy, r * T2, 0, TAU); c.stroke(); c.strokeStyle = P.BRASS; c.lineWidth = T2 * 0.2; c.stroke(); c.strokeStyle = 'rgba(255,235,180,.35)'; c.lineWidth = T2 * 0.05; c.stroke(); }
       }
       L.q(Q => Q.caustic(cx, cy, (C.r - 0.3) * T2, '#7FE0F0', lowFx() ? 0.06 : 0.1, 5.3, 1));
       // the committed lines: each spinning roller shows where it will go, a countdown ring round it
@@ -803,7 +803,7 @@ var BELFRY_HALL = (() => {
     /* the rollers: drawn in two batches, those behind the pet and those in front of it */
     function drawRollers(c, front) { if (T.state === 'won' || !onScreen(X, C.x, C.y, C.r + 2)) return; const T2 = X.Tz(), m = c.getTransform ? c.getTransform() : null, dpr = Math.min(2.5, m ? Math.max(1, Math.hypot(m.a, m.b)) : 1), SP = rollerSprites(T2, dpr), s = SP.px / dpr, W2 = X.W(), Hh = X.H(), t = X.g.t;
       for (const r of T.rol) { if (!r.alive || (r.y >= me.y) !== front) continue; const Xs = X.sx(r.x), Ys = X.sy(r.y); if (Xs < -T2 || Xs > W2 + T2 || Ys < -T2 * 2 || Ys > Hh + T2) continue;
-        const hd = typeof BEL_MONS !== 'undefined' && BEL_MONS && BEL_MONS.roller(c, r, Xs, Ys, T2, X); if (hd && r.s !== 'stun') continue;   /* vNEXT HD: the modelled roller (31b5b); a stunned one keeps its stars */
+        const hd = typeof BEL_MONS !== 'undefined' && BEL_MONS && BEL_MONS.roller(c, r, Xs, Ys, T2, X); if (hd && r.s !== 'stun') continue;   /* v639 HD: the modelled roller (31b5b); a stunned one keeps its stars */
         if (!hd) c.drawImage(SP.shadow, Xs - T2 * 0.42, Ys - T2 * 0.12, T2 * 0.84, T2 * 0.28);
         if (hd) { for (let i = 0; i < 3; i++) { const aa = t * 5 + i * 2.09; c.fillStyle = '#FFE37A'; c.beginPath(); c.arc(Xs + Math.cos(aa) * T2 * 0.35, Ys - T2 * 0.62 + Math.sin(aa) * T2 * 0.1, Math.max(1.5, T2 * 0.05), 0, TAU); c.fill(); } }
         else if (r.s === 'pursue' || r.s === 'idle' && false) { const img = SP.walk[Math.floor(r.f) % 2]; c.save(); c.translate(Xs, Ys - s * 0.5); if (r.face < 0) c.scale(-1, 1); c.drawImage(img, -s / 2, -s / 2, s, s); c.restore(); }

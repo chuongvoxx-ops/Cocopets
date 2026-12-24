@@ -118,7 +118,7 @@ var BEL_TRAPS = (() => {
   function flush(c, L) { if (!L.length) return; const F = fgx(); if (F) { try { const Q = F.begin(c, null); for (const f of L) f[0](Q); F.flush(c); } catch (e) { for (const f of L) if (f[1]) f[1](c); } } else for (const f of L) if (f[1]) f[1](c); L.length = 0; }
   const lvl = tp => tp.st === 'warn' ? ease(tp.t / tp.K.warn) : tp.st === 'burst' ? 1 : 0;   // (the build-up: calm 0 .. bright 1)
   function drawGround(F, c) { const X = F.X, T = X.Tz(), t = X.g.t, W = X.W(), Hh = X.H(), L = F.LG;
-    for (const tp of F.traps) { const Xs = X.sx(tp.x), Ys = X.sy(tp.y); if (Xs < -T * 4 || Xs > W + T * 4 || Ys < -T * 4 || Ys > Hh + T * 4) continue; const K = tp.K, k = lvl(tp), u = tp.st === 'burst' ? tp.t / K.burst : 0, calm = 0.5 + 0.5 * Math.sin(t * 1.3 + tp.seed), hd = self.BELP_HD && BELP_HD.on() ? BELP_HD : null;   /* vNEXT HD: the stone, bronze and iron are models (31b3c); the water, the light and every tell stay these */
+    for (const tp of F.traps) { const Xs = X.sx(tp.x), Ys = X.sy(tp.y); if (Xs < -T * 4 || Xs > W + T * 4 || Ys < -T * 4 || Ys > Hh + T * 4) continue; const K = tp.K, k = lvl(tp), u = tp.st === 'burst' ? tp.t / K.burst : 0, calm = 0.5 + 0.5 * Math.sin(t * 1.3 + tp.seed), hd = self.BELP_HD && BELP_HD.on() ? BELP_HD : null;   /* v639 HD: the stone, bronze and iron are models (31b3c); the water, the light and every tell stay these */
       if (tp.kind === 'geyser') { pool(c, Xs, Ys, T * 0.85, T * 0.5, '#0A1E26', 0.55);
         // the drain: a dark stone mouth, water inside rising, bubbles, the glow whitening
         const g = c.createRadialGradient(Xs, Ys, 0, Xs, Ys, T * 0.55); g.addColorStop(0, rgba(k > 0.6 ? K.hi : K.col, 0.35 + 0.55 * k)); g.addColorStop(0.7, rgba('#14505E', 0.75)); g.addColorStop(1, rgba('#0A2028', 0)); c.fillStyle = g; c.save(); c.translate(Xs, Ys); c.scale(1, 0.55); c.beginPath(); c.arc(0, 0, T * (0.55 + 0.08 * k), 0, TAU); c.fill();
@@ -150,7 +150,7 @@ var BEL_TRAPS = (() => {
       L.push([Q => { Q.wstream(Xs, Ys, Xs, Ys - h, T * 0.42, K.col, 0.75 * a, tp.seed, 7, 0.65, 0.9); Q.spray(Xs, Ys - h, T * 1.1, K.hi, 0.7 * a, tp.seed, 1, 1); Q.glow(Xs, Ys - h * 0.5, T * 1.4, K.col, 0.35 * a, 1.5); }, c2 => glow(c2, Xs, Ys - h * 0.5, T * 1.2, K.col, 0.35 * a, 1.6)]); }
     if (tp.kind === 'rod') { const rh = T * 1.7, rx = Xs, top = Ys - rh;
       // the stone foot and the iron rod; arcs crawl up it brighter toward the strike; the tip glows
-      const hp = self.BELP_HD && BELP_HD.on() && BELP_HD.floor(c, 'rod', F.traps.indexOf(tp), Xs, Ys, T);   /* vNEXT HD */
+      const hp = self.BELP_HD && BELP_HD.on() && BELP_HD.floor(c, 'rod', F.traps.indexOf(tp), Xs, Ys, T);   /* v639 HD */
       c.save(); if (!hp) { const fg = c.createLinearGradient(Xs - T * 0.3, 0, Xs + T * 0.3, 0); fg.addColorStop(0, '#8E948A'); fg.addColorStop(1, '#4E5450'); c.fillStyle = fg; c.beginPath(); c.ellipse(Xs, Ys - T * 0.08, T * 0.32, T * 0.16, 0, 0, TAU); c.fill(); c.fillRect(Xs - T * 0.26, Ys - T * 0.3, T * 0.52, T * 0.22); c.beginPath(); c.ellipse(Xs, Ys - T * 0.3, T * 0.26, T * 0.12, 0, 0, TAU); c.fillStyle = '#9EA49A'; c.fill();
       c.strokeStyle = '#2A2C30'; c.lineWidth = Math.max(2.5, T * 0.09); c.lineCap = 'round'; c.beginPath(); c.moveTo(rx, Ys - T * 0.3); c.lineTo(rx, top); c.stroke(); c.strokeStyle = '#7C8088'; c.lineWidth = Math.max(1, T * 0.035); c.beginPath(); c.moveTo(rx - T * 0.02, Ys - T * 0.3); c.lineTo(rx - T * 0.02, top); c.stroke();
       c.fillStyle = '#B9A06A'; c.beginPath(); c.arc(rx, top, T * 0.08, 0, TAU); c.fill(); } c.lineCap = 'round';

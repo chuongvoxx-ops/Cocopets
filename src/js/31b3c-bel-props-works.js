@@ -1,4 +1,4 @@
-/* ---------- The Drowned Belfry in HD (vNEXT HD): the Bell Foundry's things, the Storm Galleries', the loot, the traps, the arenas' own (31b3b's head says how a model is written) ---------- */
+/* ---------- The Drowned Belfry in HD (v639 HD): the Bell Foundry's things, the Storm Galleries', the loot, the traps, the arenas' own (31b3b's head says how a model is written) ---------- */
 (() => {
   const K = BELP_KIT; if (!K) return; const { A, V, M, COL, TAU, PI, cl, lerp, sst, hsh, n3, rnd, onN, block, beam, splinters, shaft, hoop, rivets, ringAt, barnacles, mussels, hang, kelp, rubble, grit, chain, rope, coil, bell, shard, crown, clapper, scroll, patch } = K, DEF = BELP_DEF;
   const def = (k, o) => { DEF[k] = Object.assign({ n: 3, h: 2, tide: 0.3 }, o); };

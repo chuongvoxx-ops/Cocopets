@@ -671,7 +671,7 @@ const CAL_MINI = (() => {
         if (Q) for (const G of R.guards) { const m = G.m, S = m && m.calMini; if (!S || m.dead || !S.look || S.look.t !== t || !S.gl || S.fxInline) continue; const A = lookAt(X, S); if (A) frontFx(Q, S, m.evil, A.Xs, A.fy, A.foot, A.h, t); }
         // the leaders: a crown, the tag and a bar
         for (const L of R.leaders) { if (L.dead || (res && res.has(L))) continue; const Xs = X.sx(L.x), Yg = X.sy(L.y), z = (L.z || 0) * T, r = L.r * T; if (Xs < -T * 2 || Xs > W + T * 2 || Yg < -T * 3 || Yg > Hh + T * 2) continue; if (Math.hypot(L.x - me.x, L.y - me.y) > 13) continue;
-          const up = L.hdUp || 0 /* vNEXT HD: a modelled leader stands taller than its old sprite: its marks clear its head */, top = Yg - z - r * (1.25 + up); crown(c, Xs, top - T * 0.08, Math.max(9, T * 0.32), t + L.leaderSeed, Q);
+          const up = L.hdUp || 0 /* v639 HD: a modelled leader stands taller than its old sprite: its marks clear its head */, top = Yg - z - r * (1.25 + up); crown(c, Xs, top - T * 0.08, Math.max(9, T * 0.32), t + L.leaderSeed, Q);
           const w = Math.max(30, r * 2.4), by = Yg - z - r * (1 + up) - 10; c.fillStyle = 'rgba(0,0,0,.7)'; c.fillRect(Xs - w / 2 - 1, by - 1, w + 2, 7); c.fillStyle = '#FFB347'; c.fillRect(Xs - w / 2, by, w * clamp(L.hp / L.maxhp, 0, 1), 5); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(Xs - w / 2, by, w * clamp(L.hp / L.maxhp, 0, 1), 2);
           tag(c, 'PACK LEADER', Xs, top - T * 0.42 - 2, Math.max(9, Math.round(T * 0.22)), '#FFD27A'); }
         for (const G of R.guards) { const m = G.m;
@@ -732,7 +732,7 @@ const CAL_MINI = (() => {
   const sealFx = (X, G, sync) => (c, Xs, Ys, T) => { const e = X.rift && X.rift.exit; if (sync && e && G.exit) { G.exit.x = e.x; G.exit.y = e.y; } if (G.exit && ((G.self ? !G.self.done : !G.m.dead) || G.fall && G.fall.t < 1.6)) sealArt(c, Xs, Ys, T, X.g.t, G); };
   function gateHook(X, G) { const RX = X.rift, e = RX && RX.exit, S = RX && RX.self; if (!e || e.hide || !S || !S.gateFx || Math.hypot(e.x - G.exit.x, e.y - G.exit.y) > 1.5) return; G.onGate = true; S.gateFx.push(sealFx(X, G, false)); }
   /* the seal on the gate: a disc of black fire across its opening, a ring of embers, cracks that blaze as it weakens */
-  function sealArt(c, Xs, Ys, T, t, G) { if (typeof BEL_SEAL !== 'undefined' && BEL_SEAL && BEL_SEAL.draw(c, Xs, Ys, T, t, G)) return;   /* vNEXT HD: the Belfry's own seal, light and bronze (31c) */ const m = G.m, f = m.dead ? 0 : clamp(m.hp / m.maxhp, 0, 1), fall = G.fall ? clamp(G.fall.t / 1.6, 0, 1) : 0, T2 = T * 1.4, ih = T2 * 1.45, iw = T2 * 0.61, cy = Ys - ih * 0.5, a = 1 - fall;
+  function sealArt(c, Xs, Ys, T, t, G) { if (typeof BEL_SEAL !== 'undefined' && BEL_SEAL && BEL_SEAL.draw(c, Xs, Ys, T, t, G)) return;   /* v639 HD: the Belfry's own seal, light and bronze (31c) */ const m = G.m, f = m.dead ? 0 : clamp(m.hp / m.maxhp, 0, 1), fall = G.fall ? clamp(G.fall.t / 1.6, 0, 1) : 0, T2 = T * 1.4, ih = T2 * 1.45, iw = T2 * 0.61, cy = Ys - ih * 0.5, a = 1 - fall;
     if (a <= 0.01) return; c.save(); c.globalAlpha = a;
     c.beginPath(); c.ellipse(Xs, cy, iw * 0.92, ih * 0.5, 0, 0, TAU); const g = c.createRadialGradient(Xs, cy, 0, Xs, cy, ih * 0.55); g.addColorStop(0, 'rgba(60,16,40,.85)'); g.addColorStop(0.6, 'rgba(18,6,20,.92)'); g.addColorStop(1, 'rgba(8,2,10,.6)'); c.fillStyle = g; c.fill();
     c.strokeStyle = rgba(FRACTURE, 0.6 + 0.3 * Math.sin(t * 3)); c.lineWidth = Math.max(2, T * 0.07); c.stroke();
@@ -804,7 +804,7 @@ const CAL_MINI = (() => {
       const nf = (DunArt.NF && DunArt.NF[q.type]) || 4; for (const md of modesOf(q.type)) for (let f = 0; f < nf; f++) jobs.push(() => { try { DunArt.monSprite(q.type, rpx, (f + 0.5) / nf, q.color, md, false); } catch (e) {} }); }
     return jobs; }
   function warm(P, specs) { if (!P || (typeof window !== 'undefined' && window.__MINI_WARM === 0)) return []; const jobs = [], T = P.Tz ? P.Tz() : (P.T || 40), sc = Math.min(2, P.k || 1), guards = [];
-    for (const m of (P.mons || [])) if (m && m.calMini && !m.dead && m.evil && !m.belBeast /* vNEXT HD guards: drawn by its own model (31b10): no Cocopet baked for it */) guards.push({ E: m.evil, r: m.r, def: m.calMini.def });
+    for (const m of (P.mons || [])) if (m && m.calMini && !m.dead && m.evil && !m.belBeast /* v639 HD guards: drawn by its own model (31b10): no Cocopet baked for it */) guards.push({ E: m.evil, r: m.r, def: m.calMini.def });
     for (const o of specs || []) { try { const d = specOf(o); guards.push({ E: evilOf(d), r: d.r * (RiftEvil.SIZE || 1) /* v469 MB */, def: d }); } catch (e) {} }
     const anyLeader = (P.mons || []).some(m => m && m.calLeader) || (P.reserve || []).some(m => m && m.calLeader);
     if (!guards.length && !anyLeader) return [];

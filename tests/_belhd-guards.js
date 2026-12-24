@@ -1,4 +1,4 @@
-// (vNEXT HD guards) the forest's beasts at the Belfry's gates: the adapter BEL_GUARDS.run (src/js/31b10-bel-guards.js) in gate halls as the dungeons make
+// (v639 HD guards) the forest's beasts at the Belfry's gates: the adapter BEL_GUARDS.run (src/js/31b10-bel-guards.js) in gate halls as the dungeons make
 // them, without a browser. The move runner and the beasts' rules are the real ones (30g*); the stage is a stand-in with the engine's own walls, mover and sight.
 //   node tests/_belhd-guards.js [-v]
 const fs = require('fs'), path = require('path'), vm = require('vm'), { ROOT, BOSS_FILES } = require('./_forest-boss-lib.js');
