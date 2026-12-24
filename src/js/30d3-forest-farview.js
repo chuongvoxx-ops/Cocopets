@@ -290,7 +290,7 @@ var AF_FAR = (() => {
   /* z: a world tile there is z tiles on the screen; sc: how big a model unit is there; sp: the grid's spacing (the middle depth's is about one a view: its landmark, with
      quiet room round it); soft: how sharp its pictures are (1 the buffer's own); haze, its strength; w: [model, weight, ...]; land: the same inland */
   const LV = {
-    shore: { key: 's', veil: '150,220,226', va: 0.16, L: [{ z: 0.10, sc: 1.9, sp: 74, soft: 0.6, haze: '138,186,202', ha: 0.56, p: 0.7, w: ['isle0', 5, 'isle1', 4, 'stack0', 2], land: ['tops0', 5, 'isle0', 4] },
+    shore: { key: 's', veil: '176,242,242', va: 0.24, L: [{ z: 0.10, sc: 1.9, sp: 74, soft: 0.6, haze: '138,186,202', ha: 0.56, p: 0.7, w: ['isle0', 5, 'isle1', 4, 'stack0', 2], land: ['tops0', 5, 'isle0', 4] },
       { z: 0.18, sc: 1.55, sp: 66, soft: 0.7, haze: '150,212,218', ha: 0.44, p: 0.9, w: ['stack0', 5, 'stack1', 5, 'isle0', 4], land: ['isle0', 6, 'stack0', 3, 'stack1', 2] },
       { z: 0.28, sc: 1.15, sp: 62, soft: 0.8, haze: '132,200,208', ha: 0.36, p: 0.45, w: ['stack0', 4, 'isle1', 5], land: ['tops1', 5, 'isle1', 3] }] },
     lower: { key: 'l', veil: '150,222,206', va: 0.14, L: [{ z: 0.10, sc: 1.5, sp: 56, soft: 0.6, haze: '148,214,184', ha: 0.60, p: 0.9, w: ['tower0', 5, 'tops0', 6, 'terr0', 2] },
@@ -363,7 +363,7 @@ var AF_FAR = (() => {
   function band(g, o, b, a) { const { w, h, T, kb, cx, cy, t } = o, B = LV[b], S = T * kb; g.globalAlpha = a;
     const mist = (z, al, sz, dy) => { g.globalAlpha = al * a; lay(g, tile('mist'), S * sz, -cx * z * S + t * S * 0.10, -cy * z * S + dy * S, w, h); g.globalAlpha = a; };
     if (b === 'shore') { lay(g, tile('sea'), S * 9, -cx * 0.09 * S, -cy * 0.09 * S, w, h); if (!o.low) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.34 * a * FIGHT; lay(g, tile('caus'), S * 5.2, -cx * 0.10 * S + t * S * 0.05, -cy * 0.10 * S + t * S * 0.03, w, h); g.globalAlpha = 0.22 * a * FIGHT; lay(g, tile('caus'), S * 7.7, -cx * 0.10 * S - t * S * 0.04, -cy * 0.10 * S + t * S * 0.05, w, h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; }
-      g.fillStyle = vgrad(g, 's', h, [[0, 'rgba(240,246,222,.84)'], [0.16, 'rgba(196,238,238,.62)'], [0.42, 'rgba(142,222,228,.42)'], [0.7, 'rgba(116,208,220,.40)'], [1, 'rgba(98,196,214,.44)']]); g.fillRect(0, 0, w, h); }
+      g.fillStyle = vgrad(g, 's', h, [[0, 'rgba(246,250,232,.86)'], [0.16, 'rgba(204,248,246,.76)'], [0.42, 'rgba(160,242,244,.72)'], [0.7, 'rgba(144,236,244,.70)'], [1, 'rgba(132,230,242,.70)']]); g.fillRect(0, 0, w, h); }
     else if (b === 'lower') { lay(g, tile('valley'), S * 7.5, -cx * 0.09 * S, -cy * 0.09 * S, w, h); g.fillStyle = vgrad(g, 'l', h, [[0, 'rgba(250,240,186,.82)'], [0.2, 'rgba(206,236,186,.62)'], [0.5, 'rgba(128,216,196,.48)'], [1, 'rgba(84,192,200,.52)']]); g.fillRect(0, 0, w, h); }
     else { const Tz = S * 0.0205, p = pic('region', 0, Tz * RK * 0.6, REG); g.fillStyle = '#4fb0c4'; g.fillRect(0, 0, w, h); if (p) { const m = Tz * RK / p.s; g.drawImage(p.cv, w / 2 + (328 - cx) * Tz - p.foot[0] * m, h / 2 + ((352 - cy) * Tz) - p.foot[1] * m + S * 1.2, p.cv.width * m, p.cv.height * m);
         /* the split shell and the survey tent, found again on the coast far below */
@@ -378,8 +378,9 @@ var AF_FAR = (() => {
     layer(g, o, B, 2, a); g.globalAlpha = 1; }
   /* the buffer's sharpness for a screen of k px a point: half of it, at most one px a point (everything here lies behind haze) */
   const kbOf = k => cl(k * 0.5, 0.5, 1) * (low() ? 0.75 : 1);
-  /* district 2's sand is the palest ground there is: a bright haze lies on what is far below it (x, y, radius, strength) */
-  const PALE = [95, 582, 75, 0.32];
+  /* where the ground is palest (02's sand and stone, 01's west walk, 03's far point, two places of 07) a bright haze lies on what is far below it: x, y, radius, strength */
+  const PALE = [[95, 582, 75, 0.5], [268, 576, 14, 0.4], [520, 576, 14, 0.4], [545, 522, 14, 0.4], [314, 322, 12, 0.25], [221, 301, 12, 0.25]];
+  const paleAt = (x, y) => { let p = 0; for (const [a, b, r, s] of PALE) { const e = Math.min(60, r * 1.6), d = Math.hypot(x - a, y - b); if (d < r + e) p = Math.max(p, s * (1 - ss(r, r + e, d))); } return p; };
   /* the far view into the engine's canvas, in the box it clips to: W, H the screen, T a tile's size, cam in tiles, t the stage's clock */
   function draw(c, W, H, T, cam, t) { const t0 = nowMs(), m = c.getTransform ? c.getTransform() : null, k = m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1, lo = low(), kb = kbOf(k), w = Math.ceil(W * kb), h = Math.ceil(H * kb);
     if (!BUF || BUF.width < w || BUF.height < h || BUF.width * BUF.height > w * h * 2) { if (BUF) BUF.width = BUF.height = 1; BUF = mkc(w, h); for (const q in GRAD) delete GRAD[q]; } const g = BUF.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = true;
@@ -390,7 +391,7 @@ var AF_FAR = (() => {
     /* shafts of sun over it all */
     if (!lo) { const S = tile('ray'); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const sx = w * (0.1 + i * 0.38) - ((cx * 0.35 * kb * 6) % (w * 0.38)) + Math.sin(t * 0.13 + i * 1.7) * 9 * kb; g.save(); g.translate(sx + w * 0.2, -10); g.rotate(0.42); g.globalAlpha = (b === 'lower' ? 0.13 : 0.08) + 0.02 * Math.sin(t * 0.21 + i * 2.3); g.drawImage(S, -w * 0.09, 0, w * (0.16 + 0.05 * i), h * 1.25); g.restore(); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     { const v = LV[b]; g.globalAlpha = v.va; g.fillStyle = 'rgb(' + v.veil + ')'; g.fillRect(0, 0, w, h);
-      const p = PALE[3] * (1 - ss(PALE[2], PALE[2] + 60, Math.hypot(cx - PALE[0], cy - PALE[1]))); if (p > 0.01) { g.globalAlpha = p; g.fillStyle = 'rgb(230,245,243)'; g.fillRect(0, 0, w, h); } g.globalAlpha = 1; } lips(g, q);
+      const p = paleAt(cx, cy); if (p > 0.01) { g.globalAlpha = p; g.fillStyle = 'rgb(222,248,247)'; g.fillRect(0, 0, w, h); } g.globalAlpha = 1; } lips(g, q);
     c.save(); c.imageSmoothingEnabled = true; c.drawImage(BUF, 0, 0, w, h, 0, 0, W, H); c.restore(); STATS.frameMs = STATS.frameMs * 0.92 + (nowMs() - t0) * 0.08; return true; }
   /* the pictures' budget: over CAP the longest unused go first (never one laid in the last half second); one unused for ten seconds goes anyway */
   const CAP = 6.5 * 1048576, size = p => p.cv.width * p.cv.height * 4, drop = k => { const p = PIC[k]; p.cv.width = p.cv.height = 1; delete PIC[k]; };
