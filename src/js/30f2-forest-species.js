@@ -59,6 +59,16 @@ const AF_SPECIES = (() => {
   const rest = (m, X) => { const a = m.afAtk; if (a && a.k === 'rest') { if (X.g.t >= a.until) { m.afAtk = null; m.mode = ''; } else { m.mode = a.mode || ''; return true; } } return false; };
   const hit = (m, X, k, o) => X.hurtPet(m.dmg * k, m, o);
 
+  /* (vNEXT P2-still) between two attacks a stag and an otter keep an attack's length away instead of standing on the pet: from there the next attack can begin, so a pet that stands still is attacked again and again,
+     by attacks that are warned of, not by touch. Cornered, or with a pet on its heels, for 1.1 s: it attacks from where it is. True = it is far enough (or cornered). */
+  function space(m, A, X, near, far) {
+    if (A.d > far || !A.los()) { m.afPin = 0; A.steer(A.sp); return A.d > near; }
+    if (A.d >= near) { m.afPin = 0; const k = (m.afSide = m.afSide || (rnd() < 0.5 ? -1 : 1)) * A.sp * 0.3 * A.dt, x = m.x, y = m.y; X.moveEnt(m, -A.uy * k, A.ux * k); if (hyp(m.x - x, m.y - y) < Math.abs(k) * 0.3) m.afSide = -m.afSide; return true; }
+    m.afPin = (m.afPin || 0) + A.dt; const st = A.sp * 0.85 * A.dt, x = m.x, y = m.y; X.moveEnt(m, -A.ux * st, -A.uy * st);
+    if (hyp(m.x - x, m.y - y) < st * 0.4) { const k = m.afSide = m.afSide || 1; X.moveEnt(m, -A.uy * st * k, A.ux * st * k); if (hyp(m.x - x, m.y - y) < st * 0.4) m.afSide = -k; }
+    return m.afPin > 1.1;
+  }
+
   const AI = {
     /* Brinebuck: paw, paw, charge 9 m, turn 1.1 s */
     afbrinebuck(m, A, X) {
@@ -75,8 +85,8 @@ const AF_SPECIES = (() => {
         if (a.k === 'turn') { m.mode = t > a.until - 0.35 ? 'turn2' : 'turn'; m.atkCd = 0.3; if (t >= a.until) { m.afAtk = null; m.cd = 2.2 + rnd(); m.mode = ''; } return; }
         m.afAtk = null;
       }
-      A.steer(A.sp); m.mode = 'walk';
-      if (m.cd <= 0 && A.d > 1.2 && A.d < N.brinebuck.charge * S - 0.3 && can(m) && A.los()) { const ang = A.a;
+      const free = space(m, A, X, 1.9, 3.2); m.mode = 'walk';
+      if (m.cd <= 0 && free && A.d < N.brinebuck.charge * S - 0.3 && can(m) && A.los()) { m.afPin = 0; const ang = A.a;
         const k = tell(m, X, 'paw', { shape: 'line', x: m.x, y: m.y, a: ang, len: N.brinebuck.charge * S, w: m.r * 2 + 0.2, life: N.brinebuck.tell }, atk => { atk.k = 'charge'; atk.run = 0; atk.hit = false; if (X.sfx && X.sfx.whoosh) X.sfx.whoosh(); });
         k.a = ang; k.paws = 0; }
     },
@@ -118,7 +128,9 @@ const AF_SPECIES = (() => {
         /* interrupted: struck for a twentieth of its health while it inhales */
         if (a.k === 'inflate' && m.hp < a.hp0 - m.maxhp * 0.05) { stop(m, X, 1.2); m.afAtk.mode = 'cough0'; m.cd = 2.5; X.text(m.x, m.y - m.r - 0.6, 'Interrupted!', '#FFE9A0', 13); X.sparks(m.x, m.y - 0.3, '#E8C46A', 8, 4); } return; }
       /* it ambles off, rump toward you */
-      if (A.d < 3.2) X.moveEnt(m, -A.ux * A.sp * 0.55 * A.dt, -A.uy * A.sp * 0.55 * A.dt); else if (A.d > 5 || !A.los()) A.steer(A.sp * 0.7); m.mode = 'walk';
+      /* (vNEXT P2-still) and comes back, rump first, as soon as its caps are full again: before, it rested where its cloud could not reach a pet that stood still, for good */
+      if (m.cd <= 0.6) { if (A.d > R + 0.6 || !A.los()) A.steer(A.sp * 0.8); }
+      else if (A.d < 3.2) X.moveEnt(m, -A.ux * A.sp * 0.55 * A.dt, -A.uy * A.sp * 0.55 * A.dt); else if (A.d > 5 || !A.los()) A.steer(A.sp * 0.7); m.mode = 'walk';
       if (m.cd <= 0 && A.d < R + 0.9 && can(m) && A.los()) { const cx = m.x + A.ux * 1.1, cy = m.y + A.uy * 1.1;
         const k = tell(m, X, 'inflate', { x: cx, y: cy, r: R, life: C.tell }, atk => {
           LIVE.clouds.push({ x: cx, y: cy, r: R, until: X.g.t + C.lasts, next: X.g.t, src: m }); X.zone({ kind: 'poison', own: 'enemy', x: cx, y: cy, r: R, life: C.lasts, max: C.lasts, col: '#D9B24A', src: m });
@@ -140,8 +152,8 @@ const AF_SPECIES = (() => {
         if (a.k === 'pause') { m.mode = 'mark'; if (t >= a.until) { a.k = 'slide'; a.dir = -1; a.i = a.back != null ? a.back : a.pts.length - 2; a.hit = false; } return; }
         m.afAtk = null;
       }
-      A.steer(A.sp); m.mode = 'walk';
-      if (m.cd <= 0 && A.d < 3.6 && A.d > 0.8 && can(m) && A.los()) { const n = 4, seg = C.path * S / n, side = rnd() < 0.5 ? 1 : -1, pts = [[m.x, m.y]], zs = []; let x = m.x, y = m.y, last = null;
+      const free = space(m, A, X, 1.4, 2.8); m.mode = 'walk';
+      if (m.cd <= 0 && free && A.d < 3.6 && can(m) && A.los()) { m.afPin = 0; const n = 4, seg = C.path * S / n, side = rnd() < 0.5 ? 1 : -1, pts = [[m.x, m.y]], zs = []; let x = m.x, y = m.y, last = null;
         for (let i = 0; i < n; i++) { const ang = A.a + side * (i % 2 ? -0.55 : 0.55), z = { shape: 'line', x, y, a: ang, len: seg, w: LANE, life: C.tell, max: C.tell, src: m }; x += Math.cos(ang) * seg; y += Math.sin(ang) * seg; pts.push([x, y]);
           if (i < n - 1) { X.warn(z); zs.push(X.zones[X.zones.length - 1]); } else last = z; }
         const k = tell(m, X, 'mark', last, atk => { atk.k = 'slide'; atk.dir = 1; atk.i = 1; atk.pass = 0; atk.hit = false; if (X.sfx && X.sfx.note) { X.sfx.note(880, 0.09, 'sawtooth', 0.05, 220); X.sfx.note(1480, 0.05, 'square', 0.03, 740, 0.03); }   /* (AF-int: the game has no `zap`: the slide was silent) */ });
