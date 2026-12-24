@@ -60,7 +60,7 @@ const T = lib.stage({ L, level: 34, t0: 1000 }), AU = T.made.audio; let mostW = 
 Object.assign(T.X, { sfx: { hum() { T.hums = (T.hums || 0) + 1; } } });
 const step = (s, each) => T.step(s, (TT, dt) => { world.t += dt; pump(); if (each) each(TT, dt); const q = AU.state(); mostW = Math.max(mostW, q.warn.filter(w => w.on).length); mostB = Math.max(mostB, q.blows); mostAll = Math.max(mostAll, q.warn.filter(w => w.on).length + q.blows + (q.call ? 1 : 0)); });
 { const place = T.H.force({ seed: 4, place: [{ sp: 'orivane', d: 11 }, { sp: 'raku', d: 10 }, { sp: 'vesperax', d: 12 }] }); ok(place.ids.every(Boolean), 'the director\'s own three stand far away'); }
-step(1.5); ok(AU.state().level > 0 && AU.state().ctx === 'running', 'the forest\'s sound runs');
+AU.life(false); step(1.5); ok(AU.state().level > 0 && AU.state().ctx === 'running', 'the forest\'s sound runs');
 const isVoice = s => s.k === 'buf' && s.buffer && s.buffer.sampleRate === V.SR, stop = s => s.off;
 const rowsC = []; for (const id of Object.keys(L.AF_BOSS.DEFS)) { const spec = L.AF_BOSS.of(id), tid = 'S-' + id, M = L.AF.pad(1, 'M');
   T.me.x = M.x - 5; T.me.y = M.y + 5; T.B.spawn({ id: tid, sp: spec.sp, free: true, hold: true, hp: 1e6, hpMax: 1e6 }, { x: M.x, y: M.y, z: null }); const b = T.B.info(tid); step(2.2); ok(AU.state().kept >= 7, `${id}: its six warnings and its blow are ready ${AU.state().kept >= 7 ? 'two seconds after it comes near' : 'NOT'}`);
