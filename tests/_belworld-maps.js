@@ -1,0 +1,9 @@
+// The Belfry's eight stage maps as JSON for the ground's studio sheets (tools/hd/bel-ground-sheet.js): tiles, lands, props, decals.
+//   HTML=test.html OUT=/tmp/bw node tests/_belworld-maps.js
+const { open } = require('./_bw-lib'); const fs = require('fs'), path = require('path'); const OUT = process.env.OUT || '/tmp/bw';
+(async () => { const T = await open({ lvl: 30, init: () => { window.__AF_GL = 1; window.__HD = 0; } }), { page, start } = T; page.setDefaultTimeout(900000);
+  for (const s of process.argv.length > 2 ? process.argv.slice(2).map(Number) : [0, 1, 2, 3, 4, 5, 6, 7]) { await start(s);
+    const r = await page.evaluate(() => { const D = window.__pp.arc.game._dbg, M = D.M, R = [], ord = window.__BO || null; let run = null; const G = Array.from(M.G), BI = Array.from(M.BI || []); const S = D.RIFT.self && D.RIFT.self.S || {}; let isle = false; try { isle = !!(STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle()); } catch (e) {}
+      const bn = [...new Set(BI)].map(b => [b, (typeof BIOME_ORDER !== 'undefined' ? BIOME_ORDER : [])[b]]); return { MW: M.MW, MH: M.MH, fill: M.fill, G: G.join(''), BI: [...new Set(BI)], bn, biome: D.F.biome, land: S.biome, stage: S.name || '', isle, keys: Object.keys(M), props: [...M.props.entries ? M.props.entries() : M.props].map(p => (Array.isArray(p) ? [p[0], p[1] && p[1].kind] : [p, ''])), plist: D.propList.map(p => [p.x, p.y, p.kind]), decals: (M.decals || []).map(d => [d.x, d.y, d.kind]), rooms: (M.rooms || []).map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h })), me: [D.me.x, D.me.y], TS: D.TS }; });
+    fs.writeFileSync(path.join(OUT, 'map' + s + '.json'), JSON.stringify(r)); console.log(s, r.stage, r.land, r.MW, r.MH, 'isle', r.isle, 'fill', r.fill, JSON.stringify(r.bn), 'props', r.props.length, r.plist.length, 'decals', r.decals.length, r.keys.join(' ')); }
+  await T.browser.close(); })().catch(e => { console.error(e); process.exit(2); });
