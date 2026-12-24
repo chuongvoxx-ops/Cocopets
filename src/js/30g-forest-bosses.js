@@ -19,7 +19,8 @@
        moves    six, in the order of AF_DATA.bosses[].moves (which holds the seconds w / a / r / cd and the power p):
          { range: [min, max] metres to the target at which it may be chosen,  aim: 'pet' (default) | 'keep' (cast as it stands)
            commit   seconds before the wind-up ends at which the aim locks (default 0.3: always before impact)
-           ok(f, b) optional extra condition on the facts
+           ok(f, b) optional extra condition on the facts;  chain(f) optional: true, and no breath is drawn after its recovery (a pet that
+                    has got behind the body is still behind it when the next move is chosen)
            begin(c, env) at every aim (idempotent): choose a side, a centre ... into c
                     env.way(b, x0, y0, x1, y1) -> [x, y] (tiles): how far the body gets from the one place towards the other over ground it may walk (its
                     own mover, dry: no wall, no edge, its leash, no camp). A leap lands there and is drawn there; env.step then takes it along that line
@@ -31,6 +32,8 @@
            act(c, u, dt, env)  the body's own motion during the active window (a rush: env.step; c.cut = true ends it early)
            safe     [[x, y, note]] metres in the cast's frame (x ahead, y to its right): where the stated counter stands (tests)
            tell     the tell in words (drawn over the body during the wind-up, with the move's name) }
+       roam      optional: true, or the districts whose arenas it may stand in beyond AF_POP.C.BEASTS (30h asks)
+       fx(kit), ahead(band)   optional: its own six effects, and the pieces to paint before its first blow (30g9)
        draw(c, b, V)   the body, V = { X, Y, T (px a tile), t, pose: { k, ix, u, side }, gl }  (k: idle | walk | tell | strike |
                        recover | stun | stagger | call | run | threat | exposed)
        spawn(b)  optional: per-body state (a spline's history ...);  frame(b, dt) optional: per frame (keeps that state) }
@@ -155,7 +158,7 @@ const AF_BOSS = (() => {
       if (c.ph === 0 && c.t >= M.w) { c.ph = 1; env.fx('strike', c, null); }
       if (c.ph === 1) { const ta = c.t - M.w; if (c.mv.act) c.mv.act(c, clamp(ta / M.a, 0, 1), dt, env); resolve(c, ta);
         if (c.t >= M.w + M.a || c.cut) { c.ph = 2; c.endAt = c.t + M.r + c.extra; R.landed = c.landed > 0; if (c.key && !c.reported) { c.reported = true; env.miss(c); } env.fx('end', c, null); } }
-      if (c.ph === 2 && c.t >= c.endAt) { R.c = null; R.breath = env.now() + C.BREATH; }
+      if (c.ph === 2 && c.t >= c.endAt) { R.c = null; R.breath = env.now() + (c.mv.chain && c.tgt && c.mv.chain(facts(c.tgt)) ? 0 : C.BREATH); }
     }
     Object.assign(R, {
       spec, facts, choose, legal, probe, blowsOf,
@@ -266,12 +269,13 @@ AF.mod('bosses', (X, made) => {
     return hit;
   }
 
-  /* the same step taken by nobody: how far along a line this body could go (a tenth of a tile at a time, the mover's own rule) */
+  /* the same step taken by nobody: how far along a line this body could go (a fifth of a tile at a time, the mover's own rule) */
   function wayOf(b, x0, y0, x1, y1) {
     const m = b.m, q = { m: { x: m.x, y: m.y, r: m.r, fl: m.fl | 0, mv: m.mv, af: m.af, afq: m.afq, afx: m.afx, afy: m.afy }, home: b.home, spec: b.spec }, e = q.m;
     if (hyp(x0 - m.x, y0 - m.y) > 1e-3) stepBody(q, x0 - m.x, y0 - m.y);          // (the start of a second leap: the first one's landing)
-    const dx = x1 - e.x, dy = y1 - e.y, l = hyp(dx, dy), n = Math.ceil(l / 0.1); let x = e.x, y = e.y;
-    for (let i = 0; i < n; i++) { if (stepBody(q, dx / n, dy / n)) break; x = e.x; y = e.y; }
+    const dx = x1 - e.x, dy = y1 - e.y, l = hyp(dx, dy), n = Math.ceil(l / 0.2); let x = e.x, y = e.y;
+    const f0 = m.fl | 0, z0 = zq(m);
+    for (let i = 0; i < n; i++) { if (stepBody(q, dx / n, dy / n) || (W && ((e.fl | 0) !== f0 || Math.abs(zq(e) - z0) > 11 || !W.canStand(e.x, e.y, f0, 0.36)))) break; x = e.x; y = e.y; }   /* (and on the floor of the cast, within the height at which its blow counts: level) */
     return [x, y];
   }
 
