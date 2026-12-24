@@ -25,8 +25,9 @@
 const AF = (() => {
   /* vNEXT FA-warn (the user: 'The red area indicator doesn't need to have a hard dotted outline like that, remove the bold red outline'): every attack area of the
      forest (packs, great beasts, traps) is one soft red shape: a flat fill of the game's TELL_RED that deepens toward the blow (u 0..1) and a little more red
-     toward its own edge, painted INSIDE the shape. No outline, no dashes. `path` lays the shape's path; what is drawn is still exactly what strikes */
-  function redArea(c, path, T, u, live) { const R = typeof TELL_RED !== 'undefined' ? TELL_RED : '#F0303F'; u = u < 0 ? 0 : u > 1 ? 1 : u; c.save(); path(); c.clip(); c.fillStyle = R; c.globalAlpha = live ? 0.62 : 0.3 + 0.2 * u; c.fill(); c.strokeStyle = R; c.lineJoin = 'round'; for (const [w, a] of [[1.1, 0.07], [0.7, 0.08], [0.36, 0.1]]) { c.lineWidth = T * w; c.globalAlpha = a * (live ? 1.6 : 0.7 + 0.6 * u); c.stroke(); } c.restore(); }
+     toward its own edge, painted INSIDE the shape. No outline, no dashes. Its strength is the user's too ('a bit too strong, can be something in between the first and second pic'):
+     half way between the engine's faint marking and the first soft version (0.3 .. 0.5, live 0.62). `path` lays the shape's path; what is drawn is still exactly what strikes */
+  function redArea(c, path, T, u, live) { const R = typeof TELL_RED !== 'undefined' ? TELL_RED : '#F0303F'; u = u < 0 ? 0 : u > 1 ? 1 : u; c.save(); path(); c.clip(); c.fillStyle = R; c.globalAlpha = live ? 0.42 : 0.17 + 0.13 * u; c.fill(); c.strokeStyle = R; c.lineJoin = 'round'; for (const [w, a] of [[1.1, 0.035], [0.7, 0.045], [0.36, 0.06]]) { c.lineWidth = T * w; c.globalAlpha = a * (live ? 1.6 : 0.7 + 0.6 * u); c.stroke(); } c.restore(); }
   const D = AF_DATA, S = D.S, PADS = 'ABCDEFGHIJKLMNOP';
   const IDS = {
     /* GLM material ids (20k5uz fragment blocks): used up to 2519 at v628 + the Bahamut branch; the forest owns 3000..3999 */
