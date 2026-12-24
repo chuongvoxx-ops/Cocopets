@@ -1159,9 +1159,9 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
 
 #### Pass 2: the crowd (vNEXT)
 
-1. **Counts.** The survey's 144 territories keep their place and slots 0..879 and have grown; 282 further packs (`AF_PACKS`, 30a3, made by `node tools/forest/packs-make.js` from the
-   survey and the baked ground) stand along the districts' walks (each district 2.5 x the survey) and along the 23 passages (175 packs, 3 to 5 bodies, one about every 13 tiles).
-   2,905 slots in 426 packs. After any change of the ground, the traps, the courses or the seams of 30a: run the tool, then `tests/_forest-crowd-rules.js`.
+1. **Counts.** The survey's 144 territories keep their place and slots 0..879 and have grown; 272 further packs (`AF_PACKS`, 30a3, made by `node tools/forest/packs-make.js` from the
+   survey and the baked ground) stand along the districts' walks (each district 2.5 x the survey) and along the 23 passages (165 packs, 3 to 5 bodies, one about every 13 tiles).
+   2,905 slots in 416 packs. After any change of the ground, the traps, the courses or the seams of 30a: run the tool, then `tests/_forest-crowd-rules.js`.
 2. **Slots of a pack are `H.ixs`,** no longer `s0 .. s0 + n`. `AF_POP.NS / NH` are the totals; `AF_DATA.counts` stays the survey's. `T().slot[ix]` replaces `AF.slots()[ix]` in 30f.
 3. **The hunt director knows the 144 only.** A further pack of a district follows its nearest neighbour (`H.par`): held, fleeing and home with it. The passages' packs are never held.
 4. **Cinderquill's places** are held by a kind that exists (`AF_PACKS.STAND`, by the seam's element) until it has rules: then empty `STAND` in the tool. Everything that names a
