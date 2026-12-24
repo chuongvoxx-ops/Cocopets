@@ -762,7 +762,7 @@ const SAMAEL_GL = (() => {
     } catch (e) { fail(e); return false; }
   }
   if (typeof window !== 'undefined') setTimeout(() => { try { if (!HDX()) warm0(); } catch (e) {} }, 1700);   // (prepared at load, in idle time)
-  return { usable, warm, under(c, o) { const h = HDX(); return !!h && h.under(c, o); }, get hd() { return !!HDX(); }, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, gait, footfalls, springs, motion, profile, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, XS, CORE, BODYC, NHF, HK,
+  return { usable, warm, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* vNEXT HD: for a loading screen */, under(c, o) { const h = HDX(); return !!h && h.under(c, o); }, get hd() { return !!HDX(); }, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, gait, footfalls, springs, motion, profile, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, XS, CORE, BODYC, NHF, HK,
     swingOf, legOff, ready: () => !!(D && D.ready), get up() { return !!(D && D.up); }, get nv() { return D ? D.nv : 0; }, get off() { return NOGL; } };
 })();
 if (typeof self !== 'undefined') self.SAMAEL_GL = SAMAEL_GL;

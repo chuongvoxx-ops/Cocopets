@@ -486,7 +486,7 @@ const SAMAEL_MOVES = (() => {
     const envOf = L => ({ list: L.filter(f => f.kind !== 'sigil' && f.kind !== 'portal'), ult: UL ? { t: UL.t, a: UL.a } : extUlt, sx, sy, T: T(), UT, ultR: CFG.ult.r, overR: CFG.over.r, low: lowFx(), now: g.t });
     const ringsUnder = c => { const G = GLS(); if (G && G.under) for (const a of list()) if (a.smP && a.smP.k === 3 && a.alpha > 0.01) { const Tz = T(), aw = a.st === 'awaken', k = aw ? 3 : a.k, size = Tz * ANIMA_SIZE[k] * (aw ? 1.18 : 1) * (0.2 + 0.8 * a.scale) * BIG; G.under(c, { X: sx(a.x), Y: sy(a.y) - Tz * (0.02 + (a.dropZ || 0)), K: size / G.HEIGHT[a.smP.k], P: a.smP, k: 3, inst: a, alpha: a.alpha * (a.judg ? a.jA : 1) }); } };
     /* the party's own: laid before the warnings (20b); drawGround, later in the frame, has then nothing left to do */
-    function drawUnder(c) { if (!HFX()) return; drawGround(c); laid = true; }
+    function drawUnder(c) { if (!HFX()) return; drawGround(c); laid = true; if (UL && UL.t > UT.launch && UL.t < UT.hit && X.light) X.light(UL.a.x, UL.a.y - (UL.a.dropZ || 0) - 1.2, 9, 0.12); /* (the star he has become lights the dark of the place) */ }
     function drawGround(c) {
       if (laid) { laid = false; return; }
       const L = list(); if (!FX.length && !UL && !L.length) return;

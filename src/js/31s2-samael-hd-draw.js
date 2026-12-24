@@ -21,6 +21,8 @@ var SAMAEL_HD = (() => {
   /* made in the browser's idle moments, a few ms each, until whoever wants him has him */
   function run() { if (ticking) return; ticking = 1; const go = () => { const f = ms => { ticking = 0; if (HDSM.wanted.length && HDSM.made(1) && typeof SAMAEL_FX !== 'undefined' && SAMAEL_FX) SAMAEL_FX.warm(); try { if (!HDSM.wanted.length || HDSM.tick(ms)) return; } catch (e) { fail(e); return; } if (bad < 3) { ticking = 1; go(); } }; if (typeof requestIdleCallback === 'function') requestIdleCallback(d => f(d.didTimeout ? 3 : Math.max(1, Math.min(6, d.timeRemaining() - 1))), { timeout: 160 }); else setTimeout(() => f(3), 24); }; go(); }
   function warm(who) { if (!on()) return false; try { if (!HDSM.want(who || 'party', 1)) return false; run(); return true; } catch (e) { fail(e); return false; } }
+  /* behind a loading screen: the same, whole when its last job is done (his shapes in slices, then his programs and his meshes) */
+  const jobs = who => { const L = [() => warm(who)], t = f => () => { if (HDSM.wanted.length) try { f(); } catch (e) { fail(e); } }; for (let i = 0; i < 24; i++) L.push(t(() => HDSM.step(20, 1))); L.push(t(() => HDSM.step(1e9, 1)), t(() => AF_ART.ready('samael', true)), t(() => { for (let i = 0; i < 20 && !HDSM.tick(2); i++); })); return L; };
   const release = who => { try { return HDSM.let(who || 'party'); } catch (e) { return false; } };
   /* the two names nobody ends (a picture in a menu; a fight that never asked ahead): let go when they have not been drawn for five seconds */
   function passing(who) { seen[who] = now(); if (!HDSM.wanted.includes(who) && !HDSM.want(who, who === 'menu' ? 0 : 1)) return false; if (!menuT) menuT = setInterval(() => { let n = 0; for (const k in seen) if (HDSM.wanted.includes(k)) { if (now() - seen[k] > 5000) release(k); else n++; } if (!n) { clearInterval(menuT); menuT = 0; } }, 1500); return true; }
@@ -47,7 +49,7 @@ var SAMAEL_HD = (() => {
   function draw(c, o) {
     if (!on()) return null; const G = SAMAEL_GL, inst = o.inst || null, P0 = o.P, lv = inst || o.K / K1 * dev(c) < 100 ? 1 : 0;
     try {
-      if (inst) { if (!HDSM.wanted.some(w => w !== 'menu' && w !== 'card')) passing('seen'); if (!ready(1)) { run(); if (!(HDSM.made(0) && AF_ART.ready('samael', false))) { if ((P0.asm == null ? 1 : P0.asm) < 0.55) { HDSM.tick(6); const v = look(o, null); return out(o, HDSM.pose(v.P, null, null, null), v.P, v.q, null); } stats.fell++; return null; } } }      /* (while he is still being put together out of the air there is little to see: better a moment of light than another body) */
+      if (inst) { if (!HDSM.wanted.some(w => w !== 'menu' && w !== 'card')) passing('seen'); if (!ready(1)) { run(); HDSM.tick((P0.asm == null ? 1 : P0.asm) < 0.55 ? 12 : 4); if (!ready(1) && !(HDSM.made(0) && AF_ART.ready('samael', false))) { if ((P0.asm == null ? 1 : P0.asm) < 0.55) { const v = look(o, null); return out(o, HDSM.pose(v.P, null, null, null), v.P, v.q, null); } stats.fell++; return null; } } }      /* (while he is still being put together out of the air there is little to see: better a moment of light than another body) */
       else if (!ready(lv) && !(HDSM.made(1) && AF_ART.staged && AF_ART.ready('samael', false)) && !menu(lv)) return null; seen[inst ? 'seen' : lv ? 'card' : 'menu'] = now();
       const t0 = now(), M = inst ? G.motion(inst, P0) : null, LF = G.life(P0), gait = M ? null : G.gait(P0.ph || 0, cl(P0.mv || 0), P0.gaitK || 1, cl(P0.gal || 0)), v = look(o, inst), P = v.P, q = v.q, N = HDSM.pose(P, M, LF, gait), r = out(o, N, P, q, M), alpha = o.alpha == null ? 1 : o.alpha;
       if (alpha > 0.004 && (P.dis || 0) < 0.995 && q > 0.5) { const d = dev(c) * (inst && typeof GQ !== 'undefined' ? GQ.animaK() : 1), span = Math.max(r.bb[2] - r.bb[0], r.bb[3] - r.bb[1]) * (P.shell > 0.02 ? 1.5 : 1.25) / q, px = Math.max(12, Math.min(q * d, (inst ? 1100 : 1700) / Math.max(1, span)));
@@ -61,6 +63,6 @@ var SAMAEL_HD = (() => {
     try { const inst = o.inst, S = inst && inst.hdS, v = look(o, null), P = S ? Object.assign({}, v.P, { sp1: S.a, sp2: S.b }) : v.P, M = inst && inst.smM || null, it = HDSM.items(P, { M, view: VIEW, lv: 1, only: 'orbit' }); if (!it.length) return false;
       const l = AF_ART.live(it, { px: Math.min(v.q * dev(c), 260), pitch: PITCH, light: lightOf(), shadow: 0, ink: 0.4, t: (P.t || 0) % 600, ss: 1.4 }); if (!l) return false; AF_ART.blit(c, l, o.X, o.Y, v.q, o.alpha == null ? 1 : o.alpha); return true; } catch (e) { fail(e); return false; }
   }
-  return { get gl() { return AF_ART.gl; } /* (tests: to lose it) */, on, ready, warm, release, draw, under, stats, PITCH, VIEW, get fails() { return bad; }, reset() { bad = 0; } };
+  return { get gl() { return AF_ART.gl; } /* (tests: to lose it) */, on, ready, warm, jobs, release, draw, under, stats, PITCH, VIEW, get fails() { return bad; }, reset() { bad = 0; } };
 })();
 if (typeof window !== 'undefined') window.SAMAEL_HD = SAMAEL_HD;
