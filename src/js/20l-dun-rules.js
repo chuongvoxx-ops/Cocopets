@@ -89,7 +89,7 @@ const DunRules = (() => {
     /* the floor's cards at its start: what the floor holds, one after another */
     function announce() {
       if (S.shown) return; S.shown = true; let at = 0.3;
-      const card = (a, b, c2) => { X.after(at, () => X.banner(a, b, c2, 3, true, true)); at += 2.2; };
+      const card = (a, b, c2) => { X.after(at, () => X.banner(a, b, c2, 3, true, false, 'rule')); at += 2.2; };
       if (RU.reversed) card('FORTUNE REVERSED', 'The tide turns in your favour', '#FFE37A');
       if (RU.curse) card('CURSE: ' + RU.curse.name, RU.curse.sub, '#E07BF0');
       if (RU.mboon) card(RU.mboon.name, RU.mboon.sub, '#FF5C5C');
