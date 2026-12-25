@@ -2421,11 +2421,11 @@ GAMES.dungeon = {
     }
     function drawProp(c, p) {
       const T = Tz(), sk = SK(), sp = DunWorld.propSprite(p.kind, TS, sk, p.v, p.biome), k2 = g.zoom / sk * (sp.q || 1) /* v639 HD: (an HD picture has its own sharpness, 31b3d) */, jx = p.flash > 0 ? Math.sin(g.t * 60) * T * 0.08 : 0;
-      if (!(self.GARP_HD && GARP_HD.prop(c, p, jx))) /* v649 HD: the Garden's trees lean in the wind and fade over a pet behind them (333d) */
+      if (!(self.GARP_HD && GARP_HD.prop(c, p, jx)) && !(self.DUNP_HD && DUNP_HD.prop(c, p, jx)) /* vNEXT HD: the desert's (343d) */) /* v649 HD: the Garden's trees lean in the wind and fade over a pet behind them (333d) */
       c.drawImage(sp.cv, snX(sx(p.x) - sp.ax * k2 + jx), snY(sy(p.y) - sp.ay * k2), sp.cv.width * k2, sp.cv.height * k2);
       if (p.flash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = p.flash * 4; blitSized(c, glowSprite(EL(p.el).color), sx(p.x) - T * 0.8, sy(p.y) - T * 1.1, T * 1.6, T * 1.6); c.restore(); }
     }
-    function potV(p) { return (self.BELP_HD ? BELP_HD.potV(p) : 0) || (self.GARP_HD ? GARP_HD.potV(p) : 0) /* v649 HD: (333d) */; }   /* v639 HD: a box's look in an HD rift (31b3d); 0 elsewhere */
+    function potV(p) { return (self.BELP_HD ? BELP_HD.potV(p) : 0) || (self.GARP_HD ? GARP_HD.potV(p) : 0) /* v649 HD: (333d) */ || (self.DUNP_HD ? DUNP_HD.potV(p) : 0) /* vNEXT HD: (343d) */; }   /* v639 HD: a box's look in an HD rift (31b3d); 0 elsewhere */
     function drawPot(c, p) {
       const T = Tz(), kind = p.kind === 'pot' && BIOMES[p.biome] && BIOMES[p.biome].out ? 'urn' : p.kind === 'pot' && (p.v % 3 === 0) ? 'crate' : p.kind === 'barrel' ? 'xbarrel' : p.kind;
       const sk = SK(), sp = DunWorld.propSprite(kind, TS, sk, potV(p), p.biome || F.biome), k2 = g.zoom / sk * (sp.q || 1);   /* v639 HD: (several looks, their own sharpness) */
@@ -2463,7 +2463,7 @@ GAMES.dungeon = {
         c.fillStyle = inner; c.beginPath(); c.ellipse(X, Y, T * 0.22, T * 0.1, 0, 0, 6.283); c.fill();
         const n = h.st === 'warn' ? 3 : 1; for (let i = 0; i < n; i++) { const u = (g.t * (h.st === 'warn' ? 2.5 : 0.8) + i * 0.33 + h.ph) % 1; c.globalAlpha = 1 - u; c.strokeStyle = col; c.lineWidth = 1.5; c.beginPath(); c.arc(X + Math.sin(i * 2 + h.ph) * T * 0.1, Y - u * T * 0.6, T * (0.05 + u * 0.06), 0, 6.283); c.stroke(); } c.globalAlpha = 1;
       } else {
-        const sand = h.kind === 'sandspout';
+        const sand = h.kind === 'sandspout'; if (sand && self.DUNP_HD && DUNP_HD.spout(c, h, X, Y, T, g.t)) return;   /* vNEXT HD: Rift 3's sand spout is a model (343d); its ring on the ground is the engine's as ever */
         c.fillStyle = sand ? '#B5824C' : '#2A1515'; c.beginPath(); c.ellipse(X, Y, T * 0.4, T * 0.2, 0, 0, 6.283); c.fill(); c.strokeStyle = GFX.line; c.lineWidth = 1.5; c.stroke();
         const glow = h.st === 'warn' ? 0.6 + 0.4 * Math.sin(g.t * 20) : 0.35 + 0.1 * Math.sin(g.t * 3 + h.ph);
         c.fillStyle = sand ? `rgba(255,230,170,${glow})` : `rgba(255,${h.st === 'warn' ? 180 : 111},60,${glow})`; c.beginPath(); c.ellipse(X, Y, T * 0.24, T * 0.1, 0, 0, 6.283); c.fill();
@@ -2473,6 +2473,7 @@ GAMES.dungeon = {
       if (!isExp(t.x, t.y)) return;
       const T = Tz(), X = sx(t.x), Y = sy(t.y);
       if (self.CATH_PROPS && CATH_PROPS.trap && CATH_PROPS.trap(c, t, sx, sy, T, g.t)) return;   /* v485 YE: Rift 12's dungeons paint their own mines and laser fences (20zzk3) */
+      if (self.DUNP_HD && DUNP_HD.ward(c, t, sx, sy, T, g.t)) return;   /* vNEXT HD: Rift 3's mine, mouths of darts and flame, light posts as models (343d) */
       if (self.BEL_WARDS && BEL_WARDS.trap(c, t, sx, sy, T, g.t)) return;   /* v642 HD: the Belfry's mine, dart block, flame block and light fence as models (31e) */
       if (t.kind === 'arrow' || t.kind === 'flame') {
         const a = Math.atan2(t.dy, t.dx), fl = t.kind === 'flame';

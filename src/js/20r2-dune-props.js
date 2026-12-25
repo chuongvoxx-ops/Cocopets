@@ -865,7 +865,7 @@ var DUNE_PROPS = (() => {
 
   /* ======================= the light (GPU): props' glows, the puzzles' queued light, motes ======================= */
   // where each prop's live lights are (tiles from its feet; v 0..1, mirrored for 2..3): [dx, dy, r, colour, kind]
-  function glowsOf(kind, v) { const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
+  function glowsOf(kind, v) { const hd = HAS_W && window.DUNP_HD && DUNP_HD.lights(kind, v); if (hd) return hd; /* vNEXT HD: (where the new models' lights are) */ const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
     if (kind === 'pinkcrystal') { out.push([0, -0.75, 0.95, PINK, 'crys']); for (const [x, y, r] of crysTips(kind, vv, m)) out.push([x, y, r * 1.6, '#FFC8EC', 'tip']); }
     else if (kind === 'crystalout') { out.push([0, vv ? -0.5 : -1.0, vv ? 0.7 : 1.3, PINK, 'crys']); for (const [x, y, r] of crysTips(kind, vv, m)) out.push([x, y, r * 1.5, '#FFC8EC', 'tip']); }
     else if (kind === 'mesarock' && vv === 0) out.push([0.6 * m, -0.3, 0.4, PINK, 'crys']);
