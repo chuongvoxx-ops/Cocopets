@@ -201,7 +201,7 @@ var EARTH_HD_CC = (() => {
   /* ================= over: the near half, what flies, dust and light ================= */
   function turned(c, r, s, x, y, a, rot) { c.setTransform(Q.a * cos(rot), Q.a * sin(rot), -Q.a * sin(rot), Q.a * cos(rot), x * Q.a + Q.e, y * Q.a + Q.f); c.globalAlpha = a > 1 ? 1 : a; c.drawImage(r.cv, r.x, r.y, r.w, r.h, -r.ax * s, -r.ay * s, r.w * s, r.h * s); }
   function pebble(c, v, turn, x, y, T, k, a) { const r = PC.bits.fr[0], cw = BC * PC.bits.k, f = ((Math.floor(turn / TAU * BF) % BF) + BF) % BF, i = (v % NB) * BF + f, w = cw, s = T * k / PC.bits.k, sx = r.ax + (i - 0.5) * cw; if (a < 0.01) return; c.globalAlpha = a > 1 ? 1 : a; c.drawImage(r.cv, r.x + max(0, sx), r.y, min(w, r.w - max(0, sx)), r.h, x - w * s / 2 + (max(0, sx) - sx) * s, y - r.ay * s, min(w, r.w - max(0, sx)) * s, r.h * s); }
-  function over(c, f, o) { if (!PC.bits || !PC.bits.ready) return false; const { t, T, X, Y, H, out } = o, P = PEN, sz = sized(o), xb0 = o.XB(0), RR = o.RMAX * T, TAIL = o.shards; place(c); c.save(); crowns(c, o, true, f); c.restore(); c.save();
+  function over(c, f, o) { if (!PC.bits || !PC.bits.ready) return false; const { t, T, X, Y, H, out } = o, P = PEN, sz = sized(o), xb0 = o.XB(0), RR = o.RMAX * T, TAIL = o.shards; place(c); if (!lies(o)) { c.save(); crowns(c, o, true, f); c.restore(); } c.save();
     for (const p of o.pebbles) if (t >= p.t0) pebble(c, p.v, p.ph, H.sx(p.x + (p.jx || 0)), H.sy(p.y) - p.z * T * 1.4, T, p.s * 3.4, out * ss(0, 0.15, t - p.t0));
     for (const q of o.chips) pebble(c, q.v + (q.big ? 1 : 0), q.rot, H.sx(q.x), H.sy(q.y) - q.z * T, T, q.s * (q.big ? 3.9 : 3.4), out * (1 - ss(q.life - 0.3, q.life, q.t)));
     /* the splinters nobody counts: from every spire, on their own arcs worked out from the clock */
@@ -221,6 +221,9 @@ var EARTH_HD_CC = (() => {
     if (t > o.XL + 0.8) for (const r of REC) { if (r.k >= o.NCR) break; const e = (t - o.XL - 0.80 - 0.30 * hs(r.n, 7, 1)) / 0.66 - 0.30; if (e <= 0 || e >= 0.7) continue; const R = o.crowns[r.k].R, w = CS[r.k] * sz * T * (0.70 + 0.5 * e); P.box('dust', H.sx(o.cx + cos(r.az) * R), H.sy(o.cy + sin(r.az) * R * SE) - w * 0.12, w, w * 0.55, 0.75 * out * sin(e / 0.7 * Math.PI), SAND, r.n * 1.3, 0.30 + e, 0, 0, 0.8); }
     P.flush(c, t); c.restore(); return true; }
 
-  return { under, over, PEN, PC, own, pk, flips, SCK, collar, CS, SH, solid, gem, cluster, azOf, tall, leanOf, GEM, ROCK, HT, O };
+  /* once all three tiers are broken, what is left of them lies on the floor: laid before every red warning, pickup and body (20k2f's drawFloor) */
+  const lies = o => o.t > o.XL + 0.35;
+  function floor(c, f, o) { if (!lies(o) || !under(c, f, o)) return; place(c); c.save(); crowns(c, o, true, f); c.restore(); }
+  return { under: (c, f, o) => lies(o) ? !!(PC.bits && PC.bits.ready) : under(c, f, o), over, floor, PEN, PC, own, pk, flips, SCK, collar, CS, SH, solid, gem, cluster, azOf, tall, leanOf, GEM, ROCK, HT, O };
 })();
 if (typeof self !== 'undefined') self.EARTH_HD_CC = EARTH_HD_CC;

@@ -228,6 +228,7 @@
         for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.t += dt; if (p.t < 0) continue; const d = Math.exp(-2 * dt); p.vx *= d; p.vy *= d; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.t >= p.life) puffs.splice(i, 1); }
         for (let i = motes.length - 1; i >= 0; i--) { const p = motes[i]; p.t += dt; p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= Math.exp(-dt * 1.5); if (p.t >= p.life) motes.splice(i, 1); }
       },
+      drawFloor(c, f, X0, Y0, Tz) { if (HDC(f)) { const T = H.X.Tz(); EARTH_HD_CC.floor(c, f, hdo(f, H.sx(cx), H.sy(cy), T)); } },   /* vNEXT HD: the broken stumps, under every warning */
       drawUnder(c, f, X, Y, T) {
         if (HDC(f) && EARTH_HD_CC.under(c, f, hdo(f, X, Y, T))) return;   /* vNEXT HD */
         const t = f.t, out = cl(f.life / 0.5), gone = 1 - sstep(XB(0), XB(0) + 0.5, t), ch = sstep(HOLD, HOLD + CHG, t) * gone;
