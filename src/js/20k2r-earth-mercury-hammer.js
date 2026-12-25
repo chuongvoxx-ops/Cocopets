@@ -369,7 +369,10 @@
     const HPC = { q: null, S: null, r: null };   /* (v628 FE) the last pose's parts: a pure function of pose.q and pose.S, which are only ever replaced (never changed in place), so the same arrays give the same parts */
     function hammerParts() {   // the pose on the screen: origin, axes, model origin (true 3D, tiles from the feet)
       if (!pose.q) return null; if (HPC.q === pose.q && HPC.S === pose.S && HPC.r) return HPC.r; const A = qAxes(pose.q), G = add3(pose.S, A[2], TUNE.arm * hT), Om = add3(G, A[2], -ZG * sH); HPC.q = pose.q; HPC.S = pose.S; return (HPC.r = { A, G, Om }); }
+    /* vNEXT HD: what the new pictures (32c, docs/EARTH-HD.md) read of this cast; one object, asked for when it draws */
+    const HV = { H, me, tier, sH, hT, hands, hasArms, impacts, trails, parts, pose, origin, scrAbs, scrRel, hammerParts, trailQuad, sx: x => H.sx(x), sy: y => H.sy(y), get T() { return T; }, get ph() { return ph; }, get tK() { return tK; }, get endT() { return endT; }, get impT() { return impT; }, get cur() { return cur; } };
     function drawHammer(c) {
+      if (typeof EARTH_HD_MH !== 'undefined' && EARTH_HD_MH && EARTH_HD.use(F, 'mercuryhammer') && EARTH_HD_MH.hammer(c, HV, H.X.Tz())) return;
       if (ph === 'gone' || !pose.q) return; const Tz = H.X.Tz(), O = origin(), hp = hammerParts(); if (!hp) return;
       const X0 = H.sx(O[0]), Y0 = H.sy(O[1] * SE) - O[2] * CE * Tz;
       const P = { X0, Y0, T: Tz, ax: hp.A, O: hp.Om, s: sH, fx: pose.fx, glow: pose.glow * (tier === 2 ? 1.25 : 1), glow2: pose.glow2 };
@@ -400,6 +403,7 @@
       const pc = [H.sx(ctr[0]), H.sy(ctr[1] * SE) - ctr[2] * CE * Tz], pv = v => [v[0] * Rout * Tz, (v[1] * SE - v[2] * CE) * Rout * Tz];
       return { X: pc[0], Y: pc[1], U: pv(U3), V: pv(V3), inner: Rin / Rout }; }
     function drawUnder(c, Tz) {
+      if (typeof EARTH_HD_MH !== 'undefined' && EARTH_HD_MH && EARTH_HD.use(F, 'mercuryhammer') && EARTH_HD_MH.under(c, HV, Tz)) return;
       const FG = gfx(), t = T;
       // the hammer's contact shadow on the floor
       const hp = hammerParts(); let sh = null; if (hp && ph !== 'gone') { const hd = add3(add3(origin(), hp.G), hp.A[2], (ZH - ZG) * sH), z = Math.max(0, hd[2]); sh = { X: H.sx(hd[0]), Y: H.sy(hd[1] * SE), r: Tz * sH * (0.75 + 0.25 * cl(z / 2)), a: 0.32 * (1 - cl(z / (2.2 * hT))) * (1 - pose.fx) }; }
@@ -418,6 +422,7 @@
         if (u < 0.75) { const v = u / 0.75; c.globalAlpha = 0.5 * (1 - v); c.strokeStyle = DUST; c.lineWidth = R * 0.15; H.floorEllipse(c, X, Y, R * (0.3 + 0.9 * Math.sqrt(v))); c.stroke(); } c.restore(); }
     }
     function drawOver(c, Tz) {
+      if (typeof EARTH_HD_MH !== 'undefined' && EARTH_HD_MH && EARTH_HD.use(F, 'mercuryhammer') && EARTH_HD_MH.over(c, HV, Tz)) return;
       const FG = gfx(), t = T, O = origin(), pet = [H.sx(O[0]), H.sy(O[1] * SE) - (0.62 * hT + (me.z || 0)) * Tz, Tz * 0.5 * hT];
       if (FG) { const Q = FG.begin(c, pet);
         // the swing smears and their light
