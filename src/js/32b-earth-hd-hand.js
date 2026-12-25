@@ -18,7 +18,7 @@ var EARTH_HD_GH = (() => {
   const CLIP = 'if(s.w.z<0.){s.al=0.;return;}';
   A.mat(SAND, { n: 'weathered sandstone; colour = its tint; edge = worn; uv = the face in units; free byte .5+: this plate has a gilded rim', g: `${CLIP}
     vec3 p=s.p;float e=s.x.x,a=vn(p*3.3+s.c.r*9.)*.6+vn(p*9.7)*.4,g=vn(p*44.),b=vn(p*19.+3.),st=vn(vec3(p.xy*2.2,(p.z+p.x*.16+a*.03)*46.));
-    vec3 c=cel(s.q*4.3+(a-.5)*.9+s.c.g*17.);float cr=max(sm(.010,.050,c.y-c.x),sm(.50,.34,a+c.z*.22)),ck=1.-cr;
+    vec3 c=cel(s.q*3.1+(a-.5)*.8+s.c.g*17.);float cr=max(sm(.008,.036,c.y-c.x),sm(.56,.40,a+c.z*.25)),ck=1.-cr;
     s.n=normalize(mix(bmp(s,a*.055+b*.030+st*.008+g*.007-ck*.06),flat_(s),.30));
     s.a*=(.52+.66*a)*(.86+.22*st)*(.84+.30*g);s.a=mix(s.a,s.a*vec3(.66,.50,.46),sm(.40,.24,st)*.6);s.a*=mix(1.,.22,ck);s.a*=.90+.16*c.z;
     float w=sm(.34,.90,e+(b-.5)*.9);s.a=mix(s.a,s.a*1.55+vec3(.05,.038,.022),w*.8);s.oc=mix(.5,1.,cr);s.ro=.86;
@@ -58,7 +58,7 @@ var EARTH_HD_GH = (() => {
 
   /* ================= the mason: one cut stone =================
      centre p, half sizes h; o: { b bevel, n cells a side, chip, wob, seed, def(p) (bends it, in the model's space), m, c, face: { axis+sign -> { m } } } */
-  const C1 = ['#CB9E66', '#BC8D57', '#D6B07A', '#AE8150'], TERRA = '#A65B38', DARK = '#372D2A';
+  const C1 = ['#C49A66', '#B58A59', '#CFAB79', '#A67E52'], TERRA = '#A65B38', DARK = '#372D2A';
   function stone(B, p, h, o) {
     o = o || {}; const b = min(o.b == null ? 0.034 : o.b, h[0], h[1], h[2]), n = o.n || 3, sd = o.seed || 1, chip = o.chip == null ? 0.034 : o.chip, wob = o.wob == null ? 0.020 : o.wob;
     const rn = A.rnd(sd * 3 + 1), cuts = []; for (let i = 0; i < (o.cuts == null ? 4 : o.cuts); i++) { const m = A.V3.nrm([(rn() < 0.5 ? -1 : 1) * rn.r(0.35, 1), (rn() < 0.5 ? -1 : 1) * rn.r(0.35, 1), (rn() < 0.5 ? -1 : 1) * rn.r(0.35, 1)]), full = abs(m[0]) * h[0] + abs(m[1]) * h[1] + abs(m[2]) * h[2]; cuts.push([m, full - b * 0.75 - rn.r(0.02, 0.055) * (o.cut || 1)]); }   /* (broken corners: planes that take a little off) */
@@ -70,35 +70,40 @@ var EARTH_HD_GH = (() => {
       B.m(F ? F.m : o.m == null ? SAND : o.m); B.c(o.c || C1[sd % 4]);
       B.grid((a, z) => { const c = [0, 0, 0]; c[ax] = s * h[ax]; c[u] = U[Math.round(a * (U.length - 1))]; c[v] = V[Math.round(z * (V.length - 1))]; return at(c); }, U.length - 1, V.length - 1, { flip: s < 0, e: (a, z) => max(edge(U[Math.round(a * (U.length - 1))], h[u]), edge(V[Math.round(z * (V.length - 1))], h[v])), uv: (a, z) => (F && F.uv ? F.uv(U[Math.round(a * (U.length - 1))] / h[u], V[Math.round(z * (V.length - 1))] / h[v]) : [U[Math.round(a * (U.length - 1))] + sd * 0.7, V[Math.round(z * (V.length - 1))] + ax]) }); }
     return B; }
+  /* a length of finger: a squarish limb swept along a curve in the plane across `side`; W half its width, H half its thickness (functions of t 0..1 along it), its ends cut and bevelled */
+  function digit(B, pts, side, W, H, o) { o = o || {}; const C = A.spline(pts, 5), n = C.length - 1, sd = o.seed || 1, seg = o.seg || 18, L = [0]; for (let i = 1; i <= n; i++) L.push(L[i - 1] + A.V3.len(A.V3.sub(C[i], C[i - 1]))); const TT = L[n], bv = o.bev == null ? 0.030 : o.bev, rows = [[0, 0.02, 0], [0, 0.62, 0], [0, 0.90, bv * 0.25], [0, 1, bv]]; for (let i = 1; i < n; i++) if (L[i] > bv * 1.6 && L[i] < TT - bv * 1.6) rows.push([i, 1, null]); rows.push([n, 1, -bv], [n, 0.90, -bv * 0.25], [n, 0.62, 0], [n, 0.02, 0]);
+    const F = C.map((p, i) => { const t = A.V3.nrm(A.V3.sub(C[min(n, i + 1)], C[max(0, i - 1)])), s = A.V3.nrm(A.V3.sub(side, A.V3.mul(t, A.V3.dot(side, t)))); return [s, A.V3.cross(t, s), t]; }), pw = 2 / (o.sq || 3.6), se = v => Math.sign(v) * Math.pow(abs(v), pw);
+    const at = (r, v) => { const [i, k, off] = rows[r], a = v * TAU + 0.2, f = F[i], d = off == null ? L[i] : i ? TT + off : off, t = cl(d / TT); let ca = se(cos(a)), sa = se(sin(a)); const w = (typeof W === 'function' ? W(t) : W) * k, h = (typeof H === 'function' ? H(t) : H) * k, p = C[i], q = [0, 1, 2].map(j => p[j] + f[0][j] * ca * w + f[1][j] * sa * h + f[2][j] * (off || 0)); const m = (n3(q[0] * 7 + sd, q[1] * 7, q[2] * 7) - 0.5) * 0.022 + ss(0.60, 0.74, n3(q[0] * 13 + sd * 2, q[1] * 13, q[2] * 13)) * 0.020 * ss(0.62, 0.9, abs(ca * sa)); return [0, 1, 2].map(j => q[j] - (f[0][j] * ca + f[1][j] * sa) * m); };
+    B.m(o.m == null ? SAND : o.m).c(o.c || C1[sd % 4]); return B.grid((u, v) => at(Math.round(u * (rows.length - 1)), v), rows.length - 1, seg, { cv: true, flip: true, e: (u, v) => { const r = Math.round(u * (rows.length - 1)), a = v * TAU + 0.2; return max(rows[r][1] === 1 ? 0 : 0.2, rows[r][2] != null && rows[r][1] > 0.8 ? 0.9 : 0, 0.85 * ss(0.72, 1, abs(se(cos(a)) * se(sin(a))))); }, uv: (u, v) => { const [i, k, off] = rows[Math.round(u * (rows.length - 1))]; return [(off == null ? L[i] : i ? TT : 0) + k * 0.05 + sd * 0.7, abs(v - 0.5) * 0.9 + sd * 1.3]; } }); }
   /* a bend round a point: turned by a about x (rx), y (ry), z (rz) */
   const turn = (o, rx, ry, rz) => p => { let x = p[0] - o[0], y = p[1] - o[1], z = p[2] - o[2]; if (ry) { const c = cos(ry), s = sin(ry), t = x * c + z * s; z = -x * s + z * c; x = t; } if (rx) { const c = cos(rx), s = sin(rx), t = y * c - z * s; z = y * s + z * c; y = t; } if (rz) { const c = cos(rz), s = sin(rz), t = x * c - y * s; y = x * s + y * c; x = t; } return [x + o[0], y + o[1], z + o[2]]; };
 
   /* ================= the fist: its parts =================
      j: the old part whose flight and fall it follows (the glints and puffs of 20k2nh come at that moment) */
-  const FX = [-0.420, -0.140, 0.141, 0.408], FW = [0.128, 0.133, 0.129, 0.115], FZ = [0.040, 0, 0.022, 0.090];
+  const FX = [-0.424, -0.141, 0.142, 0.412], FW = [0.128, 0.134, 0.129, 0.114], FZ = [0.040, 0, 0.024, 0.095], X1 = [1, 0, 0];
   let FIST = null;
   function fist() {
     if (FIST) return FIST; const B = A.builder(1), P = [];
     const part = (rank, j, fn) => { B.bn(P.length); fn(); P.push({ rank, j, c: null, r: 0 }); };
     const gilt = v => B.fr(v ? 0.8 : 0);
-    part(0, 0, () => { gilt(0); stone(B, [0, 0.02, 0.52], [0.46, 0.27, 0.42], { m: CORE, c: DARK, b: 0.10, wob: 0.05, seed: 3 }); stone(B, [0, 0.01, 1.15], [0.27, 0.19, 0.24], { m: CORE, c: DARK, b: 0.08, wob: 0.05, seed: 5 }); });
-    /* the first bones: the striking face, seen as it tips over us */
-    for (let i = 0; i < 4; i++) part(1, 1 + i, () => { const x = FX[i], w = FW[i], z = FZ[i]; gilt(1); stone(B, [x, -0.05, 0.135 + z], [w, 0.235, 0.135], { b: 0.05, seed: 11 + i, c: C1[i], fine: [-3, i ? 1 : -1] }); });
-    /* the second bones, the ones the viewer sees: a broad knuckle below, over it the plate with the rune, a dark joint between */
-    for (let i = 0; i < 4; i++) part(2, 5 + i, () => { const x = FX[i], w = FW[i], z = FZ[i], fi = [2, -3, i ? 1 : -1];
-      gilt(0); stone(B, [x, 0.33, 0.36 + z], [w * 0.80, 0.115, 0.29], { m: CORE, c: DARK, b: 0.05, n: 2, seed: 21 + i });
-      gilt(1); stone(B, [x, 0.345, 0.135 + z], [w * 1.02, 0.160, 0.135], { b: 0.070, n: 4, seed: 31 + i, c: C1[(i + 1) % 4], fine: fi, wob: 0.012, def: q => [q[0], q[1] + 0.030 * (1 - Math.pow((q[2] - 0.135 - z) / 0.135, 2)), q[2]] });
-      stone(B, [x, 0.395, 0.455 + z], [w * 0.95, 0.095, 0.165], { b: 0.038, n: 4, chip: 0.026, wob: 0.010, seed: 41 + i, c: C1[(i + 2) % 4], fine: [2, i ? 1 : -1], def: q => { const k = 1 - 0.10 * ss(0.45, 0.62, q[2] - z); return [x + (q[0] - x) * k, q[1] - 0.05 * ss(0.42, 0.63, q[2] - z), q[2]]; }, face: { 2: { m: RUNE + i * 0.1, uv: (a, b) => [-b, a] } } }); });
-    /* their ends, tucked into the palm */
-    for (let i = 0; i < 4; i++) part(2, 5 + i, () => { const x = FX[i], w = FW[i], z = FZ[i]; gilt(0); stone(B, [x, 0.300, 0.695 + z * 0.8], [w * 0.92, 0.115, 0.070], { b: 0.050, n: 2, seed: 51 + i, c: C1[(i + 3) % 4] }); });
-    /* the thumb: its mound, its two bones laid across the fingers, its nail */
-    part(2, 10, () => { gilt(0); const D = turn([-0.32, 0.17, 0.93], 0, 0.34, 0); stone(B, [-0.335, 0.165, 0.915], [0.230, 0.205, 0.180], { b: 0.095, n: 4, seed: 61, c: C1[0], fine: [2, -1, 3], def: D }); });
-    part(3, 11, () => { gilt(1); stone(B, [-0.430, 0.430, 0.760], [0.180, 0.120, 0.130], { b: 0.062, n: 4, seed: 71, c: C1[2], fine: [2, -1, 3], def: turn([-0.43, 0.43, 0.76], 0, 0.34, 0.50) }); });
-    part(3, 12, () => { gilt(0); const D = turn([-0.10, 0.545, 0.69], 0, 0.15, 0.06); stone(B, [-0.080, 0.548, 0.690], [0.265, 0.105, 0.122], { b: 0.078, n: 5, seed: 72, c: TERRA, fine: [2, 1, 3], wob: 0.012, def: q => { const k = 1 - 0.16 * ss(0.02, 0.19, q[0]) + 0.05 * exp(-Math.pow((q[0] + 0.02) * 14, 2)) * -1; return D([q[0], 0.548 + (q[1] - 0.548) * k, 0.69 + (q[2] - 0.69) * k]); } });
-      gilt(1); stone(B, [0.098, 0.640, 0.694], [0.066, 0.018, 0.066], { b: 0.018, n: 2, chip: 0.008, cuts: 2, cut: 0.4, seed: 73, c: C1[2], def: D }); });
-    /* the heel of the palm: a broad plate and a smaller one over it */
-    part(2, 9, () => { gilt(0); stone(B, [0.260, 0.140, 0.920], [0.265, 0.205, 0.180], { b: 0.085, n: 4, seed: 81, c: C1[1], fine: [2, 1, 3], def: turn([0.26, 0.14, 0.92], 0, -0.26, 0) }); });
-    part(3, 9, () => { gilt(1); stone(B, [0.215, 0.345, 0.900], [0.150, 0.036, 0.085], { b: 0.026, n: 3, seed: 82, c: C1[3], def: turn([0.215, 0.345, 0.90], 0.12, -0.20, -0.05) }); });
+    part(0, 0, () => { gilt(0); stone(B, [0, 0.0, 0.52], [0.46, 0.29, 0.40], { m: CORE, c: DARK, b: 0.10, wob: 0.05, seed: 3 }); stone(B, [0, 0.0, 1.18], [0.32, 0.22, 0.30], { m: CORE, c: DARK, b: 0.08, wob: 0.05, seed: 5 }); });
+    /* the fingers. Their first bones run forward under the fist: the striking face, seen as it tips over us */
+    const TN = ['#C8996150', '#C39359', '#CE9F68', '#BC8C54'].map(c => c.slice(0, 7));
+    for (let i = 0; i < 4; i++) part(1, 1 + i, () => { const x = FX[i], w = FW[i], z = FZ[i]; gilt(1); digit(B, [[x, -0.31, 0.200 + z], [x, -0.16, 0.140 + z], [x, 0.10, 0.128 + z]], X1, w, t => 0.125 + 0.018 * (1 - t), { seed: 11 + i, c: TN[i], seg: 14 }); });
+    /* the bend and the second bone, what the viewer sees of each: a great square knuckle, a back that narrows upward, the rune's plate set on it */
+    for (let i = 0; i < 4; i++) part(2, 5 + i, () => { const x = FX[i], w = FW[i], z = FZ[i], l = i === 3 ? -0.03 : 0;
+      gilt(1); digit(B, [[x, 0.135, 0.128 + z], [x, 0.27, 0.130 + z], [x, 0.372, 0.168 + z], [x, 0.405, 0.30 + z], [x, 0.395, 0.47 + z + l], [x, 0.360, 0.585 + z + l]], X1, t => w * (1.02 - 0.10 * ss(0.45, 1, t) + 0.05 * exp(-Math.pow((t - 0.40) * 5, 2))), t => 0.124 + 0.030 * exp(-Math.pow((t - 0.40) * 5.5, 2)) - 0.012 * ss(0.6, 1, t), { seed: 31 + i, c: TN[i], seg: 20 });
+      stone(B, [x, 0.512, 0.405 + z + l * 0.5], [w * 0.74, 0.028, 0.130], { b: 0.018, n: 4, chip: 0.012, wob: 0.006, cuts: 3, cut: 0.5, seed: 41 + i, c: C1[(i + 2) % 4], fine: [2], def: q => [q[0], q[1] - 0.10 * (q[2] - 0.40 - z), q[2]], face: { 2: { m: RUNE + i * 0.1, uv: (a, b) => [-b, a] } } }); });
+    /* their last bones, curled into the palm under the thumb */
+    for (let i = 0; i < 4; i++) part(2, 5 + i, () => { const x = FX[i], w = FW[i], z = FZ[i], l = i === 3 ? -0.03 : 0; gilt(0); digit(B, [[x, 0.345, 0.612 + z + l], [x, 0.280, 0.700 + z * 0.8 + l], [x, 0.150, 0.735 + z * 0.6 + l]], X1, t => w * (0.92 - 0.10 * t), 0.105, { seed: 51 + i, c: TN[i], seg: 12, bev: 0.04 }); });
+    /* the thumb: its mound, then two bones laid across the fingers, and its nail */
+    part(2, 10, () => { gilt(0); stone(B, [-0.345, 0.170, 0.945], [0.225, 0.215, 0.175], { b: 0.120, n: 4, seed: 61, c: C1[0], fine: [2, -1, 3], cuts: 3, def: turn([-0.34, 0.17, 0.94], 0, 0.30, 0) }); });
+    part(3, 11, () => { gilt(1); digit(B, [[-0.560, 0.250, 0.905], [-0.530, 0.400, 0.850], [-0.420, 0.515, 0.790], [-0.285, 0.580, 0.745]], [0.25, 0.1, 1], t => 0.118 + 0.022 * exp(-Math.pow((t - 0.45) * 4, 2)), 0.112, { seed: 71, c: '#D2A46C', seg: 18 }); });
+    part(3, 12, () => { gilt(1); digit(B, [[-0.258, 0.590, 0.735], [-0.140, 0.628, 0.705], [0.030, 0.625, 0.670], [0.150, 0.585, 0.655], [0.205, 0.545, 0.650]], [0.2, 0, 1], t => (0.128 + 0.012 * exp(-Math.pow((t - 0.55) * 5, 2))) * (1 - 0.28 * ss(0.72, 1, t)), t => 0.106 * (1 - 0.20 * ss(0.7, 1, t)), { seed: 72, c: '#D2A46C', seg: 20, bev: 0.05 });
+      stone(B, [0.100, 0.712, 0.662], [0.075, 0.016, 0.070], { b: 0.014, n: 2, chip: 0.008, cuts: 2, cut: 0.3, seed: 73, c: '#DDBB88', def: turn([0.10, 0.71, 0.66], 0.05, 0.10, -0.24) }); });
+    /* the heel of the palm: a broad stone and a smaller plate over it */
+    part(2, 9, () => { gilt(0); stone(B, [0.265, 0.150, 0.930], [0.260, 0.215, 0.165], { b: 0.105, n: 4, seed: 81, c: C1[1], fine: [2, 1, 3], cuts: 3, def: turn([0.26, 0.14, 0.92], 0, -0.22, 0) }); });
+    part(3, 9, () => { gilt(1); stone(B, [0.245, 0.366, 0.925], [0.140, 0.030, 0.080], { b: 0.022, n: 3, seed: 82, c: TERRA, def: turn([0.245, 0.366, 0.925], 0.14, -0.18, -0.05) }); });
     /* the back of the hand (its edge shows at both sides) and the little finger's side */
     part(3, 14, () => { gilt(0); stone(B, [-0.275, -0.255, 0.58], [0.265, 0.075, 0.300], { b: 0.05, n: 2, seed: 91, c: C1[2], fine: [-1, 3] }); });
     part(3, 13, () => { gilt(0); stone(B, [0.270, -0.255, 0.58], [0.255, 0.075, 0.300], { b: 0.05, n: 2, seed: 92, c: C1[0], fine: [1, 3] }); });
@@ -106,22 +111,22 @@ var EARTH_HD_GH = (() => {
     part(3, 20, () => { gilt(0); stone(B, [0.530, 0.030, 0.52], [0.045, 0.235, 0.235], { b: 0.035, seed: 94, c: C1[3], fine: [1, 2] }); });
     part(3, 15, () => { gilt(0); stone(B, [-0.555, 0.040, 0.52], [0.045, 0.215, 0.235], { b: 0.035, seed: 95, c: C1[3], fine: [-1, 2] }); });
     /* the wrist */
-    part(4, 21, () => { stone(B, [-0.145, 0.080, 1.130], [0.150, 0.150, 0.090], { b: 0.040, seed: 101, c: C1[3] }); });
-    part(4, 18, () => { stone(B, [0.160, 0.075, 1.125], [0.140, 0.150, 0.095], { b: 0.040, seed: 102, c: C1[2] }); });
-    part(4, 19, () => { stone(B, [0, -0.125, 1.13], [0.27, 0.085, 0.090], { b: 0.040, n: 2, seed: 103, c: C1[0], fine: [3] }); });
+    part(4, 21, () => { gilt(0); stone(B, [-0.180, 0.110, 1.110], [0.175, 0.165, 0.085], { b: 0.045, seed: 101, c: C1[3] }); });
+    part(4, 18, () => { stone(B, [0.185, 0.105, 1.105], [0.170, 0.165, 0.090], { b: 0.045, seed: 102, c: C1[2] }); });
+    part(4, 19, () => { stone(B, [0, -0.150, 1.11], [0.33, 0.095, 0.090], { b: 0.040, n: 2, seed: 103, c: C1[0], fine: [3] }); });
     /* the band: bronze, cast with two ribs, broken open at the front right; an amber stone in it */
-    const band = (a0, a1) => { const pr = [[0, 0], [1, 0.004], [1, 0.032], [0.5, 0.042], [0.5, 0.112], [1, 0.122], [1, 0.154], [0, 0.158]], n = max(4, Math.round((a1 - a0) * 6)), at = (a, q, w) => [cos(a) * w * 1.08, 0.005 + sin(a) * w * 0.82, 1.190 + q[1] + 0.014 * sin(a * 2 + 1)]; B.m(BRONZE).c('#C08A3C'); B.grid((u, v) => { const a = lerp(a0, a1, u), q = pr[Math.round(v * 7)], jag = u < 0.01 || u > 0.99 ? 0.05 * (hs(Math.round(v * 7), Math.round(a * 9)) - 0.5) : 0; return at(a + jag, q, 0.298 + 0.045 * q[0] + 0.012 * (n3(a * 5, q[1] * 30, 3) - 0.5)); }, n, 7, { e: (u, v) => [0, 0.6, 1, 0.1, 0.1, 1, 1, 0.4][Math.round(v * 7)], flip: true });
-      for (const a of [a0, a1]) B.grid((u, v) => { const q = pr[Math.round(v * 7)]; return at(a, q, 0.298 + 0.045 * q[0] - u * 0.05); }, 1, 7, { e: () => 0.5 }); };
-    part(5, 22, () => { band(1.02, 4.0); const x = cos(1.66) * 0.338 * 1.08, y = 0.005 + sin(1.66) * 0.338 * 0.82; B.m(GEM).c('#E08A20'); B.ell([x, y + 0.008, 1.268], [0.056, 0.036, 0.050], { seg: 8, rings: 5 }); B.m(BRONZE).c('#C08A3C'); const r = []; for (let i = 0; i <= 12; i++) { const t = i / 12 * TAU; r.push([x + cos(t) * 0.062, y + 0.010, 1.268 + sin(t) * 0.056]); } B.tube(r, 0.013, { seg: 5, cap: 0, e: () => 0.9 }); });
+    const band = (a0, a1) => { const pr = [[0, 0], [1, 0.004], [1, 0.032], [0.5, 0.042], [0.5, 0.112], [1, 0.122], [1, 0.154], [0, 0.158]], n = max(4, Math.round((a1 - a0) * 6)), at = (a, q, w) => [cos(a) * w * 1.08, 0.005 + sin(a) * w * 0.82, 1.190 + q[1] + 0.014 * sin(a * 2 + 1)]; B.m(BRONZE).c('#C08A3C'); B.grid((u, v) => { const a = lerp(a0, a1, u), q = pr[Math.round(v * 7)], jag = u < 0.01 || u > 0.99 ? 0.05 * (hs(Math.round(v * 7), Math.round(a * 9)) - 0.5) : 0; return at(a + jag, q, 0.360 + 0.045 * q[0] + 0.012 * (n3(a * 5, q[1] * 30, 3) - 0.5)); }, n, 7, { e: (u, v) => [0, 0.6, 1, 0.1, 0.1, 1, 1, 0.4][Math.round(v * 7)], flip: true });
+      for (const a of [a0, a1]) B.grid((u, v) => { const q = pr[Math.round(v * 7)]; return at(a, q, 0.360 + 0.045 * q[0] - u * 0.05); }, 1, 7, { e: () => 0.5 }); };
+    part(5, 22, () => { band(1.02, 4.0); const x = cos(1.66) * 0.400 * 1.08, y = 0.005 + sin(1.66) * 0.400 * 0.82; B.m(GEM).c('#E08A20'); B.ell([x, y + 0.008, 1.268], [0.056, 0.036, 0.050], { seg: 8, rings: 5 }); B.m(BRONZE).c('#C08A3C'); const r = []; for (let i = 0; i <= 12; i++) { const t = i / 12 * TAU; r.push([x + cos(t) * 0.062, y + 0.010, 1.268 + sin(t) * 0.056]); } B.tube(r, 0.013, { seg: 5, cap: 0, e: () => 0.9 }); });
     part(5, 22, () => band(4.25, 6.90));
     /* the broken forearm: standing slabs with torn tops, and pieces that never quite join it */
     const torn = (sd, z0, k) => q => (q[2] > z0 ? [q[0], q[1], q[2] + (n3(q[0] * 9 + sd, q[1] * 9, 4) - 0.55) * k * ss(z0, z0 + 0.12, q[2])] : q);
-    part(6, 23, () => stone(B, [-0.140, 0.080, 1.385], [0.125, 0.120, 0.075], { b: 0.035, n: 4, seed: 111, c: C1[1], fine: [2, 3], def: torn(1, 1.35, 0.22) }));
-    part(6, 24, () => stone(B, [0.125, 0.075, 1.410], [0.125, 0.120, 0.100], { b: 0.035, n: 4, seed: 112, c: C1[3], fine: [2, 3], def: torn(5, 1.36, 0.28) }));
-    part(6, 25, () => stone(B, [-0.01, -0.105, 1.430], [0.225, 0.080, 0.120], { b: 0.035, n: 4, seed: 113, c: C1[0], fine: [2, 3], def: torn(9, 1.36, 0.32) }));
-    part(6, 23, () => stone(B, [-0.225, 0.04, 1.575], [0.058, 0.050, 0.044], { b: 0.03, n: 2, wob: 0.03, seed: 121, c: TERRA, def: turn([-0.225, 0.04, 1.575], 0.5, 0.4, 0.6) }));
-    part(6, 24, () => stone(B, [0.060, 0.09, 1.650], [0.072, 0.054, 0.050], { b: 0.03, n: 2, wob: 0.03, seed: 122, c: C1[2], def: turn([0.06, 0.09, 1.65], -0.4, 0.5, 0.3) }));
-    part(6, 25, () => stone(B, [0.245, 0.0, 1.600], [0.042, 0.046, 0.038], { b: 0.025, n: 2, wob: 0.03, seed: 123, c: C1[0], def: turn([0.245, 0, 1.6], 0.3, -0.6, 0.2) }));
+    part(6, 23, () => stone(B, [-0.195, 0.115, 1.440], [0.175, 0.165, 0.110], { b: 0.040, n: 4, seed: 111, c: C1[1], fine: [2, -1, 3], def: torn(1, 1.40, 0.26) }));
+    part(6, 24, () => stone(B, [0.180, 0.110, 1.455], [0.165, 0.165, 0.125], { b: 0.040, n: 4, seed: 112, c: C1[3], fine: [2, 1, 3], def: torn(5, 1.40, 0.34) }));
+    part(6, 25, () => stone(B, [-0.01, -0.145, 1.480], [0.320, 0.095, 0.150], { b: 0.040, n: 4, seed: 113, c: C1[0], fine: [2, 3], def: torn(9, 1.40, 0.38) }));
+    part(6, 23, () => stone(B, [-0.285, 0.06, 1.640], [0.066, 0.050, 0.044], { b: 0.03, n: 2, wob: 0.03, seed: 121, c: TERRA, def: turn([-0.285, 0.06, 1.64], 0.5, 0.4, 0.6) }));
+    part(6, 24, () => stone(B, [0.045, 0.10, 1.700], [0.080, 0.054, 0.050], { b: 0.03, n: 2, wob: 0.03, seed: 122, c: C1[2], def: turn([0.045, 0.10, 1.70], -0.4, 0.5, 0.3) }));
+    part(6, 25, () => stone(B, [0.300, 0.02, 1.690], [0.048, 0.046, 0.038], { b: 0.025, n: 2, wob: 0.03, seed: 123, c: C1[0], def: turn([0.30, 0.02, 1.69], 0.3, -0.6, 0.2) }));
     const mesh = B.done(); mesh.boneBB.forEach((b, k) => { const q = P[k]; q.c = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2]; q.r = Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2; q.i = k; });
     return (FIST = { mesh, P, n: P.length }); }
 
@@ -166,8 +171,10 @@ var EARTH_HD_GH = (() => {
   /* the plates: [angle, hinge radius, length, width, tilt in degrees, thickness]; made once from a seed */
   const RING = (() => { const L = [], put = (n, a0, r, len, w, tilt, th, ring) => { for (let i = 0; i < n; i++) { const h = k => A.hsh(i * 13 + k, ring * 77, 5), a = a0 + (i + (h(1) - 0.5) * 0.5) / n * TAU; L.push({ a, r: r + (h(2) - 0.5) * 0.28, L: len * (0.82 + 0.4 * h(3)), w: w * (0.82 + 0.4 * h(4)), tilt: tilt * (0.75 + 0.5 * h(5)) * PI / 180, th: th * (0.85 + 0.4 * h(6)), ring, seed: ring * 100 + i, h: h(7) }); } }; put(8, 0.22, 2.50, 1.20, 1.75, 47, 0.38, 0); put(10, 0.05, 2.92, 0.80, 1.25, 23, 0.26, 1); return L; })();
   const FC = ['#96846C', '#8B7860', '#A2917A', '#83715A'], KF = [0.52, 1];
+  /* the box of some items on the screen (tiles round their own origin), above the floor, with room for their shadow */
+  function boxOf(mk, n) { const b = [9, 9, -9, -9]; for (let k = 0; k < n; k++) for (const it of mk(k)) { const F = new Float32Array(it.g.v), cz = cos(it.rz || 0), sz = sin(it.rz || 0), cx = cos(it.rx || 0), sx = sin(it.rx || 0); for (let i = 0; i < it.g.n; i++) { const x = F[i * 10], y = F[i * 10 + 1], z = F[i * 10 + 2], y2 = y * cx - z * sx, z2 = y * sx + z * cx + (it.z || 0); if (z2 < -0.12) continue; const X = x * cz - y2 * sz, Y = (x * sz + y2 * cz) * SE - max(0, z2) * CE; if (X < b[0]) b[0] = X; if (X > b[2]) b[2] = X; if (Y < b[1]) b[1] = Y; if (Y > b[3]) b[3] = Y; } } return [b[0] - 0.05, b[1] - 0.05, b[2] + 0.20, b[3] + 0.07]; }
   /* a sheet: many small things baked as one picture, side by side, and cut out again. add(items, box in tiles [left, top, right, bottom] round its own origin) */
-  function sheet(W) { const C = []; let x = 0, y = 0, h = 0; return { C, add(mk, b, tag) { const w = b[2] - b[0] + 0.12; if (x + w > W) { x = 0; y += h; h = 0; } const c = { X: x - b[0] + 0.06, Y: (y - b[1] + 0.06) / SE, b, mk, tag }; x += w; h = max(h, b[3] - b[1] + 0.12); C.push(c); return C.length - 1; }, items: k => { const L = []; for (const c of C) for (const it of c.mk(k)) { it.x = (it.x || 0) + c.X; it.y = (it.y || 0) + c.Y; L.push(it); } return L; } }; }
+  function sheet(W) { const C = []; return { C, add(mk, b, n) { C.push({ X: 0, Y: 0, b: b || boxOf(mk, n || 1), mk }); return C.length - 1; }, pack() { let x = 0, y = 0, h = 0; for (const c of C.slice().sort((p, q) => q.b[3] - q.b[1] - p.b[3] + p.b[1])) { const b = c.b, w = b[2] - b[0] + 0.04; if (x + w > W) { x = 0; y += h; h = 0; } c.X = x - b[0] + 0.02; c.Y = (y - b[1] + 0.02) / SE; x += w; h = max(h, b[3] - b[1] + 0.04); } return y + h; }, items: k => { const L = []; for (const c of C) for (const it of c.mk(k)) { it.x = (it.x || 0) + c.X; it.y = (it.y || 0) + c.Y; L.push(it); } return L; } }; }
   /* one cell on the canvas: its origin at x, y (screen), T a tile, stretched kx, ky about that origin */
   function cell(c, pic, sh, i, fr, x, y, T, kx, ky, a) { if (!pic || !(a > 0.004)) return; const r = pic.fr[fr] || pic.fr[0]; if (!r) { A.draw(c, pic, x, y, T, 0, 0.001); return; } pic.at = performance.now(); const q = sh.C[i], b = q.b, k = pic.k, sx = Math.floor(r.ax + (q.X + b[0]) * k), sy = Math.floor(r.ay + (q.Y * SE + b[1]) * k), sw = min(r.w - sx, Math.ceil((b[2] - b[0]) * k)), sh1 = min(r.h - sy, Math.ceil((b[3] - b[1]) * k)), s = T / k, ox = sx - r.ax - q.X * k, oy = sy - r.ay - q.Y * SE * k;
     const g = c.globalAlpha; if (a < 1) c.globalAlpha = g * a; c.drawImage(r.cv, r.x + sx, r.y + sy, sw, sh1, x + ox * s * kx, y + oy * s * ky, sw * s * kx, sh1 * s * ky); if (a < 1) c.globalAlpha = g; }
@@ -180,14 +187,15 @@ var EARTH_HD_GH = (() => {
     B.m(RUBBLE); for (let i = 0; i < 46; i++) { const a = rn() * TAU, r = R * Math.pow(rn(), 0.6) * 0.92, s = rn.r(0.08, 0.26) * (r < 0.9 ? 1.25 : 0.9); B.c(rn() < 0.45 ? '#4A3D36' : rn() < 0.6 ? '#8F7657' : '#A98C64'); B.at(cos(a) * r, sin(a) * r, -0.02 + (1.86 - r) * 0.10, { rz: rn() * 6, rx: rn.s(0.6) }, () => B.rock([0, 0, 0], [s, s * rn.r(0.7, 1), s * rn.r(0.55, 0.9)], i + 40, { sub: 1, flat: true, cuts: 5, rough: 0.22 })); } return B.done(); }
 
   const SH = sheet(10.6), SF = sheet(5.05), ST = { plates: [], stones: 0, pit: 0, rocks: 0 };
-  /* the first sheet, painted three times (a plate a third, two thirds and wholly risen) */
-  RING.forEach((q, i) => { let g = null; const rz = q.a + PI / 2, c = cos(q.a), s = sin(q.a), hw = q.w * 0.55, ci = abs(s) * hw + abs(c) * 0.1, hi = q.L * sin(q.tilt) * 1.1 + 0.08, ho = q.L * cos(q.tilt) * 1.08; /* its box: hinge line, raised edge */
-    const xs = [-abs(s) * hw, abs(s) * hw], inx = -c * ho, iny = -s * ho * SE, yy = abs(c) * hw * SE; const b = [min(xs[0], xs[0] + inx) - 0.24, min(-yy, -yy + iny - hi * CE) - 0.10, max(xs[1], xs[1] + inx) + 0.34, max(yy, yy + iny) + 0.22];
-    ST.plates[i] = SH.add(k => { g = g || plate(q.L, q.w, q.th, q.seed + 5, { c: FC[i % 4], s: '#6E573F' }); const K = KF[k], L = [{ g, rz, rx: q.tilt * K, z: -0.02 + (1 - K) * -0.10 }]; if (q.rk === undefined) { const B = A.builder(1), rn = A.rnd(q.seed + 900); B.m(RUBBLE); for (let j = 0; j < 5; j++) { const s2 = rn.r(0.09, 0.20) * (q.ring ? 0.7 : 1); B.c(j % 2 ? '#54463C' : '#8A7050'); B.at(rn.s(hw * 0.75), q.L * rn.r(0.45, 0.85), 0.02, { rz: rn() * 6, rx: rn() }, () => B.rock([0, 0, 0], [s2, s2 * 0.8, s2 * 0.7], j + q.seed, { sub: 1, flat: true, cuts: 5, rough: 0.2 })); } q.rk = B.done(); } L.push({ g: q.rk, rz, z: -0.16 + 0.16 * K }); return L; }, b, i); });
-  /* the second, once: the pit, handfuls of loose stones, tumbling stones (three of them, eight turns each) */
-  ST.pit = SF.add(() => [{ g: pitMesh(), noInk: false }], [-2.10, -1.24, 2.10, 1.18]);
-  const NCL = 6; ST.stones = SF.C.length; for (let i = 0; i < NCL; i++) { let g = null; SF.add(() => { if (!g) { const B = A.builder(1), rn = A.rnd(i + 300); B.m(RUBBLE); for (let j = 0; j < 4; j++) { const s = rn.r(0.035, 0.105) * (j ? 0.8 : 1.15); B.c(rn() < 0.5 ? '#A08765' : rn() < 0.5 ? '#B79C74' : '#7A654E'); B.at(rn.s(0.22), rn.s(0.26), s * 0.45, { rz: rn() * 6, rx: rn() }, () => B.rock([0, 0, 0], [s, s * 0.8, s * 0.7], j + i * 9, { sub: 1, flat: true, cuts: 5, rough: 0.2 })); } g = B.done(); } return [{ g }]; }, [-0.36, -0.27, 0.40, 0.27]); }
-  ST.rocks = SF.C.length; { const G = []; for (let v = 0; v < 3; v++) for (let j = 0; j < 8; j++) SF.add(() => { const g = G[v] || (G[v] = (() => { const B = A.builder(1); B.m(RUBBLE).c(['#A98C64', '#5A4A40', '#B4693F'][v]); B.rock([0, 0, 0], [0.20, 0.155, 0.135], v * 7 + 3, { sub: 2, flat: true, cuts: 8, rough: 0.2 }); return B.done(); })()); return [{ g, rx: j / 8 * TAU, rz: v + j * 0.4, z: 0.6, noShadow: true }]; }, [-0.23, -0.6 * CE - 0.21, 0.23, -0.6 * CE + 0.21]); }
+  /* the first sheet, painted twice (a plate half risen and wholly): the plates with the rubble under them; the second: the pit, handfuls of loose stones, tumbling stones (three, eight turns each) */
+  const NCL = 6;
+  function sheets() { if (SH.C.length) return;
+    RING.forEach((q, i) => { const g = plate(q.L, q.w, q.th, q.seed + 5, { c: FC[i % 4], s: '#6E573F' }), B = A.builder(1), rn = A.rnd(q.seed + 900), rz = q.a + PI / 2, hw = q.w * 0.5; B.m(RUBBLE); for (let j = 0; j < 7; j++) { const z = rn.r(0.10, 0.24) * (q.ring ? 0.66 : 1); B.c(j % 3 ? '#4A3E36' : '#806A4E'); B.at(rn.s(hw * 0.62), q.L * cos(q.tilt) * rn.r(0.30, 0.86), rn.r(0, 0.5) * q.L * sin(q.tilt) * 0.6, { rz: rn() * 6, rx: rn() }, () => B.rock([0, 0, 0], [z, z * 0.8, z * 0.7], j + q.seed, { sub: 1, flat: true, cuts: 5, rough: 0.2 })); } const rk = B.done();
+      ST.plates[i] = SH.add(k => [{ g, rz, rx: q.tilt * KF[k], z: -0.02 - (1 - KF[k]) * 0.10 }, { g: rk, rz, z: -0.30 * (1 - KF[k]) }], null, 2); });
+    ST.pit = SF.add((g => () => [{ g }])(pitMesh())); ST.stones = SF.C.length;
+    for (let i = 0; i < NCL; i++) { const B = A.builder(1), rn = A.rnd(i + 300); B.m(RUBBLE); for (let j = 0; j < 4; j++) { const z = rn.r(0.035, 0.105) * (j ? 0.8 : 1.15); B.c(rn() < 0.5 ? '#8E7759' : rn() < 0.5 ? '#A48C68' : '#66543F'); B.at(rn.s(0.22), rn.s(0.26), z * 0.45, { rz: rn() * 6, rx: rn() }, () => B.rock([0, 0, 0], [z, z * 0.8, z * 0.7], j + i * 9, { sub: 1, flat: true, cuts: 5, rough: 0.2 })); } const g = B.done(); SF.add(() => [{ g }]); }
+    ST.rocks = SF.C.length; for (let v = 0; v < 3; v++) { const B = A.builder(1); B.m(RUBBLE).c(['#A98C64', '#5A4A40', '#A66440'][v]); B.rock([0, 0, 0], [0.20, 0.155, 0.135], v * 7 + 3, { sub: 2, flat: true, cuts: 8, rough: 0.2 }); const g = B.done(); for (let j = 0; j < 8; j++) SF.add(() => [{ g, rx: j / 8 * TAU, rz: v + j * 0.4, z: 0.6, noShadow: true }], [-0.23, -0.6 * CE - 0.21, 0.23, -0.6 * CE + 0.21]); }
+    ST.h = [SH.pack(), SF.pack()]; }
 
   let P1 = null, P2 = null;
   const PEN = EARTH_HD.pen('gods hand', {
@@ -213,9 +221,9 @@ var EARTH_HD_GH = (() => {
     const t = f.t, X = V.X, T = X.Tz(), X0 = X.sx(V.tx), Y0 = X.sy(V.ty), al = alphaOf(f), sc = V.RAD / RMAX, R = V.RAD * T, U = V.TUNE, L = f.hdL || (f.hdL = plan(V)); if (!L || !fist()) return false;
     const g0 = c.globalAlpha; if (al < 1) c.globalAlpha = g0 * al;
     if (t < U.impact + 0.05) {   /* the shadow: wide and thin while it hangs, close and black as it comes */
-      const fp = V.fistAt(t), hi = max(0, fp.Tf[2] - 0.5 * V.Sz), near = cl(1 - hi / (U.height + 0.2 * V.tier + 0.8)), ga = ss(U.rise0, U.rise0 + 0.8, t), w = V.Sz * T * lerp(1.02, 0.70, near); PEN.floor('shade', X0 + T * 0.10 * (1 - near), Y0, w, (0.42 + 0.42 * near) * ga, '#0A0604', near); const rg = V.runeAt(t); if (rg > 0.05) PEN.floor('glow', X0, Y0, R * (0.62 + 0.25 * near), min(0.6, 0.34 * rg * (0.35 + near)), AMBER, 0.4); PEN.flush(c, t); }
+      const fp = V.fistAt(t), hi = max(0, fp.Tf[2] - 0.5 * V.Sz), near = cl(1 - hi / (U.height + 0.2 * V.tier + 0.8)), ga = ss(U.rise0, U.rise0 + 0.8, t), w = V.Sz * T * lerp(1.02, 0.70, near); PEN.floor('shade', X0 + T * 0.10 * (1 - near), Y0, w, (0.42 + 0.42 * near) * ga, '#0A0604', near); const rg = V.runeAt(t); if (rg > 0.05) PEN.floor('glow', X0, Y0, R * (0.62 + 0.25 * near), min(0.45, 0.20 * rg * (0.35 + near)), AMBER, 0.2); PEN.flush(c, t); }
     else if (f.hitDone) { const p = t - U.impact, left = U.life - t, TT = T * sc, heat = exp(-p * 1.55);
-      { const k = (0.5 + 0.5 * ss(0, 0.06, p)) * (0.55 + 0.45 * ss(0, 0.5, left)); cell(c, P2, SF, ST.pit, 0, X0, Y0, TT, k, k, cl(left / 0.35)); }
+      { const k = (0.5 + 0.5 * ss(0, 0.06, p)) * (0.30 + 0.70 * ss(0.12, 0.62, left)); cell(c, P2, SF, ST.pit, 0, X0, Y0, TT, k, k, cl((left - 0.10) / 0.16)); }
       drawCracks(X0, Y0, TT, p, left, heat);
       if (p < 0.9) PEN.floor('glow', X0, Y0, R * 0.86, (0.75 * exp(-p * 7) + 0.22 * heat) * 0.9, AMBER, 0.35);
       if (p < 0.34) { const q = p / 0.34; PEN.floor('shock', X0, Y0, R * 1.05, (1 - q) * 0.95, GOLD, 0.30 + 0.66 * (1 - (1 - q) * (1 - q)), f.seed % 7, 0.030, 0.55); }
@@ -261,9 +269,9 @@ precision highp float;in vec2 u;out vec4 o;uniform float K;void main(){float r=l
     PEN.flush(c, t); return true; }
 
   EARTH_HD.skill('godshand', { range: 'earthgh', pens: [PEN], pics: E => [
-      () => { fist(); A.sendMesh(FIST.mesh); return null; },
-      () => (P1 = E.pic('earthgh:plates', (q, ph, k) => SH.items(k), { h: 1, q: 1, frames: 2, shadow: 0.8 })),
-      () => (P2 = E.pic('earthgh:floor', q => SF.items(0), { h: 1, q: 1, shadow: 0 }))], free() { P1 = P2 = null; if (FIST) A.freeMesh(FIST.mesh); } });
+      () => { fist(); A.sendMesh(FIST.mesh); return null; }, () => { sheets(); return null; },
+      () => (P2 = E.pic('earthgh:floor', q => SF.items(0), { h: 1, q: 1, shadow: 0 })),
+      () => (P1 = E.pic('earthgh:plates', (q, ph, k) => SH.items(k), { h: 1, q: 1, frames: 2, shadow: 0.8 }))], free() { P1 = P2 = null; if (FIST) A.freeMesh(FIST.mesh); } });
   return { under, ent, fist, pose, plan, S1, RING, CRACKS, SH, SF, ST, get pics() { return [P1, P2]; }, PEN, cell };
 })();
 if (typeof self !== 'undefined') self.EARTH_HD_GH = EARTH_HD_GH;
