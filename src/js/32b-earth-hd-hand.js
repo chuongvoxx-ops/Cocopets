@@ -243,7 +243,7 @@ var EARTH_HD_GH = (() => {
   });
 
   /* ================= the drawing ================= */
-  const AMBER = '#FFA63A', GOLD = '#FFD27A', PALE = '#FFF1D2', DUST = '#C4A780', F8 = new Float32Array(8), BL = [0, 0, 0], IT = { g: null, bones: S1.bones, f: F8 }, ITEMS = [IT], BOX = [0, 0, 0, 0], OPT = { px: 0, pitch: EARTH_HD.PITCH, light: EARTH_HD.LIGHT, shadow: 0, ink: 0.62, inkFire: 1, t: 0, sky: 0, ss: 1.4, box: BOX };
+  const AMBER = '#FFA63A', GOLD = '#FFD27A', PALE = '#FFF1D2', DUST = '#C4A780', F8 = new Float32Array(8), BL = [0, 0, 0], IT = { g: null, bones: S1.bones, f: F8 }, ITEMS = [IT], BOX = [0, 0, 0, 0], OPT = { px: 0, pitch: EARTH_HD.PITCH, light: EARTH_HD.LIGHT, shadow: 0, selfShadow: 0, ink: 0.62, inkFire: 1, t: 0, sky: 0, ss: 1.4, box: BOX };
   /* the fist as it stands in the floor does not move, only its light dies: its picture is kept and made again now and then (kp: its place from the cast's own point, device pixels; f: whose it is) */
   let KEEP = null; const KP = { f: null, x: 0, y: 0, w: 0, h: 0, k: 0, t: -1 };
   let WK = 1; const taper = u => max(min(1.1, WK), WK * Math.pow(1 - u, 0.72));
@@ -284,10 +284,13 @@ precision highp float;in vec2 u;out vec4 o;uniform float K;void main(){float r=l
     BOX[0] = (a0 - ox) / k; BOX[1] = (b0 - oy) / k; BOX[2] = (a1 - ox - 1e-3) / k; BOX[3] = (b1 - oy - 1e-3) / k;
     const me = V.me, veil = me.y < V.ty + 0.2 && !me.dead, still = KEEP && straight && !veil && t > U.impact + 0.16 && t < V.crm - 0.02, rx = Math.round(ox), ry = Math.round(oy);
     if (still && KP.f === f && KP.k === k && t - KP.t < (t < U.impact + 0.36 ? 0.030 : 0.062) && a0 - rx >= KP.x && b0 - ry >= KP.y && a1 - rx <= KP.x + KP.w && b1 - ry <= KP.y + KP.h) { lay(c, M, KEEP, 0, 0, KP.w, KP.h, rx + KP.x, ry + KP.y, al); return true; }
+    /* hanging in the air, whole: made anew every second frame, moved with the hand in between (its turn is a fraction of a degree a frame); as sharp, half the work */
+    const hov = !still && KEEP && straight && !veil && t > V.asm + 0.06 && t < U.fall - 0.02, zf = hov ? V.fistAt(t).Tf[2] : 0;
+    if (hov && KP.f === f && KP.k === k && t - KP.t < 0.021 && t > KP.t && KP.z != null) { const dy = Math.round((KP.z - zf) * CE * k); if (dy <= 0 || KP.y + ry > 0) { lay(c, M, KEEP, 0, 0, KP.w, KP.h, rx + KP.x, ry + KP.y + dy, al); return true; } }
     const ru = V.runeAt(t), gl0 = V.glowAt(t), hang = t < U.impact; F8[0] = min(1.6, hang ? ru * 1.05 : ru + 0.10 * exp(-(t - U.impact))); F8[1] = hang ? min(1.4, ru) * 0.95 : 1.5 * exp(-(t - U.impact) * 3.2); F8[2] = V.dustAt(t); F8[3] = hang ? (t < U.hover ? 0.6 * ss(0.7, U.hover, t) : 0.6 + 3.9 * cl((t - U.hover) / (U.fall - U.hover - 0.05))) : 4.5; F8[4] = V.tier === 2 ? 1 : V.tier === 1 ? 0.35 : 0; F8[5] = V.wearAt(t); F8[6] = gl0 * 0.9;
     IT.g = FIST.mesh; OPT.ss = OPT.fix || (t < V.asm || t > V.crm + 0.1 ? 1.2 : 1.4); OPT.px = k; OPT.t = t; const l = A.live(ITEMS, OPT); if (!l) return false;
     if (veil) { const px = V.X.sx(me.x) * M.a + M.e - a0, py = (V.X.sy(me.y) - T * 0.45) * M.d + M.f - b0; hole(l, px, py, T * 0.95 * dev, 0.62); }
-    if (still && l.sw <= KEEP.width && l.sh <= KEEP.height) { const g = KEEP.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(l.cv, 0, 0, l.sw, l.sh, 0, 0, l.sw, l.sh); KP.f = f; KP.k = k; KP.t = t; KP.x = a0 - rx; KP.y = b0 - ry; KP.w = l.sw; KP.h = l.sh; }
+    if ((still || hov) && l.sw <= KEEP.width && l.sh <= KEEP.height) { const g = KEEP.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(l.cv, 0, 0, l.sw, l.sh, 0, 0, l.sw, l.sh); KP.f = f; KP.k = k; KP.t = t; KP.x = a0 - rx; KP.y = b0 - ry; KP.w = l.sw; KP.h = l.sh; KP.z = hov ? zf : null; }
     if (straight) lay(c, M, l.cv, 0, 0, l.sw, l.sh, a0, b0, al); else A.blit(c, l, X0, Y0, T, al); return true; }
   /* one to one on the canvas's own pixels */
   function lay(c, M, cv, sx, sy, w, h, x, y, a) { const g = c.globalAlpha; c.globalAlpha = g * a; c.drawImage(cv, sx, sy, w, h, (x - M.e) / M.a, (y - M.f) / M.d, w / M.a, h / M.d); c.globalAlpha = g; }
