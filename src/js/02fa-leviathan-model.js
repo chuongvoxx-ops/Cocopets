@@ -973,7 +973,8 @@ const LEVI_GL = (() => {
   function drawAnima(c, k, x, y, size, t, o) {
     o = o || {}; const hd = !!HDX(); if (!hd && !ensure()) return false;
     const ip = o.inst && o.inst.lvP, P = ip || idlePose(k, t || 0); if (ip && o.inst.lvPre) try { o.inst.lvPre(ip); } catch (e) {} if (!ip) { { const y0 = hd ? 0.72 : 0.85; P.yaw = o.flip ? PI - y0 : y0; } P.live = 0.8; P._sec = MENU[k] || (MENU[k] = {}); }   // (v554 LM: a menu's springs kept per form)
-    const K = ip ? size / (o.inst.lvK || 7.5) : size / (hd ? 13.2 : 10.5);
+    const K = ip ? size / (o.inst.lvK || 7.5) : size / (hd ? 14 : 10.5);
+    if (hd && !ip) { x += K * 1.7 * (o.flip ? -1 : 1); y -= K * 1.5; }   /* vNEXT HD: its long fin and tail reach farther back than its head reaches ahead: the whole of it in the middle of a card */
     const r = draw(c, { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha, inst: ip ? o.inst : null });
     if (o.inst && ip) o.inst.lvOut = r; if (o.out) o.out.r = r;
     return !!r;
