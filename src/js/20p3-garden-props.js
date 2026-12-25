@@ -148,7 +148,7 @@ var GARDEN_PROPS = (() => {
   const CAPS = [[[-0.42, 1.0, 0.34, 0], [0.4, 0.82, 0.29, 1], [0, 1.5, 0.46, 2]], [[-0.36, 1.25, 0.38, 3], [0.44, 0.9, 0.3, 2], [0.02, 1.6, 0.44, 1]]];
   const CAPCOL = [[[0.37, 0.79, 0.75], '#B9FFF4'], [[0.6, 0.48, 0.88], '#E2D4FF'], [[0.88, 0.48, 0.66], '#FFD6EA'], [[0.44, 0.69, 0.91], '#D6EEFF']];
   const LILIES = [[[-0.36, -1.0, 0.95], [0.38, -0.92, 0.85], [0.02, -1.4, 1.05]], [[-0.42, -1.12, 0.9], [0.4, -1.04, 0.95], [-0.02, -1.5, 1.0]]];
-  function glowsOf(kind, v) { const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
+  function glowsOf(kind, v) { const hd = HAS_W && window.GARP_HD && GARP_HD.lights(kind, v); if (hd) return hd; /* vNEXT HD: (where the new models' lights are) */ const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
     if (kind === 'eggtree') for (const [x, y] of EGGS[vv].slice(0, 3 + vv + ((v | 0) % 2))) out.push([x * m, y + 0.06, 0.55, GOLD, 'egg']);
     else if (kind === 'bulbtree') for (const [s, dx, ty] of BULBS[vv]) out.push([s * dx * m, ty - 0.14, 0.75, ROSE, 'bulb']);
     else if (kind === 'glowcaps') for (const [x, h, r, ci] of CAPS[vv]) out.push([x * m, -h + 0.02, r * 1.9, CAPCOL[ci][1], 'cap']);
@@ -282,7 +282,7 @@ var GARDEN_PROPS = (() => {
     const cv = mkc(S.w, S.h); cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1;   // (the work canvas, read back often, given back at once: the plain copy is kept)
     const ms = now() - t0; STATS.painted++; STATS.paintMs += ms; budMs += ms; return { cv, ax: S.ax, ay: S.ay, P }; }
   const keyOf = (name, v, P) => name + '|' + v + '|' + P;
-  function sprite(name, v, P, force) { if (!DEF[name] || !BP()) return null; P = Math.max(8, Math.round(P || BASE || 48)); const key = keyOf(name, v, P); let s = CACHE.get(key); if (s) return s;
+  function sprite(name, v, P, force) { if (HAS_W && window.GARP_HD) { const h = GARP_HD.old(name, v, force); if (h) return h; } /* vNEXT HD: the new trees and undergrowth (333b..d) */ if (!DEF[name] || !BP()) return null; P = Math.max(8, Math.round(P || BASE || 48)); const key = keyOf(name, v, P); let s = CACHE.get(key); if (s) return s;
     const t = now(); if (t - budT > 30) { budT = t; budMs = 0; } if (!force && budMs > 12) return null;   // (a painting budget: what does not fit waits a frame)
     s = paint(name, v, P); if (s) { if (CACHE.size > 120) release(true); CACHE.set(key, s); } return s; }
   const qP = P => Math.max(8, Math.round(Math.exp(Math.round(Math.log(P) * 10) / 10)));   // (steps of ~10%)
@@ -896,7 +896,7 @@ var GARDEN_PROPS = (() => {
     for (let i = 0; i < 10; i++) { const a = rnd() * Math.PI, d = R + 2.0 + rnd() * 1.2; if (Math.sin(a) < 0.5) list.push({ x: C.x + Math.cos(a) * d, y: C.y + Math.sin(a) * d, kind: ['glowcaps', 'starlily', 'giantfern', 'mossrock'][i % 4], v: i % 4, k: 9100 + i }); }
     list.sort((p, q) => p.y - q.y); AR.trees = list; AR.X = X; };
   function arenaDraw(c, X) { const L = AR.trees; if (!L || AR.X !== X) return; const T = X.Tz(), W = X.W(), Hh = X.H();
-    for (const p of L) { const Xs = X.sx(p.x), Ys = X.sy(p.y); if (Xs < -T * 3 || Xs > W + T * 3 || Ys < -T * 1 || Ys > Hh + T * 5) continue; draw(c, p.kind, p.v % 2, Xs, Ys, T, { flip: p.v >= 2 }); } }
+    for (const p of L) { const Xs = X.sx(p.x), Ys = X.sy(p.y); if (Xs < -T * 3 || Xs > W + T * 3 || Ys < -T * 1 || Ys > Hh + T * 5) continue; const hd = HAS_W && window.GARP_HD && GARP_HD.on(); /* vNEXT HD: (four of each, lit from one side) */ draw(c, p.kind, hd ? p.v : p.v % 2, Xs, Ys, T, { flip: !hd && p.v >= 2 }); } }
 
   const API = { draw, sprite: (n, v, P) => sprite(n, v, P, true), tex, texJobs, texNear, trimKinds, HPK, DEBRIS, BURSTS, AR, arena: { floor: arenaFloor, sky: arenaSky, hook: () => hookArena() }, has: n => !!DEF[n] && !!BP(), warm, release, glowsOf, install, OLD, OLDB, DEF, TDEF, KINDS, vista, lights, EXTRA_WARM, qP,
     get var() { return VAR; }, setVar, varOf, PALV, LIGHT, VOID_ID,   // v437 GR: the section drawn
