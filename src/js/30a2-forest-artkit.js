@@ -218,7 +218,7 @@ ${d}
   c+=uRim*s.ri*pow(1.-nv,2.6)*sm(-.1,.7,dot(n,normalize(vec3(.35,-.72,.62))))*mix(.35,1.,ao)*(.35+dif*1.6);
   c+=s.sh*s.a*(uSky+uKey*.4*lit)*pow(1.-nv,2.)*1.4;
   c+=s.em; c=mix(c,uSky*.9,uExtra.y); c=max(c,0.); c=c*(1.+c*.12)/(1.+c*.42); /* tone */ c=pow(c,vec3(1./2.2));
-  oC=vec4(c,1.)*s.al*uTint.a; if(uPx.y>1.5)oC.a=0.; float z=clamp(.5-dot(s.w,uV)*uD.x+uD.y,0.002,.998); oN=vec4(n.x*.5+.5,n.z*.5+.5,floor(z*255.)/255.,fract(z*255.)); if(uExtra.w>.5||uPx.y>.5)oN=vec4(0.); }`;   /* (a laid-over item leaves the ink's buffer as it was, also where the driver writes it in spite of drawBuffers) */
+  oC=vec4(c,1.)*s.al*uTint.a; if(uPx.y>1.5)oC.a=0.; float z=clamp(.5-dot(s.w,uV)*uD.x+uD.y,0.002,.998); oN=vec4(n.x*.5+.5,n.z*.5+.5,floor(z*255.)/255.,fract(z*255.)); if(uExtra.w>.5||uPx.y>.5||s.sh<-.5)oN=vec4(0.); }`;   /* vNEXT: s.sh -1: this place wears no ink (what is seen through water, 35a) */   /* (a laid-over item leaves the ink's buffer as it was, also where the driver writes it in spite of drawBuffers) */
   const FS_CATCH = `
 void main(){ vec3 p=vW; float a=1.-shT(0,p,.002,.028),b=0.; for(int i=1;i<5;i++)b+=1.-shT(i,p,.004,.05); b=sm(.30,.95,b*.25); if(uPx.w<.5)b=a*.5; /* (open sky is only gone where several of its directions agree: one alone would print a ghost of the thing on the ground) */ vec2 e=abs(vU*2.-1.); float f=(1.-sm(.8,1.,max(e.x,e.y))); float k=(a*.36+b*.46)*f*uTint.a; k=min(k,.72); oC=vec4(uShade*.10,1.)*k; float g=max(0.,1.-length((p.xy-uGp.xy)*uGp.z)); g=g*g*(.55+.45*g)*uGl.w*f; oC=vec4(uGl.rgb,1.)*g+oC*(1.-g*.8); if(oC.a<.004)discard; oN=vec4(0.); }`;
   const FS_DEPTH = `#version 300 es
