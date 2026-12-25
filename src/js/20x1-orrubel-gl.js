@@ -181,7 +181,7 @@ const ORB3 = (() => {
     /* the roots: each from its socket to its planted foot, the knee up and out; the tip curling */
     for (let i = 0; i < 5; i++) { const a = ROOT_A[i], S = toB([Math.cos(a) * RS, Math.sin(a) * RS, RZ]), F = P.feet ? P.feet[i] : null;
       const f = F ? [F[0] + Math.cos(a) * 0.45 * dead, F[1] + Math.sin(a) * 0.45 * dead, F[2] || 0] : [Math.cos(a) * FOOT_R, Math.sin(a) * FOOT_R, 0];
-      const J = ik2(S, [f[0], f[1], f[2] + 0.12], LU, LL, [Math.cos(a) * 0.6, Math.sin(a) * 0.6, 1 - 0.75 * dead]), K = J.E, W = J.W, rg = P.rootGlow || 0;
+      const J = ik2(S, [f[0], f[1], f[2] + 0.12], LU, LL, [Math.cos(a) * 0.6, Math.sin(a) * 0.6, 1 - 0.75 * Math.max(dead, P.slump || 0)])   /* vNEXT HD: (slump: 336b asks for low knees under the open petals; the rules never do) */, K = J.E, W = J.W, rg = P.rootGlow || 0;
       I('rootU', frameXZ(vsub(K, S), [0, 0, 1]), S, { wear: 0.2 + i * 0.11, spill: rg });
       I('rootL', frameXZ(vsub(W, K), [0, 0, 1]), K, { wear: 0.27 + i * 0.11, spill: rg });
       const dh = vnrm([W[0] - P0[0], W[1] - P0[1], 0]), cu = P.curl ? P.curl[i] : 0.25; I('rootT', frameXZ([dh[0] * Math.cos(cu), dh[1] * Math.cos(cu), Math.sin(cu)], [0, 0, 1]), W, { wear: 0.33 + i * 0.11, spill: rg });
@@ -437,7 +437,7 @@ const ORB3 = (() => {
     S.fx.push({ kind: 'spear', x: s.x, y: s.y, t: 0, life: 0.9, seed: Math.random() * 40 }); }
   function slamFx(FX, s) { const S = st3(FX, FX.m), g = s.gaps && s.gaps.length > 1 ? s.gaps : [[0, 0.4], [Math.PI, 0.4]]; S.fx.push({ kind: 'slamw', x: s.x, y: s.y, r0: s.r0, r1: s.r1, g1: wrapA(g[0][0]), g2: wrapA(g[1][0]), t: 0, life: 0.55, seed: Math.random() * 40 }); }
   function peelFx(FX) { const S = st3(FX, FX.m); S.fx.push({ kind: 'peel', t: 0, life: 0.9, seed: Math.random() * 40 }); }
-  const fxOn = () => !!fg();
+  const fxOn = () => !!HDo() || !!fg();   /* (vNEXT HD: the new effects need no painter) */
   /* a Cradle Pod on the GPU: its picture kept for each stage of its cracking at the zoom (sways as a picture), its glow as before */
   const PODC = new Map();
   function drawPod(c, FX, o, X, Y, T, t) { const HK = HDo(); if (HK && HK.pod(c, FX, o, X, Y, T, t)) return true;   /* vNEXT HD */ if (!glOn() || !MESH) return false; const cracked = 1 - o.hp / o.maxhp, ck = Math.min(3, Math.floor(cracked * 4)), sw = Math.sin(t * 1.6 + o.idx * 2) * 0.08;
