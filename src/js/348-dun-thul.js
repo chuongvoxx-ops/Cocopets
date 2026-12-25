@@ -107,7 +107,7 @@ const DUN_THUL = (() => {
   }
 
   /* ================= the arm: from its root along x, its back up (z), the suckers under it ================= */
-  const NA = 24, LA = 11.5, BS = LA / (NA - 1), CLW = NA, NBA = NA + 2, RA = u => (0.13 + 0.86 * pow(1 - u, 1.08)) * (1 + 0.30 * exp(-sq(u / 0.075))) , PRG = [[0, 0.20, 0.03], [0, -0.20, 0.03]];
+  const NA = 24, LA = 11.5, BS = LA / (NA - 1), CLW = NA, NBA = NA + 2, RA = u => (0.21 + 0.80 * pow(1 - u, 1.0)) * (1 + 0.30 * exp(-sq(u / 0.075))) , PRG = [[0, 0.20, 0.03], [0, -0.20, 0.03]];
   const onArm = p => { const f = cl(p[0] / BS, 0, NA - 1.001), i = floor(f); return [i, i + 1, f - i]; };
   const armPt = (x, a, k) => { const u = cl(x / LA), r = RA(u), c = cos(a), n = sin(a), bk = max(0, c), w = x * 5.6 + 1.3 * sin(a * 2 + 0.5) + 1.0 * sin(x * 1.7), f = pow(1 - abs(sin(w)), 2.4), long = 0.045 * cos(a * 4 + sin(x * 0.8)) * bk; const e = 1 + long - 0.085 * f * (0.35 + 0.65 * bk) + 0.030 * sin(x * 13 + a * 3) * bk * (1 - u); HD[0] = f * (0.4 + 0.6 * bk); const kk = r * e * (k == null ? 1 : k); return [x, kk * AF_B2.se(n, 2.15), kk * (c > 0 ? 0.96 : 0.80) * AF_B2.se(c, c > 0 ? 2 : 2.5)]; };
   const armN = a => nrm([0, sin(a), cos(a)]);
@@ -121,8 +121,8 @@ const DUN_THUL = (() => {
       for (const [x0, a0, n, r0] of [[1.6, 0.85, 8, 0.15], [3.3, -0.95, 8, 0.13], [5.2, 0.6, 6, 0.10], [2.4, -1.7, 5, 0.12]]) for (let i = 0; i < n; i++) { const t = i * 2.4, d = sqrt((i + 0.3) / n), a = a0 + sin(t) * d * 0.42, x = x0 + cos(t) * d * 0.55, s = r0 * (1.2 - 0.6 * d) * (0.75 + 0.5 * hash(i + x0)); barn(K, armPt(x, a, 0.96), armN(a), s, i + x0 * 9, 9); }
       { const p = armPt(2.75, 0.55, 0.9); shaft(K, p, [-0.35, 0.75, 1], 1.15, 0.055, 3, 0); } });
     /* the end: a scythe of bone, two claws that lie along it and open */
-    K.on([NA - 1], () => {}); K.on(NA - 1, () => { K.ell([LA - 0.05, 0, 0], [0.24, 0.17, 0.16], M.HIDE + 0.1, 10, 6); K.horn([[LA - 0.10, 0, 0.02], [LA + 0.55, 0, 0.16], [LA + 1.15, 0, -0.02], [LA + 1.42, 0, -0.62]], 0.165, M.BONE, 14, 9, { pw: 0.60 }); for (let i = 0; i < 3; i++) K.wire(Array.from({ length: 13 }, (_, j) => { const a = j / 12 * TAU, r = 0.175 - 0.012 * i; return [LA + 0.02 + 0.08 * i, cos(a) * r, 0.02 + sin(a) * r]; }), () => 0.022, M.BONE + 0.1, 5); });
-    SG.forEach((g, i) => K.on(CLW + i, () => K.horn([[LA - 0.12, 0.12 * g, -0.02], [LA + 0.32, 0.34 * g, 0.05], [LA + 0.74, 0.32 * g, -0.06], [LA + 0.98, 0.08 * g, -0.36]], 0.115, M.BONE, 11, 8, { pw: 0.60 })));
+    K.on([NA - 1], () => {}); K.on(NA - 1, () => { K.ell([LA - 0.05, 0, 0], [0.30, 0.235, 0.215], M.HIDE + 0.1, 10, 6); K.horn([[LA - 0.10, 0, 0.02], [LA + 0.55, 0, 0.16], [LA + 1.15, 0, -0.02], [LA + 1.42, 0, -0.62]], 0.215, M.BONE, 14, 9, { pw: 0.60 }); for (let i = 0; i < 3; i++) K.wire(Array.from({ length: 13 }, (_, j) => { const a = j / 12 * TAU, r = 0.232 - 0.016 * i; return [LA + 0.02 + 0.08 * i, cos(a) * r, 0.02 + sin(a) * r]; }), () => 0.022, M.BONE + 0.1, 5); });
+    SG.forEach((g, i) => K.on(CLW + i, () => K.horn([[LA - 0.12, 0.12 * g, -0.02], [LA + 0.32, 0.34 * g, 0.05], [LA + 0.74, 0.32 * g, -0.06], [LA + 0.98, 0.08 * g, -0.36]], 0.145, M.BONE, 11, 8, { pw: 0.60 })));
   }
 
   /* ================= what the surfaces are =================
@@ -145,13 +145,13 @@ const DUN_THUL = (() => {
       c=mix(c,lin(vec3(.17,.09,.17)),br*.40*(1.-.4*C));c=mix(c,lin(vec3(.80,.62,.66)),sc*.75);
       c*=mix(1.,.26,sm(.20,.95,cr)*(1.-.5*un));c*=mix(vec3(.46,.42,.62),vec3(1.),fs);if(k<.05)c*=mix(.62,1.,sm(-1.6,1.2,s.p.z))*mix(1.,.55,s.x.y*sm(.75,1.,s.x.z));
       /* fine lines across the skin, pores */
-      vec3 ep=s.p-vec3(2.55,0.,.95);float pr=length(vec2(ep.y*.91,dot(ep,vec3(-.717,0.,.697))));float ly=arm?dot(p,vec3(8.5,1.1,.9))+A*8.:mix(p.z*7.5+p.x*1.2+A*9.,pr*17.+A*3.+B*2.,sm(.25,.60,br));float l1=abs(sin(ly+C*.9)),l2=abs(sin(dot(p,arm?vec3(2.4,5.,4.):vec3(4.6,5.2,1.1))+B*5.+A*4.)),ln=max((1.-sm(.02,.34,l1))*(.55+.45*B),(1.-sm(.02,.26,l2))*.55)*fine(s,5.);c*=1.-.50*ln*(1.-un*.45);
+      vec3 ep=s.p-vec3(2.55,0.,.95);float pr=length(vec2(ep.y*.91,dot(ep,vec3(-.717,0.,.697))));float ly=arm?dot(p,vec3(8.5,1.1,.9))+A*8.:mix(p.z*5.2+p.x*1.2+A*8.,pr*9.5+A*3.+B*2.,sm(.25,.60,br));float l1=abs(sin(ly+C*.9)),l2=abs(sin(dot(p,arm?vec3(2.4,5.,4.):vec3(4.6,5.2,1.1))+B*5.+A*4.)),ln=max((1.-sm(.02,.34,l1))*(.55+.45*B),(1.-sm(.02,.26,l2))*.55)*fine(s,5.);c*=1.-.50*ln*(1.-un*.45);
       /* old wounds, long since white: long cuts, some crossed by the marks of teeth */
       { vec2 sg=(arm?vec2(p.x*.62,p.y*.9-p.z*.6):vec2(p.y*.50+p.x*.2,p.z*.50-p.x*.1))+B*.05,si=floor(sg),sr=h22(si+3.);vec2 sd=mat2(cos(sr.x*3.1),-sin(sr.x*3.1),sin(sr.x*3.1),cos(sr.x*3.1))*(fract(sg)-.5-(sr.yx-.5)*.25);float sl=(1.-sm(.25,.40,abs(sd.x)))*step(.42,sr.y),sw=(1.-sm(.006,.020,abs(sd.y+.07*sin(sd.x*6.+sr.y*9.))))*sl,tk=(1.-sm(.05,.16,abs(fract(sd.x*17.)-.5)))*(1.-sm(.030,.050,abs(sd.y+.07*sin(sd.x*6.+sr.y*9.))))*sl*step(.72,sr.y);c=mix(c,lin(vec3(.74,.68,.74)),max(sw,tk*.7)*.72*(1.-un));}
-      float h=B*.050+C*.016+D*.0022-ln*.026-ring*.008+dot1*.010-cr*.02;s.n=bmp(s,h);
+      float h=B*.050+C*.016+D*.0022-ln*.013-ring*.008+dot1*.010-cr*.02;s.n=bmp(s,h);
       /* sand: on what looks up, in the folds, caked at the ground; and water still running off the rest */
       float dst=sat(sm(.78,1.25,nz*.95+(A-.5)*.9+(C-.5)*.30)*.50*(1.-un)*(.70+.6*D)*mix(1.,.45,br)+(cr*.26*sm(.15,.75,nz)+ln*.14*sm(.3,.8,nz))*(.5+C)*(1.-un)+cake*(.50+.6*(C-.5)))*(1.-.45*s.f1.y);c=mix(c,lin(${SANDC})*(.50+.40*D+.25*C)*mix(.55,1.,fs),sat(dst));
-      float wet=sm(.42,.62,vn(vec3(p.xy*1.9,p.z*.55+s.t*.10))+.22*s.f1.y)*(1.-sat(dst*1.4));s.a=c*mix(1.,.78,wet);s.ro=mix(.66,.17,wet);s.ro=mix(s.ro,.97,sat(dst*1.3));s.ri=.80*(1.-dst);s.sh=.22*(1.-wet);s.tr=.10+.18*un;s.oc=mix(1.,.45,cr);
+      float wet=sm(.42,.62,vn(vec3(p.xy*1.9,p.z*.55+s.t*.10))+.22*s.f1.y)*(1.-sat(dst*1.4));s.a=c*mix(1.,.78,wet);s.ro=mix(.66,.17,wet);s.ro=mix(s.ro,.97,sat(dst*1.3));s.ri=.45*(1.-dst);s.sh=.22*(1.-wet);s.tr=.10+.18*un;s.oc=mix(1.,.45,cr);
       /* a light far down in it: it gathers as he does, and shows in his wounds */
       float vn1=net,wv=pow(.5+.5*sin((arm?s.p.x*.9:s.p.z*1.4)-s.f1.w),3.);s.em=${AMB}*vn1*(.02+.10*p2+s.f1.z*(.20+.75*wv))*(1.-dst)*(1.-.6*un);
       float hk=sm(.30,.42,hurt)*.5+sm(.62,.74,hurt)*.5;if(hk>.01){vec3 ch=cel(vec2(p.x*.55+p.z*.40,p.y*.62-p.z*.3)+B*.35);float cw=(ch.y-ch.x)*.55,cm=sm(.62-.2*hk,.72-.2*hk,vn(p*.7+9.));s.a=mix(s.a,lin(vec3(.10,.02,.05)),(1.-sm(.03,.09,cw))*cm*.9);s.em+=${AMB}*(1.-sm(.006,.032,cw))*cm*(.8+.7*s.f1.z);}
@@ -217,7 +217,7 @@ const DUN_THUL = (() => {
       stiff = w.e < 0 || Lm ? fl : exp(-e * 3); bd = dA + angd(w.a, dA) * m; }
     if (R && R.k > 0.001) { const k = ss(0, 1, cl(R.k)), y1 = R.y * GYI, dd = hypot(R.x, y1) || 1, dx = R.x / dd, dy = y1 / dd, hit = R.e >= 0, fall = hit ? 1 : 1 - ss(0.0, 0.13, R.left == null ? 9 : R.left), e = max(0, R.e), bo = hit && !R.hold ? 0.55 * exp(-e * 7) * abs(sin(e * 17)) : 0, zt = R.hold ? 0.55 : lerp(R.z / ZK + 0.25 * sin(t * 3 + Q.k), 0.32, fall) + bo, over = R.hold ? 0.25 : lerp(0.0, 1.15, fall), tx = R.x + dx * over, ty = y1 + dy * over, H = lerp(min(8.6, 5.6 + dd * 0.35), 4.4 + dd * 0.10, fall), bx = lerp(-0.2, R.hold ? 1.4 : 3.1, fall), c1 = [dx * dd * 0.02, dy * dd * 0.02, H], c2 = [tx - dx * bx, ty - dy * bx, zt + lerp(H * 0.62 + 1.0, 1.3, fall)], coil = (1 - fall) * (R.open ? 0.35 : 1);
       for (let i = 0; i < NA; i++) { const u = i / (NA - 1), v = 1 - u, p = TG[i], a = 3 * v * v * u, b = 3 * v * u * u, c = u * u * u; let x = a * c1[0] + b * c2[0] + c * tx, y = a * c1[1] + b * c2[1] + c * ty, z = -1.15 * v * v * v + a * c1[2] + b * c2[2] + c * zt;
-        if (coil > 0.01 && u > 0.62) { const g = (u - 0.62) / 0.38, an = g * 4.4, rr = 0.95 * (1 - 0.45 * g) * coil * ss(0, 0.35, g); x -= dx * rr * (1 - cos(an)) * 0.9; y -= dy * rr * (1 - cos(an)) * 0.9; z += rr * sin(an) * 1.1; }
+        if (coil > 0.01 && u > 0.50) { const g = (u - 0.50) / 0.50, an = g * 4.0, rr = 0.90 * (1 - 0.40 * g) * coil * ss(0, 0.6, g); x -= dx * rr * (1 - cos(an)) * 0.9; y -= dy * rr * (1 - cos(an)) * 0.9; z += rr * sin(an) * 1.1; }
         if (R.hold && u > 0.60) { const g = (u - 0.60) / 0.40, an = g * TAU * 1.15 + atan2(-dy, -dx) + t * 0.6 * 0, m2 = ss(0, 0.25, g); x = lerp(x, R.x + cos(an) * 0.80, m2); y = lerp(y, y1 + sin(an) * 0.80, m2); z = lerp(z, 0.35 + 0.75 * g, m2); }
         p[0] = lerp(p[0], x, k); p[1] = lerp(p[1], y, k); p[2] = lerp(p[2], max(z, i < 2 ? -2 : RA(u) * 0.72), k); } stiff = max(stiff, fall * (hit ? exp(-e * 3) : 1), R.hold ? 0.6 : 0); bd = dA + angd(Math.atan2(R.y, R.x), dA) * k; }
     const sink = (1 - up) * 8.2, N = s.N || (s.N = new Float64Array(NA * 6)), h = dt > 0 ? dt / max(1, Math.ceil(dt / 0.014)) : 0;
