@@ -122,6 +122,8 @@
        floor on a dark stone root, its side crystals and root stones (kind 74) round it */
     const G = { RK: RBK[NCR - 1] / HTK[NCR - 1], sz: 1 + 0.025 * (ev - 1) };
     const XRING = [[0, 1.12, 1, 1], [0.06, 1.3, 0.85, 0], [0.14, 1.5, 0.6, 1]];   /* (v628 FE: the explosion's three shock rings, made once) */
+    /* vNEXT HD: the new picture (32d, EARTH_HD_CC): what it needs of this cast, in one object used again */
+    const HO = { H, me, ev, cx, cy, crowns, star, pebbles, chips: chipsL, puffs, motes, shards, NCR, RMAX, TR, ER, GROW, LAST, HOLD, CHG, XB, XL, LIFE, X: 0, Y: 0, T: 0, t: 0, out: 1 }, hdo = (f, X, Y, T) => { HO.X = X; HO.Y = Y; HO.T = T; HO.t = f.t; HO.out = cl(f.life / 0.5); return HO; }, HDC = f => !V && typeof EARTH_HD_CC !== 'undefined' && EARTH_HD_CC && EARTH_HD.use(f, 'coronation');
     const hFloor = (Q, X, Y, T, t) => { const out = cl(F.life / 0.5), gone = 1 - sstep(XB(0), XB(0) + 0.5, t), ch = sstep(HOLD, HOLD + CHG, t) * gone, GY = E.GY, Rs = RMAX * 1.02 * T * 1.18;
       const tr = cl(t / TR), a = sstep(0, 0.08, t) * (1 + 1.2 * ch) * out * (1 - sstep(XL + 0.2, LIFE - 0.4, t)) * (0.55 + 0.45 * (1 - sstep(XL, XL + 0.4, t))), pulse = t > ER(0) ? Math.exp(-(t - ER(0)) * 3) : 0;
       if (a > 0.01) { const sd = 3 + (ev % 4), heat = cl(0.5 + 0.35 * ch + 0.3 * pulse - 0.45 * sstep(XB(0), XB(0) + 1.2, t));
@@ -227,6 +229,7 @@
         for (let i = motes.length - 1; i >= 0; i--) { const p = motes[i]; p.t += dt; p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= Math.exp(-dt * 1.5); if (p.t >= p.life) motes.splice(i, 1); }
       },
       drawUnder(c, f, X, Y, T) {
+        if (HDC(f) && EARTH_HD_CC.under(c, f, hdo(f, X, Y, T))) return;   /* vNEXT HD */
         const t = f.t, out = cl(f.life / 0.5), gone = 1 - sstep(XB(0), XB(0) + 0.5, t), ch = sstep(HOLD, HOLD + CHG, t) * gone;
         { const FG = gfx(V); if (FG) { let Q = FG.begin(c, null); hFloor(Q, X, Y, T, t); FG.flush(c); Q = FG.begin(c, null); hSpires(Q, T, t, false); FG.flush(c); return; } }   /* (v415 EA) */
         prep(c, T, t);
@@ -255,6 +258,7 @@
         spires(c, T, t, false, out);
       },
       draw(c, f, X, Y, T) {
+        if (HDC(f) && EARTH_HD_CC.over(c, f, hdo(f, X, Y, T))) return;   /* vNEXT HD */
         const t = f.t, out = cl(f.life / 0.5);
         { const FG = gfx(V); if (FG) { const Q = FG.begin(c, null); hSpires(Q, T, t, true); hDraw(Q, X, Y, T, t); FG.flush(c); return; } }   /* (v415 EA) */
         spires(c, T, t, true, out);
