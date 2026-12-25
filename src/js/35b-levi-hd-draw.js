@@ -49,7 +49,7 @@ var LEVI_HD = (() => {
       const t0 = now(), N = HDLV.pose(P), r = out(o, N, P, q), alpha = o.alpha == null ? 1 : o.alpha;
       if (alpha > 0.004 && !gone && q > 0.5) { const d = dev(c) * (inst && typeof GQ !== 'undefined' ? GQ.animaK() : 1), span = Math.max(r.bb[2] - r.bb[0], r.bb[3] - r.bb[1]) * 1.15 / q, px = Math.max(12, Math.min(q * d, (inst ? 1100 : 1700) / Math.max(1, span)));
         const props = P.props && P.props.length ? P.props.map(p => ({ x: (p.x - o.X) / q, y: (p.y - o.Y) / (q * SE), s: p.s, h: p.h, a: p.a, spin: p.spin })) : null, it = HDLV.items(P, { view: VIEW, lv, N, props });
-        const l = AF_ART.live(it, { px, pitch: PITCH, light: HDLV.LIGHT, shadow: 0, ink: 0.55, inkFire: 1, t: (P.t || 0) % 600, sky: inst ? 0 : 1, ss: inst ? 1.6 : 2, wait: !inst });
+        const l = AF_ART.live(it, { px, pitch: PITCH, light: inst ? HDLV.LIGHT1 : HDLV.LIGHT, shadow: 0, ink: 0.55, inkFire: 1, t: (P.t || 0) % 600, sky: inst ? 0 : 1, ss: inst ? 1.6 : 2, wait: !inst });
         if (!l) { if (inst) stats.fell++; return null; } c.save(); c.imageSmoothingEnabled = true; AF_ART.blit(c, l, o.X, o.Y, q, alpha); c.restore(); stats.W = l.sw; stats.H = l.sh; r.bb = [o.X - l.ax * q / l.k, o.Y - l.ay * q / l.k, o.X + (l.sw - l.ax) * q / l.k, o.Y + (l.sh - l.ay) * q / l.k]; }
       stats.ms = stats.ms * 0.9 + (now() - t0) * 0.1; stats.n++; if (bad && now() - badAt > 20000) bad = 0; if (inst && !AF_ART.staged) AF_ART.pump(2); return r;
     } catch (e) { fail(e); return null; }
