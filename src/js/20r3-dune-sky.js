@@ -514,7 +514,7 @@ var DUNE_SKY = (() => {
   const OLDB = {};
   const HAZE_K = { dunes: [0.7, 0.68], mesa: [0.75, 0.7], nightdune: [0.8, 0.72] };   // (veil, edge: the land's standing dust and its vignette, a third lighter)
   function install() { if (typeof BIOMES === 'undefined') return; for (const [gap, land] of Object.entries(LAND_OF)) { const B = BIOMES[land]; if (!B || B.__dsky) continue; B.__dsky = 1; OLDB[land] = { gap: B.gap, haze: B.haze ? Object.assign({}, B.haze) : null }; B.gap = gap;
-    if (B.haze && HAZE_K[land]) { const old = B.haze; let mine = Object.assign({}, old, { veil: +(old.veil * HAZE_K[land][0]).toFixed(3), edge: +(old.edge * HAZE_K[land][1]).toFixed(3) }); try { Object.defineProperty(B, 'haze', { configurable: true, enumerable: true, get: () => off() ? old : mine, set: v => { mine = v; } }); } catch (e) {} } } }
+    if (B.haze && HAZE_K[land]) { const old = B.haze; let mine = Object.assign({}, old, { veil: +(old.veil * HAZE_K[land][0]).toFixed(3), edge: +(old.edge * HAZE_K[land][1]).toFixed(3) }); const thin = Object.assign({}, old, { veil: +(old.veil * 0.16).toFixed(3), edge: +(old.edge * 0.30).toFixed(3), tint: 0 }); try { Object.defineProperty(B, 'haze', { configurable: true, enumerable: true, get: () => off() ? old : typeof DUN_GROUND !== 'undefined' && DUN_GROUND && DUN_GROUND.on() ? thin : mine /* vNEXT HD: (the painted ground has its own light and air: the wash of one colour over everything turned it all brown) */, set: v => { mine = v; } }); } catch (e) {} } } }
   install();
 
   /* ======================= the stage: its horizon, and the arena's live view ======================= */
