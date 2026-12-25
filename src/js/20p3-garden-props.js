@@ -760,7 +760,7 @@ var GARDEN_PROPS = (() => {
     return jobs; }
   const EXTRA_WARM = [   // (the puzzles' and arenas' own pictures, by the stage being loaded)
     (P, PB) => { const S2 = P.S || {}, n = S2.name || '', jobs = [], sp = (nm, v, Pq) => jobs.push(() => sprite(nm, v, Pq || PB, true)), k = P.k || 1;
-      if (/Seedling March/.test(n)) { for (const j of texJobs('mlane', qP(PB * 0.78))) jobs.push(j); sp('colossus', 0, qP(PB * 0.78 * 1.95)); sp('colossus', 1, qP(PB * 0.78 * 1.95)); sp('mpost', 0); sp('mblock', 0); sp('mboulder', 0); sp('mhedge', 0); sp('mhedge', 1); sp('mbloom', 0); sp('mbloom', 1);
+      if (/Seedling March/.test(n)) { if (!(typeof GAR_GROUND !== 'undefined' && GAR_GROUND && GAR_GROUND.on()) /* vNEXT HD: (331 paints the lane) */) for (const j of texJobs('mlane', qP(PB * 0.78))) jobs.push(j); sp('colossus', 0, qP(PB * 0.78 * 1.95)); sp('colossus', 1, qP(PB * 0.78 * 1.95)); sp('mpost', 0); sp('mblock', 0); sp('mboulder', 0); sp('mhedge', 0); sp('mhedge', 1); sp('mbloom', 0); sp('mbloom', 1);
         // v504 CB: the living Colossus's parts (all three stages of its cap), the heart bloom, the painted sprouts and thornlings
         const PC = qP(PB * 0.78 * 1.95 * 0.95); sp('colbody', 0, PC); sp('colleg', 0, qP(PB * 0.78 * 1.95 * 0.95 * 1.24)); for (let v = 0; v < 3; v++) sp('colcap', v, PC); sp('heartbloom', 0, qP(PB * 0.78)); sp('heartbloom', 1, qP(PB * 0.78)); for (let v = 0; v < 2; v++) { sp('msprout', v, qP(PB * 0.78 * 0.78)); sp('mthorn', v, qP(PB * 0.78 * 0.8)); } }
       else if (/Falling Nursery/.test(n)) { sp('sbud', 0); for (let v = 0; v < 4; v++) sp('sbloom', v); sp('sstar', 0); sp('sshard', 0); }
