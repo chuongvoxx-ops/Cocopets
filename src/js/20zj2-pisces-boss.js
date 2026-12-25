@@ -308,7 +308,7 @@ const PISCES_BOSS = (() => {
         if (fa < 0.01) return;
         // the swept sector (danger, from the head out) and the safe wedge (gold, from C.r0 out)
         const a0 = M.dir > 0 ? M.a0 : M.a0 - M.span, sp = M.span; litSector(Q, M.ox, M.oy, M.L, a0, sp, 0, 0, (0.55 + 0.45 * u) * fa);
-        litSector(Q, M.ox, M.oy, M.L, M.psi - half, 2 * half, C.r0 / M.L, 1, (0.6 + 0.4 * u) * fa);
+        litSector(Q, M.ox, M.oy, M.L, M.psi - half, 2 * half, (C.r0 + (LW() ? 0.2 : 0)) / M.L, 1, (0.6 + 0.4 * u) * fa);
         litSector(Q, M.ox, M.oy, C.r0 + 0.2, M.psi - half, 2 * half, 0, 0, (0.55 + 0.45 * u) * fa);   // (the wedge's inner part, near the head: the breath's width reaches it)
         if (M.t < M.tel + C.dur) { const ph = M.phi, k = M.t < M.tel ? 0.5 + 0.5 * sin(S.t * 10) : 1; arrow(Q, M.ox, M.oy, ph, M.L, M.dir, k * fa); } } },
     /* ---- Breach: it dives, surfaces under a lit zone at the edge, and an ice shockwave rolls out with three gaps ---- */
@@ -562,7 +562,7 @@ const PISCES_BOSS = (() => {
     c.globalAlpha = 0.6 * a; c.strokeStyle = col; c.lineWidth = max(1.2, T * 0.05); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   // a ring with gaps (rr its radius, th its half thickness, tiles; n gaps of half width hw round phase; mode 0 shockwave, 1 wall band, 2 runes)
   function gRing(Q, x, y, rr, th, phase, n, hw, mode, a, col) {
-    { const w = LW(), H = HFX(); if (w) { const gold = col === COL.gold, live = col === '#FFFFFF'; w.ring(x, y, rr, th, phase, n, hw, gold, a, mode === 2 && !live ? 0.35 : 1); if (gold || (mode === 1 && !n)) return;   /* vNEXT HD: what strikes is red, the ice stands on it */
+    { const w = LW(), H = HFX(); if (w) { const gold = col === COL.gold, live = col === '#FFFFFF'; w.ring(x, y, gold ? rr + th : rr, th, phase, n, hw, gold, a, mode === 2 && !live ? 0.35 : 1); if (gold || (mode === 1 && !n)) return;   /* vNEXT HD: what strikes is red, the ice stands on it */
         if (H) { if (mode === 0) H.B.wave(EV, x, y, rr, th, phase, n, hw, a); else if (mode === 1) H.B.wallBand(EV, x, y, rr, th, phase, hw, a * 0.8, live ? 1 : 0.4); else H.B.song(EV, x, y, rr, th, phase, n, hw, live ? a : min(1, a * 1.5), live); return; } } }
     const T = Tz(); if (!(rr * T > 2) || !(a > 0.01)) return; const X0 = sx(x), Y0 = sy(y);
     if (Q) { const Rq = rr + th * 3.5, rf = rr / Rq, tf = th / Rq, q0 = Math.floor(min(0.999, tf) * 1000) + min(0.999, rf), q2 = mode * 100 + min(9, n) * 10 + min(3.14, hw); Q.shape(1294, X0, Y0, Rq * T, 0, 0, Rq * T, col || '#FFFFFF', a, q0, phase % TAU, q2, max(0, rf - tf * 3.2), min(1, rf + tf * 3.2)); return; }
@@ -617,8 +617,8 @@ const PISCES_BOSS = (() => {
   const live = () => S.mode === 'fight' || S.mode === 'trans';
   /* vNEXT HD: one layer under the bodies, one over them: 20g9's ice and this file's gathered and laid together (one GPU copy each); between the light on the floor and what stands on it the warnings */
   let EV = null; const env = () => { EV = S.JR.env(); EV.inside = (x, y) => inArena(x, y, 0.1); EV.t = S.t; return EV; };
-  function groundHD(c, H) { env(); if (!H.join(c)) return; const M = S.mv && MOVES[S.mv.kind], T = Tz(); S.JR.drawGround(c); if (live()) { drawTells(null); if (M && M.draw) M.draw(S.mv, null); drawOrbsGround(null); } for (const f of S.fx) H.B.one(EV, f, 0); drawSpikes(null, false); if (M && M.crystals) M.crystals(S.mv, null, T, false); H.done(c, S.t, () => { const w = LW(); if (w) w.flush(c, sx, sy, T); }, false); }
-  function skyHD(c, H) { env(); if (!H.join(c)) return; const M = S.mv && MOVES[S.mv.kind], T = Tz(); S.JR.drawFx(c); drawSpikes(null, true); if (M && M.crystals) M.crystals(S.mv, null, T, true); if (M && M.drawSky) M.drawSky(S.mv, null, T); drawOrbsSky(null); drawFxSky(null); H.done(c, S.t, null, true); }
+  function groundHD(c, H) { env(); if (!H.join(c)) return; const M = S.mv && MOVES[S.mv.kind], T = Tz(); S.JR.drawGround(c); if (live()) { drawTells(null); if (M && M.draw) M.draw(S.mv, null); drawOrbsGround(null); } for (const f of S.fx) H.B.one(EV, f, 0); drawSpikes(null, false); if (M && M.crystals) M.crystals(S.mv, null, T, false); const w = LW(); H.done(c, S.t, w ? () => w.flush(c, sx, sy, T, 0.62, true) : null, w ? () => w.flush(c, sx, sy, T, 0.42) : null, false); }
+  function skyHD(c, H) { env(); if (!H.join(c)) return; const M = S.mv && MOVES[S.mv.kind], T = Tz(); S.JR.drawFx(c); drawSpikes(null, true); if (M && M.crystals) M.crystals(S.mv, null, T, true); if (M && M.drawSky) M.drawSky(S.mv, null, T); drawOrbsSky(null); drawFxSky(null); H.done(c, S.t, null, null, true); }
   function drawGroundLayer(c) { C2 = null; { const H = HFX(); if (H) { groundHD(c, H); return; } } if (S.JR) { try { S.JR.drawGround(c); } catch (e) {} }
     const F = fgU(); let Q = null;
     if (F) { try { F.flush(c); Q = F.begin(c, null);
