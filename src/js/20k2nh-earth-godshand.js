@@ -114,7 +114,7 @@
     const wearAt = t => (t < TUNE.crumble ? 0 : sm((t - TUNE.crumble) / TUNE.crumbleDur));
 
     /* vNEXT HD: what the new picture (32b) reads of this cast; without it the pictures below stand */
-    const HDV = { tx, ty, X, me, parts, seed, tier, Sz, RAD, TUNE, asm: asmEnd, crm: crmStart, fistAt: t => fistAt(t), pitchAt, runeAt, glowAt, dustAt, wearAt }, HD = f => typeof EARTH_HD !== 'undefined' && EARTH_HD && EARTH_HD.use(f, 'godshand');
+    const HDV = { tx, ty, X, me, parts, seed, tier, Sz, RAD, TUNE, asm: asmEnd, crm: crmStart, fistAt: t => fistAt(t), pitchAt, runeAt, glowAt, dustAt, wearAt }, LIES = f => f.t > crmStart + 0.5, HD = f => typeof EARTH_HD !== 'undefined' && EARTH_HD && EARTH_HD.use(f, 'godshand');
     const f = H.add({ key: 'godshand', life: TUNE.life, x: tx, y: ty, entY: ty + 0.05, R: RAD, tier, hits: new Set(), hitDone: false, dead: false, deadT: 0, dust: [], chips: [], specks: [], seed,
       update(dt, f) { const t = f.t;
         // defeat or the encounter's end: drop the cast (nothing more lands), let the picture fade out
@@ -138,8 +138,10 @@
         for (let i = f.chips.length - 1; i >= 0; i--) { const p = f.chips[i]; p.t += dt; p.vz -= 11 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += p.vr * dt; if (p.z < 0) { p.z = 0; if (p.vz < -2) { p.vz *= -0.3; p.vx *= 0.5; p.vy *= 0.5; } else { p.vz = 0; p.vx *= 0.8; p.vy *= 0.8; } } if (p.t >= p.life) f.chips.splice(i, 1); }
         for (let i = f.specks.length - 1; i >= 0; i--) { const p = f.specks[i]; p.t += dt; if (p.t >= p.life) f.specks.splice(i, 1); } },
       onEnd(f) { f.dust.length = 0; f.chips.length = 0; f.specks.length = 0; f.hits.clear(); },
-      drawUnder(c, f, X0, Y0, T) { if (HD(f) && EARTH_HD_GH.under(c, f, HDV)) return; const FG = K.gfx(); if (FG) gpuUnder(c, f, FG, T); else under2D(c, f, T); },
-      drawEnt(c, f) { if (HD(f) && EARTH_HD_GH.ent(c, f, HDV)) return; const T = X.Tz(), FG = K.gfx(); if (FG && gpuFist(c, f, FG, T)) return; fist2D(c, f, T); } });
+      /* vNEXT HD: once it has fallen in, the heap lies on the floor: under every red warning, monster and pickup */
+      drawFloor(c, f) { if (LIES(f) && HD(f)) { EARTH_HD_GH.under(c, f, HDV); EARTH_HD_GH.ent(c, f, HDV); } },
+      drawUnder(c, f, X0, Y0, T) { if (HD(f) && (LIES(f) || EARTH_HD_GH.under(c, f, HDV))) return; const FG = K.gfx(); if (FG) gpuUnder(c, f, FG, T); else under2D(c, f, T); },
+      drawEnt(c, f) { if (HD(f) && (LIES(f) || EARTH_HD_GH.ent(c, f, HDV))) return; const T = X.Tz(), FG = K.gfx(); if (FG && gpuFist(c, f, FG, T)) return; fist2D(c, f, T); } });
 
     /* the damage: every living monster in the radius once (its own radius counts), recorded; susceptible ones knocked back a little and staggered,
        bosses only the game's own reduced stagger (hitMon gives a boss a quarter of a stun) and no push */
