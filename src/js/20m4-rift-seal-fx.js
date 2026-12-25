@@ -69,7 +69,7 @@ const RiftSealFX = (() => {
   GLYPH.veil = GLYPH.truth; GLYPH.bell = GLYPH.rhythm;
   GLYPH.passage = GLYPH.key;   /* v484 XC: Rift 12's sigil is shown as "Passage": the same key it has always been */
   /* the sigil itself: a gold coin-like emblem, turning (turn: its angle about the upright axis), the rift's light in its face */
-  function drawSigil(c, x, y, R, turn, a, glyph, P) { if (R < 1 || a <= 0.01) return; const k = Math.cos(turn), face = k >= 0, ak = Math.max(0.08, Math.abs(k));
+  function drawSigil(c, x, y, R, turn, a, glyph, P) { if (R < 1 || a <= 0.01) return; if (glyph === 'bloom' && typeof GAR_CALYX_PLAY !== 'undefined' && GAR_CALYX_PLAY && GAR_CALYX_PLAY.sigil(c, x, y, R, turn, a)) return;   /* vNEXT HD: the Garden's sigil modelled (338b): the flat coin stood beside the new pictures */ const k = Math.cos(turn), face = k >= 0, ak = Math.max(0.08, Math.abs(k));
     c.save(); c.translate(x, y); c.globalAlpha = cl(a);
     // the coin's edge, seen as it turns: a band of darker gold behind the face
     if (ak < 0.98) { c.fillStyle = '#7A520E'; c.beginPath(); c.ellipse(Math.sign(k || 1) * -R * 0.09 * (1 - ak), 0, R * ak + 1, R, 0, 0, TAU); c.fill(); }
