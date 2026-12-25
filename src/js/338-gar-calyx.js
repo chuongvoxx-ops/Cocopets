@@ -237,8 +237,13 @@ const GAR_CALYX = (() => {
         const dd = lerp(rx, lx, fall), z = lerp(rz, lz, pow(fall, 1.4)) + 1.0 * sin(PI * fall) * v * (w.e < 0 ? 1 : 0), sd = lerp(sw, ls, fall); q[0] = x0 + ca * dd - sa * sd; q[1] = (y0 + sa * dd + ca * sd) / GY; q[2] = max(0.10, z); }
       for (let i = 0; i < NWB; i++) { const p = WP[i], n = WP[i + 1], m = WP[max(0, i - 1)]; F.aim(b + i, m[0] - n[0], m[1] - n[1], m[2] - n[2], 0, 0.2, 1); F.at(b + i, p[0], p[1], p[2]); F.sc[b + i] = lerp(0.45, 1, grow) * (0.86 + 0.14 * fall); } } }
 
-  const MOD = AF_B2.model('calyx', { shade: 0.62, ink: 0.7, nb: NB, rest, solve, parts: [{ name: 'body', build: buildBody }, { name: 'head', build: buildHead }, { name: 'blooms', build: buildBlooms }, { name: 'hearts', build: buildHearts, item: { noInk: true, noShadow: true } }, { name: 'ropes', build: buildRopes, item: { noInk: true } }, { name: 'whips', build: buildWhips }, { name: 'light', build: buildLight, item: { add: true, noShadow: true, noInk: true } }] });
+  const MOD = AF_B2.model('calyx', { shade: 0.62, ink: 0.7, nb: NB, rest, solve, parts: [{ name: 'body', build: buildBody }, { name: 'head', build: buildHead }, { name: 'blooms', build: buildBlooms }, { name: 'hearts', build: buildHearts, item: { noInk: true, noShadow: true } }, { name: 'ropes', build: buildRopes, item: { noInk: true } }, { name: 'whips', q: 0.75, build: buildWhips }, { name: 'light', q: 0.7, build: buildLight, item: { add: true, noShadow: true, noInk: true } }] });
   MOD.NB = NB;
 
-  return { MOD, M, N, LEN, BLOOM, SEG, wOf, flower, star5, petal, CST, onSpine, CROWN, QS, WP, B: { SP, NS, BS, HED, JW, COR, BL, TB, PT, WH, NWB }, at };
+  /* how far it reaches as its bones now lie: see(x, y, z, r), balls that hold it (so that only its own box is cleared, shaded and copied) */
+  const TIPB = OUT.map((q, i) => [PT + i * 2 + 1, outPt(q, 0.99, 0.5)]), bp = [0, 0, 0];
+  function reach(F, see) { const at = (b, x, y, z, r) => { F.p(b, x, y, z, bp); see(bp[0], bp[1], bp[2], r); }; for (let i = 0; i < NS; i += 2) { const o = (SP + i) * 12; see(F.A[o + 9], F.A[o + 10], F.A[o + 11], rad(i * BS) * 1.55 * F.sc[SP + i] + 0.22); } for (const q of CST.p) at(q[4] ? HED : onSpine(q)[0], q[0], q[1], q[2], 0.34); for (const [b, p] of TIPB) at(b, p[0], p[1], p[2], 0.35 * F.sc[HED]); at(HED, 0.5, 0, 0, 0.85 * F.sc[HED]); at(HED, -0.75, 0, 0, 1.0 * F.sc[HED]); at(JW + 1, 1.40, 0, -0.1, 0.35 * F.sc[HED]);
+    for (let k = 0; k < 4; k++) at(BL + k, 0, 0, 0.2, 1.45 * F.sc[BL + k]); for (const q of RP) for (let i = 1; i < q.n; i += 2) at(q.b + i, -i * q.seg, 0, 0, 0.50); }
+
+  return { reach, MOD, M, N, LEN, BLOOM, SEG, wOf, flower, star5, petal, CST, onSpine, CROWN, QS, WP, B: { SP, NS, BS, HED, JW, COR, BL, TB, PT, WH, NWB }, at };
 })();
