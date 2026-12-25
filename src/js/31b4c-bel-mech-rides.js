@@ -91,7 +91,7 @@
   const chg = (d, s) => { const st = d.st || {}; return st.at === s && st.mode === 'charge' ? cl(st.charge || 0, 0, 1) : 0; };
 
   function whirlAt(c, x, y, R, T, t, sp) { if (!put(c, 'whirl', 0, x, y, T, { sq: KY, rot: -t * sp, s: R })) return false; return true; }
-  /* ---- vNEXT HD: a ride in motion, watched frame by frame ---- */
+  /* ---- v642 HD: a ride in motion, watched frame by frame ---- */
   /* the pet's shadow far below it while it is carried (over the sea it lies on the water); a flight's is small and faint high up */
   function under(c, X, T) { const me = X.me; if (!me || !((me.z || 0) > 0.05)) return; const z = me.z, k = 1 / (1 + z * 0.16), a = 0.42 * (0.35 + 0.65 * k), x = X.sx(me.x), y = X.sy(me.y) + T * 0.06, rx = T * 0.52 * (0.55 + 0.45 * k), g = shadowPic(); const b = c.globalAlpha; c.globalAlpha = b * a / 0.42; c.drawImage(g, x - rx, y - rx * 0.5, rx * 2, rx); c.globalAlpha = b; }
   let SHP = null; function shadowPic() { if (SHP) return SHP; SHP = document.createElement('canvas'); SHP.width = 96; SHP.height = 48; const g = SHP.getContext('2d'); g.scale(1, 0.5); const q = g.createRadialGradient(48, 48, 0, 48, 48, 48); q.addColorStop(0, 'rgba(2,8,12,.62)'); q.addColorStop(0.55, 'rgba(2,8,12,.40)'); q.addColorStop(1, 'rgba(2,8,12,0)'); g.fillStyle = q; g.fillRect(0, 0, 96, 96); return SHP; }

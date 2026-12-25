@@ -1,4 +1,4 @@
-/* ---------- The Drowned Belfry in HD: the engine's own four traps that were still the old flat pictures (BEL_WARDS, vNEXT HD): the floor mine, the dart block, the flame block, the light fence.
+/* ---------- The Drowned Belfry in HD: the engine's own four traps that were still the old flat pictures (BEL_WARDS, v642 HD): the floor mine, the dart block, the flame block, the light fence.
    Only pictures: 20b's trapTick keeps the places, the reaches and the times, and its red warnings are drawn as ever. Models are BEL_MECH's (31b4's materials 400-439); the same things as before:
    a low dark dome with four studs and a red lamp that blinks (quicker when it is armed); a block with a mouth against a wall; two posts with a cyan eye and the ray between them.
      BEL_WARDS.trap(c, t, sx, sy, T, time) -> true when drawn (20b drawTrap asks)      .bubble(c, x, y, r, a, colour) (20b's 'bubble' particle, 20n7's drains)      .geyser(...) (20n7's drain burst) ---------- */

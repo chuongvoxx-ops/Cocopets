@@ -39,7 +39,7 @@ function hudPill(c, W, y, txt, o) {
                      panel; o.shrink: its right end drawn in to the panel's left (the box keeps its place); o.below: moved
                      under the panel; else moved left as a whole; when neither leaves it readable (o.min px wide), moved below the panel.
                      Returns { x, y, w, dx, dy } */
-/* vNEXT HD: words that belong to a thing in the world (a gate's, a guard's plate): a box (x, y, w, h) kept on the screen and clear of what the HUD draws over it: the
+/* v642 HD: words that belong to a thing in the world (a gate's, a guard's plate): a box (x, y, w, h) kept on the screen and clear of what the HUD draws over it: the
    pet's bars at the top left, the map, the objectives and the strip under them at the right. Returns where it may stand and how far (m, px) that is from where it was
    asked for; hudFade(m, lim): 1 near its own place, 0 once it would have to stand lim px away (then it is not drawn: the objectives say the same) */
 function hudFree(x, y, w, h, W) { const R = { x: Math.max(6, Math.min(W - 6 - w, x)), y, m: 0 }, bw = Math.min(140, W * 0.36), B = hudBarPos(W, bw), mm = Math.min(88, W * 0.24), top = 64;

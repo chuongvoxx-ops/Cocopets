@@ -1,4 +1,4 @@
-// (vNEXT HD) The Belfry looked at by hand and by number, one browser. OUT=/tmp/w HTML=test.html /home/claude/work/slot-side.sh node tests/_belhd-watch.js <part ...>
+// (v642 HD) The Belfry looked at by hand and by number, one browser. OUT=/tmp/w HTML=test.html /home/claude/work/slot-side.sh node tests/_belhd-watch.js <part ...>
 //   words:<stage>   the opening card, and the words at the gate, the valve rings, the guard's plate with the gate at the HUD's edges
 //   seal:<stage>    the guard falls and the seal breaks: a frame every 0.16 s
 //   boss:<varkul|kharrox|nhalu|uldroth>   SECS (20) of the fight at 15 frames a second: a contact sheet, and every place that changes for ONE frame and is back (flicker)

@@ -1,4 +1,4 @@
-/* ---------- BEL_GUARDS: five beasts of the Ancient Forest at the Belfry's gates (v639 HD guards; vNEXT HD: the hall's and the lift's) ----------
+/* ---------- BEL_GUARDS: five beasts of the Ancient Forest at the Belfry's gates (v639 HD guards; v642 HD: the hall's and the lift's) ----------
    The user: "Just use 3 of the mini bosses from ancient forest for the mini bosses in belfry ... Adjust the hp and damage of it accordingly to the
    level recommended here." The giant evil Cocopets at the three gates give their places to
        church   the Drowned Lower Church      Gloomfin   -> Nacrecoil
