@@ -8,7 +8,7 @@
    SPACE  the fist's model: x across, y the palm side (toward the viewer), z up the arm; 1 = Sz tiles. The floor: tiles, y true (drawn SE high), made for the greatest radius. ---------- */
 var EARTH_HD_GH = (() => {
   if (typeof EARTH_HD === 'undefined' || !EARTH_HD) return null;
-  const A = EARTH_HD.kit, { SE, CE } = EARTH_HD, TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max, abs = Math.abs, exp = Math.exp, ease = EARTH_HD.ease /* vNEXT */;
+  const A = EARTH_HD.kit, { SE, CE } = EARTH_HD, TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max, abs = Math.abs, exp = Math.exp;
   const cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), lerp = (a, b, u) => a + (b - a) * u, ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); }, n3 = A.n3, hs = (i, k) => A.hsh(i, k, 771);
   const LIB = 3700, SAND = 3701, CORE = 3705, RUNE = 3702, BRONZE = 3703, GEM = 3704, TOP = 3710, BROKEN = 3711, PIT = 3712, RUBBLE = 3714;
   const RMAX = 3.36;   /* the radius the floor's pictures are made for (tiles) */
@@ -293,7 +293,7 @@ precision highp float;in vec2 u;out vec4 o;uniform float K;void main(){float r=l
     if (hov && !SL && KP.f === f && KP.k === k && t - KP.t < 0.021 && t > KP.t && KP.z != null) { const dy = Math.round((KP.z - zf) * CE * k); if (dy <= 0 || KP.y + ry > 0) { lay(c, M, KEEP, 0, 0, KP.w, KP.h, KP.q, rx + KP.x, ry + KP.y + dy, al); return true; } }
     const ru = V.runeAt(t), gl0 = V.glowAt(t), hang = t < U.impact; F8[0] = min(1.6, hang ? ru * 1.05 : ru + 0.10 * exp(-(t - U.impact))); F8[1] = hang ? min(1.4, ru) * 0.95 : 1.5 * exp(-(t - U.impact) * 3.2); F8[2] = V.dustAt(t); F8[3] = hang ? (t < U.hover ? 0.6 * ss(0.7, U.hover, t) : 0.6 + 3.9 * cl((t - U.hover) / (U.fall - U.hover - 0.05))) : 4.5; F8[4] = V.tier === 2 ? 1 : V.tier === 1 ? 0.35 : 0; F8[5] = V.wearAt(t); F8[6] = gl0 * 0.9;
     IT.g = FIST.mesh; /* v648 (the user: "You could lower the resolution of god hand aswell"): while it moves it is made at 0.8 of the canvas's sharpness, 0.65 when the phone is behind; standing in the floor at all of it */
-    const rq = (typeof window !== 'undefined' && window.__EARTH_GHQ) || (still || !straight ? 1 : EARTH_HD.late() || ease() < 0.7 ? 0.65 : 0.8), dw = a1 - a0, dh = b1 - b0; OPT.ss = OPT.fix || (rq < 1 ? 1.2 : 1.4); OPT.px = k * rq; OPT.t = t; OPT.after = null; OPT.slot = SL; if (SL) { const m = OPT.m || (OPT.m = {}); m.x = a0 - rx; m.y = b0 - ry; m.w = dw; m.h = dh; m.q = rq; m.k = k; m.t = t; m.z = still ? null : V.fistAt(t).Tf[2]; }
+    const rq = (typeof window !== 'undefined' && window.__EARTH_GHQ) || (!straight ? 1 : SL ? min(still ? 1 : 0.8, A.share()) : still ? 1 : EARTH_HD.late() ? 0.65 : 0.8), dw = a1 - a0, dh = b1 - b0; OPT.ss = OPT.fix || (rq < 1 ? 1.2 : 1.4); OPT.px = k * rq; OPT.t = t; OPT.after = null; OPT.slot = SL; OPT.shr = SL && rq < (still ? 1 : 0.8) ? rq / (still ? 1 : 0.8) : 1; if (SL) { const m = OPT.m || (OPT.m = {}); m.x = a0 - rx; m.y = b0 - ry; m.w = dw; m.h = dh; m.q = rq; m.k = k; m.t = t; m.z = still ? null : V.fistAt(t).Tf[2]; }
     if (veil) { const px = V.X.sx(me.x) * M.a + M.e - a0, py = (V.X.sy(me.y) - T * 0.45) * M.d + M.f - b0; VL[0] = px * rq; VL[1] = py * rq; VL[2] = T * 0.95 * dev * rq; holeMade(); OPT.after = veilOver; }
     const l = A.live(ITEMS, OPT); if (!l) return false;
     if (SL && l.none) return true; if (SL && l.m) { const m = l.m; lay(c, M, l.cv, l.sx, l.sy, m.w, m.h, m.q, rx + m.x, ry + m.y, al); return true; }
