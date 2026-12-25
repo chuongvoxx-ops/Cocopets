@@ -121,6 +121,16 @@ Pictures: `RIFT=dunes HTML=.. OUT=.. node tests/_rifthd-shots.js <one stage>`; t
 | Boss 3 | 348*-dun-thul*.js | Thul-Ammon: new model (head, eye, tentacles, anchors), effects, warnings, entrance, defeat, the Echo Sigil of the sealing (20m4 asks) |
 | Guards | 349-dun-guards.js (`DUN_GUARDS`), 349b/c, 349d/e, 349f/g (rules / body of each) | three beasts of the desert's own for Sand, Echo and Jaw: ASHKAR the Buried Bell-Scale (a pangolin of sandstone and brass tablets; stage 0), CYMBREL the Red Echo (a frilled lizard whose frill is panes of rose crystal; stage 3), MORROW the Barrow Jackal (a grave-lantern jackal of bone and green soul fire; stage 6); as 339 / 339b / 339c do it |
 
+## What the Dunes' making taught (vNEXT)
+* A monster is found by VALUE first. The first skitters had the sand's and the bones' colour and a pack read as a heap of bones: put a pack of eight on the real ground, shrink it to phone size and squint. Dark bodies on pale land, pale bodies on dark land, a thin dark rim and a shadow under each, the leader in colours of his own.
+* A picture made in the studio comes out dimmer and browner in the game: the film grade takes blue away, the engine's `dark` lies over all. Judge colour with both laid over it (the Gate of Pisces was made twice).
+* Ground pictures must be cut on whole device pixels with a margin of 2 px that is thrown away: at uneven zooms (a fight's) an edge between pixels leaves a thin dark line across the floor (341 `arenaJobs`; the same fix went into 331 and 30d5).
+* The fog of places not yet seen lies on land only; the open sky stays in view (20b `SEEN`).
+* A gate thins out for a guard who stands behind it, not only for the pet (334, 344).
+* Until an island's rock is painted it hangs on a soft shape in the land's tones (342); what a ride leads to is asked for 9 tiles ahead.
+* Boss sand, dust and rings take the floor's own colour from a measured picture, never from the palette: they were too orange three times.
+* The test machine: a game run needs the machine to itself, at dpr 1.5; black pictures mean that its graphics process ran out of memory, not that the game is wrong.
+
 ## Leviathan and the Gate of Pisces (vNEXT)
 The Pisces Anima remade as Samael was (31s1-31s3): new body, new ice, the same moves, numbers and timings; the gate (20zj, the Silverline Basin) and its boss fight (20zj2) with it. The user's concept sheet is the guide for the look; it stays out of the repo.
 | Part | Files |
