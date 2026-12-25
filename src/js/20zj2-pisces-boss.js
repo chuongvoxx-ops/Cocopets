@@ -528,7 +528,7 @@ const PISCES_BOSS = (() => {
     try { if (m) { m.ownBar = null; m.goalFn = null; m.guardFn = null; } } catch (e) {}
   }
   function stop() { if (!S) return; const s = S; try { cleanup(); } catch (e) {} try { const g = s.g, m = s.m; if (m && !m.dead) m.dead = true; if (g && g.boss === m) g.boss = null; } catch (e) {} S = null; }
-  function warm() { try { const G = GLL(); if (G && G.warm) G.warm(); } catch (e) {} try { const N = NMv(); if (N && N.FGFX) N.FGFX.usable(); } catch (e) {} }
+  function warm() { try { const G = GLL(); if (S && S.JR && S.JR.warm) S.JR.warm(); /* vNEXT HD: under the fight's own name */ else if (G && G.warm) G.warm(G.hd ? 'pisgate' : undefined); } catch (e) {} try { const N = NMv(); if (N && N.FGFX) N.FGFX.usable(); } catch (e) {} }
   const active = () => !!S && S.mode !== 'over';
   function goalText() {
     if (!S) return ''; if (S.mode === 'dead' || S.mode === 'over') return 'The Glacial Sovereign shatters'; if (S.mode === 'intro') return 'Leviathan rises';
@@ -661,6 +661,6 @@ const PISCES_BOSS = (() => {
       for (const k of ['surge', 'vortex', 'lament', 'prison', 'exodus']) if (litAt(k, x, y)) return true;
       if (S.mv && MOVES[S.mv.kind].lit(S.mv, x, y)) return true; return false; },
   };
-  return { begin, update, stop, active, attach, warm, preload: () => { try { warm(); } catch (e) {} }, floor: () => null, drawGround() {}, drawOver() {}, cam, goal, objectives, hideHud, onBossDeath, TUNE, test };
+  return { begin, update, stop, active, attach, warm, preload: () => { /* vNEXT HD: the new body behind the gate's loading screen (the first job now: a slow phone's screen runs out of time before its last ones) */ try { const G = GLL(); if (G && G.hd) { const L = G.jobs('pisgate').map(j => () => { try { j(); } catch (e) {} }); L[0](); return L.slice(1); } warm(); } catch (e) {} return []; }, letGo: () => { try { const G = GLL(); if (G && G.release) G.release('pisgate'); } catch (e) {} } /* vNEXT HD */, floor: () => null, drawGround() {}, drawOver() {}, cam, goal, objectives, hideHud, onBossDeath, TUNE, test };
 })();
 if (typeof self !== 'undefined') self.PISCES_BOSS = PISCES_BOSS;
