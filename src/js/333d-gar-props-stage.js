@@ -21,7 +21,7 @@ var GARP_HD = (() => {
   const items = (d, v, seed) => (q, ph) => { const L = [], l1 = d.light1 ? 1 : 0, p = l1 ? (d.pg == null ? d.p : d.pg) : d.p, f = [l1, SEC, seed, p == null ? 0.8 : p, ...((l1 && d.f1g) || d.f1 || [0, 0, 0, 0])]; let B = A.builder(q); d.m(B, v, SEC, ph || 0); L.push({ g: B.done(), f, tint: d.dim }); if (d.mv) { B = A.builder(q); d.mv(B, v, SEC, ph || 0); L.push({ g: B.done(), f, noShadow: true }); } if (d.b) { B = A.builder(q); d.b(B, v, SEC, ph || 0); if (B.tris) L.push({ g: B.done(), f, tint: d.dim, blend: true }); } return L; };
   /* one picture made now: { fr: [{ cv, ax, ay, P }], n, bytes } */
   function make(d, name, v, px, set) { const t0 = now(), T = d.trap || {}, low = HD.low(), n = d.frames && !calm() ? (low ? Math.ceil(d.frames / 2) : d.frames) : 1, k = Math.max(8, Math.round((px || A.res) * (px ? 1 : d.px || 1))), key = 'garp:' + set + name + '|' + v + '|' + SEC + '|' + k, src = items(d, v, (typeof v === 'number' ? v : 3) * 1.7 + name.length);
-    const pic = A.bake(key, n > 1 ? (q, ph) => src(q, ph) : q => src(q, 0), { h: d.h || 1, px: k, frames: n, light: lightOf(d.h || 1), pitch: T.pitch, shadow: T.shadow == null ? 1 : T.shadow, ink: T.ink, glow: d.glow && !low ? d.glow(v, SEC) : null, pad: 0.04, now: true });
+    const pic = A.bake(key, q => src(q, 0), { h: d.h || 1, px: k, frames: n, sway: n > 1 ? d.sway || 0 : 0, light: lightOf(d.h || 1), pitch: T.pitch, shadow: T.shadow == null ? 1 : T.shadow, ink: T.ink, glow: d.glow && !low ? d.glow(v, SEC) : null, pad: 0.04, now: true });
     if (!pic.ready || !pic.fr.length) { ST.why = A.S.why || name; A.drop(key); return null; }
     const o = { fr: [], n, bytes: 0 }; const ax = Math.ceil(Math.max(...pic.fr.map(r => r.ax))), ay = Math.ceil(Math.max(...pic.fr.map(r => r.ay))), w = ax + Math.ceil(Math.max(...pic.fr.map(r => r.w - r.ax))), h = ay + Math.ceil(Math.max(...pic.fr.map(r => r.h - r.ay)));
     for (let i = 0; i < n; i++) { const r = pic.fr[i], cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(r.cv, r.x, r.y, r.w, r.h, ax - r.ax, ay - r.ay, r.w, r.h); o.fr.push({ cv, ax, ay, P: k, q: 1 }); }
@@ -41,7 +41,7 @@ var GARP_HD = (() => {
   const ART = new Map(); function art(n, v, P) { if (v !== 'thorns' || (n !== 'plate' && n !== 'pins') || !on()) return null; const k = n + '|' + Math.round(P); if (ART.has(k)) return ART.get(k); const s = own(n, v, P); if (s) ART.set(k, s); return s; }
   /* 20p3's own names: its trees by their kind, its undergrowth */
   const D20 = { dtuft: 'tuft', dflower: 'flower', dfern: 'sprig', droot: 'rootlet', dmoss: 'mosspad' };
-  function old(name, v, force) { if (!on()) return null; if (D20[name]) { const d = SMALL[D20[name]], p = pics(d, D20[name], vOf(d, v), force, 's.'); return p && p.fr[0]; } return name === 'thornbush' || DEF[name] && !DEF[name].trap ? get(name, v, force) : null; }
+  function old(name, v, force) { if (!on()) return null; if (D20[name]) { const d = SMALL[D20[name]], p = pics(d, D20[name], vOf(d, v), force, 's.'); return p && p.fr[0]; } return DEF[name] && !DEF[name].trap ? get(name, v, force) : null; }
 
   /* ======================= the trees, alive ======================= */
   /* half its width, the crown's underside and its top in tiles up the screen: what the pet can be behind */
