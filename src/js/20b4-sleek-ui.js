@@ -491,16 +491,16 @@ void main() {
   const popped = (b, opt) => { if (b.intro || b.astral || b.kind === 'pop') return false; if (b.kind === 'hazard') return true; const m = /^([A-Za-z][A-Za-z '.-]{1,15}):\s/.exec(String(b.s)); if (m && KICKS[m[1].toUpperCase()]) return true; if (opt && opt.puzzle) return false; return !(b.big && BIG.test(String(b.s))); };
   function noteOf(b, W) {
     const k = DPR(), sig = 'n|' + W + '|' + k + '|' + FE + '|' + b.s + '|' + b.sub + '|' + b.color + '|' + (b.kind || ''); if (b._nt && b._nt.sig === sig) return b._nt;
-    const P = parts(b), x = MC(), w = Math.round(Math.min(178, Math.max(132, W * 0.42))), PL = 11, PR = 8, TW = w - PL - PR, rows = [], A = rgb(P.col), AL = P.col2 ? lift(rgb(P.col2)) : lift(A); let y = 7;
+    const P = parts(b), x = MC(), w = Math.round(Math.min(152, Math.max(128, W * 0.385))), PL = 10, PR = 6, TW = w - PL - PR, rows = [], A = rgb(P.col), AL = P.col2 ? lift(rgb(P.col2)) : lift(A); let y = 5.5;
     const sub = typeof NOTE_SHORT !== 'undefined' ? NOTE_SHORT.of(P.title, P.subs.map(q => q && q[0]).filter(Boolean).join(' ')) : P.subs.map(q => q && q[0]).filter(Boolean).join(' ');
-    if (P.kicker) { rows.push({ t: 'k', s: P.kicker, fs: 7, y: y + 4 }); y += 10; }
-    let fs = 12.5; x.font = font(800, fs); let L = wrap(x, P.title, TW); while ((L.length > 2 || L.some(l => x.measureText(l).width > TW)) && fs > 8.5) { fs -= 0.5; x.font = font(800, fs); L = wrap(x, P.title, TW); }
+    if (P.kicker) { rows.push({ t: 'k', s: P.kicker, fs: 6.5, y: y + 3.6 }); y += 9; }
+    let fs = 11.5; x.font = font(800, fs); let L = wrap(x, P.title, TW); while ((L.length > 2 || L.some(l => x.measureText(l).width > TW)) && fs > 8.5) { fs -= 0.5; x.font = font(800, fs); L = wrap(x, P.title, TW); }
     for (const l of L) { rows.push({ t: 'T', s: l, fs, y: y + fs * 0.55 }); y += fs * 1.12; }
-    if (sub) { y += 2; let sf = 9.8; x.font = font(600, sf); let S = wrap(x, sub, TW); while (S.length > 3 && sf > 8.5) { sf -= 0.3; x.font = font(600, sf); S = wrap(x, sub, TW); } for (const l of S) { rows.push({ t: 's', s: l, fs: sf, y: y + sf * 0.6 }); y += sf * 1.28; } }
-    const h = Math.ceil(y + 6), cv = document.createElement('canvas'); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k); const c = cv.getContext('2d'); c.scale(k, k);
+    if (sub) { y += 2; let sf = 9.2; x.font = font(600, sf); let S = wrap(x, sub, TW); while (S.length > 3 && sf > 8.2) { sf -= 0.3; x.font = font(600, sf); S = wrap(x, sub, TW); } for (const l of S) { rows.push({ t: 's', s: l, fs: sf, y: y + sf * 0.6 }); y += sf * 1.25; } }
+    const h = Math.ceil(y + 4.5), cv = document.createElement('canvas'); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k); const c = cv.getContext('2d'); c.scale(k, k);
     const path = () => { const r = 8, x0 = 0.5, y0 = 0.5, w0 = w - 1, h0 = h - 1; c.beginPath(); c.moveTo(x0 + r, y0); c.arcTo(x0 + w0, y0, x0 + w0, y0 + h0, r); c.arcTo(x0 + w0, y0 + h0, x0, y0 + h0, r); c.arcTo(x0, y0 + h0, x0, y0, r); c.arcTo(x0, y0, x0 + w0, y0, r); c.closePath(); };
     const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(22,17,44,.86)'); g.addColorStop(1, 'rgba(12,9,26,.7)'); path(); c.fillStyle = g; c.fill(); const ig = c.createLinearGradient(0, 0, w * 0.6, 0); ig.addColorStop(0, css(A, 0.24)); ig.addColorStop(1, css(A, 0)); path(); c.fillStyle = ig; c.fill(); path(); c.lineWidth = 1; c.strokeStyle = css(A, 0.26); c.stroke();
-    c.fillStyle = css(AL, 0.95); c.beginPath(); c.moveTo(4.5, 9); c.lineTo(4.5, h - 9); c.lineWidth = 2.2; c.lineCap = 'round'; c.strokeStyle = css(AL, 0.95); c.shadowColor = css(A, 0.8); c.shadowBlur = 5; c.stroke(); c.shadowBlur = 0; c.shadowColor = 'transparent';
+    c.fillStyle = css(AL, 0.95); c.beginPath(); c.moveTo(4.5, 8); c.lineTo(4.5, h - 8); c.lineWidth = 2.2; c.lineCap = 'round'; c.strokeStyle = css(AL, 0.95); c.shadowColor = css(A, 0.8); c.shadowBlur = 5; c.stroke(); c.shadowBlur = 0; c.shadowColor = 'transparent';
     c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     for (const r of rows) { if (r.t === 'k') { c.font = font(700, r.fs); c.fillStyle = css(mix(AL, WH, 0.25)); let X = PL; for (const ch of r.s) { c.fillText(ch, X, r.y); X += c.measureText(ch).width + 1.1; } } else if (r.t === 'T') { c.font = font(800, r.fs); c.lineWidth = 2.6; c.strokeStyle = 'rgba(8,6,22,.85)'; c.strokeText(r.s, PL, r.y); c.fillStyle = css(mix(AL, WH, 0.6)); c.fillText(r.s, PL, r.y); } else { c.font = font(600, r.fs); c.fillStyle = 'rgba(240,236,255,.95)'; c.fillText(r.s, PL, r.y); } }
     ST.banners++; return (b._nt = { cv, w, h, k, sig, rows, TW, sub }); }
@@ -509,7 +509,7 @@ void main() {
       const p = noteOf(b, W); if (y + p.h > room && y > at.y) break; const sl = calm() ? 0 : (1 - easeOut(e)) * 24 + (1 - xa) * 16, a0 = c.globalAlpha; c.globalAlpha = a0 * a; c.drawImage(p.cv, Math.round((at.x - p.w + sl) * p.k) / p.k, Math.round(y * p.k) / p.k, p.w, p.h); ST.blits++; c.globalAlpha = a0; b._ny = [at.x - p.w, y, p.w, p.h]; y += (p.h + 5) * Math.min(1, xa * 1.5); } }
   /* every banner up: big ones high, astral ones just above the middle, small ones stacked below the middle (by their heights) */
   function banners(c, list, W, H, gt, opt) {
-    if (opt && opt.at) { const N = [], R = []; for (const b of list) (popped(b, opt) ? N : R).push(b); if (N.length) notes(c, N, W, H, opt.at); list = R; if (!R.length) return; }   /* vNEXT: the pop-up notices, at the right */
+    if (opt && opt.at) { const N = [], R = []; for (const b of list) (popped(b, opt) ? N : R).push(b); if (N.length) { let y = opt.at.y; for (const b of R) if (b.big && !b.astral && (b.t || 0) < (b.life || 1.6)) y = Math.max(y, H * 0.3 + bannerPic(b, W).h / 2 + 6); if (opt.card) y = Math.max(y, H * 0.22 + 24 + (IN.b && IN.b._sl ? IN.b._sl.h / 2 : 50) + 6); notes(c, N, W, H, { x: opt.at.x, y }); } list = R; if (!R.length) return; }   /* vNEXT: the pop-up notices, at the right */
     // (the small ones' stack: its first centred at 60% of the height as before, lifted (never above 46%) so a tall stack (long
     // descriptions wrapped) stays clear of the combat buttons)
     let ys = H * 0.6, first = true;

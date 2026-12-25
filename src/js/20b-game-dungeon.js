@@ -3330,6 +3330,7 @@ GAMES.dungeon = {
       // Rift-touched Cocopet, a key keeper, a roamer; the nearest of them. Brutes are monsters and have none)
       let BB = bossUp && !sleeping && g.bossIntro <= 2.2 ? g.boss : null;
       if (!BB && !bossUp) { let bd = 15; for (const m of mons) if (m.lesser && !m.brute && !m.dead && m.aggro) { const d = hyp(m.x - me.x, m.y - me.y); if (d < bd) { bd = d; BB = m; } } }
+      if (BB) g.stripT = g.t;   /* vNEXT: (the notices stand under it) */
       if (BB && BB.ownBar && !FD) { try { BB.ownBar(c, W); } catch (e) { /* (its own bar failed: none this frame) */ } }   /* v420 CB: a boss that draws its own stacked bars (Abaddon, 20o2) */
       else if (BB && !FD) {
         // the finale boss (or a mini boss): one slim strip under the pet HUD
@@ -3424,7 +3425,8 @@ GAMES.dungeon = {
          safe width; the timings and the queue (banner(), above) as they were */
       const W = api.W, H = api.H;
       const nw = Math.min(140, W * 0.36), NB = hudBarPos(W, nw);   /* vNEXT: the notices stand small at the right, under the objectives and a boss's strip (20b4 notes) */
-      SLEEK.banners(c, banners, W, H, g.t, { at: { x: NB.x + nw + 2, y: NB.y + 22 }, puzzle: !!(F.rift && F.rift.kind === 'puzzle') });
+      const by = FD || (g.stripT != null && g.t - g.stripT < 0.4) ? 21 : -7; g.noteY = g.noteY == null || !banners.length ? by : g.noteY + (by - g.noteY) * 0.18;   /* (below the strip when one is up, else right under the objectives) */
+      SLEEK.banners(c, banners, W, H, g.t, { at: { x: NB.x + nw + 4, y: NB.y + g.noteY }, card: g.intro > 0 || g.introK > 0, puzzle: !!(F.rift && F.rift.kind === 'puzzle') });
       if (g.intro > 0 || g.introK > 0) {
         const spec = F.forest ? (FR && FR.intro && FR.intro()) || null /* AF: the forest's own card, or none */ : F.rift ? { kicker: F.name.toUpperCase(), title: F.rift.name.toUpperCase(), subs: [[F.rift.kind === 'boss' ? `${F.bossName} waits ahead` : cardLine(), '#FFE9A0']], color: PB.accent }
           : { kicker: PB.name.toUpperCase(), title: `FLOOR ${F.n}`, subs: [M.sec && M.sec !== F.biome ? [`with parts of ${BIOMES[M.sec].name}${M.ter ? ' and ' + BIOMES[M.ter].name : ''}`, 'rgba(232,224,255,.92)'] : null, [F.boss ? `Finale: ${F.bossName} waits in the arena` : `Guardian: ${F.bossName}`, '#FFE9A0']].filter(Boolean), color: PB.accent };
