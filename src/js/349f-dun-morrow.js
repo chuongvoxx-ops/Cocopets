@@ -20,7 +20,7 @@
     { id: 'morrow5', name: 'The Lantern Swings', w: 1.15, a: 1.5, r: 1.2, cd: 11, p: 1.3 },
     { id: 'morrow6', name: 'The Last Funeral', w: 1.7, a: 3.0, r: 3.0, cd: 17, p: 1.9 } ] };
   const LUNGE = 8.5, LW = 2.4, BITE = 3.1, TL = 12, TW = 1.9, TF = 34, SECOND = 0.95, GAP = 3.9, GW = 2.0, GLEN = 17, BACK = 1.04, OUT = 0.95, OUTR = 3.1, ON = 1.35, SW0 = 3.0, SW1 = 6.9, SWING = 0.8, DOWN = 1.18, PAIRS = [0.3, 0.85, 1.4], PW = 2.2, PLEN = 15, FALL = 2.36, BIG = 4.6;
-  const INK = { inkW: 1.35 };
+  const INK = { inkW: 1.05 };      // (his bones are thin: a broader edge ate them at the size of the game)
   const GL = () => (typeof AF_MORROW !== 'undefined' && AF_MORROW) || null;
 
   AF_BOSS.guest('morrow', {

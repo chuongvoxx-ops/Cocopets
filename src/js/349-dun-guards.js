@@ -53,7 +53,7 @@ var DUN_GUARDS = (() => {
     words(); return { m, key, b, gate,
       update(dt) { words(); if (!said && !m.dead && !self.done && left() === 0) { said = true; X.banner('THE BROOD IS GONE', `${N} still holds the gate`, LINES[key].nm.core, 2.4, true); } if (m.dead && !self.done && downT >= 0 && (downT += dt) > 2.8) { downT = -1; const k = left(); if (k > 0) X.banner('THE SEAL IS BROKEN', `${k} of the brood still ${k === 1 ? 'roams' : 'roam'}: clear them to open the gate`, LINES[key].nm.core, 2.6, true); } C.layer.update(dt); },
       drawGround(c) { C.layer.drawGround(c); }, drawOver(c) { C.layer.drawOver(c); } }; }
-  if (typeof HD !== 'undefined' && HD && HD.use) { const P = G.part(KEY), l0 = P.leave; P.leave = ctx => { l0(ctx); for (const k of KEYS) { const q = AF_BOSS.of(LINES[k].id); if (q && q.leave) q.leave(); } }; HD.use('dunes', 'guards', P); }   // (pictures painted by hand go with the stage too)
+  if (typeof HD !== 'undefined' && HD && HD.use) { const P = G.part(KEY), l0 = P.leave; P.early = true; P.leave = ctx => { l0(ctx); for (const k of KEYS) { const q = AF_BOSS.of(LINES[k].id); if (q && q.leave) q.leave(); } }; HD.use('dunes', 'guards', P); }   // (pictures painted by hand go with the stage too)
   /* every stage of the rift (after 20r2's and 20r3's own layers, which stay as they are): a dungeon's gate gets its guard */
   const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.dunes;
   if (Rf && !Rf.__guards) { Rf.__guards = 1; const e0 = Rf.everyStage; Rf.everyStage = function (X, self, H) { let a = {}; try { a = (e0 && e0.apply(this, arguments)) || {}; } catch (e) { a = {}; try { console.error('dunes everyStage', e); } catch (q) {} } const S = self.S || {}; if (S.kind !== 'fight' || !X.F.rift || X.F.rift.gate) return a;
