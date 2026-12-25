@@ -52,7 +52,9 @@ const LEVI_MOVES = (() => {
   function spring(o, k, tgt, w, z, dt) { const kv = k + 'V'; let x = o[k], v = o[kv] || 0; if (x == null || !isFinite(x)) x = tgt; const n = Math.max(1, Math.ceil(dt * 60)), h = dt / n;
     for (let i = 0; i < n; i++) { v += (w * w * (tgt - x) - 2 * z * w * v) * h; x += v * h; } o[k] = x; o[kv] = v; return x; }
 
+  let NTH = 0;
   function create(H) {
+    const WHO = 'levi' + (++NTH); let gone = false;   /* vNEXT HD: the name this fight holds the new body under (LEVI_GL.warm / release) */
     const X = H.X, me = H.me, g = H.g, T = H.T, S = H.S;
     const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
     const gpu = () => { try { const F = NMv(); return !!(F && F.FGFX && F.FGFX.usable() && ICE()); } catch (e) { return false; } };
@@ -418,7 +420,7 @@ const LEVI_MOVES = (() => {
       if (me.dead) for (const a of Ls) interrupt(a);
     }
     function cleanup() { VORT = null; CRY.length = 0; ENC.length = 0; const I = ICE(); if (I) I.clear(); const G = GLL(); if (G) try { G.free(); } catch (e) {} }
-    function stop() { for (const a of S.list) if (a.id === 'pisces') { interrupt(a); a.hold = false; a.judg = false; a.jA = 1; if (a.lvS) a.lvS.props.length = 0; }
+    function stop() { { const G = GLL(); if (G && G.release) G.release(WHO); gone = true; }   /* vNEXT HD */ for (const a of S.list) if (a.id === 'pisces') { interrupt(a); a.hold = false; a.judg = false; a.jA = 1; if (a.lvS) a.lvS.props.length = 0; }
       for (const f of FX) { f.a = null; POOL.push(f); } FX.length = 0; cleanup(); released = true; }
     /* ---- the entrance: a frost sigil, the whale forming out of the frost and rising, a ring of frost ---- */
     function descent(a) { const L = stOf(a); L.en = 0; L.ready = false; L.beats = {}; a.feet = true; a.dropZ = 0; a.scale = 1; a.life = CFG.life; L.spill = 1; L.bob = -1.2; L.side = a.x < me.x ? -1 : 1; L.face = L.side; L.yaw = L.side > 0 ? 0.35 : PI - 0.35; L.snap = 1; entranceStart(a); SND.hum(); }
@@ -510,7 +512,7 @@ const LEVI_MOVES = (() => {
       const sg = Or.sing || 0; if (sg > 0.03 && r.oraHead) { I.column(Q, r.oraHead[0], r.oraHead[1] + Tz * 0.6, Tz * 0.7, Tz * 6.5, 0.32 * sg * al, 1, 13); I.glow(Q, r.oraHead[0], r.oraHead[1] - Tz * 0.8, Tz * 1.2, '#DFF6FF', 0.12 * sg * al, 1.5); } }
     /* Exodus's cold over the whole screen: a navy veil while the world freezes (never white) */
     function drawCine(c, W, Hh) { for (const a of list()) { const U = a.lvS && a.lvS.ult; if (!U || U.done) continue; const t = U.t, k = 0.16 * sstep(0, 1.2, t) * (1 - sstep(CFG.ult.hit, CFG.ult.len, t)); if (k > 0.005) { c.save(); c.globalAlpha = k; c.fillStyle = COL.deep; c.fillRect(0, 0, W, Hh); c.restore(); } } }
-    return { tick, fin, update, stop, descent, entrance, interrupt, begin, drawGround, drawFx, drawBodyFx, drawCine, CFG, camFocus: () => null,
+    return { warm() { const G = GLL(); if (G && !gone) G.warm(WHO); } /* vNEXT HD */, tick, fin, update, stop, descent, entrance, interrupt, begin, drawGround, drawFx, drawBodyFx, drawCine, CFG, camFocus: () => null,
       get fx() { return FX; }, get parts() { const I = ICE(); return I ? I.count : 0; }, get crystals() { return CRY.length; }, get vortex() { return VORT; },
       _force(a, kind, m) { const L = stOf(a); if (!L.ready || L.ult) return false; interrupt(a); start(a, { kind, m: m || H.near(a.x, a.y, 12)[0] }); return true; },   // (tests)
       seed: v => { RS = (abs(v | 0) % 2147483646) + 1; } };

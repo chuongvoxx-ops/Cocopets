@@ -665,14 +665,19 @@ const LEVI_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Leviathan GL: ' + String(e && e.message || e)); } catch (e2) {} };
   const flag = k => { try { return typeof window !== 'undefined' ? window[k] : null; } catch (e) { return null; } };
-  function usable() {
+  /* vNEXT HD: the new body (35b, LEVI_HD) stands before this one wherever it can be drawn; null: this model, as ever */
+  const HDX = () => { const h = typeof LEVI_HD !== 'undefined' ? LEVI_HD : null; return h && h.on() ? h : null; };
+  function usable() { return !!HDX() || usable0(); }
+  function usable0() {
     if (NOGL || (RETRY && nowMs() < RETRY) || flag('__LV_GL') === 0 || typeof GLM === 'undefined' || !GLM.ok() || typeof RAZIEL_GL === 'undefined') return false;
     if (GLM.soft && !(flag('__LV_GL') === 1 || flag('__NG_GL') === 1)) return false;
     return true;
   }
   let IDLE = 0;
-  function warm() {
-    if (!usable()) return false; const d = data(); if (d.up || IDLE) return true; IDLE = 1;
+  function warm(who) { const h = HDX(); if (h && h.warm(who)) return true; return warm0(); }
+  function release(who) { if (who && typeof LEVI_HD !== 'undefined' && LEVI_HD) LEVI_HD.release(who); }
+  function warm0() {
+    if (!usable0()) return false; const d = data(); if (d.up || IDLE) return true; IDLE = 1;
     const go = () => { const run = ms => { try { if (!step(ms)) return go(); if (!d.up) upload(); } catch (e) { fail(e); } IDLE = 0; };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(dl => run(dl.didTimeout ? 3 : max(1, min(8, dl.timeRemaining() - 1))), { timeout: 200 }); else setTimeout(() => run(3), 30); };
     go(); return true;
@@ -680,7 +685,7 @@ const LEVI_GL = (() => {
   function upload() { const d = data(); if (d.up || !d.ready || !GLM.ok()) return; const items = [], MH0 = D.MH; D.MH = null;   // (v559 LM: the dense close-up Oracle is not uploaded up front; it goes up on its first close-up draw)
     try { eachMesh(mesh => items.push({ mesh, R0: new Float32Array([0.001, 0, 0]), R1: new Float32Array([0, 0.001, 0]), R2: new Float32Array([0, 0, 0.001]), T: new Float32Array(3), alpha: 1, glow: 0, kind: 0, wear: 1 }));
     GLM.render(4, 4, { px: [1, 0, 0], py: [0, 1, 0], pd: [0, 0, 1], cl: [1, 0, 1, 0], v: [0, 0, 1], lk: [0, 0, 1], ls: [0, 0, 1], lr: [1, 0, 0], up: [0, 0, 1], low: lowFx(), t: 0 }, items); d.up = true; } finally { D.MH = MH0; } }
-  function ensure(full) { if (!usable()) return false; const d = data(); if (!d.ready) { try { step(1e9); } catch (e) { fail(e); return false; } } if (full && d.ready) stepH(1e9); return d.ready; }   // (v559 LM2: full: the close-up Oracle too (tests, studio))
+  function ensure(full) { if (!usable0()) return false; const d = data(); if (!d.ready) { try { step(1e9); } catch (e) { fail(e); return false; } } if (full && d.ready) stepH(1e9); return d.ready; }   // (v559 LM2: full: the close-up Oracle too (tests, studio))
   /* free the GPU's copies (the moves call it when no Leviathan is left in the fight); the meshes stay built */
   function free() { if (!D || !D.M || typeof GLM === 'undefined' || !GLM.free) return; try { eachMesh(m => GLM.free(m)); } catch (e) {} D.up = false; }
 
@@ -745,6 +750,7 @@ const LEVI_GL = (() => {
      Returns screen points ({ mouth, mouthDir, head, eye, reac [r, l], tail, flukes [r, l], fins [r, l], ora, oraHead, hands [r, l], halo,
      bb, unit }) or null when it cannot draw */
   function draw(c, o) {
+    if (!o.dry) { const h = HDX(), r = h ? h.draw(c, Object.assign({}, o, { P: o.P || idlePose(o.k || 3, o.t || 0) })) : null; if (r) return r; if (!ensure()) return null; }   /* vNEXT HD */
     const d = data(); if (!d.ready || NOGL) return null;
     try {
       const P = o.P || idlePose(o.k || 3, o.t || 0), k = P.k || o.k || 3, t = P.t || 0, s = o.scale || 1, sw = WS * s, K = o.K, kk = K / WS, X0 = o.X, Y0 = o.Y, M = D.M, low = lowFx() || o.low;
@@ -965,14 +971,14 @@ const LEVI_GL = (() => {
   /* AnimaArt's route: an Anima at (x, y) (the floor under it), size px tall, at time t (menus, stills, the summon button, the fight).
      o.inst.lvP (a pose from the fight) or the form's idle turned three-quarters toward the viewer. True when drawn */
   function drawAnima(c, k, x, y, size, t, o) {
-    o = o || {}; if (!ensure()) return false;
-    const ip = o.inst && o.inst.lvP, P = ip || idlePose(k, t || 0); if (ip && o.inst.lvPre) try { o.inst.lvPre(ip); } catch (e) {} if (!ip) { P.yaw = o.flip ? PI - 0.85 : 0.85; P.live = 0.8; P._sec = MENU[k] || (MENU[k] = {}); }   // (v554 LM: a menu's springs kept per form)
-    const K = ip ? size / (o.inst.lvK || 7.5) : size / 10.5;
-    const r = draw(c, { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha });
+    o = o || {}; const hd = !!HDX(); if (!hd && !ensure()) return false;
+    const ip = o.inst && o.inst.lvP, P = ip || idlePose(k, t || 0); if (ip && o.inst.lvPre) try { o.inst.lvPre(ip); } catch (e) {} if (!ip) { { const y0 = hd ? 0.72 : 0.85; P.yaw = o.flip ? PI - y0 : y0; } P.live = 0.8; P._sec = MENU[k] || (MENU[k] = {}); }   // (v554 LM: a menu's springs kept per form)
+    const K = ip ? size / (o.inst.lvK || 7.5) : size / (hd ? 12.4 : 10.5);
+    const r = draw(c, { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha, inst: ip ? o.inst : null });
     if (o.inst && ip) o.inst.lvOut = r; if (o.out) o.out.r = r;
     return !!r;
   }
   function info() { const d = data(); return { ready: d.ready, nv: d.nv, ntri: d.ntri, msBuilt: d.ms, items: STATS.items, ms: STATS.ms, W: STATS.W, H: STATS.H, res: RES.k, ntriH: d.ntriH, oraTri: d.oraTri, hiO: STATS.hiO }; }
-  return { usable, warm, ensure, draw, drawAnima, idlePose, free, info, STATS, get _M() { return D && D.M; }, get ready() { return !!(D && D.ready); } };
+  return { usable, warm, release, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* vNEXT HD: for a loading screen */, get hd() { return !!HDX(); }, ensure, draw, drawAnima, idlePose, free, info, STATS, get _M() { return D && D.M; }, get ready() { return !!(D && D.ready); } };
 })();
 if (typeof self !== 'undefined') self.LEVI_GL = LEVI_GL;

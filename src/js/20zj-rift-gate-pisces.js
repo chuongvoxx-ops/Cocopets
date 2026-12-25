@@ -288,7 +288,7 @@
         hideHud() { const B = PB(); if (G.phase === 'boss' && B && typeof B.hideHud === 'function') return !!B.hideHud(); return false; },
         onBossDeath(m) { const B = PB(); return G.phase === 'boss' && B && typeof B.onBossDeath === 'function' ? !!B.onBossDeath(m) : false; },
         drawGround, drawOver, leave() {}, teardown };
-      function teardown() { const B = PB(); if (B && typeof B.stop === 'function') { try { B.stop(); } catch (e) {} } S.leaps = []; S.wedges = []; }
+      function teardown() { const B = PB(); if (B && typeof B.stop === 'function') { try { B.stop(); } catch (e) {} } if (B && B.letGo) B.letGo(); /* vNEXT HD: the new body goes with the gate */ S.leaps = []; S.wedges = []; }
       LIVE = mod; return mod;
     },
   });
