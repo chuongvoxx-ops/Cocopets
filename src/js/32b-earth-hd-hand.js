@@ -272,9 +272,10 @@ var EARTH_HD_GH = (() => {
 
   /* the soft hole where the pet stands behind the fist: cut into the live picture on the kit's own canvas before it is laid (no second canvas) */
   let HOLE = null, HG = -1;
-  function hole(l, x, y, r, k) { const gl = A.gl; if (HG !== A.gen) { HG = A.gen; const P = A._link(`#version 300 es
+  function holeMade() { const gl = A.gl; if (HG !== A.gen) { HG = A.gen; const P = A._link(`#version 300 es
 precision highp float;uniform vec4 uQ;out vec2 u;void main(){u=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;gl_Position=vec4(uQ.xy+u*uQ.zw,0.,1.);}`, `#version 300 es
-precision highp float;in vec2 u;out vec4 o;uniform float K;void main(){float r=length(u);o=vec4(0.,0.,0.,K*(1.-smoothstep(.35,1.,r)));}`, 'hand hole'); HOLE = A._fin(P) ? { P, v: gl.createVertexArray() } : null; } if (!HOLE) return; const cv = l.cv, u = HOLE.P.u; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, cv.height - l.sh, l.sw, l.sh); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(HOLE.P.p); gl.bindVertexArray(HOLE.v); gl.uniform4f(u.uQ, x / l.sw * 2 - 1, 1 - y / l.sh * 2, r / l.sw * 2, r / l.sh * 2); gl.uniform1f(u.K, k); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); gl.bindVertexArray(null); }
+precision highp float;in vec2 u;out vec4 o;uniform float K;void main(){float r=length(u);o=vec4(0.,0.,0.,K*(1.-smoothstep(.35,1.,r)));}`, 'hand hole'); HOLE = A._fin(P) ? { P, v: gl.createVertexArray() } : null; } return HOLE; }
+  function hole(l, x, y, r, k) { if (!holeMade()) return; const gl = A.gl, cv = l.cv, u = HOLE.P.u; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, cv.height - l.sh, l.sw, l.sh); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(HOLE.P.p); gl.bindVertexArray(HOLE.v); gl.uniform4f(u.uQ, x / l.sw * 2 - 1, 1 - y / l.sh * 2, r / l.sw * 2, r / l.sh * 2); gl.uniform1f(u.K, k); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); gl.bindVertexArray(null); }
 
   function body(c, f, V, X0, Y0, T, al) {
     const t = f.t, U = V.TUNE, L = f.hdL || (f.hdL = plan(V)); if (!pose(V, L, t)) return true; const M = c.getTransform(), dev = max(0.25, Math.hypot(M.a, M.b)), k = T * dev, cw = c.canvas.width, chh = c.canvas.height, ox = X0 * M.a + M.e, oy = Y0 * M.d + M.f, straight = abs(M.b) < 1e-4;
@@ -314,7 +315,7 @@ precision highp float;in vec2 u;out vec4 o;uniform float K;void main(){float r=l
     PEN.flush(c, t); return true; }
 
   EARTH_HD.skill('godshand', { range: 'earthgh', pens: [PEN], pics: E => [
-      () => { fist(); A.sendMesh(FIST.mesh); return null; }, () => { sheets(); return null; },
+      () => { fist(); A.sendMesh(FIST.mesh); holeMade(); return null; }, () => { sheets(); return null; },
       () => (P2 = E.pic('earthgh:floor', q => SF.items(0), { h: 1, q: 1, shadow: 0 })),
       () => (P1 = E.pic('earthgh:plates', (q, ph, k) => SH.items(k), { h: 1, q: 1, frames: 2, shadow: 0 })),
       () => { const k = E.px; KEEP = document.createElement('canvas'); KEEP.width = min(620, Math.ceil(5.05 * k)); KEEP.height = min(860, Math.ceil(7.0 * k)); KP.f = null; return null; }], free() { P1 = P2 = null; if (KEEP) KEEP.width = KEEP.height = 1; KEEP = KP.f = null; if (FIST) A.freeMesh(FIST.mesh); } });
