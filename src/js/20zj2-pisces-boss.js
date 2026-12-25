@@ -96,6 +96,7 @@ const PISCES_BOSS = (() => {
     const anc = { x: cx, y: cy + 0.5, r: 0.4, dead: false, hp: 1, maxhp: 1, vx: 0, vy: 0 };
     const XV = Object.create(X);
     Object.defineProperty(XV, 'mons', { get: () => PL, configurable: true });
+    XV.lvMid = { x: cx, y: cy }; XV.lvPet = me;   /* vNEXT: (Exodus at the gate, 20g9 exoOn) */
     XV.W = null; XV.lvFy = 1; /* v650 HD: (his circles on the floor are drawn as they strike) */
     XV.moveEnt = (e, dx, dy, mode) => (e === me ? X.moveEnt(e, dx * TUNE.pullK, dy * TUNE.pullK, mode) : X.moveEnt(e, dx, dy, mode));
     S = { X, H, self, g, me, m, a, anc, A, cx, cy, R, XV, JR: null, mode: 'intro', t: 0, introT: 0, phase: 1, idleT: 2.0, tel: null, mv: null, lastAct: null, last: null, last2: null,
@@ -617,7 +618,7 @@ const PISCES_BOSS = (() => {
   const live = () => S.mode === 'fight' || S.mode === 'trans';
   /* v650 HD: one layer under the bodies, one over them: 20g9's ice and this file's gathered and laid together (one GPU copy each); between the light on the floor and what stands on it the warnings */
   let EV = null; const env = () => { EV = S.JR.env(); EV.inside = (x, y) => inArena(x, y, 0.1); EV.t = S.t; return EV; };
-  function groundHD(c, H) { env(); if (!H.join(c)) return; const M = S.mv && MOVES[S.mv.kind], T = Tz(); S.JR.drawGround(c); if (live()) { drawTells(null); if (M && M.draw) M.draw(S.mv, null); drawOrbsGround(null); } for (const f of S.fx) H.B.one(EV, f, 0); drawSpikes(null, false); if (M && M.crystals) M.crystals(S.mv, null, T, false); const w = LW(); H.done(c, S.t, w ? () => w.flush(c, sx, sy, T, H.away ? 1 : 0.62, !H.away) : null, w ? () => w.flush(c, sx, sy, T, 0.42) : null, false); }
+  function groundHD(c, H) { env(); if (!H.join(c)) return; const M = S.mv && MOVES[S.mv.kind], T = Tz(); S.JR.drawGround(c); if (live()) { drawTells(null); if (M && M.draw) M.draw(S.mv, null); drawOrbsGround(null); } for (const f of S.fx) H.B.one(EV, f, 0); drawSpikes(null, false); if (M && M.crystals) M.crystals(S.mv, null, T, false); const w = LW(); H.done(c, S.t, w ? () => w.flush(c, sx, sy, T, H.away ? 1 : 0.62, !H.away) : null, w ? () => w.flush(c, sx, sy, T, S.JR.staged(S.a) ? 1 : 0.42) /* vNEXT: (the sea hides the coat under it) */ : null, false); }
   function skyHD(c, H) { env(); if (!H.join(c)) return; const M = S.mv && MOVES[S.mv.kind], T = Tz(); S.JR.drawFx(c); drawSpikes(null, true); if (M && M.crystals) M.crystals(S.mv, null, T, true); if (M && M.drawSky) M.drawSky(S.mv, null, T); drawOrbsSky(null); drawFxSky(null); H.done(c, S.t, null, null, true); }
   function drawGroundLayer(c) { C2 = null; { const H = HFX(); if (H) { groundHD(c, H); return; } } if (S.JR) { try { S.JR.drawGround(c); } catch (e) {} }
     const F = fgU(); let Q = null;
@@ -627,7 +628,7 @@ const PISCES_BOSS = (() => {
       } finally { try { F.flush(c); F.begin(c, null); } catch (e) {} } }
     else { C2 = c; if (live()) { drawTells(null); if (S.mv && MOVES[S.mv.kind].draw) MOVES[S.mv.kind].draw(S.mv, null); drawOrbsGround(null); { const w = LW(); if (w) w.flush(c, sx, sy, Tz()); } /* v650 HD */ } drawSpikes2D(c, false); } }
   function drawBodyLayer(c) {
-    const a = S.a; if (!(a.alpha > 0.01)) return; const T = Tz(), X0 = sx(a.x), Y0 = sy(a.y), size = T * ANIMA_SIZE[3];
+    const a = S.a; if (!(a.alpha > 0.01) || (S.JR && S.JR.staged(a))) /* vNEXT */ return; const T = Tz(), X0 = sx(a.x), Y0 = sy(a.y), size = T * ANIMA_SIZE[3];
     if (typeof AnimaArt !== 'undefined') AnimaArt.draw(c, 'pisces', 3, X0, Y0 - T * 0.02, size, a.at, { inst: a, fk: a.face, flip: a.face < 0, alpha: a.alpha, mv: 0, ph: 0, tile: T });
     if (S.JR) { try { S.JR.drawBodyFx(c, a); } catch (e) {} }
     if (live() && !(S.mv && S.mv.under) && !HFX() /* v650 HD */) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16 + 0.08 * sin(S.t * 3); c.strokeStyle = COL.ice; c.lineWidth = max(1, T * 0.04); c.beginPath(); c.arc(X0, Y0, TUNE.bodyR * T, 0, TAU); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
