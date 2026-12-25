@@ -1,4 +1,4 @@
-// (vNEXT HD) Samael's rules are the ones they were: 20g4 of another commit and this one, in the same made-up field with the same dice and the same clock (60 steps a second), every
+// (v646 HD) Samael's rules are the ones they were: 20g4 of another commit and this one, in the same made-up field with the same dice and the same clock (60 steps a second), every
 // blow (time, monster, damage, options), every fire zone, his place, the Ruin, the Cataclysm and the ultimate's moments compared, number for number. In node, no picture.
 // usage: node tests/_sm-rules.js [commit, main]
 const { execSync } = require('child_process'), fs = require('fs'), path = require('path'), root = path.resolve(__dirname, '..'), REF = process.argv[2] || 'main';

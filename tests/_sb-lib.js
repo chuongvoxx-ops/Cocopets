@@ -11,7 +11,7 @@ async function open(o) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: o.dpr || 1, hasTouch: true });
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
   page.on('console', m => { const t = m.text(); if ((m.type() === 'error' && !/Failed to load resource/.test(t)) || /Samael boss draw|Samael GL/.test(t)) errors.push('console: ' + t.slice(0, 300)); });
-  if (process.env.HD) await page.addInitScript(() => { window.__AF_GL = 1; });   // (vNEXT HD: the new body, 31s1..31s3)
+  if (process.env.HD) await page.addInitScript(() => { window.__AF_GL = 1; });   // (v646 HD: the new body, 31s1..31s3)
   await page.addInitScript(f => { if (f.gl) { window.__SM_GL = 1; window.__NG_GL = 1; } else { window.__SM_GL = 0; window.__NG_GL = 0; } }, { gl: !!o.gl });
   const html = o.html || process.env.HTML || 'test-sb.html';
   await page.goto('file://' + (path.isAbsolute(html) ? html : path.resolve(__dirname, '..', html)));
@@ -26,7 +26,7 @@ async function open(o) {
     await M(() => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); P.st.energy = 100; P.openMap(); P.dun.setMapTab('rift', true); P.startGate('caldera'); });
     await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 1200000, polling: 500 }); await M(() => window.__pp.beginPlay());
     await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 1200000, polling: 500 }); await page.waitForTimeout(300); await M(() => { window.__pp.arc.paused = true; });   // (the game stepped by hand; the page only draws)
-    if (process.env.HD) { const t0 = Date.now(); await page.waitForFunction(() => SAMAEL_HD.ready(1), null, { timeout: 180000, polling: 200 }); console.log('the new body made during play, ' + Math.round((Date.now() - t0) / 1000) + ' s after the stage opened'); }   // (vNEXT HD: the puzzle takes a player minutes; here no time at all)
+    if (process.env.HD) { const t0 = Date.now(); await page.waitForFunction(() => SAMAEL_HD.ready(1), null, { timeout: 180000, polling: 200 }); console.log('the new body made during play, ' + Math.round((Date.now() - t0) / 1000) + ' s after the stage opened'); }   // (v646 HD: the puzzle takes a player minutes; here no time at all)
     // the switchyard solved through the stage's own solve(), the great door opened, the pet through it: it seals and the fight begins
     const r = await page.evaluate(PRE0 => (new Function(PRE0 + `const m = D.RIFT.self.mod, st = s => { let t = 0; while (t < s) { U.update(1 / 30); t += 1 / 30; } }, out = {};
       st(1.5); m.solve(); for (let i = 0; i < 900 && m.S.phase !== 'open'; i++) st(0.1); out.door = m.S.phase; hold(16.5, 21.5); st(0.3);

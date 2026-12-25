@@ -11,7 +11,7 @@ const path = require('path');
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: DPR, hasTouch: true });
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' '))); page.on('console', m => { if ((m.type() === 'warning' || m.type() === 'error') && /Samael|GFX|GLM|shader/i.test(m.text())) errors.push('console: ' + m.text().slice(0, 600)); });
   await page.addInitScript(() => { window.__NG_GL = 0; window.__SM_GL = 0; window.__SM_GLHQ = 1; });
-  if (process.env.HD) await page.addInitScript(() => { window.__AF_GL = 1; });   // (vNEXT HD: the new body, 31s1; without HD=1 the old one)
+  if (process.env.HD) await page.addInitScript(() => { window.__AF_GL = 1; });   // (v646 HD: the new body, 31s1; without HD=1 the old one)
   if (process.env.SEED) await page.addInitScript(() => { let s = 1; window.__reseed = v => { s = (v * 2654435761) >>> 0; }; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });   // (the same dice every run: the rules compared between builds)
   await page.goto('file://' + path.resolve(__dirname, '..', process.env.HTML || 'test-sm.html'));
   await page.waitForFunction(() => window.__pp, null, { timeout: 120000 }); await page.waitForTimeout(300);

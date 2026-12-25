@@ -339,7 +339,7 @@ const AnimaPortrait = (() => {
   const FORMS = { ophiuchus: 1 }, FORM_V = 632;
   const pic = n => { let web = false; try { web = /github\.io$/.test(location.hostname); } catch (e) {} return `${web ? 'anima/' : 'assets/anima/'}${n}.webp?v=${FORM_V}`; };
   function formURL(id, k) { return FORMS[id] ? pic(`${id}-form${Math.max(1, Math.min(3, k | 0))}`) : null; }
-  /* vNEXT HD: Samael's new body (31s2) is made in idle slices. A picture asked for before he is ready is his scene without him (the icon: an ember's glow);
+  /* v646 HD: Samael's new body (31s2) is made in idle slices. A picture asked for before he is ready is his scene without him (the icon: an ember's glow);
      when he is, every <img> that shows the stand-in gets the finished picture, one a moment, and fades in */
   const LATE = new Map(); let filling = false;
   const late = id => !filling && id === 'aries' && typeof SAMAEL_HD !== 'undefined' && !!SAMAEL_HD && SAMAEL_HD.on() && !SAMAEL_HD.ready(1);

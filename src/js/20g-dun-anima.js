@@ -40,7 +40,7 @@ const DunAnima = (() => {
     const ST = () => X.ST(), T = () => X.Tz();
     if (kit.dev) S.gauge = 1;   // BH: the developer menu's Summon Bahamut (07e animaKitFor, 09b): ready at once
     if (typeof AnimaPortrait !== 'undefined' && AnimaPortrait.loadFace) { AnimaPortrait.loadFace(kit.main.id); if (kit.res) AnimaPortrait.loadFace(kit.res.id); }   // v623 FACE: fetch + decode the two paintings now, off the frame
-    setTimeout(() => { try { const hd = i => i === 'aries' && typeof SAMAEL_GL !== 'undefined' && SAMAEL_GL.hd; /* vNEXT HD: (his button shows the painting's face; a still is made only if that is missing) */ if (!hd(kit.main.id)) AnimaArt.still(kit.main.id, kit.main.k, 64, { aura: false, bloom: 0 }); if (kit.res && !hd(kit.res.id)) AnimaArt.still(kit.res.id, kit.res.k, 64, { aura: false, bloom: 0 }); } catch (e) {} }, 900);
+    setTimeout(() => { try { const hd = i => i === 'aries' && typeof SAMAEL_GL !== 'undefined' && SAMAEL_GL.hd; /* v646 HD: (his button shows the painting's face; a still is made only if that is missing) */ if (!hd(kit.main.id)) AnimaArt.still(kit.main.id, kit.main.k, 64, { aura: false, bloom: 0 }); if (kit.res && !hd(kit.res.id)) AnimaArt.still(kit.res.id, kit.res.k, 64, { aura: false, bloom: 0 }); } catch (e) {} }, 900);
     // (a.awk: what an Astral Awakening multiplies by, set as the attack begins: twice the blow for every Anima but Bahamut,
     // whose judgement is measured on its own; it stays on the Anima, so blows that land a moment later count it too)
     const P = a => ST().atk * ANIMA_POWER[a.k] * (a.awk || 1);
@@ -493,7 +493,7 @@ const DunAnima = (() => {
       const Tz = T(), X0 = X.sx(a.x), Y0 = X.sy(a.y), aw = a.st === 'awaken', k = aw ? 3 : a.k, size = Tz * ANIMA_SIZE[k] * (aw ? 1.18 : 1) * (0.2 + 0.8 * a.scale) * (a.id === 'ophiuchus' ? (BH ? BAHA_MOVES.BIG : OPH_BIG) /* BH */ : 1) * (BL && a.id === 'taurus' ? BELIAL_MOVES.BIG : 1) /* v426 BL: a colossus */ * (SM && a.id === 'aries' ? SAMAEL_MOVES.BIG : 1) /* v435 SM */ * (AS && a.id === 'scorpio' ? ASMODEUS_MOVES.BIG : 1) /* v436 AS */ * (RZ && a.id === 'gemini' ? RAZIEL_MOVES.BIG : 1) /* v464 RZ-A */ * (GB && a.id === 'virgo' ? GABRIEL_MOVES.BIG : 1) /* v475 GA */ * (JR && a.id === 'aquarius' ? JORM_MOVES.BIG : 1) /* v495 JA */ * (MI && a.id === 'leo' ? MICH_MOVES.BIG : 1) /* v613 MI */, loco = AnimaArt.LOCO[a.id];
       const hover = Tz * ((GROUNDED[loco] || (BH && a.id === 'ophiuchus') /* BH: the model hovers by its pose's z */ || (MI && a.id === 'leo') /* v613 MI: it stands on its four legs; leaps lift it by its pose's z */ || (RZ && a.id === 'gemini') /* v464 RZ-A: it stands on its four legs (the model lifts itself when it flies) */ || (GB && a.id === 'virgo') /* v475 GA: the model flies by its pose's fly */ || (LV && a.id === 'pisces') /* v549 LV: the whale hovers by its pose */ || (JR && a.id === 'aquarius') /* v495 JA: the serpent places itself by S.fly and S.path */ ? 0.02 : loco === 'fly' ? 0.55 : 0.32) + (a.dropZ || 0)), sh = 1 - Math.min(1, (a.dropZ || 0) / 6);
       const lvW = LV && a.id === 'pisces' ? 2.4 : 1;   // (v549 LV: the whale is long: a long, soft shadow and less of the glow)
-      if (!(SM && a.id === 'aries' && SAMAEL_GL.hd)) /* vNEXT HD: Samael's soft shadows are his own (20g4 drawGround) */ { c.save(); c.globalAlpha = 0.35 * a.alpha * sh / lvW * 1.4; c.fillStyle = '#000'; c.beginPath(); c.ellipse(X0, Y0 + Tz * 0.12, size * 0.32 * lvW * (0.5 + 0.5 * sh), size * 0.08 * (0.5 + 0.5 * sh), 0, 0, TAU); c.fill(); c.restore(); }
+      if (!(SM && a.id === 'aries' && SAMAEL_GL.hd)) /* v646 HD: Samael's soft shadows are his own (20g4 drawGround) */ { c.save(); c.globalAlpha = 0.35 * a.alpha * sh / lvW * 1.4; c.fillStyle = '#000'; c.beginPath(); c.ellipse(X0, Y0 + Tz * 0.12, size * 0.32 * lvW * (0.5 + 0.5 * sh), size * 0.08 * (0.5 + 0.5 * sh), 0, 0, TAU); c.fill(); c.restore(); }
       if (!(MI && a.id === 'leo' && MI.glBody && MI.glBody()) && !(BH && a.id === 'ophiuchus') /* BH: no summon glow over his black armour */) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.45 + (aw ? 0.35 : 0) + 0.1 * Math.sin(a.t * 4)) * a.alpha / (lvW > 1 ? 3 : 1); const gs = size * (aw ? 1.1 : 0.85); blitSized(c, glowSprite(a.A.glow), X0 - gs, Y0 - hover - size * 0.45 - gs, gs * 2, gs * 2); c.restore(); }   // v614 MI: no summon glow under Michael's GL body (it hazed the pearl and gold)
       const is3d = a.id === 'ophiuchus' || (typeof Anima3D !== 'undefined' && Anima3D.has(a.id)), tk = is3d ? 1 : Math.max(0.16, Math.abs(a.fk == null ? 1 : a.fk)), fy = Y0 - hover;
       c.save(); if (tk < 0.999) { c.translate(X0, fy); c.scale(tk, 1 + (1 - tk) * 0.08); c.translate(-X0, -fy); }
@@ -561,7 +561,7 @@ const DunAnima = (() => {
     }
     /* the magic circle on the ground under the summoning pet: double rings, the signs turning in the rim, a woven star,
        and the Anima's own sign blazing in the middle */
-    function drawUnder(c) { if (SM) SM.drawUnder(c); }   /* vNEXT HD */
+    function drawUnder(c) { if (SM) SM.drawUnder(c); }   /* v646 HD */
     function drawGround(c) {
       if (AB) AB.drawGround(c);   // v418 AB
       if (BL) BL.drawGround(c);   // v426 BL

@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT) · SAMAEL, THE FIRST CATACLYSM: a new body for the Aries Anima on the forest's art kit ----------
+/* ---------- HD (v646) · SAMAEL, THE FIRST CATACLYSM: a new body for the Aries Anima on the forest's art kit ----------
    After the user's concept sheet (kept out of the repo): a colossal four-legged ram war machine. Two enormous spiral horns of lapping dark
    ribs with a burning inner face; a long plated ram-dragon mask; a sun in a gold astrolabe in the chest; black steel blades edged with
    bronze over molten flesh that glows in every gap; bladed hooves; a crown of ruin (great thin gold rings, ladder rings, crescents,

@@ -3437,7 +3437,7 @@ GAMES.dungeon = {
       if (ELEM) ELEM.draw(c, 'floor');   /* v450 MD: an elemental move's own floor (Moby Dick's ocean), under every warning, trap and pickup */
       // fog over the unexplored
       drawZones(c, false);
-      if (AN && AN.drawUnder) AN.drawUnder(c);   /* vNEXT HD: an Anima's fire, sky and rings on the floor, under every warning */
+      if (AN && AN.drawUnder) AN.drawUnder(c);   /* v646 HD: an Anima's fire, sky and rings on the floor, under every warning */
       if (FD) FD.drawGround(c);
       if (RX) RX.drawGround(c); if (RES) RES.drawGround(c);
       if (typeof BREAK_FX !== 'undefined') BREAK_FX.drawGround(c);   // v388 D: rubble, settled pieces, shadows

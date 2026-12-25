@@ -1,4 +1,4 @@
-// (vNEXT HD) node: does the Gate of Aries's loading screen (20zza preload) ask for Samael's body when it should? The function itself, with stand-ins round it.
+// (v646 HD) node: does the Gate of Aries's loading screen (20zza preload) ask for Samael's body when it should? The function itself, with stand-ins round it.
 // node tests/_sm-gate-load.js        REF=bel-try or a commit: the same questions to that version
 const fs = require('fs'), path = require('path'), { execSync } = require('child_process'), root = path.join(__dirname, '..'), F = 'src/js/20zza-rift-gate-aries.js';
 const src = process.env.REF ? execSync(`git show ${process.env.REF}:${F}`, { cwd: root, maxBuffer: 1e8 }).toString() : fs.readFileSync(path.join(root, F), 'utf8'), m = /\n    (preload\(P\) \{ const tp = AP\(\)[\s\S]*?return out; \}),\n/.exec(src); if (!m) { console.log('FAIL the gate has no preload'); process.exit(1); }

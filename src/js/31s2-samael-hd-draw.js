@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT) · SAMAEL: his new body (31s1, HDSM) behind the old model's own door (02f5, SAMAEL_GL) ----------
+/* ---------- HD (v646) · SAMAEL: his new body (31s1, HDSM) behind the old model's own door (02f5, SAMAEL_GL) ----------
    Everything that shows him asks SAMAEL_GL (AnimaArt, 20g4's fight, the Gate of Aries, the menus); SAMAEL_GL asks SAMAEL_HD first and draws the old model
    when that says no: no WebGL2 or a software rasteriser (unless window.__AF_GL = 1), fewer effects, window.__HD = 0, a lost context, a model not made yet.
      on()            may the new body be drawn here?            ready(lv)   is a level of it made and its program linked?

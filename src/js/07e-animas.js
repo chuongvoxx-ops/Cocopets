@@ -56,7 +56,7 @@ function renderAnimas() {
   const id = animaSel, A = ANIMAS[id], k = animaK(id), eq = st.animas.eq, opp = A.opp ? ANIMAS[A.opp] : null, R = A.opp ? resonanceOf(id, A.opp) : null, hid = A.secret && !k;
   st.animas.seen[id] = true;
   if (id === 'ophiuchus' && k >= 1 && k < 3 && typeof BAHA_GL !== 'undefined' && BAHA_GL.warm && canAscend(id)) setTimeout(() => { try { BAHA_GL.warm(); } catch (e) {} }, 300);   // v632 BF: his ascension ceremony shows the model, so it is built (in idle slices) while his page is open
-  if (id === 'aries' && (!k || canAscend(id)) && typeof SAMAEL_HD !== 'undefined' && SAMAEL_HD) SAMAEL_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'aries'));   // vNEXT HD: his ceremony shows him: made in idle slices while his page is open
+  if (id === 'aries' && (!k || canAscend(id)) && typeof SAMAEL_HD !== 'undefined' && SAMAEL_HD) SAMAEL_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'aries'));   // v646 HD: his ceremony shows him: made in idle slices while his page is open
   const realm = A.realm === 'heaven' ? 'Descended from the heavens' : 'Risen from the primordial void';
   const forms = [1, 2, 3].map(n => `<div class="an-form${n === k ? ' cur' : ''}${n > k ? ' dim' : ''}${hid ? ' hid' : ''}"><img alt="" src="${AnimaPortrait.portrait(id, n, 104, 132, { model: 1, zoom: id === 'aries' && typeof SAMAEL_GL !== 'undefined' && SAMAEL_GL.hd ? 1.3 : 1 })}"><small>${n > k ? `${ICON.lock || ''}` : ''}${hid ? '???' : esc(A.forms[n - 1])}</small></div>`).join('');
   const C = ascendCost(id);

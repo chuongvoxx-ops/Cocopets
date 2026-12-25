@@ -149,7 +149,7 @@ const SAMAEL_MOVES = (() => {
 
   let NTH = 0;
   function create(H) {
-    const WHO = 'fight' + (++NTH); let gone = false;   /* vNEXT HD: the name this fight holds his new body under (SAMAEL_GL.warm / release) */
+    const WHO = 'fight' + (++NTH); let gone = false;   /* v646 HD: the name this fight holds his new body under (SAMAEL_GL.warm / release) */
     const X = H.X, me = H.me, g = H.g, T = H.T, ST = H.ST, S = H.S;
     const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
     const gpu = () => { try { const N = NMv(); return !!(N && N.FGFX && N.FGFX.usable()); } catch (e) { return false; } };
@@ -481,7 +481,7 @@ const SAMAEL_MOVES = (() => {
         Q.quad(305, gx, gy, RR * 1.15, 0, 0, RR * 1.15 * FSY, COL.crim, 0.9 * fade, 0.82, f.seed || 3, 1); Q.glow(gx, gy, RR, COL.ember, 0.12 * fade, FSY); }
       else if (f.kind === 'wrath') wrathGround(Q, f, Tz, parts);
     }
-    /* vNEXT HD: with the new body his pictures are 31s3's (SAMAEL_FX): the same records, drawn after the user's sheet; the sigil and the portal stay this file's */
+    /* v646 HD: with the new body his pictures are 31s3's (SAMAEL_FX): the same records, drawn after the user's sheet; the sigil and the portal stay this file's */
     let laid = false, extUlt = null; const HFX = () => (typeof SAMAEL_FX !== 'undefined' && SAMAEL_FX && gpu() && SAMAEL_FX.can() ? SAMAEL_FX : null);
     const envOf = L => ({ list: L.filter(f => f.kind !== 'sigil' && f.kind !== 'portal'), ult: UL ? { t: UL.t, a: UL.a } : extUlt, sx, sy, T: T(), UT, ultR: CFG.ult.r, overR: CFG.over.r, low: lowFx(), now: g.t });
     const ringsUnder = c => { const G = GLS(); if (G && G.under) for (const a of list()) if (a.smP && a.smP.k === 3 && a.alpha > 0.01) { const Tz = T(), aw = a.st === 'awaken', k = aw ? 3 : a.k, size = Tz * ANIMA_SIZE[k] * (aw ? 1.18 : 1) * (0.2 + 0.8 * a.scale) * BIG; G.under(c, { X: sx(a.x), Y: sy(a.y) - Tz * (0.02 + (a.dropZ || 0)), K: size / G.HEIGHT[a.smP.k], P: a.smP, k: 3, inst: a, alpha: a.alpha * (a.judg ? a.jA : 1) }); } };
@@ -626,7 +626,7 @@ const SAMAEL_MOVES = (() => {
       if (kind === 'charge') { const t2 = (o && o.m) || m; if (!t2) return false; start(a, 'charge', { m: t2 }); }
       else if (kind === 'perd' || kind === 'impact') start(a, kind, o || (c ? { x: c.x, y: c.y } : m ? { x: m.x, y: m.y } : null)); else start(a, kind, o); return true; }
     return { warm() { const G = GLS(); if (G && !gone) G.warm(WHO); }, tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawUnder, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, drawFxList, drawWrath, bodyLight, slashOf, impactFx, waveFx, pawFx, skidFx /* v444 SL */, CFG,
-      get ul() { return UL; }, set ult(v) { extUlt = v; } /* vNEXT HD: a boss's Wrath { t, a } */, get fx() { return FX; }, get wardOn() { return !!wardOff; } };
+      get ul() { return UL; }, set ult(v) { extUlt = v; } /* v646 HD: a boss's Wrath { t, a } */, get fx() { return FX; }, get wardOn() { return !!wardOff; } };
   }
   return { create, CFG, UT, BIG, poseFor, easePose, ultPose, pawEv /* v444 SL */ };
 })();

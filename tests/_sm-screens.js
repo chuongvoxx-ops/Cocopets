@@ -1,4 +1,4 @@
-// (vNEXT HD) how many screens a frame Samael's effects lay and shade, power by power (09c SURGE counts the first; the game's three heaviest earth moves together lay 4).
+// (v646 HD) how many screens a frame Samael's effects lay and shade, power by power (09c SURGE counts the first; the game's three heaviest earth moves together lay 4).
 // usage: HTML=/abs/test.html DPR=2 node tests/_sm-screens.js [form]      laid: the layers' area on the screen over the canvas's (at the screen's sharpness, as SURGE counts); shaded: every quad's own pixels, one over the other, over the canvas's; body: his own picture
 const { chromium } = require('/opt/npm-tools/node_modules/playwright'), path = require('path');
 (async () => { const K = +(process.argv[2] || 3), b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] });

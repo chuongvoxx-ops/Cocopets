@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT) · SAMAEL'S EFFECTS after the user's sheet: what his four powers and Wrath of the Fallen look like with the new body ----------
+/* ---------- HD (v646) · SAMAEL'S EFFECTS after the user's sheet: what his four powers and Wrath of the Fallen look like with the new body ----------
    20g4 keeps every rule: it lays down records ({ kind, x, y, t, life, R, seed ... }), the Gate of Aries lays the same ones (its own fight's pictures come out of the
    same door). Here a record is only DRAWN; the old pictures (20g4, the shared painter) stand in wherever SAMAEL_HD.on() is false.
    The sheet's hand: thin strands of molten light, white in their heart and red in their air, thrown round him like orbits; hard stars; dark stone breaking out of

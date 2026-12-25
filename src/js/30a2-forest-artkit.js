@@ -43,7 +43,7 @@ var AF_ART = (() => {
   const RANGES = [[0, 39, 'core'], [40, 89, 'flora'], [90, 119, 'sky'], [120, 159, 'mons'], [160, 199, 'boss1'], [200, 239, 'boss2'], [240, 289, 'props']],
     /* v639 HD: the rifts' own (docs/HD-RIFTS.md): 250 numbers a rift, each range a program of its own, made only when its rift is entered (HD.rift's `ranges`) */
     RIFT_IDS = 300; for (const r of ['bel']) for (const [n, a, b] of [['world', 0, 39], ['props', 40, 99], ['mech', 100, 139], ['mons', 140, 179], ['boss1', 180, 214], ['boss2', 215, 249]]) RANGES.push([RIFT_IDS + a, RIFT_IDS + b, r + n]);
-  RANGES.push([3600, 3639, 'samael']);   /* vNEXT HD: the Aries Anima (31s1): made only when he is there */
+  RANGES.push([3600, 3639, 'samael']);   /* v646 HD: the Aries Anima (31s1): made only when he is there */
   const MAX_BONES = 48;
 
   /* ======================= vectors, seeds, curves ======================= */
@@ -424,7 +424,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
   /* ======================= life ======================= */
   function drop(key) { const p = PICS.get(key); if (!p) return; giveBack(p); PICS.delete(key); const i = Q.indexOf(p); if (i >= 0) Q.splice(i, 1); letGo(p); }
   function free(own) { PICS.forEach((p, k) => { if (!own || p.own === own) { PICS.delete(k); const i = Q.indexOf(p); if (i >= 0) Q.splice(i, 1); letGo(p); p.ready = false; p.fr = []; p.sf = null; } }); PG.forEach((L, k) => { if (!own || k === own) { for (const p of L) p.cv.width = p.cv.height = 1; PG.delete(k); FREE.delete(k); } }); }
-  /* vNEXT HD: who else keeps the kit open. A stage enters and leaves as ever; an Anima or a menu may hold(name, { own, ranges, cap, res, light }) it as well, in any stage or in none, and release(name) it: the
+  /* v646 HD: who else keeps the kit open. A stage enters and leaves as ever; an Anima or a menu may hold(name, { own, ranges, cap, res, light }) it as well, in any stage or in none, and release(name) it: the
      context closes only when the stage has left AND nobody holds it. own: the owner of the holder's pictures, ranges: its programs and meshes; these outlive the stage, everything else goes with the stage as before.
      Names are a set: holding twice under one name is once, releasing a name that holds nothing does nothing. hold -> false (and nothing is held) where the kit cannot draw. staged: a stage has it now (and pumps it) */
   const HOLD = new Map(); let STAGE = null;

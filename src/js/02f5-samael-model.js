@@ -352,7 +352,7 @@ const SAMAEL_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Samael GL: ' + String(e && e.message || e)); } catch (e2) {} };
   const flag = k => { try { return typeof window !== 'undefined' ? window[k] : null; } catch (e) { return null; } };
-  /* vNEXT HD: the new body (31s2, SAMAEL_HD) stands before this one wherever it can be drawn; null: this model, as ever */
+  /* v646 HD: the new body (31s2, SAMAEL_HD) stands before this one wherever it can be drawn; null: this model, as ever */
   const HDX = () => { const h = typeof SAMAEL_HD !== 'undefined' ? SAMAEL_HD : null; return h && h.on() ? h : null; };
   function usable() { return !!HDX() || usable0(); }
   function usable0() {
@@ -762,7 +762,7 @@ const SAMAEL_GL = (() => {
     } catch (e) { fail(e); return false; }
   }
   if (typeof window !== 'undefined') setTimeout(() => { try { if (!HDX()) warm0(); } catch (e) {} }, 1700);   // (prepared at load, in idle time)
-  return { usable, warm, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* vNEXT HD: for a loading screen */, under(c, o) { const h = HDX(); return !!h && h.under(c, o); }, get hd() { return !!HDX(); }, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, gait, footfalls, springs, motion, profile, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, XS, CORE, BODYC, NHF, HK,
+  return { usable, warm, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v646 HD: for a loading screen */, under(c, o) { const h = HDX(); return !!h && h.under(c, o); }, get hd() { return !!HDX(); }, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, gait, footfalls, springs, motion, profile, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, XS, CORE, BODYC, NHF, HK,
     swingOf, legOff, ready: () => !!(D && D.ready), get up() { return !!(D && D.up); }, get nv() { return D ? D.nv : 0; }, get off() { return NOGL; } };
 })();
 if (typeof self !== 'undefined') self.SAMAEL_GL = SAMAEL_GL;

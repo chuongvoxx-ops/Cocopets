@@ -1,4 +1,4 @@
-// (vNEXT HD) Samael's new body where no fight is: the Animas page (his splash, the three form cards, the round icon), the Ascension, and every way back to the old model
+// (v646 HD) Samael's new body where no fight is: the Animas page (his splash, the three form cards, the round icon), the Ascension, and every way back to the old model
 // (window.__HD = 0, fewer effects, a lost context, no WebGL2, a fight that begins before he is made), and that the kit's context is let go afterwards.
 // usage: HTML=/abs/test.html OUT=shots/sm-hd node tests/_sm-hd-menu.js
 const { chromium } = require('/opt/npm-tools/node_modules/playwright'), path = require('path'), fs = require('fs');
