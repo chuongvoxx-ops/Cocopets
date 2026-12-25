@@ -127,10 +127,10 @@ var RELICS = (() => {
   const star = (c, x, y, s, a, col) => op(c, ['star', x, y, s, a, col]);
 
   /* ======================= drawing ======================= */
-  function shrine(c, s, X, Y, T, near, Sd) { if (off()) return false; Sd = Sd || SHRINES[s.kind]; if (!Sd) return false; const hd = typeof BEL_MECH !== 'undefined' && BEL_MECH.shrine(c, s, X, Y, T, Sd, true) /* v639 HD: the Belfry's own shrine (31b4b) */, sp = hd ? 1 : get('relshrine', s.kind + (s.used ? '~' : ''), T, c); if (!sp) return false;
+  function shrine(c, s, X, Y, T, near, Sd) { if (off()) return false; Sd = Sd || SHRINES[s.kind]; if (!Sd) return false; const hd = typeof BEL_MECH !== 'undefined' && BEL_MECH.shrine(c, s, X, Y, T, Sd, true) /* v639 HD: the Belfry's own shrine (31b4b) */, dn = !hd && typeof DUN_MECH !== 'undefined' && DUN_MECH && DUN_MECH.shrine && DUN_MECH.shrine(c, s, X, Y, T, Sd, true) /* vNEXT HD: the desert's three (344b) */, sp = hd || dn ? 1 : get('relshrine', s.kind + (s.used ? '~' : ''), T, c); if (!sp) return false;
     const col = Sd.color, t = s.t || 0;
     if (!s.used) glow(c, X, Y - T * 0.05, T * 1.15, col, 0.2, 0.42);   // (its light pooled on the floor)
-    if (hd) BEL_MECH.shrine(c, s, X, Y, T, Sd); else blit(c, sp, X, Y, T);
+    if (hd) BEL_MECH.shrine(c, s, X, Y, T, Sd); else if (dn) DUN_MECH.shrine(c, s, X, Y, T, Sd); else blit(c, sp, X, Y, T);
     if (!s.used) { const pul = 0.5 + 0.5 * Math.sin(t * 2.6), oy = Y - T * ORB_Y;
       glow(c, X, oy, T * (0.95 + 0.15 * pul), col, 0.42 + 0.22 * pul); glow(c, X, oy, T * 0.3, '#FFFFFF', 0.3 + 0.15 * pul); glow(c, X, Y - T * 0.78, T * 0.5, col, 0.16 + 0.12 * pul, 1.3);
       for (let i = 0; i < 3; i++) { const u = ((t * 0.35 + i / 3) % 1), x = X + Math.sin(t * 1.3 + i * 2.1) * T * 0.32, y = oy - T * (0.1 + u * 0.9); star(c, x, y, T * 0.07 * (1 - u * 0.5), 0.7 * Math.sin(u * Math.PI), col); }
