@@ -215,10 +215,10 @@ var EARTH_HD_MH = (() => {
   const state = V => V.hd || (V.hd = { O: null, el: 0 });
   /* seconds since the maul burst (0: it has not), its place then kept: the pieces fall where it was, not where the pet goes */
   function ended(V) { if (V.ph !== 'end' && V.ph !== 'gone') return 0; const S = state(V); if (!S.O) S.O = V.origin(); return V.T - V.endT + 0.001; }
-  const GONE = 1.2;
+  const GONE = 1.12;
   function hammer(c, V, Tz) { const hp = V.hammerParts(); if (!hp) return true; const S = state(V), T = V.T, el = ended(V), O = el ? S.O : V.origin(), D = S.P || (S.P = {}), sw = V.cur; if (el > GONE) return true; const sum = V.ph === 'summon', g = sum ? c1(T / 0.47) : 1; if (g < 0.02) return true;
     let ck = 0; if (V.ph === 'swing' && sw && sw.fin) ck = 0.85 * ss(0.5, 1, (T - V.tK - sw.D.W - sw.D.C) / sw.D.FT); if (el) ck = exp(-el * 2.4);
-    D.ax = hp.A; D.q = V.pose.q; D.O = hp.Om; D.s = V.sH; D.T = Tz; D.form = g; D.el = el; D.heart = min(0.95, 0.18 + 0.60 * V.pose.glow) * [0.8, 0.95, 1.2][V.tier] * (el ? exp(-el * 2) : 1); D.crack = ck; D.heat = sum ? 0.35 + 0.65 * g : 0.9 * exp(-(T - 0.47) * 5); D.eaten = el ? ss(0.72, GONE, el) : 0; D.tier = V.tier; D.t = T;
+    D.ax = hp.A; D.q = V.pose.q; D.O = hp.Om; D.s = V.sH; D.T = Tz; D.form = g; D.el = el; D.heart = min(0.95, 0.18 + 0.60 * V.pose.glow) * [0.8, 0.95, 1.2][V.tier] * (el ? exp(-el * 2) : 1); D.crack = ck; D.heat = sum ? 0.35 + 0.65 * g : 0.9 * exp(-(T - 0.47) * 5); D.eaten = el ? ss(0.70, GONE, el) : 0; D.tier = V.tier; D.t = T;
     return draw(c, V.sx(O[0]), V.sy(O[1] * SE) - O[2] * CE * Tz, D); }
 
   /* a slab's height after it is struck (seconds): thrown up, down, one small bounce */
@@ -245,7 +245,7 @@ var EARTH_HD_MH = (() => {
 
   /* the low wall of dust: one torn curtain round the front, from the blow outward, never past the radius. side -1 its far half (under the actors), 1 its near half */
   const WN = 34, front = u => 0.10 + 0.86 * (1 - pow(1 - c1(u / 0.62), 2.6));
-  function wall(im, u, X, Y, R, Tz, side) { if (u < 0.015 || u > 0.98) return; const v = c1(u / 0.98), al = ss(0.015, 0.05, u) * (1 - ss(0.75, 1, v)), F = front(u), sd = Math.floor(im.seed * 7), gx = im.x + im.seed, gy = -im.y; for (let i = 0; i < WN; i++) { const k = side < 0 ? i : WN - 1 - i, a = (k + 0.7 * (H(k, sd, 51) - 0.5)) / WN * TAU, s = sin(a); if ((s > 0 ? 1 : -1) !== side) continue; const h = H(k, sd, 52), z = (0.24 + 0.52 * h * h) * (0.55 + 0.45 * ss(0, 0.25, u)) * (0.75 + 0.25 * im.big) * (1 + 0.25 * v), q = im.R * F * (0.97 - 0.30 * H(k, sd, 53)) - z * 0.55, dx = cos(a) * q, dy = s * q * SE - z * 0.45; if (H(k, sd, 54) < 0.10) continue; PEN.box('roll', X + dx * Tz, Y + dy * Tz, z * Tz, z * Tz, al, SAND, gx + dx, gy - dy, z, v * (0.75 + 0.5 * H(k, sd, 55)), 1 - ss(0, 0.35, u)); } }
+  function wall(im, u, X, Y, R, Tz, side) { if (u < 0.015 || u > 0.88) return; const v = c1(u / 0.88), al = ss(0.015, 0.05, u) * (1 - ss(0.75, 1, v)), F = front(u), sd = Math.floor(im.seed * 7), gx = im.x + im.seed, gy = -im.y; for (let i = 0; i < WN; i++) { const k = side < 0 ? i : WN - 1 - i, a = (k + 0.7 * (H(k, sd, 51) - 0.5)) / WN * TAU, s = sin(a); if ((s > 0 ? 1 : -1) !== side) continue; const h = H(k, sd, 52), z = (0.24 + 0.52 * h * h) * (0.55 + 0.45 * ss(0, 0.25, u)) * (0.75 + 0.25 * im.big) * (1 + 0.25 * v), q = im.R * F * (0.97 - 0.30 * H(k, sd, 53)) - z * 0.55, dx = cos(a) * q, dy = s * q * SE - z * 0.45; if (H(k, sd, 54) < 0.10) continue; PEN.box('roll', X + dx * Tz, Y + dy * Tz, z * Tz, z * Tz, al, SAND, gx + dx, gy - dy, z, v * (0.75 + 0.5 * H(k, sd, 55)), 1 - ss(0, 0.35, u)); } }
 
   function over(c, V, Tz) { const T = V.T, low = EARTH_HD.E.low(), hp = V.hammerParts(), el = ended(V); blades(V, Tz, false);
     /* dust first, as lit bodies */
