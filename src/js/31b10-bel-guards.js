@@ -204,7 +204,7 @@ var BEL_GUARDS = (() => {
     md.cam = () => { const v = c0 && c0(); if (v) return v; const X = b.X, m = b.em, me = X.me; if (m.dead || me.dead || !b.aggro || !m.aggro || hyp(m.x - me.x, m.y - me.y) > 11) return null; out.x = me.x + (m.x - me.x) * 0.34; out.y = me.y + (m.y - me.y) * 0.34; out.zoom = X.W() / (X.TS ? X.TS() : 47) < 12 ? 0.7 : 0.82; return out; }; }
 
   /* ---- drawing ---- */
-  let QX = null, QS = null, QK = 1, QC = null;
+  const UN = []; let QX = null, QS = null, QK = 1, QC = null;
   function path() { const c = QC, s = QS, T = QX.Tz() * QK, sx = QX.sx, sy = QX.sy, k = QK; c.beginPath();
     if (s.k === 2) { for (let i = 0; i < s.pts.length; i++) { const p = s.pts[i]; if (i) c.lineTo(sx(p[0] * k), sy(p[1] * k)); else c.moveTo(sx(p[0] * k), sy(p[1] * k)); } c.closePath(); return; }
     const X0 = sx(s.x * k), Y0 = sy(s.y * k); if (s.k === 0) { const ca = Math.cos(s.a) * T, sa = Math.sin(s.a) * T, h = s.w / 2; c.moveTo(X0 + sa * h, Y0 - ca * h); c.lineTo(X0 + ca * s.len + sa * h, Y0 + sa * s.len - ca * h); c.lineTo(X0 + ca * s.len - sa * h, Y0 + sa * s.len + ca * h); c.lineTo(X0 - sa * h, Y0 + ca * h); c.closePath(); return; }
@@ -212,6 +212,8 @@ var BEL_GUARDS = (() => {
     if (a1 - a0 >= TAU - 1e-6) { c.arc(X0, Y0, r1, 0, TAU); c.closePath(); if (s.r0 > 0.01) { c.moveTo(X0 + r0, Y0); c.arc(X0, Y0, r0, TAU, 0, true); c.closePath(); } return; }
     c.arc(X0, Y0, r1, a0, a1); if (s.r0 > 0.01) c.arc(X0, Y0, r0, a1, a0, true); else c.lineTo(X0, Y0); c.closePath(); }
   const red = (c, s, T, u, live) => { if (!s) return; if (Array.isArray(s)) { for (const q of s) red(c, q, T, u, live); return; } QS = s; AF.redArea(c, path, T, u, live); };
+  /* vNEXT HD: (a move with `union`) what comes after is laid beside this area, not over it: parts that cross are one red, not a darker one */
+  const beside = (c, s) => { if (!s) return; if (Array.isArray(s)) { for (const q of s) beside(c, q); return; } QS = s; path(); c.rect(-1e4, -1e4, 3e4, 3e4); c.clip('evenodd'); };
   /* only the floor the cast sees */
   function clip(b, c) { const L = b.RUNS, X = b.X, T = X.Tz(); c.beginPath(); for (let i = 0; i < L.length; i += 3) { const x = X.sx(L[i]), y = X.sy(L[i + 2]); c.rect(x, y, (L[i + 1] - L[i]) * T, T + 0.6); } c.clip(); }
   /* all the floor of its hall and just round it, up: tiles more to the north (for what stands): the forest's effects end at the drop and at the walls */
@@ -219,8 +221,9 @@ var BEL_GUARDS = (() => {
     c.beginPath(); for (let i = 0; i < L.length; i += 3) c.rect(X.sx(L[i]), X.sy(L[i + 2] - up), (L[i + 1] - L[i]) * T, (1 + up) * T + 0.6); c.clip(); }
   function drawGround(b, c) {
     const X = b.X, R = b.R, cs = R.c, T = X.Tz(), k = b.k; if (b.F) { c.save(); hallClip(b, c, 0); try { b.F.ground(c); if (b.spec.ground && !b.em.dead) b.spec.ground(c, b, { X: X.sx(b.em.x), Y: X.sy(b.em.y), T: T * k }); /* vNEXT HD: a beast's own light on the floor, under every warning */ } catch (e) { b.F = null; say('fx', e); } c.restore(); } if (b.em.dead || !cs || !cs.subs || cs.ph > 1) return;
-    const ta = cs.t - cs.M.w; QX = X; QC = c; QK = k; c.save(); clip(b, c); c.lineJoin = 'round';
-    for (const q of cs.subs) { if (ta > q.t1 || (q.from != null && cs.t < q.from)) continue; /* vNEXT HD: from: seconds from the wind-up's start at which a later part is first shown */ const f0 = q.from || 0, u = cl((cs.t - f0) / Math.max(0.05, cs.M.w + q.t0 - f0), 0, 1), live = cs.ph === 1 && ta >= q.t0; red(c, q.sw, T * k, u, false); if (live) red(c, q.s ? q.s(q.t1 > q.t0 ? cl((ta - q.t0) / (q.t1 - q.t0), 0, 1) : 1) : q.sw, T * k, 1, true); }
+    const ta = cs.t - cs.M.w; QX = X; QC = c; QK = k; c.save(); clip(b, c); c.lineJoin = 'round'; UN.length = 0;
+    for (const q of cs.subs) { if (ta > q.t1 || (q.from != null && cs.t < q.from)) continue; /* vNEXT HD: from: seconds from the wind-up's start at which a later part is first shown */ const f0 = q.from || 0, u = cl((cs.t - f0) / Math.max(0.05, cs.M.w + q.t0 - f0), 0, 1), live = cs.ph === 1 && ta >= q.t0; if (cs.mv.union) { UN.push(q); if (UN.length === 1) c.save(); } red(c, q.sw, T * k, u, false); if (cs.mv.union) beside(c, q.sw); else if (live) red(c, q.s ? q.s(q.t1 > q.t0 ? cl((ta - q.t0) / (q.t1 - q.t0), 0, 1) : 1) : q.sw, T * k, 1, true); }
+    if (UN.length) { c.restore(); for (const q of UN) if (cs.ph === 1 && ta >= q.t0) red(c, q.s ? q.s(q.t1 > q.t0 ? cl((ta - q.t0) / (q.t1 - q.t0), 0, 1) : 1) : q.sw, T * k, 1, true); UN.length = 0; }
     c.restore(); for (const q of cs.subs) if (q.label && ta < q.t0 && sees(b, q)) label(b, c, q, T * k); if (cs.mv.mark) { c.save(); hallClip(b, c, 0); try { cs.mv.mark(c, cs, b.mk || (b.mk = { get T() { return X.Tz() * k; }, sx: x => X.sx(x * k), sy: y => X.sy(y * k), get t() { return X.g.t; } })); } catch (e) {} c.restore(); } }
   const font = (px, w) => `${w || 800} ${px}px ${typeof arcFont !== 'undefined' ? arcFont : 'sans-serif'}`;
   function label(b, c, q, T) { const s = Array.isArray(q.sw) ? q.sw[0] : q.sw; if (!s) return; const X = b.X, d = s.k === 0 ? s.len * 0.6 : (s.r0 + s.r1) * 0.5, x = X.sx((s.x + Math.cos(s.a) * d) * b.k), y = X.sy((s.y + Math.sin(s.a) * d) * b.k); c.save(); c.globalAlpha = 0.95; c.lineJoin = 'round'; c.font = font(Math.max(11, T * 0.42), 900); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(q.label, x, y); c.fillStyle = '#FFFFFF'; c.fillText(q.label, x, y); c.restore(); }
