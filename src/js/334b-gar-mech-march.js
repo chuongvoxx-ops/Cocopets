@@ -1,4 +1,4 @@
-/* ---------- the Seedling March's machinery (Rift 2, stage 1; GAR_MECH.march, vNEXT HD): what stands on the moss lane, made with the kit of 334 and the props' shapes (333a) ----------
+/* ---------- the Seedling March's machinery (Rift 2, stage 1; GAR_MECH.march, v649 HD): what stands on the moss lane, made with the kit of 334 and the props' shapes (333a) ----------
    20p's march asks here first, one line in each old drawing; false (not made yet, no WebGL2, window.__HD = 0): the old picture. The creatures, the Colossus and what it throws are 335c's.
      gate(c, e, X, T, t, label)     a pair of living arches with a curtain of light in each. The good one: young vines in flower, mint buds, light that rises. The bad one: black cane, thorns that hang
                                     like teeth, rose eyes, light that drips. (So they differ in shape too, not in colour alone.)

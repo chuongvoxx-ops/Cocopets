@@ -1,4 +1,4 @@
-/* ---------- CALYX ASTRUM IN THE FIGHT (vNEXT HD; the body is 338's, the rules are 20x-rift-fiend-garden-3's and are not touched) ----------
+/* ---------- CALYX ASTRUM IN THE FIGHT (v649 HD; the body is 338's, the rules are 20x-rift-fiend-garden-3's and are not touched) ----------
    20x-garden-3 draws through CALYX_GL (20x3): paint / ground / upper / blossom / petalPaint / fall / fallTick. While HD is on they are answered here; else, or should anything fail, by 20x3 as before.
    PAINT    the one live picture: only what the screen shows of its fourteen tiles is drawn (the box is cut to the canvas), at the screen's own sharpness, into a picture kept over two frames
    GROUND   what will be struck, in its true shape and time: the forest's soft red area without an outline (AF.redArea), filling from where the blow comes; along a whip's lane a small white constellation

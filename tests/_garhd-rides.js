@@ -1,4 +1,4 @@
-// The Garden's crossings in the game (vNEXT HD, 334c): for each kind of ride of the stage its end at rest, with the pet beside it, the charge or the boarding, mid-ride (three moments) and the landing.
+// The Garden's crossings in the game (v649 HD, 334c): for each kind of ride of the stage its end at rest, with the pet beside it, the charge or the boarding, mid-ride (three moments) and the landing.
 //   HTML=test.html OUT=dir node tests/_garhd-rides.js <0|3|6> [kind ...]      0: wind vine     3: puffb jelly wind vine     6: seed spore wind vine      (through slot-side.sh)      LOW=1 fewer effects, OLD=1 the old look
 const { open } = require('./_bw-lib'); const fs = require('fs'), path = require('path'); const OUT = process.env.OUT || '/tmp/garrides', s = +process.argv[2] || 0, want = process.argv.slice(3), OLD = process.env.OLD === '1'; fs.mkdirSync(OUT, { recursive: true });
 const dog = setTimeout(() => { console.log('stopped: 16 minutes are over'); process.exit(3); }, 16 * 60000); dog.unref();   // (it ends by itself in any case)

@@ -1,4 +1,4 @@
-/* ---------- HD, the Garden of Unborn Stars: the ground (GAR_GROUND; vNEXT HD, docs/HD-RIFTS.md) ----------
+/* ---------- HD, the Garden of Unborn Stars: the ground (GAR_GROUND; v649 HD, docs/HD-RIFTS.md) ----------
    The living loam of the nine stages in the three sections' colours, painted per 8 x 8 tile picture through HD.chunk('garden'): floors, moss, paths, pools, banks, the islands' mossy lips;
    the Seedling March's lane (one picture that repeats up the lane); the floors and rims of the three bosses' arenas. Only what is SEEN: what one can walk on is the map's.
    HOW   shape(): from the tiles, smooth distances (tiles) to walls, void, pools, trees and the trodden ways, 8 samples a tile, two small textures a picture (a few ms).

@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT, docs/HD-RIFTS.md) · the Garden of Unborn Stars: AMBREL THE VOID MOTH, a new body, on HDG1 (336) and HDGA (336b) ----------
+/* ---------- HD (v649, docs/HD-RIFTS.md) · the Garden of Unborn Stars: AMBREL THE VOID MOTH, a new body, on HDG1 (336) and HDGA (336b) ----------
    A moth the size of a barn door whose head is one great eye of night. The eye: a wet amber ball with smoke turning in it, an orange iris raked with gold and a slit that opens on a sky of its
    own; heavy violet lids; long lashes. Behind it a ruff of cream and violet fur, a furred thorax, a banded abdomen that trails and curls; two feathered antennae; claws that hold four lit
    lantern-husks on beaded cords. Two pairs of wings, two skins thick, laid with rows of dust: pearl that turns from lilac to mint as they beat, dark veins, scalloped hems with a fringe,

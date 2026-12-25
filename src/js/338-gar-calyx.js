@@ -1,4 +1,4 @@
-/* ---------- CALYX ASTRUM THE STARBORN VINE on the forest's art kit (vNEXT HD, `garboss2` 1015-1049; the rules are 20x-rift-fiend-garden-3's and are not touched) ----------
+/* ---------- CALYX ASTRUM THE STARBORN VINE on the forest's art kit (v649 HD, `garboss2` 1015-1049; the rules are 20x-rift-fiend-garden-3's and are not touched) ----------
    Fourteen tiles of serpent-dragon: a night sky with its own small stars, and round it four great barked vines and four young ones woven over and under each other, thorned
    down both flanks, in leaf; four constellation blossoms on its back, three rings of petals each about a star; stars hang over its spine, joined by lines of light. The head is a
    flower-bud shut to a point: a keeled petal over two at the sides, rose ones inside them, the lower petal a jaw of thorn-fangs, gold slit eyes under briar brows, a ruff of

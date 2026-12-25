@@ -192,10 +192,10 @@ const AF_VOICE = (() => {
     nacrecoil: Q => { Q.air(0, 0.25, [1500, 480], 0.7, 1.1, { e: 'hit' }); Q.drop(0.02, 300, 0.8, 0.1); Q.drop(0.11, 620, 0.5, 0.08); },
   };
   const ids = Object.keys(W);
-  const FALL = {};      /* (vNEXT HD: a guest's: 339b) */
+  const FALL = {};      /* (v649 HD: a guest's: 339b) */
   return {
     SR, PEAK, LOUD, ids,
-    /* vNEXT HD: the voice of a beast that is not the forest's (its six warnings, call, blow, fall): kept beside, not counted in ids */
+    /* v649 HD: the voice of a beast that is not the forest's (its six warnings, call, blow, fall): kept beside, not counted in ids */
     guest(id, w, call, blow, fall) { W[id] = w; CALL[id] = call; BLOW[id] = blow; if (fall) FALL[id] = fall; }, fall(id) { const c = FALL[id]; if (!c) return null; const Q = sheet(c[0], 150); c[1](Q, c[0]); return level(Q.out()); },
     warn(id, ix, lead) { const f = W[id] && W[id][ix]; if (!f || !(lead > 0.1)) return null; const T = Math.min(4, lead), Q = sheet(T, 7 + ids.indexOf(id) * 6 + ix); f(Q, T); return level(Q.out()); },
     arrive(id) { const c = CALL[id]; if (!c) return null; const Q = sheet(c[0], 90 + ids.indexOf(id)); c[1](Q, c[0]); return level(Q.out()); },

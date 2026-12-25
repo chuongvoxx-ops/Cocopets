@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT, docs/HD-RIFTS.md) · the Garden's bosses 1 in play: HDGA, what their blows throw about; and ORRUBEL's own hour (poses, effects, pods) ----------
+/* ---------- HD (v649, docs/HD-RIFTS.md) · the Garden's bosses 1 in play: HDGA, what their blows throw about; and ORRUBEL's own hour (poses, effects, pods) ----------
    HDGA     solid things are baked once from the kit (torn loam and moss, shell, petals, leaves, roots, eggs) or painted once (spore clouds, marks on the moss); a frame only lays
             pictures. Everything thrown is a closed form of its birth and t. Light is one list a frame, laid with one kind of blending, and never more than 1.5 screens of it.
      air() -> an air of its own: chips(kinds, x, y, n, o), puff(kind, ..), petals(..), motes(..), mark(kind, ..), splash(..), crest(..), now(t), ground(c, V, t), over(c, V, t)

@@ -1,4 +1,4 @@
-/* ---------- the Garden's crossings (Rift 2, stages 0, 3, 6; GAR_RIDES, vNEXT HD): the six rides between its islands as models, on the kit of 334 and the props' shapes (333a) ----------
+/* ---------- the Garden's crossings (Rift 2, stages 0, 3, 6; GAR_RIDES, v649 HD): the six rides between its islands as models, on the kit of 334 and the props' shapes (333a) ----------
    The rules are 20zzk3d's (CATH_ISLES), the old pictures 20zzk3e's: each of those asks here first (one line in each, beside BEL_MECH's), false: the old picture. Nothing here knows a rule.
      end(c, x, y, T, E, d, X)     a ride's end on its island. All stand in a ring of trodden moss with nine small lights round it: they breathe, brighten when the pet comes near and blaze as it charges
          wind    a hollow in combed grass, a slow spiral of petals and light standing in it        vine    the ring alone: its liana hangs out over the void

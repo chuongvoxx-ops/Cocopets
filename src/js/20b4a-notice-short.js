@@ -1,4 +1,4 @@
-/* ---------- NOTE_SHORT: the pop-up notices' words, cut short (vNEXT) ----------
+/* ---------- NOTE_SHORT: the pop-up notices' words, cut short (v649) ----------
    The user (2026-12-26): "these giant notifications about monsters and hazards could be summarized and made smaller as a pop up notification on the right side of the
    screen just under the objectives (below the map) and mini boss's hp bar". 20b4 (SLEEK.banners) draws them there; this file holds the short words: by the notice's
    title in capitals (a monster's name, a trap's), else NOTE_SHORT.cut() keeps the part that says what to do. The long tips stay where one reads in peace (the bestiary). ---------- */

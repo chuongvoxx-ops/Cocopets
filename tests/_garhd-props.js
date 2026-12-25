@@ -1,4 +1,4 @@
-// The Garden's HD props in the real game (vNEXT HD, 333a..d): HTML=test.html OUT=dir node tests/_garhd-props.js <stage>   (through slot-side.sh; one stage a run)
+// The Garden's HD props in the real game (v649 HD, 333a..d): HTML=test.html OUT=dir node tests/_garhd-props.js <stage>   (through slot-side.sh; one stage a run)
 // Pictures: the start, the richest rooms, a hedge along a wall, the pet behind a tree, each kind of trap (calm and just before it strikes); the map, the memory, the calls a frame, the errors.
 const { open } = require('./_bw-lib'); const fs = require('fs'), path = require('path');
 const OUT = process.env.OUT || '/tmp/garprops', s = +process.argv[2] || 0; fs.mkdirSync(OUT, { recursive: true });

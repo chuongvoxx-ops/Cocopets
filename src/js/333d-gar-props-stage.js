@@ -1,4 +1,4 @@
-/* ---------- The Garden of Unborn Stars in HD (vNEXT HD): its props in the game (GARP_HD). The models are 333b + 333c, their materials and shapes 333a (GARP_KIT) ----------
+/* ---------- The Garden of Unborn Stars in HD (v649 HD): its props in the game (GARP_HD). The models are 333b + 333c, their materials and shapes 333a (GARP_KIT) ----------
    HOW   a picture a kind, variant and section is made once by the art kit, copied off its working page into one of its own and handed to whoever asks for the old one: DunWorld.propSprite (the trees and
          the loot; so BREAK_FX shatters the new picture), GARDEN_PROPS' own cache (20p3: the arenas' trees, the undergrowth), GARDEN_TRAPS' (20p4: the six traps and their layers of light), TRAP_ART (20n9f) leaves
          the floor's thorns to spikes(). What was not made behind the loading screen is made one a time in play, the old picture standing in.

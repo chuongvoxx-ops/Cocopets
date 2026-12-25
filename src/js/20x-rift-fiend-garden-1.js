@@ -60,7 +60,7 @@ RiftFiend.define({ id: 'orrubel', name: 'Orrubel', title: 'The Seed-Mother', col
      light on the moss (ORB3.overlay), or, without the GPU painter, the engine's old 2D shape drawn from its geo */
   const O3 = () => { try { return typeof ORB3 !== 'undefined' ? ORB3 : null; } catch (e) { return null; } }, glOn = () => { const o = O3(); return !!(o && o.on()); }, fxOn = () => { const o = O3(); return !!(o && o.fx()); };
   const mark = (FX, o) => { const geo = Object.assign({}, o); return FX.tele(Object.assign(o, { geo: o.shape, shape: 'fn', seed: Math.random() * 40, test: (x, y, rr) => FX.inShape(geo, x, y, rr) })); };
-  const flk = (FX, o) => { if (typeof HDOR !== 'undefined' && HDOR && HDOR.fleck && HDOR.fleck(FX, o)) return; FX.H.part(o); };   /* vNEXT HD: the flat flecks as pieces of the bed (336b) */
+  const flk = (FX, o) => { if (typeof HDOR !== 'undefined' && HDOR && HDOR.fleck && HDOR.fleck(FX, o)) return; FX.H.part(o); };   /* v649 HD: the flat flecks as pieces of the bed (336b) */
   const burst = (FX, x, y, r, col, core, o) => { if (fxOn()) O3().burst(FX, x, y, r, col, o); else FX.H.boom(x, y, r, col, core, o); };
   const partsOf = (FX, m, M) => (glOn() ? O3().parts(FX, m) : bodyParts(m, M)), eyeOf = (FX, m, M) => (glOn() ? O3().eyeAt(FX, m) : eyeAt(m, M)), crownOf = (FX, m, M) => (glOn() ? O3().crownAt(FX, m) : crownAt(m, M));
   return {
@@ -71,7 +71,7 @@ RiftFiend.define({ id: 'orrubel', name: 'Orrubel', title: 'The Seed-Mother', col
     get floorDisc() { return !(typeof window !== 'undefined' && window.__GP_OFF === 1); },
     artPoses: [{ name: 'pacing, side on', mem: { hd: 0.1, gait: 1, spdK: 1 } }, { name: 'drawing breath', mem: { hd: 1.57, inhale: 1, menace: 1 } }, { name: 'rearing to slam', mem: { hd: 1.57, rear: 1, menace: 1 } }, { name: 'peeled open: the eye bared', mem: { hd: 1.57, open: 1 } }],
     phaseNames: ['The Cradle Bed', 'The Hatching', 'The Brood Bed', 'The Last Seed'],
-    paintGround(c, A) { if (typeof GAR_GROUND !== 'undefined' && GAR_GROUND && GAR_GROUND.arena('orrubel', c)) return; /* vNEXT HD (331) */ G.floor(c, A, { extra: (c2, A2) => { const R = A2.R;
+    paintGround(c, A) { if (typeof GAR_GROUND !== 'undefined' && GAR_GROUND && GAR_GROUND.arena('orrubel', c)) return; /* v649 HD (331) */ G.floor(c, A, { extra: (c2, A2) => { const R = A2.R;
       // the cradle beds: three raised mounds of moss where the pods grow, and a ring of planted eggs round the middle
       POD_A.forEach(a => { const x = Math.cos(a) * (R - 2.4), y = Math.sin(a) * (R - 2.4); c2.fillStyle = '#3A2449'; c2.beginPath(); c2.ellipse(x, y + 0.2, 1.9, 1.1, 0, 0, TAU); c2.fill(); c2.strokeStyle = JADE_SH; c2.lineWidth = 0.18; c2.stroke(); c2.fillStyle = 'rgba(134,201,178,.18)'; c2.beginPath(); c2.ellipse(x, y + 0.1, 1.5, 0.8, 0, 0, TAU); c2.fill(); });
       for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, x = Math.cos(a) * 5.5, y = Math.sin(a) * 5.5; c2.fillStyle = 'rgba(242,216,161,.5)'; c2.beginPath(); c2.ellipse(x, y, 0.28, 0.36, 0, 0, TAU); c2.fill(); c2.strokeStyle = 'rgba(27,13,34,.6)'; c2.lineWidth = 0.06; c2.stroke(); }

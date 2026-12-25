@@ -1,4 +1,4 @@
-/* ---------- the Garden of Unborn Stars' doors and puzzle machinery (GAR_MECH, vNEXT HD; docs/HD-RIFTS.md): made with the forest's art kit (30a2) once,
+/* ---------- the Garden of Unborn Stars' doors and puzzle machinery (GAR_MECH, v649 HD; docs/HD-RIFTS.md): made with the forest's art kit (30a2) once,
    drawn as pictures. 334b has the Seedling March. Nothing here decides anything: places, sizes, times, triggers and words are the old code's; one line in each
    (20n9d drawDoor0, 20zz9 sealArt, 20p) asks here first. false (not ready yet, no WebGL2, window.__HD = 0): the old picture is drawn.
      THE DOOR   two old trunks of the egg trees grown together over the way, a great egg held in their fingers for a keystone; its leaves are the two halves of a

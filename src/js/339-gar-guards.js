@@ -1,4 +1,4 @@
-/* ---------- GAR_GUARDS: two beasts of the Ancient Forest and one of the Garden's own at its gates (Rift 2, vNEXT HD) ----------
+/* ---------- GAR_GUARDS: two beasts of the Ancient Forest and one of the Garden's own at its gates (Rift 2, v649 HD) ----------
    The dungeons' lesser bosses, Rift-touched Cocopets, give their places to
        orchard   the Egg Orchard               Briar  -> Vesperax    an orchid mantis among the egg trees
        conserv   the Glassless Conservatory    Dust   -> Pavonis     the Stained Star, a peacock of broken panes: no beast of the forest, his own (339b, 339c)

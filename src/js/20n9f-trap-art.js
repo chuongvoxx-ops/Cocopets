@@ -339,7 +339,7 @@ var TRAP_ART = (() => {
 
   /* ======================= the spike plates ======================= */
   const SPK_COL = { spikes: '#FF7A4D', icespikes: '#BFEFFF', thorns: '#9CFF7A' };
-  function spikes(c, h, X, Y, T, gt, up, bio) { if (off() || !BP()) return false; const kind = h.kind === 'icespikes' || h.kind === 'thorns' ? h.kind : 'spikes', hd = kind === 'thorns' && HAS_W && window.GARP_HD ? GARP_HD.spikes(c, h, X, Y, T, gt) : 0; /* vNEXT HD: the Garden's briar nest (333d); its glow below */
+  function spikes(c, h, X, Y, T, gt, up, bio) { if (off() || !BP()) return false; const kind = h.kind === 'icespikes' || h.kind === 'thorns' ? h.kind : 'spikes', hd = kind === 'thorns' && HAS_W && window.GARP_HD ? GARP_HD.spikes(c, h, X, Y, T, gt) : 0; /* v649 HD: the Garden's briar nest (333d); its glow below */
     if (hd) { STATS.draws++; if (gpuOK()) { if (h.pop > 0.25) q(gt, X, Y - T * 0.12, T * 0.75, '#FF5A3C', 0.34 * (h.pop - 0.25) / 0.2, 0.7); else if (h.st === 'warn' && !(h.pop > 0)) { const pu = 0.7 + 0.3 * Math.sin(gt * 26 + (h.ph || 0)); q(gt, X, Y, T * 0.72, '#FF6A34', 0.30 * pu, 0.66); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) q(gt, X + i * T * 0.24, Y + j * T * 0.24, T * 0.12, '#FF9A48', 0.24 * pu); } } return true; }
     const L = lightOf(bio), P = pxOf(c, T);
     const pl = sprite('plate', kind, P, L), pn = sprite('pins', kind, P, L); if (!pl || !pn) return false; STATS.draws++; const f = T / P;
@@ -376,7 +376,7 @@ var TRAP_ART = (() => {
   function warm(P) { if (off() || !BP() || !P || !(P.T > 0)) return []; BASE = Math.min(PCAP, Math.round(P.T * (P.k || 1))); const jobs = [], seen = new Set(), job = (n, v, L) => { const key = n + '|' + v + '|' + L; if (seen.has(key)) return; seen.add(key); jobs.push(() => { try { sprite(n, v, BASE, L, true); } catch (e) {} }); };
     const bio = (x, y) => { try { return P.bioAt ? P.bioAt(x, y) : ''; } catch (e) { return ''; } };
     for (const t of P.traps || []) if (t.kind === 'saw' && t.x0 != null) { const L = lightOf(bio(t.x, t.y)); job('rail', railKey(t), L); job('blade', 1, L); job('sheen', 1, L); }
-    for (const h of P.hazards || []) if (!h.area && (h.fam === 'spikes' || /spikes|thorns/.test(h.kind))) { const L = lightOf(bio(h.x, h.y)), k = h.kind === 'icespikes' || h.kind === 'thorns' ? h.kind : 'spikes'; if (k === 'thorns' && HAS_W && window.GARP_HD && GARP_HD.on()) continue; /* vNEXT HD */ job('plate', k, L); job('pins', k, L); }
+    for (const h of P.hazards || []) if (!h.area && (h.fam === 'spikes' || /spikes|thorns/.test(h.kind))) { const L = lightOf(bio(h.x, h.y)), k = h.kind === 'icespikes' || h.kind === 'thorns' ? h.kind : 'spikes'; if (k === 'thorns' && HAS_W && window.GARP_HD && GARP_HD.on()) continue; /* v649 HD */ job('plate', k, L); job('pins', k, L); }
     return jobs; }
 
   const API = { saw, spikes, pot, hit, broke, lay, warm, release, install, lightOf, OLD, DEF, LT, LOOK,

@@ -1,4 +1,4 @@
-/* ---------- the Seedling March (Rift 2, stage 1) in the garden's models (vNEXT HD, gar-mons): the seedlings, the crowds that meet them, the Milkcap Colossus ----------
+/* ---------- the Seedling March (Rift 2, stage 1) in the garden's models (v649 HD, gar-mons): the seedlings, the crowds that meet them, the Milkcap Colossus ----------
    20p's march asks here first and draws its own old pictures where the answer is false (no WebGL2, __HD = 0, not made yet). Numbers, bars, rings that warn, gates, blocks, boulders and
    hedges stay the march's own (334 has the machines); nothing here knows a rule.
      army(c, side, L, X, S, t)      the seedlings, L = [[x, y], q] sorted: four kinds of 335a's sprout, each its own step; they run up the lane, look back over a shoulder now and then,

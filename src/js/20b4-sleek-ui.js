@@ -482,7 +482,7 @@ void main() {
     if (!still && !low() && !b.astral && t > 0.1 && t < 0.62) { const u = (t - 0.1) / 0.52, T = p.L.rows.find(r => r.t === 'T'); if (T) { const tw = Math.min(p.L.TW, T.w * (T.sx || 1)), gx = W / 2 + slide - tw / 2 - 30 + u * (tw + 60), gy = y - p.h / 2 + T.y; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a0 * a * 0.32 * Math.sin(Math.PI * u); c.translate(gx, gy); c.transform(1, 0, -0.35, 1, 0, 0); c.drawImage(glint(), -11, -T.fs * 0.62, 22, T.fs * 1.24); c.restore(); } }
     c.globalAlpha = a0;
   }
-  /* ---------------- pop-up notices (vNEXT) ----------------
+  /* ---------------- pop-up notices (v649) ----------------
      The user (2026-12-26): "these giant notifications about monsters and hazards could be summarized and made smaller as a pop up notification on the right side of the
      screen just under the objectives (below the map) and mini boss's hp bar. It will appear and disappear just the same as it does now". So every notice of 20b's banner()
      stands there, small, its words cut short (20b4a); it lives as long, comes and goes as before. Still in the middle: the stage's opening card, an Anima's band of sky, a
@@ -509,7 +509,7 @@ void main() {
       const p = noteOf(b, W); if (y + p.h > room && y > at.y) break; const sl = calm() ? 0 : (1 - easeOut(e)) * 24 + (1 - xa) * 16, a0 = c.globalAlpha; c.globalAlpha = a0 * a; c.drawImage(p.cv, Math.round((at.x - p.w + sl) * p.k) / p.k, Math.round(y * p.k) / p.k, p.w, p.h); ST.blits++; c.globalAlpha = a0; b._ny = [at.x - p.w, y, p.w, p.h]; y += (p.h + 5) * Math.min(1, xa * 1.5); } }
   /* every banner up: big ones high, astral ones just above the middle, small ones stacked below the middle (by their heights) */
   function banners(c, list, W, H, gt, opt) {
-    if (opt && opt.at) { const N = [], R = []; for (const b of list) (popped(b, opt) ? N : R).push(b); if (N.length) { let y = opt.at.y; for (const b of R) if (b.big && !b.astral && (b.t || 0) < (b.life || 1.6)) y = Math.max(y, H * 0.3 + bannerPic(b, W).h / 2 + 6); if (opt.card) y = Math.max(y, H * 0.22 + 24 + (IN.b && IN.b._sl ? IN.b._sl.h / 2 : 50) + 6); notes(c, N, W, H, { x: opt.at.x, y }); } list = R; if (!R.length) return; }   /* vNEXT: the pop-up notices, at the right */
+    if (opt && opt.at) { const N = [], R = []; for (const b of list) (popped(b, opt) ? N : R).push(b); if (N.length) { let y = opt.at.y; for (const b of R) if (b.big && !b.astral && (b.t || 0) < (b.life || 1.6)) y = Math.max(y, H * 0.3 + bannerPic(b, W).h / 2 + 6); if (opt.card) y = Math.max(y, H * 0.22 + 24 + (IN.b && IN.b._sl ? IN.b._sl.h / 2 : 50) + 6); notes(c, N, W, H, { x: opt.at.x, y }); } list = R; if (!R.length) return; }   /* v649: the pop-up notices, at the right */
     // (the small ones' stack: its first centred at 60% of the height as before, lifted (never above 46%) so a tall stack (long
     // descriptions wrapped) stays clear of the combat buttons)
     let ys = H * 0.6, first = true;

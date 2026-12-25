@@ -1,4 +1,4 @@
-/* ---------- the Garden of Unborn Stars in HD: the void, the moons, the islands' undersides, the vine bridges, the air (GAR_VOID; vNEXT HD, docs/HD-RIFTS.md) ----------
+/* ---------- the Garden of Unborn Stars in HD: the void, the moons, the islands' undersides, the vine bridges, the air (GAR_VOID; v649 HD, docs/HD-RIFTS.md) ----------
    Only what is seen. Where islands, bridges, rides and warnings are stays as 20p, 20zzk3d and the boss files say.
      PICTURES   shade(mode, w, h, o): one small fragment program of this file's in the art kit's context paints nebulae, stars, moons, unborn stars, mist, shafts and pools of
                 light into canvases, once; pic(key, make) keeps them by last use (LIM bytes); all let go in leave.

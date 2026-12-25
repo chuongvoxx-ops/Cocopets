@@ -1,4 +1,4 @@
-/* ---------- The Garden of Unborn Stars in HD (vNEXT HD): what grows and lies between the trees, on the kit of 333a (333b's head says how a model is written) ----------
+/* ---------- The Garden of Unborn Stars in HD (v649 HD): what grows and lies between the trees, on the kit of 333a (333b's head says how a model is written) ----------
      GARP_HEDGE[name]   the wall thickets in lengths: h3, h2, h1 (3, 2, 1 tiles along a wall that runs across the screen), v2 (two tiles of one that runs up it). The foot (0, 0) is the middle of the
                         length's SOUTH edge; a tile of the map is 1 across and 1 / 0.7193 = 1.39 deep here. No higher than the old bank (its top 0.55 tile over the tile's north edge).
      GARP_SMALL[name]   the undergrowth: tuft, flower, sprig, caplet, shells, rootlet, litter, stones, mosspad, bramble, budlight

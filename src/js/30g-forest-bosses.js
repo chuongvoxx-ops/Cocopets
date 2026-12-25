@@ -113,7 +113,7 @@ const AF_BOSS = (() => {
   const DEFS = {};
   function def(id, spec) { const sp = D.bosses.findIndex(b => b.id === id); if (sp < 0) throw new Error('AF_BOSS.def: unknown boss ' + id); if (!spec.moves || spec.moves.length !== 6) throw new Error('AF_BOSS.def: ' + id + ' needs six moves'); spec.id = id; spec.sp = sp; spec.data = D.bosses[sp]; DEFS[id] = spec; return spec; }
   const of = sp => { const b = D.bosses[typeof sp === 'number' ? sp : D.bosses.findIndex(x => x.id === sp)]; return b ? DEFS[b.id] || null : GUESTS[sp] || null; };
-  /* vNEXT HD: a beast of another place on this runner (Rift 2's Pavonis, 339b): its own data beside it, NOT in D.bosses: the forest's lists, hunts, trophies and saves go by number and never
+  /* v649 HD: a beast of another place on this runner (Rift 2's Pavonis, 339b): its own data beside it, NOT in D.bosses: the forest's lists, hunts, trophies and saves go by number and never
      see it; only of('its name') and the effects' table (DEFS, by name) do */
   const GUESTS = {}; function guest(id, spec, data) { if (D.bosses.some(b => b.id === id)) throw new Error('AF_BOSS.guest: ' + id + ' is the forest\'s'); if (!spec.moves || spec.moves.length !== 6 || !data.moves || data.moves.length !== 6) throw new Error('AF_BOSS.guest: ' + id + ' needs six moves'); spec.id = id; spec.sp = -1; spec.guest = true; spec.data = data; DEFS[id] = GUESTS[id] = spec; return spec; }
 

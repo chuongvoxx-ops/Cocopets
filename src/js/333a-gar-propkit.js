@@ -1,4 +1,4 @@
-/* ---------- The Garden of Unborn Stars in HD (vNEXT HD): its props' materials and shapes (333a), the nine trees and plants (333b), undergrowth, loot, spikes
+/* ---------- The Garden of Unborn Stars in HD (v649 HD): its props' materials and shapes (333a), the nine trees and plants (333b), undergrowth, loot, spikes
    and the six garden traps (333c), how they get into the game and the set dressing (333d). Built on the forest's art kit (30a2 AF_ART).
      MATERIALS 840-899. An item's eight floats: f0 = [mode (0 a picture, 1 its LIGHT alone: laid over it additively by the traps' tells), section 0..2, seed, power (how bright what glows is)],
                         f1 = [r, g, b, strength] the light its own lamps (eggs, bulbs, lilies) throw on it: how much of it reaches a point is the vertex's free byte (GARP_KIT.lamps).

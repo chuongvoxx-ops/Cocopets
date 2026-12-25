@@ -1,4 +1,4 @@
-// (vNEXT HD) Pavonis the Stained Star at the Conservatory's gate, in the game: waits, wakes, his six moves (a the tell, b c the blow, d the end), a stagger, half his health, his fall.
+// (v649 HD) Pavonis the Stained Star at the Conservatory's gate, in the game: waits, wakes, his six moves (a the tell, b c the blow, d the end), a stagger, half his health, his fall.
 //   HTML=test.html OUT=/tmp/x RIFT=garden /home/claude/work/slot-side.sh node tests/_garhd-pavonis.js     DO=wmsf (which parts), MV=012345 (which moves), DIR=<radians> (where the pet stands from him: 1.4 below, -1.6 above)
 process.env.RIFT = 'garden';
 const { open } = require('./_bw-lib'), fs = require('fs'), path = require('path'), OUT = process.env.OUT || '/tmp/belguards', MODE = process.env.MODE || 'look', SECS = +(process.env.SECS || 25), STAND = +(process.env.STAND || 20), LV = (process.env.LV || '10:1:3:1,30:3:4:1').split(',').map(q => { const [l, stage, stars, rank] = q.split(':').map(Number); return { l, stage: stage || 0, stars: stars || 0, rank: rank || 0 }; }), OLDS = process.env.OLD === '1' ? [1, 0] : [0]; fs.mkdirSync(OUT, { recursive: true });

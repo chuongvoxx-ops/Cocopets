@@ -1,4 +1,4 @@
-/* ---------- PAVONIS, THE STAINED STAR, in three dimensions (Rift 2, vNEXT HD; the rules are 339b's: this is the body behind AF_B2's draw(S)) ----------
+/* ---------- PAVONIS, THE STAINED STAR, in three dimensions (Rift 2, v649 HD; the rules are 339b's: this is the body behind AF_B2's draw(S)) ----------
    A great peacock out of the glasshouse's own wreck: a birdcage of dark verdigris iron, moss and a creeper at its hips, glass scales leaded between its ribs with a light
    behind them; a long glass neck, an iron mask, five glass quills with a star on each; folded wings of leaded panes; and THE FAN, the rose window it was made from:
    thirteen long feathers, twelve shorter between them, eleven short ones in front, each a strip of coloured panes in lead that ends in an EYE, a disc of blue night with an unborn star in it.

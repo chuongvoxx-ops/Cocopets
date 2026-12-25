@@ -1,4 +1,4 @@
-/* ---------- PAVONIS, THE STAINED STAR (Rift 2, vNEXT HD): the guard of the Glassless Conservatory's gate. The rules; the body is 339c's, the contract 30g's ----------
+/* ---------- PAVONIS, THE STAINED STAR (Rift 2, v649 HD): the guard of the Glassless Conservatory's gate. The rules; the body is 339c's, the contract 30g's ----------
    The user asked for a brand new design in this place: a peacock of broken stained glass and starlight. Pavo is a constellation.
    HE IS NOT ONE OF THE FOREST'S SEVEN   AF_DATA.bosses is the forest's table: trophies, hunts, tracks, the map, saves and tests count it. He is not in it: AF_BOSS.guest(id, spec, data)
    keeps his seconds and powers in his own spec and answers only to his NAME (of('pavonis')); whoever asks by a species' number never meets him. BEL_GUARDS / GAR_GUARDS ask by name.

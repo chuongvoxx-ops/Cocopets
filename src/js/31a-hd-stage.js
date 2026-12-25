@@ -68,7 +68,7 @@ if (typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.belfry) {
     ranges: c => ['core', 'belworld', 'belprops', 'belmech', 'belmons'].concat(c.stage === 1 || c.stage === 2 ? 'belboss1' : c.stage === 5 || c.stage === 7 ? 'belboss2' : [], typeof BEL_GUARDS !== 'undefined' && BEL_GUARDS ? BEL_GUARDS.ranges(c.stage) : []),
     light: (X, self) => { const S = (self && self.S) || {}, b = S.biome || X.F.biome; return b === 'belfoundry' ? 'belfoundry' : b === 'belstorm' || b === 'belplat' ? 'belstorm' : b === 'belnave' ? 'belchurch' : b === 'belcistern' ? 'belchurch' : 'belhall'; } });
 }
-/* ---------- the Garden of Unborn Stars (Rift 2, vNEXT HD): a forest that grows eggs under three unmoving moons. Its parts are the files 32*: ---------- */
+/* ---------- the Garden of Unborn Stars (Rift 2, v649 HD): a forest that grows eggs under three unmoving moons. Its parts are the files 32*: ---------- */
 /* the cream moon's key from the upper left, plum night in the shadows, a rose rim from the second moon, jade off the moss; section 2 aquamarine, section 3 sapphire (20p3 LIGHT) */
 HD.light('gargrove', { l: [-0.60, -0.14, 0.79], key: [1.46, 1.32, 1.14], sky: [0.44, 0.36, 0.60], gnd: [0.16, 0.30, 0.24], rim: [1.05, 0.52, 0.88], shade: [0.17, 0.10, 0.25], ink: [0.08, 0.04, 0.11] });
 HD.light('garjade', { l: [-0.60, -0.14, 0.79], key: [1.36, 1.40, 1.22], sky: [0.28, 0.54, 0.54], gnd: [0.12, 0.34, 0.26], rim: [0.52, 1.05, 0.90], shade: [0.06, 0.20, 0.20], ink: [0.03, 0.08, 0.08] });

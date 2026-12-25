@@ -69,7 +69,7 @@ const RiftSealFX = (() => {
   GLYPH.veil = GLYPH.truth; GLYPH.bell = GLYPH.rhythm;
   GLYPH.passage = GLYPH.key;   /* v484 XC: Rift 12's sigil is shown as "Passage": the same key it has always been */
   /* the sigil itself: a gold coin-like emblem, turning (turn: its angle about the upright axis), the rift's light in its face */
-  function drawSigil(c, x, y, R, turn, a, glyph, P) { if (R < 1 || a <= 0.01) return; if (glyph === 'bloom' && typeof GAR_CALYX_PLAY !== 'undefined' && GAR_CALYX_PLAY && GAR_CALYX_PLAY.sigil(c, x, y, R, turn, a)) return;   /* vNEXT HD: the Garden's sigil modelled (338b): the flat coin stood beside the new pictures */ const k = Math.cos(turn), face = k >= 0, ak = Math.max(0.08, Math.abs(k));
+  function drawSigil(c, x, y, R, turn, a, glyph, P) { if (R < 1 || a <= 0.01) return; if (glyph === 'bloom' && typeof GAR_CALYX_PLAY !== 'undefined' && GAR_CALYX_PLAY && GAR_CALYX_PLAY.sigil(c, x, y, R, turn, a)) return;   /* v649 HD: the Garden's sigil modelled (338b): the flat coin stood beside the new pictures */ const k = Math.cos(turn), face = k >= 0, ak = Math.max(0.08, Math.abs(k));
     c.save(); c.translate(x, y); c.globalAlpha = cl(a);
     // the coin's edge, seen as it turns: a band of darker gold behind the face
     if (ak < 0.98) { c.fillStyle = '#7A520E'; c.beginPath(); c.ellipse(Math.sign(k || 1) * -R * 0.09 * (1 - ak), 0, R * ak + 1, R, 0, 0, TAU); c.fill(); }
@@ -201,12 +201,12 @@ const RiftSealFX = (() => {
 
     /* ---------------- drawing ---------------- */
     const scr = (x, y) => [X.sx(x), X.sy(y)];
-    /* vNEXT HD: the Garden's wound is its own (338b): an almond of night sky in a rim of briars that blossoms sew shut. It answers false without HD and all is as before; hw: this frame it stands instead of the old rim, void and shards */
+    /* v649 HD: the Garden's wound is its own (338b): an almond of night sky in a rim of briars that blossoms sew shut. It answers false without HD and all is as before; hw: this frame it stands instead of the old rim, void and shards */
     const HW = glyph === 'bloom' && typeof GAR_CALYX_PLAY !== 'undefined' && GAR_CALYX_PLAY && GAR_CALYX_PLAY.wound || null; let hw = false;
     // the tear's points this frame (screen px)
     function tearPts(cxs, cys, T, op, len, t) { const HL = T * 2.3 * len, W = T * 0.92 * op, ca = Math.cos(TILT), sa = Math.sin(TILT);
       for (let i = 0; i < N; i++) { const s = i / (N - 1), v = s * 2 - 1, bend = (Math.sin(s * Math.PI * 1.25 + 0.5) * 0.24 + CO[i] * 0.08) * T * len, lxx = bend, lyy = v * HL;
-        const Cx = cxs + lxx * ca - lyy * sa, Cy = cys + lxx * sa + lyy * ca, env = Math.pow(Math.sin(Math.PI * s), 0.7), br = 1 + 0.07 * Math.sin(t * 3.1 + i * 1.7), jg = HW && GAR_CALYX_PLAY.on() ? 0.16 : 1 /* vNEXT HD */, wl = W * env * (1 + JL[i] * jg) * br, wr = W * env * (1 + JR[i] * jg) * br, o6 = i * 6;
+        const Cx = cxs + lxx * ca - lyy * sa, Cy = cys + lxx * sa + lyy * ca, env = Math.pow(Math.sin(Math.PI * s), 0.7), br = 1 + 0.07 * Math.sin(t * 3.1 + i * 1.7), jg = HW && GAR_CALYX_PLAY.on() ? 0.16 : 1 /* v649 HD */, wl = W * env * (1 + JL[i] * jg) * br, wr = W * env * (1 + JR[i] * jg) * br, o6 = i * 6;
         TP[o6] = Cx; TP[o6 + 1] = Cy; TP[o6 + 2] = Cx - ca * wl; TP[o6 + 3] = Cy - sa * wl; TP[o6 + 4] = Cx + ca * wr; TP[o6 + 5] = Cy + sa * wr; } }
     // a point on an edge (side -1 left, 1 right, 0 the centre line) at s (0 top .. 1 bottom)
     const edgeAt = (side, s, out) => { const f = cl(s) * (N - 1), i = Math.min(N - 2, Math.floor(f)), u = f - i, k = side < 0 ? 2 : side > 0 ? 4 : 0; out[0] = TP[i * 6 + k] + (TP[(i + 1) * 6 + k] - TP[i * 6 + k]) * u; out[1] = TP[i * 6 + k + 1] + (TP[(i + 1) * 6 + k + 1] - TP[i * 6 + k + 1]) * u; return out; };
@@ -295,7 +295,7 @@ const RiftSealFX = (() => {
       if (alive) { tearPts(cxs, cys, T, Math.max(op, 0.02), len, tt);
         // the haze round it (real distortion of what is behind), then a dark bed so it reads on a pale floor
         const imp = t > TL.implode && t < TL.flash ? (t - TL.implode) / (TL.flash - TL.implode) : 0;
-        hw = !!HW && HW(c, { TP, N, x: cxs, y: cys, T, op, len, t, tt, imp, bk, beats: TL.beats, edge: edgeAt, debris: f => { for (let i = 0; i < NP; i++) if (pl[i] > 0 && pk[i] === 0) f(X.sx(px[i]), X.sy(py[i]), ps[i] * cl(pl[i] / 0.4) * (0.5 + 0.5 * cl(Math.hypot(px[i] - CXg, py[i] - CYg + 1.4) / 1.2)), i); } });   /* vNEXT HD */
+        hw = !!HW && HW(c, { TP, N, x: cxs, y: cys, T, op, len, t, tt, imp, bk, beats: TL.beats, edge: edgeAt, debris: f => { for (let i = 0; i < NP; i++) if (pl[i] > 0 && pk[i] === 0) f(X.sx(px[i]), X.sy(py[i]), ps[i] * cl(pl[i] / 0.4) * (0.5 + 0.5 * cl(Math.hypot(px[i] - CXg, py[i] - CYg + 1.4) / 1.2)), i); } });   /* v649 HD */
         if (!hw) {
         haze(c, cxs, cys, T * 2.6 * Math.max(0.5, len), T * 2.9 * Math.max(0.5, len), (2.5 + 3 * op + 9 * imp) * (0.6 + 0.4 * len), tt);
         c.save(); c.globalAlpha = 0.55 * Math.max(op, imp) * len; const dr = T * 2.4 * len; blitSized(c, darkSprite(), cxs - dr * 0.75, cys - dr, dr * 1.5, dr * 2); c.restore();

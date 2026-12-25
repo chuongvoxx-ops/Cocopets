@@ -190,7 +190,7 @@ GAMES.dungeon = {
     function banner(s, sub, color, life, big, astral, kind) {   /* (v483 UB: kind, optional: 'hazard' (a trap's first warning), 'boss' (a boss's roar): the sleek banner's accent, 20b4) */
       if (banners.some(b => b.s === s && b.t < 0.5)) return;
       if (big && (g.intro > 0 || g.introK > 0) && F.rift && s === F.rift.name.toUpperCase()) { if (sub && sub !== cardLine()) { g.introSay = sub; g.introK = Math.max(g.introK || 0, 2.4); } return; }   /* v642 HD: the stage's name stands on its opening card already: the card takes the line and stays for it, no second title under it */
-      const nB = { s, sub, big: !!big, astral: !!astral, kind: kind || '' }, nO = { puzzle: !!(F.rift && F.rift.kind === 'puzzle') }, isN = b => SLEEK.popped(b, nO), N = isN(nB);   /* vNEXT: the small notices at the right stand under one another (three at most), beside whatever is up in the middle */
+      const nB = { s, sub, big: !!big, astral: !!astral, kind: kind || '' }, nO = { puzzle: !!(F.rift && F.rift.kind === 'puzzle') }, isN = b => SLEEK.popped(b, nO), N = isN(nB);   /* v649: the small notices at the right stand under one another (three at most), beside whatever is up in the middle */
       const same = banners.filter(b => b.big === !!big && isN(b) === N), notes = N ? banners.filter(isN) : null;
       if (N) { if (notes.length >= 3) banners.splice(banners.indexOf(notes[0]), 1); }
       else if (big) same.forEach(b => { b.t = Math.max(b.t, b.life * 0.8); });
@@ -2421,11 +2421,11 @@ GAMES.dungeon = {
     }
     function drawProp(c, p) {
       const T = Tz(), sk = SK(), sp = DunWorld.propSprite(p.kind, TS, sk, p.v, p.biome), k2 = g.zoom / sk * (sp.q || 1) /* v639 HD: (an HD picture has its own sharpness, 31b3d) */, jx = p.flash > 0 ? Math.sin(g.t * 60) * T * 0.08 : 0;
-      if (!(self.GARP_HD && GARP_HD.prop(c, p, jx))) /* vNEXT HD: the Garden's trees lean in the wind and fade over a pet behind them (333d) */
+      if (!(self.GARP_HD && GARP_HD.prop(c, p, jx))) /* v649 HD: the Garden's trees lean in the wind and fade over a pet behind them (333d) */
       c.drawImage(sp.cv, snX(sx(p.x) - sp.ax * k2 + jx), snY(sy(p.y) - sp.ay * k2), sp.cv.width * k2, sp.cv.height * k2);
       if (p.flash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = p.flash * 4; blitSized(c, glowSprite(EL(p.el).color), sx(p.x) - T * 0.8, sy(p.y) - T * 1.1, T * 1.6, T * 1.6); c.restore(); }
     }
-    function potV(p) { return (self.BELP_HD ? BELP_HD.potV(p) : 0) || (self.GARP_HD ? GARP_HD.potV(p) : 0) /* vNEXT HD: (333d) */; }   /* v639 HD: a box's look in an HD rift (31b3d); 0 elsewhere */
+    function potV(p) { return (self.BELP_HD ? BELP_HD.potV(p) : 0) || (self.GARP_HD ? GARP_HD.potV(p) : 0) /* v649 HD: (333d) */; }   /* v639 HD: a box's look in an HD rift (31b3d); 0 elsewhere */
     function drawPot(c, p) {
       const T = Tz(), kind = p.kind === 'pot' && BIOMES[p.biome] && BIOMES[p.biome].out ? 'urn' : p.kind === 'pot' && (p.v % 3 === 0) ? 'crate' : p.kind === 'barrel' ? 'xbarrel' : p.kind;
       const sk = SK(), sp = DunWorld.propSprite(kind, TS, sk, potV(p), p.biome || F.biome), k2 = g.zoom / sk * (sp.q || 1);   /* v639 HD: (several looks, their own sharpness) */
@@ -2570,7 +2570,7 @@ GAMES.dungeon = {
       if (m.venom > 0) { c.fillStyle = '#9BE07A'; for (let i = 0; i < Math.min(3, m.venom); i++) { c.beginPath(); c.arc(X + (i - 1) * r * 0.5, Yg - z - r * 1.15 - Math.abs(Math.sin(g.t * 4 + i)) * 4, 2.6, 0, 6.283); c.fill(); } }
       if (m.type === 'gremlin') { const w = Math.max(28, r * 2.4); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(X - w / 2, Yg - z - r - 16, w, 5); c.fillStyle = '#9BD15E'; c.fillRect(X - w / 2 + 1, Yg - z - r - 15, (w - 2) * clamp(m.life / 15, 0, 1), 3); }
       if (m.hp < m.maxhp && lit && m.type !== 'gremlin' && !(m.hdDraw && m.calLeader) /* v639 HD: a modelled leader has its own bar above its head (20zz9) */) { const w = Math.max(22, r * 2), hu = (m.hdUp || 0) * r; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(X - w / 2, Yg - z - r - hu - 10, w, 5); c.fillStyle = m.elite ? '#FFD447' : m.pile ? '#EDE6D6' : '#FF5C5C'; c.fillRect(X - w / 2 + 1, Yg - z - r - hu - 9, (w - 2) * Math.max(0, m.hp / m.maxhp), 3); }
-      if (m.elite && lit && hyp(m.x - me.x, m.y - me.y) < 5.5) GFX.textS(c, m.ename, X, Yg - z - r * (1 + (m.hdUp || 0) /* vNEXT HD: above a modelled body's own height */) - 22, 10, AFFIXES[m.affixes[0]].color);
+      if (m.elite && lit && hyp(m.x - me.x, m.y - me.y) < 5.5) GFX.textS(c, m.ename, X, Yg - z - r * (1 + (m.hdUp || 0) /* v649 HD: above a modelled body's own height */) - 22, 10, AFFIXES[m.affixes[0]].color);
     }
     function drawBoss(c, m, X, Y, r) {
       c.save();
@@ -3330,7 +3330,7 @@ GAMES.dungeon = {
       // Rift-touched Cocopet, a key keeper, a roamer; the nearest of them. Brutes are monsters and have none)
       let BB = bossUp && !sleeping && g.bossIntro <= 2.2 ? g.boss : null;
       if (!BB && !bossUp) { let bd = 15; for (const m of mons) if (m.lesser && !m.brute && !m.dead && m.aggro) { const d = hyp(m.x - me.x, m.y - me.y); if (d < bd) { bd = d; BB = m; } } }
-      if (BB) g.stripT = g.t;   /* vNEXT: (the notices stand under it) */
+      if (BB) g.stripT = g.t;   /* v649: (the notices stand under it) */
       if (BB && BB.ownBar && !FD) { try { BB.ownBar(c, W); } catch (e) { /* (its own bar failed: none this frame) */ } }   /* v420 CB: a boss that draws its own stacked bars (Abaddon, 20o2) */
       else if (BB && !FD) {
         // the finale boss (or a mini boss): one slim strip under the pet HUD
@@ -3424,7 +3424,7 @@ GAMES.dungeon = {
          banner and the stage's opening card by SLEEK (20b4-sleek-ui.js): plates, typography, every line fitted to the screen's
          safe width; the timings and the queue (banner(), above) as they were */
       const W = api.W, H = api.H;
-      const nw = Math.min(140, W * 0.36), NB = hudBarPos(W, nw);   /* vNEXT: the notices stand small at the right, under the objectives and a boss's strip (20b4 notes) */
+      const nw = Math.min(140, W * 0.36), NB = hudBarPos(W, nw);   /* v649: the notices stand small at the right, under the objectives and a boss's strip (20b4 notes) */
       const by = FD || (g.stripT != null && g.t - g.stripT < 0.4) ? 21 : -7; g.noteY = g.noteY == null || !banners.length ? by : g.noteY + (by - g.noteY) * 0.18;   /* (below the strip when one is up, else right under the objectives) */
       SLEEK.banners(c, banners, W, H, g.t, { at: { x: NB.x + nw + 4, y: NB.y + g.noteY }, card: g.intro > 0 || g.introK > 0, puzzle: !!(F.rift && F.rift.kind === 'puzzle') });
       if (g.intro > 0 || g.introK > 0) {

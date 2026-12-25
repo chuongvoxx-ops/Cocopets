@@ -1,4 +1,4 @@
-// (vNEXT HD) the Garden's three gate guards (src/js/339-gar-guards.js). 1: their moves in gate halls through the Belfry's mill (tests/_belhd-guards.js, RIFT=garden): nobody leaves his hall,
+// (v649 HD) the Garden's three gate guards (src/js/339-gar-guards.js). 1: their moves in gate halls through the Belfry's mill (tests/_belhd-guards.js, RIFT=garden): nobody leaves his hall,
 // a pet that stands is struck, one that walks gets clear. 2: how they are stood at a gate (place), the goal's words, the old ones back without the kit. 3: their numbers beside a pack
 // leader's and the old guards', out of the game's own floor formula (20-dun-data floorDef), its roster (20p) and its pet (02d petCombat's lines).
 //   node tests/_garhd-guards.js [-v]

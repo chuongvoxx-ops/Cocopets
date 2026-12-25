@@ -1,4 +1,4 @@
-/* ---------- the Garden of Unborn Stars' brood in play (vNEXT HD, gar-mons): 335a's models as pictures ----------
+/* ---------- the Garden of Unborn Stars' brood in play (v649 HD, gar-mons): 335a's models as pictures ----------
    Every picture is painted once on the GPU by the art kit and shared by all bodies of a kind: one a kind, leader (an elite's body too) or not, action, step and
    facing (8); a body on screen costs a drawImage or two. 20b's drawMon asks m.hdDraw (set here each frame for the bodies in view) before its old sprite.
    Nothing here moves a body, strikes a blow or changes a time: it reads the rules' own clocks (20p: a thornling's hunch; a milkcap's mode, cd (its warning),
