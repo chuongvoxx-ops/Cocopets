@@ -9,8 +9,8 @@ var DUN_LAND = (() => {
   const A = AF_ART;
   /* sand: dark, body, crest | rock: dark, body, worn edge | the second stone | trodden | bone | veins | deep cracks | glow */
   const SEC = [
-    { key: 'dusk', light: 'dundusk', sand: ['#7C6056', '#B89C80', '#F3E3C2'], rock: ['#0E1220', '#2A3247', '#75839E'], alt: '#465068', path: '#B49A7E', bone: '#DCCDAA', vein: '#4FC3D0', deep: '#1D0F13', glow: '#7FE6EC', grass: ['#8C7448', '#B39A62', '#6E5638'], bones: ['#DCCDAA', '#C8B48C', '#EADFC4'], stones: ['#3B3643', '#4A4452', '#8A6E54'], l: [-0.84, -0.27, 0.42], amb: 0.72, ex: 1.16, key: [1.62, 1.33, 0.96], sky: [0.48, 0.38, 0.84], gnd: [0.36, 0.24, 0.26] },
-    { key: 'noon', light: 'dunnoon', sand: ['#94604C', '#C08C6C', '#EFD2B2'], rock: ['#54211A', '#8E4530', '#C67F58'], alt: '#B9664A', path: '#CDA283', bone: '#EADCC4', vein: '#F06ABB', deep: '#35120E', glow: '#FF7CCB', grass: ['#B08A5A', '#C9A878', '#8A5C3C'], bones: ['#EADCC4', '#D8BFA0', '#F4EBDA'], stones: ['#8E4530', '#A85A3C', '#6E3024'], l: [-0.70, -0.24, 0.66], amb: 0.66, ex: 1.10, key: [1.64, 1.50, 1.28], sky: [0.48, 0.46, 0.82], gnd: [0.42, 0.22, 0.16] },
+    { key: 'dusk', light: 'dundusk', sand: ['#7C604E', '#BC9C74', '#F3E0B6'], rock: ['#0E1220', '#2A3247', '#75839E'], alt: '#465068', path: '#B49A7E', bone: '#DCCDAA', vein: '#4FC3D0', deep: '#1D0F13', glow: '#7FE6EC', grass: ['#8C7448', '#B39A62', '#6E5638'], bones: ['#DCCDAA', '#C8B48C', '#EADFC4'], stones: ['#3B3643', '#4A4452', '#8A6E54'], l: [-0.84, -0.27, 0.42], amb: 0.72, ex: 1.16, sun: [1.62, 1.33, 0.96], sky: [0.48, 0.38, 0.76], gnd: [0.36, 0.24, 0.26] },
+    { key: 'noon', light: 'dunnoon', sand: ['#94604C', '#C08C6C', '#EFD2B2'], rock: ['#54211A', '#8E4530', '#C67F58'], alt: '#B9664A', path: '#CDA283', bone: '#EADCC4', vein: '#F06ABB', deep: '#35120E', glow: '#FF7CCB', grass: ['#B08A5A', '#C9A878', '#8A5C3C'], bones: ['#EADCC4', '#D8BFA0', '#F4EBDA'], stones: ['#8E4530', '#A85A3C', '#6E3024'], l: [-0.70, -0.24, 0.66], amb: 0.66, ex: 1.24, sun: [1.66, 1.46, 1.16], sky: [0.50, 0.42, 0.62], gnd: [0.42, 0.22, 0.16] },
     { key: 'night', light: 'dunnight', sand: ['#38435E', '#667692', '#CBD8EA'], rock: ['#141930', '#333E5E', '#74869E'], alt: '#4C5A7C', path: '#6C7A96', bone: '#C6CFDC', vein: '#7CFF8E', deep: '#0A0D1C', glow: '#8CFF9A', grass: ['#5E7396', '#8297B4', '#465A78'], bones: ['#C6CFDC', '#AAB6CC', '#DCE4EE'], stones: ['#333E5E', '#46547A', '#5E6E90'], l: [-0.82, -0.32, 0.44], amb: 0.58, ex: 1.10 } ];
 
   /* ======================= 1. the land from above ======================= */
@@ -311,7 +311,7 @@ void main(){ vec2 s=uO.xy+vec2(gl_FragCoord.x,uO.w-gl_FragCoord.y)*uO.z; float z
   c+=col*(uRim*.60+uSky*.45)*sat(n.y*1.15-.10)*mix(.45,1.,oc)*sm(.05,-.30,z)*.9; /* the abyss's own light on what hangs over the edge */
   c+=col*B.z*1.9; { vec3 gs=vec3(0.); for(int i=0;i<16;i++){ if(float(i)>=uGn)break; vec4 q=uGl[i]; vec2 d=q.xy-p; float r=length(d); if(r>q.z)continue; float f=1.-r/q.z; vec3 l=normalize(vec3(d,.14)); gs+=uP[11]*f*f*q.w*(.30+.85*sat(dot(n,l))); } vec3 cg=mix(col,vec3(dot(col,vec3(.3,.5,.2))),.5); c+=(cg*1.4+.004)*gs*mix(.35,1.,oc); }
 #if SEC!=2
-  { float lm=sat(lt*sh*.62); vec3 g=vec3(dot(c,vec3(.32,.52,.16))); c=mix(mix(g,c,.80)*vec3(.90,.84,1.26),mix(g,c,.90)*vec3(1.05,1.03,.97),sm(.08,.62,lm)); }
+  { float lm=sat(lt*sh*.62); vec3 g=vec3(dot(c,vec3(.32,.52,.16))); c=mix(mix(g,c,SEC==1?.95:.80)*(SEC==1?vec3(1.05,.86,.94):vec3(.94,.85,1.16)),mix(g,c,.97)*vec3(1.06,1.03,.89),sm(.08,.62,lm)); }
 #endif
   c=c*(1.+c*.10)/(1.+c*.46); c=pow(clamp(c,0.,1.),vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.46);
   /* where the land breaks off: stone in steps, sand in a thinning veil */
