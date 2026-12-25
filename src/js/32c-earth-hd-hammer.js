@@ -129,7 +129,7 @@ var EARTH_HD_MH = (() => {
   const dev = c => { const m = c.getTransform(); return max(0.25, Math.hypot(m.a, m.b)); };
   const FACT = [0, 0.45, 1], GILD = [0.10, 0.45, 1];
   /* P: { ax, q, O (tiles from X0, Y0, the feet's place), s, T, form 0..1, el (seconds since it burst, or 0), heart, crack, heat, eaten, tier, t } */
-  function draw(c, X0, Y0, P) { IT.g = maul(); bones(P.ax, P.q, P.O, P.s, P.form, P.el); F8[0] = P.heart; F8[1] = P.crack; F8[2] = P.heat; F8[3] = P.eaten; F8[4] = GILD[P.tier]; const k = dev(c), whole = P.form >= 1 && P.el <= 0; LO.px = P.T * k; LO.t = P.t % 600; LO.box = whole ? fitBox(P.ax, P.O, P.s) : null; LO.ss = P.el > 0.06 ? 1.2 : 1.4; const l = A.live(LIST, LO); if (!l) return false; A.blit(c, l, X0, Y0, P.T); return true; }
+  function draw(c, X0, Y0, P) { IT.g = maul(); bones(P.ax, P.q, P.O, P.s, P.form, P.el); F8[0] = P.heart; F8[1] = P.crack; F8[2] = P.heat; F8[3] = P.eaten; F8[4] = GILD[P.tier]; const k = dev(c), whole = P.form >= 1 && P.el <= 0; LO.px = P.T * k; LO.ss = EARTH_HD.late() ? 1.01 : 1.4; LO.t = P.t % 600; LO.box = whole ? fitBox(P.ax, P.O, P.s) : null; LO.ss = P.el > 0.06 ? 1.2 : 1.4; const l = A.live(LIST, LO); if (!l) return false; A.blit(c, l, X0, Y0, P.T); return true; }
 
 
   /* ================= the broken floor, the pit, the tumbling stones (baked sheets) ================= */

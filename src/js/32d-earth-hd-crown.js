@@ -196,7 +196,7 @@ var EARTH_HD_CC = (() => {
       const g = 0.42 * Math.exp(-p * 5) * out; if (g > 0.05) P.floor('glow', X, Y, RR * 0.62, g, FLR, 0.4); }
     /* shadows of what flies and lies */
     for (const q of o.shards) { const a = out * (1 - ss(q.life - 0.45, q.life, q.t)) * 0.5, s = T * 0.30 * q.s / (1 + q.z * 0.35); P.floor('pool', H.sx(q.x), H.sy(q.y), s, a, PAL); }
-    P.flush(c, t); c.restore(); c.save(); crowns(c, o, false, f); c.restore(); return true; }
+    P.flush(c, t); c.restore(); if (lies(o)) { c.save(); crowns(c, o, false, f); c.restore(); } else { const O2 = o; EARTH_HD.after(c, () => { place(c); crowns(c, O2, false, f); }); } return true; }
 
   /* ================= over: the near half, what flies, dust and light ================= */
   function turned(c, r, s, x, y, a, rot) { c.setTransform(Q.a * cos(rot), Q.a * sin(rot), -Q.a * sin(rot), Q.a * cos(rot), x * Q.a + Q.e, y * Q.a + Q.f); c.globalAlpha = a > 1 ? 1 : a; c.drawImage(r.cv, r.x, r.y, r.w, r.h, -r.ax * s, -r.ay * s, r.w * s, r.h * s); }
