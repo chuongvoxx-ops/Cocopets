@@ -74,7 +74,7 @@ var EARTH_HD_GH = (() => {
       B.grid((a, z) => { const c = [0, 0, 0]; c[ax] = s * h[ax]; c[u] = U[Math.round(a * (U.length - 1))]; c[v] = V[Math.round(z * (V.length - 1))]; return at(c); }, U.length - 1, V.length - 1, { flip: s < 0, e: (a, z) => max(edge(U[Math.round(a * (U.length - 1))], h[u]), edge(V[Math.round(z * (V.length - 1))], h[v])), uv: (a, z) => (F && F.uv ? F.uv(U[Math.round(a * (U.length - 1))] / h[u], V[Math.round(z * (V.length - 1))] / h[v]) : [U[Math.round(a * (U.length - 1))] + sd * 0.7, V[Math.round(z * (V.length - 1))] + ax]) }); }
     B.oc(1); return B; }
   /* a length of finger: a squarish limb swept along a curve in the plane across `side`; W half its width, H half its thickness (functions of t 0..1 along it), its ends cut and bevelled */
-  function digit(B, pts, side, W, H, o) { o = o || {}; const C = A.spline(pts, 5), n = C.length - 1, sd = o.seed || 1, seg = o.seg || 18, L = [0]; for (let i = 1; i <= n; i++) L.push(L[i - 1] + A.V3.len(A.V3.sub(C[i], C[i - 1]))); const TT = L[n], bv = o.bev == null ? 0.030 : o.bev, rows = [[0, 0.004, 0], [0, 0.62, 0], [0, 0.90, bv * 0.25], [0, 1, bv]]; for (let i = 1; i < n; i++) if (L[i] > bv * 1.6 && L[i] < TT - bv * 1.6) rows.push([i, 1, null]); rows.push([n, 1, -bv], [n, 0.90, -bv * 0.25], [n, 0.62, 0], [n, 0.004, 0]);
+  function digit(B, pts, side, W, H, o) { o = o || {}; const C = A.spline(pts, 4), n = C.length - 1, sd = o.seed || 1, seg = o.seg || 18, L = [0]; for (let i = 1; i <= n; i++) L.push(L[i - 1] + A.V3.len(A.V3.sub(C[i], C[i - 1]))); const TT = L[n], bv = o.bev == null ? 0.030 : o.bev, rows = [[0, 0.004, 0], [0, 0.62, 0], [0, 0.90, bv * 0.25], [0, 1, bv]]; for (let i = 1; i < n; i++) if (L[i] > bv * 1.6 && L[i] < TT - bv * 1.6) rows.push([i, 1, null]); rows.push([n, 1, -bv], [n, 0.90, -bv * 0.25], [n, 0.62, 0], [n, 0.004, 0]);
     const F = C.map((p, i) => { const t = A.V3.nrm(A.V3.sub(C[min(n, i + 1)], C[max(0, i - 1)])), s = A.V3.nrm(A.V3.sub(side, A.V3.mul(t, A.V3.dot(side, t)))); return [s, A.V3.cross(t, s), t]; }), pw = 2 / (o.sq || 3.6), se = v => Math.sign(v) * Math.pow(abs(v), pw);
     const at = (r, v) => { const [i, k, off] = rows[r], a = v * TAU + 0.2, f = F[i], d = off == null ? L[i] : i ? TT + off : off, t = cl(d / TT); let ca = se(cos(a)), sa = se(sin(a)); const w = (typeof W === 'function' ? W(t) : W) * k, h = (typeof H === 'function' ? H(t) : H) * k, p = C[i], q = [0, 1, 2].map(j => p[j] + f[0][j] * ca * w + f[1][j] * sa * h + f[2][j] * (off || 0)); const m = (n3(q[0] * 7 + sd, q[1] * 7, q[2] * 7) - 0.5) * 0.022 + ss(0.60, 0.74, n3(q[0] * 13 + sd * 2, q[1] * 13, q[2] * 13)) * 0.020 * ss(0.62, 0.9, abs(ca * sa)); return [0, 1, 2].map(j => q[j] - (f[0][j] * ca + f[1][j] * sa) * m); };
     const HO = []; let ho = 0;   /* (the hollows, in the order the grid makes its points in) */
@@ -93,14 +93,14 @@ var EARTH_HD_GH = (() => {
     const TN = ['#C89961', '#C39359', '#CE9F68', '#BC8C54'];
     /* the bend and the second bone, what the viewer sees of each: a great square knuckle, a back that narrows upward, the rune's plate set on it */
     for (let i = 0; i < 4; i++) part(2, 5 + i, () => { const x = FX[i], w = FW[i], z = FZ[i], l = i === 3 ? -0.03 : 0;
-      gilt(1); digit(B, [[x, 0.135, 0.128 + z], [x, 0.27, 0.130 + z], [x, 0.372, 0.168 + z], [x, 0.405, 0.30 + z], [x, 0.395, 0.47 + z + l], [x, 0.360, 0.585 + z + l]], X1, t => w * (1.02 - 0.10 * ss(0.45, 1, t) + 0.03 * exp(-Math.pow((t - 0.40) * 5, 2))), t => 0.124 + 0.020 * exp(-Math.pow((t - 0.40) * 5.5, 2)) - 0.012 * ss(0.6, 1, t), { seed: 31 + i, c: TN[i], seg: 20, ho: 0.80, hz: t => 1 - 0.55 * ss(0.72, 1, t) });
+      gilt(1); digit(B, [[x, 0.135, 0.128 + z], [x, 0.27, 0.130 + z], [x, 0.372, 0.168 + z], [x, 0.405, 0.30 + z], [x, 0.395, 0.47 + z + l], [x, 0.360, 0.585 + z + l]], X1, t => w * (1.02 - 0.10 * ss(0.45, 1, t) + 0.03 * exp(-Math.pow((t - 0.40) * 5, 2))), t => 0.124 + 0.020 * exp(-Math.pow((t - 0.40) * 5.5, 2)) - 0.012 * ss(0.6, 1, t), { seed: 31 + i, c: TN[i], seg: 16, ho: 0.80, hz: t => 1 - 0.55 * ss(0.72, 1, t) });
       stone(B, [x, 0.512, 0.405 + z + l * 0.5], [w * 0.74, 0.028, 0.130], { b: 0.018, n: 4, chip: 0.012, wob: 0.006, cuts: 3, cut: 0.5, seed: 41 + i, c: C1[(i + 2) % 4], fine: [2], def: q => [q[0], q[1] - 0.10 * (q[2] - 0.40 - z), q[2]], face: { 2: { m: RUNE + i * 0.1, uv: (a, b) => [-b, a] } } }); });
     /* their last bones, curled into the palm under the thumb */
-    for (let i = 0; i < 4; i++) part(2, 5 + i, () => { const x = FX[i], w = FW[i], z = FZ[i], l = i === 3 ? -0.03 : 0; gilt(0); digit(B, [[x, 0.350, 0.610 + z + l], [x, 0.310, 0.690 + z * 0.8 + l], [x, 0.190, 0.745 + z * 0.6 + l]], X1, t => w * (0.92 - 0.10 * t), 0.105, { seed: 51 + i, c: TN[i], seg: 12, bev: 0.04, ho: 0.7, hz: t => 0.75 - 0.3 * t }); });
+    for (let i = 0; i < 4; i++) part(2, 5 + i, () => { const x = FX[i], w = FW[i], z = FZ[i], l = i === 3 ? -0.03 : 0; gilt(0); digit(B, [[x, 0.350, 0.610 + z + l], [x, 0.310, 0.690 + z * 0.8 + l], [x, 0.190, 0.745 + z * 0.6 + l]], X1, t => w * (0.92 - 0.10 * t), 0.105, { seed: 51 + i, c: TN[i], seg: 10, bev: 0.04, ho: 0.7, hz: t => 0.75 - 0.3 * t }); });
     /* the thumb: one tapering limb of two joints, slung from the side of the hand down across the fingers, its nail in a gilded rim */
-    part(3, 11, () => { gilt(0); digit(B, [[-0.440, -0.040, 0.985], [-0.545, 0.150, 0.955], [-0.550, 0.340, 0.910], [-0.462, 0.500, 0.842], [-0.330, 0.592, 0.782], [-0.236, 0.628, 0.747]], [0.35, 0.05, 1], t => 0.150 - 0.012 * t + 0.012 * exp(-Math.pow((t - 0.92) * 7, 2)), t => 0.122 - 0.006 * t, { seed: 71, c: '#C89A62', seg: 20, ho: 0.45, bev: 0.022 });
+    part(3, 11, () => { gilt(0); digit(B, [[-0.440, -0.040, 0.985], [-0.545, 0.150, 0.955], [-0.550, 0.340, 0.910], [-0.462, 0.500, 0.842], [-0.330, 0.592, 0.782], [-0.236, 0.628, 0.747]], [0.35, 0.05, 1], t => 0.150 - 0.012 * t + 0.012 * exp(-Math.pow((t - 0.92) * 7, 2)), t => 0.122 - 0.006 * t, { seed: 71, c: '#C89A62', seg: 18, ho: 0.45, bev: 0.022 });
       gilt(0); digit(B, [[-0.350, 0.580, 0.790], [-0.318, 0.597, 0.777], [-0.286, 0.611, 0.765]], [0.35, 0.05, 1], 0.158, 0.130, { m: BRONZE, c: '#C08A3C', seed: 74, seg: 18, bev: 0.012 }); });
-    part(3, 12, () => { gilt(0); const D = [[-0.226, 0.630, 0.744], [-0.090, 0.668, 0.694], [0.050, 0.664, 0.645], [0.160, 0.630, 0.612], [0.228, 0.578, 0.592]]; digit(B, D, [0.33, 0, 1], t => (0.146 - 0.030 * t + 0.012 * exp(-Math.pow((t - 0.62) * 5, 2))) * (1 - 0.42 * ss(0.80, 1, t)), t => (0.116 - 0.012 * t) * (1 - 0.35 * ss(0.78, 1, t)), { seed: 72, c: '#C89A62', seg: 22, bev: 0.022, ho: 0.45 });
+    part(3, 12, () => { gilt(0); const D = [[-0.226, 0.630, 0.744], [-0.090, 0.668, 0.694], [0.050, 0.664, 0.645], [0.160, 0.630, 0.612], [0.228, 0.578, 0.592]]; digit(B, D, [0.33, 0, 1], t => (0.146 - 0.030 * t + 0.012 * exp(-Math.pow((t - 0.62) * 5, 2))) * (1 - 0.42 * ss(0.80, 1, t)), t => (0.116 - 0.012 * t) * (1 - 0.35 * ss(0.78, 1, t)), { seed: 72, c: '#C89A62', seg: 18, bev: 0.022, ho: 0.45 });
       gilt(0); stone(B, [0.128, 0.766, 0.620], [0.066, 0.020, 0.068], { b: 0.018, n: 2, chip: 0.006, cuts: 0, seed: 73, c: '#DDA868', def: turn([0.128, 0.756, 0.620], -0.06, 0.32, -0.30) }); });
     /* the palm: one broad mass of three great plates that lap over one another, their seams tight */
     const dome = (x0, y0, w, k) => q => [q[0], q[1] > 0 ? q[1] - k * Math.pow((q[0] - x0) / w, 2) - 0.30 * max(0, q[2] - y0) : q[1], q[2]];
@@ -131,7 +131,7 @@ var EARTH_HD_GH = (() => {
     part(6, 24, () => stone(B, [0.045, 0.10, 1.700], [0.080, 0.054, 0.050], { b: 0.03, n: 2, wob: 0.03, seed: 122, c: C1[2], def: turn([0.045, 0.10, 1.70], -0.4, 0.5, 0.3) }));
     part(6, 25, () => stone(B, [0.255, 0.02, 1.670], [0.044, 0.046, 0.038], { b: 0.025, n: 2, wob: 0.03, seed: 123, c: C1[0], def: turn([0.255, 0.02, 1.67], 0.3, -0.6, 0.2) }));
     /* the fingers. Their first bones run forward under the fist: the striking face, seen as it tips over us */
-    for (let i = 0; i < 4; i++) part(1, 1 + i, () => { const x = FX[i], w = FW[i], z = FZ[i]; gilt(1); digit(B, [[x, -0.31, 0.200 + z], [x, -0.16, 0.140 + z], [x, 0.10, 0.128 + z]], X1, w, t => 0.125 + 0.018 * (1 - t), { seed: 11 + i, c: TN[i], seg: 14, ho: 0.75 }); });
+    for (let i = 0; i < 4; i++) part(1, 1 + i, () => { const x = FX[i], w = FW[i], z = FZ[i]; gilt(1); digit(B, [[x, -0.31, 0.200 + z], [x, -0.16, 0.140 + z], [x, 0.10, 0.128 + z]], X1, w, t => 0.125 + 0.018 * (1 - t), { seed: 11 + i, c: TN[i], seg: 12, ho: 0.75 }); });
     /* the basalt core, last: most of it is hidden, and what is hidden costs nothing then */
     part(0, 0, () => { gilt(0); stone(B, [0, 0.0, 0.52], [0.46, 0.29, 0.40], { m: CORE, c: DARK, b: 0.10, wob: 0.05, seed: 3 }); stone(B, [0, 0.0, 1.20], [0.26, 0.19, 0.28], { m: CORE, c: DARK, b: 0.08, wob: 0.05, seed: 5 }); });
     const mesh = B.done(); mesh.boneBB.forEach((b, k) => { const q = P[k]; q.c = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2]; q.r = Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2; q.i = k; });
@@ -223,8 +223,14 @@ var EARTH_HD_GH = (() => {
     shade: `float n=tn(u*.22+.3).r,d=r+(n-.5)*.16;float a=mix(sm(1.,.05,d)*.9,sm(.98,.45,d),Q.x);c=vec4(C*a,a);`,
     /* dust torn upward off a falling thing: Q0 seed, Q1 its age (it slides) */
     wake: `float n=tn(vec2(u.x*.22+Q.x*.137,u.y*.06+Q.y*.35+Q.x*.31)).r,m=tn(vec2(u.x*.8+Q.x*.137,u.y*.10+Q.y*.7)).b;float d=sm(1.,.2,abs(u.x)+.5*(n-.5))*sm(1.,.7,abs(u.x))*sm(-1.,-.55,u.y)*sm(1.,-.4,u.y)*sm(.34,.66,n*.6+m*.5);c=vec4(C*(.72+.4*m)*d,d);`,
-    /* the ground bruised and dusty round the crater, torn at its rim (a disc): Q0 seed */
-    bruise: `float n=tn(u*.42+Q.x*.13).r,m=tn(u*1.3+Q.x*.21).b;float d=sm(1.,.52,r+(n-.5)*.55+(m-.5)*.16)*sm(1.,.94,r);c=vec4(C*d,d);`,
+    /* all that the blow lays on the floor, in one disc of 1.34 the radius (four looks at the noise, instead of four discs): the bruised ground, torn at its rim; the wall of dust rolling out; the front
+       of light; the glow. Q0 the dust's front 0..1, Q1 seed, Q2 its age, Q3 the bruise's strength, C: r the glow, g the dust, b the front's strength; Ch where the front is (in radii) */
+    blow: `float a=an*.15915,q=r*1.34;vec2 sd=vec2(Q.y*.31,Q.y*.17);vec4 n=tn(vec2(a*3.,r*.55-Q.x*.45)+sd.x),m=tn(vec2(a*8.,r*1.5-Q.x*1.2)+sd.y),k=tn(u*.56+sd);
+      float b=sm(1.,.52,q+(k.r-.5)*.55+(k.b-.5)*.16)*sm(1.,.95,q)*Q.w;c=vec4(vec3(.09,.063,.059)*b,b);vec3 am=vec3(1.,.65,.23);
+      float g=exp(-q*q*5.2)*C.r,h=q-Ch+(n.r-.5)*.004;g+=(exp(-sq(h/.045))*1.2+step(h,0.)*exp(h/.22)*.34*(.4+n.r))*mix(1.,sm(.28,.62,n.r),.95)*C.b*sm(1.,.985,q);vec4 L=lit(am,g);c=L+c*(1.-L.a);
+      if(C.g>.004){float y=(r-Q.x+(n.r-.5)*.16)/.17,H=step(y,0.)*exp(y*1.5)+step(0.,y)*exp(-sq(y*3.4));H*=sm(.12+Q.z*.55,.62+Q.z*.38,n.r*.55+m.r*.5+.22);vec4 m2=tn(vec2(a*8.-.012,r*1.5-Q.x*1.2+.03)+sd.y);float l=sat(.5+(m.r-m2.r)*3.2+dot(dr,vec2(-.30,.34))*sm(-.6,.6,y)),d=H*(1.-Q.z)*sm(1.,.92,r)*sm(.02,.12,r)*C.g;vec3 D=vec3(.823,.733,.596);c=vec4(mix(D*vec3(.46,.42,.44),D*1.10,l)*d,d)+c*(1.-d);}`,
+    /* the bruise alone, once the dust is gone: the same, on a disc of the radius itself */
+    bruise: `vec4 k=tn(u*.418+vec2(Q.x*.31,Q.x*.17));float b=sm(1.,.52,r+(k.r-.5)*.55+(k.b-.5)*.16)*sm(1.,.95,r);c=vec4(C*b,b);`,
     /* the runes' light on the floor round the shadow (it falls past the fist, not through it): Q0 how near it is */
     spill: `float g=sm(1.,.25,r);g*=g*mix(.55,1.,sm(.10,.62,r))*(.85+.3*tn(u*.3).r);c=vec4(C*g*.62,g*.10);`,
     /* a crack in the floor (a ribbon; its jagged edges crisp): Q0 seed, Q1 how far it has run 0..1.2, Q2 the molten light in it 0..1, Q3 its length in tiles, Ch which wall shows (-1..1), C the stone */
@@ -235,7 +241,7 @@ var EARTH_HD_GH = (() => {
   });
 
   /* ================= the drawing ================= */
-  const AMBER = '#FFA63A', GOLD = '#FFD27A', PALE = '#FFF1D2', DUST = '#C4A780', F8 = new Float32Array(8), IT = { g: null, bones: S1.bones, f: F8 }, ITEMS = [IT], BOX = [0, 0, 0, 0], OPT = { px: 0, pitch: EARTH_HD.PITCH, light: EARTH_HD.LIGHT, shadow: 0, ink: 0.62, inkFire: 1, t: 0, sky: 0, ss: 1.4, box: BOX };
+  const AMBER = '#FFA63A', GOLD = '#FFD27A', PALE = '#FFF1D2', DUST = '#C4A780', F8 = new Float32Array(8), BL = [0, 0, 0], IT = { g: null, bones: S1.bones, f: F8 }, ITEMS = [IT], BOX = [0, 0, 0, 0], OPT = { px: 0, pitch: EARTH_HD.PITCH, light: EARTH_HD.LIGHT, shadow: 0, ink: 0.62, inkFire: 1, t: 0, sky: 0, ss: 1.4, box: BOX };
   /* the fist as it stands in the floor does not move, only its light dies: its picture is kept and made again now and then (kp: its place from the cast's own point, device pixels; f: whose it is) */
   let KEEP = null, LASTB = ''; const KP = { f: null, x: 0, y: 0, w: 0, h: 0, k: 0, t: -1, full: false };
   let WK = 1; const taper = u => max(min(1.1, WK), WK * Math.pow(1 - u, 0.72));
@@ -244,7 +250,7 @@ var EARTH_HD_GH = (() => {
   function rise(q, p, left) { const d = q.ring === 1 ? 0.075 + q.h * 0.05 : 0.012 + q.h * 0.035, u = p - d; if (u <= 0) return 0; let k = u < 0.085 ? ss(-0.03, 0.085, u) * 1.10 : 1 + 0.13 * exp(-(u - 0.085) * 9) * cos((u - 0.085) * 26); const e = left - (q.ring === 1 ? 0.28 : 0.05) - q.h * 0.30; if (e < 0.42) k *= ss(0, 0.42, e); return k; }
   /* front: those before the fist (every monster nearer to the viewer is drawn after them), the far ones first */
   const ORDER = RING.map((q, i) => i).sort((a, b) => sin(RING[a].a) * RING[a].r - sin(RING[b].a) * RING[b].r);
-  function drawPlates(c, X0, Y0, T, sc, p, left, front) { const TT = T * sc; for (const i of ORDER) { const q = RING[i], s = sin(q.a); if ((s > 0.12) !== front) continue; const k = rise(q, p, left); if (k < 0.05) continue; const f = k < 0.74 ? 0 : 1; cell(c, P1, SH, ST.plates[i], f, X0 + cos(q.a) * q.r * TT, Y0 + s * q.r * SE * TT, TT, 1, f ? 0.45 + 0.55 * k : max(0.3, k / KF[0]), ss(0.05, 0.30, k)); } }
+  function drawPlates(c, X0, Y0, T, sc, p, left, front) { const TT = T * sc; for (const i of ORDER) { const q = RING[i], s = sin(q.a); if ((s > 0.12) !== front) continue; const k = rise(q, p, left); if (k < 0.05) continue; const f = k < 0.74 ? 0 : 1; cell(c, P1, SH, ST.plates[i], f, X0 + cos(q.a) * q.r * TT, Y0 + s * q.r * SE * TT, TT, 1, f ? 0.45 + 0.55 * k : max(0.3, k / KF[0]), ss(0.14, 0.34, k)); } }
   const alphaOf = f => (f.dead ? cl(1 - (f.t - f.deadT) / 0.3) : 1);
 
   function under(c, f, V) {
@@ -253,12 +259,10 @@ var EARTH_HD_GH = (() => {
     if (t < U.impact + 0.05) {   /* the shadow: wide and thin while it hangs, close and black as it comes */
       const fp = V.fistAt(t), hi = max(0, fp.Tf[2] - 0.5 * V.Sz), near = cl(1 - hi / (U.height + 0.2 * V.tier + 0.8)), ga = ss(U.rise0, U.rise0 + 0.8, t), w = V.Sz * T * lerp(1.02, 0.70, near); PEN.floor('shade', X0 + T * 0.10 * (1 - near), Y0, w, (0.40 + 0.40 * near) * ga * (1 - 0.30 * min(1, V.runeAt(t)) * (1 - near)), '#0A0610', near); const rg = V.runeAt(t); if (rg > 0.05) PEN.floor('spill', X0, Y0, R * 1.02, min(0.5, 0.36 * rg) * (0.55 + 0.45 * near), AMBER, near); puffs(f, X, T, al, true, V.ty); PEN.flush(c, t); }
     else if (f.hitDone) { const p = t - U.impact, left = U.life - t, TT = T * sc, heat = exp(-p * 1.25);
-      { const k = (0.5 + 0.5 * ss(0, 0.06, p)) * (0.30 + 0.70 * ss(0.12, 0.52, left)); cell(c, P2, SF, ST.pit, 0, X0, Y0, TT, k, k, cl((left - 0.14) / 0.14)); }
-      PEN.floor('bruise', X0, Y0, R * 1.02, 0.52 * ss(0, 0.10, p) * ss(0.05, 0.75, left), '#17100F', f.seed % 17);
+      { const k = (0.5 + 0.5 * ss(0, 0.06, p)) * (0.10 + 0.90 * ss(0.16, 0.58, left)); cell(c, P2, SF, ST.pit, 0, X0, Y0, TT, k, k, cl((left - 0.14) / 0.08)); }
+      { const q = min(1, p / (1.05 + 0.15 * V.tier)), e = 1 - Math.pow(1 - q, 2.4), w = min(1, p / 0.34), wall = q < 1; BL[0] = p < 0.9 ? 0.68 * exp(-p * 7) + 0.20 * heat : 0; BL[1] = wall ? cl(p / 0.04) : 0; BL[2] = 0.75 * (1 - w); const on = 0.52 * ss(0, 0.10, p) * ss(0.05, 0.75, left);
+        if (wall) PEN.floor('blow', X0, Y0, R * 1.34, 1, BL, 0.40 + 0.38 * e, f.seed % 11, q * 0.80, on, 0.30 + 0.655 * (1 - (1 - w) * (1 - w))); else PEN.floor('bruise', X0, Y0, R, on, '#17100F', f.seed % 11); }
       drawCracks(X0, Y0, TT, p, left, heat);
-      if (p < 0.9) PEN.floor('glow', X0, Y0, R * 0.86, (0.75 * exp(-p * 7) + 0.22 * heat) * 0.9, AMBER, 0.35);
-      if (p < 0.34) { const q = p / 0.34; PEN.floor('shock', X0, Y0, R * 1.05, (1 - q) * 0.75, AMBER, 0.30 + 0.655 * (1 - (1 - q) * (1 - q)), f.seed % 7, 0.045, 0.95); }
-      { const q = p / (1.05 + 0.15 * V.tier); if (q < 1) { const e = 1 - Math.pow(1 - q, 2.4); PEN.floor('dring', X0, Y0, R * 1.34, cl(p / 0.04), DUSTL, 0.40 + 0.38 * e, f.seed % 11, q * 0.80, 0.17); } }
       puffs(f, X, T, al, true, V.ty); PEN.flush(c, t);
       for (let i = 0; i < NCL * 2; i++) { const a = (i + hs(i, 8) * 0.8) / (NCL * 2) * TAU, r = (0.80 + 0.17 * hs(i, 9)), d = 0.10 + 0.10 * r, u = p - d; if (u <= 0) continue; const h = 0.34 * hs(i, 10) + 0.12, w = u * 3.4 / Math.sqrt(h) * 0.5, hop = w < 1 ? 4 * h * w * (1 - w) : 0, s = 0.85 + 0.4 * hs(i, 11), e = ss(0, 0.3, left - 0.05 - 0.35 * hs(i, 12)); cell(c, P2, SF, ST.stones + i % NCL, 0, X0 + cos(a) * r * R, Y0 + sin(a) * r * R * SE - hop * TT, TT * s, 1, 0.4 + 0.6 * e, cl(u * 14) * e); }
       drawPlates(c, X0, Y0, T, sc, p, left, false); }
@@ -278,7 +282,7 @@ precision highp float;in vec2 u;out vec4 o;uniform float K;void main(){float r=l
     const me = V.me, veil = me.y < V.ty + 0.2 && !me.dead, still = KEEP && straight && !veil && t > U.impact + 0.16 && t < V.crm - 0.02, rx = Math.round(ox), ry = Math.round(oy);
     if (still && KP.f === f && KP.k === k && t - KP.t < (t < U.impact + 0.36 ? 0.030 : 0.062) && a0 - rx >= KP.x && b0 - ry >= KP.y && a1 - rx <= KP.x + KP.w && b1 - ry <= KP.y + KP.h) { lay(c, M, KEEP, 0, 0, KP.w, KP.h, rx + KP.x, ry + KP.y, al); return true; }
     const ru = V.runeAt(t), gl0 = V.glowAt(t), hang = t < U.impact; F8[0] = min(1.6, hang ? ru * 1.05 : ru + 0.10 * exp(-(t - U.impact))); F8[1] = hang ? min(1.4, ru) * 0.95 : 1.5 * exp(-(t - U.impact) * 3.2); F8[2] = V.dustAt(t); F8[3] = hang ? (t < U.hover ? 0.6 * ss(0.7, U.hover, t) : 0.6 + 3.9 * cl((t - U.hover) / (U.fall - U.hover - 0.05))) : 4.5; F8[4] = V.tier === 2 ? 1 : V.tier === 1 ? 0.35 : 0; F8[5] = V.wearAt(t); F8[6] = gl0 * 0.9;
-    IT.g = FIST.mesh; OPT.px = k; OPT.t = t; const l = A.live(ITEMS, OPT); if (!l) return false;
+    IT.g = FIST.mesh; OPT.ss = t < V.asm || t > V.crm + 0.1 ? 1.2 : 1.4; OPT.px = k; OPT.t = t; const l = A.live(ITEMS, OPT); if (!l) return false;
     if (veil) { const px = V.X.sx(me.x) * M.a + M.e - a0, py = (V.X.sy(me.y) - T * 0.45) * M.d + M.f - b0; hole(l, px, py, T * 0.95 * dev, 0.62); }
     if (t > U.impact && t < V.crm) LASTB = l.sw + 'x' + l.sh;
     if (still && l.sw <= KEEP.width && l.sh <= KEEP.height) { const g = KEEP.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(l.cv, 0, 0, l.sw, l.sh, 0, 0, l.sw, l.sh); KP.f = f; KP.k = k; KP.t = t; KP.x = a0 - rx; KP.y = b0 - ry; KP.w = l.sw; KP.h = l.sh; }

@@ -114,7 +114,7 @@
     const wearAt = t => (t < TUNE.crumble ? 0 : sm((t - TUNE.crumble) / TUNE.crumbleDur));
 
     /* vNEXT HD: what the new picture (32b) reads of this cast; without it the pictures below stand */
-    const HDV = { tx, ty, X, me, parts, seed, tier, Sz, RAD, TUNE, crm: crmStart, fistAt: t => fistAt(t), pitchAt, runeAt, glowAt, dustAt, wearAt }, HD = f => typeof EARTH_HD !== 'undefined' && EARTH_HD && EARTH_HD.use(f, 'godshand');
+    const HDV = { tx, ty, X, me, parts, seed, tier, Sz, RAD, TUNE, asm: asmEnd, crm: crmStart, fistAt: t => fistAt(t), pitchAt, runeAt, glowAt, dustAt, wearAt }, HD = f => typeof EARTH_HD !== 'undefined' && EARTH_HD && EARTH_HD.use(f, 'godshand');
     const f = H.add({ key: 'godshand', life: TUNE.life, x: tx, y: ty, entY: ty + 0.05, R: RAD, tier, hits: new Set(), hitDone: false, dead: false, deadT: 0, dust: [], chips: [], specks: [], seed,
       update(dt, f) { const t = f.t;
         // defeat or the encounter's end: drop the cast (nothing more lands), let the picture fade out
