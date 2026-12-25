@@ -129,7 +129,7 @@ const ARIES_BOSS = (() => {
   const UTo = () => { const Mv = MV(); return Mv && Mv.UT ? Mv.UT : { p1: 2.0, p2: 3.8, launch: 4.35, p3: 5.6, dive: 6.5, hit: 8.0, w2: 8.35, w3: 8.75, fb: 9.4, p5: 10.0, roar: 10.9, len: 12.4 }; };
   const fgOpen = c => { const F = NMv().FGFX; F.flush(c); return F.begin(c, null); };
   const fgClose = c => { const F = NMv().FGFX; F.flush(c); F.begin(c, null); };
-  try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(() => { if (S) stop(); S = null; }); } catch (e) { /* (no Belfry hook) */ }
+  try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(() => { if (S) stop(); S = null; const G = GLS(); if (G) G.release('gate'); /* (vNEXT HD: held since the loading screen) */ }); } catch (e) { /* (no Belfry hook) */ }
 
   /* ================= the altar: a rounded square (|dx/rx|^n + |dy/ry|^n <= 1) ================= */
   const AR = { cx: 16.5, cy: 12.5, rx: 10.7, ry: 7.5, n: 2.6, arch: { x: 16.5, y: 6 }, rings: [3, 5.25] };
@@ -169,7 +169,7 @@ const ARIES_BOSS = (() => {
     if (inst) { inst.fx.push({ kind: 'sigil', x: B.x, y: B.y, R: 4.4, t: 0, life: 3.8, cine: 1 }); inst.fx.push({ kind: 'portal', a: B, x: B.x, y: B.y, t: 0, life: 2.8, cine: 1 }); }
     for (let i = 0; i < 6; i++) X.after(i * 0.22, () => { if (S && S.m === m) X.shake(2 + i * 0.6, 0.15); });
     sfx('hum'); note(55, 2.4, 'sine', 0.22); X.light(B.x, B.y, 5, 1.2);
-    try { const G = GLS(); if (G && glOn()) G.warm(); } catch (e) { /* (no GPU: its existing art) */ }
+    try { const G = GLS(); if (G && glOn()) { if (inst && inst.warm) inst.warm(); else G.warm(); } } catch (e) { /* (no GPU: its existing art) */ }
     return m;
   }
   const sfx = (k, ...a) => { const s = S && S.X.sfx; if (s && s[k]) try { s[k](...a); } catch (e) { /* no sound */ } };
@@ -689,7 +689,9 @@ const ARIES_BOSS = (() => {
     const r = B.smOut && B.smOut.r, al = B.alpha * (1 - (B.smP ? B.smP.dis || 0 : 0)), lz = Math.max(0, 1 - (B.z || 0) / 8);
     if (!on) { if (typeof shadeSprite === 'function') { c.globalAlpha = 0.4 * al * lz; blitSized(c, shadeSprite('#05030A'), sx(B.x) - T * 2.2, sy(B.y) - T * 0.7, T * 4.4, T * 1.4); c.globalAlpha = 1; } drawGround2d(c); return; }
     { const Q = fgOpen(c); if (r && al > 0.02 && !(B.z > 0.4)) { Q.sshadow(r.ground[0], r.ground[1], T * 2.1, T * 0.9, 0.45 * al, '#120605'); for (const p of r.feet || []) Q.sshadow(p[0], p[1], T * 0.5, T * 0.24, 0.5 * al, '#0C0404'); } else Q.sshadow(sx(B.x), sy(B.y), T * 2.1 * (0.5 + 0.5 * lz), T * 0.9 * (0.5 + 0.5 * lz), 0.35 * lz * B.alpha, '#120605'); fgClose(c); }
+    if (S.inst) S.inst.ult = S.wr ? { t: S.wr.t, a: B } : null;   /* vNEXT HD: the Wrath's sky and rings (31s3) */
     if (S.inst) try { S.inst.drawGround(c); } catch (e) {}
+    { const G = GLS(); if (G && G.under && r && al > 0.02) { c.save(); G.under(c, { X: sx(B.x), Y: sy(B.y) - (B.z || 0) * T, K: T * TUNE.size / G.HEIGHT[3], P: B.smP, k: 3, inst: B, alpha: al }); c.restore(); } }   /* vNEXT HD: his orbits under every tell */
     const Q = fgOpen(c);
     for (const L of S.lanes) laneGround(Q, L, T);
     for (const V of S.vols) fanGround(Q, V, T);

@@ -147,7 +147,9 @@ const SAMAEL_MOVES = (() => {
       squash: 0.4 * brace + bump(t, U.hit - 0.01, U.hit + 0.03, U.hit + 0.1, U.hit + 0.4), crest: 0.5 * sealed - 0.9 * Math.max(roar, fr) - 0.7 * up * (1 - land) };   // (v444 SL)
   }
 
+  let NTH = 0;
   function create(H) {
+    const WHO = 'fight' + (++NTH); let gone = false;   /* vNEXT HD: the name this fight holds his new body under (SAMAEL_GL.warm / release) */
     const X = H.X, me = H.me, g = H.g, T = H.T, ST = H.ST, S = H.S;
     const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
     const gpu = () => { try { const N = NMv(); return !!(N && N.FGFX && N.FGFX.usable()); } catch (e) { return false; } };
@@ -448,7 +450,7 @@ const SAMAEL_MOVES = (() => {
       if (me.dead) for (const a of L) interrupt(a);
     }
     function stop() { for (const a of S.list) if (a.id === 'aries') { interrupt(a); a.hold = false; a.judg = false; a.dropZ = 0; } if (UL) endUL(false); if (wardOff) { wardOff(); wardOff = null; }
-      FX.length = 0; if (g.zoomP !== 1) { g.zoomP = 1; g.zoomT = 0; } const G = GLS(); if (G) G.release(); released = true; }
+      FX.length = 0; if (g.zoomP !== 1) { g.zoomP = 1; g.zoomT = 0; } const G = GLS(); if (G) G.release(WHO); gone = true; released = true; }
     const outK = m => (m && m.smRuinT > g.t ? (m.boss ? CFG.ult.weakKBoss : CFG.ult.weakK) : 1);
     /* ---- the entrance: the Aries sigil, an infernal portal opening over it, rings and a star coming out of it, the body assembling round the
        reactor (legs, torso, head, the horns last), the four hooves striking down, a ring of fire, the roar (its first act) ---- */
@@ -479,18 +481,26 @@ const SAMAEL_MOVES = (() => {
         Q.quad(305, gx, gy, RR * 1.15, 0, 0, RR * 1.15 * FSY, COL.crim, 0.9 * fade, 0.82, f.seed || 3, 1); Q.glow(gx, gy, RR, COL.ember, 0.12 * fade, FSY); }
       else if (f.kind === 'wrath') wrathGround(Q, f, Tz, parts);
     }
+    /* vNEXT HD: with the new body his pictures are 31s3's (SAMAEL_FX): the same records, drawn after the user's sheet; the sigil and the portal stay this file's */
+    let laid = false, extUlt = null; const HFX = () => (typeof SAMAEL_FX !== 'undefined' && SAMAEL_FX && gpu() && SAMAEL_FX.can() ? SAMAEL_FX : null);
+    const envOf = L => ({ list: L.filter(f => f.kind !== 'sigil' && f.kind !== 'portal'), ult: UL ? { t: UL.t, a: UL.a } : extUlt, sx, sy, T: T(), UT, ultR: CFG.ult.r, overR: CFG.over.r, low: lowFx(), now: g.t });
+    const ringsUnder = c => { const G = GLS(); if (G && G.under) for (const a of list()) if (a.smP && a.smP.k === 3 && a.alpha > 0.01) { const Tz = T(), aw = a.st === 'awaken', k = aw ? 3 : a.k, size = Tz * ANIMA_SIZE[k] * (aw ? 1.18 : 1) * (0.2 + 0.8 * a.scale) * BIG; G.under(c, { X: sx(a.x), Y: sy(a.y) - Tz * (0.02 + (a.dropZ || 0)), K: size / G.HEIGHT[a.smP.k], P: a.smP, k: 3, inst: a, alpha: a.alpha * (a.judg ? a.jA : 1) }); } };
+    /* the party's own: laid before the warnings (20b); drawGround, later in the frame, has then nothing left to do */
+    function drawUnder(c) { if (!HFX()) return; drawGround(c); laid = true; if (UL && UL.t > UT.launch && UL.t < UT.hit && X.light) X.light(UL.a.x, UL.a.y - (UL.a.dropZ || 0) - 1.2, 9, 0.12); /* (the star he has become lights the dark of the place) */ }
     function drawGround(c) {
+      if (laid) { laid = false; return; }
       const L = list(); if (!FX.length && !UL && !L.length) return;
       const on = gpu(), Tz = T();
       if (!on) return;   // (no painter: the powers show themselves with the game's own particles)
+      const HX = HFX(); if (HX) HX.ground(c, envOf(FX));
       const Q = fgOpen(c), parts = [];
       for (const a of L) { const r = a.smOut && a.smOut.r, al = (a.alpha == null ? 1 : a.alpha) * (a.judg ? a.jA : 1); if (!r || !(al > 0.02)) continue; const lz = Math.max(0, 1 - (a.dropZ || 0) / 8), gx = sx(a.x), gy = sy(a.y);
         Q.sshadow(gx, gy, Tz * 1.3 * (0.5 + 0.5 * lz), Tz * 1.3 * 0.42 * (0.5 + 0.5 * lz), 0.42 * al * lz, '#120605'); if (!(a.dropZ > 0.2)) for (const p of r.feet) Q.sshadow(p[0], p[1], Tz * 0.32, Tz * 0.16, 0.5 * al, '#0C0404');
         if (r.coreVis > 0.05 && !(a.dropZ > 0.5)) Q.glow(r.core[0], gy, Tz * 1.2, COL.crim, 0.18 * al * cl((a.smP && a.smP.core || 0.9) - 0.5), FSY);
-        if (a.sm && a.sm.over > 0 && !(a.dropZ > 0.5)) { const ov = a.sm.over, R = Tz * CFG.over.r, fi = cl(ov * 2) * al, pu = 0.5 + 0.5 * Math.sin(ov * 9);   // (concept2: Furnace Overdrive's ring of fire round it, burning as long as it lasts)
+        if (!HX && a.sm && a.sm.over > 0 && !(a.dropZ > 0.5)) { const ov = a.sm.over, R = Tz * CFG.over.r, fi = cl(ov * 2) * al, pu = 0.5 + 0.5 * Math.sin(ov * 9);   // (concept2: Furnace Overdrive's ring of fire round it, burning as long as it lasts)
           Q.quad(311, gx, gy, R, 0, 0, R * FSY, COL.crim, 1, 0.93 + 0.03 * pu, 17, 0.75 * fi); Q.quad(311, gx, gy, R * 0.97, 0, 0, R * 0.97 * FSY, COL.hot, 1, 0.9, 29 + Math.floor(ov * 6), 0.45 * fi * (0.7 + 0.3 * pu)); Q.glow(gx, gy, R * 1.05, COL.crim, 0.14 * fi, FSY); } }   // (the reactor's light spilt on the floor)
-      for (const f of FX) groundOne(Q, f, Tz, parts);
-      fgClose(c);
+      for (const f of FX) if (!HX || f.kind === 'sigil') groundOne(Q, f, Tz, parts);
+      fgClose(c); if (HX) ringsUnder(c);
       if (parts.length && glOn()) { parts.sort((p, q) => p.z - q.z); c.save(); GLS().drawParts(c, parts); c.restore(); }
     }
     /* the ultimate's ground: the impact's floor layers (pure: from the record's age) */
@@ -553,13 +563,14 @@ const SAMAEL_MOVES = (() => {
     }
     function drawFx(c) {
       const Tz = T(), on = gpu(); if (!on) return; if (!UL && !FX.length && !list().length) return;
+      const HX = HFX(); if (HX) { HX.air(c, envOf(FX)); if (!FX.some(f => f.kind === 'portal')) return; }
       const Q = fgOpen(c), parts = [];
-      for (const f of FX) airOne(Q, f, Tz, parts);
+      for (const f of FX) if (!HX || f.kind === 'portal') airOne(Q, f, Tz, parts);
       fgClose(c);
       if (parts.length && glOn()) { parts.sort((p, q) => p.z - q.z); c.save(); GLS().drawParts(c, parts, { res: 0.9 }); c.restore(); }
     }
     /* any list of FX records drawn as this module draws its own (for a boss): ground ones (ground true) or the air ones */
-    function drawFxList(c, L2, ground) { if (!gpu() || !L2 || !L2.length) return; const Tz = T(), Q = fgOpen(c), parts = []; for (const f of L2) (ground ? groundOne : airOne)(Q, f, Tz, parts); fgClose(c); if (parts.length && glOn()) { parts.sort((p, q) => p.z - q.z); GLS().drawParts(c, parts); } }
+    function drawFxList(c, L2, ground) { if (!gpu() || !L2 || !L2.length) return; const HX = HFX(); if (HX) { const E = envOf(L2); E.ult = null; if (ground) HX.ground(c, E); else HX.air(c, E); return; } const Tz = T(), Q = fgOpen(c), parts = []; for (const f of L2) (ground ? groundOne : airOne)(Q, f, Tz, parts); fgClose(c); if (parts.length && glOn()) { parts.sort((p, q) => p.z - q.z); GLS().drawParts(c, parts); } }
     /* the ultimate's picture at a scene o (pure): its ground and air layers as if Wrath struck at o.x, o.y o.t s ago */
     function drawWrath(c, o) { if (!gpu()) return; const f = { kind: 'wrath', x: o.x, y: o.y, t: o.t || 0, life: UT.len - UT.hit + 2.6, big: 1 + 0.2 * ((o.k || 3) - 1) + 0.35 * (o.cata || 0), seed: o.seed || 0 }; const Tz = T(), Q = fgOpen(c), parts = []; if (o.ground !== false) wrathGround(Q, f, Tz, parts); if (o.sky !== false) wrathAir(Q, f, Tz); fgClose(c); }
     /* the light over the body (pure: from its screen points r, its pose P): the Heart of Ruin's star-sigil, the eyes, heat and energy at the
@@ -596,6 +607,7 @@ const SAMAEL_MOVES = (() => {
       if (UL) { const t = UL.t, a = UL.a, r = a.smOut && a.smOut.r; dim = 0.5 * sstep(0, 1.2, t) * (1 - sstep(UT.hit, UT.hit + 0.4, t)) + 0.2 * (1 - sstep(UT.p5, UT.len, t)) * sstep(UT.hit, UT.hit + 0.4, t); red = sstep(UT.p2, UT.p3, t) * (1 - sstep(UT.hit, UT.p5, t)); ecl = sstep(0.3, 1.4, t) * (1 - sstep(UT.launch, UT.p3, t)); if (r && !(UL.t > UT.launch && UL.t < UT.hit)) { cx = r.core[0]; cy = r.core[1]; r0 = T() * 4; } }
       for (const a of list()) if (a.sm && a.sm.en >= 0 && !a.sm.ready) dim = Math.max(dim, 0.3 * (1 - sstep(1.8, 2.6, Math.max(0, a.sm.en))));
       if (dim > 0.005) { c.save(); const gr = c.createRadialGradient(cx, cy, r0, cx, cy, Math.max(W, Hh) * 0.75); gr.addColorStop(0, `rgba(14,4,6,${dim * 0.1})`); gr.addColorStop(0.4, `rgba(12,3,5,${dim * 0.7})`); gr.addColorStop(1, `rgba(6,1,2,${Math.min(0.9, dim * 1.2)})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
+      if (HFX() && UL) { const r = UL.a.smOut && UL.a.smOut.r; ecl = 0; red *= 0.15; dim *= 0.4; if (r && UL.t > UT.p3 && UL.t < UT.hit) { cx = (r.bb[0] + r.bb[2]) / 2; cy = (r.bb[1] + r.bb[3]) / 2; r0 = T() * 4.5; } }   /* (the sky and the black sun stand behind him there, 31s3) */
       if (red > 0.005) { c.save(); c.globalCompositeOperation = 'source-over'; const gr = c.createLinearGradient(0, 0, 0, Hh); gr.addColorStop(0, `rgba(150,16,20,${0.4 * red})`); gr.addColorStop(0.6, `rgba(90,8,30,${0.18 * red})`); gr.addColorStop(1, 'rgba(40,4,10,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
       if (ecl > 0.01) { const ex = W * 0.5, ey = Hh * 0.17, er = Math.min(W, Hh) * 0.11; c.save(); const gr = c.createRadialGradient(ex, ey, er * 0.92, ex, ey, er * 1.06); gr.addColorStop(0, `rgba(4,0,2,${0.95 * ecl})`); gr.addColorStop(1, 'rgba(4,0,2,0)'); c.fillStyle = gr; c.beginPath(); c.arc(ex, ey, er * 1.06, 0, TAU); c.fill(); c.restore();
         if (gpu()) { const Q = fgOpen(c); Q.quad(299, ex, ey, er * 2.6, 0, 0, er * 2.6, COL.crim, ecl, 0.36, 0, 0.9 * ecl); fgClose(c); c.save(); c.fillStyle = `rgba(4,0,2,${0.96 * ecl})`; c.beginPath(); c.arc(ex, ey, er * 0.93, 0, TAU); c.fill(); c.restore(); } }   // (the black sun: its corona painted, then its dark disc laid back over its heart)
@@ -613,8 +625,8 @@ const SAMAEL_MOVES = (() => {
     function cast(a, kind, o) { stOf(a); a.sm.ready = true; a.sm.first = true; if (a.sm.act) endAct(a); const c = crowd(a.x, a.y, 9, 2.6), m = H.near(a.x, a.y, 10).slice(-1)[0];
       if (kind === 'charge') { const t2 = (o && o.m) || m; if (!t2) return false; start(a, 'charge', { m: t2 }); }
       else if (kind === 'perd' || kind === 'impact') start(a, kind, o || (c ? { x: c.x, y: c.y } : m ? { x: m.x, y: m.y } : null)); else start(a, kind, o); return true; }
-    return { tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, drawFxList, drawWrath, bodyLight, slashOf, impactFx, waveFx, pawFx, skidFx /* v444 SL */, CFG,
-      get ul() { return UL; }, get fx() { return FX; }, get wardOn() { return !!wardOff; } };
+    return { warm() { const G = GLS(); if (G && !gone) G.warm(WHO); }, tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawUnder, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, drawFxList, drawWrath, bodyLight, slashOf, impactFx, waveFx, pawFx, skidFx /* v444 SL */, CFG,
+      get ul() { return UL; }, set ult(v) { extUlt = v; } /* vNEXT HD: a boss's Wrath { t, a } */, get fx() { return FX; }, get wardOn() { return !!wardOff; } };
   }
   return { create, CFG, UT, BIG, poseFor, easePose, ultPose, pawEv /* v444 SL */ };
 })();
