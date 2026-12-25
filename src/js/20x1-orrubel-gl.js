@@ -353,12 +353,12 @@ const ORB3 = (() => {
     c.restore(); }
   /* the floor's light: the warnings (a fan of gathering pollen, roots breaking the moss, the landing glow of a seed bomb, the slam's
      ring of petals with its two openings lit mint), the roots' bursts, the slam's crest, the breath on the moss, footfall puffs */
-  function overlay(c, FX, t, T) { const M = FX.mem; if (!M) return; const HK = typeof HDOR !== 'undefined' && HDOR && HDOR.ground ? HDOR.ground(c, FX, T, t) : false;   /* vNEXT HD: marks on the moss first, under the warnings; then the warnings as ever, and nothing else of the old light */
-    const teles = FX.S && FX.S.tele ? FX.S.tele.filter(s => s.orb && !s.done) : [], F = fg(); if (HK && !teles.length) return;
+  function overlay(c, FX, t, T) { const M = FX.mem; if (!M) return; const HK = typeof HDOR !== 'undefined' && HDOR && HDOR.ground ? HDOR.ground(c, FX, T, t) : false;   /* vNEXT HD: marks on the moss, then the warnings as the forest's and the Belfry's (one soft red area, no outline: HDGA.warnAt), and nothing of the old light */ if (HK) return;
+    const teles = FX.S && FX.S.tele ? FX.S.tele.filter(s => s.orb && !s.done) : [], F = fg();
     if (!F) { for (const s of teles) tele2D(c, FX, s, T, t); return; }
     const S = M.g3; if (!teles.length && !(S && (S.fx.length || S.breath))) return;
     const Q = F.begin(c, null), lf = lowFx();
-    try { for (const s of teles) tellLight(Q, FX, s, T, t, lf); if (S && !HK) { if (S.breath) breathFloor(Q, FX, S, M, T, t); for (const f of S.fx) floorOne(Q, FX, f, T, t, lf); } } finally { F.flush(c); } }
+    try { for (const s of teles) tellLight(Q, FX, s, T, t, lf); if (S) { if (S.breath) breathFloor(Q, FX, S, M, T, t); for (const f of S.fx) floorOne(Q, FX, f, T, t, lf); } } finally { F.flush(c); } }
   function tellLight(Q, FX, s, T, t, lf) { const u = cl(s.age / s.t), X = FX.sx(s.x), Y = FX.sy(s.y), pul = 0.5 + 0.5 * Math.sin(t * (6 + 10 * u)), sd = s.seed || 1.3;
     if (s.orb === 'breath') { const L = s.len * T * 1.04, c = Math.cos(s.a), sn = Math.sin(s.a); Q.quad(168, X, Y, c * L, sn * L, -sn * L, c * L, GOLD, 0.8 + 0.2 * pul * u, s.spread, sd, u * 0.999); Q.glow(X + c * T * 1.6, Y + sn * T * 1.6, T * (1.4 + u), GOLD, 0.1 + 0.2 * u); }
     else if (s.orb === 'spear') { const R = s.r * T * 1.3; Q.quad(169, X, Y, R, 0, 0, R, JADE_HI, 0.9, u * 0.999, sd, 0); Q.glow(X, Y, R * (0.45 + 0.4 * u), JADE_HI, 0.06 + 0.2 * u * (0.6 + 0.4 * pul));

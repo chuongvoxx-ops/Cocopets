@@ -88,8 +88,15 @@ var HDGA = (() => {
   /* a soft shadow on the ground */
   PAINT.blob = () => spr('blob', 64, 64, g => rad(g, 32, 32, 31, [[0, 'rgba(8,4,14,1)'], [0.45, 'rgba(8,4,14,.62)'], [1, 'rgba(8,4,14,0)']]));
   const shade = (c, x, y, r, a) => { const g = c.globalAlpha; c.globalAlpha = g * a; c.drawImage(PAINT.blob(), x - r, y - r * 0.6, r * 2, r * 1.2); c.globalAlpha = g; };
+  /* a warning, as the forest and the Belfry show theirs (the user): one soft red area, no outline (AF.redArea, 30b), filling toward the blow. s: the fight's own marked shape, u 0..1 of its time */
+  const RED = () => (typeof TELL_RED !== 'undefined' ? TELL_RED : '#F0303F');
+  function shape(c, V, s, g) { const X = V.sx(s.x), Y = V.sy(s.y), T = V.T, k = s.geo || (s.w ? 'line' : 'circle'); c.beginPath(); if (k === 'circle') c.arc(X, Y, max(0.1, s.r * T * g), 0, TAU); else if (k === 'cone') { c.moveTo(X, Y); c.arc(X, Y, s.len * T * g, s.a - s.spread, s.a + s.spread); c.closePath(); }
+    else if (k === 'ring') { const r0 = s.r0 * T, r1 = mix(s.r0, s.r1, g) * T, G = (s.gaps || []).map(([a, w]) => [a - w, a + w]).sort((p, q) => p[0] - q[0]); if (!G.length) { c.arc(X, Y, r1, 0, TAU); c.arc(X, Y, r0, TAU, 0, true); return; } for (let i = 0; i < G.length; i++) { const b0 = G[i][1], b1 = G[(i + 1) % G.length][0] + (i === G.length - 1 ? TAU : 0); if (b1 <= b0) continue; c.moveTo(X + cos(b0) * r1, Y + sin(b0) * r1); c.arc(X, Y, r1, b0, b1); c.arc(X, Y, r0, b1, b0, true); c.closePath(); } }
+    else { const ca = cos(s.a), sa = sin(s.a), l = s.len * T, w = s.w / 2 * T * g; c.moveTo(X - sa * w, Y + ca * w); c.lineTo(X + ca * l - sa * w, Y + sa * l + ca * w); c.lineTo(X + ca * l + sa * w, Y + sa * l - ca * w); c.lineTo(X + sa * w, Y - ca * w); c.closePath(); } }
+  function warnAt(c, V, s, u) { u = cl(u); if (typeof AF !== 'undefined' && AF.redArea) AF.redArea(c, () => shape(c, V, s, 1), V.T, u); else { c.save(); shape(c, V, s, 1); c.fillStyle = RED(); c.globalAlpha = 0.17 + 0.13 * u; c.fill(); c.restore(); } if (u > 0.02) { c.save(); shape(c, V, s, u); c.fillStyle = RED(); c.globalAlpha = 0.11; c.fill(); c.restore(); }
+    if (s.gaps) for (const [a] of s.gaps) { const r = (s.r0 + s.r1) / 2; light(V.sx(s.x + cos(a) * r), V.sy(s.y + sin(a) * r), V.T * 1.5, '#A8FFE0', 0.16 + 0.10 * u); } }
   const warm = names => names.map(n => () => { PIC[n](); }), paints = names => () => { for (const n of names) for (let v = 0; v < 3; v++) PAINT[n](v); };
-  return { air, PIC, PAINT, shade, light, lights, LS, warm, paints, piece, solid, once, tumble, lump, eggAt, spr, rad, clear() { for (const c of SPR.values()) c.width = c.height = 1; SPR.clear(); LS.n = 0; } };
+  return { air, PIC, PAINT, shade, warnAt, light, lights, LS, warm, paints, piece, solid, once, tumble, lump, eggAt, spr, rad, clear() { for (const c of SPR.values()) c.width = c.height = 1; SPR.clear(); LS.n = 0; } };
 })();
 if (typeof window !== 'undefined') window.HDGA = HDGA;
 
@@ -152,7 +159,7 @@ if (typeof HDOR !== 'undefined' && HDOR && HDGA) (() => {
   const view = (FX, T) => { VW.sx = FX.sx; VW.sy = FX.sy; VW.T = T; return VW; };
   function rowAt(c, FX, M, t, hf) { const w = M.hdrow; if (!w) return; const u = (t - w.t0) / 0.42; if (u < 0 || u > 1.25) return; const d = mix(w.r0 + 0.3, w.r1 - 0.2, ss(0, 1, u)), al = 1 - ss(0.95, 1.25, u), s = 0.85 + 0.35 * sin(PI * cl(u * 0.8 + 0.1)); airOf(M).crest(c, VW, w.x, w.y, d, s, al, a => (sin(a) > 0) !== (hf === 1) || gap(w, a), t); }
   const airOf = air;
-  function ground(c, FX, T, t0) { if (on() && !MODEL.made) H.whole(MODEL); if (!ready()) return false; const M = FX.mem, m = FX.m; if (!M || !m) return true; const A = air(M), t = M.bt || 0; view(FX, T); A.now(t); happen(A, FX, M, m, t); A.ground(c, VW, t); if (m.act === 'enter' && (FX.S.enterT || 0) < 2.1) { const e = FX.S.enterT || 0, X = FX.sx(m.x), Y = FX.sy(m.y), k = ss(0, 0.4, e) * (1 - ss(1.4, 2.0, e)); if (k > 0.01) { c.save(); c.fillStyle = `rgba(14,6,20,${(0.92 * k).toFixed(3)})`; c.beginPath(); c.ellipse(X, Y, T * 2.35 * k, T * 2.35 * GY * k, 0, 0, TAU); c.fill(); c.restore(); } ring(c, FX, m, T, e, 0); } rowAt(c, FX, M, t, 0); return true; }
+  function ground(c, FX, T, t0) { if (on() && !MODEL.made) H.whole(MODEL); if (!ready()) return false; const M = FX.mem, m = FX.m; if (!M || !m) return true; const A = air(M), t = M.bt || 0; view(FX, T); A.now(t); happen(A, FX, M, m, t); A.ground(c, VW, t); if (m.act === 'enter' && (FX.S.enterT || 0) < 2.1) { const e = FX.S.enterT || 0, X = FX.sx(m.x), Y = FX.sy(m.y), k = ss(0, 0.4, e) * (1 - ss(1.4, 2.0, e)); if (k > 0.01) { c.save(); c.fillStyle = `rgba(14,6,20,${(0.92 * k).toFixed(3)})`; c.beginPath(); c.ellipse(X, Y, T * 2.35 * k, T * 2.35 * GY * k, 0, 0, TAU); c.fill(); c.restore(); } ring(c, FX, m, T, e, 0); } rowAt(c, FX, M, t, 0); for (const s of FX.S.tele) if (s.orb && !s.done) A2.warnAt(c, VW, s, s.age / s.t); return true; }
 
   const J = '#86C9B2', GOLD = '#FFD36B', AMB = '#FFB04A', PALE = '#FFF4D6';
   /* over everything: the spears, the eggs in the air, the breath, what flies, the light */

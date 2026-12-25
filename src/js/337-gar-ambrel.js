@@ -139,7 +139,7 @@ if (typeof window !== 'undefined') window.HDAM = HDAM;
 /* ---------- AMBREL in play: the pose given its weight, the dust of its wings, the veil, the dive, the moonbeam, the storm, its fall ---------- */
 if (typeof HDAM !== 'undefined' && HDAM && typeof HDGA !== 'undefined' && HDGA) (() => {
   const A2 = HDGA, H = HDG1, K = H.K, B = AF_BM, { TAU, PI, cl, mix, ss, add } = B, { mv, mm, rotX, rotY, rotZ, hh } = K, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, pow = Math.pow, GY = 0.72, ZK = 0.695, MODEL = HDAM.MODEL, { PIC, PAINT, light, spr, rad } = A2, RB = 1.5;
-  const fg = () => { try { return GB_KIT.fg(); } catch (e) { return null; } }, on = () => typeof HD !== 'undefined' && HD.on('garden') && !MODEL.bad, ready = () => on() && MODEL.made && !!fg(), low = () => H.low();
+  const on = () => typeof HD !== 'undefined' && HD.on('garden') && !MODEL.bad, ready = () => on() && MODEL.made, low = () => H.low();
   const ROSE = '#FF8FB0', MOON = '#DCD2FF', GOLD = '#FFC860', VIO = '#9A5CFF', PALE = '#F6EEFF';
 
   /* ---- painted: a lane's fallen dust, the moonbeam's sheet and its stripe on the moss, the moth's own shadow ---- */
@@ -207,6 +207,7 @@ if (typeof HDAM !== 'undefined' && HDAM && typeof HDGA !== 'undefined' && HDGA) 
   /* under everything that stands: marks, the lanes' dust, the moonbeam's stripe */
   function ground(c, FX, T, t0) { if (on() && !MODEL.made) H.whole(MODEL); if (!ready()) return false; const M = FX.mem, m = FX.m; if (!M || !m) return true; const A = air(M), t = M.bt || 0, V = view(FX, T), tr = c.getTransform(); V.k = Math.hypot(tr.a, tr.b) || 1; A.now(t); happen(A, FX, M, m, t); A.ground(c, V, t);
     for (const z of FX.S.hz) { if (z.kind !== 'dust') continue; const q = chord(FX.C, z.x, z.y, z.a, z.len); if (!q) continue; const f = min(1, z.age / 0.3, (z.life - z.age) / 0.6), w = z.w * T, L = w * 4, n = Math.ceil(q[2] * T / L), pic = PAINT.lane(); if (!(f > 0.01)) continue; c.save(); c.translate(V.sx(q[0]), V.sy(q[1])); c.rotate(z.a); c.globalAlpha = f * 0.95; for (let i = 0; i < n; i++) { const wx = q[0] + cos(z.a) * z.w * 4 * (i + 0.5), wy = q[1] + sin(z.a) * z.w * 4 * (i + 0.5); if (!seen(V, c, wx, wy, L * 0.75)) continue; const ln = min(L, q[2] * T - i * L); c.drawImage(pic, 0, 0, 512 * ln / L, 128, i * L, -w / 2, ln, w); } c.restore(); }
+    for (const s of FX.S.tele) if (s.gb && !s.done) A2.warnAt(c, V, s, s.age / s.t);
     c.save(); c.globalCompositeOperation = 'lighter'; for (const s of M.beams || []) if (s.done) { const k = min(1, (s.age - s.t) / 0.15), fl = 0.88 + 0.08 * sin(t * 21) + 0.04 * sin(t * 6.3); c.save(); c.translate(V.sx(s.x), V.sy(s.y)); c.rotate(s.a); c.globalAlpha = 0.85 * k * fl; c.drawImage(PAINT.stripe(), 0, -s.w * T * 0.60, s.len * T, s.w * T * 1.20); c.restore(); } c.restore();
     for (const o of FX.S.objs) if (o.kind === 'lantern' && !o.dead) light(V.sx(o.x), V.sy(o.y), T * 1.9, ROSE, 0.20 + 0.03 * sin(t * 7 + o.idx), 0.6); if (!m.dead && M.lit > 0) light(V.sx(m.x), V.sy(m.y), T * (1.8 + 0.3 * M.lit), ROSE, 0.05 + 0.045 * M.lit, 0.6); const kk = V.k; A2.lights(c, c.canvas.width / kk, c.canvas.height / kk); return true; }
 

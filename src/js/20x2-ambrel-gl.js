@@ -313,15 +313,15 @@ const AMBREL_GL = (() => {
       Q.smoke(e[0] + Math.cos(th) * dist * 1.1, e[1] + Math.sin(th) * dist * 0.85, sz, (front ? 0.32 : 0.62) * (1 + roar * 0.4) * fadeE, i * 1.7, i % 3 ? SMOKE : PLUMD, 0.15); } }
   /* the floor's pass (the arena's overlay: under everything standing): the tells, the lanes, the beam's stripe, the pools of
      lantern light, the dark and the far motes behind the ball */
-  function ground(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!M || !m) return false; const HK = typeof HDAM !== 'undefined' && HDAM && HDAM.ground ? HDAM.ground(c, FX, T, t) : false;   /* vNEXT HD: marks and the lanes' dust under the warnings; then the warnings as ever, and nothing else of the old light */
-    if (HK) { if (!FX.S.tele.some(s => s.gb && !s.done)) return true; } else if (!on()) return false;
+  function ground(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!M || !m) return false; const HK = typeof HDAM !== 'undefined' && HDAM && HDAM.ground ? HDAM.ground(c, FX, T, t) : false;   /* vNEXT HD: marks and the lanes' dust, then the warnings as the forest's and the Belfry's (one soft red area, no outline: HDGA.warnAt), and nothing of the old light */
+    if (HK) return true; if (!on()) return false;
     const F = K.fg(), Q = F.begin(c, null), C = FX.C, lf = K.lowFx(), e = eyeAt(FX, m, M, T), fast = FX.S.fast || 1;
     try {
       // the lure lanterns' light on the moss, and its own lanterns' rose pool under it
-      if (!HK) for (const o of FX.S.objs) if (o.kind === 'lantern' && !o.dead) { const X = FX.sx(o.x), Y = FX.sy(o.y), fl = 0.8 + 0.12 * Math.sin(t * 21 + o.idx) + 0.08 * Math.sin(t * 6.3 + o.idx); Q.glow(X, Y + T * 0.1, T * 2.4, ROSE_HI, 0.2 * fl, 0.5); Q.glow(X, Y + T * 0.05, T * 0.9, '#FFE0EE', 0.18 * fl, 0.5); }
-      if (!HK && (!m.dead || M.gbEnd)) { const lit = M.gbEnd ? Math.max(0, 4 - Math.floor(M.gbEnd.t / 0.18)) : (M.lit == null ? 4 : M.lit); if (lit > 0) Q.glow(FX.sx(m.x), FX.sy(m.y), T * (2.2 + lit * 0.5), ROSE_HI, 0.06 + lit * 0.035, 0.5); }
+      for (const o of FX.S.objs) if (o.kind === 'lantern' && !o.dead) { const X = FX.sx(o.x), Y = FX.sy(o.y), fl = 0.8 + 0.12 * Math.sin(t * 21 + o.idx) + 0.08 * Math.sin(t * 6.3 + o.idx); Q.glow(X, Y + T * 0.1, T * 2.4, ROSE_HI, 0.2 * fl, 0.5); Q.glow(X, Y + T * 0.05, T * 0.9, '#FFE0EE', 0.18 * fl, 0.5); }
+      if (!m.dead || M.gbEnd) { const lit = M.gbEnd ? Math.max(0, 4 - Math.floor(M.gbEnd.t / 0.18)) : (M.lit == null ? 4 : M.lit); if (lit > 0) Q.glow(FX.sx(m.x), FX.sy(m.y), T * (2.2 + lit * 0.5), ROSE_HI, 0.06 + lit * 0.035, 0.5); }
       // the tells and the lanes
-      for (const s of FX.S.tele) { if (!s.gb || (s.done && (!s.linger || HK))) continue; const u = cl(s.age / s.t), pul = 0.5 + 0.5 * Math.sin(t * (6 + 10 * u));
+      for (const s of FX.S.tele) { if (!s.gb || (s.done && !s.linger)) continue; const u = cl(s.age / s.t), pul = 0.5 + 0.5 * Math.sin(t * (6 + 10 * u));
         if (s.gb === 'veil' && !s.done) { const ch = chord(C, s.x, s.y, s.a, s.len); if (!ch) continue; const x0 = FX.sx(ch[0]), y0 = FX.sy(ch[1]), x1 = FX.sx(ch[2]), y1 = FX.sy(ch[3]), nx = -Math.sin(s.a) * s.w / 2 * T, ny = Math.cos(s.a) * s.w / 2 * T, hl = Math.hypot(ch[2] - ch[0], ch[3] - ch[1]) / 2;
           Q.rbeam(x0, y0, x1, y1, s.w * T * 0.5, GOLD, 0.05 + 0.1 * u, 0.6, 0.6);
           for (const sg of [-1, 1]) { Q.rbeam(x0 + nx * sg, y0 + ny * sg, x1 + nx * sg, y1 + ny * sg, T * 0.45, GOLD, (0.14 + 0.26 * u) * (0.75 + 0.25 * pul), 0.7, 0.7); Q.rbeam(x0 + nx * sg, y0 + ny * sg, x1 + nx * sg, y1 + ny * sg, T * 0.12, '#FFE9B0', 0.12 + 0.26 * u, 0.8, 0.8); }
@@ -338,12 +338,12 @@ const AMBREL_GL = (() => {
           else { const fl = 0.75 + 0.15 * Math.sin(t * 21) + 0.1 * Math.sin(t * 6.3 + 1); Q.rbeam(x0, y0, x1, y1, w * 1.1, MOON, 0.22 * fl, 0.6, 1); Q.rbeam(x0, y0, x1, y1, w * 0.5, MOON, 0.42 * fl, 0.8, 1); Q.rbeam(x0, y0, x1, y1, w * 0.16, '#FFFFFF', 0.7 * fl, 0.9, 1);
             if (!lf) for (let i = 0; i < 4; i++) { const f = 0.2 + i * 0.22; Q.caustic(lerp(x0, x1, f), lerp(y0, y1, f), w * 0.9, MOON, 0.18 * fl, i + s.a, 0.6); }
             Q.glow(x1, y1, T * 1.6, MOON, 0.45 * fl, 0.6); Q.ripple(x1, y1, T * (0.8 + ((t * 1.5) % 1) * 1.2), '#FFFFFF', 0.35 * (1 - (t * 1.5) % 1), s.a, 0.55, 0.12); } } }
-      if (!HK) for (const z of FX.S.hz) { if (z.kind !== 'dust') continue; const ch = chord(C, z.x, z.y, z.a, z.len); if (!ch) continue; const fade = Math.min(1, z.age / 0.3, (z.life - z.age) / 0.5); if (!(fade > 0.01)) continue;
+      for (const z of FX.S.hz) { if (z.kind !== 'dust') continue; const ch = chord(C, z.x, z.y, z.a, z.len); if (!ch) continue; const fade = Math.min(1, z.age / 0.3, (z.life - z.age) / 0.5); if (!(fade > 0.01)) continue;
         const x0 = FX.sx(ch[0]), y0 = FX.sy(ch[1]), x1 = FX.sx(ch[2]), y1 = FX.sy(ch[3]), nx = -Math.sin(z.a) * z.w / 2 * T, ny = Math.cos(z.a) * z.w / 2 * T, hl = Math.hypot(ch[2] - ch[0], ch[3] - ch[1]) / 2;
         Q.rbeam(x0, y0, x1, y1, z.w * T * 0.55, GOLD, 0.22 * fade, 0.7, 0.7); Q.quad(176, (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, nx, ny, GOLD, 0.95 * fade, hl, z.x * 0.37 + z.y, z.a);
         for (const sg of [-1, 1]) Q.rbeam(x0 + nx * sg * 0.85, y0 + ny * sg * 0.85, x1 + nx * sg * 0.85, y1 + ny * sg * 0.85, T * 0.16, '#FFF0C8', 0.3 * fade, 0.6, 0.6); }
       // the ball's dark and its far side: the halo, the smoke behind, the far motes
-      if (!HK && (!m.dead || M.gbEnd)) { const E = M.gbEnd, fe = E ? 1 - cl(E.t / 2.6) : 1; Q.glow(e[0], e[1], e[2] * 2.6, MOTE_A, (0.18 + (M.menace || 0) * 0.12 + (M.roar || 0) * 0.35) * fe); smoke(Q, M, e, false, t); motes(Q, FX, M, e, false, t); }
+      if (!m.dead || M.gbEnd) { const E = M.gbEnd, fe = E ? 1 - cl(E.t / 2.6) : 1; Q.glow(e[0], e[1], e[2] * 2.6, MOTE_A, (0.18 + (M.menace || 0) * 0.12 + (M.roar || 0) * 0.35) * fe); smoke(Q, M, e, false, t); motes(Q, FX, M, e, false, t); }
     } finally { F.flush(c); }
     return true; }
   /* the upper pass (the fight's drawFx, over everything): the near motes and smoke, its lanterns' light, the Moonbeam's sheet
