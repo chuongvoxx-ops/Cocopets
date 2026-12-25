@@ -33,7 +33,7 @@ var HDGA = (() => {
     star: v => spr('star' + v, 256, 256, g => { const r = rng(610 + v); for (let i = 0; i < 40; i++) { const a = r() * TAU, d = pow(r(), 0.7) * 84, q = 12 + r() * 22; rad(g, 128 + cos(a) * d, 128 + sin(a) * d, q, [[0, 'rgba(150,120,230,.14)'], [1, 'rgba(120,90,210,0)']]); } for (let i = 0; i < 300; i++) { const a = r() * TAU, d = pow(r(), 0.8) * 112, l = 1 - d / 128; g.fillStyle = `rgba(${r() < 0.5 ? '250,240,255' : '196,170,255'},${(0.2 + 0.7 * r()) * l + 0.05})`; g.beginPath(); g.arc(128 + cos(a) * d, 128 + sin(a) * d, 0.5 + r() * 1.4, 0, TAU); g.fill(); } }) };
 
   /* ================= baked once ================= */
-  const piece = (key, h, frames, make, o) => HD.pic('garb1-' + key, make, Object.assign({ h, frames, shadow: 0 }, o));
+  const piece = (key, h, frames, make, o) => HD.pic('garb1-' + key, make, Object.assign({ h, frames, shadow: 0, stay: 1 }, o));
   const solid = f => { const Me = B.mesher(1), G = K.pen(Me); const y = f(G); if (y && y.next) while (!y.next().done); G.at(); const it = Me.done(); let r = it.next(); while (!r.done) r = it.next(); return r.value; };
   const once = f => { let g = null; return () => g || (g = f()); };
   const tumble = (key, h, f, o) => { const g = once(() => solid(f)); return piece(key, h, 8, (q, ph) => [{ g: g(), rz: ph * TAU * 0.5, rx: ph * TAU, ry: ph * TAU * 0.37, f: o && o.f }], o); };
@@ -98,7 +98,7 @@ if (typeof window !== 'undefined') window.HDGA = HDGA;
    its hind roots before the slam, comes up out of the cradle bed when it wakes. ---------- */
 if (typeof HDOR !== 'undefined' && HDOR && HDGA) (() => {
   const A2 = HDGA, H = HDG1, B = AF_BM, { TAU, PI, cl, mix, ss } = B, { mv, hh } = H.K, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, pow = Math.pow, GY = 0.72, ZK = 0.695, MODEL = HDOR.MODEL, D = ORB3.dims, { PIC, PAINT, light } = A2;
-  const on = () => typeof HD !== 'undefined' && HD.on('garden') && !MODEL.bad, ready = () => on() && MODEL.made, still = () => typeof reduceMotion !== 'undefined' && !!reduceMotion;
+  const on = () => typeof HD !== 'undefined' && HD.on('garden') && !MODEL.bad, ready = () => on() && MODEL.made;
   const bump = (x, a, b) => (x <= a || x >= b ? 0 : sin(PI * (x - a) / (b - a))), snap = (x, k) => (x < 0 ? 0 : Math.exp(-x * k) * (1 - Math.exp(-x * 40)));
   const PV = {}, FEET = [0, 1, 2, 3, 4].map(() => [0, 0, 0]), CURL = [0, 0, 0, 0, 0], UP = [0, 0, 0, 0, 0];
   /* the rules' pose P with its weight laid on; e = seconds since it began to wake (-1: awake) */
@@ -138,7 +138,7 @@ if (typeof HDOR !== 'undefined' && HDOR && HDGA) (() => {
       else if (f.kind === 'peel') { const h = [m.x, m.y - 0.2]; A.chips(['petal', 'petal2', 'petal2'], h[0], h[1], 18, { z: 2.6, r: 1.1, v: 4.4, up: 3.4, s: 1.1, life: 2.6 }); A.puff('spore', h[0], h[1], 12, { z: 2.2, r: 1, v: 3, s: 1.3, up: 1.1, life: 1.4 }); A.motes(h[0], h[1], 30, { z: 1.4, h: 2, r: 1.2, v: 3.4, up: 1.2, life: 2.2, s: 1.2 }); A.mark('gold', m.x, m.y + 0.6, 3.6, 8); }
       else if (f.kind === 'slamw') M.hdrow = { x: f.x, y: f.y, r0: f.r0, r1: f.r1, g1: f.g1, g2: f.g2, t0: t, n: 0 };
       else if (f.kind === 'dying') M.hddie = t; else if (f.kind === 'seeds') M.hdseed = t; }
-    for (const s of G.spears) if (!s.hd && s.t >= 0) { s.hd = 1; if (s.main) { A.mark('torn', s.x, s.y, 1.25, 6); A.chips(['loam', 'loam2', 'splint', 'leaf'], s.x, s.y, 9, { v: 3.4, up: 5.6, s: 0.85, r: 0.3, life: 1.9 }); A.puff('dusk', s.x, s.y, 5, { s: 0.85, v: 1.5, r: 0.3 }); A.motes(s.x, s.y, 5, { k: 'fleck', z: 0.8, h: 1.2, v: 1.4, up: 1.2, life: 0.9 }); } else A.chips(['loam2', 'splint'], s.x, s.y, 2, { v: 2, up: 3.4, s: 0.7, life: 1.2 }); }
+    for (const s of G.spears) if (!s.hd && s.t >= 0) { s.hd = 1; if (s.main) { A.mark('torn', s.x, s.y, 1.25, 6); A.chips(['loam', 'loam2', 'splint', 'leaf'], s.x, s.y, 9, { v: 3.4, up: 5.6, s: 0.85, r: 0.3, life: 1.9 }); A.puff('dusk', s.x, s.y, 3, { s: 0.75, v: 1.6, r: 0.35, al: 0.5 }); A.motes(s.x, s.y, 5, { k: 'fleck', z: 0.8, h: 1.2, v: 1.4, up: 1.2, life: 0.9 }); } else A.chips(['loam2', 'splint'], s.x, s.y, 2, { v: 2, up: 3.4, s: 0.7, life: 1.2 }); }
     if (G.breath && !G.breath.hd) { const b = G.breath; b.hd = 1; A.mark('fan', b.x, b.y, b.len, 3.4, b.a, { al: 0.85 }); A.motes(b.x + cos(b.a) * 0.8, b.y + sin(b.a) * 0.8, 30, { a: b.a, sp: b.spread * 1.8, v: 13, z: 0.5, h: 0.9, up: 0.5, life: 1.7, s: 1.1 }); A.chips('petal2', b.x, b.y, 7, { a: b.a, sp: 0.9, v: 9, z: 2.8, up: 1.4, life: 1.9, s: 0.9 }); }
     const dt = A.t0 == null ? 0 : cl(t - A.t0, 0, 0.1); A.t0 = t; if (dt <= 0) return;
     if (e >= 0) { if (!M.hdup && e > 0.02) { M.hdup = 1; A.mark('bed', m.x, m.y, 4.6, 9); A.puff('dusk', m.x, m.y, 10, { r: 2.2, v: 1.6, s: 1.2 }); } if (e < 1.5) { M.hdn = (M.hdn || 0) + dt * 34; while (M.hdn > 1) { M.hdn--; const a = r() * TAU, d = 1.9 + r() * 0.7; A.chips(['loam', 'loam2', 'loam2', 'splint'], m.x + cos(a) * d, m.y + sin(a) * d * GY, 1, { a, sp: 1, v: 2.6, up: 4.2, s: 1.05, life: 1.7 }); if (r() < 0.25) A.puff('dusk', m.x + cos(a) * d, m.y + sin(a) * d * GY, 1, { s: 1.0, v: 1.2 }); if (r() < 0.35) A.motes(m.x + cos(a) * d * 0.8, m.y + sin(a) * d * 0.6, 1, { up: 1.8, life: 1.4 }); } } }
@@ -194,5 +194,5 @@ if (typeof HDOR !== 'undefined' && HDOR && HDGA) (() => {
   function fleck(FX, o) { if (!ready() || !FX.mem) return false; const A = air(FX.mem), col = o.color || ''; if (o.kind === 'glow') { return true; } const k = /D98FB5|A85E87/i.test(col) ? 'petal2' : /86C9B2|4A8D7B/i.test(col) ? 'leaf' : /F2D8A1/i.test(col) ? 'shell2' : 'loam2'; A.P.push({ k, x: o.x, y: o.y, z: 0.35, vx: o.vx || 0, vy: (o.vx || 0) * 0.2, vz: max(0.8, -(o.vy || 0)), g: k === 'loam2' || k === 'shell2' ? 11 : 0, L: (o.life || 0.6) * 2, s: 0.75, f: (o.rot || 0) * 3, w: 6, ph: o.rot || 0, t0: FX.mem.bt || 0 }); return true; }
 
   if (typeof HD !== 'undefined') HD.use('garden', 'orrubel', { jobs: x => (x.stage === 2 ? H.jobs('orrubel').concat(A2.warm(['loam', 'loam2', 'shell', 'shell2', 'petal', 'petal2', 'leaf', 'splint', 'egg', 'splash', 'spear', 'lip', 'crest', 'pod']), [A2.paints(['spore', 'dusk', 'mote', 'fleck', 'ray', 'fan', 'torn', 'bed', 'gold'])]) : []), leave() { MODEL.free(); A2.clear(); } });
-  Object.assign(HDOR, { on, ready, paint, ground, over, pod, fleck, weigh, still });
+  Object.assign(HDOR, { on, ready, paint, ground, over, pod, fleck, weigh });
 })();
