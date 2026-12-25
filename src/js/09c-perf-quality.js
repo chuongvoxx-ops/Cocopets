@@ -30,12 +30,13 @@
    What reads it: the painter's soft layers (20k6h), the samples of live models (30a2), the earth skills' light and hand (32a, 32b), how many loose pieces are drawn (FXB), the film look's faintest layer (05c).
    Never a warning, a hit, a number, a word, or whether a thing is there.
      feed(iv, js, paced)   each drawn frame of a fight: ms since the last one, its script time, whether it is held at 30 on purpose. It looks at the MEDIAN of the last 8, so one long frame (a load, a hitch) does nothing.
-        median over 1.25 frames' time: falls (at twice the frame's time to 0.5), 0.13 a frame.  under 1.12 for `hold` frames (45; doubled up to 360 when it had to fall again within 4 s of rising): rises, 0.5 in 1.2 s.
+        median over 1.25 frames' time: falls (at twice the frame's time to 0.5), 0.13 a frame.  under 1.12 for 45 frames: rises, 0.5 in 1.2 s. Had it to fall again within 4 s of that,
+        it stops a step below that height for a while (4 s, doubled each time up to 20), so a long pile finds its height and stays there.
         in between: stays.  A phone held at 30 by itself (Low Power Mode: an even 33 ms with little script time) is not behind: 33 ms is then its frame's time
      value in steps of 0.05, so sizes made from it do not change every frame.   reset()   state()   window.__EASE = 0.5..1 fixes it (tests), 0: off (always 1)
      burst: a PROPOSAL, off unless window.__PACE_BURST = 1: a moment that stays uneven at the floor for 0.4 s is held at an even 30 for 1.5 s, then tried free again (three times as long after each vain try, 12 s at most) ---------- */
 const EASE = (() => {
-  const N = 8, R = new Float32Array(N), Q = new Float32Array(N); let n = 0, h = 0, v = 1, calm = 0, hold = 45, up = 1e9, T = 16.7, flat = 0, falls = 0, low = 1, uneven = 0, even = 0, keep = 90, freeAt = 1e9, bursts = 0;
+  const N = 8, R = new Float32Array(N), Q = new Float32Array(N); let n = 0, h = 0, v = 1, calm = 0, down = false, top = 1, topT = 0, wait = 120, up = 1e9, T = 16.7, flat = 0, falls = 0, low = 1, uneven = 0, even = 0, keep = 90, freeAt = 1e9, bursts = 0;
   const med = () => { for (let i = 0; i < n; i++) { const x = R[i]; let j = i - 1; while (j >= 0 && Q[j] > x) { Q[j + 1] = Q[j]; j--; } Q[j + 1] = x; } return n ? Q[n >> 1] : 0; };
   const flag = () => { try { return typeof window !== 'undefined' ? window.__EASE : undefined; } catch (e) { return undefined; } };
   const burstOn = () => { try { return typeof window !== 'undefined' && window.__PACE_BURST === 1; } catch (e) { return false; } };
@@ -43,14 +44,14 @@ const EASE = (() => {
     R[h] = iv; h = (h + 1) % N; if (n < N) n++; if (n < 6) return v; const m = med(), t = paced || even > 0 ? 33.4 : T, lo = Q[0], hi = Q[n - 1];
     if (T < 20) { flat = m > 31 && m < 36 && js < 11 ? flat + 1 : Math.max(0, flat - 4); if (flat > 90) { T = 33.4; flat = 0; } } else if (m < 25) T = 16.7;
     up++; if (even > 0) { if (--even === 0) { freeAt = 0; n = h = 0; } } else { freeAt++; if (freeAt === 240) keep = 90; }
-    if (m > t * 1.25) { const w = Math.max(0.5, 1 - (m - t * 1.25) / (t * 0.75) * 0.5); if (v > w) { if (v >= 0.999) { falls++; if (up < 240) hold = Math.min(360, hold * 2); } v = Math.max(w, v - 0.13); } calm = 0; }
-    else if (m < t * 1.12) { if (v < 1 && ++calm > hold) { v = Math.min(1, v + 0.007); if (v >= 1) { up = 0; calm = 0; } } if (v >= 1 && up > 1800) hold = 45; }
+    if (m > t * 1.25) { const w = Math.max(0.5, 1 - (m - t * 1.25) / (t * 0.75) * 0.5); if (v > w) { if (!down) { down = true; falls++; if (up < 240) { top = Math.max(0.55, v - 0.1); wait = Math.min(1200, wait * 2); topT = wait; } } v = Math.max(w, v - 0.13); } calm = 0; }
+    else if (m < t * 1.12) { if (topT > 0) topT--; const lid = topT > 0 ? top : 1; if (v < lid && ++calm > 45) { v = Math.min(lid, v + 0.007); down = false; up = 0; } if (up > 1800) wait = 120; }
     else calm = 0;
     if (v < low) low = v;
     if (burstOn() && !paced && !even && T < 20) { uneven = v < 0.56 && m > 20 && hi - lo > 9 ? uneven + 1 : Math.max(0, uneven - 2); if (uneven > 14) { uneven = 0; if (freeAt < 60) keep = Math.min(360, keep * 3); even = keep; bursts++; } }
     return v; }
   const value = () => { const f = flag(); if (f === 0) return 1; if (f > 0) return Math.min(1, f); return v >= 0.999 ? 1 : Math.max(0.5, Math.ceil(v * 20 - 0.01) / 20); };
-  return { feed, value, med, get even() { return even > 0; }, reset() { n = h = 0; v = low = 1; calm = 0; hold = 45; up = 1e9; T = 16.7; flat = uneven = even = 0; keep = 90; freeAt = 1e9; }, state: () => ({ v, m: med(), hold, T, falls, low, even, bursts }) };
+  return { feed, value, med, get even() { return even > 0; }, reset() { n = h = 0; v = low = 1; calm = 0; down = false; top = 1; topT = 0; wait = 120; up = 1e9; T = 16.7; flat = uneven = even = 0; keep = 90; freeAt = 1e9; }, state: () => ({ v, m: med(), top: topT > 0 ? top : 1, T, falls, low, even, bursts }) };
 })();
 const GQ = (() => {
   const NAMES = ['High', 'Balanced', 'Performance', 'Performance 30'], CAP = [2, 1.5, 1.25, 1.25], FGK = [1, 0.75, 0.6, 0.6], GLK = [1, 0.8, 0.65, 0.65];
