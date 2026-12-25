@@ -124,20 +124,20 @@ var EARTH_HD_CC = (() => {
       /* molten: a thin thread deep in the gap; while it runs, a hot length behind the head, then slow bright drops along it */
       float f=tn(vec2(x*.42-T*.22,Q.w*.2)).r,fr=step(Q.y,1.),hh=exp(-max(hd,0.)*1.5)*fr,dr=pow(.5+.5*sin(x*2.1-T*5.2+Q.w*2.),10.); float ht=Q.z*(.30+.75*f+.75*dr)+1.25*hh*sat(Q.z*2.5); float th=exp(-sq(y/(w*.34+.012)))*ht,wa=exp(-sq(y/(w*.95+.02)))*ht; vec3 em=vec3(1.,.36,.05)*wa*.42+mix(vec3(1.,.46,.07),vec3(1.,.90,.62),sat(th*1.15-.35))*th*1.35+vec3(1.,.38,.05)*exp(-u.y*u.y*5.)*ht*.15;
       c=vec4(vec3(.86,.78,.66)*lp*(1.-g)*.62+em,min(1.,dk+lp*(1.-g)*.62+max(em.r,em.g)*.25))*on;`,
-    /* a front running out over the floor, on a ribbon laid round the ring (y 1 its outer side): torn tongues of light on a rolling crest of dust and grit. Q0 seed, Q1 age 0..1, Q2 light 0..1 */
-    front: `float a=u.x; vec4 n=tn(vec2(a*3.,Q.x*.21-Q.y*.05)),m=tn(vec2(a*9.,Q.x*.37+u.y*.10-Q.y*.25)),k=tn(vec2(a*26.,Q.x*.11+u.y*.22-Q.y*.5)); float h=u.y-.42+(n.r-.5)*.62+(m.r-.5)*.46;
-      vec2 w=vec2(a*8.+n.r*.12,u.y*.26+Q.x*.17-Q.y*.24); vec4 d1=tn(w),d2=tn(w+vec2(-.022,.045)); float D=.94*sm(.24,-.06,h+(k.b-.5)*.25)*sm(-1.,-.25,u.y+(m.r-.5)*.5)*sm(Q.y*1.15-.30,Q.y*1.15+.22,d1.r*.65+n.r*.35),l=sat(.52+(d1.r-d2.r)*3.4+u.y*.2); vec3 sd=mix(vec3(.40,.33,.29),vec3(.86,.73,.55),l*l*(3.-2.*l));
+    /* a front running out over the floor, on a ribbon laid round the ring (y 1 its outer side): torn tongues of light on a rolling crest of dust and grit. Q0 seed, Q1 age 0..1, Q2 light 0..1, Q3 its last radius in tiles (so that a small ring's grain is no finer than a large one's) */
+    front: `float a=u.x,fr=max(3.,floor(Q.w*2.3+.5)); vec4 n=tn(vec2(a*3.,Q.x*.21-Q.y*.05)),m=tn(vec2(a*fr,Q.x*.37+u.y*.10-Q.y*.25)),k=tn(vec2(a*fr*3.,Q.x*.11+u.y*.22-Q.y*.5)); float h=u.y-.42+(n.r-.5)*.62+(m.r-.5)*.46;
+      vec2 w=vec2(a*fr+n.r*.12,u.y*.26+Q.x*.17-Q.y*.24); vec4 d1=tn(w),d2=tn(w+vec2(-.022,.045)); float D=.94*sm(.24,-.06,h+(k.b-.5)*.25)*sm(-1.,-.25,u.y+(m.r-.5)*.5)*sm(Q.y*1.15-.30,Q.y*1.15+.22,d1.r*.65+n.r*.35),l=sat(.52+(d1.r-d2.r)*3.4+u.y*.2); vec3 sd=mix(vec3(.40,.33,.29),vec3(.86,.73,.55),l*l*(3.-2.*l));
       float tg=sm(.38,.66,m.r*.55+k.r*.45+.06-Q.y*.28),ed=exp(-sq((h-.02)*(9.+5.*m.b)))*tg*(.55+.9*k.r),sp=step(.90,k.b)*exp(-sq((h-.22)*4.))*.8,vl=exp(-sq((h+.12)*4.))*sm(.35,.7,k.r)*.30; float f=(ed*1.25+sp+vl)*Q.z,g=sm(1.,.86,u.y)*sm(-1.,-.80,u.y);
       vec3 em=mix(vec3(1.,.50,.09),C,sat(f*1.5))*f*.95+vec3(1.,.90,.62)*sq(sat(f-.75))*1.1+vec3(.85,.42,.10)*D*sm(-.6,.1,u.y)*d1.b*.30*Q.z; c=vec4(sd*D+em,min(1.,D+min(.5,max(em.r,em.g)*.35)))*g;`,
     /* the dust that rolls behind it, a lit body: Q0 seed, Q1 age */
-    roll: `float a=u.x; vec4 n=tn(vec2(a*5.,u.y*.16+Q.x*.3-Q.y*.10)); vec2 w=vec2(a*8.+n.r*.10,u.y*.24+Q.x*.17-Q.y*.22+n.b*.10); vec4 m=tn(w),m2=tn(w+vec2(-.018,.035)); float H=sm(1.,.25,abs(u.y+.05+(n.r-.5)*.9)+(.5-m.r)*.75); float er=sm(Q.y*1.1-.2,Q.y*1.1+.25,m.r*.6+n.r*.4+.12*H); float l=sat(.5+(m.r-m2.r)*3.4+u.y*.12); float d=H*er*(1.-Q.y*.55)*sm(1.,.88,abs(u.y)); c=vec4(mix(C*vec3(.42,.38,.41),C*1.08,l*l*(3.-2.*l))*d,d);`,
+    roll: `float a=u.x,fr=max(3.,floor(Q.w*2.3+.5)); vec4 n=tn(vec2(a*fr,u.y*.16+Q.x*.3-Q.y*.10)); vec2 w=vec2(a*fr*2.+n.r*.10,u.y*.24+Q.x*.17-Q.y*.22+n.b*.10); vec4 m=tn(w),m2=tn(w+vec2(-.018,.035)); float H=sm(1.,.25,abs(u.y+.05+(n.r-.5)*.9)+(.5-m.r)*.75); float er=sm(Q.y*1.1-.2,Q.y*1.1+.25,m.r*.6+n.r*.4+.12*H); float l=sat(.5+(m.r-m2.r)*3.4+u.y*.12); float d=H*er*(1.-Q.y*.55)*sm(1.,.88,abs(u.y)); c=vec4(mix(C*vec3(.42,.38,.41),C*1.08,l*l*(3.-2.*l))*d,d);`,
     /* what stands or flies throws this on the floor: x from its foot (-1) to its tip (1) */
     shade: `float x=u.x*.5+.5,w=mix(.92,.34,x); float f=sm(w,w*.35,abs(u.y))*sm(0.,.10,x)*sm(1.,.45,x); c=vec4(vec3(.020,.012,.030)*f,f);`,
     pool: `float g=sm(1.,.15,r); c=vec4(vec3(.020,.012,.022)*g,g);` });
   const FLR = '#F2700C', AMB = '#FF9A2A', GLD = '#FFC24E', PAL = '#FFE7A6', SAND = '#C2AA86', hs = A.hsh, eo = u => 1 - (1 - u) * (1 - u) * (1 - u);
   /* a ring as a ribbon: one list of points, used again */
   const NR = 56, RPT = Array.from({ length: NR + 1 }, () => [0, 0]);
-  function ring(kind, X, Y, R, w, a, col, q0, q1, q2) { if (!(a > 0.01) || R < 1) return; for (let i = 0; i <= NR; i++) { const b = -i / NR * TAU, p = RPT[i]; p[0] = X + cos(b) * R; p[1] = Y + sin(b) * R * SE; } PEN.ribbon(kind, RPT, w, a, col, q0, q1, q2); }
+  function ring(kind, X, Y, R, w, a, col, q0, q1, q2, q3) { if (!(a > 0.01) || R < 1) return; for (let i = 0; i <= NR; i++) { const b = -i / NR * TAU, p = RPT[i]; p[0] = X + cos(b) * R; p[1] = Y + sin(b) * R * SE; } PEN.ribbon(kind, RPT, w, a, col, q0, q1, q2, q3); }
   const LPS = []; const line = n => LPS[n] || (LPS[n] = Array.from({ length: n }, () => [0, 0]));
 
   /* ================= laying a picture =================
@@ -189,10 +189,10 @@ var EARTH_HD_CC = (() => {
       if (st > 0.01) { const le = leanOf(k, i), L = Hh * g * 0.62, dx = (0.55 / 0.74 * cos(le) + sin(le) * cos(r.az)) * L, dy = (-0.42 / 0.74 * cos(le) + sin(le) * sin(r.az)) * L * SE, ln = Math.hypot(dx, dy) || 1, w = S * 0.46; P.quad('shade', x + dx * 0.5, y + dy * 0.5, dx * 0.55, dy * 0.55, -dy / ln * w * 0.7, dx / ln * w * 0.7, 0.42 * out * st, PAL); }
       const lg = (Math.exp(-p * 4.5) * 0.75 + 0.50 * ch * (t < xb ? 1 : 0)) * out; if (lg > 0.11) P.floor('glow', x, y, T * (0.58 + 0.14 * k), lg, FLR, 0.8); }
     /* each tier's front: it ends at that tier's true reach */
-    for (const cr of o.crowns) { const p = t - o.ER(cr.k); if (p < 0 || p > 0.75) continue; const R = cr.R * T * eo(cl(p / 0.2)), q = cl(p / 0.75); ring('front', X, Y, R, T * (0.44 + 0.10 * cr.k + 0.20 * q), out * ss(0, 0.05, p) * (1 - ss(0.55, 1, q)), GLD, cr.k * 2.3 + 1, q, 1 - ss(0.12, 0.62, q)); }
+    for (const cr of o.crowns) { const p = t - o.ER(cr.k); if (p < 0 || p > 0.75) continue; const R = cr.R * T * eo(cl(p / 0.2)), q = cl(p / 0.75); ring('front', X, Y, R, T * (0.44 + 0.10 * cr.k + 0.20 * q), out * ss(0, 0.05, p) * (1 - ss(0.55, 1, q)), GLD, cr.k * 2.3 + 1, q, 1 - ss(0.12, 0.62, q), cr.R); }
     /* the finale: the great front, then the dust it drives; the middle breaks open and cools */
     if (t >= xb0) { const p = t - xb0, R = RR * 1.05 * eo(cl(p / 0.22)), q = cl(p / 0.7); if (p < 1.5) P.floor('fiss', X, Y, RR * 0.72, out * (1 - ss(0.75, 1.5, p)), '#ffffff', 1.2 * eo(cl(p / 0.22)), 7 + ev, 1.0 - 0.75 * ss(0, 1.2, p), 0.075);
-      if (p < 1.0) { ring('front', X, Y, R * (1 + 0.05 * q), T * (0.80 + 0.30 * p), out * ss(0, 0.04, p) * (1 - ss(0.55, 1, p)), GLD, 5.1, p, 1 - ss(0.10, 0.60, p)); if (p > 0.10) ring('roll', X, Y, RR * (0.20 + 0.62 * eo(cl(p / 0.60))), T * (0.42 + 0.3 * p), 0.75 * out * ss(0.10, 0.18, p), SAND, 9.7, p); }
+      if (p < 1.0) { ring('front', X, Y, R * (1 + 0.05 * q), T * (0.80 + 0.30 * p), out * ss(0, 0.04, p) * (1 - ss(0.55, 1, p)), GLD, 5.1, p, 1 - ss(0.10, 0.60, p), o.RMAX); if (p > 0.10) ring('roll', X, Y, RR * (0.20 + 0.62 * eo(cl(p / 0.60))), T * (0.42 + 0.3 * p), 0.75 * out * ss(0.10, 0.18, p), SAND, 9.7, p, 0, o.RMAX * 0.8); }
       const g = 0.42 * Math.exp(-p * 5) * out; if (g > 0.05) P.floor('glow', X, Y, RR * 0.62, g, FLR, 0.4); }
     /* shadows of what flies and lies */
     for (const q of o.shards) { const a = out * (1 - ss(q.life - 0.45, q.life, q.t)) * 0.5, s = T * 0.30 * q.s / (1 + q.z * 0.35); P.floor('pool', H.sx(q.x), H.sy(q.y), s, a, PAL); }
