@@ -482,8 +482,34 @@ void main() {
     if (!still && !low() && !b.astral && t > 0.1 && t < 0.62) { const u = (t - 0.1) / 0.52, T = p.L.rows.find(r => r.t === 'T'); if (T) { const tw = Math.min(p.L.TW, T.w * (T.sx || 1)), gx = W / 2 + slide - tw / 2 - 30 + u * (tw + 60), gy = y - p.h / 2 + T.y; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a0 * a * 0.32 * Math.sin(Math.PI * u); c.translate(gx, gy); c.transform(1, 0, -0.35, 1, 0, 0); c.drawImage(glint(), -11, -T.fs * 0.62, 22, T.fs * 1.24); c.restore(); } }
     c.globalAlpha = a0;
   }
+  /* ---------------- pop-up notices (vNEXT) ----------------
+     The user (2026-12-26): "these giant notifications about monsters and hazards could be summarized and made smaller as a pop up notification on the right side of the
+     screen just under the objectives (below the map) and mini boss's hp bar. It will appear and disappear just the same as it does now". So every notice of 20b's banner()
+     stands there, small, its words cut short (20b4a); it lives as long, comes and goes as before. Still in the middle: the stage's opening card, an Anima's band of sky, a
+     cheer (kind 'pop'), a victory or a fall (BIG), and a puzzle's own instructions (opt.puzzle). opt.at: where the column starts ({ x its right end, y }) */
+  const BIG = /CLEAR!?$|DEFEATED!?$|SLAIN!?$|DOWN!?$|FALLS!?$|SEALED!?$|VICTORY|^LEVEL UP|^THE GATE OPENS/;
+  const popped = (b, opt) => { if (b.intro || b.astral || b.kind === 'pop') return false; if (b.kind === 'hazard') return true; const m = /^([A-Za-z][A-Za-z '.-]{1,15}):\s/.exec(String(b.s)); if (m && KICKS[m[1].toUpperCase()]) return true; if (opt && opt.puzzle) return false; return !(b.big && BIG.test(String(b.s))); };
+  function noteOf(b, W) {
+    const k = DPR(), sig = 'n|' + W + '|' + k + '|' + FE + '|' + b.s + '|' + b.sub + '|' + b.color + '|' + (b.kind || ''); if (b._nt && b._nt.sig === sig) return b._nt;
+    const P = parts(b), x = MC(), w = Math.round(Math.min(178, Math.max(132, W * 0.42))), PL = 11, PR = 8, TW = w - PL - PR, rows = [], A = rgb(P.col), AL = P.col2 ? lift(rgb(P.col2)) : lift(A); let y = 7;
+    const sub = typeof NOTE_SHORT !== 'undefined' ? NOTE_SHORT.of(P.title, P.subs.map(q => q && q[0]).filter(Boolean).join(' ')) : P.subs.map(q => q && q[0]).filter(Boolean).join(' ');
+    if (P.kicker) { rows.push({ t: 'k', s: P.kicker, fs: 7, y: y + 4 }); y += 10; }
+    let fs = 12.5; x.font = font(800, fs); let L = wrap(x, P.title, TW); while ((L.length > 2 || L.some(l => x.measureText(l).width > TW)) && fs > 8.5) { fs -= 0.5; x.font = font(800, fs); L = wrap(x, P.title, TW); }
+    for (const l of L) { rows.push({ t: 'T', s: l, fs, y: y + fs * 0.55 }); y += fs * 1.12; }
+    if (sub) { y += 2; let sf = 9.8; x.font = font(600, sf); let S = wrap(x, sub, TW); while (S.length > 3 && sf > 8.5) { sf -= 0.3; x.font = font(600, sf); S = wrap(x, sub, TW); } for (const l of S) { rows.push({ t: 's', s: l, fs: sf, y: y + sf * 0.6 }); y += sf * 1.28; } }
+    const h = Math.ceil(y + 6), cv = document.createElement('canvas'); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k); const c = cv.getContext('2d'); c.scale(k, k);
+    const path = () => { const r = 8, x0 = 0.5, y0 = 0.5, w0 = w - 1, h0 = h - 1; c.beginPath(); c.moveTo(x0 + r, y0); c.arcTo(x0 + w0, y0, x0 + w0, y0 + h0, r); c.arcTo(x0 + w0, y0 + h0, x0, y0 + h0, r); c.arcTo(x0, y0 + h0, x0, y0, r); c.arcTo(x0, y0, x0 + w0, y0, r); c.closePath(); };
+    const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(22,17,44,.86)'); g.addColorStop(1, 'rgba(12,9,26,.7)'); path(); c.fillStyle = g; c.fill(); const ig = c.createLinearGradient(0, 0, w * 0.6, 0); ig.addColorStop(0, css(A, 0.24)); ig.addColorStop(1, css(A, 0)); path(); c.fillStyle = ig; c.fill(); path(); c.lineWidth = 1; c.strokeStyle = css(A, 0.26); c.stroke();
+    c.fillStyle = css(AL, 0.95); c.beginPath(); c.moveTo(4.5, 9); c.lineTo(4.5, h - 9); c.lineWidth = 2.2; c.lineCap = 'round'; c.strokeStyle = css(AL, 0.95); c.shadowColor = css(A, 0.8); c.shadowBlur = 5; c.stroke(); c.shadowBlur = 0; c.shadowColor = 'transparent';
+    c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    for (const r of rows) { if (r.t === 'k') { c.font = font(700, r.fs); c.fillStyle = css(mix(AL, WH, 0.25)); let X = PL; for (const ch of r.s) { c.fillText(ch, X, r.y); X += c.measureText(ch).width + 1.1; } } else if (r.t === 'T') { c.font = font(800, r.fs); c.lineWidth = 2.6; c.strokeStyle = 'rgba(8,6,22,.85)'; c.strokeText(r.s, PL, r.y); c.fillStyle = css(mix(AL, WH, 0.6)); c.fillText(r.s, PL, r.y); } else { c.font = font(600, r.fs); c.fillStyle = 'rgba(240,236,255,.95)'; c.fillText(r.s, PL, r.y); } }
+    ST.banners++; return (b._nt = { cv, w, h, k, sig, rows, TW, sub }); }
+  /* the column of them: the newest under the older ones, three at most (the oldest give way), clear of the buttons below */
+  function notes(c, list, W, H, at) { let y = at.y; const room = Math.max(at.y + 60, H - 330), L = list.slice(-3); for (const b of L) { const life = b.life || 1.6, t = b.t || 0, xa = clamp01((life - t) / (life * 0.2)), e = clamp01(t / 0.22), a = Math.min(easeOut(e), xa); if (a <= 0.003) continue;
+      const p = noteOf(b, W); if (y + p.h > room && y > at.y) break; const sl = calm() ? 0 : (1 - easeOut(e)) * 24 + (1 - xa) * 16, a0 = c.globalAlpha; c.globalAlpha = a0 * a; c.drawImage(p.cv, Math.round((at.x - p.w + sl) * p.k) / p.k, Math.round(y * p.k) / p.k, p.w, p.h); ST.blits++; c.globalAlpha = a0; b._ny = [at.x - p.w, y, p.w, p.h]; y += (p.h + 5) * Math.min(1, xa * 1.5); } }
   /* every banner up: big ones high, astral ones just above the middle, small ones stacked below the middle (by their heights) */
-  function banners(c, list, W, H, gt) {
+  function banners(c, list, W, H, gt, opt) {
+    if (opt && opt.at) { const N = [], R = []; for (const b of list) (popped(b, opt) ? N : R).push(b); if (N.length) notes(c, N, W, H, opt.at); list = R; if (!R.length) return; }   /* vNEXT: the pop-up notices, at the right */
     // (the small ones' stack: its first centred at 60% of the height as before, lifted (never above 46%) so a tall stack (long
     // descriptions wrapped) stays clear of the combat buttons)
     let ys = H * 0.6, first = true;
@@ -517,7 +543,7 @@ void main() {
     lay(c, p, W, y, e, clamp01(a), (t - IN.t0) / 1000, b);
   }
   function release() { SLOTS.forEach(S => S.pics.forEach(p => { p.cv.width = p.cv.height = 1; })); SLOTS.clear(); LABELS.clear(); }
-  return { FT, font, rgb, btn, label, stick, chip, icon, press, pressed, banners, intro, layout, parts, release, blit, glReady,
+  return { FT, font, rgb, btn, label, stick, chip, icon, press, pressed, banners, notes, noteOf, popped, intro, layout, parts, release, blit, glReady,
     get stats() { return Object.assign({ glOn: !!gl && !!prog && !gLost && !gFail }, ST); }, get fontEpoch() { return FE; } };
 })();
 try { if (typeof self !== 'undefined') self.SLEEK = SLEEK; } catch (e) {}   /* (v483 UB: reachable from the page, as TRAP_ART and the moves' painters are, for the readout and the tests) */

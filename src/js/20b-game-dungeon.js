@@ -190,8 +190,10 @@ GAMES.dungeon = {
     function banner(s, sub, color, life, big, astral, kind) {   /* (v483 UB: kind, optional: 'hazard' (a trap's first warning), 'boss' (a boss's roar): the sleek banner's accent, 20b4) */
       if (banners.some(b => b.s === s && b.t < 0.5)) return;
       if (big && (g.intro > 0 || g.introK > 0) && F.rift && s === F.rift.name.toUpperCase()) { if (sub && sub !== cardLine()) { g.introSay = sub; g.introK = Math.max(g.introK || 0, 2.4); } return; }   /* v642 HD: the stage's name stands on its opening card already: the card takes the line and stays for it, no second title under it */
-      const same = banners.filter(b => b.big === !!big);
-      if (big) same.forEach(b => { b.t = Math.max(b.t, b.life * 0.8); });
+      const nB = { s, sub, big: !!big, astral: !!astral, kind: kind || '' }, nO = { puzzle: !!(F.rift && F.rift.kind === 'puzzle') }, isN = b => SLEEK.popped(b, nO), N = isN(nB);   /* vNEXT: the small notices at the right stand under one another (three at most), beside whatever is up in the middle */
+      const same = banners.filter(b => b.big === !!big && isN(b) === N), notes = N ? banners.filter(isN) : null;
+      if (N) { if (notes.length >= 3) banners.splice(banners.indexOf(notes[0]), 1); }
+      else if (big) same.forEach(b => { b.t = Math.max(b.t, b.life * 0.8); });
       else if (same.length >= 2) banners.splice(banners.indexOf(same[0]), 1);
       banners.push({ s, sub: sub || '', color: color || '#FFE37A', t: 0, life: life || 1.6, big: !!big, astral: !!astral, kind: kind || '' });
     }
@@ -3421,7 +3423,8 @@ GAMES.dungeon = {
          banner and the stage's opening card by SLEEK (20b4-sleek-ui.js): plates, typography, every line fitted to the screen's
          safe width; the timings and the queue (banner(), above) as they were */
       const W = api.W, H = api.H;
-      SLEEK.banners(c, banners, W, H, g.t);
+      const nw = Math.min(140, W * 0.36), NB = hudBarPos(W, nw);   /* vNEXT: the notices stand small at the right, under the objectives and a boss's strip (20b4 notes) */
+      SLEEK.banners(c, banners, W, H, g.t, { at: { x: NB.x + nw + 2, y: NB.y + 22 }, puzzle: !!(F.rift && F.rift.kind === 'puzzle') });
       if (g.intro > 0 || g.introK > 0) {
         const spec = F.forest ? (FR && FR.intro && FR.intro()) || null /* AF: the forest's own card, or none */ : F.rift ? { kicker: F.name.toUpperCase(), title: F.rift.name.toUpperCase(), subs: [[F.rift.kind === 'boss' ? `${F.bossName} waits ahead` : cardLine(), '#FFE9A0']], color: PB.accent }
           : { kicker: PB.name.toUpperCase(), title: `FLOOR ${F.n}`, subs: [M.sec && M.sec !== F.biome ? [`with parts of ${BIOMES[M.sec].name}${M.ter ? ' and ' + BIOMES[M.ter].name : ''}`, 'rgba(232,224,255,.92)'] : null, [F.boss ? `Finale: ${F.bossName} waits in the arena` : `Guardian: ${F.bossName}`, '#FFE9A0']].filter(Boolean), color: PB.accent };
