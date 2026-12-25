@@ -16,7 +16,8 @@ const OUT = process.env.OUT || '/tmp/ob', OLD = process.env.OLD === '1', ONLY = 
   const shot = async n => { await page.screenshot({ path: path.join(OUT, n + '.png'), timeout: 0 }); console.log('shot', n); };
   const want = n => !ONLY.length || ONLY.includes(n), go = async (n, body, arg) => { if (!want(n)) return; const t0 = Date.now(); await ev(body + ` await draw(${(arg && arg.n) || 2});`, arg); await shot(n); console.log(n, ((Date.now() - t0) / 1000).toFixed(1), 's'); };
   await page.waitForFunction(() => { const D = window.__pp.arc.game._dbg; return D.FD && D.FD.FX && D.FD.S.started; }, null, { timeout: 300000 });
-  await go('rise', `for (let i = 0; i < 200 && !(b.act === 'enter' && (FX.S.enterT || 0) > 2.0); i++) step(0.04);`);
+  await go('rise0', `for (let i = 0; i < 200 && !(b.act === 'enter' && (FX.S.enterT || 0) > 0.95); i++) step(0.04);`);
+  await go('rise', `for (let i = 0; i < 200 && !(b.act === 'enter' && (FX.S.enterT || 0) > 2.2); i++) step(0.04);`);
   await ev(`for (let i = 0; i < 600 && b.act === 'enter'; i++) step(0.04); hold(); step(2);`);
   const close = { zoom: 1.75, up: 1.4 };
   const home = `hold(); step(0.6);`, P0 = { bx: 0.3, by: -2.6 };

@@ -210,7 +210,8 @@ const ORB3 = (() => {
   const glFail = () => { const t = nowMs(); if (t - GLLAST > 20000) GLFAIL = 0; GLLAST = t; GLFAIL++; if (GLFAIL >= 3) NOGL = true; else GLRETRY = t + 1500; };
   const win = k => typeof window !== 'undefined' && window[k];
   /* is the model drawn on the GPU here (its meshes made on the first ask) */
-  function glOn() { if (NOGL || (GLRETRY && nowMs() < GLRETRY) || typeof GLM === 'undefined' || win('__ORB_GL') === 0 || !GLM.ok()) return false; if (GLM.soft && !win('__ORB_GL')) return false;
+  const HDo = () => (typeof HDOR !== 'undefined' && HDOR && HDOR.ready && HDOR.ready() ? HDOR : null);   /* vNEXT HD: the new body and its effects (336, 336b), posed by this rig; without them the look of before */
+  function glOn() { if (HDo()) return true; if (NOGL || (GLRETRY && nowMs() < GLRETRY) || typeof GLM === 'undefined' || win('__ORB_GL') === 0 || !GLM.ok()) return false; if (GLM.soft && !win('__ORB_GL')) return false;
     if (!MESH) { try { const t0 = nowMs(); MESH = buildMeshes(); MESH_MS = nowMs() - t0; } catch (e) { NOGL = true; if (typeof console !== 'undefined') console.warn('Orrubel: meshes', e); return false; } } return true; }
   /* the GPU painter for its light (null: the old 2D effects) */
   const fg = () => { try { if (win('__ORB_FX') === 0) return null; const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } };
@@ -352,11 +353,12 @@ const ORB3 = (() => {
     c.restore(); }
   /* the floor's light: the warnings (a fan of gathering pollen, roots breaking the moss, the landing glow of a seed bomb, the slam's
      ring of petals with its two openings lit mint), the roots' bursts, the slam's crest, the breath on the moss, footfall puffs */
-  function overlay(c, FX, t, T) { const M = FX.mem; if (!M) return; const teles = FX.S && FX.S.tele ? FX.S.tele.filter(s => s.orb && !s.done) : [], F = fg();
+  function overlay(c, FX, t, T) { const M = FX.mem; if (!M) return; const HK = typeof HDOR !== 'undefined' && HDOR && HDOR.ground ? HDOR.ground(c, FX, T, t) : false;   /* vNEXT HD: marks on the moss first, under the warnings; then the warnings as ever, and nothing else of the old light */
+    const teles = FX.S && FX.S.tele ? FX.S.tele.filter(s => s.orb && !s.done) : [], F = fg(); if (HK && !teles.length) return;
     if (!F) { for (const s of teles) tele2D(c, FX, s, T, t); return; }
     const S = M.g3; if (!teles.length && !(S && (S.fx.length || S.breath))) return;
     const Q = F.begin(c, null), lf = lowFx();
-    try { for (const s of teles) tellLight(Q, FX, s, T, t, lf); if (S) { if (S.breath) breathFloor(Q, FX, S, M, T, t); for (const f of S.fx) floorOne(Q, FX, f, T, t, lf); } } finally { F.flush(c); } }
+    try { for (const s of teles) tellLight(Q, FX, s, T, t, lf); if (S && !HK) { if (S.breath) breathFloor(Q, FX, S, M, T, t); for (const f of S.fx) floorOne(Q, FX, f, T, t, lf); } } finally { F.flush(c); } }
   function tellLight(Q, FX, s, T, t, lf) { const u = cl(s.age / s.t), X = FX.sx(s.x), Y = FX.sy(s.y), pul = 0.5 + 0.5 * Math.sin(t * (6 + 10 * u)), sd = s.seed || 1.3;
     if (s.orb === 'breath') { const L = s.len * T * 1.04, c = Math.cos(s.a), sn = Math.sin(s.a); Q.quad(168, X, Y, c * L, sn * L, -sn * L, c * L, GOLD, 0.8 + 0.2 * pul * u, s.spread, sd, u * 0.999); Q.glow(X + c * T * 1.6, Y + sn * T * 1.6, T * (1.4 + u), GOLD, 0.1 + 0.2 * u); }
     else if (s.orb === 'spear') { const R = s.r * T * 1.3; Q.quad(169, X, Y, R, 0, 0, R, JADE_HI, 0.9, u * 0.999, sd, 0); Q.glow(X, Y, R * (0.45 + 0.4 * u), JADE_HI, 0.06 + 0.2 * u * (0.6 + 0.4 * pul));
@@ -420,9 +422,9 @@ const ORB3 = (() => {
 
   /* ================= the API for the fight (20x) ================= */
   const HOOK = {};
-  function drawBoss(c, FX, m, X, Y, T, t) { if (!glOn()) return false; const M = FX.mem; st3(FX, m); const R = rigNow(FX, m);
+  function drawBoss(c, FX, m, X, Y, T, t) { const HK = HDo(); if (HK && HK.paint(c, FX, m, X, Y, T, t)) return true;   /* vNEXT HD */ if (!glOn() || !MESH) return false; const M = FX.mem; st3(FX, m); const R = rigNow(FX, m);
     return !!drawModel(c, m.x, m.y, hdOf(M), M.g3.P, { T, sx: v => X + (v - m.x) * T, sy: v => Y + (v - m.y) * T, t: M.bt || t, R }); }
-  function drawFx(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!M || !m) return false; const S = st3(FX, m), gl = glOn(); let eggs = false;
+  function drawFx(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!M || !m) return false; const S = st3(FX, m), HK = HDo(); if (HK && HK.over(c, FX, T, t)) return true;   /* vNEXT HD */ const gl = glOn(); let eggs = false;
     if (gl) { try { eggs = fieldPass(c, FX, T, t); } catch (e) { eggs = false; } }
     const F = fg(); if (!F) return eggs; const Q = F.begin(c, null);
     try { upper(Q, FX, m, M, S, T, t, lowFx(), gl); } finally { F.flush(c); } return eggs; }
@@ -438,7 +440,7 @@ const ORB3 = (() => {
   const fxOn = () => !!fg();
   /* a Cradle Pod on the GPU: its picture kept for each stage of its cracking at the zoom (sways as a picture), its glow as before */
   const PODC = new Map();
-  function drawPod(c, FX, o, X, Y, T, t) { if (!glOn()) return false; const cracked = 1 - o.hp / o.maxhp, ck = Math.min(3, Math.floor(cracked * 4)), sw = Math.sin(t * 1.6 + o.idx * 2) * 0.08;
+  function drawPod(c, FX, o, X, Y, T, t) { const HK = HDo(); if (HK && HK.pod(c, FX, o, X, Y, T, t)) return true;   /* vNEXT HD */ if (!glOn() || !MESH) return false; const cracked = 1 - o.hp / o.maxhp, ck = Math.min(3, Math.floor(cracked * 4)), sw = Math.sin(t * 1.6 + o.idx * 2) * 0.08;
     const m0 = c.getTransform ? c.getTransform() : null, dev = m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1, qz = Math.round(Math.log(Math.max(1, T * dev)) * 14), Tq = Math.exp(qz / 14) / dev, key = qz + '|' + ck + '|' + (o.idx % 3);
     let pic = PODC.get(key);
     if (!pic) { const V0 = mkView(0, 0, 0, 0.5 + (o.idx % 3) * 2.1, { T: Tq, sx: v => v, sy: v => v }); let got = null;
@@ -448,7 +450,7 @@ const ORB3 = (() => {
     const b = blob(), f = T / Tq; c.save(); c.globalAlpha *= 0.45; c.drawImage(b, X - T * 1.1, Y - T * 0.45, T * 2.2, T * 0.9); c.restore();
     c.save(); c.translate(X, Y); c.rotate(sw * 0.5); c.drawImage(pic.cv, 0, 0, pic.cv.width, pic.cv.height, pic.bx0 * f, pic.by0 * f, pic.bw * f, pic.bh * f); c.restore(); return true; }
   /* the loading screen's jobs: the meshes, and one frame off-screen (the program and the buffers ready before the fight) */
-  function preload(P) { if (!P || !P.gl) return []; return [() => { glOn(); }, () => { if (!glOn()) return; const cv = document.createElement('canvas'); cv.width = cv.height = 16; const c = cv.getContext('2d'); try { drawModel(c, 0, 0, 0, blankPose(), { T: 4, sx: v => 8 + v, sy: v => 8 + v, t: 0, shadow: false }); } catch (e) { /* (the 2D bud) */ } cv.width = cv.height = 1; }]; }
+  function preload(P) { if (!P || !P.gl || HDo()) return [];   /* (vNEXT HD: the new body has its own jobs) */ return [() => { glOn(); }, () => { if (!glOn()) return; const cv = document.createElement('canvas'); cv.width = cv.height = 16; const c = cv.getContext('2d'); try { drawModel(c, 0, 0, 0, blankPose(), { T: 4, sx: v => 8 + v, sy: v => 8 + v, t: 0, shadow: false }); } catch (e) { /* (the 2D bud) */ } cv.width = cv.height = 1; }]; }
   /* (v423 GO) leaving the stage lets go of its pictures and of the last view (the meshes and the GL pools hold no stage objects: kept for the next fight) */
   function release() { LAST = null; for (const p of PODC.values()) if (p && p.cv) p.cv.width = p.cv.height = 1; PODC.clear(); }
   try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(release); } catch (e) { /* (no rift hook: nothing to register) */ }
