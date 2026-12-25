@@ -71,7 +71,7 @@
     how: `A ring of moon-marble round a still pool of starlight; the pool holds the reflection of Pisces with every star dark. Star-fish leap out of the starlight: a SILVER ripple on the marble shows where one will land. Stand in it as it lands to catch the star. A VIOLET eclipse mark is an eel: don't be under it. Round 1: six stars light the first fish. Round 2: six more, and Leviathan's frost: when a slice of the shore rimes over, step out of it before it erupts. Round 3: the golden knot-fish leaps ${N_KNOT} times, one spot after the next: catch it ${N_KNOT} times in a row (a miss starts the knot again). Then the moon gate opens: beyond it, on its dais, Leviathan waits. A loss there restarts at the open gate.`,
     layout: LAYOUT,
     legend: { n: { prop: 'pisnone' }, c: { prop: 'chhatri' }, y: { prop: 'cypress' }, l: { prop: 'moonlantern' }, f: { prop: 'fountain' }, j: { prop: 'jali' } },
-    preload(P) { const out = []; try { const B = PB(); if (B && typeof B.preload === 'function') out.push(...(B.preload(P) || [])); } catch (e) {} try { const G = PG(); if (G) out.push(...G.preload(P, { kerb: R_IN, dais: BR })); } catch (e) {} return out; },
+    preload(P) { const out = []; try { const B = PB(); if (B && typeof B.preload === 'function') out.push(...(B.preload(P) || [])); } catch (e) {} try { const G = PG(); if (G && !(typeof PISGATE_HD !== 'undefined' && PISGATE_HD && PISGATE_HD.on()) /* vNEXT HD: (35e3 makes its own) */) out.push(...G.preload(P, { kerb: R_IN, dais: BR })); } catch (e) {} return out; },
     make(X, self, H) {
       const M = X.M, me = X.me, g = X.g;
       const note = (f, d, ty, v, f1, dl) => { try { if (X.sfx && X.sfx.note) X.sfx.note(f, d, ty, v, f1, dl); } catch (e) {} };
@@ -90,6 +90,8 @@
         else if (d > R_OUT - 1.4) shore.push({ x, y, a, sx: CX + Math.cos(a) * (R_OUT + 1.3), sy: CY + Math.sin(a) * (R_OUT + 1.3), inner: false }); }
       const S = { phase: 'intro', round: 0, st: 'intro', stT: 0, t: 0, caught: [0, 0], knot: 0, leaps: [], flies: [], misses: 0, eelHits: 0, frostHits: 0, won: false, spawnT: 2.2, wedges: [], wedgeT: 3, wedgeN: 0, pests: [], pestT: 9, fx: [], shadowT: -1, log: [] };
       const G = { phase: 'trial', open: 0, openT: 0, sealT: 0, passable: false, fromCk: false, bridge: true, fall: -1 };
+      /* vNEXT HD: the place drawn by the art kit (35e..35e3): null = the art below, whole */
+      const HG = typeof PISGATE_HD !== 'undefined' && PISGATE_HD ? PISGATE_HD.stage({ X, S, G, CFG, FISH, geo: { GATE, CKPT } }) : null;
       const nCaught = () => S.caught[0] + S.caught[1];
       const starAt = (fi, i) => ({ x: CX + FISH[fi][i][0], y: CY + FISH[fi][i][1] });
       const burst = (x, y, r, col, mode, z) => { if (S.fx.length > 24) S.fx.shift(); S.fx.push({ x, y, z: z || 0, r, col, mode: mode || 0, t: 0, max: mode === 2 ? 0.75 : 0.6, sd: Math.random() * 9 }); };
@@ -243,7 +245,7 @@
         for (const f of S.fx) { const u = f.t / f.max; if (!onScr(f.x, f.y, 3)) continue; if (q) P.fx.burst(q, sx(f.x), sy(f.y) - f.z * T, f.r * T, f.col, 1, u, f.mode, f.sd);
           else { c.save(); c.globalAlpha = 0.6 * (1 - u); c.strokeStyle = f.col; c.lineWidth = 2; ell(c, sx(f.x), sy(f.y), f.r * T * (0.3 + u), f.r * T * (0.3 + u)); c.stroke(); c.restore(); } } }
       // the moon gate (Rift 08's painted leaves, sliding apart; three crescents, one lit per round won), drawn in its row
-      function drawGate(c, Xs, Ys, T) { const t = S.t, lit = Math.min(3, (S.round > 1 ? S.round - 1 : 0) + (S.won ? 1 : 0)), k = G.open, MPx = MPp();
+      function drawGate(c, Xs, Ys, T) { if (HG && HG.gate(c, Xs, Ys, T)) return; /* vNEXT HD */ const t = S.t, lit = Math.min(3, (S.round > 1 ? S.round - 1 : 0) + (S.won ? 1 : 0)), k = G.open, MPx = MPp();
         let drew = false; try { drew = !!(MPx && MPx.stage && MPx.live(X) && MPx.stage.gate(c, X, DOOR[0][0], DOOR[2][0] + 1, DOOR[0][1], k, lit, 3, t)); } catch (e) { drew = false; }
         if (drew) return; const X0 = sx(DOOR[0][0]), X1 = sx(DOOR[2][0] + 1), Yb = sy(DOOR[0][1] + 1), hp = T * 2.5, w = (X1 - X0) / 2, sh = k * w; c.save(); c.beginPath(); c.rect(X0, Yb - hp - T, X1 - X0, hp + T * 1.2); c.clip();
         c.fillStyle = '#C8C4D0'; c.strokeStyle = INK; c.lineWidth = 2; c.fillRect(X0 - sh, Yb - hp, w, hp); c.strokeRect(X0 - sh, Yb - hp, w, hp); c.fillRect(X0 + w + sh, Yb - hp, w, hp); c.strokeRect(X0 + w + sh, Yb - hp, w, hp); c.restore();
@@ -253,6 +255,7 @@
       function fxPass(c, f) { if (!gpuFx()) { f(c, null); return; } const N = NMv(); let Q = null; try { Q = N.FGFX.begin(c, null); } catch (e) { Q = null; } if (!Q) { f(c, null); return; }
         const q = (k, x, y, ux, uy, vx, vy, col, a, q0, q1, q2) => Q.quad(k, x, y, ux, uy, vx, vy, col, a, q0, q1, q2); try { f(c, q); } finally { try { N.FGFX.flush(c); } catch (e) {} } }
       function drawGround(c) { const T = T_(), t = S.t;
+        if (HG && HG.ground(c, label)) { if (E.drawGround) { try { E.drawGround(c); } catch (e) {} } const B = PB(); if (G.phase === 'boss' && B && typeof B.drawGround === 'function') { try { B.drawGround(c); } catch (e) {} } return; }   /* vNEXT HD */
         if (G.phase !== 'boss' || onScr(CX, CY, R_IN + 2)) drawPool(c, T, t);
         drawDais(c, T, t);
         fxPass(c, (c2, q) => { if (G.phase !== 'boss' && G.phase !== 'won') drawGroundAll(c2, q); else if (onScr(CX, CY, R_IN + 1) && q) PG().fx.pool(q, sx(CX), sy(CY), R_IN * T, MS, 0.9, 1, 3.1, still());
@@ -260,7 +263,7 @@
           if (q && G.phase === 'open' && onScr(GATE.x, GATE.y, 3)) PG().fx.ripple(q, sx(CKPT.x), sy(CKPT.y), T * 1.1, GOLD_HI, 0.6, 0.5 + 0.5 * Math.sin(t * 2), 1, false); });
         if (E.drawGround) { try { E.drawGround(c); } catch (e) {} }
         const B = PB(); if (G.phase === 'boss' && B && typeof B.drawGround === 'function') { try { B.drawGround(c); } catch (e) {} } }
-      function drawOver(c) { fxPass(c, (c2, q) => drawAir(c2, q));
+      function drawOver(c) { if (!(HG && HG.over(c))) /* vNEXT HD */ fxPass(c, (c2, q) => drawAir(c2, q));
         if (E.drawOver) { try { E.drawOver(c); } catch (e) {} }
         const B = PB(); if (G.phase === 'boss' && B && typeof B.drawOver === 'function') { try { B.drawOver(c); } catch (e) {} } }
 

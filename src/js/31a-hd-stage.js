@@ -3,6 +3,7 @@
    direction in each dungeon the same, including the transitional mechanics / machines". Only what is SEEN changes: no rule, map, hit area, timing or
    number is touched from here.
      HD.rift(id, { light: (X, self) => name, cap })      a rift that is drawn this way; light: a name of AF_ART.LIGHTS (HD.light adds one) for the stage now made
+     (o.when(X, self) -> false: this stage stays as it was; o.solo: the rift's old loading jobs are left out)
      HD.light(name, { l, key, sky, gnd, rim, shade, ink })   a light of its own (30a2 LIGHTS says what each is)
      HD.use(id, name, o)     a part of a rift's picture. All optional; ctx = { X, self, H, S (the stage's spec), F, land (its biome), stage (index or 'gate'), low, C (the Belfry's own context: BEL.ctx) }:
          jobs(ctx) -> [fn]        run one by one behind the loading screen (AF_ART is open)          start(ctx)     the stage is made
@@ -24,7 +25,7 @@ var HD = (() => {
   const res = X => { const T = X.TS ? X.TS() : 47; return T * Math.max(1, Math.round(T * Math.min(X.SK ? X.SK() : 1, 1.5))) / T * (low() ? 0.6 : 1); };
   function end() { const was = CTX; if (!was) return; each('leave'); CTX = null; if (have) AF_ART.leave(); }
   function begin(id, X, self, H) {
-    end(); const R = RIFTS.get(id); if (!R || !have || W1.__HD === 0 || !X || !X.F) return null; const S = (self && self.S) || {};
+    end(); const R = RIFTS.get(id); if (!R || !have || W1.__HD === 0 || !X || !X.F) return null; if (R.when && !R.when(X, self)) return null; /* vNEXT HD: (a rift of which only some stages are drawn this way yet: Rift 8's gate, 35e3) */ const S = (self && self.S) || {};
     const c = { id, X, self, H, S, F: X.F, land: S.biome || X.F.biome, stage: X.F.rift ? X.F.rift.stage : 0, low: low(), C: null }; try { c.C = typeof BEL !== 'undefined' && id === 'belfry' ? BEL.ctx(X) : null; } catch (e) {}
     let light = 'lower'; try { light = (typeof R.light === 'function' ? R.light(X, self) : R.light) || light; } catch (e) { say('light', e); }
     AF_ART.enter({ cap: low() ? 9e6 : R.cap || 22e6, light, res: res(X), ranges: typeof R.ranges === 'function' ? R.ranges(c) : R.ranges }); if (!AF_ART.usable()) { AF_ART.leave(); return null; }
@@ -37,7 +38,7 @@ var HD = (() => {
         update(dt) { if (a.update) a.update(dt); if (mine()) each('update', dt); },
         drawGround(cv) { if (mine()) { AF_ART.setRes(res(X)); AF_ART.pump(3); each('under', cv); } if (a.drawGround) a.drawGround(cv); if (mine()) each('ground', cv); },
         drawOver(cv) { if (a.drawOver) a.drawOver(cv); if (mine()) each('over', cv); } }); };
-    Rf.preload = function (P) { let L = []; try { L = (pl && pl.apply(this, arguments)) || []; } catch (e) {} if (!CTX || CTX.id !== id) return L; AF_ART.setRes(res(CTX.X)); /* (the stage was made before the screen was laid out) */ const J = []; for (const p of parts(id)) if (p.jobs) { try { for (const j of p.jobs(CTX, P) || []) J.push(j); } catch (e) { say(p.name + '.jobs', e); } }
+    Rf.preload = function (P) { let L = []; const R0 = RIFTS.get(id), solo = CTX && CTX.id === id && R0 && R0.solo; /* vNEXT HD: (solo: nothing of the old look is made at all) */ try { L = (!solo && pl && pl.apply(this, arguments)) || []; } catch (e) {} if (!CTX || CTX.id !== id) return L; AF_ART.setRes(res(CTX.X)); /* (the stage was made before the screen was laid out) */ const J = []; for (const p of parts(id)) if (p.jobs) { try { for (const j of p.jobs(CTX, P) || []) J.push(j); } catch (e) { say(p.name + '.jobs', e); } }
       return J.concat(L, [() => { AF_ART.jobs().forEach(j => { try { j(); } catch (e) {} }); }]); }; }
   const S = {
     __parts: parts, gpu, mem: () => (have ? Object.assign(AF_ART.mem(), { why: AF_ART.S.why }) : null), on: id => !!CTX && gpu() && (!id || CTX.id === id), ctx: () => CTX, end, low,
