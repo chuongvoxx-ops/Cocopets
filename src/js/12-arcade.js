@@ -652,7 +652,7 @@ function arcFrame(ms) {
   c.restore(); if (SPq) { try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F && F.frameEnd) F.frameEnd(); else if (F && F.settle) F.settle(); } catch (e) {} }   /* (v439 SP: a wind pass still kept open is laid before the frame ends) (v440 SQ: and the run of merged passes: frameEnd) */
   SPt2 = performance.now();
   if (typeof retro !== 'undefined') retro.post(arcCanvas, c);   /* the old-film lens: a touch of chromatic aberration */
-  if (SPq) { const t3 = performance.now(); const iv = PERF.frame(ms, SPt1 - SPt0, SPt2 - SPt1, t3 - SPt2); if (arc.mode === 'dungeon') GQ.tick(iv, t3 - SPt0, live); if (typeof FPSM !== 'undefined') FPSM.tick(ms, 1); }   /* (v439 SP: the drawn arcade frame: its interval and JS time for the readout and Auto; the frame counter counts drawn frames) */
+  if (SPq) { const t3 = performance.now(); const iv = PERF.frame(ms, SPt1 - SPt0, SPt2 - SPt1, t3 - SPt2); if (arc.mode === 'dungeon') { GQ.tick(iv, t3 - SPt0, live); if (live) SURGE.tick(iv, FXB.ess, GQ.level() === 3); /* v643 */ } if (typeof FPSM !== 'undefined') FPSM.tick(ms, 1); }   /* (v439 SP: the drawn arcade frame: its interval and JS time for the readout and Auto; the frame counter counts drawn frames) */
 }
 function togglePause(force) {
   if (arc.state !== 'play') return;
@@ -705,6 +705,7 @@ function closeArcade(quiet) {
   lastStatAt = Date.now();
   if (!quiet) devRun = null;   // v489 DV: a real leave ends the Level chooser's pass (09b); a Retry or Next (quiet) keeps it
   if (!quiet && mapOpen) renderMapTab();
+  else if (mapOpen) setTimeout(() => { try { const cv = document.querySelector('#worldCanvas canvas'); if (mapOpen && !arc.open && cv && cv.width < 2) renderMapTab(); } catch (e) {} }, 0);   /* v641: (31z let the chart's picture go while the stage ran) */
   if (arc.mode === 'dungeon') saveSoon();
   arc.mode = null;
 }

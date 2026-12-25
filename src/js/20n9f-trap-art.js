@@ -316,7 +316,7 @@ var TRAP_ART = (() => {
   let LIVE = new WeakMap();   // (each saw's sparks: cosmetic, its own dice, never the game's)
   function saw(c, t, sx, sy, T, gt, near, bio) { if (off() || !BP() || t.px == null) return false; const L = lightOf(bio), P = pxOf(c, T);
     const rail = sprite('rail', railKey(t), P, L), bl = sprite('blade', 1, P, L), sd = sprite('sheen', 1, P, L); if (!rail || !bl || !sd) return false;
-    STATS.draws++; const f = T / P, hz = /h$/.test(railKey(t)), X0 = sx(t.x0), Y0 = sy(t.y0) + T * 0.06, bx = sx(t.px), by = sy(t.py) - T * 0.16, cut = sy(t.py) + T * 0.115;
+    STATS.draws++; const f = T / P, hz = /h$/.test(railKey(t)), X0 = sx(t.x0), Y0 = sy(t.y0) + T * 0.06, bx = sx(t.px), by = sy(t.py) - T * 0.16, cut = sy(t.py) + T * (self.BELP_HD && BELP_HD.on() ? 0.068 : 0.115); /* v642 HD: (the modelled rail's slot lies higher: the blade stood on its front plank) */
     c.drawImage(rail.cv, X0 - rail.ax * f, Y0 - rail.ay * f, rail.cv.width * f, rail.cv.height * f);
     // the slot's mouth darkened under the blade, then the blade (turned, cut by the slot's lip), its fixed sheen and shade
     c.save(); c.beginPath(); c.rect(bx - T * 0.7, by - T * 0.7, T * 1.4, cut - (by - T * 0.7)); c.clip();
