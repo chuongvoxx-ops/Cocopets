@@ -2568,7 +2568,7 @@ GAMES.dungeon = {
       if (m.venom > 0) { c.fillStyle = '#9BE07A'; for (let i = 0; i < Math.min(3, m.venom); i++) { c.beginPath(); c.arc(X + (i - 1) * r * 0.5, Yg - z - r * 1.15 - Math.abs(Math.sin(g.t * 4 + i)) * 4, 2.6, 0, 6.283); c.fill(); } }
       if (m.type === 'gremlin') { const w = Math.max(28, r * 2.4); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(X - w / 2, Yg - z - r - 16, w, 5); c.fillStyle = '#9BD15E'; c.fillRect(X - w / 2 + 1, Yg - z - r - 15, (w - 2) * clamp(m.life / 15, 0, 1), 3); }
       if (m.hp < m.maxhp && lit && m.type !== 'gremlin' && !(m.hdDraw && m.calLeader) /* v639 HD: a modelled leader has its own bar above its head (20zz9) */) { const w = Math.max(22, r * 2), hu = (m.hdUp || 0) * r; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(X - w / 2, Yg - z - r - hu - 10, w, 5); c.fillStyle = m.elite ? '#FFD447' : m.pile ? '#EDE6D6' : '#FF5C5C'; c.fillRect(X - w / 2 + 1, Yg - z - r - hu - 9, (w - 2) * Math.max(0, m.hp / m.maxhp), 3); }
-      if (m.elite && lit && hyp(m.x - me.x, m.y - me.y) < 5.5) GFX.textS(c, m.ename, X, Yg - z - r - 22, 10, AFFIXES[m.affixes[0]].color);
+      if (m.elite && lit && hyp(m.x - me.x, m.y - me.y) < 5.5) GFX.textS(c, m.ename, X, Yg - z - r * (1 + (m.hdUp || 0) /* vNEXT HD: above a modelled body's own height */) - 22, 10, AFFIXES[m.affixes[0]].color);
     }
     function drawBoss(c, m, X, Y, r) {
       c.save();
