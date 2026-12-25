@@ -54,6 +54,16 @@ recognisable: the same design, made properly. A player must know the place at on
 - A great beast's body comes out of its models' making in slices of a few ms; nothing is made in one go in play.
 - A lit wall or ground is not darkened twice: 20b's grade is off where HD is on.
 
+## What the Belfry's players taught (v640 - v648): do it right the first time
+* A thing you can walk behind is sorted by the line its foot stands on. A big arch or gate stands on the line of its BACK wall, never on that of what is in front of it (the north crystal's arch hid the pet). What can hide the pet fades (0.38) while the pet is behind it.
+* Nothing of the old look may stay beside the new: a stage with a doorway of its own sets its exit `{ hide: true }`; go through every state of every stage (shut, opening, open, won) and look for old art.
+* A guarded gate stands shut until its keeper has fallen, and shows it. The goal text says what to do now.
+* Text sits inside its box at every zoom and in the user's own font: measure it (measureText), never a fixed width.
+* A soft picture ends at alpha 0 before its picture's edge (grey boxes round shadows); shadow maps on an iPhone do not clamp the depth (studio `IOS=1` shows it).
+* Memory: about 100 MB for a stage's canvases and textures at the most; a canvas let go gets width = height = 1; nothing is made during play that can be made behind the loading screen.
+* Every copy of a GL canvas onto the game's own costs a phone dearly: at most 2 a part and frame, gather yours (EARTH_HD.batch is the example). Noise is read from a texture, not worked out for every pixel. Still things are baked pictures; only bodies are live.
+* No straight seams, no hard cuts, no patches of another colour where two pictures of the ground meet.
+
 ## The Garden of Unborn Stars (Rift 2): the design that stays
 A night forest that grows eggs instead of fruit, under three unmoving moons (cream, rose, jade), on islands of loam over a starry void, joined by bridges of braided thorny vines.
 Section 1 (`garden`, stages 0-2): near-black plum loam, dusty rose, muted jade moss, warm cream eggs that glow gold. Section 2 (`garden2`, 3-5): a cool jade-green ground under an aquamarine void.
@@ -73,3 +83,5 @@ Pictures: `RIFT=garden HTML=test.html OUT=dir /home/claude/work/slot-side.sh nod
 | Boss 2 | 338-gar-calyx.js | Calyx Astrum: new model and effects |
 | Guards | 339-gar-guards.js (`GAR_GUARDS`) | the dungeons' lesser bosses: Vesperax (Egg Orchard, for Briar), Raku (Conservatory, for Dust), Thornwake (Thorn Walks, for Root), as 31b10 does it |
 
+
+Every part's files are named 331 .. 339 (32a-32d are the earth skills). The parts begun in December stand on gar-hd already (333a, 333b, 334, 335a, 336, 338): look at them first; go on from what is good. 332 (void) is unfinished: /home/claude/work/garden/wip/332-gar-void.js.
