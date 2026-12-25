@@ -1,9 +1,9 @@
 /* ---------- HD (vNEXT) · CRYSTAL CORONATION, its new picture (32a the shared part, docs/EARTH-HD.md; every rule stays in 20k2f) ----------
    A crown of royal topaz grown out of the floor: one, two or three tiers of solid golden crystals in collars of broken dark stone. The old skill ray-cast every
-   spire for every pixel, twice, every frame; here each of the eighteen clusters is one baked picture and its charged twin (light all through it, cracks open).
+   spire for every pixel, twice, every frame; here each cluster is one baked picture and its charged twin (light all through it, cracks open).
      SHAPES   crystals as true cut solids: planes -> faces (JS) and the same planes as constants in the material (GLSL), which follows the sight line INTO the
               stone: bent at the face, thrown back by the far faces, through veils, specks and the hot core, darker and redder the longer its way
-     pictures (range earthcc, 3780..3819)   c<crown><i> a cluster (frame 0 plain, 1 charged); col<n>b / col<n>f the collar's far and near half (3 frames: it opens);
+     pictures (range earthcc, 3780..3819)   c<crown><i> a cluster (frame 0 plain, 1 charged); col<n>b / col<n>f the collar's far and near half (half open, open);
               stub<n> what stays in the collar after the burst (hot, cold); shard<n> 8 tumbling frames and one lying; bits: the pebbles and chips, all in one strip
      under(c, f, o)   the floor and the far half of the crowns;   over(c, f, o)   the near half, what flies, dust and light.   o: 20k2f's own things (HO there) ---------- */
 var EARTH_HD_CC = (() => {
@@ -68,6 +68,9 @@ var EARTH_HD_CC = (() => {
     s.n=bmp(s,a*.050+e4*.030+b*.008*fine(s,20.)-cr*.03+(top<.5?.05*floor(vn(p*vec3(6.,6.,22.))*4.)/4.:0.)); s.a*=(.40+.95*a)*(.72+.56*e4)*(1.+(g-.5)*.34*fine(s,60.))*(.86+.28*ce.z); s.a*=mix(vec3(.50,.47,.50),vec3(1.05,1.,.94),top); s.a*=1.-.68*cr; s.oc=mix(1.,.45,cr);
     float ed=(1.-sm(.4,1.8+4.*b,px)); s.a=mix(s.a,s.a*1.8+.03,ed*.55*sm(.25,.6,e4+.15)); float vg=(1.-sm(.01,.045,e))*sm(.55,.72,vn(p*3.+9.))*(1.-top); s.em=vec3(1.,.44,.06)*vg*.55; float lo=sm(.15,-.08,s.w.z)*sm(.75,.30,length(s.w.xy)); s.em+=vec3(1.,.36,.05)*lo*s.f0.x*(1.-.75*top)*(.6+.6*a); s.ro=.9;` });
 
+  /* the dark that lies round a foot (laid under the slabs, in their picture) */
+  A.mat(3782, { n: 'soft shade', g: `s.al=.74*sm(1.,.60,length(s.q));s.a=vec3(.012,.008,.014);s.em=vec3(0.);s.ro=1.;s.ri=0.;` });
+
   /* ================= the clusters ================= */
   const HT = [1.7 * 1.15, 2.25 * 1.15, 2.8 * 1.15], SZ7 = 1.15;   /* (as tall as at level 7; drawn a little smaller below) */
   const axis = (az, le) => [cos(az) * sin(le), sin(az) * sin(le), cos(le)];
@@ -75,10 +78,12 @@ var EARTH_HD_CC = (() => {
   function gem(k, x, y, z, ax, spin, h, seed, free) { const Z = V3.nrm(ax), t = V3.nrm(Math.abs(Z[2]) < 0.95 ? V3.cross([0, 0, 1], Z) : V3.cross([0, 1, 0], Z)), t2 = V3.cross(Z, t), X = V3.add(V3.mul(t, cos(spin)), V3.mul(t2, sin(spin))), Y = V3.cross(Z, X); return { g: solid(k), m: new Float32Array([X[0] * h, X[1] * h, X[2] * h, 0, Y[0] * h, Y[1] * h, Y[2] * h, 0, Z[0] * h, Z[1] * h, Z[2] * h, 0, x, y, z, 1]), f: [X[0], X[1], X[2], seed, Z[0], Z[1], Z[2], k + (free ? 0.5 : 0)] }; }
   const azOf = (k, i) => (i + k * 0.5) / 6 * TAU;
   /* how tall and how far it leans: the near ones are lower and lean out more (they hide less), the far ones stand up */
-  const near = (k, i) => sin(azOf(k, i)), tall = (k, i) => { const n = near(k, i); return HT[k] * (n > 0 ? mix(1, 0.80, n) : mix(1, 1.04, -n)) * (1 + (A.hsh(k, i, 3) - 0.5) * 0.10); }, leanOf = (k, i) => 0.27 + 0.13 * max(0, near(k, i)) + (A.hsh(k, i, 5) - 0.5) * 0.06;
+  /* the pictures: a tier's left half, laid mirrored for its right half (a crown is even); the inner tier wears the outer one's, smaller */
+  const FOLD = [[2, 1, 1, 2, 3, 3], [2, 1, 2, 3, 4, 3], [1, 1, 2, 3, 3, 2]], own = (k, i) => FOLD[k][i], pk = k => (k === 1 ? 1 : 2), flips = (k, i) => cos(azOf(k, i)) > 0.01, SCK = [HT[0] / HT[2], 1, 1];
+  const near = (k, i) => sin(azOf(k, i)), tall = (k, i) => { const n = near(k, i); return HT[k] * (n > 0 ? mix(1, 0.80, n) : mix(1, 1.04, -n)) * (1 + (A.hsh(pk(k), own(k, i), 3) - 0.5) * 0.10); }, leanOf = (k, i) => 0.27 + 0.13 * max(0, near(k, i)) + (A.hsh(pk(k), own(k, i), 5) - 0.5) * 0.06;
   function cluster(k, i) { const az = azOf(k, i), H = tall(k, i), le = leanOf(k, i), R = RND(k * 71 + i * 13 + 5), L = [], main = [0, 1, 2][(i + k) % 3], ax = axis(az, le), r = H * 0.12;
     L.push(gem(main, 0, 0, -0.03, ax, R.r(0, 6), H * 1.0, R.r(1, 9)));
-    const n = k === 0 ? 3 : 4 + (i % 2), a0 = az + R.s(0.4); for (let j = 0; j < n; j++) { const out = [0.15, 1.55, -1.45, 0.85, -0.75, 2.6][j] + R.s(0.22), a = a0 + out, hh = H * [0.50, 0.60, 0.42, 0.36, 0.30, 0.26][j] * R.r(0.9, 1.1), sp = 0.26 + 0.20 * (j / n) + R.s(0.05), b = axis(a, sp), q = V3.nrm(V3.add(V3.mul(ax, 0.75), V3.mul(b, 0.9))), d = r * R.r(0.95, 1.25); L.push(gem(hh > H * 0.45 ? 3 : 3 + (j % 2), cos(a) * d, sin(a) * d, -0.03, q, R.r(0, 6), hh, R.r(1, 9))); }
+    const n = 4 + (i % 2), a0 = az + R.s(0.4); for (let j = 0; j < n; j++) { const out = [0.15, 1.55, -1.45, 0.85, -0.75, 2.6][j] + R.s(0.22), a = a0 + out, hh = H * [0.50, 0.60, 0.42, 0.36, 0.30, 0.26][j] * R.r(0.9, 1.1), sp = 0.26 + 0.20 * (j / n) + R.s(0.05), b = axis(a, sp), q = V3.nrm(V3.add(V3.mul(ax, 0.75), V3.mul(b, 0.9))), d = r * R.r(0.95, 1.25); L.push(gem(hh > H * 0.45 ? 3 : 3 + (j % 2), cos(a) * d, sin(a) * d, -0.03, q, R.r(0, 6), hh, R.r(1, 9))); }
     return L; }
   const O = { h: 3, inkW: 0.9 }, CS = [0.62, 0.80, 1];   /* (CS: how large a crown's collars are) */
 
@@ -89,6 +94,7 @@ var EARTH_HD_CC = (() => {
     const T1 = pts.map(p => at(p, 0, 0.90)), T0 = pts.map(p => at(p, -th * 0.22, 1)), B0 = pts.map((p, i) => at(p, -th * (0.85 + 0.35 * A.hsh(i, seed, 3)), 0.86 + 0.1 * A.hsh(i, seed, 4)));
     const fan = (G, nn, fr) => { B.fr(fr); const m = V3.mul(G.reduce((a, b) => V3.add(a, b)), 1 / G.length), c0 = B.vert(m, nn, 0, 0, 0, 0), id = G.map(q => B.vert(q, nn, 0, 0, 1, 0)); for (let a = 0; a < id.length; a++) B.tri(c0, id[a], id[(a + 1) % id.length]); };
     B.m(ROCK).c(c); fan(T1, N, 1); for (let i = 0; i < n; i++) { const j = (i + 1) % n, q = (a, b, c2, d, fr) => { let nn = V3.nrm(V3.cross(V3.sub(b, a), V3.sub(d, a))); const m = V3.sub(V3.lerp(a, c2, 0.5), V3.lerp(T1[0], T1[3], 0.5)); if (V3.dot(nn, m) < 0) nn = V3.mul(nn, -1); fan([a, b, c2, d], nn, fr); }; q(T1[i], T1[j], T0[j], T0[i], 0.6); q(T0[i], T0[j], B0[j], B0[i], 0); } fan(B0, V3.mul(N, -1), 0); }
+  let SKIRT = null; const skirt = () => SKIRT || (SKIRT = (() => { const B = A.builder(1), r = 1.02; B.m(3782); B.quad([-r, -r, 0], [r, -r, 0], [r, r, 0], [-r, r, 0], [0, 0, 1], [-1, -1, 1, 1]); return B.done(); })());
   const STONE = ['#574C45', '#463E3B', '#62564B', '#3B3536'];
   function collar(n, half, open) { const B = A.builder(1), R = RND(n * 31 + 7), m = 9; let a0 = R.r(0, 1); for (let i = 0; i < m; i++) { const a = a0 + i / m * TAU + R.s(0.13), r1 = R.r(0.62, 0.84), l = R.r(0.26, 0.48), w = R.r(0.26, 0.58), th = R.r(0.09, 0.17), ti = R.r(0.40, 1.05), sd = 100 + n * 40 + i, c = STONE[(R() * 4) | 0], y = sin(a) * r1; if ((sin(a) > -0.12 ? 1 : -1) !== half) continue; slab(B, cos(a) * r1, y, a, w, l, th, ti * open, sd, c); }
     if (half < 0) { B.m(ROCK).c('#241D1C').fr(0.5); B.disc([0, 0, 0.004], 0.72, { rings: 3, seg: 22, wob: a => 1 + 0.10 * sin(a * 3 + n) + 0.07 * sin(a * 7 + n * 2), z: u => (u > 0.95 ? -0.01 : 0) }); }   /* the hole's dark floor */
@@ -98,14 +104,15 @@ var EARTH_HD_CC = (() => {
 
   /* ================= the pictures =================
      the strip of pebbles comes first: it is wider than half a page, so the kit opens its one large page and everything fits in 6 MB */
-  const NB = 4, BF = 5, BC = 0.44, NS = 4, SF = 6, SL = 0.80, PC = {}, VW = [0, CE, SE];
+  const NB = 4, BF = 5, BC = 0.44, NS = 4, SF = 6, SL = 0.70, PC = {}, VW = [0, CE, SE];
   const bits = () => { const L = []; for (let v = 0; v < NB; v++) for (let f = 0; f < BF; f++) { const B = A.builder(1), i = v * BF + f; B.at(0, 0, 0, { rz: 0.4 * v, rx: f / BF * TAU, ry: 0.5 + 0.3 * v }, () => { B.m(ROCK).c(STONE[v]).fr(0.5); B.rock([0, 0, 0], [0.155, 0.12 + 0.02 * v, 0.115], 7 + v * 3, { cuts: 9, rough: 0.14, flat: 1, sub: 1 }); }); const d = (i % 2) * 0.9; L.push({ g: B.done(), x: i * BC, y: VW[1] * d, z: VW[2] * d }); } return L; };
   /* a shard turning over (six pictures), then as it lies (the seventh) */
   const shard = v => (q, ph, f) => { const s = 7 + v, l = SL * [1, 0.86, 1.04, 0.92][v]; if (f >= SF) return [gem(s, 0, 0, l * 0.12, [0.94, 0.34, 0.06], 1 + v, l, 3 + v, true)]; const a = f / SF * TAU + v; return [gem(s, 0, 0, 0, [cos(a) * 0.92, sin(a) * 0.55, sin(a) * 0.80], a + v, l, 3 + v, true)]; };
   const stub = n => { const R = RND(n + 60), L = [gem(5, 0, 0, -0.03, [0.10 - 0.2 * n, 0.08, 1], n * 2.4 + 0.6, 0.92, 2.2 + n * 3)]; for (let j = 0; j < 4; j++) { const a = 0.4 + j * 1.55 + n + R.s(0.3), h = [0.62, 0.46, 0.56, 0.38][j] * R.r(0.9, 1.1); L.push(gem(6, cos(a) * 0.36, sin(a) * 0.36, -0.03, axis(a, 0.28 + R.r(0, 0.2)), R.r(0, 6), h, 1.7 + j + n * 4)); } return L; };
   HD.skill('coronation', { range: RG, get pens() { return [PEN]; }, free() { for (const k in PC) delete PC[k]; }, pics: E => { for (const k in PC) delete PC[k]; const L = [], P = (k, src, o) => L.push(() => (PC[k] = E.pic(RG + ':' + k, src, o)));
-    P('bits', bits, { h: 0.5, ink: 0.4 }); for (let k = 2; k >= 0; k--) for (let i = 0; i < 6; i++) P('c' + k + i, () => cluster(k, i), { h: 2.4, frames: 2, inkW: 0.9 });
-    for (let v = 0; v < NS; v++) P('shard' + v, shard(v), { h: 1, frames: SF + 1, ink: 0.4 }); for (let n = 0; n < 2; n++) { for (const h of [-1, 1]) P('col' + n + (h < 0 ? 'b' : 'f'), (q, ph, f) => [{ g: collar(n, h, [0.25, 0.65, 1][f]), f: [0.7] }], { h: 1, frames: 3 }); P('stub' + n, () => stub(n), { h: 1, frames: 2 }); } return L; } });
+    P('bits', bits, { h: 0.5, ink: 0.4 }); for (const [k, i] of [[2, 3], [1, 4], [2, 2], [1, 3], [2, 1], [1, 2], [1, 1]]) P('c' + k + i, () => cluster(k, i), { h: 2.4, frames: 2, inkW: 0.9 });   /* (the tall ones first: they fill the page better) */
+    for (let n = 0; n < 2; n++) for (const h of [-1, 1]) P('col' + n + (h < 0 ? 'b' : 'f'), (q, ph, f) => (h < 0 ? [{ g: collar(n, h, [0.45, 1][f]), f: [0.7] }, { g: skirt(), blend: true, noInk: true, noShadow: true }] : [{ g: collar(n, h, [0.45, 1][f]), f: [0.7] }]), { h: 1, frames: 2 });
+    for (let n = 0; n < 2; n++) P('stub' + n, () => stub(n), { h: 1, frames: 2 }); for (let v = 0; v < NS; v++) P('shard' + v, shard(v), { h: 1, frames: SF + 1, ink: 0.4 }); return L; } });
 
   /* ================= the pen ================= */
   const PEN = HD.pen('earthcc pen', {
@@ -149,16 +156,16 @@ var EARTH_HD_CC = (() => {
   const MX = []; function veil(o, r, Hd, wd) { const T = o.T, H = o.H, px = H.sx(o.me.x), py = H.sy(o.me.y) - T * 0.45, top = r.y - Hd; let a = 1; { const dx = Math.abs(px - r.x - r.lx * 0.5) / (wd + T * 0.30); if (py < r.y + T * 0.1 && py > top - T * 0.1) a = min(a, mix(0.42, 1, ss(0.62, 1.05, dx))); } for (let q = 0; q < MX.length; q += 2) { const mx = MX[q], my = MX[q + 1]; if (my < r.y && my > top) a = min(a, mix(0.60, 1, ss(0.55, 1.0, Math.abs(mx - r.x - r.lx * 0.5) / (wd + T * 0.18)))); } return a; }
   function crowns(c, o, front) { const { t, T, out } = o, sz = sized(o), L = gather(o, front), ch = ss(o.HOLD, o.HOLD + o.CHG, t); if (!L.length) return; if (front) { MX.length = 0; for (const m of o.H.living()) MX.push(o.H.sx(m.x), o.H.sy(m.y) - T * 0.4); }
     for (const r of L) { const { k, i } = r, p = t - o.ER(k) - i * 0.018, xb = o.XB(k), S = CS[k] * sz * T, Tz = T * sz, n = (k + i) % 2, H = tall(k, i) * Tz, le = leanOf(k, i), ux = sin(le) * cos(r.az) * H, uy = (cos(le) * CE - sin(le) * sin(r.az) * SE) * H; r.lx = ux;
-      const A0 = out * (front ? (t < xb + 0.07 ? veil(o, r, uy, GX[k] * Tz * 0.72) : max(0.72, veil(o, r, 0.5 * S, 0.5 * S))) : 1); r.A = A0; const cb = PC['col' + n + 'b'], cf = PC['col' + n + 'f'], pic = PC['c' + k + i];
+      const A0 = out * (front ? (t < xb + 0.07 ? veil(o, r, uy, GX[k] * Tz * 0.72) : max(0.72, veil(o, r, 0.5 * S, 0.5 * S))) : 1); r.A = A0; const cb = PC['col' + n + 'b'], cf = PC['col' + n + 'f'], pic = PC['c' + pk(k) + own(k, i)], fl = flips(k, i), Tp = Tz * SCK[k];
       if (t < xb + 0.07) { /* standing */
-        const g = grown(p - 0.034), fr = p < 0.045 ? 0 : p < 0.095 ? 1 : 2, tr = ch * ch * T * 0.026 * (t < xb ? 1 : 0), jx = sin(t * 71 + i * 2.1) * tr, jy = sin(t * 59 + i) * tr * 0.4, ca = A0; put(c, cb, fr, r.x, r.y, S, ca);
-        const al = t < xb ? A0 : A0 * (1 - (t - xb) / 0.07), x = r.x + jx - ux * (1 - g), y = r.y + jy + uy * (1 - g); if (!put(c, pic, 0, x, y, Tz, 0)) continue; const P0 = pic.fr[0], P1 = pic.fr[1], vF = P0.ay, vT = P0.ay - uy / B0.s, cut = g < 1 ? (r.y + 0.17 * S - B0.y) / B0.s : P0.h; rows(c, P0, 0, cut, al);
+        const g = grown(p - 0.034), fr = p < 0.075 ? 0 : 1, tr = ch * ch * T * 0.026 * (t < xb ? 1 : 0), jx = sin(t * 71 + i * 2.1) * tr, jy = sin(t * 59 + i) * tr * 0.4, ca = A0; put(c, cb, fr, r.x, r.y, S, ca);
+        const al = t < xb ? A0 : A0 * (1 - (t - xb) / 0.07), x = r.x + jx - ux * (1 - g), y = r.y + jy + uy * (1 - g); if (!put(c, pic, 0, x, y, Tp, 0)) continue; if (fl) c.setTransform(-Q.a, 0, 0, Q.a, Math.round(2 * (Q.e + x * Q.a)) - Q.e, Q.f); const P0 = pic.fr[0], P1 = pic.fr[1], vF = P0.ay, vT = P0.ay - uy / B0.s, cut = g < 1 ? (r.y + 0.17 * S - B0.y) / B0.s : P0.h; rows(c, P0, 0, cut, al);
         const hot = Math.exp(-p * 4.2) * 0.95; if (hot > 0.02) rows(c, P1, 0, cut, al * hot);
         const hc = (t - (o.LAST + 0.35 + k * 0.12 + i * 0.045)) / 0.95; if (hc > -0.15 && hc < 1.2 && ch < 0.5) band(c, P1, vT, vF, hc, 0.17, al * 0.60);
         if (ch > 0.01) { if (ch < 0.97) flood(c, P1, vT, vF, ch * 1.24, al * (0.55 + 0.45 * ch)); else rows(c, P1, 0, P1.h, al); }
-        put(c, cf, fr, r.x, r.y, S, ca); }
+        if (fl) c.setTransform(Q.a, 0, 0, Q.a, Q.e, Q.f); put(c, cf, fr, r.x, r.y, S, ca); }
       if (t >= xb) { /* what is left: the snapped stubs in their collar; they cool; then one after another they sink, the slabs fall shut and lie flat */
-        const q = t - xb, e = cl((t - o.XL - 0.80 - 0.30 * hs(r.n, 7, 1)) / 0.66), dn = e * e * 0.5 * S, fr = e < 0.18 ? 2 : e < 0.42 ? 1 : 0, al = A0 * (1 - ss(0.70, 1, e)), sq = 1 - 0.42 * ss(0.30, 1, e), st = PC['stub' + n]; if (al < 0.01) continue; if (t >= xb + 0.07) put(c, cb, fr, r.x, r.y, S, al, sq);
+        const q = t - xb, e = cl((t - o.XL - 0.80 - 0.30 * hs(r.n, 7, 1)) / 0.66), dn = e * e * 0.5 * S, fr = e < 0.30 ? 1 : 0, al = A0 * (1 - ss(0.70, 1, e)), sq = 1 - 0.42 * ss(0.30, 1, e), st = PC['stub' + n]; if (al < 0.01) continue; if (t >= xb + 0.07) put(c, cb, fr, r.x, r.y, S, al, sq);
         const cool = ss(0.10, 0.95, q); if (e < 0.8 && put(c, st, 0, r.x, r.y + dn, S, 0)) { const cut = (r.y + 0.16 * S - B0.y) / B0.s, a2 = al * ss(0, 0.05, q); rows(c, st.fr[0], 0, cut, a2); rows(c, st.fr[1], 0, cut, a2 * (1 - cool)); } put(c, cf, fr, r.x, r.y, S, al, sq); } } c.globalAlpha = 1; }
 
   /* ================= under: the floor, then the far half ================= */
@@ -169,8 +176,7 @@ var EARTH_HD_CC = (() => {
     /* light under the whole of it: only while it gathers, breaks and charges */
     { const g = (0.10 * ss(0, 1, t / o.TR) * (1 - ss(o.LAST, o.LAST + 0.7, t)) + 0.16 * pulse + 0.24 * ch) * out; if (g > 0.045) P.floor('glow', X, Y, RR * 0.72, g, FLR, 0.2); }
     /* shadows of what stands, the light at its foot */
-    for (const r of REC) { const { k, i } = r; if (k >= o.NCR) break; const p = t - o.ER(k) - i * 0.018; if (p < 0) continue; const R = o.crowns[k].R, x = H.sx(o.cx + cos(r.az) * R), y = H.sy(o.cy + sin(r.az) * R * SE), xb = o.XB(k), g = min(1, grown(p)), Hh = tall(k, i) * T * sz, S = CS[k] * sz * T, st = t < xb ? 1 : 1 - ss(0, 0.10, t - xb), end = 1 - ss(0.45, 1, (t - o.XL - 0.80 - 0.30 * hs(r.n, 7, 1)) / 0.66);
-      P.floor('pool', x + 0.04 * S, y + 0.03 * S, S * 0.94, 0.55 * out * end * ss(0, 0.08, p), PAL);
+    for (const r of REC) { const { k, i } = r; if (k >= o.NCR) break; const p = t - o.ER(k) - i * 0.018; if (p < 0) continue; const R = o.crowns[k].R, x = H.sx(o.cx + cos(r.az) * R), y = H.sy(o.cy + sin(r.az) * R * SE), xb = o.XB(k), g = min(1, grown(p)), Hh = tall(k, i) * T * sz, S = CS[k] * sz * T, st = t < xb ? 1 : 1 - ss(0, 0.10, t - xb);
       if (st > 0.01) { const le = leanOf(k, i), L = Hh * g * 0.62, dx = (0.55 / 0.74 * cos(le) + sin(le) * cos(r.az)) * L, dy = (-0.42 / 0.74 * cos(le) + sin(le) * sin(r.az)) * L * SE, ln = Math.hypot(dx, dy) || 1, w = S * 0.46; P.quad('shade', x + dx * 0.5, y + dy * 0.5, dx * 0.55, dy * 0.55, -dy / ln * w * 0.7, dx / ln * w * 0.7, 0.42 * out * st, PAL); }
       const lg = (Math.exp(-p * 4.5) * 0.75 + 0.50 * ch * (t < xb ? 1 : 0)) * out; if (lg > 0.11) P.floor('glow', x, y, T * (0.62 + 0.16 * k), lg, FLR, 0.8); }
     /* each tier's front: it ends at that tier's true reach */
@@ -206,6 +212,6 @@ var EARTH_HD_CC = (() => {
     if (t > o.XL + 0.8) for (const r of REC) { if (r.k >= o.NCR) break; const e = (t - o.XL - 0.80 - 0.30 * hs(r.n, 7, 1)) / 0.66 - 0.30; if (e <= 0 || e >= 0.7) continue; const R = o.crowns[r.k].R, w = CS[r.k] * sz * T * (0.70 + 0.5 * e); P.box('dust', H.sx(o.cx + cos(r.az) * R), H.sy(o.cy + sin(r.az) * R * SE) - w * 0.12, w, w * 0.55, 0.75 * out * sin(e / 0.7 * Math.PI), SAND, r.n * 1.3, 0.30 + e, 0, 0, 0.8); }
     P.flush(c, t); c.restore(); return true; }
 
-  return { under, over, PEN, PC, collar, CS, SH, solid, gem, cluster, azOf, tall, leanOf, GEM, ROCK, HT, O };
+  return { under, over, PEN, PC, own, pk, flips, SCK, collar, CS, SH, solid, gem, cluster, azOf, tall, leanOf, GEM, ROCK, HT, O };
 })();
 if (typeof self !== 'undefined') self.EARTH_HD_CC = EARTH_HD_CC;
