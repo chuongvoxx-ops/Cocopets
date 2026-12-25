@@ -24,7 +24,7 @@
   const GL = () => (typeof AF_CYMBREL !== 'undefined' && AF_CYMBREL) || null;
 
   AF_BOSS.guest('cymbrel', {
-    r: 1.0, speed: 3.6, turn: 3.2, far: 8, leash: 13, cycle: 6,
+    r: 1.0, tall: 0.55, speed: 3.6, turn: 3.2, far: 8, leash: 13, cycle: 6,
     col: { tell: '#FF7E98', edge: '#8A1F3C', body: '#2FB9AC', bar: '#F0567E' },
     policy: [{ when: 'open', late: true, alt: [5, 3] }, { when: 'open', alt: [1, 3, 2] }, { after: 1, m: 2 }, { when: 'contact', alt: [0, 4] }, { after: 2, m: 0 }, { when: 'far', alt: [1, 3] }, { when: 'flanked', m: 0 }, { after: 3, m: 4 }],
     fallback: [1, 4, 2, 3, 0],
