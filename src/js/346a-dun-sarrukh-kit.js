@@ -10,7 +10,7 @@ const DUN1 = (() => {
   if (typeof AF_B2 === 'undefined' || typeof AF_ART === 'undefined' || typeof HD === 'undefined' || typeof DUN_SARRUKH === 'undefined' || !DUN_SARRUKH) return null;
   const { sin, cos, max, min, pow, abs, sqrt, hypot, PI, TAU, GY, ZK, cl, lerp, ss, hash, add, mul, nrm, floor, part, low } = AF_B2, rng = s => AF_ART.rnd(s), ROCK = DUN_SARRUKH.M.ROCK, M = DUN_SARRUKH.M;
   /* the sand of the land it stands in: ochre under the jaw (Sarrukh), rust on the flats (Oneira) */
-  let LAND = 0; const TINT = [[0.88, 0.91, 0.97], [1.03, 0.62, 0.47]], land = v => { LAND = v; };
+  let LAND = 0; const TINT = [[0.88, 0.91, 0.97], [0.93, 0.56, 0.46]], land = v => { LAND = v; };
   /* ================= painted once ================= */
   const SPR = new Map(), spr = (k, w, h, f) => { let c = SPR.get(k); if (!c) { c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); f(g, w, h); const q = TINT[LAND]; if (q && !/mote|ember|hum|blob/.test(k)) { const D = g.getImageData(0, 0, w, h), a = D.data; for (let i = 0; i < a.length; i += 4) for (let j = 0; j < 3; j++) a[i + j] = min(255, a[i + j] * q[j]); g.putImageData(D, 0, 0); } SPR.set(k, c); } return c; };
   const rad = (g, x, y, r, L) => { const q = g.createRadialGradient(x, y, 0, x, y, r); for (const [o, c] of L) q.addColorStop(o, c); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
