@@ -119,7 +119,7 @@ Pictures: `RIFT=dunes HTML=.. OUT=.. node tests/_rifthd-shots.js <one stage>`; t
 | Monsters | 345*-dun-mons*.js | dune skitter, hollow grub, echo manta, dune skeleton, bone archer, the brood called by bosses, dune mound, tentacle anchor, their attacks' effects, leaders' marks |
 | Boss 1, 2 | 346*-dun-sarrukh*.js, 347*-dun-oneira*.js | Sarrukh, Oneira: new models, moves' effects, warnings, entrance, defeat |
 | Boss 3 | 348*-dun-thul*.js | Thul-Ammon: new model (head, eye, tentacles, anchors), effects, warnings, entrance, defeat, the Echo Sigil of the sealing (20m4 asks) |
-| Guards | 349-dun-guards.js (`DUN_GUARDS`), 349b, 349c, 349d | three beasts of the desert's own for Sand, Echo and Jaw: ASHKAR the Buried Bell-Scale (a pangolin of sandstone and brass tablets; stage 0), CYMBREL the Red Echo (a frilled lizard whose frill is panes of rose crystal; stage 3), MORROW the Barrow Jackal (a grave-lantern jackal of bone and green soul fire; stage 6); as 339 / 339b / 339c do it |
+| Guards | 349-dun-guards.js (`DUN_GUARDS`), 349b/c, 349d/e, 349f/g (rules / body of each) | three beasts of the desert's own for Sand, Echo and Jaw: ASHKAR the Buried Bell-Scale (a pangolin of sandstone and brass tablets; stage 0), CYMBREL the Red Echo (a frilled lizard whose frill is panes of rose crystal; stage 3), MORROW the Barrow Jackal (a grave-lantern jackal of bone and green soul fire; stage 6); as 339 / 339b / 339c do it |
 
 ## Leviathan and the Gate of Pisces (vNEXT)
 The Pisces Anima remade as Samael was (31s1-31s3): new body, new ice, the same moves, numbers and timings; the gate (20zj, the Silverline Basin) and its boss fight (20zj2) with it. The user's concept sheet is the guide for the look; it stays out of the repo.
