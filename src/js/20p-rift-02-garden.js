@@ -474,9 +474,9 @@
     let laneTex = null, lanePat = null;
     function paintLaneGP(c) { const G = GPP(); if (!G) return false; const T = X.Tz(), W = X.W(), Hh = X.H(), t = S.t, m = c.getTransform(), k = Math.min(2, Math.max(0.5, Math.hypot(m.a, m.b))), P = G.qP(T * k);
       const tx = G.texNear('mlane', P, 0.35);   /* (one already made near this sharpness: no repaint while the camera glides) */ if (!tx) return false; if (laneTex !== tx) { laneTex = tx; lanePat = c.createPattern(tx.cv, 'repeat-y'); }
-      c.save(); c.fillStyle = '#0A0512'; c.fillRect(0, 0, W, Hh);
+      c.save(); if (!(typeof GAR_VOID !== 'undefined' && GAR_VOID.march(c, W, Hh, T, t, S.scroll))) {   /* vNEXT HD: (332: the void runs by under the lane) */ c.fillStyle = '#0A0512'; c.fillRect(0, 0, W, Hh);
       try { const sp = DunWorld.pattern('gardenvoid', k); sp.setTransform(new DOMMatrix([1 / k, 0, 0, 1 / k, 0, (S.scroll * T * 0.22) % 4096])); c.fillStyle = sp; c.fillRect(0, 0, W, Hh); } catch (e) {}
-      G.vista(c, W, Hh, 0, -S.scroll * T * 2, t);
+      G.vista(c, W, Hh, 0, -S.scroll * T * 2, t); }
       const Xa = X.sx(LX0 - 1), Xb = X.sx(LX1 + 1), Yt = Math.max(-20, X.sy(1)), Yb = Math.min(Hh + 20, X.sy(ML + 1));
       if (Yb > Yt) { for (const [x0, dir] of [[X.sx(LX0), -1], [X.sx(LX1), 1]]) { const gg = c.createLinearGradient(x0, 0, x0 + dir * T * 1.3, 0); gg.addColorStop(0, 'rgba(6,2,10,.85)'); gg.addColorStop(1, 'rgba(6,2,10,0)'); c.fillStyle = gg; c.fillRect(Math.min(x0, x0 + dir * T * 1.3), Yt, T * 1.3, Yb - Yt); }
         lanePat.setTransform(new DOMMatrix([T / tx.P, 0, 0, T / tx.P, Xa, X.sy(S.tread)])); c.fillStyle = lanePat; c.fillRect(Xa, Yt, Xb - Xa, Yb - Yt);
