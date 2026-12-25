@@ -3443,6 +3443,7 @@ GAMES.dungeon = {
       { const M = c.getTransform(); snOn = !M.b && !M.c && M.a === M.d && M.a >= 1.5; snK = M.a; snE = M.e; snF = M.f; }
       shX = cam.sm ? (Math.random() - 0.5) * cam.sm * 2 : 0; shY = cam.sm ? (Math.random() - 0.5) * cam.sm * 2 : 0;
       const rolled = Math.abs(g.roll.a) > 1e-4; if (rolled) { c.save(); c.translate(W / 2, H / 2); c.rotate(-g.roll.a); c.translate(-W / 2, -H / 2); }   /* v571 R13: the camera's roll (Rift 13's ceilings and walls): the world turns about the screen's centre; the HUD stays upright */
+      if (typeof AF_ART !== 'undefined' && AF_ART && AF_ART.tick) { if (rolled) AF_ART.tock(); else AF_ART.tick(sx(0), sy(0), Tz(), c.canvas.width); }   /* vNEXT: the live pictures of the last frame, all in one copy (30a2, the sheet) */
       drawWorld(c); if (FR && FR.lay) FR.lay(c); /* FA: light and mist lying on the forest's ground, under every warning */ if (PF) PF('world');
       if (ELEM) ELEM.draw(c, 'floor');   /* v450 MD: an elemental move's own floor (Moby Dick's ocean), under every warning, trap and pickup */
       // fog over the unexplored
@@ -3608,6 +3609,7 @@ GAMES.dungeon = {
       if (AN) AN.drawCine(c, W, H);
       if (PF) PF('fx');
       if (rolled) c.restore();
+      if (typeof AF_ART !== 'undefined' && AF_ART && AF_ART.tock) AF_ART.tock();   /* vNEXT */
       if (!(RIFT && RIFT.hideHud && RIFT.hideHud())) drawHUD(c); if (PF) PF('hud');   /* (v388 R: the sealing plays without the HUD) */
       if (RIFT) RIFT.drawOver(c);
       drawBanners(c); if (PF) PF('banners');
