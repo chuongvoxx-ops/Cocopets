@@ -486,7 +486,7 @@
       G.vista(c, W, Hh, 0, -S.scroll * T * 2, t); }
       const Xa = X.sx(LX0 - 1), Xb = X.sx(LX1 + 1), Yt = Math.max(-20, X.sy(1)), Yb = Math.min(Hh + 20, X.sy(ML + 1));
       if (Yb > Yt) { if (!HL /* vNEXT HD: (its lips end by themselves) */) for (const [x0, dir] of [[X.sx(LX0), -1], [X.sx(LX1), 1]]) { const gg = c.createLinearGradient(x0, 0, x0 + dir * T * 1.3, 0); gg.addColorStop(0, 'rgba(6,2,10,.85)'); gg.addColorStop(1, 'rgba(6,2,10,0)'); c.fillStyle = gg; c.fillRect(Math.min(x0, x0 + dir * T * 1.3), Yt, T * 1.3, Yb - Yt); }
-        lanePat.setTransform(new DOMMatrix([T / tx.P, 0, 0, T / tx.P, Xa, X.sy(S.tread)])); c.fillStyle = lanePat; c.fillRect(Xa, Yt, Xb - Xa, Yb - Yt);
+        lanePat.setTransform(new DOMMatrix([T / tx.P, 0, 0, T / tx.P, Xa, X.sy(S.tread)])); c.fillStyle = lanePat; if (HL) GAR_GROUND.laneRun(c, X, Xa, Xb); else c.fillRect(Xa, Yt, Xb - Xa, Yb - Yt);   /* vNEXT HD (331): its two ends are ragged lips of their own */
         if (Yb < Hh && !HL) { c.fillStyle = '#1F3D35'; c.fillRect(X.sx(LX0), Yb - 3, X.sx(LX1) - X.sx(LX0), 6); } }
       // the lip's buds, the moss's light (GPU): a glow on every few rows of the lips
       const Gq = typeof st !== 'undefined' && st && st.lowFx ? null : GPU(c); if (Gq) { const wy = ys => S.y + (ys - X.sy(S.y)) / T, q0 = Math.floor(wy(Math.max(0, Yt)) - S.tread) - 1, q1 = Math.ceil(wy(Math.min(Hh, Yb)) - S.tread) + 1;
