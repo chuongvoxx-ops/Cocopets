@@ -18,7 +18,7 @@ const AF_WARM = (() => {
   const KIT = {};
   function kit(id) {
     if (KIT[id]) return KIT[id]; const two = typeof AF_B2 !== 'undefined' && AF_B2.MODELS[id], one = typeof AF_BM !== 'undefined' && AF_BM.DEF[id];
-    if (two) return (KIT[id] = { range: 'boss2', made: () => !!two.parts, job: () => two.job || (two.job = two.making()), done() { two.job = null; }, meshes: () => two.parts.map(p => p.g), free: () => two.free(), bytes: () => two.bytes() });
+    if (two) return (KIT[id] = { range: two.D.range || 'boss2' /* (vNEXT HD: a guest's own range) */, made: () => !!two.parts, job: () => two.job || (two.job = two.making()), done() { two.job = null; }, meshes: () => two.parts.map(p => p.g), free: () => two.free(), bytes: () => two.bytes() });
     if (one) return (KIT[id] = { range: 'boss1', made: () => !!one.mesh[1], job: () => one.job || (one.job = AF_BM.making(one, 1)), done() { one.job = null; }, meshes: () => [one.mesh[1]], free: () => AF_BM.release(id), bytes: () => AF_BM.bytes(id) });
     return null;
   }
