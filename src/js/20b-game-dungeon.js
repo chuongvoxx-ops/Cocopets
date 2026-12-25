@@ -2419,10 +2419,11 @@ GAMES.dungeon = {
     }
     function drawProp(c, p) {
       const T = Tz(), sk = SK(), sp = DunWorld.propSprite(p.kind, TS, sk, p.v, p.biome), k2 = g.zoom / sk * (sp.q || 1) /* v639 HD: (an HD picture has its own sharpness, 31b3d) */, jx = p.flash > 0 ? Math.sin(g.t * 60) * T * 0.08 : 0;
+      if (!(self.GARP_HD && GARP_HD.prop(c, p, X, jx))) /* vNEXT HD: the Garden's trees lean in the wind and fade over a pet behind them (333d) */
       c.drawImage(sp.cv, snX(sx(p.x) - sp.ax * k2 + jx), snY(sy(p.y) - sp.ay * k2), sp.cv.width * k2, sp.cv.height * k2);
       if (p.flash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = p.flash * 4; blitSized(c, glowSprite(EL(p.el).color), sx(p.x) - T * 0.8, sy(p.y) - T * 1.1, T * 1.6, T * 1.6); c.restore(); }
     }
-    function potV(p) { return self.BELP_HD ? BELP_HD.potV(p) : 0; }   /* v639 HD: a box's look in an HD rift (31b3d); 0 elsewhere */
+    function potV(p) { return (self.BELP_HD ? BELP_HD.potV(p) : 0) || (self.GARP_HD ? GARP_HD.potV(p) : 0) /* vNEXT HD: (333d) */; }   /* v639 HD: a box's look in an HD rift (31b3d); 0 elsewhere */
     function drawPot(c, p) {
       const T = Tz(), kind = p.kind === 'pot' && BIOMES[p.biome] && BIOMES[p.biome].out ? 'urn' : p.kind === 'pot' && (p.v % 3 === 0) ? 'crate' : p.kind === 'barrel' ? 'xbarrel' : p.kind;
       const sk = SK(), sp = DunWorld.propSprite(kind, TS, sk, potV(p), p.biome || F.biome), k2 = g.zoom / sk * (sp.q || 1);   /* v639 HD: (several looks, their own sharpness) */
@@ -2567,7 +2568,7 @@ GAMES.dungeon = {
       if (m.venom > 0) { c.fillStyle = '#9BE07A'; for (let i = 0; i < Math.min(3, m.venom); i++) { c.beginPath(); c.arc(X + (i - 1) * r * 0.5, Yg - z - r * 1.15 - Math.abs(Math.sin(g.t * 4 + i)) * 4, 2.6, 0, 6.283); c.fill(); } }
       if (m.type === 'gremlin') { const w = Math.max(28, r * 2.4); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(X - w / 2, Yg - z - r - 16, w, 5); c.fillStyle = '#9BD15E'; c.fillRect(X - w / 2 + 1, Yg - z - r - 15, (w - 2) * clamp(m.life / 15, 0, 1), 3); }
       if (m.hp < m.maxhp && lit && m.type !== 'gremlin' && !(m.hdDraw && m.calLeader) /* v639 HD: a modelled leader has its own bar above its head (20zz9) */) { const w = Math.max(22, r * 2), hu = (m.hdUp || 0) * r; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(X - w / 2, Yg - z - r - hu - 10, w, 5); c.fillStyle = m.elite ? '#FFD447' : m.pile ? '#EDE6D6' : '#FF5C5C'; c.fillRect(X - w / 2 + 1, Yg - z - r - hu - 9, (w - 2) * Math.max(0, m.hp / m.maxhp), 3); }
-      if (m.elite && lit && hyp(m.x - me.x, m.y - me.y) < 5.5) GFX.textS(c, m.ename, X, Yg - z - r - 22, 10, AFFIXES[m.affixes[0]].color);
+      if (m.elite && lit && hyp(m.x - me.x, m.y - me.y) < 5.5) GFX.textS(c, m.ename, X, Yg - z - r * (1 + (m.hdUp || 0) /* vNEXT HD: above a modelled body's own height */) - 22, 10, AFFIXES[m.affixes[0]].color);
     }
     function drawBoss(c, m, X, Y, r) {
       c.save();

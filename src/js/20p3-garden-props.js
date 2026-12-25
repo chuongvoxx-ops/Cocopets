@@ -148,7 +148,7 @@ var GARDEN_PROPS = (() => {
   const CAPS = [[[-0.42, 1.0, 0.34, 0], [0.4, 0.82, 0.29, 1], [0, 1.5, 0.46, 2]], [[-0.36, 1.25, 0.38, 3], [0.44, 0.9, 0.3, 2], [0.02, 1.6, 0.44, 1]]];
   const CAPCOL = [[[0.37, 0.79, 0.75], '#B9FFF4'], [[0.6, 0.48, 0.88], '#E2D4FF'], [[0.88, 0.48, 0.66], '#FFD6EA'], [[0.44, 0.69, 0.91], '#D6EEFF']];
   const LILIES = [[[-0.36, -1.0, 0.95], [0.38, -0.92, 0.85], [0.02, -1.4, 1.05]], [[-0.42, -1.12, 0.9], [0.4, -1.04, 0.95], [-0.02, -1.5, 1.0]]];
-  function glowsOf(kind, v) { const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
+  function glowsOf(kind, v) { const hd = HAS_W && window.GARP_HD && GARP_HD.lights(kind, v); if (hd) return hd; /* vNEXT HD: (where the new models' lights are) */ const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
     if (kind === 'eggtree') for (const [x, y] of EGGS[vv].slice(0, 3 + vv + ((v | 0) % 2))) out.push([x * m, y + 0.06, 0.55, GOLD, 'egg']);
     else if (kind === 'bulbtree') for (const [s, dx, ty] of BULBS[vv]) out.push([s * dx * m, ty - 0.14, 0.75, ROSE, 'bulb']);
     else if (kind === 'glowcaps') for (const [x, h, r, ci] of CAPS[vv]) out.push([x * m, -h + 0.02, r * 1.9, CAPCOL[ci][1], 'cap']);
@@ -282,7 +282,7 @@ var GARDEN_PROPS = (() => {
     const cv = mkc(S.w, S.h); cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1;   // (the work canvas, read back often, given back at once: the plain copy is kept)
     const ms = now() - t0; STATS.painted++; STATS.paintMs += ms; budMs += ms; return { cv, ax: S.ax, ay: S.ay, P }; }
   const keyOf = (name, v, P) => name + '|' + v + '|' + P;
-  function sprite(name, v, P, force) { if (!DEF[name] || !BP()) return null; P = Math.max(8, Math.round(P || BASE || 48)); const key = keyOf(name, v, P); let s = CACHE.get(key); if (s) return s;
+  function sprite(name, v, P, force) { if (HAS_W && window.GARP_HD) { const h = GARP_HD.old(name, v, force); if (h) return h; } /* vNEXT HD: the new trees and undergrowth (333b..d) */ if (!DEF[name] || !BP()) return null; P = Math.max(8, Math.round(P || BASE || 48)); const key = keyOf(name, v, P); let s = CACHE.get(key); if (s) return s;
     const t = now(); if (t - budT > 30) { budT = t; budMs = 0; } if (!force && budMs > 12) return null;   // (a painting budget: what does not fit waits a frame)
     s = paint(name, v, P); if (s) { if (CACHE.size > 120) release(true); CACHE.set(key, s); } return s; }
   const qP = P => Math.max(8, Math.round(Math.exp(Math.round(Math.log(P) * 10) / 10)));   // (steps of ~10%)
@@ -441,7 +441,7 @@ var GARDEN_PROPS = (() => {
     // where the bank falls away (north, west, east) a lit lip of moss, and a shade toward the south face
     if (!isWall(x, y - 1)) { c.fillStyle = 'rgba(190,255,210,.13)'; c.fillRect(X, Y, T + 0.5, Math.max(1, T * 0.06)); }
     if (!isWall(x - 1, y)) { c.fillStyle = 'rgba(190,255,210,.08)'; c.fillRect(X, Y, Math.max(1, T * 0.05), T); } if (!isWall(x + 1, y)) { c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(X + T * 0.94, Y, T * 0.06, T); } }
-  function landCliff(c, x, y, X, Y, T, lw, B, isGap) { const t = tex('cliff', Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return OLDB.cliffTint ? OLDB.cliffTint.apply(null, arguments) : undefined;
+  function landCliff(c, x, y, X, Y, T, lw, B, isGap) { if (typeof GAR_VOID !== 'undefined' && GAR_VOID.on()) return;   /* vNEXT HD: (332: the hanging earth is modelled, in the far view) */ const t = tex('cliff', Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return OLDB.cliffTint ? OLDB.cliffTint.apply(null, arguments) : undefined;
     const rr = T * 0.38, l = isGap && isGap(x - 1, y) ? rr : 0, r = isGap && isGap(x + 1, y) ? rr : 0, sx = md(x, WN) * P, k = P / T;
     c.save(); if (l || r) { c.beginPath(); c.moveTo(X + l, Y - 1); c.lineTo(X + T - r, Y - 1); c.lineTo(X + T - r * 0.6, Y + T * 1.3); c.lineTo(X + l * 0.6, Y + T * 1.3); c.closePath(); c.clip(); }
     if (typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle()) { c.restore(); return; }   // v501 EO: on the Orchard's islands no cliff band at all (20zzk3e lays their wild lips and rocky undersides)
@@ -610,7 +610,7 @@ var GARDEN_PROPS = (() => {
     for (let k = 0; k < 3; k++) { const u = 0.35 + k * 0.6, y = 0.35 + hh(k, 5, 3) * 0.3; ribbon(K, S, [[u, y], [u + 0.12, y + 0.06]], t => 0.04 * Math.sin(Math.PI * t) + 0.004, (t, s) => leafM(K, u * 5 + t, s, 17, PAL.fern, 0)); } S.unlock();
     const cv = mkc(S.w, S.h); cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1; return cv; }
   TDEF.bridge = { custom: paintBridgeTex }; TDEF.bunder = { custom: paintUnderTex };
-  function landBridge(c, x, y, X, Y, T, isGap, tt, lw, B) { const t = tex('bridge', Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return OLDB.bridgeFn ? OLDB.bridgeFn.apply(null, arguments) : undefined;
+  function landBridge(c, x, y, X, Y, T, isGap, tt, lw, B) { if (typeof GAR_VOID !== 'undefined' && GAR_VOID.on() && GAR_VOID.owns(x, y)) return;   /* vNEXT HD: (332: the braided bridges are models, laid whole) */ const t = tex('bridge', Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return OLDB.bridgeFn ? OLDB.bridgeFn.apply(null, arguments) : undefined;
     const gNS = isGap(x, y - 1) || isGap(x, y + 1), gWE = isGap(x - 1, y) || isGap(x + 1, y);
     const run = (dx, dy) => { let n = 0; for (const s of [-1, 1]) for (let k = 1; k <= 6 && tt(x + dx * k * s, y + dy * k * s) === T_BRIDGE; k++) n++; return n; };
     const horiz = gNS && !gWE ? true : gWE && !gNS ? false : run(1, 0) >= run(0, 1);
@@ -621,7 +621,7 @@ var GARDEN_PROPS = (() => {
     for (const [on, y0, dir] of [[sideA, 0.1, -1], [sideB, 0.9, 1]]) if (on) for (let k = 0; k < 3; k++) { const u = (k + 0.2 + hh(x, y, 100 + k + (dir > 0 ? 10 : 0)) * 0.6) / 3, a = dir * Math.PI / 2 + (hh(x, y, 120 + k) - 0.5) * 0.9, sc = 0.8 + hh(x, y, 130 + k) * 0.5;
       const sp = sprite('thorn', 0, Math.round(P * 1.2), true); if (sp) { const f = T / sp.P * sc; c.save(); c.translate(u * T, y0 * T); c.rotate(a); c.drawImage(sp.cv, -sp.ax * f, -sp.ay * f, sp.cv.width * f, sp.cv.height * f); c.restore(); } }
     c.restore(); }
-  function landBridgeEdge(c, x, y, X, Y, T, lw, B) { if (typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle()) return;   /* v500 EO: no legs under the Orchard's island bridges */ const t = tex('bunder', Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return OLDB.bridgeEdge ? OLDB.bridgeEdge.apply(null, arguments) : undefined;
+  function landBridgeEdge(c, x, y, X, Y, T, lw, B) { if (typeof GAR_VOID !== 'undefined' && GAR_VOID.on()) return;   /* vNEXT HD */ if (typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle()) return;   /* v500 EO: no legs under the Orchard's island bridges */ const t = tex('bunder', Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return OLDB.bridgeEdge ? OLDB.bridgeEdge.apply(null, arguments) : undefined;
     c.drawImage(t.cv, md(x, 2) * P, 0, P, t.cv.height, X, Y - T * 0.02, T + 0.02, t.cv.height * T / P); }
 
   /* ======================= the void under the garden: the gap's far view ======================= */
@@ -753,14 +753,14 @@ var GARDEN_PROPS = (() => {
   function warm(P) { if (P && P.F && P.F.rift && P.F.rift.id === 'garden' && !P.F.rift.gate) setVar(varOf(P.F.biome));   // v437 GR: (the section being loaded)
     if (!BP() || !P || !(P.T > 0)) return []; const k = P.k || 1, PB = Math.min(CAP, Math.round(P.T * k)); BASE = PB; const S2 = P.S || {}, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     const boss = S2.kind === 'boss';
-    if (!boss) { for (const n of ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n, PB)) jobs.push(j); for (const d of ['dtuft', 'dflower', 'dfern', 'droot', 'dmoss']) for (let v = 0; v < 4; v++) job(() => sprite(d, v, Math.round(PB * 1.25), true)); job(() => sprite('thorn', 0, Math.round(PB * 1.2), true)); }
+    if (!boss && !(typeof GAR_GROUND !== 'undefined' && GAR_GROUND && GAR_GROUND.on()) /* vNEXT HD: (331 paints the land) */) { for (const n of ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n, PB)) jobs.push(j); for (const d of ['dtuft', 'dflower', 'dfern', 'droot', 'dmoss']) for (let v = 0; v < 4; v++) job(() => sprite(d, v, Math.round(PB * 1.25), true)); job(() => sprite('thorn', 0, Math.round(PB * 1.2), true)); }
     const VT = Math.max(24, Math.min(HAS_W ? window.innerWidth || 390 : 390, HAS_W ? window.innerHeight || 844 : 844) / 10), dk = Math.min(2, k);
     job(() => { [1.25, 0.72, 0.95].forEach((r, v) => sprite('moon', v, qP(VT * r * dk), true)); }); job(() => { sprite('isle', 0, qP(VT * 0.55 * 1.4 * dk), true); sprite('isle', 1, qP(VT * 0.45 * 1.4 * dk), true); sprite('isle', 0, qP(VT * 0.35 * 1.4 * dk), true); });
     if (EXTRA_WARM.length) for (const f of EXTRA_WARM) { let more = null; try { more = f(P, PB); } catch (e) {} if (Array.isArray(more)) for (const j of more) job(j); }
     return jobs; }
   const EXTRA_WARM = [   // (the puzzles' and arenas' own pictures, by the stage being loaded)
     (P, PB) => { const S2 = P.S || {}, n = S2.name || '', jobs = [], sp = (nm, v, Pq) => jobs.push(() => sprite(nm, v, Pq || PB, true)), k = P.k || 1;
-      if (/Seedling March/.test(n)) { for (const j of texJobs('mlane', qP(PB * 0.78))) jobs.push(j); sp('colossus', 0, qP(PB * 0.78 * 1.95)); sp('colossus', 1, qP(PB * 0.78 * 1.95)); sp('mpost', 0); sp('mblock', 0); sp('mboulder', 0); sp('mhedge', 0); sp('mhedge', 1); sp('mbloom', 0); sp('mbloom', 1);
+      if (/Seedling March/.test(n)) { if (!(typeof GAR_GROUND !== 'undefined' && GAR_GROUND && GAR_GROUND.on()) /* vNEXT HD: (331 paints the lane) */) for (const j of texJobs('mlane', qP(PB * 0.78))) jobs.push(j); sp('colossus', 0, qP(PB * 0.78 * 1.95)); sp('colossus', 1, qP(PB * 0.78 * 1.95)); sp('mpost', 0); sp('mblock', 0); sp('mboulder', 0); sp('mhedge', 0); sp('mhedge', 1); sp('mbloom', 0); sp('mbloom', 1);
         // v504 CB: the living Colossus's parts (all three stages of its cap), the heart bloom, the painted sprouts and thornlings
         const PC = qP(PB * 0.78 * 1.95 * 0.95); sp('colbody', 0, PC); sp('colleg', 0, qP(PB * 0.78 * 1.95 * 0.95 * 1.24)); for (let v = 0; v < 3; v++) sp('colcap', v, PC); sp('heartbloom', 0, qP(PB * 0.78)); sp('heartbloom', 1, qP(PB * 0.78)); for (let v = 0; v < 2; v++) { sp('msprout', v, qP(PB * 0.78 * 0.78)); sp('mthorn', v, qP(PB * 0.78 * 0.8)); } }
       else if (/Falling Nursery/.test(n)) { sp('sbud', 0); for (let v = 0; v < 4; v++) sp('sbloom', v); sp('sstar', 0); sp('sshard', 0); }
@@ -820,7 +820,7 @@ var GARDEN_PROPS = (() => {
           G.Q.glow(Xs, Ys - T * 0.05, q.r * T * 2.4, q.col, 0.14 + 0.04 * Math.sin(t * 1.3 + q.ph), 0.42); }
         // the mist lying low over the moss: soft lilac drifts (world-anchored, sliding slowly)
         const FXq = typeof FXB !== 'undefined' && FXB.on;   /* (v440 SQ) the shared cosmetic budget: the mist, the motes and the moons' shafts are its first tier (faint ambient light); the plants' own glows stay */
-        if (!lf && !fiend) { for (let i = 0; i < 5; i++) { const cx = X.me.x + Math.sin(t * 0.05 + i * 1.7) * 6 + (i - 2) * 4, cy = X.me.y + Math.cos(t * 0.04 + i * 2.3) * 4 + (i % 2 ? 2 : -2), Xs = X.sx(cx), Ys = X.sy(cy); if (FXq && !FXB.keepH((i * 0.37 + 0.11) % 1, 0, Math.pow(T * (5 + i % 3) * 2, 2) * 0.38, Xs, Ys, 0.07)) continue; G.Q.glow(Xs, Ys, T * (5 + i % 3), PV().mist[i % 2 ? 0 : 1], 0.07, 0.38); } }   // v437 GR: (the section's mist)
+        if (!lf && !fiend && !(typeof GAR_VOID !== 'undefined' && GAR_VOID.on()) /* vNEXT HD: 332's mist */) { for (let i = 0; i < 5; i++) { const cx = X.me.x + Math.sin(t * 0.05 + i * 1.7) * 6 + (i - 2) * 4, cy = X.me.y + Math.cos(t * 0.04 + i * 2.3) * 4 + (i % 2 ? 2 : -2), Xs = X.sx(cx), Ys = X.sy(cy); if (FXq && !FXB.keepH((i * 0.37 + 0.11) % 1, 0, Math.pow(T * (5 + i % 3) * 2, 2) * 0.38, Xs, Ys, 0.07)) continue; G.Q.glow(Xs, Ys, T * (5 + i % 3), PV().mist[i % 2 ? 0 : 1], 0.07, 0.38); } }   // v437 GR: (the section's mist)
         gpuEnd(c, G); },
       drawOver(c) { if (!glows) return; const G = gpu(c); if (!G) return; const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
         // the eggs, bulbs, lilies, glowcaps and beads: a breathing glow and a bright core each
@@ -830,9 +830,9 @@ var GARDEN_PROPS = (() => {
         burstsDraw(G, X);   // (the breaks' bursts of light)
         // motes: seed lights drifting up through the air
         const FXq = typeof FXB !== 'undefined' && FXB.on;   /* v440 SQ */
-        for (const e of motes) { const a = Math.sin(e.t / e.life * Math.PI), Xs = X.sx(e.x), Ys = X.sy(e.y); if (Xs < -10 || Xs > W + 10 || Ys < -10 || Ys > Hh + 10) continue; if (FXq && !FXB.keep(e, 0, Math.pow(T * 0.32 * e.s, 2), Xs, Ys, a * 0.55)) continue; G.Q.glow(Xs, Ys, T * 0.16 * e.s, e.col, a * 0.55); G.Q.glow(Xs, Ys, T * 0.04 * e.s, '#FFFFFF', a * 0.8); }
+        const hdv = !fiend && typeof GAR_VOID !== 'undefined' && GAR_VOID.on();   /* vNEXT HD: (332's pollen and shafts instead) */ if (!hdv) for (const e of motes) { const a = Math.sin(e.t / e.life * Math.PI), Xs = X.sx(e.x), Ys = X.sy(e.y); if (Xs < -10 || Xs > W + 10 || Ys < -10 || Ys > Hh + 10) continue; if (FXq && !FXB.keep(e, 0, Math.pow(T * 0.32 * e.s, 2), Xs, Ys, a * 0.55)) continue; G.Q.glow(Xs, Ys, T * 0.16 * e.s, e.col, a * 0.55); G.Q.glow(Xs, Ys, T * 0.04 * e.s, '#FFFFFF', a * 0.8); }
         // the moons' light falling through the canopy: slow shafts from the upper left
-        if (!lf) { const SP = 11, x0w = X.me.x - W / T, n0 = Math.floor(x0w / SP) - 1, n1 = Math.ceil((X.me.x + W / T) / SP) + 1;   /* (v428 GA: anchored to the stage, not the screen) */
+        if (!lf && !hdv) { const SP = 11, x0w = X.me.x - W / T, n0 = Math.floor(x0w / SP) - 1, n1 = Math.ceil((X.me.x + W / T) / SP) + 1;   /* (v428 GA: anchored to the stage, not the screen) */
           for (let n = n0; n <= n1; n++) { const i = ((n % 3) + 3) % 3, xw = n * SP + hh(n, 5, 13) * 4, x = X.sx(xw) + Math.sin(t * 0.13 + n * 2) * T * 0.5; if (x < -W * 0.4 || x > W * 1.2) continue;
             if (FXq && !FXB.keepH(((n * 0.618034) % 1 + 1) % 1, 0, Hh * T * (2.8 + i * 0.6), x + W * 0.1, Hh * 0.4, 0.11)) continue;   /* v440 SQ */
             G.Q.shafts(x, -T * 1.5, x + W * 0.2, Hh * 0.85, T * (1.4 + i * 0.3), i === 1 ? '#F7D0E6' : '#FFF0D0', fiend ? 0.07 : 0.11, i * 1.9 + 0.5); } }
@@ -896,7 +896,7 @@ var GARDEN_PROPS = (() => {
     for (let i = 0; i < 10; i++) { const a = rnd() * Math.PI, d = R + 2.0 + rnd() * 1.2; if (Math.sin(a) < 0.5) list.push({ x: C.x + Math.cos(a) * d, y: C.y + Math.sin(a) * d, kind: ['glowcaps', 'starlily', 'giantfern', 'mossrock'][i % 4], v: i % 4, k: 9100 + i }); }
     list.sort((p, q) => p.y - q.y); AR.trees = list; AR.X = X; };
   function arenaDraw(c, X) { const L = AR.trees; if (!L || AR.X !== X) return; const T = X.Tz(), W = X.W(), Hh = X.H();
-    for (const p of L) { const Xs = X.sx(p.x), Ys = X.sy(p.y); if (Xs < -T * 3 || Xs > W + T * 3 || Ys < -T * 1 || Ys > Hh + T * 5) continue; draw(c, p.kind, p.v % 2, Xs, Ys, T, { flip: p.v >= 2 }); } }
+    for (const p of L) { const Xs = X.sx(p.x), Ys = X.sy(p.y); if (Xs < -T * 3 || Xs > W + T * 3 || Ys < -T * 1 || Ys > Hh + T * 5) continue; const hd = HAS_W && window.GARP_HD && GARP_HD.on(); /* vNEXT HD: (four of each, lit from one side) */ draw(c, p.kind, hd ? p.v : p.v % 2, Xs, Ys, T, { flip: !hd && p.v >= 2 }); } }
 
   const API = { draw, sprite: (n, v, P) => sprite(n, v, P, true), tex, texJobs, texNear, trimKinds, HPK, DEBRIS, BURSTS, AR, arena: { floor: arenaFloor, sky: arenaSky, hook: () => hookArena() }, has: n => !!DEF[n] && !!BP(), warm, release, glowsOf, install, OLD, OLDB, DEF, TDEF, KINDS, vista, lights, EXTRA_WARM, qP,
     get var() { return VAR; }, setVar, varOf, PALV, LIGHT, VOID_ID,   // v437 GR: the section drawn

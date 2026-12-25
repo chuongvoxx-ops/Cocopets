@@ -51,7 +51,7 @@ var BEL_GUARDS = (() => {
   const SET = {}, is = key => (SET[key] != null ? SET[key] : can(key));
 
   /* its numbers, in play: a blow is HARD of the old guard's five (20n m.belHard), its health `life` of what the old one's comes to */
-  function tune(key, m) { const B = BEASTS[key]; if (!SET[key] || !B || !m) return; m.belHard = C.HARD; m.maxhp = m.hp = Math.round(m.maxhp * B.life); }
+  function tune(key, m) { const B = BEASTS[key]; if (!SET[key] || !B || !m) return; m.belHard = B.hard || C.HARD; m.maxhp = m.hp = Math.round(m.maxhp * B.life); }
   /* its post: in front (south) of the gate where its body has room all round, near the middle, in sight of the gate; null: the old guard's */
   function post(X, key, g) { if (!SET[key] || !g) return null; const M = X.M, D = BEASTS[key].dir || [0, 1], rm = BEASTS[key].zone || ((M && M.rooms) || []).filter(r => g.x >= r.x && g.x <= r.x + r.w && g.y >= r.y - 1 && g.y <= r.y + r.h).sort((p, q) => q.w * q.h - p.w * p.h)[0]; let best = null, bs = -1e9;
     for (let dy = 2; dy <= 4.5; dy += 0.25) for (let dx = -3; dx <= 3; dx += 0.5) { const x = g.x + dx * D[1] + dy * D[0], y = g.y + dy * D[1] + dx * D[0]; if (X.blocked(x, y, C.WALL, 0) || (rm && (x < rm.x + 1 || x > rm.x + rm.w - 1 || y > rm.y + rm.h - 1))) continue; let open = 0; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, c = Math.cos(a), s = Math.sin(a); if (!X.blocked(x + c * 1.7, y + s * 1.7, 0.4, 0)) open++; if (s > -0.3 && !X.blocked(x + c * 2.6, y + s * 2.6, 0.3, 0)) open += 0.5; } const q = open * 0.22 - Math.abs(dy - C.POST) * 1.1 - Math.abs(dx) * 0.4; if (q > bs) { bs = q; best = { x, y }; } }
@@ -157,12 +157,12 @@ var BEL_GUARDS = (() => {
   function dress(key) { SET[key] = can(key); return SET[key]; }
   /* and hands the engine's body over once it stands there */
   function take(X, key, m, Cx) {
-    const B = BEASTS[key]; if (!SET[key] || !m || !m.calMini) return null; const N = NAMES[B.id], S = m.calMini, room = B.zone || ((X.M && X.M.rooms) || []).filter(r => m.x >= r.x && m.x < r.x + r.w && m.y >= r.y && m.y < r.y + r.h).sort((p, q) => q.w * q.h - p.w * p.h)[0] || null;
+    const B = BEASTS[key]; if (!SET[key] || !m || !m.calMini) return null; const N = B.nm || NAMES[B.id], S = m.calMini, room = B.zone || ((X.M && X.M.rooms) || []).filter(r => m.x >= r.x && m.x < r.x + r.w && m.y >= r.y && m.y < r.y + r.h).sort((p, q) => q.w * q.h - p.w * p.h)[0] || null;
     let b; try { b = run({ X, m, id: B.id, k: scaleOf(room), room, leash: S.leash || 15, need: B.need, lock: B.lock, fx, lay: b2 => lay(b2) }); } catch (e) { say('take', e); return null; }
     S.home.x = m.x; S.home.y = m.y; b.X = X; b.key = key; b.band = B.band; b.view = viewOf(b); LIVE = b; m.belBeast = b; m.phase = 0; m.bk = Object.assign({}, m.bk, { ai: 'belbeast', spd: (b.spec.speed || 3) * b.k }); m.z = 0;
     const G = ((typeof EVIL_MINI !== 'undefined' && EVIL_MINI.guards(X)) || []).find(q => q.m === m); b.G = G || null; if (G) { G.def = S.def = Object.assign({}, S.def, { cry: N.cry, short: N.short }); }
     m.hdBoss = (c, q, x, y, r) => drawBody(b, c, x, y, r);
-    { const h = typeof HD !== 'undefined' && HD && HD.on('belfry') && HD.ctx(); if (h && h.X === X) equip(b, h); }      // (a guard that comes later than its stage)
+    { const h = typeof HD !== 'undefined' && HD && HD.on() && HD.ctx(); if (h && h.X === X) equip(b, h); }      // (a guard that comes later than its stage)
     { const A = VO(); if (A) b.todo = [() => sound(b, 'call', () => A.arrive(B.id)), () => sound(b, 'blow', () => A.blow(B.id))].concat([0, 1, 2, 3, 4, 5].map(ix => () => sound(b, ix, () => A.warn(B.id, ix, leadOf(b, ix))))); }      // (its voice, for one that comes later than its stage's loading: one sound every few frames; those made already cost nothing)
     const L = Cx.layer; Cx.layer = { update(dt) { if (L) L.update(dt); try { frame(b, dt); } catch (e) { if (!b.bad) { b.bad = 1; say('frame', e); } } }, drawGround(c) { if (L) L.drawGround(c); drawGround(b, c); }, drawOver(c) { if (L) L.drawOver(c); words(b, c); } };
     return b;
@@ -225,8 +225,8 @@ var BEL_GUARDS = (() => {
   const font = (px, w) => `${w || 800} ${px}px ${typeof arcFont !== 'undefined' ? arcFont : 'sans-serif'}`;
   function label(b, c, q, T) { const s = Array.isArray(q.sw) ? q.sw[0] : q.sw; if (!s) return; const X = b.X, d = s.k === 0 ? s.len * 0.6 : (s.r0 + s.r1) * 0.5, x = X.sx((s.x + Math.cos(s.a) * d) * b.k), y = X.sy((s.y + Math.sin(s.a) * d) * b.k); c.save(); c.globalAlpha = 0.95; c.lineJoin = 'round'; c.font = font(Math.max(11, T * 0.42), 900); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(q.label, x, y); c.fillStyle = '#FFFFFF'; c.fillText(q.label, x, y); c.restore(); }
   const sees = (b, q) => { const s = Array.isArray(q.sw) ? q.sw[0] : q.sw; if (!s) return false; const d = s.k === 0 ? s.len * 0.6 : (s.r0 + s.r1) * 0.5; return b.sees((s.x + Math.cos(s.a) * d) * b.k, (s.y + Math.sin(s.a) * d) * b.k); };      // (no number over the drop)
-  const VW = { X: 0, Y: 0, T: 0, t: 0, pose: null };
-  function drawBody(b, c, x, y, r) { c.save(); if (b.em.flash > 0) c.globalAlpha = 0.75; VW.X = x; VW.Y = y; VW.T = b.X.Tz() * b.k; VW.t = b.X.g.t; VW.pose = b.pose; try { b.spec.draw(c, b, VW); } catch (e) { if (!b.bad2) { b.bad2 = 1; say('draw', e); } c.fillStyle = b.spec.col.body; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } c.restore(); b.em.ownShade = !!b.m.ownShade; return true; }
+  const VW = { X: 0, Y: 0, T: 0, t: 0, pose: null, tint: null };
+  function drawBody(b, c, x, y, r) { c.save(); if (b.em.flash > 0) c.globalAlpha = 0.75; VW.X = x; VW.Y = y; VW.T = b.X.Tz() * b.k; VW.t = b.X.g.t; VW.pose = b.pose; VW.tint = BEASTS[b.key] && BEASTS[b.key].tint || null; try { b.spec.draw(c, b, VW); } catch (e) { if (!b.bad2) { b.bad2 = 1; say('draw', e); } c.fillStyle = b.spec.col.body; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } c.restore(); b.em.ownShade = !!b.m.ownShade; return true; }
   /* the move's name and its tell over the plate, with the wind-up's gauge */
   function words(b, c) { const m = b.em, cs = b.R.c, X = b.X; if (m.dead || !m.aggro) return; const stun = b.pose.k === 'stun'; if (!stun && (!cs || cs.ph !== 0)) return; const T = X.Tz(), hw = T * 1.9, q = hudFree(X.sx(m.x) - hw, X.sy(m.y) - (1.75 * m.r + 0.35) * T - Math.max(11, T * 0.28) - T * 1.4, hw * 2, T * 1.05, X.W()), x = q.x + hw, top = q.y + T * 0.45;      // (moved aside where the HUD would cover them: they are the warning)
     const a = stun ? 'STUNNED' : b.up && b.up.c === cs ? b.up.s : (b.up = { c: cs, s: cs.M.name.toUpperCase() }).s, t = stun ? '' : cs.mv.tell || ''; c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = font(Math.max(11, T * 0.34), 900); c.lineWidth = 3.5; c.strokeStyle = 'rgba(0,0,0,.72)'; c.strokeText(a, x, top); c.fillStyle = '#FFFFFF'; c.fillText(a, x, top);
@@ -235,13 +235,13 @@ var BEL_GUARDS = (() => {
   /* ======================= its model, effects and sounds, behind the loading screen (HD's part of the stage) ======================= */
   /* the forest's programs a stage needs beside the rift's own: its beast's kit and the pieces of its blows */
   const KEY = { 0: 'church', 3: 'foundry', 6: 'storm', 1: 'hall', 4: 'cistern' };
-  function ranges(stage) { const B = BEASTS[KEY[stage]]; if (!B || !have(B.id)) return []; const K = typeof AF_WARM !== 'undefined' && AF_WARM.kit(B.id); return (K ? [K.range] : []).concat('props'); }
+  function ranges(stage, K2) { const B = BEASTS[(K2 || KEY)[stage]]; if (!B || !have(B.id)) return []; const K = typeof AF_WARM !== 'undefined' && AF_WARM.kit(B.id); return (K ? [K.range] : []).concat('props'); }
   const PIECES = { nacrecoil: b => { for (let i = 0; i < 8; i++) AF_FX.piece('crest', 0, null, i); for (const n of ['crown', 'column', 'pearl']) AF_FX.piece(n); AF_FX.piece('chunk', b); AF_FX.piece('petal', 0); } };
   let dry = null;
   function equip(b, ctx) { if (b.F || !AFX()) return; b.F = AF_FX.make(b.view); AF_FX.cur = b.F; b.F.band(b.band); if (typeof AF_PK !== 'undefined') AF_PK.light(ctx.light);
     /* (is he in water? asked of the forest's terrain, which must not be made here: of this stage's own shallows instead) */
     if (typeof AF_NACRE !== 'undefined' && AF_NACRE.water && !dry) { dry = AF_NACRE.water; AF_NACRE.water = (x, y) => { const q = LIVE; try { return !!q && typeof BEL !== 'undefined' && !!BEL.inShallow(q.X, x * q.k, y * q.k); } catch (e) { return false; } }; } }
-  if (typeof HD !== 'undefined' && HD && HD.use) HD.use('belfry', 'guards', {
+  const part = KEY => ({      // (vNEXT HD: which guard stands at which stage: another rift hands in its own table, 339)
     start(ctx) { const B = BEASTS[KEY[ctx.stage]], b = LIVE; if (B && have(B.id) && typeof AF_WARM !== 'undefined') AF_WARM.want([B.id], 0); if (b && b.X === ctx.X) equip(b, ctx); },
     jobs(ctx) { const B = BEASTS[KEY[ctx.stage]], b = LIVE && LIVE.X === ctx.X ? LIVE : null, J = [], A = VO(); if (!B || !have(B.id)) return J; const id = B.id;
       if (typeof AF_WARM !== 'undefined') { for (let i = 0; i < 50; i++) J.push(() => AF_WARM.work(10)); J.push(() => AF_WARM.finish(id)); const D = typeof AF_BM !== 'undefined' && AF_BM.DEF[id]; if (D && D.items) J.push(() => { D.items({ ch: { gm: 1 }, th: 0 }, { t: 0 }); }); }
@@ -249,12 +249,15 @@ var BEL_GUARDS = (() => {
     ents(out) { const b = LIVE; if (!b || !b.F) return; const n = out.length; b.F.ents(out); for (let i = n; i < out.length - 1; i++) { const e = out[i][1]; out[i][1] = { draw(c) { c.save(); hallClip(b, c, 0.8); e.draw(c); c.restore(); } }; } },      // (the last is the air over all)
     leave(ctx) { const b = LIVE && LIVE.X === ctx.X ? LIVE : null; if (!b && !BEASTS[KEY[ctx.stage]]) return; if (b) { LIVE = null; hush(b); b.snd = null; if (b.F) { b.F.clear(); if (AF_FX.cur === b.F) AF_FX.cur = null; b.F = null; } } if (AFX()) { AF_FX.free(); if (typeof AF_PK !== 'undefined') { AF_PK.free(); AF_PK.light('shore'); } } if (typeof AF_WARM !== 'undefined') AF_WARM.stop(); if (dry) { AF_NACRE.water = dry; dry = null; } for (const q in SET) delete SET[q]; },
   });
+  if (typeof HD !== 'undefined' && HD && HD.use) HD.use('belfry', 'guards', part(KEY));
 
   /* ======================= the words ======================= */
   /* every text of 20n reads the guard's name, line and colour from its table: they answer for whoever stands there */
   try { const T = typeof BEL !== 'undefined' && BEL.GUARDS; if (T) for (const key in BEASTS) { const d = T[key]; if (!d || d.__beast) continue; d.__beast = 1; const N = NAMES[BEASTS[key].id], col = have(BEASTS[key].id) ? AF_BOSS.of(BEASTS[key].id).col : null, old = { name: d.name, short: d.short, sub: d.sub, palette: d.palette }, pal = Object.assign({}, d.palette, col ? { col: col.bar, glow: col.body, core: N.core } : null), now = { name: N.name, short: N.short, sub: BEASTS[key].sub, palette: pal };
     for (const f of ['name', 'short', 'sub', 'palette']) Object.defineProperty(d, f, { configurable: true, enumerable: true, get: () => (is(key) ? now[f] : old[f]) }); } } catch (e) { say('words', e); }
 
-  return { C, BEASTS, NAMES, can, is, dress, post, tune, take, run, ranges, scaleOf, inShape: (s, x, y, r) => AF_BOSS.inShape(s, x, y, r), get live() { return LIVE; }, _fx: fx };
+  /* vNEXT HD: other gates (Rift 2: 339): their lines join the table, whose every use is by key; b.nm a name of its own for a beast that stands twice, b.hard, b.tint */
+  const add = o => { for (const k in o) BEASTS[k] = o[k]; };
+  return { C, BEASTS, NAMES, add, part, can, is, dress, post, tune, take, run, ranges, scaleOf, inShape: (s, x, y, r) => AF_BOSS.inShape(s, x, y, r), get live() { return LIVE; }, _fx: fx };
 })();
 if (typeof window !== 'undefined') window.BEL_GUARDS = BEL_GUARDS;
