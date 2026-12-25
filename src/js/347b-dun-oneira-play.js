@@ -7,10 +7,10 @@
    DEAF     it drops on its side into the sand, its ears hang, the body lolls out bare.   DEFEAT   it drops, rolls over, its light runs out of it upward, eye after eye shuts ---------- */
 const DUN_ONEIRA_PLAY = (() => {
   if (typeof DUN_ONEIRA === 'undefined' || !DUN_ONEIRA || typeof DUN_SARRUKH_PLAY === 'undefined' || !DUN_SARRUKH_PLAY || typeof ONEIRA_GL === 'undefined') return null;
-  const OK = DUN_ONEIRA, MOD = OK.MOD, B = OK.B, A2 = DUN1, { PIC, light } = A2, PEN = DUN_SARRUKH_PLAY.PEN, { sin, cos, max, min, pow, abs, sqrt, hypot, PI, TAU, GY, ZK, cl, lerp, ss, hash, floor, nrm, low } = AF_B2;
+  const OK = DUN_ONEIRA, MOD = OK.MOD, B = OK.B, A2 = DUN1, { PIC, light } = A2, { sin, cos, max, min, pow, abs, sqrt, hypot, PI, TAU, GY, ZK, cl, lerp, ss, hash, floor, nrm, low } = AF_B2;
   const O = ONEIRA_GL, G0 = { on: O.on, fx: O.fx, mark: O.mark, init: O.init, drawBoss: O.drawBoss, overlay: O.overlay, drawFx: O.drawFx, drawStone: O.drawStone };
   let bad = 0; const on = () => bad < 3 && HD.on('dunes'), oops = (n, e) => { bad++; try { console.error('HD oneira ' + n + ' ' + (e && e.stack || e)); } catch (q) {} };
-  const CYAN = '#62BFC9', CYH = '#C8F6F8', PCY = [0.36, 0.86, 0.94], PAL = [0.86, 1, 1], eo = u => 1 - pow(1 - cl(u), 3), disc = (k, x, y, R, a, col, q0, q1, q2, q3) => PEN.quad(k, x, y, R, 0, 0, -R, a, col, q0, q1, q2, q3);
+  const CYAN = '#62BFC9', CYH = '#C8F6F8', eo = u => 1 - pow(1 - cl(u), 3);
   /* a warning marked, so that the engine paints nothing of it: its shape, moment and blow are the engine's own */
   function mark(FX, o) { if (!on()) return G0.mark.apply(this, arguments); const geo = o.shape; let s = null; s = FX.tele(Object.assign(o, { geo, shape: 'fn', seed: Math.random() * 40, test: (x, y, rr) => { s.shape = s.geo; const r = FX.inShape(s, x, y, rr); s.shape = 'fn'; return r; } })); return s; }
 
@@ -22,9 +22,12 @@ const DUN_ONEIRA_PLAY = (() => {
     Q.listen = E || stun ? 0 : act === 'beam' ? 1 : act === 'echo' ? 0.85 : act === 'chorus' ? 0.6 : 0.30 + 0.45 * ss(0.2, 0.9, sin(t * 0.55 + 1)); Q.reach = act === 'chorus' ? 1 : act === 'beam' ? 0.7 : act === 'slam' ? 0.4 : 0; if (act === 'echo' || act === 'beam' && m.actT < M.bw) { const u = act === 'beam' ? (m.actT * 2.2) % 1 : (t * 1.7) % 1; Q.gulp = sin(PI * u) * 0.8; Q.gulpU = act === 'beam' ? 1 - u : u; } else Q.gulp = 0; Q.sandy = E ? 0.35 : H.sandy; Q.lay = E ? ss(0.75, 1.1, E.t) : cl((M.slump || 0) * 1.5 - 0.3);
     S.hurt = E ? 0.92 : 1 - cl(m.hp / (m.maxhp || 1)); S.flash = E ? max(0, 0.7 - E.t * 1.6) : m.flash > 0 ? 0.24 : 0; MOD.solve(S); return P; }
   const ITEMS = () => MOD.items || (MOD.items = MOD.parts.map(p => Object.assign({ g: p.g, bones: p.pal, f: null, name: p.name }, p.item)));
+  /* its quick moments (each frame its own picture): it comes, it falls, it dies, it slams */
+  const g3E = M => M.g3 && M.g3.end && M.g3.end.t < 1.6, act1 = (m, M) => m.act === 'slam' && abs(m.actT - (M.sw || 0)) < 0.6;
+  let warmed = null;
   function drawBoss(c, FX, m, X, Y, T, t0) { if (!on()) return G0.drawBoss.apply(this, arguments); const M = FX.mem; if (!M) return true;
-    try { if (!MOD.parts) MOD.build(); const H = mine(M), S = H.S, t = clock(M), K = H.K, a0 = c.globalAlpha, ent = m.act === 'enter'; S.X = X; S.Y = Y; S.T = T; if (ent) c.globalAlpha = ss(0, 0.45, FX.S.enterT || 0);
-      if (!(A2.fresh(K, t) && K.act === m.act)) { solve(FX, m, M, H, t); K.act = m.act; if (!A2.live(c, K, MOD, S, ITEMS(), put => OK.reach(MOD.F, MOD.info, put), {}) && AF_ART.S.fails > (H.fails || 0)) { H.fails = AF_ART.S.fails; oops('draw ' + AF_ART.S.why, ''); } }
+    try { if (!MOD.parts) MOD.build(); const H = mine(M), S = H.S, t = clock(M), K = (H.K = warmed || H.K), a0 = c.globalAlpha, ent = m.act === 'enter'; S.X = X; S.Y = Y; S.T = T; if (ent) c.globalAlpha = ss(0, 0.45, FX.S.enterT || 0);
+      const quick = ent || !!g3E(M) || act1(m, M); if (!(A2.fresh(K, t, quick) && K.act === m.act)) { solve(FX, m, M, H, t); K.act = m.act; if (!A2.live(c, K, MOD, S, ITEMS(), { quick }) && AF_ART.S.fails > (H.fails || 0)) { H.fails = AF_ART.S.fails; oops('draw ' + AF_ART.S.why, ''); } }
       if (S.P) { const hc = max(0, S.P.hc - 1.6), k = 1 / (1 + 0.10 * hc), o = MOD.info; A2.shade(c, X + (0.25 + 0.16 * hc) * T, Y + 0.10 * T, T * 3.0 * (0.86 + 0.05 * hc), 0.50 * k, 0.50); A2.shade(c, X + 0.15 * T, Y + 0.05 * T, T * 1.9, 0.30 * k, 0.46); if (o) A2.shade(c, X + (o.mantle[0] + 0.1 * hc) * T, Y + (o.mantle[1] * GY + 0.05) * T, T * 1.3, 0.32 * k, 0.5); } A2.laid(c, K, S); c.globalAlpha = a0; return true;
     } catch (e) { oops('body', e); return G0.drawBoss.apply(this, arguments); } }
 
@@ -70,24 +73,24 @@ const DUN_ONEIRA_PLAY = (() => {
   /* ================= over everything ================= */
   const d2 = [0, 0], scr = (S, p, d) => { d[0] = S.X + p[0] * S.T; d[1] = S.Y + (p[1] * GY - p[2] * ZK) * S.T; return d; };
   function drawFx(c, FX, T, t0) { if (!on()) return G0.drawFx.apply(this, arguments); const M = FX.mem, m = FX.m; if (!M || !m) return true;
-    try { const H = mine(M), S = H.S, A = H.air, E = M.g3 && M.g3.end, t = clock(M), V = view(FX, T, VW), o = MOD.info, body = o && S.T && S.P && !H.K.off, lf = low(); let pen = 0; if (body) { S.X = FX.sx(S.x); S.Y = FX.sy(S.y); S.T = T; }
+    try { const H = mine(M), S = H.S, A = H.air, E = M.g3 && M.g3.end, t = clock(M), V = view(FX, T, VW), o = MOD.info, body = o && S.T && S.P && !H.K.off, lf = low(); if (body) { S.X = FX.sx(S.x); S.Y = FX.sy(S.y); S.T = T; }
       /* sand runs off it as it comes, and after it has struck */
       if (body && H.sandy > 0.3 || body && m.act === 'enter') { const k = m.act === 'enter' ? 1 - ss(1.4, 2.4, FX.S.enterT || 0) : cl((H.sandy - 0.3) * 2), hc = S.P.hc; for (let i = 0; i < (lf ? 3 : 8); i++) { const x = (hash(i * 3) - 0.5) * 4.6, z = hc - 1.2 + 1.6 * hash(i * 5), X = S.X + x * T, Y = S.Y + 0.2 * T; A2.pour(c, X, Y - max(0, z) * ZK * T, Y, T * (0.25 + 0.3 * hash(i * 7)), 0.5 * k * (0.6 + 0.4 * sin(t * 3 + i * 2)), t + hash(i) * 3, i); } }
       A.over(c, V, t);
       if (body) { const P = S.P, menace = M.menace || 0, roar = M.roar || 0, slump = M.slump || 0, live = 1 - (P.dead || 0); scr(S, o.mouth, d2); const mx = d2[0], my = d2[1];
         light(mx, my, T * (1.2 + 0.6 * roar), CYAN, (0.14 + 0.24 * menace + 0.35 * roar + 0.16 * slump) * (0.88 + 0.12 * sin(t * 5)) * live); scr(S, o.shell, d2); light(d2[0], d2[1], T * 1.7, CYAN, (0.08 + 0.10 * (P.pores || 0)) * live); if (menace > 0.05 || roar > 0.05) for (const e of o.eyes) { scr(S, e, d2); light(d2[0], d2[1], T * 0.62, CYAN, max(menace, roar) * (0.30 + 0.12 * sin(t * 13 + e[0] * 9)) * live); }
         /* the beam: a thread that gathers, then a bar of sound from the mouth, down onto the sand and along its lane */
-        for (const s of M.beams || []) { const ca = cos(s.a), sa = sin(s.a), x0 = FX.sx(s.x + ca * 1.2), y0 = FX.sy(s.y + sa * 1.2), x1 = FX.sx(s.x + ca * s.len), y1 = FX.sy(s.y + sa * s.len), L = s.len - 1.2; const q = (k, ax, ay, bx, by, w, a, col, q0, q1, q2, q3) => { const dx = (bx - ax) / 2, dy = (by - ay) / 2, l = hypot(dx, dy) || 1; PEN.quad(k, ax + dx, ay + dy, dx, dy, -dy / l * w, dx / l * w, a, col, q0, q1, q2, q3); };
-          if (!s.done) { const u = cl(s.age / s.t); q('hum', mx, my, x1, y1, T * (0.10 + 0.18 * u), 0.35 + 0.4 * u, PCY, s.seed || 1, 0.8, 9); disc('star', mx, my, T * (0.8 + 1.1 * u), 0.8 * u, PAL, 6, t * 0.8, 1); pen = 1; } else { const k = 1 - ss(s.t + (s.linger || 3) - 0.35, s.t + (s.linger || 3), s.age), on1 = ss(0, 0.12, s.age - s.t); q('hum', x0, y0, x1, y1, T * s.w * 0.62, 0.85 * k, PCY, 0.3, on1, L / s.w, 1); q('hum', mx, my, lerp(x0, x1, 0.55), lerp(y0, y1, 0.55), T * s.w * 0.42, 0.85 * k, PCY, 0.7, on1, 5, 0); disc('star', mx, my, T * 1.7, 0.6 * k, PAL, 6, t * 1.4, 1); light(x1, y1, T * 1.6, CYAN, 0.35 * k); pen = 1; } }
+        for (const s of M.beams || []) { const ca = cos(s.a), sa = sin(s.a), x0 = FX.sx(s.x + ca * 1.2), y0 = FX.sy(s.y + sa * 1.2), x1 = FX.sx(s.x + ca * s.len), y1 = FX.sy(s.y + sa * s.len), L = s.len - 1.2; 
+          if (!s.done) { const u = cl(s.age / s.t); A2.hum(c, mx, my, x1, y1, T * (0.10 + 0.18 * u), 0.35 + 0.4 * u, t); A2.star(c, mx, my, T * (0.8 + 1.1 * u), 0.8 * u, t * 0.8); } else { const k = 1 - ss(s.t + (s.linger || 3) - 0.35, s.t + (s.linger || 3), s.age), on1 = ss(0, 0.12, s.age - s.t); A2.hum(c, x0, y0, x1, y1, T * s.w * 0.62, 0.85 * k * on1, t); A2.hum(c, mx, my, lerp(x0, x1, 0.55), lerp(y0, y1, 0.55), T * s.w * 0.42, 0.85 * k * on1, t + 0.31); A2.star(c, mx, my, T * 1.7, 0.6 * k, t * 1.4); light(x1, y1, T * 1.6, CYAN, 0.35 * k); } }
         /* a ring in the air off the mouth with each call; a cry's is greater */
-        if (H.airR != null) { const u = (t - H.airR) / 0.7; if (u >= 0 && u < 1) { disc('ring', mx, my, T * 4.6, 0.8 * (1 - u), PCY, 0.10 + 0.80 * eo(u), 1.3, 0.05); pen = 1; } else H.airR = null; }
-        if (H.cryAt != null) { const u = (t - H.cryAt) / 1.1; if (u >= 0 && u < 1) { disc('ring', mx, my, T * 8.0, 0.95 * (1 - u), PCY, 0.06 + 0.86 * eo(u), 2.9, 0.045); light(mx, my, T * 3.2, CYAN, 0.35 * (1 - u)); pen = 1; } else H.cryAt = null; }
-        if (E && E.t > 0.85 && E.t < 2.8) { const u = (E.t - 0.85) / 1.95; disc('ring', mx, my, T * 9.5, 0.7 * (1 - u), PCY, 0.05 + 0.88 * u, 4.1, 0.03); scr(S, o.shell, d2); PEN.quad('rays', d2[0], d2[1], T * 3.4, 0, 0, -T * 4.4, 0.75 * sin(PI * cl(u * 1.1)), PCY, 0.2, 1.7, 1); pen = 1; }
+        if (H.airR != null) { const u = (t - H.airR) / 0.7; if (u >= 0 && u < 1) A2.ring(c, mx, my, T * 4.6 * (0.10 + 0.80 * eo(u)), 0.8 * (1 - u)); else H.airR = null; }
+        if (H.cryAt != null) { const u = (t - H.cryAt) / 1.1; if (u >= 0 && u < 1) { A2.ring(c, mx, my, T * 8.0 * (0.06 + 0.86 * eo(u)), 0.95 * (1 - u)); light(mx, my, T * 3.2, CYAN, 0.35 * (1 - u)); } else H.cryAt = null; }
+        if (E && E.t > 0.85 && E.t < 2.8) { const u = (E.t - 0.85) / 1.95; A2.ring(c, mx, my, T * 9.5 * (0.05 + 0.88 * u), 0.7 * (1 - u)); scr(S, o.shell, d2); A2.rays(c, d2[0], d2[1], T * 3.4, 0.60 * sin(PI * cl(u * 1.1)), 1, T * 4.4); }
         /* deaf: three sparks of its own wander over it */
         if ((m.stunT > 0 || slump > 0.5) && !E) { scr(S, o.top, d2); for (let i = 0; i < 3; i++) { const a = t * 3 + i * TAU / 3; light(d2[0] + cos(a) * T * 1.6, d2[1] - T * 0.9 + sin(a) * T * 0.4, T * 0.34, CYH, 0.9); } } }
-      if (H.res) { const q = H.res, u = (t - q.t0) / 0.8; if (u >= 0 && u < 1) { disc('ring', FX.sx(q.x), FX.sy(q.y) - q.z * ZK * T, T * q.r, 1 - u, PCY, 0.08 + 0.84 * eo(u), q.x, 0.05); pen = 1; } else H.res = null; }
-      if (pen) PEN.flush(c, t); A2.lights(c); return true;
-    } catch (e) { PEN.open(); oops('upper', e); return true; } }
+      if (H.res) { const q = H.res, u = (t - q.t0) / 0.8; if (u >= 0 && u < 1) A2.ring(c, FX.sx(q.x), FX.sy(q.y) - q.z * ZK * T, T * q.r * (0.08 + 0.84 * eo(u)), 1 - u); else H.res = null; }
+      A2.lights(c); return true;
+    } catch (e) { oops('upper', e); return true; } }
 
   /* ================= the echo stones: a slab of basalt with an ammonite in its face; pieces of the shell ================= */
   PIC.nacre = () => A2.tumble('nacre', 0.5, G => { for (const g of [1, -1]) G.sheet((u, v) => { const x = (u - 0.5) * 0.36 * (1 - 0.3 * v), y = (v - 0.5) * 0.30; return [x + 0.03 * sin(v * 9), y + 0.03 * sin(u * 8 + 1), 0.12 * cos(x * 5) * cos(y * 5) - 0.09 + g * 0.018]; }, 6, 5, OK.M.FOSS + 0.2, { out: [0, 0, g] }); });
@@ -100,13 +103,13 @@ const DUN_ONEIRA_PLAY = (() => {
         G.sheet((u, v) => { const a = v * TAU, r = 1.6 * u * (1 + 0.10 * sin(a * 3 + 1) + 0.06 * sin(a * 7)); return [cos(a) * r, sin(a) * r * 0.8, 0.30 * pow(1 - u, 1.4) + 0.10 * (1 - u) * sin(a * 5 + u * 7) + 0.18 * sin(PI * u) - 0.05 * u]; }, 8, 26, DUN_SARRUKH.M.SAND + 0.1, { out: [0, 0, 1], cv: true, a: () => 1, e: (u, v) => v, x: u => u }); });
     return [{ g, f: [fr > 2 ? 1 : 0.10, (fr % 3) / 2, 0, 0, 0, 0, 0, 0] }, { g: sd, tint: A2.tint(), f: [0, 0, 0, 0, 0, 0, 0, 0] }]; }; })(), { h: 3, frames: 6 });
   function drawStone(c, FX, o, X, Y, T, t) { if (!on()) return G0.drawStone.apply(this, arguments); const p = PIC.stone(), lit = o.lit > 0; if (!p.ready) { A2.shade(c, X, Y, T, 0.4); return true; } o.hdl = to(o.hdl || 0, lit ? 1 : 0, 0.12); const ck = min(2, floor((1 - o.hp / o.maxhp) * 3)), k = o.hdl * (0.82 + 0.18 * sin(t * 5 + o.idx)); if (o.hdk != null && ck > o.hdk) { const A = mine(FX.mem).air; A.chips(['shard', 'shard2'], o.x, o.y, 8, { z: 1.2, v: 2.4, up: 2.4, s: 0.9, life: 1.6 }); A.motes(o.x, o.y, 6, { z: 1 }); } o.hdk = ck;
-    A2.shade(c, X + T * 0.42, Y + T * 0.08, T * 1.45, 0.42, 0.40); c.save(); c.translate(X, Y); if (o.flash > 0) c.rotate(0.03 * sin(t * 60)); c.scale(o.idx % 2 ? -1 : 1, 1); AF_ART.draw(c, p, 0, 0, T, ck, 1); if (k > 0.03) AF_ART.draw(c, p, 0, 0, T, ck + 3, k); if (o.flash > 0) { c.globalCompositeOperation = 'lighter'; AF_ART.draw(c, p, 0, 0, T, ck, 0.5); } c.restore(); if (k > 0.05) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.34 * k; blitSized(c, glowSprite(CYAN), X - T * 1.6, Y - T * 2.5, T * 3.2, T * 3.2); c.restore(); }
-    if (lit) { c.save(); c.font = `800 ${Math.round(T * 0.26)}px ${arcFont}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = '#FFFFFF'; c.strokeText('LIT · crack it', X, Y - T * 2.75); c.fillText('LIT · crack it', X, Y - T * 2.75); c.restore(); } return true; }
+    A2.shade(c, X + T * 0.42, Y + T * 0.08, T * 1.45, 0.42, 0.40); c.save(); c.translate(X, Y); if (o.flash > 0) c.rotate(0.03 * sin(t * 60)); c.scale(o.idx % 2 ? -1 : 1, 1); AF_ART.draw(c, p, 0, 0, T, ck, 1); if (k > 0.03) AF_ART.draw(c, p, 0, 0, T, ck + 3, k); if (o.flash > 0) { c.globalCompositeOperation = 'lighter'; AF_ART.draw(c, p, 0, 0, T, ck, 0.5); } c.restore(); if (k > 0.05) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.34 * k; A2.cel(c, A2.PAINT.light(0), X - T * 1.6, Y - T * 2.5, T * 3.2, T * 3.2); c.restore(); }
+    if (lit) A2.word(c, 1, X, Y - T * 2.75, T); return true; }
 
   function init(FX) { if (FX.mem) FX.mem.hdO = null; const r = G0.init.apply(this, arguments); if (HD.on('dunes')) DUN_SARRUKH_PLAY.flecks(FX); return r; }
   Object.assign(O, { on: () => on() || G0.on(), fx: () => on() || G0.fx(), mark, init, drawBoss, overlay, drawFx, drawStone });
-  function jobs(x) { if (x.stage !== 5) return []; bad = 0; A2.land(1); const J = [() => { AF_ART.ready('dunboss1'); }, () => { PEN.ready(false); }], st1 = DUN_SARRUKH_PLAY.stepOf(MOD); for (let i = 0; i < 46; i++) J.push(st1); J.push(() => { EARTH_HD.noiseData(); }, A2.paints(['sand', 'dusk', 'hum', 'mote', 'ember', 'fall', 'crater', 'gouge', 'blob']), ...A2.warm(['clod', 'clod2', 'shard', 'shard2', 'nacre', 'bone', 'crown', 'crest', 'ripple', 'stone']), () => { MOD.build(); AF_ART.ready('dunboss1', true); PEN.ready(true); for (const p of MOD.parts) AF_ART.sendMesh(p.g); }); return J; }
-  HD.use('dunes', 'oneira', { jobs, leave() { MOD.free(); A2.clear(); } });
+  function jobs(x) { if (x.stage !== 5) return []; bad = 0; A2.land(1); const J = [() => { AF_ART.ready('dunboss1'); }], st1 = DUN_SARRUKH_PLAY.stepOf(MOD); for (let i = 0; i < 46; i++) J.push(st1); J.push(...A2.sheet(true, 1), ...A2.warm(['clod', 'clod2', 'shard', 'shard2', 'nacre', 'bone', 'crown', 'crest', 'ripple', 'stone']), () => { MOD.build(); AF_ART.ready('dunboss1', true); for (const p of MOD.parts) AF_ART.sendMesh(p.g); }, () => { warmed = { w: 0, h: 0 }; A2.first(warmed, MOD, ITEMS()); }); return J; }
+  HD.use('dunes', 'oneira', { jobs, leave() { MOD.free(); A2.clear(); warmed = null; } });
   return { on, mine, jobs, get bad() { return bad; } };
 })();
 if (typeof window !== 'undefined') window.DUN_ONEIRA_PLAY = DUN_ONEIRA_PLAY;
