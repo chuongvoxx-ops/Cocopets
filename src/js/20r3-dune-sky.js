@@ -599,7 +599,7 @@ var DUNE_SKY = (() => {
     if (L.jaw) job(() => pic('jaw', 0, ln, picP('jaw', 0, T, k, 1), null, true));
     if (L.sun) job(() => pic('sun', L.sun.v, ln, picP('sun', L.sun.v, T, k, L.sun.r), null, true)); if (L.moon) job(() => pic('moon', 0, ln, picP('moon', 0, T, k, L.moon.r), null, true)); if (L.galaxy) job(() => pic('galaxy', 0, ln, picP('galaxy', 0, T, k, 1), null, true));
     if (L.stars) job(() => starTile(L.stars, k)); if (L.cracks) job(() => crackPat(k));
-    if (P.F.fiend) { job(() => sandTile(land, Math.min(48, Math.max(12, qP(T * k))))); for (let v = 0; v < 3; v++) job(() => { for (const s of [0.3, 0.6, 0.8]) pic('fang', v, ln, picP('fang', v, T, k, s), null, true); }); }
+    if (P.F.fiend) { if (!(typeof DUN_GROUND !== 'undefined' && DUN_GROUND && DUN_GROUND.on()) /* vNEXT HD: (341's floors) */) job(() => sandTile(land, Math.min(48, Math.max(12, qP(T * k))))); for (let v = 0; v < 3; v++) job(() => { for (const s of [0.3, 0.6, 0.8]) pic('fang', v, ln, picP('fang', v, T, k, s), null, true); }); }
     return jobs; }
 
   const API = { vista, view, release, warm, LANDS, DEF, LIGHT, get LIVE() { return LIVE; }, set LIVE(v) { LIVE = v; }, stageOf, install, OLDB, arena: { floor: arenaFloor, sky: arenaSky, view: arenaView, hook: () => hookArena() }, pic, strip, column, sandTile,

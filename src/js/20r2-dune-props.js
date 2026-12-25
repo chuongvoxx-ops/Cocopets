@@ -807,8 +807,9 @@ var DUNE_PROPS = (() => {
   hookRelease();
   function warm(P) { if (!BP() || !P || !(P.T > 0)) return []; const S2 = P.S || {}, F = P.F || {}; if (S2.kind === 'boss' || F.fiend) return [];
     const k = P.k || 1, PB = Math.min(CAP, Math.round(P.T * k)); BASE = PB; const bio = BIO_L[F.biome] ? F.biome : 'dunes', L = BIO_L[bio], jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
-    for (const n of ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n + ':' + bio, PB)) jobs.push(j);
-    for (const d of DECS_OF[bio]) for (let v = 0; v < 4; v++) job(() => sprite(d, v, Math.round(PB * 1.25), true, L));
+    const hdG = typeof DUN_GROUND !== 'undefined' && DUN_GROUND && DUN_GROUND.on();   /* vNEXT HD: (341 paints the land, 342 its undersides and causeways) */
+    for (const n of hdG ? (typeof DUN_SKY !== 'undefined' && DUN_SKY ? [] : ['cliff', 'bridge', 'bunder']) : ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n + ':' + bio, PB)) jobs.push(j);
+    if (!hdG) for (const d of DECS_OF[bio]) for (let v = 0; v < 4; v++) job(() => sprite(d, v, Math.round(PB * 1.25), true, L));
     const n = S2.name || '', sp = (nm, v) => job(() => sprite(nm, v, PB, true, L));
     if (!gpuOK()) return jobs;   // (no GPU light: the puzzles draw their old 2D pieces, so theirs are not painted)
     if (/Sandstorm Flight/.test(n)) { for (const j of texJobs('ribshaft:dusk', PB)) jobs.push(j); sp('ribtip', 0); sp('ribtip', 1); sp('amber', 0); sp('cairn', 0); }
