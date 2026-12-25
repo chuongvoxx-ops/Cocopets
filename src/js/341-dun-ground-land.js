@@ -302,7 +302,7 @@ void main(){ vec2 s=uO.xy+vec2(gl_FragCoord.x,uO.w-gl_FragCoord.y)*uO.z; float z
   /* hollows: how much of the sky the things round it take */
   float oc=0.; for(int i=0;i<10;i++){ float a=2.39996*float(i)+.7,r=.030+.036*float(i); float d=H(p+r*vec2(cos(a),sin(a)))-z; oc+=sat(d/r*.80-.05)*(1.-.045*float(i)); } oc=1.-sat(oc/5.4); oc*=mix(1.,.70,under);
   /* the low light's long soft shadows */
-  float sh=1.; { vec2 d=normalize(uL.xy); float sl=uL.z/length(uL.xy); for(int i=1;i<17;i++){ float t=.0050*float(i*i)+.006; float zr=z+.004+t*sl; if(zr>uZ.x+.02)break; sh=min(sh,1.-sat((H(p+d*t)-zr)/(.008+.13*t))); } }
+  float sh=1.; { vec2 d=normalize(uL.xy); float sl=uL.z/length(uL.xy); bool ar=uZ.x>1.1; /* (an arena's tall teeth: steps three times as fine, else their shade ends in a comb; painted once, behind the loading screen) */ int ns=ar?48:17; for(int i=1;i<ns;i++){ float t=(ar?.00058:.0050)*float(i*i)+.006; float zr=z+.004+t*sl; if(zr>uZ.x+.02)break; sh=min(sh,1.-sat((H(p+d*t)-zr)/(.008+.13*t))); } }
   float pool; if(uPe>0.){ float y=mod(p.x,uPe); pool=mix(poolA(vec2(y+uPe,p.y)),poolA(vec2(y,p.y)),sm(0.,5.,y)); } else pool=poolA(p);
   float ndl=dot(n,uL),lt=min(2.1,sat(mix(ndl,ndl*.93+.05,so))/uL.z)*mix(.05,1.,sh); vec3 amb=mix(uGnd,uSky,sat(n.z*.5+.5)); vec3 h=normalize(uL+V); float ro=mix(.88,.16,gl),r2=ro*ro; float sp=min(2.6,.25/(r2*r2)*pow(sat(dot(n,h)),2./(r2*r2)-1.9))*(1.-.55*ro);
   vec3 c=col*(uKey*lt*pool*.66+amb*uAm*mix(.22,1.,oc)); c*=mix(.62,1.,oc); c+=.04*uKey*sp*sh*pool*(1.-.8*so);
