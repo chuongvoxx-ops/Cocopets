@@ -2,10 +2,10 @@
 // Cataclysm, the phases, the Wrath, the fall, the win. usage: HTML=test-sb.html DPR=1 node tests/_sb-shots.js -> shots/v435-SB/sb-d<DPR>-<name>.png ;
 // then python3 tests/_sb-sheet.py sb-d<DPR>
 const L = require('./_sb-lib');
-const DPR = +(process.env.DPR || 1), DIR = 'v435-SB', tag = `sb-d${DPR}`, ONLY = process.env.ONLY || '';
+const DPR = +(process.env.DPR || 1), DIR = process.env.DIR || 'v435-SB', tag = `sb-d${DPR}`, ONLY = process.env.ONLY || '';
 (async () => {
   const T = await L.open({ gl: true, dpr: DPR, lowFx: !!process.env.LOWFX, god: true });
-  const t0 = Date.now(), shot = async n => { if (ONLY && !n.startsWith(ONLY)) return; await T.shot(DIR, `${tag}-${n}`); console.log('shot', n, ((Date.now() - t0) / 1000).toFixed(0) + 's'); };
+  const t0 = Date.now(), shot = async n => { if (ONLY && !new RegExp('^(' + ONLY + ')').test(n)) return; await T.shot(DIR, `${tag}-${n}`); console.log('shot', n, ((Date.now() - t0) / 1000).toFixed(0) + 's'); };
   const E = (b, a) => T.ev(b, a);
   const HOME = `const home = () => { SB.test.abortActs(); S.m.x = S.home.x; S.m.y = S.home.y; S.B.x = S.m.x; S.B.y = S.m.y; S.B.z = 0; S.B.vx = S.B.vy = 0; S.waves.length = 0; S.idleT = 99; me.hp = D.ST.hp; };`;
   try {

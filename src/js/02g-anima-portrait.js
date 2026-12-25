@@ -320,7 +320,7 @@ const AnimaPortrait = (() => {
     if (k >= 2) rays(c, cx, fy - size * 0.6, k === 3 ? 18 : 10, size * (k === 3 ? 1.9 : 1.4), size * 0.07, mix(lay.light, A.glow, 0.5), k === 3 ? 0.11 : 0.07, R, 0, TAU);
     if (!lay.float && !lay.reflect) shadowAt(c, cx, fy + size * 0.02, size * 0.5, 0.55);
     if (lay.reflect) { const tmp = document.createElement('canvas'); tmp.width = cv.width; tmp.height = cv.height; const tc = tmp.getContext('2d'); tc.scale(D, D); AnimaArt.draw(tc, id, k, cx, fy, size, 0.7, { dpr: D, aura: false, yaw: 0.42 }); c.save(); c.globalAlpha = lay.reflect; c.translate(0, fy * 2 + size * 0.04); c.scale(1, -1); c.drawImage(tmp, 0, 0, w, h); c.restore(); c.fillStyle = lin(c, 0, fy, 0, h, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(4,6,20,.6)']]); c.fillRect(0, fy, w, h - fy); }
-    AnimaArt.draw(c, id, k, cx, fy, size, 0.7, { dpr: D, bloom: size * 0.07, auraA: 0.6, yaw: 0.42 });
+    if (!o.empty) AnimaArt.draw(c, id, k, cx, fy, size, 0.7, { dpr: D, bloom: size * 0.07, auraA: 0.6, yaw: 0.42 });
     S.front(c, w, h, k, mulberry32(id.length * 7 + k));
     // grade, vignette, grain
     if (lay.grade) { c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = rgba(lay.grade[0], lay.grade[1] * 1.4); c.fillRect(0, 0, w, h); c.restore(); }
@@ -328,7 +328,7 @@ const AnimaPortrait = (() => {
     c.save(); c.globalAlpha = 0.045; c.globalCompositeOperation = 'overlay'; c.fillStyle = T.grain(c); c.fillRect(0, 0, w, h); c.restore();
     return cv;
   }
-  function canvas(id, k, w, h, o) { const key = `${id}${k}|${w}x${h}|${(o && o.zoom) || 1}`; let cv = canvases.get(key); if (!cv) { cv = render(id, k, w, h, o); canvases.set(key, cv); } return cv; }
+  function canvas(id, k, w, h, o) { const key = `${id}${k}|${w}x${h}|${(o && o.zoom) || 1}`; let cv = canvases.get(key); if (!cv) { cv = render(id, k, w, h, o); if (!late(id)) canvases.set(key, cv); } return cv; }
   /* (v615) the Anima's own artwork as its menu picture, where the user has given one (assets/anima/<key>.webp, a crop of the
      concept sheet's hero painting; anima/ beside the page on the web build); the painted portrait stays for the rest */
   const ART = { aries: 1, taurus: 1, gemini: 1, cancer: 1, leo: 1, virgo: 1, scorpio: 1, aquarius: 1, pisces: 1, ophiuchus: 1 /* BH: the Thirteenth Anima's painting */ }, ART_V = 629;
@@ -339,11 +339,19 @@ const AnimaPortrait = (() => {
   const FORMS = { ophiuchus: 1 }, FORM_V = 632;
   const pic = n => { let web = false; try { web = /github\.io$/.test(location.hostname); } catch (e) {} return `${web ? 'anima/' : 'assets/anima/'}${n}.webp?v=${FORM_V}`; };
   function formURL(id, k) { return FORMS[id] ? pic(`${id}-form${Math.max(1, Math.min(3, k | 0))}`) : null; }
-  function icon(id, k, px) { return FORMS[id] ? pic(`${id}-icon`) : AnimaArt.picture(id, k, px); }
+  /* v646 HD: Samael's new body (31s2) is made in idle slices. A picture asked for before he is ready is his scene without him (the icon: an ember's glow);
+     when he is, every <img> that shows the stand-in gets the finished picture, one a moment, and fades in */
+  const LATE = new Map(); let filling = false;
+  const late = id => !filling && id === 'aries' && typeof SAMAEL_HD !== 'undefined' && !!SAMAEL_HD && SAMAEL_HD.on() && !SAMAEL_HD.ready(1);
+  function fill() { const e = LATE.entries().next().value; if (!e) return; LATE.delete(e[0]); let u = null; filling = true; try { u = e[1](); } catch (q) {} filling = false;
+    if (u) for (const im of document.querySelectorAll('img')) if (im.src === e[0]) { im.src = u; try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) im.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' }); } catch (q) {} } if (LATE.size) setTimeout(fill, 40); }
+  function later(u, f) { const first = !LATE.size; LATE.set(u, f); if (first) SAMAEL_HD.soon('page', fill); return u; }
+  const ember = (id, k, px) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${px} ${px}" data-n="${id}${k}"><radialGradient id="g"><stop offset="0" stop-color="#FF9A4A" stop-opacity=".75"/><stop offset=".45" stop-color="#C0301E" stop-opacity=".4"/><stop offset="1" stop-color="#3A0A10" stop-opacity="0"/></radialGradient><circle cx="${px / 2}" cy="${px / 2}" r="${px / 2}" fill="url(#g)"/></svg>`)}`;
+  function icon(id, k, px) { return FORMS[id] ? pic(`${id}-icon`) : late(id) ? later(ember(id, k, px), () => AnimaArt.picture(id, k, px)) : AnimaArt.picture(id, k, px); }
   function portrait(id, k, w, h, o) { const a = o && o.model ? formURL(id, k) : artURL(id); if (a) return a;   // (v617: the three form cards keep the painted in-game model, o.model)
-    const key = `${id}${k}|${w}x${h}|${(o && o.zoom) || 1}`; let u = urls.get(key); if (!u) { u = canvas(id, k, w, h, o).toDataURL('image/jpeg', 0.9); urls.set(key, u); } return u; }
+    const key = `${id}${k}|${w}x${h}|${(o && o.zoom) || 1}`; let u = urls.get(key); if (!u && late(id)) { const sk = key + '|soft'; let s = urls.get(sk); if (!s) { s = render(id, k, w, h, Object.assign({}, o, { empty: true })).toDataURL('image/jpeg', 0.9); urls.set(sk, s); } return later(s, () => portrait(id, k, w, h, o)); } if (!u) { u = canvas(id, k, w, h, o).toDataURL('image/jpeg', 0.9); urls.set(key, u); } return u; }
   // a soft-edged version for the summoning cinematic
-  function splash(id, k, w, h) { const key = `splash|${id}${k}|${w}x${h}`; let cv = canvases.get(key); if (cv) return cv; const src = render(id, k, w, h, { dpr: 1.5 }); cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; const c = cv.getContext('2d'); c.drawImage(src, 0, 0); c.globalCompositeOperation = 'destination-in'; const g = c.createRadialGradient(cv.width / 2, cv.height * 0.5, Math.min(cv.width, cv.height) * 0.18, cv.width / 2, cv.height * 0.5, Math.max(cv.width, cv.height) * 0.55); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height); canvases.set(key, cv); return cv; }
+  function splash(id, k, w, h) { const key = `splash|${id}${k}|${w}x${h}`; let cv = canvases.get(key); if (cv) return cv; const src = render(id, k, w, h, { dpr: 1.5 }); cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; const c = cv.getContext('2d'); c.drawImage(src, 0, 0); c.globalCompositeOperation = 'destination-in'; const g = c.createRadialGradient(cv.width / 2, cv.height * 0.5, Math.min(cv.width, cv.height) * 0.18, cv.width / 2, cv.height * 0.5, Math.max(cv.width, cv.height) * 0.55); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height); if (!late(id)) canvases.set(key, cv); return cv; }
   /* (v623 FACE) the battle icon: the artwork cropped close on the Anima's face (the user: "the anima icon on the battlefield
      should be their cropped concept art, close up of their face"). FACE: the face's centre in the painting (fractions of its
      width and height) and the crop's diameter (a fraction of its height; the circle is kept inside the painting). loadFace()

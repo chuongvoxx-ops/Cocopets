@@ -5,7 +5,7 @@
 //     cells: [ { label: 'fern', key: 'flora:fern', src: q => ..., o: { h: 1 }, x: 200, y: 300, z: 2.5 },   // z: enlarged this many times (1 = game size)
 //              { ref: '/abs/pic.jpg', crop: [x, y, w, h], x, y, z, label } ],                              // a Rift 13 crop beside it
 //     draw(c, A, T) { ... } }                                                                            // or anything of your own (live(), shadows, a scene)
-//   `res` is the pictures' sharpness (pixels a tile: 70 = a phone at 1.5x), T the size of a tile on the sheet. env: DPR (1), SHOTS='name:json;...' (see draw's third argument `arg`)
+//   `res` is the pictures' sharpness (pixels a tile: 70 = a phone at 1.5x), T the size of a tile on the sheet. env: IOS=1 (the shadow map as a phone keeps it), DPR (1), SHOTS='name:json;...' (see draw's third argument `arg`)
 // It prints the errors, the compile time (software GL: relative only), the picture memory and the frames baked.
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path'), fs = require('fs');
@@ -15,7 +15,7 @@ const path = require('path'), fs = require('fs');
   try {
     const page = await b.newPage({ viewport: { width: 800, height: 600 } }), errs = []; page.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1])); page.on('console', m => { if (m.type() !== 'log') errs.push(m.text().slice(0, 900)); else console.log(m.text()); });
     await page.addInitScript(() => { window.__AF_GL = 1; }); await page.goto('about:blank'); await page.setContent('<canvas id=cv></canvas>');
-    const src = [kit, ...mods.map(m => path.resolve(m)), path.resolve(sheet)].map(f => fs.readFileSync(f, 'utf8')); const refs = {};
+    const src = [kit, ...mods.map(m => path.resolve(m)), path.resolve(sheet)].map(f => fs.readFileSync(f, 'utf8')); if (process.env.IOS === '1') src[0] = src[0].replace('gl.DEPTH_COMPONENT24 : gl.DEPTH_COMPONENT16', 'gl.DEPTH_COMPONENT32F : gl.DEPTH_COMPONENT32F'); /* a phone's shadow map: float, what is compared is not clamped */ const refs = {};
     await page.addScriptTag({ content: 'var SHEET;\n' + src.join('\n;\n') + '\n;window.AF_ART = AF_ART; window.SHEET = SHEET;' });
     for (const f of await page.evaluate(() => (SHEET.cells || []).map(c => c.ref).concat(SHEET.refs || []).filter(Boolean))) refs[f] = 'data:image/' + (/png$/.test(f) ? 'png' : 'jpeg') + ';base64,' + fs.readFileSync(f).toString('base64');
     const shots = (process.env.SHOTS || '').split(';').filter(Boolean).map(s => { const i = s.indexOf(':'); return i < 0 ? [s, null] : [s.slice(0, i), JSON.parse(s.slice(i + 1))]; }); if (!shots.length) shots.push(['', null]);

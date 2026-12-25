@@ -1,0 +1,15 @@
+// The Hall of Three Tides before a trial, in the west chapel, and back on the dais with the crystal returned (1/3): is the floor still the HD ground's own painting? Prints the ground's counters each time.
+//   HTML=test.html OUT=dir node tests/_belhall-trial.js        LOST=1: the kit's WebGL context is lost and given back on the way
+const { open } = require('./_bw-lib'); const fs = require('fs'), path = require('path'); const OUT = process.env.OUT || '/tmp/bht'; fs.mkdirSync(OUT, { recursive: true });
+(async () => { const T = await open({ lvl: 30, dpr: +process.env.DPR || 2, init: () => { window.__AF_GL = 1; } }), { page, start, runG, errors, goTo } = T; page.setDefaultTimeout(900000);
+  const D = (f, a) => page.evaluate(f, a), calm = () => D(() => { const D = window.__pp.arc.game._dbg; if (D.banners) D.banners.length = 0; });
+  const say = async n => { await calm(); await page.screenshot({ path: path.join(OUT, n + '.png') }); console.log(n, JSON.stringify(await D(() => { const S = BEL_GROUND.S, M = window.__pp.arc.game._dbg.RIFT.self.mod; return { hall: BEL_GROUND.hall(), plain: S.plain, dead: S.dead, pics: S.pics, stand: S.stand, kept: S.kept, steps: S.steps, why: S.why, jobs: BEL_GROUND.busy(), chunk: 1, PS: Object.assign({}, M.PS()) }; }))); };
+  const use = async (kind, B) => { await D(([kind, B]) => { const D = window.__pp.arc.game._dbg, o = D.RIFT.objs.find(o => o.kind === kind && o.B === B); D.me.x = o.x + 0.3; D.me.y = o.y + 0.25; D.me.vx = D.me.vy = 0; o.used = false; o.ch = 0; }, [kind, B]); await runG(1.0); };
+  const settle = () => runG(2.5);
+  await D(() => { const RS = window.__pp.riftState(); if (RS.hall) delete RS.hall.belfry; }); await start(1); await goTo(52.5, 56.4); await settle(); await say('1-before');
+  await use('belgate', 'W'); await goTo(33.5, 54.5); await runG(5); await say('2-chapel');
+  if (process.env.LOST) { console.log('lose', await D(() => { const g = AF_ART.gl && (typeof AF_ART.gl === 'function' ? AF_ART.gl() : AF_ART.gl), e = g && g.getExtension('WEBGL_lose_context'); if (!e) return 'no handle'; window.__lx = e; e.loseContext(); return 'lost'; })); await runG(1.5); await D(() => { try { window.__lx && window.__lx.restoreContext(); } catch (e) {} }); await runG(1.5); }
+  await D(() => { const D = window.__pp.arc.game._dbg, M = D.RIFT.self.mod; M.trials.W.deadline = D.g.t + 0.05; }); await runG(3);
+  let won = await D(() => window.__pp.arc.game._dbg.RIFT.self.mod.trials.W.state); console.log('west', won);
+  await D(() => { const D = window.__pp.arc.game._dbg, o = D.RIFT.objs.find(o => o.kind === 'belcrystal' && o.B === 'W'); D.me.x = o.x + 0.3; D.me.y = o.y + 0.6; o.used = false; o.ch = 0; }); await runG(1.0); await use('belsocket', 'W'); await goTo(52.5, 56.4); await runG(0.1); await say('3-back-now'); await settle(); await say('4-back');
+  await goTo(48, 49); await settle(); await say('5-rim'); console.log('errors', JSON.stringify(errors.slice(0, 5))); await T.browser.close(); })().catch(e => { console.error(e); process.exit(2); });

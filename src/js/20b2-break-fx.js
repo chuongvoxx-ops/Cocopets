@@ -53,6 +53,7 @@ const BREAK_FX = (() => {
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const R = Math.random;
   const rr = (a, b) => a + (b - a) * R();
+  const HB = () => (typeof BREAK_HD !== 'undefined' && BREAK_HD && BREAK_HD.on() ? BREAK_HD : null);   /* v642 HD: (31d: the Belfry's pieces in the art kit's own materials) */
   let C = null, clock = 0, lastSnd = -1, gpuMemo = 0, gpuMemoT = -1;
 
   /* ---------------- materials ---------------- */
@@ -309,12 +310,12 @@ const BREAK_FX = (() => {
     for (const c2 of cells) { if (c2.ay + c2.h > AH) { c2.skip = 1; continue; }
       ac.save(); ac.translate(c2.ax - c2.x0, c2.ay - c2.y0);
       // its broken side: the same cut, a little lower, darkened
-      ac.save(); ac.translate(0, TH); ac.beginPath(); c2.poly.forEach((p, i) => i ? ac.lineTo(p[0], p[1]) : ac.moveTo(p[0], p[1])); ac.closePath(); ac.clip(); ac.drawImage(I.cv, c2.x0 - 1, c2.y0 - 1, c2.w + 2, c2.h + 2 - TH, c2.x0 - 1, c2.y0 - 1, c2.w + 2, c2.h + 2 - TH); ac.globalCompositeOperation = 'source-atop'; ac.fillStyle = hot ? 'rgba(70,18,6,.88)' : 'rgba(14,10,16,.82)'; ac.fillRect(c2.x0 - 2, c2.y0 - 2, c2.w + 4, c2.h + 4); ac.restore();
+      ac.save(); ac.translate(0, TH); ac.beginPath(); c2.poly.forEach((p, i) => i ? ac.lineTo(p[0], p[1]) : ac.moveTo(p[0], p[1])); ac.closePath(); ac.clip(); ac.drawImage(I.cv, c2.x0 - 1, c2.y0 - 1, c2.w + 2, c2.h + 2 - TH, c2.x0 - 1, c2.y0 - 1, c2.w + 2, c2.h + 2 - TH); ac.globalCompositeOperation = 'source-atop'; ac.fillStyle = hot ? 'rgba(70,18,6,.88)' : HB() ? HB().side(cols) : 'rgba(14,10,16,.82)'; /* v642 HD */ ac.fillRect(c2.x0 - 2, c2.y0 - 2, c2.w + 4, c2.h + 4); ac.restore();
       ac.beginPath(); c2.poly.forEach((p, i) => i ? ac.lineTo(p[0], p[1]) : ac.moveTo(p[0], p[1])); ac.closePath(); ac.save(); ac.clip();
       ac.drawImage(I.cv, c2.x0 - 1, c2.y0 - 1, c2.w + 2, c2.h + 2, c2.x0 - 1, c2.y0 - 1, c2.w + 2, c2.h + 2);
       ac.globalCompositeOperation = 'source-atop';
       const gr = ac.createLinearGradient(c2.x0, c2.y0, c2.x0 + c2.w, c2.y0 + c2.h); gr.addColorStop(0, 'rgba(255,255,255,.16)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.22)'); ac.fillStyle = gr; ac.fillRect(c2.x0, c2.y0, c2.w, c2.h);
-      ac.strokeStyle = M.edge; ac.lineWidth = elw * (hot ? 1.5 : 1.2); ac.stroke();
+      ac.strokeStyle = HB() && !hot ? HB().edge : M.edge; /* v642 HD: (no bright outline) */ ac.lineWidth = elw * (hot ? 1.5 : 1.2); ac.stroke();
       if (hot) { ac.strokeStyle = 'rgba(255,220,150,.75)'; ac.lineWidth = elw * 0.5; ac.stroke(); }
       ac.restore(); ac.restore();
     }
@@ -399,11 +400,11 @@ const BREAK_FX = (() => {
   }
   function debris(X, G, x, y, n, M, cols, spd, hz, dec) {
     if (n <= 0) return;
-    const sh = debrisSheet(M.style, cols, M.edge), big = G.big, tp = 1 / DS;
+    const H = HB(), hs = H && H.sheet(Object.keys(MAT).find(k => MAT[k] === M), cols), sh = hs || debrisSheet(M.style, cols, M.edge), ds = hs ? hs.ds : DS, big = G.big, tp = (hs ? 0.82 : 1) / ds;   /* v642 HD */
     for (let i = 0; i < n; i++) {
       const s = takeShard(); s.on = true; s.born = clock; s.cv = sh.cv; s.atl = null; s.gen = 0;
-      const v = (i * 7 + Math.floor(R() * 12)) % 12; s.ax = v * DS; s.ay = 0; s.aw = DS; s.ah = DS; s.cx = DS / 2; s.cy = DS / 2;
-      const sz = rr(0.12, 0.3) * (0.7 + G.size * 0.22) * (M.style === 'splinter' ? 1.5 : 1) * (M.style === 'plate' ? 1.3 : 1); s.tpp = sz * tp * 1.25; s.r = sz * 0.5;
+      const v = (i * 7 + Math.floor(R() * 12)) % 12; s.ax = v * ds; s.ay = 0; s.aw = ds; s.ah = ds; s.cx = ds / 2; s.cy = ds / 2;
+      const sz = rr(0.12, 0.3) * (0.7 + G.size * 0.22) * (M.style === 'splinter' ? 1.5 : 1) * (M.style === 'plate' && !hs ? 1.3 : 1); s.tpp = sz * tp * 1.25; s.r = sz * 0.5;
       const a = R() * TAU, vv = spd * rr(0.5, 1.4);
       s.x = x + rr(-0.35, 0.35) * Math.min(2.5, G.size); s.y = y + rr(-0.12, 0.12); s.z = rr(0, hz * 1.6 + 0.1);
       s.vx = Math.cos(a) * vv + G.dirx * spd * 0.4; s.vy = Math.sin(a) * vv * 0.6 + G.diry * spd * 0.3; s.vz = rr(1.5, 5) * (0.8 + 0.3 * big);
@@ -417,7 +418,7 @@ const BREAK_FX = (() => {
   /* ---------------- rubble decals: a scorch / dust stain, pebbles, and the settled pieces baked in ---------------- */
   const decPool = [];
   function decal(X, x, y, Rt, G, kind) {
-    const P = Math.min(PT(X) * 0.8, 96), W = Math.ceil(Rt * 2 * P), H = Math.ceil(Rt * 1.4 * P);
+    const P = Math.min(PT(X) * 0.8, 96), PD = Math.min(0.9, 0.3 + G.size * 0.12) /* v642 HD: room about it: a piece was cut off in a straight line where the picture of the heap ended */, W = Math.ceil((Rt * 2 + PD * 2) * P), H = Math.ceil((Rt * 1.4 + PD * 2) * P), HP = HB() && HB().sheet(G.mat, G.cols);
     let D = decals.length >= MAXD ? decals.shift() : decPool.pop() || { cv: document.createElement('canvas') };
     for (let i = 0; i < MAXS; i++) if (shards[i].on && shards[i].dec === D) shards[i].dec = null;
     if (D.cv.width !== W || D.cv.height !== H) { D.cv.width = W; D.cv.height = H; } else D.cv.getContext('2d').clearRect(0, 0, W, H);
@@ -434,6 +435,7 @@ const BREAK_FX = (() => {
     // pebbles and grit in the debris colours
     const pc = G.cols, nPeb = Math.round(8 + Rt * 10);
     for (let i = 0; i < nPeb; i++) { const a = R() * TAU, d = Math.pow(R(), 0.7) * Rt * 0.8, px = cx + Math.cos(a) * d * P, py = cy + Math.sin(a) * d * P * 0.62, s = P * rr(0.025, 0.07) * (kind === 'glitter' || kind === 'frost' ? 0.8 : 1);
+      if (HP) { const q = s * 2.6; HB().shadow(c, px + s * 0.4, py + s * 0.5, s * 1.7, s * 1.2); c.drawImage(HP.cv, (i * 5 % 12) * HP.ds, 0, HP.ds, HP.ds, px - q, py - q, q * 2, q * 2); continue; }   /* v642 HD: (grit of the thing's own stuff) */
       c.fillStyle = i % 3 === 0 ? pc[2] : i % 3 === 1 ? pc[0] : pc[1]; c.beginPath();
       if (kind === 'glitter' || kind === 'frost') { c.moveTo(px - s, py); c.lineTo(px, py - s * 1.7); c.lineTo(px + s, py); c.lineTo(px, py + s * 0.5); }
       else if (kind === 'splinters') { c.save(); c.translate(px, py); c.rotate(a * 3); c.rect(-s * 2.2, -s * 0.35, s * 4.4, s * 0.7); c.restore(); }
@@ -445,13 +447,14 @@ const BREAK_FX = (() => {
   function bake(s) {
     const D = s.dec; if (!D || decals.indexOf(D) < 0) return false;
     const dx = (s.x - D.x) * D.P + D.W / 2, dy = (s.y - D.y) * D.P + D.H / 2, k = s.tpp * D.P;
-    if (dx < 0 || dy < 0 || dx > D.W || dy > D.H) return false;
-    const c = D.cv.getContext('2d'), fy = flipY(s);
+    const far = Math.hypot(Math.max(s.cx, s.aw - s.cx), Math.max(s.cy, s.ah - s.cy)) * k * 0.92; if (dx < far || dy < far || dx > D.W - far || dy > D.H - far) return false;   /* v642 HD: (whole or not at all: one that reaches over the edge fades away as the far ones do) */
+    const c = D.cv.getContext('2d'), fy = flipY(s); if (HB()) shadeOf(c, s, dx, dy, D.P);
     c.setTransform(Math.cos(s.ang) * k, Math.sin(s.ang) * k, -Math.sin(s.ang) * k * fy, Math.cos(s.ang) * k * fy, dx, dy);
     c.globalAlpha = 0.95; c.drawImage(s.cv, s.ax, s.ay, s.aw, s.ah, -s.cx, -s.cy, s.aw, s.ah);
     c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0);
     return true;
   }
+  const shadeOf = (c, s, x, y, T) => { const r = Math.max(s.aw, s.ah) * s.tpp * T * (s.atl ? 0.50 : 0.40); HB().shadow(c, x + T * 0.025, y + T * 0.035, r * 1.05, r * 0.80, 0.8); };   /* v642 HD: a piece that lies has its shadow */
   const flipY = s => { const f = Math.cos(s.ph); return f < 0 ? Math.min(-0.22, f) : Math.max(0.22, f); };
 
   /* ---------------- update ---------------- */
@@ -515,8 +518,8 @@ const BREAK_FX = (() => {
     for (let i = 0; i < MAXS; i++) { const s = shards[i]; if (!s.on || s.landed === 2 || s.sink) continue; const rx = Math.max(1.5, s.r * T * 0.55 / (1 + s.z * 0.35)), X0 = X.sx(s.x), Y0 = X.sy(s.y); c.moveTo(X0 + rx, Y0); c.ellipse(X0, Y0, rx, rx * 0.4, 0, 0, TAU); any = true; }
     if (any) c.fill();
     // the settled pieces lie on the floor, under everything that stands
-    const B = c.getTransform();
-    for (let i = 0; i < MAXS; i++) { const s = shards[i]; if (!s.on || s.landed !== 2) continue; drawPiece(c, s, B, T, s.fade > 0 ? Math.max(0, 1 - s.fade / 0.7) : 1); }
+    const B = c.getTransform(), hb = HB();
+    for (let i = 0; i < MAXS; i++) { const s = shards[i]; if (!s.on || s.landed !== 2) continue; if (hb) { c.setTransform(B); c.globalAlpha = s.fade > 0 ? Math.max(0, 1 - s.fade / 0.7) : 1; shadeOf(c, s, X.sx(s.x), X.sy(s.y), T); } drawPiece(c, s, B, T, s.fade > 0 ? Math.max(0, 1 - s.fade / 0.7) : 1); }
     c.setTransform(B); c.globalAlpha = 1;
   }
   function drawWorld(c) {

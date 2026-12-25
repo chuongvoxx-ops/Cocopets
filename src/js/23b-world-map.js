@@ -577,5 +577,7 @@ const WorldMap = (() => {
     c.strokeStyle = L; c.lineWidth = 5; c.strokeRect(8, 8, W - 16, H - 16); c.lineWidth = 1.5; c.strokeRect(16, 16, W - 32, H - 32); c.fillStyle = L; [[8, 8], [W - 8, 8], [8, H - 8], [W - 8, H - 8]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); c.fillStyle = GOLD; c.beginPath(); c.arc(x, y, 4, 0, TAU); c.fill(); c.fillStyle = L; });
     baked = cv; bakedKey = key; return cv;
   }
-  return { W, H, bake, PLACES, ORDER, spots: { town: PLACES.town, tower: PLACES.tower } };
+  /* v641: the chart's picture (28 MB on a phone) goes while a dungeon runs; bake() paints it again when the map is next opened */
+  function letGo() { if (!baked) return 0; const n = baked.width * baked.height * 4; try { baked.width = baked.height = 1; } catch (e) {} baked = null; bakedKey = ''; return n; }
+  return { W, H, bake, letGo, PLACES, ORDER, spots: { town: PLACES.town, tower: PLACES.tower } };
 })();

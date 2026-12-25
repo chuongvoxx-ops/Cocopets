@@ -177,5 +177,5 @@
     if (S.dun) { add('valve'); add('vwheel', '0', '1'); add('sump'); } if (S.name === 'The Rising Tide Walk') { add('valve'); add('vwheel', '0', '1'); }
     try { for (const s of (X.M && X.M.shrines) || X.F.shrines || []) add('relshrine', s.kind); } catch (e) {} if (BM.rides) for (const w of BM.rides.want(X)) L.push(w); return L; }
   BM.want = want;
-  if (typeof HD !== 'undefined' && HD.use) HD.use('belfry', 'mech', { jobs(ctx) { if (!BM.on()) return []; const seen = new Set(), J = []; for (const [n, v] of want(ctx)) { const k = n + '|' + v; if (seen.has(k) || !DEF[n]) continue; seen.add(k); J.push(() => { const p = BM.art(n, v); if (p) A.finish(p); }); } return J; }, leave() { BM.ART.clear(); for (const k in DEF) if (k.startsWith('rail:')) delete DEF[k]; else if (DEF[k].m) DEF[k].m.clear(); } });
+  if (typeof HD !== 'undefined' && HD.use) HD.use('belfry', 'mech', { jobs(ctx) { if (!BM.on()) return []; const seen = new Set(), J = []; for (const [n, v] of want(ctx)) { const k = n + '|' + v; if (seen.has(k) || !DEF[n]) continue; seen.add(k); J.push(() => { const p = BM.art(n, v); if (p) A.finish(p); }); } return J; }, ents(out, ctx) { if (BM.on() && BM.ents) BM.ents(out, ctx); }, leave() { BM.ART.clear(); for (const k in DEF) if (k.startsWith('rail:')) delete DEF[k]; else if (DEF[k].m) DEF[k].m.clear(); } });
 })();

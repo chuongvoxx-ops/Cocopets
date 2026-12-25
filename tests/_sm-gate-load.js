@@ -1,0 +1,9 @@
+// (v646 HD) node: does the Gate of Aries's loading screen (20zza preload) ask for Samael's body when it should? The function itself, with stand-ins round it.
+// node tests/_sm-gate-load.js        REF=bel-try or a commit: the same questions to that version
+const fs = require('fs'), path = require('path'), { execSync } = require('child_process'), root = path.join(__dirname, '..'), F = 'src/js/20zza-rift-gate-aries.js';
+const src = process.env.REF ? execSync(`git show ${process.env.REF}:${F}`, { cwd: root, maxBuffer: 1e8 }).toString() : fs.readFileSync(path.join(root, F), 'utf8'), m = /\n    (preload\(P\) \{ const tp = AP\(\)[\s\S]*?return out; \}),\n/.exec(src); if (!m) { console.log('FAIL the gate has no preload'); process.exit(1); }
+let bad = 0; const ask = (name, o, want) => { const log = [], GL = { hd: o.hd, usable: () => o.usable, jobs: w => ['warm ' + w, 'slice', 'whole'].map(n => () => { log.push(n); if (o.throws) throw new Error('x'); }) }, G = new Function('AP', 'SAMAEL_GL', 'return { ' + m[1] + ' }')(() => ({ warm: () => [() => log.push('picture')] }), GL); let e = ''; try { for (const j of G.preload({ T: 40, k: 2, gl: o.gl })) j(); } catch (q) { e = ' threw ' + q.message; } const got = log.join(', ') + e, ok = got === want; if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + name + ': ' + got); };
+const all = 'warm gate, picture, slice, whole';
+ask('new body, the old painter asleep', { hd: true, gl: false, usable: true }, all); ask('new body, the old painter awake', { hd: true, gl: true, usable: true }, all); ask('old body, its painter awake', { hd: false, gl: true, usable: true }, all);
+ask('old body, its painter asleep', { hd: false, gl: false, usable: true }, 'picture'); ask('no 3D at all', { hd: false, gl: true, usable: false }, 'picture'); ask('a job that fails', { hd: true, gl: false, usable: true, throws: true }, all);
+console.log(bad ? bad + ' FAILED' : 'all passed'); process.exit(bad ? 1 : 0);

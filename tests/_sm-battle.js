@@ -11,15 +11,17 @@ const path = require('path');
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: DPR, hasTouch: true });
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' '))); page.on('console', m => { if ((m.type() === 'warning' || m.type() === 'error') && /Samael|GFX|GLM|shader/i.test(m.text())) errors.push('console: ' + m.text().slice(0, 600)); });
   await page.addInitScript(() => { window.__NG_GL = 0; window.__SM_GL = 0; window.__SM_GLHQ = 1; });
+  if (process.env.HD) await page.addInitScript(() => { window.__AF_GL = 1; });   // (v646 HD: the new body, 31s1; without HD=1 the old one)
+  if (process.env.SEED) await page.addInitScript(() => { let s = 1; window.__reseed = v => { s = (v * 2654435761) >>> 0; }; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });   // (the same dice every run: the rules compared between builds)
   await page.goto('file://' + path.resolve(__dirname, '..', process.env.HTML || 'test-sm.html'));
   await page.waitForFunction(() => window.__pp, null, { timeout: 120000 }); await page.waitForTimeout(300);
   await page.evaluate(({ K }) => { const P = window.__pp; P.quickStart('Bot'); P.st.unlockAll = true; P.st.dun.god = false; P.st.energy = 100; P.st.dun.best = 99; P.ANIMA_ORDER.forEach(a => P.st.animas.have[a] = K); P.st.animas.eq = 'aries'; P.st.animas.res = null; P.openMap(); }, { K });
-  await page.evaluate(() => window.__pp.dun.startDungeon(3, 5));
+  await page.evaluate(() => { if (window.__reseed) window.__reseed(7); window.__pp.dun.startDungeon(3, 5); });
   await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 60000 });
   await page.evaluate(() => window.__pp.beginPlay());
   await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 60000 });
   const setup = await page.evaluate(({ K }) => {
-    const P = window.__pp, G = P.arc.game, D = G._dbg, me = D.me, AN = D.AN; cancelAnimationFrame(P.arc.raf); P.arc.open = false; P.arc.paused = false;
+    if (window.__reseed) window.__reseed(9); const P = window.__pp, G = P.arc.game, D = G._dbg, me = D.me, AN = D.AN; cancelAnimationFrame(P.arc.raf); P.arc.open = false; P.arc.paused = false;
     for (let k = 0; k < 60; k++) G.update(1 / 60);
     if (!AN.kit) return 'no kit'; AN.kit.main.id = 'aries'; AN.kit.main.k = K; AN.kit.res = null; AN.kit.resonance = null; if (!AN.sm) return 'no SM';
     D.SKIP.fog = true; D.g.intro = 0;
@@ -29,9 +31,10 @@ const path = require('path');
     const place = [[3.2, -0.6], [4.4, 0.4], [3.6, 1.4], [5.4, -1.0], [2.0, -1.8], [4.6, 2.2], [6.2, 0.8], [1.4, 2.0]];
     D.mons.filter(m => !m.boss).forEach((m, i) => { if (i < place.length) Object.assign(m, { dead: false, x: me.x + place[i][0], y: me.y + place[i][1], hp: 1e7, maxhp: 1e7, still: false, spd: 0, atkCd: 99, dmg: 0, aggro: true }); else Object.assign(m, { dead: true, x: me.x + 200, y: me.y + 200 }); });
     me.hp = D.ST.hp; Object.assign(AN.S, { used: false, gauge: 1, resDone: false, list: [], fx: [] });
-    window.__SMB = { G, D, P, step(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { D.eshots.length = 0; for (const m of D.mons) { m.atkCd = 99; } G.update(1 / 60); } } };
+    window.__SMB = { G, D, P, step(sec) { if (window.__reseed) window.__reseed(100 + (this.n = (this.n || 0) + 1)); const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { D.eshots.length = 0; for (const m of D.mons) { m.atkCd = 99; } G.update(1 / 60); } } };
     return { summon: AN.summon(), hp: D.ST.hp, place: !!best };
   }, { K });
+  if (process.env.HD && !process.env.NOHD) console.log('hd', await page.evaluate(() => { window.__SM_GL = 1; window.__NG_GL = 1; window.__SMB.D.AN.sm.warm(); let n = 0; while (!HDSM.tick(50) && n++ < 2000); return JSON.stringify({ on: SAMAEL_HD.on(), ready: SAMAEL_HD.ready(1), wanted: HDSM.wanted, n, fx: SAMAEL_FX.can(), why: SAMAEL_FX.why }); }));
   console.log('setup', JSON.stringify(setup)); if (!setup || !setup.summon) { console.log(errors); await browser.close(); return; }
   const out = [], tag = process.env.TAG || `sm-k${K}-d${DPR}`, OUTD = process.env.OUT || 'shots/v435-SM';
   const state = () => page.evaluate(() => { const { D } = window.__SMB, AN = D.AN, a = AN.S.list[0], SM = AN.sm, ms = D.mons.filter(m => !m.boss && !m.dead).slice(0, 8);
@@ -81,6 +84,7 @@ const path = require('path');
     const r2 = await page.evaluate(() => { const { D } = window.__SMB, AN = D.AN; Object.assign(AN.S, { used: false, gauge: 1, resDone: false, list: [], fx: [] }); const ok = AN.summon(); window.__SMB.step(5); const a = AN.S.list[0]; const s1 = { ok, st: a && a.st, ready: a && a.sm.ready, life: a && +a.life.toFixed(1) }; if (a) a.life = 0.01; window.__SMB.step(16.5); s1.after = AN.S.list.length; window.__SMB.step(4); s1.gpu = window.SAMAEL_GL.gpuCount(); return s1; });
     console.log('again', JSON.stringify(r2)); }
   require('fs').writeFileSync(path.resolve(__dirname, '..', `${OUTD}/${tag}-list.json`), JSON.stringify(out));
+  if (process.env.HD && !process.env.NOHD) console.log('hd end', await page.evaluate(() => JSON.stringify({ wanted: HDSM.wanted, body: SAMAEL_HD.stats, fails: SAMAEL_HD.fails, fx: SAMAEL_FX.stats, why: SAMAEL_FX.why })));
   console.log('errors', errors.length, JSON.stringify(errors.slice(0, 6)));
   await browser.close();
 })().catch(e => { console.error(e); process.exit(2); });

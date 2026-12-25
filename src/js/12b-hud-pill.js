@@ -39,6 +39,14 @@ function hudPill(c, W, y, txt, o) {
                      panel; o.shrink: its right end drawn in to the panel's left (the box keeps its place); o.below: moved
                      under the panel; else moved left as a whole; when neither leaves it readable (o.min px wide), moved below the panel.
                      Returns { x, y, w, dx, dy } */
+/* v642 HD: words that belong to a thing in the world (a gate's, a guard's plate): a box (x, y, w, h) kept on the screen and clear of what the HUD draws over it: the
+   pet's bars at the top left, the map, the objectives and the strip under them at the right. Returns where it may stand and how far (m, px) that is from where it was
+   asked for; hudFade(m, lim): 1 near its own place, 0 once it would have to stand lim px away (then it is not drawn: the objectives say the same) */
+function hudFree(x, y, w, h, W) { const R = { x: Math.max(6, Math.min(W - 6 - w, x)), y, m: 0 }, bw = Math.min(140, W * 0.36), B = hudBarPos(W, bw), mm = Math.min(88, W * 0.24), top = 64;
+  const cols = [[W - 14 - mm - 6, B.y - 8]]; if (B.x > W / 2) cols.push([B.x - 6, B.y + 16]); if (R.x < W * 0.66 && R.y < top) R.y = top;
+  for (const [l, b] of cols) if (R.x + w > l && R.y < b && (l === cols[0][0] || R.y + h > B.y - 10)) { const dx = R.x + w - l, dy = b - R.y; if (dx <= dy && l - w >= 6) R.x = l - w; else R.y = b; }
+  if (R.x < W * 0.66 && R.y < top) R.y = top; R.m = Math.hypot(R.x - x, R.y - y); return R; }
+function hudFade(m, lim) { return Math.max(0, Math.min(1, (lim - m) / (lim * 0.35))); }
 function hudObjLive() { const O = HUD_OBJ; return !!O.on && (typeof performance === 'undefined' || performance.now() - O.t < 500); }
 function hudBarPos(W, bw) { const y = 10 + Math.min(88, W * 0.24) + 14, R = { x: W - 12 - bw, y }; if (!hudObjLive()) return R;
   const O = HUD_OBJ; if (O.H && O.H < W * 0.9 && O.x - 10 - bw >= W * 0.45) { R.x = O.x - 10 - bw; return R; }

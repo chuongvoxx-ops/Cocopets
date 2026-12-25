@@ -1,0 +1,10 @@
+// The Belfry's rides from boarding to landing, both ways round: OUT=dir node tests/_belrev-rides.js 3|6 [kind.side ...]
+(async () => { const R = await require('./_belrev-lib')(), { D, say, start, step, to, calm, series } = R, s = +process.argv[2] || 3, want = process.argv.slice(3);
+  await start(s); await step(6); const L = await D(() => { const S = window.CATH_ISLES.cur(), seen = {}; return S.devs.map((d, i) => ({ i, g: d.g, k: d.kind, len: +d.len.toFixed(1), a: [d.a.x, d.a.y, d.a.z], b: [d.b.x, d.b.y, d.b.z] })).filter(d => d.g && !seen[d.g] && (seen[d.g] = 1)); }); say(JSON.stringify(L));
+  for (const d of L) for (const side of ['a', 'b']) { const nm = `${s}-${d.g}-${side}`; if (want.length && !want.includes(d.g + '.' + side) && !want.includes(d.g)) continue; await R.guard(nm, async () => { const e = d[side]; await to(e[0], e[1] + 0.4); await calm(); await step(25); await calm();
+    await series(nm + '-0', { n: 3, every: 6, w: 300, h: 330, dy: -50 });
+    await D(([i, sd]) => { const S = window.CATH_ISLES.cur(), d = S.devs[i]; S.board(d, sd); }, [d.i, side]);
+    /* the whole ride: a cell every 0.1 s while it lasts, then five after the landing */
+    await D(() => { window.__cells = []; }); const fs = require('fs'), log = []; let off = 0; for (let i = 0; i < 46 && off < 5; i++) { const q = await step(3, 1 / 30, 'const r = D.me.ride, X = window.HD.ctx() && window.HD.ctx().X; return [r ? r.ph : "-", +D.me.x.toFixed(2), +D.me.y.toFixed(2), +(D.me.z || 0).toFixed(2)];'); const z = q[2]; log.push(z.join(',')); if (z[0] === '-') off++; await calm(); await D(a => window.__cell(a), { at: 'pet', w: 240, h: 330, dx: 0, dy: -60, z: 0.8 }); }
+    const n = await D(() => window.__cells.length), all = await D(() => { window.__all = window.__cells; return 0; }); void all; for (let p = 0; p * 15 < n; p++) { const u = await D(p => { window.__cells = window.__all.slice(p * 15, p * 15 + 15); return window.__sheet(5); }, p); fs.writeFileSync(`${R.OUT}/${nm}-${p + 1}.jpg`, Buffer.from(u.split(',')[1], 'base64')); } say(nm, n, log.join(' | ')); }); }
+  await R.end(); })().catch(e => { console.error(e); process.exit(2); });

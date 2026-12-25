@@ -1,0 +1,11 @@
+// the art studio's sheet for EARTH_HD's base kinds: slot-art.sh node tools/forest/art-studio.js out.png tests/_earth-hd-pen.js src/js/32a-earth-hd.js
+(() => { const A0 = AF_ART; EARTH_HD.skill('demo', { range: 'earthgh', pics: () => [] });
+SHEET = { W: 1320, H: 900, band: 'lower', res: 70, T: 70, bg: 'ground', cells: [], draw(c, A, T) { const P = EARTH_HD.pen('demo pen', {}); EARTH_HD.finish(['demo'], 7, { Tz: () => 47 }); console.log('state', JSON.stringify(EARTH_HD.state()), EARTH_HD.why, P.ready(true));
+  c.font = '13px sans-serif'; const L = (s, x, y) => { c.fillStyle = '#fff'; c.fillText(s, x - 60, y + 95); };
+  const D = '#C9B28E', AM = '#FFB24A';
+  [0.05, 0.25, 0.45, 0.65, 0.85].forEach((a, i) => { P.box('dust', 90 + i * 150, 90, 72, 66, 1, D, 3 + i * 7, a, i < 2 ? 0.6 - 0.3 * i : 0, 1, 0.8); L('dust ' + a, 90 + i * 150, 90); });
+  [0.3, 0.55, 0.8].forEach((a, i) => { P.floor('dring', 170 + i * 330, 300, 160, 1, D, a, 3 + i, a * a * 0.8, 0.10 + 0.05 * i); L('dring ' + a, 170 + i * 330, 300); });
+  P.box('glow', 850, 90, 70, 70, 1, AM, 1); L('glow', 850, 90); P.box('star', 980, 90, 70, 70, 1, AM, 6, 0.3, 1); L('star', 980, 90); P.box('rays', 1130, 90, 90, 90, 1, AM, 0.2, 2, 0.8); L('rays', 1130, 90); P.box('grain', 1250, 90, 60, 60, 1, AM, 4, 0.2, 9, 0.35); L('grain', 1250, 90);
+  P.floor('shock', 170, 540, 150, 1, AM, 0.8, 1, 0.03, 0.3); L('shock', 170, 540); [0.5, 0.9, 0.5].forEach((h, i) => { P.floor('fiss', 500 + i * 330, 540, 160, 1, '#fff', i === 0 ? 0.55 : 1.1, 2 + i, h, i === 2 ? 0.18 : 0.09); L('fiss heat ' + h, 500 + i * 330, 540); });
+  const Q = []; for (let i = 0; i <= 30; i++) { const a = -2.6 + 2.9 * i / 30; Q.push([240 + Math.cos(a) * 170, 800 + Math.sin(a) * 90]); } P.ribbon('strand', Q, u => 26 * (0.3 + 0.7 * u), 1, AM, 2, 7, 1.4, 0.55); L('strand', 240, 760); for (let i = 0; i < 6; i++) P.quad('spark', 560 + i * 40, 740 + i * 22, 40, -14, 1.5, 4, 1, AM); L('spark', 640, 760);
+  EARTH_HD.stats.count = 1; const ok = P.flush(c, 1.3); console.log('flush', ok, EARTH_HD.stats.sh, EARTH_HD.why); const n = EARTH_HD.noiseData(), id = c.createImageData(256, 256); for (let i = 0; i < 65536; i++) { id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = n[i * 4 + 1]; id.data[i * 4 + 3] = 255; } c.putImageData(id, 1040, 630); } }; })();

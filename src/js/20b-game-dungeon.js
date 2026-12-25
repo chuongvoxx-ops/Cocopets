@@ -189,6 +189,7 @@ GAMES.dungeon = {
     /* one big banner at a time; small ones stack two deep, newest at the bottom */
     function banner(s, sub, color, life, big, astral, kind) {   /* (v483 UB: kind, optional: 'hazard' (a trap's first warning), 'boss' (a boss's roar): the sleek banner's accent, 20b4) */
       if (banners.some(b => b.s === s && b.t < 0.5)) return;
+      if (big && (g.intro > 0 || g.introK > 0) && F.rift && s === F.rift.name.toUpperCase()) { if (sub && sub !== cardLine()) { g.introSay = sub; g.introK = Math.max(g.introK || 0, 2.4); } return; }   /* v642 HD: the stage's name stands on its opening card already: the card takes the line and stays for it, no second title under it */
       const same = banners.filter(b => b.big === !!big);
       if (big) same.forEach(b => { b.t = Math.max(b.t, b.life * 0.8); });
       else if (same.length >= 2) banners.splice(banners.indexOf(same[0]), 1);
@@ -746,6 +747,8 @@ GAMES.dungeon = {
        (gl, read only when needed since it wakes the 3D painter (GLM): false with no WebGL or on a software rasteriser). A hook must never
        break the 2D fallback: it is called in a try, and its jobs too */
     function preloadMore(c, jobs, seen) { if (typeof window !== 'undefined' && window.__PRELOAD_MORE === 0) return;   // (tests: the pass before v387)
+      /* v647 HD: the Earth skills with new pictures (32a) that anyone in the party wears, made whole behind the loading screen */
+      if (typeof EARTH_HD !== 'undefined' && EARTH_HD) { const W = new Set(typeof window !== 'undefined' && window.__EARTH_WANT || []); for (const m of party) { const K0 = m.kit && m.kit.kit; if (K0) for (const k in K0) if (K0[k] && EARTH_HD.has(K0[k].key)) W.add(K0[k].key); } if (W.size) jobs.push(...EARTH_HD.jobs([...W], { Tz: () => Tz() })); }
       for (const m of g.reserve || []) { if (m.dead || m.boss) continue; const rpx = m.r * TS * SK(), key = m.type + '|' + Math.round(rpx) + '|' + m.color; if (seen.has(key)) continue; seen.add(key);
         const nf = (DunArt.NF && DunArt.NF[m.type]) || 4; for (let f = 0; f < nf; f++) for (const fl of [false, true]) jobs.push(() => { try { DunArt.monSprite(m.type, rpx, (f + 0.5) / nf, m.color, '', fl); } catch (e) {} }); }
       const pk = new Set(); for (const p of propList) { const key = p.kind + '|' + p.v + '|' + p.biome; if (pk.has(key)) continue; pk.add(key); jobs.push(() => { try { DunWorld.propSprite(p.kind, TS, SK(), p.v, p.biome); } catch (e) {} }); }
@@ -1241,7 +1244,7 @@ GAMES.dungeon = {
       if (RULES && RULES.blocks('noskill')) { text(me.x, me.y - 1.1, 'Cursed: no skills', '#E07BF0', 13); api.sfx.wrong(); return; }
       if (g[CDK[slot]] > 0) return;
       if (me.mp < ab.cost) { text(me.x, me.y - 1.1, 'Not enough MP', '#7FB6FF', 13); api.sfx.wrong(); return; }
-      me.mp -= ab.cost; g[CDK[slot]] = cdFloor(ab.cd, false); me.castT = me.castM = 0.55; me.castUlt = false;   // (its arms thrust out with it)
+      me.mp -= ab.cost; g[CDK[slot]] = cdFloor(ab.cd, false); me.castT = me.castM = 0.55; me.castUlt = false; if (typeof SURGE !== 'undefined') SURGE.cast(ab.key); /* v645: (09c: skills on the field) */ if (typeof EARTH_HD !== 'undefined' && EARTH_HD && EARTH_HD.has(ab.key)) EARTH_HD.want([ab.key], { Tz: () => Tz() }); /* v647 HD (one put on during the stage) */   // (its arms thrust out with it)
       const A = aim(), base = ST.atk * ab.mult, a = A.a, E = EL(ab.el), el = ab.el, tx = A.t ? A.t.x : me.x + Math.cos(a) * 3, ty = A.t ? A.t.y : me.y + Math.sin(a) * 3;
       api.sfx.whoosh(); me.sq = 0.8;
       switch (ab.key) {
@@ -1290,7 +1293,7 @@ GAMES.dungeon = {
       if (me.mp < ab.cost) { text(me.x, me.y - 1.1, `Ult needs ${ab.cost} MP`, '#7FB6FF', 13); api.sfx.wrong(); return; }
       /* (hook for Dark's Day of the Dead, 20k5q) an elemental Ultimate with nothing to act on refuses: no MP, no cooldown */
       if (ELEM && ELEM.refuse && ab.elem && String(ab.key).slice(0, 3) === 'ey_') { const why = ELEM.refuse('ult', ab.key.slice(3), ab.e8); if (why) { banner(why.toUpperCase(), ab.name, '#D0AEFF', 1.4); api.sfx.wrong(); return; } }
-      me.mp -= ab.cost; g.cdU = cdFloor(ab.cd, true); me.castT = me.castM = 1.0; me.castUlt = true;   // (its arms go up high)
+      me.mp -= ab.cost; g.cdU = cdFloor(ab.cd, true); me.castT = me.castM = 1.0; me.castUlt = true; if (typeof SURGE !== 'undefined') SURGE.cast(ab.key); /* v645 */ if (typeof EARTH_HD !== 'undefined' && EARTH_HD && EARTH_HD.has(ab.key)) EARTH_HD.want([ab.key], { Tz: () => Tz() }); /* v647 HD (one put on during the stage) */   // (its arms go up high)
       const E = EL(ab.el), base = ST.atk * ab.mult, A = aim(), up = ab.tier >= 2;
       g.slowT = up ? 0.5 : 0.35; flash(up ? 0.7 : 0.55, E.color); g.zoomP = up ? 1.16 : 1.12; g.zoomT = up ? 0.7 : 0.5; shake(up ? 11 : 8, 0.35);
       // the cast: a column of light, a flare and two soft shockwaves
@@ -1900,7 +1903,7 @@ GAMES.dungeon = {
       g.ts = g.slowT > 0 ? 0.3 : 1; if (g.slowT > 0) g.slowT -= dtReal;
       const dt = dtReal * g.ts; curDt = dt;
       if (!g.won && !me.dead) g.elapsed += dt;
-      if (g.intro > 0) g.intro -= dt;
+      if (g.intro > 0) g.intro -= dt; if (g.introK > 0) g.introK -= dt;
       if (FD && !FD.S.started && g.intro <= 0.5) FD.start();
       if (g.bossWake === 1 && M.bossAt) { const bm = makeBoss(); bm.x = M.bossAt.x; bm.y = M.bossAt.y; bm.act = 'sleep'; bm.landed = true; mons.push(bm); g.boss = bm; g.bossWake = 2; }
       if (g.bossWake === 2 && g.boss && hyp(me.x - g.boss.x, me.y - g.boss.y) < 8.5 && los(me.x, me.y, g.boss.x, g.boss.y)) { g.bossWake = 3; g.boss.act = 'enter'; g.bossIntro = 2.8; g.bossShow = null; g.slowT = Math.max(g.slowT, 0.4); flash(0.35, g.boss.glow); shake(9, 0.5); api.sfx.hum(); ring(g.boss.x, g.boss.y, 0.3, 4, 0.9, g.boss.glow, 0.35); }
@@ -2265,7 +2268,7 @@ GAMES.dungeon = {
     // thrown out to make room for itself
     let ringB = null;
     /* FA: the forest keeps fewer (the view's and those he walks toward), told by the forest itself; every other stage CHUNK_MAX as ever */
-    const chunkCap = () => (FR && FR.chunkMax && ringB ? FR.chunkMax(ringB[2] - ringB[0] - 1, ringB[3] - ringB[1] - 1) : CHUNK_MAX);
+    const chunkCap = () => (FR && FR.chunkMax && ringB ? FR.chunkMax(ringB[2] - ringB[0] - 1, ringB[3] - ringB[1] - 1) : ringB && !FD && !(warmB && g.t < warmUntil) ? Math.min(CHUNK_MAX, Math.max(16, (ringB[2] - ringB[0] + 1) * (ringB[3] - ringB[1] + 1) + 5)) /* v641: the view and its ring, five more (memory on a phone); a view about to widen: all */ : CHUNK_MAX);
     /* (v464 RZ-U) a view about to widen (an Anima's ultimate pulling the camera back) can have its floor painted ahead: warmView(z, x, y, secs)
        names the chunks the view at g.zoom x z round (x, y) (default the camera) will show; for secs they are painted one an idle frame
        (after the view's own and its ring's, within the same budget) and kept from being let go before the rest of the cache */
@@ -2317,7 +2320,7 @@ GAMES.dungeon = {
       if (!mayPaint) return null;
       c = chunkPic(cx, cy, k2); dropPrep(key);
       chunks.set(key, c);
-      while (chunks.size > chunkCap()) { const k = farChunk() || chunks.keys().next().value; if (FR) freeChunk(chunks.get(k)); /* FA: given back at once */ chunks.delete(k); stale.delete(k); }
+      while (chunks.size > chunkCap()) { const k = farChunk() || chunks.keys().next().value; freeChunk(chunks.get(k)); /* FA: given back at once (v641: in every stage) */ chunks.delete(k); stale.delete(k); }
       return c;
     }
     function prewarm() {
@@ -2370,7 +2373,8 @@ GAMES.dungeon = {
       let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
       const box = (ax, ay, bx, by) => { if (ax < bx0) bx0 = ax; if (ay < by0) by0 = ay; if (bx > bx1) bx1 = bx; if (by > by1) by1 = by; };
       if (x0 < 0) box(x0, y0, -1, y1); if (x1 >= MW) box(MW, y0, x1, y1); if (y0 < 0) box(x0, y0, x1, -1); if (y1 >= MH) box(x0, MH, x1, y1);
-      for (let ty = Math.max(0, y0); ty <= Math.min(MH - 1, y1); ty++) for (let tx = Math.max(0, x0); tx <= Math.min(MW - 1, x1); tx++) if (G[ty * MW + tx] === T_GAP || (FR && FR.open && FR.open(tx, ty)) /* FA: ground the forest does not paint, though it stops a walker */) box(tx, ty, tx, ty);
+      const hdO = typeof HD !== 'undefined' && HD.on() && HD.open && HD.open();   /* v642 HD: (the sea is seen behind the walls too) */
+      for (let ty = Math.max(0, y0); ty <= Math.min(MH - 1, y1); ty++) for (let tx = Math.max(0, x0); tx <= Math.min(MW - 1, x1); tx++) if (G[ty * MW + tx] === T_GAP || (hdO && G[ty * MW + tx] === T_SOLID) || (FR && FR.open && FR.open(tx, ty)) /* FA: ground the forest does not paint, though it stops a walker */) box(tx, ty, tx, ty);
       const open = bx1 >= bx0;
       if (open) {
         const rl = g.roll.a ? 1 : 0, X0 = Math.max(rl ? -W : 0, Math.floor(sx(bx0 - 1))), Y0 = Math.max(rl ? -H : 0, Math.floor(sy(by0 - 1))), X1 = Math.min(rl ? 2 * W : W, Math.ceil(sx(bx1 + 2))), Y1 = Math.min(rl ? 2 * H : H, Math.ceil(sy(by1 + 2)));
@@ -2395,7 +2399,7 @@ GAMES.dungeon = {
         if (was && !stale.has(k)) fresh++;
         if (!cv || SKIP.chunks) continue;
         if (!had) paints++;
-        if (FR && FR.chunk) { /* FA: laid edge to edge on whole pixels: its water is see-through, and two pictures over one another by half a pixel print a line through a pool */ const m = c.getTransform(), rx = v => (m.b || m.c ? v : (Math.round(v * m.a + m.e) - m.e) / m.a), ry = v => (m.b || m.c ? v : (Math.round(v * m.d + m.f) - m.f) / m.d), X0 = rx(sx(cx * CH)), Y0 = ry(sy(cy * CH)); c.drawImage(cv, X0, Y0, rx(sx((cx + 1) * CH)) - X0, ry(sy((cy + 1) * CH)) - Y0); }
+        if ((FR && FR.chunk) || hdO /* v642 HD: the sea lies under it too */) { /* FA: laid edge to edge on whole pixels: its water is see-through, and two pictures over one another by half a pixel print a line through a pool */ const m = c.getTransform(), rx = v => (m.b || m.c ? v : (Math.round(v * m.a + m.e) - m.e) / m.a), ry = v => (m.b || m.c ? v : (Math.round(v * m.d + m.f) - m.f) / m.d), X0 = rx(sx(cx * CH)), Y0 = ry(sy(cy * CH)); c.drawImage(cv, X0, Y0, rx(sx((cx + 1) * CH)) - X0, ry(sy((cy + 1) * CH)) - Y0); }
         else c.drawImage(cv, sx(cx * CH), sy(cy * CH), CH * T + 0.5, CH * T + 0.5);
       }
       // warm the next ring of chunks a little at a time (while there is room for it, or something farther off to let go)
@@ -2466,6 +2470,7 @@ GAMES.dungeon = {
       if (!isExp(t.x, t.y)) return;
       const T = Tz(), X = sx(t.x), Y = sy(t.y);
       if (self.CATH_PROPS && CATH_PROPS.trap && CATH_PROPS.trap(c, t, sx, sy, T, g.t)) return;   /* v485 YE: Rift 12's dungeons paint their own mines and laser fences (20zzk3) */
+      if (self.BEL_WARDS && BEL_WARDS.trap(c, t, sx, sy, T, g.t)) return;   /* v642 HD: the Belfry's mine, dart block, flame block and light fence as models (31e) */
       if (t.kind === 'arrow' || t.kind === 'flame') {
         const a = Math.atan2(t.dy, t.dx), fl = t.kind === 'flame';
         c.save(); c.translate(X, Y - T * 0.1); c.rotate(a);
@@ -2973,7 +2978,7 @@ GAMES.dungeon = {
           case 'shard': put('shard', p.color, 0, a, [X, Y, p.size, p.rot || 0]); break;
           case 'petal': put('petal', p.color, 0, a, [X, Y, p.size, p.rot || 0]); break;
           case 'snow': put('dot', '#FFFFFF', 0, a, [X, Y, p.size]); break;
-          case 'bubble': put('ring', p.color, 0, a, [X, Y, p.size]); break;
+          case 'bubble': if (self.BEL_WARDS && BEL_WARDS.bubble(c, X, Y, p.size * 1.15, a, p.color)) break;   /* v642 HD: (31e: a drop of water with its light, not an outline) */ put('ring', p.color, 0, a, [X, Y, p.size]); break;
           case 'glow': { const s = p.size * T * (1.4 - a * 0.4); if (DQ && p.color && p.color[0] === '#') { DQ.glow(X, Y, s * 1.05, hx6(p.color), Math.min(1, a * (p.alpha || 1) * 1.1)); if (s > T * 0.5 && a > 0.5) DQ.eorb(X, Y, s * 0.42, hx6(p.color), 0.9 * a, a * (p.alpha || 1) * 0.7, (p.sd = p.sd || Math.random() * 50), 2); break; } c.globalAlpha = a * (p.alpha || 1); blitSized(c, glowSprite(p.color), X - s, Y - s, s * 2, s * 2); break; }
           case 'ember': { c.globalAlpha = a; const s = p.size * (0.5 + a * 0.5); blitSized(c, glowSprite(p.color), X - s * 1.6, Y - s * 1.6, s * 3.2, s * 3.2); break; }
           case 'ghost': c.globalAlpha = a * 0.5; blitSized(c, glowSprite(p.color), X - T * 0.6, Y - T * 0.9, T * 1.2, T * 1.2); break;
@@ -3408,21 +3413,24 @@ GAMES.dungeon = {
       // combo fever: the edges glow pink on a long streak
       if (g.combo >= 15) { const a = Math.min(0.35, (g.combo - 15) / 60 + 0.12) * (0.75 + 0.25 * Math.sin(g.t * 8)), dpr = arc.dpr; feverFull = screenPic(feverFull, Math.round(W * dpr), Math.round(H * dpr), edgeGlow(255, 155, 210, 0.35, 0.72)); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.globalAlpha = a; c.drawImage(feverFull, 0, 0); c.restore(); }
     }
+    /* v642 HD: the opening card's line: what the stage says there (its own mod.card() or its spec's card / introSub), else its goal */
+    function cardLine() { if (g.introSay) return g.introSay; if (!RIFT) return ''; try { const md = RIFT.self && RIFT.self.mod, R2 = RIFT_BY_ID[F.rift.id], SP = R2 && R2.stages && R2.stages[F.rift.stage], s = (md && md.card && md.card()) || (SP && (SP.card || SP.introSub)); if (s) return s; } catch (e) {} return RIFT.goal(); }
     function drawBanners(c) {
       /* v483 UB: (the user: "make it modern and sleek ... when it comes to really long banners all the text are in frame") every
          banner and the stage's opening card by SLEEK (20b4-sleek-ui.js): plates, typography, every line fitted to the screen's
          safe width; the timings and the queue (banner(), above) as they were */
       const W = api.W, H = api.H;
       SLEEK.banners(c, banners, W, H, g.t);
-      if (g.intro > 0) {
-        const spec = F.forest ? (FR && FR.intro && FR.intro()) || null /* AF: the forest's own card, or none */ : F.rift ? { kicker: F.name.toUpperCase(), title: F.rift.name.toUpperCase(), subs: [[F.rift.kind === 'boss' ? `${F.bossName} waits ahead` : RIFT ? RIFT.goal() : '', '#FFE9A0']], color: PB.accent }
+      if (g.intro > 0 || g.introK > 0) {
+        const spec = F.forest ? (FR && FR.intro && FR.intro()) || null /* AF: the forest's own card, or none */ : F.rift ? { kicker: F.name.toUpperCase(), title: F.rift.name.toUpperCase(), subs: [[F.rift.kind === 'boss' ? `${F.bossName} waits ahead` : cardLine(), '#FFE9A0']], color: PB.accent }
           : { kicker: PB.name.toUpperCase(), title: `FLOOR ${F.n}`, subs: [M.sec && M.sec !== F.biome ? [`with parts of ${BIOMES[M.sec].name}${M.ter ? ' and ' + BIOMES[M.ter].name : ''}`, 'rgba(232,224,255,.92)'] : null, [F.boss ? `Finale: ${F.bossName} waits in the arena` : `Guardian: ${F.bossName}`, '#FFE9A0']].filter(Boolean), color: PB.accent };
-        if (spec) SLEEK.intro(c, W, H, spec, Math.min(1, g.intro / 0.6));
+        if (spec) SLEEK.intro(c, W, H, spec, Math.min(1, Math.max(g.intro, g.introK || 0) / 0.6));
       }
     }
     // (a test can time the frame's pieces: with g.prof set, each piece is flushed and its time added there)
     function profPieces(c) { const P = g.prof, fl = g.profNoFlush ? () => {} : () => c.getImageData(0, 0, 1, 1); fl(); let t0 = performance.now(); return k => { fl(); const t = performance.now(); P[k] = (P[k] || 0) + t - t0; t0 = t; }; }
     function draw(c) {
+      if (typeof EARTH_HD !== 'undefined' && EARTH_HD) EARTH_HD.frame();   /* v647 HD */
       const W = api.W, H = api.H, PF = g.prof ? profPieces(c) : null;
       if (typeof FXB !== 'undefined') FXB.begin(W, H);   /* v440 SQ: the cosmetic budget's frame */
       { const M = c.getTransform(); snOn = !M.b && !M.c && M.a === M.d && M.a >= 1.5; snK = M.a; snE = M.e; snF = M.f; }
@@ -3432,6 +3440,7 @@ GAMES.dungeon = {
       if (ELEM) ELEM.draw(c, 'floor');   /* v450 MD: an elemental move's own floor (Moby Dick's ocean), under every warning, trap and pickup */
       // fog over the unexplored
       drawZones(c, false);
+      if (AN && AN.drawUnder) AN.drawUnder(c);   /* v646 HD: an Anima's fire, sky and rings on the floor, under every warning */
       if (FD) FD.drawGround(c);
       if (RX) RX.drawGround(c); if (RES) RES.drawGround(c);
       if (typeof BREAK_FX !== 'undefined') BREAK_FX.drawGround(c);   // v388 D: rubble, settled pieces, shadows
@@ -3626,11 +3635,13 @@ GAMES.dungeon = {
          food is already in the pantry (gotFood) and experience on the pets: they are reported, not owed */
       takeLoot() { return takeLoot(); },
       destroy() { if (AN) AN.stop(); if (WEAP) WEAP.end();
+        try { if (typeof EARTH_HD !== 'undefined' && EARTH_HD) EARTH_HD.letGo(); } catch (e) {}   /* v647 HD */
         try { if (FR && FR.destroy) FR.destroy(); } catch (e) {}   /* AF: the forest's modules let go of what they hold */
         try { if (typeof SNAKEFLAME_GL !== 'undefined') SNAKEFLAME_GL.release(); } catch (e) {}   /* v450 SF: Snake Flame's GPU buffers given back with the stage (its meshes kept for the next one) */
         try { if (typeof MOBY_GL !== 'undefined') MOBY_GL.release(); } catch (e) {}   /* v450 MD: Moby Dick's GPU buffers given back with the stage (its mesh kept for the next one) */
         try { if (typeof GOLDEAGLE_GL !== 'undefined') GOLDEAGLE_GL.release(); } catch (e) {}   /* v451 GE: Golden Eagle's GPU buffers given back with the stage (its meshes kept for the next one) */
         try { if (typeof TIAMAT_GL !== 'undefined') TIAMAT_GL.release(); } catch (e) {}   /* v451 TM: Tiamat's GPU buffers given back with the stage (its meshes kept for the next one) */
+        try { chunks.forEach(freeChunk); chunks.clear(); prepped.forEach(o => freeChunk(o.cv)); prepped.clear(); } catch (e) {}   /* v641: the ground's pictures given back with the stage, not when WebKit gets round to it */
         try { SLEEK.release(); } catch (e) {}   /* v483 UB: the controls' kept pictures given back with the stage (WebKit's canvas memory) */
         try { if (JUMP.live && JUMP.live.me === me) JUMP.live = null; JUMP.reset(); } catch (e) {}   /* v490 JB: no offers or leaps past the stage */
         // v404 IF: (the user, iPhone: the Ifrit fight "doesn't load") the closed stage's canvases are given back now, not when the
@@ -3640,7 +3651,7 @@ GAMES.dungeon = {
           [vig, vigFull, redFull, redHalf, feverFull, stormHaze, lc].forEach(free); vig = vigFull = redFull = redHalf = feverFull = stormHaze = null;
           if (FD && FD.release) FD.release(); if (DunWorld.dropProps) DunWorld.dropProps(); } catch (e) {} }, reparty,
       partyState() { return party.map((m, k) => ({ uid: m.p.uid, down: !!m.down, cur: k === cur })); },   /* v460 META: who is knocked out, who leads (the Pets & Team sheet's double-tap, 21c) */
-      start() { g.intro = 2.4; api.sfx.hum(); },
+      start() { g.intro = 2.4; g.introK = F.rift && F.rift.kind !== 'boss' ? 3.4 : 0; /* v642 HD: the card stays a second longer in place of the second title (banner()) */ api.sfx.hum(); },
       down(x, y, id) {
         if (AN && AN.S.cine) return;
         const RHd = RIFT && RIFT.hud ? RIFT.hud() : null;   // (a rift stage with its own single button: only that, and the stick)

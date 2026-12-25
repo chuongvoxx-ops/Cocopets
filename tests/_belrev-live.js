@@ -1,0 +1,7 @@
+// One stage loaded once and kept while pictures are taken: node tests/_belrev-live.js stage ; pieces of script are put as files into $OUT/cmd/NAME.js (they get R: tests/_belrev-lib.js) and
+// their answers come out as NAME.out. It ends by itself after IDLE (90) seconds without one, or with cmd/quit.
+const fs = require('fs'), path = require('path'); (async () => { const R = await require('./_belrev-lib')(), dir = path.join(R.OUT, 'cmd'), idle = (+process.env.IDLE || 90) * 1000, AF = Object.getPrototypeOf(async function () {}).constructor; fs.mkdirSync(dir, { recursive: true }); R.fs = fs;
+  await R.start(+process.argv[2]); await R.step(4); fs.writeFileSync(path.join(R.OUT, 'ready'), '1'); let last = Date.now();
+  while (Date.now() - last < idle && !fs.existsSync(path.join(dir, 'quit'))) { const f = fs.readdirSync(dir).filter(n => n.endsWith('.js') && !fs.existsSync(path.join(dir, n.slice(0, -3) + '.out'))).sort()[0]; if (!f) { await new Promise(r => setTimeout(r, 300)); continue; }
+    let out; const t0 = Date.now(); try { const v = await new AF('R', 'require', 'process', 'const { D, say, step, to, calm, series, page, start } = R;\n' + fs.readFileSync(path.join(dir, f), 'utf8'))(R, require, process); out = JSON.stringify(v === undefined ? 'ok' : v); } catch (e) { out = 'FAIL ' + (e.stack || e); } fs.writeFileSync(path.join(dir, f.slice(0, -3) + '.out'), out + `\n[${Date.now() - t0} ms] errors ${JSON.stringify(R.T.errors.slice(-3))}`); last = Date.now(); }
+  await R.end(); })().catch(e => { console.error(e); process.exit(2); });

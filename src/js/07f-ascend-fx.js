@@ -7,7 +7,7 @@ const ASC_EXT = new Map();   // (v623 AF) each Anima form's measured reach (asce
 function ascendCinematic(id, k, done) {
   const A = ANIMAS[id], heaven = A.realm === 'heaven', from = k - 1, calm = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const roman = ['', 'I', 'II', 'III'][k];
-  ascending = true;
+  ascending = true; if (id === 'aries' && typeof SAMAEL_HD !== 'undefined' && SAMAEL_HD) SAMAEL_HD.whole();   /* (v646 HD: whoever comes here before he is made) */
   const ov = document.createElement('div'); ov.className = `asc-ov ${A.realm}`; ov.style.setProperty('--ac', A.color); ov.style.setProperty('--ag', A.glow);
   ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', `${A.name} ${from ? 'ascends' : 'is unsealed'}: ${A.forms[k - 1]}`);
   ov.innerHTML = `<canvas aria-hidden="true"></canvas><div class="asc-cap">

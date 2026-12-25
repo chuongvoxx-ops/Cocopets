@@ -12,8 +12,8 @@
    and carries in a floating Resonance bubble (no slowdown, no skill slot) back to its own socket. Failure, a knockout or
    walking back into the hall resets that trial alone and returns the pet to the hall; deposited crystals stay. The third
    deposit raises a limestone doorway from under the dais (channels converge, a deep bell note, the seam opens, the door
-   rises shedding water, the camera holds on it, the pet is moved clear first), its slabs part, and the way to Kharrox is
-   open. Persisted separately in st.rift.hall[riftId] at every checkpoint: sel (the active gate), earn, carry, dep, door.
+   rises shedding water, the camera holds on it, the pet is moved clear first) and stands there shut; its keeper comes
+   (Sirocca), and only when it has fallen do the slabs part and the way to Kharrox is open (v648). Persisted separately in st.rift.hall[riftId] at every checkpoint: sel (the active gate), earn, carry, dep, door.
    The north trial sets the engine's g.trialLock (20b, v391 B2): no attacks, skills, Ultimates, items, switching or
    summons, the pet still visible and targetable; the roll has a short fixed recovery (g.dodgeK). Cleared on every exit.
    Only the active trial simulates. The rollers are this file's own pooled actors (a spatial grid, one cached sprite set);
@@ -222,7 +222,7 @@ var BELFRY_HALL = (() => {
     const top = Ys - half, bot = Ys + half;
     // the threshold strip and the slab (its top face, then its hall-facing side, height shrinking as it sinks)
     const BD = typeof BEL_DOORS !== 'undefined' ? BEL_DOORS : null, oE = BD ? Math.min(1, BD.heavy(G.open)) : G.open, hgt = T * 1.6 * (1 - oE);
-    c.fillStyle = '#5E6660'; c.fillRect(Xs - T * 0.5, top, T, bot - top);
+    if (!(self.BEL_WARDS && BEL_WARDS.slot(c, Xs, top, bot, T, oE))) { c.fillStyle = '#5E6660'; c.fillRect(Xs - T * 0.5, top, T, bot - top); }   /* v642 HD: (31e: the slot the slab sinks into, and its top lying in it; it was a flat grey box the slab vanished from) */
     /* v430 BW: the slab is bronze-clad stone (BEL_DOORS 'slab': its top, its south end), sinking with its mass, trembling, dust at its foot */
     const mv = BD ? BD.dust('hs' + B, Xs, bot, T * 0.8, G.open, T) : false, vib = mv ? Math.sin(t * 70) * T * 0.012 : 0;
     if (hgt > 1 && BD && BD.pic(c, 'slab', 't', Xs + vib, bot - hgt, T)) { c.save(); c.beginPath(); c.rect(Xs - T * 0.4, bot - hgt, T * 0.8, hgt); c.clip(); BD.pic(c, 'slab', 'f', Xs + vib, bot + (T * 1.6 - hgt), T); c.restore();
@@ -234,7 +234,7 @@ var BELFRY_HALL = (() => {
     for (const yy of [top - T * 0.15, bot + T * 0.15]) { const pw = T * 0.9, phh = T * 2.6, pyA = c.globalAlpha; if (BPZ() && BPZ().draw(c, 'pylon', 0, Xs, yy, T)) c.globalAlpha = 0;   /* v392 PR: a repainted pylon (blocks, the tide's stain, a cap); the old 2D only where that is off */ const pg = c.createLinearGradient(Xs - pw / 2, 0, Xs + pw / 2, 0); pg.addColorStop(0, P.LIME_HI); pg.addColorStop(1, P.LIME_D); c.fillStyle = pg; c.fillRect(Xs - pw / 2, yy - phh, pw, phh); c.strokeStyle = P.INK; c.lineWidth = lw; c.strokeRect(Xs - pw / 2, yy - phh, pw, phh);
       const st2 = c.createLinearGradient(0, yy - phh * 0.4, 0, yy); st2.addColorStop(0, 'rgba(14,20,24,0)'); st2.addColorStop(1, 'rgba(14,20,24,.85)'); c.fillStyle = st2; c.fillRect(Xs - pw / 2, yy - phh * 0.4, pw, phh * 0.4); c.fillStyle = P.BRASS; c.fillRect(Xs - pw / 2, yy - phh * 0.78, pw, T * 0.14); c.fillStyle = '#E8EADF'; c.fillRect(Xs - pw / 2 - T * 0.06, yy - phh - T * 0.16, pw + T * 0.12, T * 0.2); c.globalAlpha = pyA; }
     // the medallion on its post, the carved direction over it
-    const mx = Xs + dirX * T * 1.15, my = Ys - T * 1.9; c.fillStyle = P.BRASS_D; c.fillRect(mx - T * 0.08, my, T * 0.16, Ys - my + T * 0.1); c.fillStyle = 'rgba(0,0,0,.3)'; ell(c, mx, Ys + T * 0.12, T * 0.35, T * 0.1); c.fill();
+    const mx = Xs + dirX * T * 1.15, my = Ys - T * 1.9; if (!(self.BEL_WARDS && BEL_WARDS.post(c, mx, Ys + T * 0.06, T))) { c.fillStyle = P.BRASS_D; c.fillRect(mx - T * 0.08, my, T * 0.16, Ys - my + T * 0.1); c.fillStyle = 'rgba(0,0,0,.3)'; ell(c, mx, Ys + T * 0.12, T * 0.35, T * 0.1); c.fill(); }   /* v642 HD: (31e: a bronze post on a stone foot) */
     medallion(c, B, mx, my, T * 0.8, G, t);
     label(c, C.dir, mx, my - T * 1.15, T * 0.42, '#F4F1E2', { ink: rgba('#0A1A22', 0.85), lw: 3.5 });
     if (BD) BD.fx(c);   // v430 BW
@@ -308,7 +308,7 @@ var BELFRY_HALL = (() => {
     // the brass channels from each socket to the seam, filling with light as each crystal is gripped
     for (const B of KEYS) { const s = SOCK[B], sx = X.sx(s.x), sy2 = X.sy(s.y), k = S.chan[B] || 0, conv = D.conv;
       c.lineCap = 'round'; if (!dOK) { c.strokeStyle = '#2B2418'; c.lineWidth = T * 0.34; c.beginPath(); c.moveTo(sx, sy2); c.lineTo(cx, cy); c.stroke(); c.strokeStyle = P.BRASS; c.lineWidth = T * 0.24; c.stroke(); c.strokeStyle = '#1B1710'; c.lineWidth = T * 0.09; c.stroke(); }   // (v392 PR: drawn in the dais's picture)
-      if (k > 0) { const ex = sx + (cx - sx) * Math.min(1, k), ey = sy2 + (cy - sy2) * Math.min(1, k); c.strokeStyle = BR[B].col; c.lineWidth = T * 0.09; c.beginPath(); c.moveTo(sx, sy2); c.lineTo(ex, ey); c.stroke(); c.strokeStyle = '#FFFFFF'; c.lineWidth = T * 0.035; c.stroke();
+      if (k > 0) { let ex = sx + (cx - sx) * Math.min(1, k), ey = sy2 + (cy - sy2) * Math.min(1, k); const lit = dOK && self.BEL_WARDS && BEL_WARDS.channel(c, sx, sy2, cx, cy, T, Math.min(1, k), BR[B].col, conv, t); if (lit) { ex = lit[0]; ey = lit[1]; }   /* v642 HD: (31e: light that runs in the channel and stops at the seam's rim until the door is called) */ else c.strokeStyle = BR[B].col; if (!lit) { c.lineWidth = T * 0.09; c.beginPath(); c.moveTo(sx, sy2); c.lineTo(ex, ey); c.stroke(); c.strokeStyle = '#FFFFFF'; c.lineWidth = T * 0.035; c.stroke(); }
         const pul = 0.55 + 0.25 * Math.sin(t * 3 + B.charCodeAt(0)) + conv * 0.6; L.q(Q => { Q.beam(sx, sy2, ex, ey, T * 0.28, BR[B].col, 0.55 * pul); Q.beam(sx, sy2, ex, ey, T * 0.08, '#FFFFFF', 0.5 * pul); if (conv > 0) { const u = (t * 1.6) % 1; Q.glow(sx + (cx - sx) * u, sy2 + (cy - sy2) * u, T * 0.6, BR[B].col, 0.7 * conv); } }, c2 => glow(c2, (sx + ex) / 2, (sy2 + ey) / 2, T * 1.2, BR[B].col, 0.3 * pul)); } }
     if (D.conv > 0) L.q(Q => { Q.glow(cx, cy, T * (1.5 + 2 * D.conv), '#FFFFFF', 0.5 * D.conv); Q.ewave(cx, cy, T * (1 + 4 * ((t * 0.8) % 1)), P.TURQ, 0.85, 0.5 * D.conv * (1 - (t * 0.8) % 1), 2.2, 1, 0.2); }, c2 => glow(c2, cx, cy, T * 3, '#FFFFFF', 0.4 * D.conv));
     // water lit by the oculus (GPU): caustics on the ring
@@ -609,7 +609,7 @@ var BELFRY_HALL = (() => {
           c.lineCap = 'round'; c.strokeStyle = 'rgba(30,90,110,.55)'; c.lineWidth = T2 * 0.42; c.beginPath(); c.moveTo(X.sx(x0), X.sy(y0)); c.lineTo(X.sx(x1), X.sy(y1)); c.stroke(); c.strokeStyle = 'rgba(190,240,250,.45)'; c.lineWidth = Math.max(1, T2 * 0.05); c.stroke(); } }
       }
       // the shield of light the crystal throws on the floor (dimming and cracking with its integrity)
-      const lk = T.state === 'won' ? 1 : 0.35 + 0.65 * (T.integ / TUNE.INTEG); c.save(); c.globalCompositeOperation = 'lighter'; const sg = c.createRadialGradient(cx, cy, 0, cx, cy, T2 * 3.2); sg.addColorStop(0, rgba('#BFFFE6', 0.45 * lk)); sg.addColorStop(1, rgba('#7FEFC0', 0)); c.fillStyle = sg; emblemPath(c, 'shield', cx, cy + T2 * 0.3, T2 * 3.0); c.fill(); c.strokeStyle = rgba('#DFFFF0', 0.55 * lk); c.lineWidth = Math.max(1.5, T2 * 0.06); c.stroke(); c.restore();
+      const lk = T.state === 'won' ? 1 : 0.35 + 0.65 * (T.integ / TUNE.INTEG); c.save(); c.globalCompositeOperation = 'lighter'; const sg = c.createRadialGradient(cx, cy, 0, cx, cy, T2 * 3.2); sg.addColorStop(0, rgba('#BFFFE6', 0.45 * lk)); sg.addColorStop(1, rgba('#7FEFC0', 0)); c.fillStyle = sg; emblemPath(c, 'shield', cx, cy + T2 * 0.3, T2 * 3.0); c.fill(); if (self.BEL_WARDS && BEL_WARDS.on()) for (const [w, a] of [[0.42, 0.10], [0.24, 0.16], [0.11, 0.24]]) { c.strokeStyle = rgba('#BFFFE6', a * lk); c.lineWidth = T2 * w; c.lineJoin = 'round'; c.stroke(); }   /* v642 HD: (thrown light has a soft edge, not a white line) */ else { c.strokeStyle = rgba('#DFFFF0', 0.55 * lk); c.lineWidth = Math.max(1.5, T2 * 0.06); c.stroke(); } c.restore();
       L.q(Q => { Q.glow(cx, cy + T2 * 0.2, T2 * 3.6, BR.W.col, 0.3 * lk, 0.75); Q.caustic(cx, cy, T2 * 3.2, '#BFFFE6', 0.25 * lk, 2.4, 0.8); });
       // the strike places, and each gnawer winding up a bite there: a filling arc and a line to the crystal
       for (let i = 0; i < NSLOT; i++) { const p = slotPos(i), Xs = X.sx(p.x), Ys = X.sy(p.y); if (typeof BEL_MECH !== 'undefined' && BEL_MECH.pic(c, 'spot', 0, Xs, Ys, T2)) continue;   /* v639 HD: a ring of bronze let into the floor */ c.strokeStyle = 'rgba(40,70,60,.35)'; c.lineWidth = Math.max(1, T2 * 0.04); c.beginPath(); c.arc(Xs, Ys, T2 * 0.36, 0, TAU); c.stroke(); }
@@ -627,7 +627,7 @@ var BELFRY_HALL = (() => {
         const wg = c.createLinearGradient(0, y - h, 0, y); wg.addColorStop(0, '#04121C'); wg.addColorStop(0.6, '#0B3346'); wg.addColorStop(1, '#155A6E'); c.fillStyle = wg; c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x - w / 2, y - h * 0.7); c.quadraticCurveTo(x, y - h * 1.15, x + w / 2, y - h * 0.7); c.lineTo(x + w / 2, y); c.closePath(); c.fill(); c.strokeStyle = P.BRASS; c.lineWidth = Math.max(1.5, T2 * 0.07); c.stroke();
         c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - h * 0.92); c.moveTo(x - w / 2, y - h * 0.4); c.lineTo(x + w / 2, y - h * 0.4); c.stroke();
         for (let k = 0; k < 2; k++) { const u = (t * 0.08 + i * 0.3 + k * 0.5) % 1; c.fillStyle = `rgba(150,220,240,${0.25 * Math.sin(u * Math.PI)})`; c.beginPath(); c.arc(x - w * 0.25 + k * w * 0.4, y - h * u * 0.9, T2 * 0.05, 0, TAU); c.fill(); } }
-      for (const f of T.foam) { f.t += 1 / 60; if (f.t > 1.4) continue; c.fillStyle = `rgba(240,255,255,${0.6 * (1 - f.t / 1.4)})`; ell(c, X.sx(f.x), X.sy(f.y), T2 * (0.3 + f.t * 0.4), T2 * (0.15 + f.t * 0.15)); c.fill(); } if (T.foam.length && T.foam.every(f => f.t > 1.4)) T.foam.length = 0;
+      for (const f of T.foam) { f.t += 1 / 60; if (f.t > 1.4) continue; if (self.BEL_WARDS && BEL_WARDS.foam(c, X.sx(f.x), X.sy(f.y), T2, f.t / 1.4, f.x * 7 + f.y)) continue;   /* v642 HD: (31e: heaped foam that sinks, not flat ovals) */ c.fillStyle = `rgba(240,255,255,${0.6 * (1 - f.t / 1.4)})`; ell(c, X.sx(f.x), X.sy(f.y), T2 * (0.3 + f.t * 0.4), T2 * (0.15 + f.t * 0.15)); c.fill(); } if (T.foam.length && T.foam.every(f => f.t > 1.4)) T.foam.length = 0;
       c.restore(); };
     T.drawCrystal = (c, Xs, Ys, T2, can) => { const t = X.g.t, gone = K.has(K.PS().carry, 'W') || K.has(K.PS().dep, 'W');
       // the low brass pedestal (v392 PR: repainted, a moulded base, shaft and capital with brass fittings; the old 2D only where that is off)
@@ -812,10 +812,12 @@ var BELFRY_HALL = (() => {
     const oA = H.obj({ x: 0, y: 0, kind: 'belrollA', r: 0, label: '', draw(c) { drawRollers(c, false); } }), oB = H.obj({ x: 0, y: 0, kind: 'belrollB', r: 0, label: '', draw(c) { drawRollers(c, true); } });
     T.frame = () => { oA.dy = me.y - 0.001; oB.dy = me.y + 0.02; };   // (sorted just behind and just in front of the pet)
     T.late = (c, L) => { if (!T.bursts.length) return; const T2 = X.Tz(); for (const b of T.bursts) { const u = b.t / 0.6, Xs = X.sx(b.x), Ys = X.sy(b.y) - T2 * 0.35; L.q(Q => { Q.glow(Xs, Ys, T2 * (1 + 1.6 * u), '#7FD8FF', 0.75 * (1 - u)); Q.star(Xs, Ys, T2 * (0.9 + 0.6 * u), 0.9 * (1 - u), '#E8FCFF'); Q.ring(Xs, Ys, T2 * (0.4 + 2 * u), '#BFEFFF', 0.6 * (1 - u), T2 * 0.12); }, c2 => glow(c2, Xs, Ys, T2 * (1 + 1.4 * u), '#7FD8FF', 0.7 * (1 - u))); } };
+    /* (the archway behind the north's cage, repainted in 2.5D (20n9 'narch'); else the old 2D arch) */
+    const oArch = H.obj({ x: CR.x, y: CR.y, dy: -4.4, kind: 'belnarch', r: 0, label: '', draw(c, Xs, Ys, T2) { if (!onScreen(X, CR.x, CR.y, 4)) return; const BPc = BPZ(), aw = T2 * 2.2, ah = T2 * 3.4, ay = Ys + T2 * 0.6; c.save(); if (BPc && BPc.draw(c, 'narch', 0, Xs, Ys, T2)) c.globalAlpha = 0; const ag = c.createLinearGradient(0, ay - ah, 0, ay); ag.addColorStop(0, '#081620'); ag.addColorStop(1, '#1C3E4C'); c.fillStyle = ag; c.beginPath(); c.moveTo(Xs - aw, ay); c.lineTo(Xs - aw, ay - ah * 0.62); c.quadraticCurveTo(Xs - aw, ay - ah, Xs, ay - ah * 1.05); c.quadraticCurveTo(Xs + aw, ay - ah, Xs + aw, ay - ah * 0.62); c.lineTo(Xs + aw, ay); c.closePath(); c.fill();
+      c.strokeStyle = P.LIME_D; c.lineWidth = T2 * 0.42; c.stroke(); c.strokeStyle = P.LIME; c.lineWidth = T2 * 0.26; c.stroke(); c.restore(); } });
     T.drawCrystal = (c, Xs, Ys, T2, can) => { const t = X.g.t, gone = K.has(K.PS().carry, 'N') || K.has(K.PS().dep, 'N'), BPc = BPZ();
       // v398 B2 (the user: "make the crystal appear in a cage instead, like the east gate"): the archway behind, repainted in 2.5D (20n9 'narch'); else the old 2D arch
-      const aw = T2 * 2.2, ah = T2 * 3.4, ay = Ys + T2 * 0.6; c.save(); if (BPc && BPc.draw(c, 'narch', 0, Xs, Ys, T2)) c.globalAlpha = 0; const ag = c.createLinearGradient(0, ay - ah, 0, ay); ag.addColorStop(0, '#081620'); ag.addColorStop(1, '#1C3E4C'); c.fillStyle = ag; c.beginPath(); c.moveTo(Xs - aw, ay); c.lineTo(Xs - aw, ay - ah * 0.62); c.quadraticCurveTo(Xs - aw, ay - ah, Xs, ay - ah * 1.05); c.quadraticCurveTo(Xs + aw, ay - ah, Xs + aw, ay - ah * 0.62); c.lineTo(Xs + aw, ay); c.closePath(); c.fill();
-      c.strokeStyle = P.LIME_D; c.lineWidth = T2 * 0.42; c.stroke(); c.strokeStyle = P.LIME; c.lineWidth = T2 * 0.26; c.stroke(); c.restore();
+      /* v648: the arch is a thing of its own (T.arch below), sorted at the back wall: drawn with the crystal it covered a pet that stepped in behind the plinth */
       K.LL.q(Q => Q.glow(Xs, Ys - T2 * 1.2, T2 * 2.4, BR.N.col, T.cage > 0 ? 0.16 : 0.1, 1.1));
       if (gone) return;
       // the cage's back half, the plinth, the crystal gathering inside, the front half (as the east's coral cage)
@@ -901,7 +903,7 @@ var BELFRY_HALL = (() => {
     function socketArt(c, B, Xs, Ys, T) { const C = BR[B], t = X.g.t, gk = S.grip[B] || 0, lw = Math.max(1.5, T * 0.05);
       // v392 PR: the repainted socket (20n9: a moulded drum, a brass collar, a ring of runes lit in its colour, three claws)
       const BPs = BPZ(), ck0 = ease(Math.min(1, gk * 1.6)), sOK = !!(BPs && BPs.draw(c, 'socket', B + Math.round(ck0 * 4) + (gk > 0 ? 1 : 0), Xs, Ys, T));
-      const h = T * (sOK ? 0.78 : 0.55), crY = Ys - h - T * 0.55, ck = ck0; c.save();
+      const h = T * (sOK ? 0.78 : 0.55), crY = Ys - h - T * (0.55 - (sOK && self.BEL_WARDS && BEL_WARDS.on() ? 0.13 * ck0 : 0)) /* v642 HD: (it settles into the claws as they close) */, ck = ck0; c.save();
       if (!sOK) {   // (the old 2D socket: no repainted picture this frame)
       c.fillStyle = 'rgba(0,0,0,.35)'; ell(c, Xs, Ys + T * 0.08, T * 0.62, T * 0.22); c.fill();
       // a low drum of limestone with a brass rim and the emblem's recess
@@ -921,8 +923,9 @@ var BELFRY_HALL = (() => {
     const bubbleObj = H.obj({ x: -99, y: -99, kind: 'belbubble', r: 0.1, label: '', draw(c, Xs, Ys, T) { const b = S.bub; if (!b) return; const z = T * (1.35 + 0.1 * Math.sin(b.t * 2.2)); c.save(); c.fillStyle = 'rgba(0,0,0,.18)'; ell(c, Xs, Ys + T * 0.05, T * 0.35, T * 0.12); c.fill(); c.restore(); bubbleArt(c, b.B, Xs, Ys - z, T * 0.42, b.t, LL); } });
 
     /* ---- the central doorway ---- */
-    const doorObj = H.obj({ x: DOOR.x, y: DOOR.y + 0.4, kind: 'beldoor', r: 0.1, label: '', draw(c, Xs, Ys, T) { if (S.door.rise <= 0) return; doorArt(c, X.sx(DOOR.x), X.sy(DOOR.y + 0.35), T, S.door, X.g.t, LL); } });
-    function doorStart() { if (S.door.on || S.door.open >= 1) return; S.door.on = true; S.door.t = 0; g.cineT = 1; X.banner('THE THREE TIDES ANSWER', 'The light runs to the seam', '#FFFFFF', 2.4, true, true); }
+    const doorObj = H.obj({ x: DOOR.x, y: DOOR.y + 0.4, kind: 'beldoor', r: 0.1, label: '', draw(c, Xs, Ys, T) { if (S.door.rise <= 0) return; doorArt(c, X.sx(DOOR.x), X.sy(DOOR.y + 0.35), T, S.door, X.g.t, LL);
+      if (S.door.open >= 1) label(c, 'To Kharrox', X.sx(DOOR.x), X.sy(DOOR.y + 0.35) - T * 0.42, T * 0.34, '#D8FFF4'); } });
+    function doorStart() { if (S.door.on || S.door.shut || S.door.open >= 1) return; S.door.on = true; S.door.t = 0; g.cineT = 1; X.banner('THE THREE TIDES ANSWER', 'The light runs to the seam', '#FFFFFF', 2.4, true, true); }
     function doorTick(dt) { const D = S.door; if (!D.on) return; D.t += dt; const t = D.t;
       g.cineT = 1; me.vx = me.vy = 0;
       // the pet is moved clear of the stone's footprint first
@@ -933,15 +936,21 @@ var BELFRY_HALL = (() => {
       if (t > 2.0 && !D.up) { D.up = true; X.banner('A DOORWAY RISES', 'Out of the dais, shedding the sea', P.TURQ_HI, 3, true, true); if (X.sfx.crash) X.sfx.crash(); }
       D.rise = clamp((t - 2.0) / 3.0, 0, 1); D.wet = t < 2 ? 0 : t < 5.6 ? 1 : clamp(1 - (t - 5.6) / 2.4, 0, 1);
       if (D.rise > 0 && D.rise < 1) { X.shake(lowFx() ? 1.2 : 2.6, 0.12); if (Math.random() < dt * 22) { const x = DOOR.x + (Math.random() - 0.5) * 5.4; X.part({ kind: 'bubble', x, y: DOOR.y + 0.4, vx: (Math.random() - 0.5) * 1.5, vy: -2 - Math.random() * 2, g: 7, life: 0.6, max: 0.6, size: 3 + Math.random() * 3, color: '#CFF6FF' }); X.part({ kind: 'smoke', x, y: DOOR.y + 0.5, vx: (Math.random() - 0.5), vy: -0.4, life: 0.8, max: 0.8, size: 0.5, color: 'rgba(200,210,200,' }); } }
-      if (t > 5.0 && !D.parting) { D.parting = true; for (const tt of DOOR_SOLID) block(X, tt[0], tt[1]); bellNote(X, 0.5); X.splash(DOOR.x, DOOR.y + 0.6, 2.4); }
-      D.part = clamp((t - 5.1) / 1.1, 0, 1);
-      if (t > 6.3) { D.on = false; D.open = 1; g.cineT = 0; D.hold = 1.4; doorDone(true); } }
+      if (t > 5.0 && !D.stood) { D.stood = true; for (const tt of DOOR_SOLID) block(X, tt[0], tt[1]); bellNote(X, 0.5); X.splash(DOOR.x, DOOR.y + 0.6, 2.4); }
+      /* v648 (the user: "Have it so the gate rises from the ground but don't open until the mini boss is cleared") it stands there shut; its keeper comes (20n everyStage) */
+      if (t > 5.7) { D.on = false; g.cineT = 0; D.hold = 1.0; doorStands(true); } }
     const DOOR_SOLID = [[49, 53], [49, 54], [55, 53], [55, 54]];
-    function doorDone(fresh) { const D = S.door; D.open = 1; D.rise = 1; D.part = 1; D.seam = 1; D.conv = 0; D.on = false; if (!fresh) { D.wet = 0; for (const tt of DOOR_SOLID) block(X, tt[0], tt[1]); }
-      self.done = true; H.setExit(DOOR.x, DOOR.y + 0.55, 'To Kharrox');
-      PS.door = 1; try { if (RS.prog && !(RS.seals && RS.seals[rid]) && RIFT_BY_ID[rid]) RS.prog[rid] = Math.max(RS.prog[rid] || 0, Math.min(RIFT_BY_ID[rid].stages.length - 1, stageI + 1)); } catch (e) {} save();   // (the checkpoint at the new door: a later wipe never repeats the trials)
-      if (fresh) { X.banner('THE WAY TO KHARROX IS OPEN', 'Walk through the risen doorway into the baptism chamber', '#8FE0A6', 3, true, true); if (X.sfx.fanfare) X.sfx.fanfare(); } }
-    if (PS.dep.length === 3) doorDone(false);
+    /* risen and shut: the stage is won (the checkpoint), its keeper is called; ex: the way through, asleep (r < 0) until the slabs have parted */
+    let ex = null; const keeper = () => { const A = self.amb; return !!(A && A.keeper && A.keeper()); }, guardM = () => { const C = self.amb && self.amb.C; return C && C.guard && !C.guard.m.dead ? C.guard.m : null; };
+    function doorStands(fresh) { const D = S.door; D.shut = true; D.shutT = 0; D.rise = 1; D.part = 0; D.seam = 1; D.conv = 0; D.on = false; if (!fresh) { D.wet = 0; for (const tt of DOOR_SOLID) block(X, tt[0], tt[1]); }
+      self.done = true; self.ownDoor = true; H.setExit(DOOR.x, DOOR.y + 0.55, 'To Kharrox', { hide: true });   /* (hide: the doorway is this file's own picture; the game's plain gate stood in front of it before) */
+      PS.door = 1; try { if (RS.prog && !(RS.seals && RS.seals[rid]) && RIFT_BY_ID[rid]) RS.prog[rid] = Math.max(RS.prog[rid] || 0, Math.min(RIFT_BY_ID[rid].stages.length - 1, stageI + 1)); } catch (e) {} save(); }   // (the checkpoint at the new door: a later wipe never repeats the trials)
+    function shutTick(dt) { const D = S.door; if (!D.shut) return; const e = self.amb && self.amb.exitNow ? self.amb.exitNow() : null; if (e) { ex = e; if (!(D.open >= 1)) e.r = -1; } D.wet = Math.max(0, D.wet - dt / 2.4);
+      if (!D.parting) { D.shutT += dt; if (D.shutT < 0.6 || keeper()) { const d = hyp(me.x - DOOR.x, me.y - (DOOR.y + 0.35)); if (!me.dead && Math.abs(me.x - DOOR.x) < 2.4 && me.y > DOOR.y - 1.2 && me.y < DOOR.y + 0.75) me.y = DOOR.y + 0.75; return; }
+        D.parting = true; D.pt = 0; bellNote(X, 1); X.shake(lowFx() ? 2 : 4, 0.5); X.flash(0.25, '#DFFFF8'); D.hold = 1.6; }
+      if (D.open >= 1) return; D.pt += dt; D.part = clamp((D.pt - 0.9) / 1.3, 0, 1);   /* (the seal breaks first) */
+      if (D.pt > 2.2) { D.open = 1; D.part = 1; if (ex) ex.r = 1.1; X.banner('THE WAY TO KHARROX IS OPEN', 'Walk through the risen doorway into the baptism chamber', '#8FE0A6', 3, true, true); if (X.sfx.fanfare) X.sfx.fanfare(); } }
+    if (PS.dep.length === 3) doorStands(false);
 
     /* ---- failures, abandoning, the knockout rule ---- */
     function failTrial(B, why) { const T = TR[B]; if (!T) return; T.reset(true); const b = GEO.back[B]; me.x = b.x; me.y = b.y; me.vx = me.vy = 0; me.dodge = null; me.inv = Math.max(me.inv || 0, 1.2); me.hp = Math.max(me.hp, ST().hp); S.cue = null;
@@ -959,22 +968,24 @@ var BELFRY_HALL = (() => {
     TR.W = trialWest(X, H, S, { winTrial, failTrial, atk, has, PS: () => PS, LG, LL });
     TR.N = trialNorth(X, H, S, { winTrial, failTrial, atk, has, PS: () => PS, LG, LL });
     for (const B of KEYS) { const T = TR[B]; if (has(PS.earn, B) && !has(PS.dep, B)) T.restoreWon(); }
+    const veil = {};
     for (const B of KEYS) { const T = TR[B], cp = T.crystalAt; H.obj({ x: cp.x, y: cp.y, kind: 'belcrystal', r: 1.0, h: T.crystalH || 2.4, B,
       label: () => has(PS.earn, B) && !has(PS.dep, B) && PS.carry !== B ? `COLLECT THE ${BR[B].crystal.toUpperCase()}` : '',
-      draw(c, Xs, Ys, T2) { T.drawCrystal(c, Xs, Ys, T2, has(PS.earn, B) && PS.carry !== B && !has(PS.dep, B)); },
+      draw(c, Xs, Ys, T2) { /* v648: a pet that steps in behind the stand is seen through it */ const dx = Math.abs(me.x - cp.x), dy = cp.y - me.y, hid = !me.dead && dx < 1.1 && dy > 0.02 && dy < 2.6 ? 1 : 0; veil[B] = (veil[B] || 0) + (hid - (veil[B] || 0)) * 0.18; c.save(); c.globalAlpha *= 1 - 0.62 * veil[B];
+        T.drawCrystal(c, Xs, Ys, T2, has(PS.earn, B) && PS.carry !== B && !has(PS.dep, B)); c.restore(); },
       use() { if (has(PS.earn, B) && PS.carry !== B && !has(PS.dep, B)) collect(B); } }); }
 
     /* ---- the late light, and the altar's count, over everything standing ---- */
     H.obj({ x: 0, y: 1e6, kind: 'bellate', r: 0, label: '', draw(c) { const T = X.Tz(), t = X.g.t;
       for (const B of KEYS) if (TR[B].late) TR[B].late(c, LL);
-      if (onScreen(X, H0.x, H0.y - 3.6, 3)) { const n = PS.dep.length, Xs = X.sx(H0.x), Ys = X.sy(H0.y - 3.9) - (S.door.rise > 0 ? T * 2.6 * ease(S.door.rise) : 0); c.save(); c.globalAlpha = 0.92; c.fillStyle = 'rgba(8,22,30,.72)'; const w = T * 3.6; c.beginPath(); c.roundRect ? c.roundRect(Xs - w / 2, Ys - T * 0.32, w, T * 0.64, T * 0.3) : c.rect(Xs - w / 2, Ys - T * 0.32, w, T * 0.64); c.fill(); c.strokeStyle = rgba(P.TURQ, 0.6); c.lineWidth = 1.5; c.stroke(); c.restore(); label(c, `Crystals returned: ${n}/3`, Xs, Ys, T * 0.3, n === 3 ? '#9FFFE0' : '#F2F6EE'); }
+      if (!S.door.shut && onScreen(X, H0.x, H0.y - 3.6, 3)) { const n = PS.dep.length, Xs = X.sx(H0.x), Ys = X.sy(H0.y - 3.9) - (S.door.rise > 0 ? T * 2.6 * ease(S.door.rise) : 0); c.save(); c.globalAlpha = 0.92; c.fillStyle = 'rgba(8,22,30,.72)'; const tx = `Crystals returned: ${n}/3`, fs = Math.round(Math.max(9, T * 0.3)); c.font = `800 ${fs}px ${font()}`; const w = Math.max(T * 3.6, c.measureText(tx).width + T * 0.7); /* v648: as wide as its words in the font of the day */ c.beginPath(); c.roundRect ? c.roundRect(Xs - w / 2, Ys - T * 0.32, w, T * 0.64, T * 0.3) : c.rect(Xs - w / 2, Ys - T * 0.32, w, T * 0.64); c.fill(); c.strokeStyle = rgba(P.TURQ, 0.6); c.lineWidth = 1.5; c.stroke(); c.restore(); label(c, tx, Xs, Ys, T * 0.3, n === 3 ? '#9FFFE0' : '#F2F6EE'); }
       LL.flush(c); } });
 
     /* ---- the update ---- */
     function update(dt) { S.t += dt; S.dt = dt; S.msgT = Math.max(0, S.msgT - dt); if (S.door.hold > 0) S.door.hold -= dt;
       for (const B of KEYS) { const G = GT[B]; G.open = clamp(G.open + (G.want ? dt / 1.5 : -dt / 1.0), 0, 1); }   // v430 BW: heavier (was 0.8 s / 0.6 s; the way through opens and shuts at once, as before: only the leaves' look takes longer)
       for (const B of KEYS) { if (S.grip[B] > 0 && S.grip[B] < 1) S.grip[B] = Math.min(1, S.grip[B] + dt / 0.6); if (S.chan[B] > 0 && S.chan[B] < 1) S.chan[B] = Math.min(1, S.chan[B] + dt / 0.9); }
-      bubbleTick(dt); doorTick(dt); for (const k of KEYS) if (TR[k].frame) TR[k].frame();
+      bubbleTick(dt); doorTick(dt); shutTick(dt); for (const k of KEYS) if (TR[k].frame) TR[k].frame();
       for (const k of KEYS) if (TR[k].dress) TR[k].dress(dt);   // v392 PR: the breakable dressing (shots through it, a swinging bell's hiding)
       const B = activeB(), T = B ? TR[B] : null;
       if (T && !has(PS.earn, B)) {
@@ -987,13 +998,14 @@ var BELFRY_HALL = (() => {
     function goal() { const n = PS.dep.length;
       if (S.door.open >= 1) return 'The way to Kharrox is open: walk through the doorway';
       if (S.door.on) return 'The doorway rises…';
+      if (S.door.shut) { const m = guardM(); return m ? `Defeat ${m.short || m.bname || 'the guardian'} to open the gate` : S.door.parting ? 'The doorway opens…' : 'The doorway stands shut…'; }
       if (PS.carry) return `Carry the ${BR[PS.carry].crystal} to its socket on the altar · ${n}/3 returned`;
       const B = activeB();
       if (B && has(PS.earn, B)) return `Collect the ${BR[B].crystal} · ${n}/3 returned`;
       if (B) { const T = TR[B]; if (T.state === 'idle') return `${BR[B].dir} gate open: cross the marked line to begin ${BR[B].name}`; if (T.state === 'cue') return BR[B].name; return T.goal(); }
       const left = KEYS.filter(k => !has(PS.dep, k)).map(k => BR[k].dir.toLowerCase());
       return `Choose a gate (${left.join(', ')}) · crystals returned ${n}/3`; }
-    function hint() { if (S.door.on) return null; if (S.door.open >= 1) return null;
+    function hint() { if (S.door.on) return null; if (S.door.open >= 1) return null; if (S.door.shut) { const m = guardM(); return m ? { x: m.x, y: m.y, h: 2.4, label: '' } : { x: DOOR.x, y: DOOR.y + 1.2, h: 0, label: '' }; }
       if (PS.carry) { const s = SOCK[PS.carry]; return { x: s.x, y: s.y, h: 2.1, label: `${BR[PS.carry].crystal.toUpperCase()} SOCKET` }; }
       const B = activeB(); if (!B) return null; const T = TR[B];
       if (has(PS.earn, B)) { const p = T.crystalAt; return { x: p.x, y: p.y, h: (T.crystalH || 2.4) + 0.4, label: BR[B].crystal.toUpperCase() }; }
@@ -1021,9 +1033,10 @@ var BELFRY_HALL = (() => {
       const tk = want ? want.k : 0; if (want) { R2.x = want.x; R2.y = want.y; R2.zoom = want.zoom; } R2.k += (tk - R2.k) * Math.min(1, (S.dt || 1 / 60) * 3); if (!want && R2.k < 0.02) { R2.k = 0; R2.zoom = 1; }
       return R2.k > 0.001 || R2.zoom !== 1 ? { x: R2.x, y: R2.y, k: ease(R2.k), zoom: want ? want.zoom : lerp(1, R2.zoom, R2.k) } : null; }
 
-    if (!PS.dep.length && !PS.sel && !PS.carry) X.after(1.6, () => X.banner('THE HALL OF THREE TIDES', 'Three sealed gates, three crystals. Stand at a gate to choose its trial', P.TURQ_HI, 3.4, true, true));
-    else X.after(1.0, () => X.banner('THE HALL OF THREE TIDES', `Crystals returned: ${PS.dep.length}/3${PS.carry ? ` · the ${BR[PS.carry].crystal} is still in your keeping` : ''}`, P.TURQ_HI, 3, true, true));
-    return { update, goal, hint, drawGround, drawOver, cam, hideHud: () => false, guardPost: () => ({ x: DOOR.x + 2.6, y: DOOR.y + 2.6 }), trials: TR, deposit, collect, useGate, failTrial, doorStart, PS: () => PS, S };
+    /* v642 HD: one title: the opening card (20b) says this line from the start (card, below), and the banner only makes it stay */
+    const card = !PS.dep.length && !PS.sel && !PS.carry ? 'Three sealed gates, three crystals. Stand at a gate to choose its trial' : `Crystals returned: ${PS.dep.length}/3${PS.carry ? ` · the ${BR[PS.carry].crystal} is still in your keeping` : ''}`;
+    X.after(1.6, () => X.banner('THE HALL OF THREE TIDES', card, P.TURQ_HI, 3, true, true));
+    return { card: () => card, update, goal, hint, drawGround, drawOver, cam, hideHud: () => false, guardPost: () => ({ x: DOOR.x + 2.6, y: DOOR.y + 2.6 }), trials: TR, deposit, collect, useGate, failTrial, doorStart, PS: () => PS, S };
   }
 
   /* ======================= the stage spec ======================= */
