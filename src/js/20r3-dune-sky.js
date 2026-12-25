@@ -594,7 +594,7 @@ var DUNE_SKY = (() => {
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__dsky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; } }; for (const k in od) f[k] = od[k]; f.__dsky = 1; DunWorld.dropProps = f; } catch (e) {} }
   hookRelease();
   // the loading screen's jobs: the sky's column, the ranges and the pieces this land's view shows, at the stage's sharpness
-  function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T * (P.F.fiend ? 0.86 : 1), jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
+  function warm(P) { if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) return [];   /* vNEXT HD: (342 paints its own) */ if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T * (P.F.fiend ? 0.86 : 1), jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     job(() => column(land)); L.strips.forEach((sp, i) => job(() => strip(land, i, stripP(sp, T, k)))); const ln = L.light;
     for (const it of L.items) { const nm = it.kind === 'cage' ? 'rib' : it.kind, vv = it.kind === 'cage' ? 0 : it.v; job(() => pic(nm, vv, ln, picP(nm, vv, T, k, it.s), null, true)); }
     if (L.jaw) job(() => pic('jaw', 0, ln, picP('jaw', 0, T, k, 1), null, true));
