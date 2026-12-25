@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT) · THE EARTH SKILLS' NEW PICTURES, the shared part (docs/EARTH-HD.md) ----------
+/* ---------- HD (v647) · THE EARTH SKILLS' NEW PICTURES, the shared part (docs/EARTH-HD.md) ----------
    The user: "remaking the 3 earth skills to match with the graphical fidelity of the dungeon. No blur or reducing the resolution." God's Hand (32b), Mercury's
    Hammer (32c), Crystal Coronation (32d). Their old files (20k2nh, 20k2r, 20k2f) keep every rule, timing, sound, hit and particle list; where EARTH_HD.use(f, key) says yes
    the new file draws instead of them, else the old pictures stand. Always at the canvas's full sharpness: SURGE (09c) never touches this layer.

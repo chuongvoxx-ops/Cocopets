@@ -1,4 +1,4 @@
-# The earth skills in HD (vNEXT)
+# The earth skills in HD (v647)
 
 The user: "Can we try remaking the 3 earth skills to match with the graphical fidelity of the dungeon? No blur or reducing the resolution. I want the
 effects on these skills to be on the same graphical fidelity as Ancient Forest and Drowned Belfry. ... perhaps the new graphic will run a lot better and smoother."

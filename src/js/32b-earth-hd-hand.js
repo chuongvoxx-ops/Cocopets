@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT) · GOD'S HAND: its new picture (docs/EARTH-HD.md; the rules, the clock and the particle lists stay in 20k2nh) ----------
+/* ---------- HD (v647) · GOD'S HAND: its new picture (docs/EARTH-HD.md; the rules, the clock and the particle lists stay in 20k2nh) ----------
    A colossal clenched fist of weathered sandstone plates over dark basalt, a bronze band broken at the wrist, a rune cut into the back of each finger. Slabs torn from the
    ground spiral up and lock together; the runes fill with amber one after another; it falls; the floor gives way: broken plates heave up round it, highest at the fist, down
    to thin cracks and loose stones that end at the skill's own radius; then it crumbles plate by plate and the ground closes.

@@ -369,7 +369,7 @@
     const HPC = { q: null, S: null, r: null };   /* (v628 FE) the last pose's parts: a pure function of pose.q and pose.S, which are only ever replaced (never changed in place), so the same arrays give the same parts */
     function hammerParts() {   // the pose on the screen: origin, axes, model origin (true 3D, tiles from the feet)
       if (!pose.q) return null; if (HPC.q === pose.q && HPC.S === pose.S && HPC.r) return HPC.r; const A = qAxes(pose.q), G = add3(pose.S, A[2], TUNE.arm * hT), Om = add3(G, A[2], -ZG * sH); HPC.q = pose.q; HPC.S = pose.S; return (HPC.r = { A, G, Om }); }
-    /* vNEXT HD: what the new pictures (32c, docs/EARTH-HD.md) read of this cast; one object, asked for when it draws */
+    /* v647 HD: what the new pictures (32c, docs/EARTH-HD.md) read of this cast; one object, asked for when it draws */
     const HV = { H, me, tier, sH, hT, hands, hasArms, impacts, trails, parts, pose, origin, scrAbs, scrRel, hammerParts, trailQuad, sx: x => H.sx(x), sy: y => H.sy(y), get T() { return T; }, get ph() { return ph; }, get tK() { return tK; }, get endT() { return endT; }, get impT() { return impT; }, get cur() { return cur; } };
     function drawHammer(c) {
       if (typeof EARTH_HD_MH !== 'undefined' && EARTH_HD_MH && EARTH_HD.use(F, 'mercuryhammer') && EARTH_HD_MH.hammer(c, HV, H.X.Tz())) return;

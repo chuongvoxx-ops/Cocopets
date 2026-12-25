@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT) · MERCURY'S HAMMER, its pictures (docs/EARTH-HD.md; the shared part is 32a; the rules, timing, hits, sounds and particle lists stay in 20k2r) ----------
+/* ---------- HD (v647) · MERCURY'S HAMMER, its pictures (docs/EARTH-HD.md; the shared part is 32a; the rules, timing, hits, sounds and particle lists stay in 20k2r) ----------
    The maul: dark basalt with warm sandstone strata held in a forged cage: flared steel striking blocks, bronze clamps with rivets, a winged amber heart on both sides, a crest of
    bronze fins, a wood-and-basalt haft with rings, a braided grip and a pommel. One skinned mesh (its parts are bones), one AF_ART.live a frame. The same length and head as the old model.
      hammer(c, V)   the maul in its pose: forming out of its parts (hot seams where they join), whole, cracking at the end, bursting: its parts fall, lie a moment and crumble

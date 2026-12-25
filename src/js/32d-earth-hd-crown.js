@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT) · CRYSTAL CORONATION, its new picture (32a the shared part, docs/EARTH-HD.md; every rule stays in 20k2f) ----------
+/* ---------- HD (v647) · CRYSTAL CORONATION, its new picture (32a the shared part, docs/EARTH-HD.md; every rule stays in 20k2f) ----------
    A crown of royal topaz grown out of the floor: one, two or three tiers of solid golden crystals in collars of broken dark stone. The old skill ray-cast every
    spire for every pixel, twice, every frame; here each cluster is one baked picture and its charged twin (light all through it, cracks open).
      SHAPES   crystals as true cut solids: planes -> faces (JS) and the same planes as constants in the material (GLSL), which follows the sight line INTO the
