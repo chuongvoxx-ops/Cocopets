@@ -319,7 +319,9 @@ var BEL_DOORS = (() => {
   function label(c, s, Xs, Ys, T, col) { c.save(); c.font = `800 ${Math.round(T * 0.42)}px ${typeof arcFont !== 'undefined' ? arcFont : 'sans-serif'}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = col || '#FFFFFF'; c.strokeText(s, Xs, Ys); c.fillText(s, Xs, Ys); c.restore(); }
   /* the whole door at its feet (Xs, Ys): kind std | boss | lift; on: the way is open (the stage done); lit: its light 0..1 */
   function drawDoor(c, Xs, Ys, T, D, on, t, text) { const T0 = TH; TH = D.th || null; try { return drawDoor0(c, Xs, Ys, T, D, on, t, text); } finally { TH = T0; } }   // v437 GR: (drawn in its theme, if it has one)
-  function drawDoor0(c, Xs, Ys, T, D, on, t, text) { const kind = D.kind, G = GEO[kind]; if (!pic(c, 'frame', kind, -9999, -9999, T)) return false;   // (the surround painted, else the old gate)
+  function drawDoor0(c, Xs, Ys, T, D, on, t, text) { const kind = D.kind, G = GEO[kind];
+    if (TH && typeof GAR_MECH !== 'undefined' && GAR_MECH && GAR_MECH.on()) { D.lit = clamp((D.lit || 0) + ((on ? 1 : 0) - (D.lit || 0)) * 0.08, 0, 1); const l0 = D.lit * Math.max(0.25, D.kE); if (GAR_MECH.door(c, Xs, Ys, T, D, t, l0, TH)) { if (on && text) label(c, text, Xs, Ys - (G.ZA + G.RW + (kind === 'boss' ? 1.7 : 1.45)) * T, T * 0.62, '#FFFFFF'); return true; } }   /* vNEXT HD: the Garden's own door, two egg trees over a laced bud (334) */
+    if (!pic(c, 'frame', kind, -9999, -9999, T)) return false;   // (the surround painted, else the old gate)
     D.lit = clamp((D.lit || 0) + ((on ? 1 : 0) - (D.lit || 0)) * 0.08, 0, 1); const lit = D.lit * (kind === 'lift' ? 1 : Math.max(0.25, D.kE)), vib = D.vib * Math.sin(t * 70) * T * 0.01;
     if (!(!TH && hdM() && BEL_MECH.shade(c, kind, Xs, Ys, T))) { c.save(); c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(Xs, Ys + T * 0.1, (G.WO + G.JW + 0.35) * T, T * 0.34, 0, 0, TAU); c.fill(); c.restore(); }   /* v639 HD */
     recess(c, Xs, Ys, T, G, on, lit, t);
