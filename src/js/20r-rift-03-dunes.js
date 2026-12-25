@@ -298,7 +298,7 @@
     bossHpK: 6, bossDmgK: 3,
     id: 'dunes', n: 3, name: 'The Mouth Beneath the Dunes', lvl: 30, sigil: 'Echo', biome: 'dunes', aff: ['earth', 'wind'], region: 'the desert',
     blurb: 'A desert swallowed by a fossil jaw. Glide its storms, answer its echoes, still its sands.' /* v462 R3b: the Grub Mounds back */, gate: { anima: 'scorpio', name: 'The Amber Vigil' },
-    mons: ['skitter', 'grub', 'manta'], sealing: SEALING,
+    mons: ['skitter', 'grub', 'manta'], mobsOnly: true /* vNEXT HD: the desert's own brood only, as the Garden's (the user: no old Tower monsters among them); section 3's own list (mobs, below) stands as it is */, sealing: SEALING,
     /* v460 R3 (the user: "Dungeon 1 > Puzzle 1 > Boss 1 > Dungeon 2 > Puzzle 2 > Boss 2 > Dungeon 3 > Boss 3 > Completion ...
        the current route appears to repeat Dungeon 1 and Dungeon 3"): v458 played twelve stages, two dungeons to every section
        (the Buried Road, the Tooth Courts | the Rust Flats, the Crystal Scar | the Moonlit Barrows, the Throat of Sand: each pair
