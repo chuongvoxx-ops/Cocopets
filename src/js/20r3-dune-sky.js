@@ -525,6 +525,7 @@ var DUNE_SKY = (() => {
   // the arena: the live view drawn beyond the floor's rim (where the floor has faded to its dark lip), feathered into it
   function arenaView(c, Lv) { const X = Lv.X, C = Lv.C, T = X.Tz(), V = view(X, Lv.land); V.k = kOf(c); const W = V.W, H = V.H, cx = X.sx(C.x), cy = X.sy(C.y), r0 = (C.R + 1.36) * T;
     if (Math.hypot(Math.max(Math.abs(cx), Math.abs(cx - W)), Math.max(Math.abs(cy), Math.abs(cy - H))) < r0) return;   // (the floor covers the whole screen)
+    if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) return;   /* vNEXT HD: (342 lays the same view in HD, and the arena's own rock, before the floor: skyFx) */
     c.save(); c.beginPath(); c.rect(0, 0, W, H); c.arc(cx, cy, r0, 0, TAU, true); c.clip('evenodd');
     try { vista(c, V); } catch (e) {}
     const dk = LANDS[Lv.land].dark, g = c.createRadialGradient(cx, cy, r0 - 1, cx, cy, r0 + T * 2.4); g.addColorStop(0, rgba(dk, 1)); g.addColorStop(0.35, rgba(dk, 0.55)); g.addColorStop(1, rgba(dk, 0)); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
@@ -578,7 +579,7 @@ var DUNE_SKY = (() => {
     const dk = L.dark, g = c.createRadialGradient(0, 0, R - 0.6, 0, 0, RO); g.addColorStop(0, rgba(dk, 0)); g.addColorStop(0.45, rgba(dk, 0.35)); g.addColorStop(0.8, rgba(dk, 0.88)); g.addColorStop(1, rgba(dk, 1)); c.fillStyle = g; c.beginPath(); c.arc(0, 0, RO, 0, TAU); c.fill();
     c.strokeStyle = land === 'nightdune' ? 'rgba(170,200,255,.18)' : 'rgba(255,230,180,.2)'; c.lineWidth = 0.1; c.beginPath(); c.arc(0, 0, R + 0.05, 0, TAU); c.stroke();
     return true; }
-  function arenaSky(c, W, H, t, cam, T, o) { o = o || {}; const Lv = LIVE, land = landNow(), C = Lv && Lv.C ? Lv.C : { x: cam.x || 0, y: cam.y || 0, R: 15 }, cx = cam.x || C.x, cy = cam.y || C.y;
+  function arenaSky(c, W, H, t, cam, T, o) { o = o || {}; if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) { c.fillStyle = LANDS[landNow()].dark; c.fillRect(0, 0, W, H); return true; }   /* vNEXT HD: (342 lays the live view: arenaView) */ const Lv = LIVE, land = landNow(), C = Lv && Lv.C ? Lv.C : { x: cam.x || 0, y: cam.y || 0, R: 15 }, cx = cam.x || C.x, cy = cam.y || C.y;
     const V = { W, H, T, sx: x => (x - cx) * T + W / 2, sy: y => (y - cy) * T + H / 2, t: 0, land, light: LANDS[land].light, hy: Lv && Lv.fiend ? Lv.hy : cy - 1, top: Lv && Lv.fiend ? Lv.top : null, span: Lv && Lv.fiend ? Lv.span : 21, k: kOf(c) };
     vista(c, V, { gpu: false }); if (o.silhouette) o.silhouette(c, W, H, t, cam, T); return true; }
   let hookArena = () => { try { if (typeof DuneFiend === 'undefined' || !DuneFiend || DuneFiend.__dsky) return; const G = DuneFiend, of = G.floor, os = G.sky; if (typeof of !== 'function' || typeof os !== 'function') return; G.__dsky = 1;
