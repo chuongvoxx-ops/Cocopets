@@ -561,7 +561,7 @@ const DunAnima = (() => {
     }
     /* the magic circle on the ground under the summoning pet: double rings, the signs turning in the rim, a woven star,
        and the Anima's own sign blazing in the middle */
-    function drawUnder(c) { if (SM) SM.drawUnder(c); }   /* v646 HD */
+    function drawUnder(c) { if (SM) SM.drawUnder(c); if (LV && LV.drawUnder) LV.drawUnder(c); /* vNEXT HD: Leviathan's frost */ }   /* v646 HD */
     function drawGround(c) {
       if (AB) AB.drawGround(c);   // v418 AB
       if (BL) BL.drawGround(c);   // v426 BL

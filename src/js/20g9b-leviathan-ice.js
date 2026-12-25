@@ -77,6 +77,6 @@ const LEVI_ICE = (() => {
   const clear = () => { pn = 0; };
   /* (v557 LA) a soft glow (the painter's feathered disc), squashed by sy */
   const glow = (Q, X, Y, r, col, a, sy) => { if (r > 1 && a > 0.004) Q.glow(X, Y, r, col, a, sy || 1); };
-  return { glow, spire, shard, frost, breath, mist, vortex, ring, dome, tele, charge, column, veil, shade, emit, step, drawParts, clear, get count() { return pn; }, pc };
+  return { glow, spire, shard, frost, breath, mist, vortex, ring, dome, tele, charge, column, veil, shade, emit, step, drawParts, raw: { PA, F } /* vNEXT HD: (35c draws them) */, clear, get count() { return pn; }, pc };
 })();
 if (typeof self !== 'undefined') self.LEVI_ICE = LEVI_ICE;

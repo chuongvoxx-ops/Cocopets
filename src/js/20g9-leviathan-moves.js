@@ -55,7 +55,9 @@ const LEVI_MOVES = (() => {
   function create(H) {
     const X = H.X, me = H.me, g = H.g, T = H.T, S = H.S;
     const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
-    const gpu = () => { try { const F = NMv(); return !!(F && F.FGFX && F.FGFX.usable() && ICE()); } catch (e) { return false; } };
+    /* vNEXT HD: the new ice (35c) draws what this file lays down; null: the old pictures, whole */
+    const HFX = () => (typeof LEVI_FX !== 'undefined' && LEVI_FX && LEVI_FX.can() ? LEVI_FX : null);
+    const gpu = () => { if (HFX()) return true; try { const F = NMv(); return !!(F && F.FGFX && F.FGFX.usable() && ICE()); } catch (e) { return false; } };
     const fgOpen = c => { const F = NMv().FGFX; F.flush(c); return F.begin(c, null); };
     const fgClose = c => { const F = NMv().FGFX; F.flush(c); F.begin(c, null); };
     const WARN = new Set(), wn = (w, e) => { const k = w + ':' + (e && e.message); if (WARN.has(k) || WARN.size > 40) return; WARN.add(k); try { console.warn('Leviathan ' + w + ': ' + (e && e.message)); } catch (e2) {} };
@@ -240,7 +242,7 @@ const LEVI_MOVES = (() => {
       if (t >= C.cast + C.tell && !A.done) { A.done = 1; const P0 = pwr(a) * C.dmg; let n = 0;
         for (const m of liv()) if (hypot(m.x - A.tx, m.y - A.ty) < C.R + m.r) { ice(a, m, P0, { freeze: CFG.st.freeze, stun: C.bossStun, big: true }); n++; }
         const np = CFG.fx.pillars[lowFx() ? 1 : 0]; pillar(a, A.tx, A.ty, 2.3, C.pillars, 0, A.ty + 0.05, 0.27); for (let i = 1; i < np; i++) { const an = (i / (np - 1)) * TAU + rnd(); pillar(a, A.tx + cos(an) * C.R * 0.75, A.ty + sin(an) * C.R * 0.6, 1.3 + rnd() * 0.45, C.pillars - 0.1 * i, 0.05 * i, null, 0.24); }
-        fx('shock', A.tx, A.ty, 0.8, C.R * 1.6); fx('frost', A.tx, A.ty, C.pillars + 0.6, C.R * 1.35, 1); SND.crack(); SND.freeze(); shk(5, 0.3); if (n) X.light && X.light(A.tx, A.ty, 3, 0.6);
+        if (HFX()) fx('cage', A.tx, A.ty, C.pillars, C.R); /* vNEXT HD: the crown and its two rings */ fx('shock', A.tx, A.ty, 0.8, C.R * 1.6); fx('frost', A.tx, A.ty, C.pillars + 0.6, C.R * 1.35, 1); SND.crack(); SND.freeze(); shk(5, 0.3); if (n) X.light && X.light(A.tx, A.ty, 3, 0.6);
         if (gpu()) snow(A.tx, A.ty, C.R, lowFx() ? 6 : 16, 0.2, { vz: 2.5, grav: 3, life: 1.1, mode: 1, size: 0.09 }); else { X.ring(A.tx, A.ty, 0.3, C.R * 1.4, 0.5, COL.white, 0.3); X.sparks(A.tx, A.ty, COL.pale, 14, 5); } }
       if (t >= C.cast + C.tell + 0.6) endAct(a); }
 
@@ -438,7 +440,11 @@ const LEVI_MOVES = (() => {
         I.spire(Q, X0, Y0, h, { seed: q.seed, rr: q.rr, lean: q.lean, az: q.az, sink: 1 - rise, glow: q.glow + 0.4 * (1 - sstep(0, 0.5, q.t)), crack: min(2, crack + (q.t > q.life ? 1 + (q.t - q.life) / 0.12 : 0)), rime: 0.8, band: q.t < 0.6 ? q.t / 0.6 : 0 }, al); } }
     function draw2DCrys(c, front) { const Tz = T(); for (const q of CRY) { if (q.t < 0 || q.t > q.life || (q.y >= q.ref) !== front) continue; const h = q.h * Tz * CE * eout(q.t / q.rise), w = h * q.rr * 0.9, X0 = sx(q.x), Y0 = sy(q.y);
         c.save(); c.globalAlpha = 0.85; c.fillStyle = '#9FD8F5'; c.strokeStyle = '#EAF8FF'; c.lineWidth = 1; c.beginPath(); c.moveTo(X0 - w, Y0); c.lineTo(X0 - w * 0.7, Y0 - h * 0.6); c.lineTo(X0, Y0 - h); c.lineTo(X0 + w * 0.7, Y0 - h * 0.6); c.lineTo(X0 + w, Y0); c.closePath(); c.fill(); c.stroke(); c.restore(); } }
-    function drawGround(c) { if (!gpu()) { if (CRY.length) draw2DCrys(c, false); return; } const Ls = list(); if (!FX.length && !CRY.length && !Ls.length) return; const I = ICE(), Tz = T(); let Q = null;
+    /* vNEXT HD: what 35c needs of a frame (one object, used again). fy: how flat a circle on the floor is drawn: the boss's are what strikes, true circles */
+    const ENV = { fx: FX, cry: CRY, enc: ENC, CFG, sx: X.sx, sy: X.sy, inside: () => true, dir: f => { const a = list()[0]; return a && f.x < a.x ? -1 : 1; } };
+    function env() { const E = ENV; E.sx = sx; E.sy = sy; E.T = T(); E.fy = X.lvFy || 0.72; E.vort = VORT; E.whales = list(); E.low = lowFx(); E.late = typeof EARTH_HD !== 'undefined' && EARTH_HD ? EARTH_HD.late() : false; const a = E.whales[0]; E.t = a && a.lvS ? a.lvS.clock : 0; return E; }
+    let laid = false; function drawUnder(c) { const h = HFX(); if (h && (FX.length || CRY.length || list().length)) laid = h.ground(c, env()); }   /* (the party's own: under every warning, as Samael's: 20g drawUnder) */
+    function drawGround(c) { if (laid) { laid = false; return; } { const h = HFX(); if (h) { if (FX.length || CRY.length || list().length) h.ground(c, env()); return; } } if (!gpu()) { if (CRY.length) draw2DCrys(c, false); return; } const Ls = list(); if (!FX.length && !CRY.length && !Ls.length) return; const I = ICE(), Tz = T(); let Q = null;
       try { Q = fgOpen(c); for (const a of Ls) underlay(Q, I, Tz, a);
         for (const f of FX) { const u = f.t / f.life, X0 = sx(f.x), Y0 = sy(f.y), k2 = 1 - sstep(0.7, 1, u);
           if (f.kind === 'trace') I.frost(Q, X0, Y0, f.R * Tz * 1.1, eout(u * 5), 0.85 * (1 - sstep(0.55, 1, u)), f.s, 0.3);
@@ -470,7 +476,7 @@ const LEVI_MOVES = (() => {
       for (const m of liv()) { if (n > 12) break; let k = 0; for (const e of ENC) if (e.m === m && e.t < e.life) k = 0.22; if (V && hypot(m.x - V.x, m.y - V.y) < CFG.vortex.R + m.r) k = max(k, 0.12);
         for (const a of list()) { const A = a.lvS && a.lvS.act; if (A && A.kind === 'surge' && A.on > 0.01 && hypot(m.x - A.ex, m.y - A.ey) < 1.6) k = max(k, 0.16 * A.on); }
         if (k > 0) { n++; I.glow(Q, sx(m.x), sy(m.y) - Tz * 0.45, Tz * (0.55 + (m.r || 0.4)), '#A8E6FF', k); } } }
-    function drawFx(c) { if (!gpu()) { if (CRY.length) draw2DCrys(c, true); return; } const I = ICE(); if (!FX.length && !CRY.length && !I.count) return; const Tz = T(); let Q = null;
+    function drawFx(c) { { const h = HFX(); if (h) { if (FX.length || CRY.length || list().length || ICE().count) h.air(c, env()); return; } }   /* vNEXT HD */ if (!gpu()) { if (CRY.length) draw2DCrys(c, true); return; } const I = ICE(); if (!FX.length && !CRY.length && !I.count) return; const Tz = T(); let Q = null;
       try { Q = fgOpen(c);
         drawCrys(Q, I, Tz, true);
         for (const f of FX) { const u = f.t / f.life, X0 = sx(f.x), Y0 = sy(f.y), k2 = 1 - sstep(0.7, 1, u);
@@ -487,7 +493,7 @@ const LEVI_MOVES = (() => {
       } catch (e) { wn('fx', e); } finally { if (Q) fgClose(c); } }
     /* on the body, right after the model is drawn (its anchors fresh): the mouth's charge, the breath, the cold vapour, the oracle's light */
     const RF = { mouth: [0, 0], mouthDir: [1, 0] };
-    function drawBodyFx(c, a) { const L = a.lvS; if (!L || !gpu()) return; const Tz = T(); let r = a.lvOut;
+    function drawBodyFx(c, a) { const L = a.lvS; if (!L || !gpu() || HFX() /* vNEXT HD: his breath and lights are in the layer over the bodies */) return; const Tz = T(); let r = a.lvOut;
       if (!r || !r.mouth) { if (!L.act || L.act.kind !== 'surge') return; headW(a, HW); RF.mouth[0] = sx(HW.x); RF.mouth[1] = sy(HW.y) - Tz * (1.2 + 0.9 * unitT(a) * CFG.lvK / 9); RF.mouthDir[0] = cos(L.yaw); RF.mouthDir[1] = sin(L.yaw) * SE; r = RF; }   // (no model drawn this frame: the breath from where its mouth would be)
       const I = ICE(), A = L.act, al = a.alpha == null ? 1 : a.alpha; let Q = null;
       try { Q = fgOpen(c); const mx = r.mouth[0], my = r.mouth[1], th = r.throat || r.mouth;
@@ -509,8 +515,8 @@ const LEVI_MOVES = (() => {
       if (r.halo) I.glow(Q, r.halo[0], r.halo[1], Tz * 0.75, '#BFEFFF', (0.06 + 0.12 * (Or.halo || 0)) * al);
       const sg = Or.sing || 0; if (sg > 0.03 && r.oraHead) { I.column(Q, r.oraHead[0], r.oraHead[1] + Tz * 0.6, Tz * 0.7, Tz * 6.5, 0.32 * sg * al, 1, 13); I.glow(Q, r.oraHead[0], r.oraHead[1] - Tz * 0.8, Tz * 1.2, '#DFF6FF', 0.12 * sg * al, 1.5); } }
     /* Exodus's cold over the whole screen: a navy veil while the world freezes (never white) */
-    function drawCine(c, W, Hh) { for (const a of list()) { const U = a.lvS && a.lvS.ult; if (!U || U.done) continue; const t = U.t, k = 0.16 * sstep(0, 1.2, t) * (1 - sstep(CFG.ult.hit, CFG.ult.len, t)); if (k > 0.005) { c.save(); c.globalAlpha = k; c.fillStyle = COL.deep; c.fillRect(0, 0, W, Hh); c.restore(); } } }
-    return { tick, fin, update, stop, descent, entrance, interrupt, begin, drawGround, drawFx, drawBodyFx, drawCine, CFG, camFocus: () => null,
+    function drawCine(c, W, Hh) { if (HFX()) return; /* vNEXT HD */ for (const a of list()) { const U = a.lvS && a.lvS.ult; if (!U || U.done) continue; const t = U.t, k = 0.16 * sstep(0, 1.2, t) * (1 - sstep(CFG.ult.hit, CFG.ult.len, t)); if (k > 0.005) { c.save(); c.globalAlpha = k; c.fillStyle = COL.deep; c.fillRect(0, 0, W, Hh); c.restore(); } } }
+    return { tick, fin, update, stop, descent, entrance, interrupt, begin, env, drawUnder /* vNEXT HD */, drawGround, drawFx, drawBodyFx, drawCine, CFG, camFocus: () => null,
       get fx() { return FX; }, get parts() { const I = ICE(); return I ? I.count : 0; }, get crystals() { return CRY.length; }, get vortex() { return VORT; },
       _force(a, kind, m) { const L = stOf(a); if (!L.ready || L.ult) return false; interrupt(a); start(a, { kind, m: m || H.near(a.x, a.y, 12)[0] }); return true; },   // (tests)
       seed: v => { RS = (abs(v | 0) % 2147483646) + 1; } };
