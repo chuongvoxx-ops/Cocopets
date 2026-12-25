@@ -56,7 +56,7 @@ const AF_ASHKAR = (() => {
       /* worn bright on the lip, dark and sandy where it goes under the next one */
       vec3 ed=k0>.5?lin(vec3(.56,.55,.62)):k1>.5?lin(vec3(1.,.80,.42)):lin(vec3(1.,.93,.78));c=mix(c,ed,sm(.25,.9,rim)*(.40+.5*b)*sm(.15,.5,u));float dust=sm(.62,.85,fb(s.p*4.4+2.))*.6*sat(s.n.z);c=mix(c,lin(vec3(.80,.60,.38)),dust);c*=mix(.34,1.,sm(.0,.34,u));
       c=mix(c,k1>.5?lin(vec3(.07,.13,.11)):k2>.5?lin(vec3(.36,.22,.13)):lin(vec3(.03,.035,.07)),cut*.85);
-      float ch=(hs*.13+h1)*3.,on=s.f0.z*(.75+.35*sin(s.t*5.+id))+1.3*s.f1.y*exp(-pow((s.p.x-s.f1.x)*2.,2.))+.10+.06*sin(s.t*1.3+id*1.9);vec3 gl=k0>.5?vec3(.10,.85,.95):vec3(1.,.55,.12);
+      float ch=(hs*.13+h1)*3.,on=s.f0.z*(.75+.35*sin(s.t*5.+id))+1.3*s.f1.y*exp(-pow((s.p.x-s.f1.x)*2.,2.))+mix(.10,.24,k0)+.07*sin(s.t*1.3+id*1.9);vec3 gl=k0>.5?vec3(.10,.85,.95):vec3(1.,.55,.12);
       s.a=c;s.em=gl*cut*on*(k1>.5?.55:k2>.5?.8:1.15);s.ro=k1>.5?mix(.36,.8,max(ver,dust)):k0>.5?mix(.42,.85,dust):.86;s.me=k1*.42*(1.-ver);s.ri=k1>.5?1.2:.9;s.oc=.75+.25*sm(.0,.3,u);
       s.n=bmp(s,-cut*.030+a*.022+b*.006+(k2>.5?st*.006:0.)-.02*sm(.62,.7,vn(s.p*8.+h1*17.)));
       /* a crack before it goes, and gone */
