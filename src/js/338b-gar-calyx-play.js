@@ -83,16 +83,16 @@ const GAR_CALYX_PLAY = (() => {
   function whipsOf(FX, H, t) { const L = H.S.wh; L.length = 0; for (const s of FX.S.tele) if (s.gb === 'whip' && !s.done && L.length < 4) L.push({ x: s.x, y: s.y, a: s.a, len: s.len, u: cl(s.age / s.t), left: s.t - s.age, e: -1 }); for (const f of H.fx) if (f.kind === 'whip' && L.length < 4 && t - f.t0 < 0.78) L.push({ x: f.x, y: f.y, a: f.a, len: f.len, u: 1, left: 0, e: t - f.t0 }); return L; }
 
   /* ================= the body ================= */
-  const stats = { box: [0, 0], px: 0, drawn: 0 };
+  const stats = { box: [0, 0], px: 0, drawn: 0, samples: 400000 };
   function paint(c, FX, m, X, Y, T, t, sp, corpse) { if (!on()) return G0.paint.apply(this, arguments); const M = FX.mem; if (!M || !sp || (m.dead && !corpse)) return !!m.dead;
     try { const H = mine(M), S = H.S, E = M.gbEnd; if (E && E.t >= END) return true; strikes(FX, H, t); const P = pose(FX, m, M, H, t, sp); S.st = H.st; S.x = m.x; S.y = m.y; S.X = X; S.Y = m.act === 'enter' ? FX.sy(m.y) : Y; S.T = T; S.t = t; S.P = P; S.sp = P.sp; whipsOf(FX, H, t); S.hurt = 1 - cl(m.hp / (m.maxhp || 1)); S.flash = m.flash > 0 ? 0.32 : 0; if (E) { S.hurt = 0.9; S.flash = E.t < UP ? 0.5 * pow(E.t / UP, 3) : max(0, 0.9 - (E.t - UP) * 4); }
-      const mt = c.getTransform(), dv = max(0.3, hypot(mt.a, mt.b)), px = min(low() ? 52 : 80, T * dv); 
+      const mt = c.getTransform(), dv = max(0.3, hypot(mt.a, mt.b)), px = min(low() ? 52 : 72, T * dv); 
       /* the part of it that the screen shows */
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const see = (x, y, z, r) => { const v = y * GY - z * ZK; if (x - r < x0) x0 = x - r; if (v - r < y0) y0 = v - r; if (x + r + z * 0.8 > x1) x1 = x + r + z * 0.8; if (v + r > y1) y1 = v + r; if (y * GY + r * 0.6 > y1) y1 = y * GY + r * 0.6; };
       P.sp.forEach((p, i) => see(p.x - m.x, (p.y - m.y) / GY, p.z / ZK, i < 2 ? 5.2 : i < 12 ? 3.0 : 2.2)); for (const w of S.wh) { const ca = cos(w.a), sa = sin(w.a); see(w.x - m.x, (w.y - m.y) / GY, 0.4, 0.9); see(w.x - m.x + ca * w.len, (w.y - m.y + sa * w.len) / GY, 0.4, 0.9); see(w.x - m.x, (w.y - m.y) / GY, 3.4, 1.4); }
       const cw = c.canvas.width, ch = c.canvas.height, k = 1 / (T * dv), L = [max(x0, (-mt.e - S.X * mt.a) * k - 0.05), max(y0, (-mt.f - S.Y * mt.d) * k - 0.05), min(x1, (cw - mt.e - S.X * mt.a) * k + 0.05), min(y1, (ch - mt.f - S.Y * mt.d) * k + 0.05)];
       if (!(L[2] > L[0] + 0.05 && L[3] > L[1] + 0.05)) { MOD.solve(S); H.off = true; return true; } H.off = false;
-      const w = (L[2] - L[0]) * px, h = (L[3] - L[1]) * px, big = max(w, h) > 2000 ? 2000 / max(w, h) : 1; S.px = px * big; const V = S.live; V.box = L; V.ss = cl(sqrt((low() ? 260000 : 470000) / (w * h)), 1, 1.5); V.shadow = 0.62 * (P.weave != null ? cl(P.weave) : P.undo != null ? cl(P.undo) : 1); V.ink = low() ? 0 : 0.7;
+      const w = (L[2] - L[0]) * px, h = (L[3] - L[1]) * px, big = max(w, h) > 2000 ? 2000 / max(w, h) : 1; S.px = px * big; const V = S.live; V.box = L; V.ss = cl(sqrt((low() ? 260000 : stats.samples) / (w * h)), 1, 1.5); V.shadow = 0.62 * (P.weave != null ? cl(P.weave) : P.undo != null ? cl(P.undo) : 1); V.ink = low() ? 0 : 0.7;
       const all = MOD.items && H.all; if (!all && MOD.items) H.all = MOD.items; if (H.all) { MOD.items = H.all; if (!S.wh.length) MOD.items = H.nw && H.nwOf === H.all ? H.nw : (H.nwOf = H.all, H.nw = H.all.filter((q, i) => MOD.parts[i].name !== 'whips')); }
       const a0 = c.globalAlpha; if (m.act === 'enter' || E) c.globalAlpha = 1; const ok = MOD.draw(c, S); c.globalAlpha = a0; if (H.all) MOD.items = H.all; if (ok) { stats.box = [Math.round(w), Math.round(h)]; stats.px = px; stats.drawn++; return true; } if (AF_ART.S.fails > (H.fails || 0)) { H.fails = AF_ART.S.fails; oops('draw ' + AF_ART.S.why, ''); } return true;
     } catch (e) { oops('paint', e); return G0.paint.apply(this, arguments); } }
