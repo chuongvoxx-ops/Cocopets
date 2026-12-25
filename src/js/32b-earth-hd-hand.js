@@ -172,7 +172,7 @@ var EARTH_HD_GH = (() => {
       for (let j = 0; j < H.length; j += 3) { const X1 = X + ax * H[j] + ay * H[j + 1] + az * H[j + 2], Y1 = Y + bx * H[j] + by * H[j + 1] + bz * H[j + 2]; if (X1 < x0) x0 = X1; if (X1 > x1) x1 = X1; if (Y1 < y0) y0 = Y1; if (Y1 > y1) y1 = Y1; } }
     /* one that is not there is a speck inside one that is (far away it would stretch the light's own map over nothing) */
     { let a = 0; while (a < F.n - 1 && !L[a].on) a++; const q = L[a].p.c, m = a * 8; V2[0] = q[0] * B[m + 7]; V2[1] = q[1] * B[m + 7]; V2[2] = q[2] * B[m + 7]; QP[0] = B[m]; QP[1] = B[m + 1]; QP[2] = B[m + 2]; QP[3] = B[m + 3]; qv(QP, V2, V2); for (let i = 0; i < F.n; i++) if (!L[i].on) for (let k = 0; k < 3; k++) B[i * 8 + 4 + k] = B[m + 4 + k] + V2[k]; }
-    S1.n = n; S1.x0 = x0 - 0.05; S1.y0 = y0 - 0.05; S1.x1 = x1 + 0.05; S1.y1 = y1 + 0.05; return n; }
+    S1.n = n; S1.x0 = x0 - 0.09; S1.y0 = y0 - 0.09; S1.x1 = x1 + 0.09; S1.y1 = y1 + 0.09; return n; }
 
   /* ================= the floor: its plates, its cracks, its stones (tiles, the greatest radius) ================= */
   /* a plate broken out of the floor: in its own frame x along the break, y from its hinge (0, the outer side) to the raised edge (L); its top at z 0 */
@@ -261,7 +261,7 @@ var EARTH_HD_GH = (() => {
     if (t < U.impact + 0.05) {   /* the shadow: wide and thin while it hangs, close and black as it comes */
       const fp = V.fistAt(t), hi = max(0, fp.Tf[2] - 0.5 * V.Sz), near = cl(1 - hi / (U.height + 0.2 * V.tier + 0.8)), ga = ss(U.rise0, U.rise0 + 0.8, t), w = V.Sz * T * lerp(1.02, 0.70, near); PEN.floor('shade', X0 + T * 0.10 * (1 - near), Y0, w, (0.40 + 0.40 * near) * ga * (1 - 0.30 * min(1, V.runeAt(t)) * (1 - near)), '#0A0610', near); const rg = V.runeAt(t); if (rg > 0.05) PEN.floor('spill', X0, Y0, R * 1.02, min(0.5, 0.36 * rg) * (0.55 + 0.45 * near), AMBER, near); puffs(f, X, T, al, true, V.ty); PEN.flush(c, t); }
     else if (f.hitDone) { const p = t - U.impact, left = U.life - t, TT = T * sc, heat = exp(-p * 1.25);
-      { const k = (0.5 + 0.5 * ss(0, 0.06, p)) * (0.10 + 0.90 * ss(0.16, 0.58, left)); cell(c, P2, SF, ST.pit, 0, X0, Y0, TT, k, k, cl((left - 0.14) / 0.08)); }
+      { const k = (0.5 + 0.5 * ss(0, 0.06, p)) * (0.06 + 0.94 * ss(0.24, 0.62, left)); cell(c, P2, SF, ST.pit, 0, X0, Y0, TT, k, k, cl((left - 0.22) / 0.06)); }
       { const q = min(1, p / (1.05 + 0.15 * V.tier)), e = 1 - Math.pow(1 - q, 2.4), w = min(1, p / 0.34), wall = q < 1; BL[0] = p < 0.9 ? 0.68 * exp(-p * 7) + 0.20 * heat : 0; BL[1] = wall ? cl(p / 0.04) : 0; BL[2] = 0.75 * (1 - w); const on = 0.52 * ss(0, 0.10, p) * ss(0.05, 0.75, left);
         if (wall) PEN.floor('blow', X0, Y0, R * 1.34, 1, BL, 0.40 + 0.38 * e, f.seed % 11, q * 0.80, on, 0.30 + 0.655 * (1 - (1 - w) * (1 - w))); else PEN.floor('bruise', X0, Y0, R, on, '#17100F', f.seed % 11); }
       drawCracks(X0, Y0, TT, p, left, heat);
@@ -317,7 +317,7 @@ precision highp float;in vec2 u;out vec4 o;uniform float K;void main(){float r=l
       () => { fist(); A.sendMesh(FIST.mesh); return null; }, () => { sheets(); return null; },
       () => (P2 = E.pic('earthgh:floor', q => SF.items(0), { h: 1, q: 1, shadow: 0 })),
       () => (P1 = E.pic('earthgh:plates', (q, ph, k) => SH.items(k), { h: 1, q: 1, frames: 2, shadow: 0 })),
-      () => { const k = E.px; KEEP = document.createElement('canvas'); KEEP.width = min(620, Math.ceil(4.95 * k)); KEEP.height = min(860, Math.ceil(6.9 * k)); KP.f = null; return null; }], free() { P1 = P2 = null; if (KEEP) KEEP.width = KEEP.height = 1; KEEP = KP.f = null; if (FIST) A.freeMesh(FIST.mesh); } });
+      () => { const k = E.px; KEEP = document.createElement('canvas'); KEEP.width = min(620, Math.ceil(5.05 * k)); KEEP.height = min(860, Math.ceil(7.0 * k)); KP.f = null; return null; }], free() { P1 = P2 = null; if (KEEP) KEEP.width = KEEP.height = 1; KEEP = KP.f = null; if (FIST) A.freeMesh(FIST.mesh); } });
   return { under, ent, fist, makeSheets: sheets, keep: () => (KEEP ? KEEP.width + 'x' + KEEP.height : 0) + ' ' + KP.w + 'x' + KP.h, pose, plan, S1, OPT, bodyOnly(c, f) { const V = f.hdV; body(c, f, V, V.X.sx(V.tx), V.X.sy(V.ty), V.X.Tz(), 1); }, RING, CRACKS, SH, SF, ST, get pics() { return [P1, P2]; }, PEN, cell };
 })();
 if (typeof self !== 'undefined') self.EARTH_HD_GH = EARTH_HD_GH;
