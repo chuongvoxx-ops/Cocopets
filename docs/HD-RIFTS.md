@@ -80,7 +80,7 @@ Pictures: `RIFT=garden HTML=test.html OUT=dir /home/claude/work/slot-side.sh nod
 | Puzzles and doors | 334*-gar-mech*.js | exits' doors and gates, everything of the Seedling March (gates, blocks, boulders, hedges, bloom posts, gifts), the star-bud, stars and shards, seed pods and the hedge |
 | Monsters | 335*-gar-mons*.js | thornling, milkcap, star pollen moth, unborn egg, the seedlings, the Milkcap Colossus, their attacks' effects, leaders' marks |
 | Bosses 1 | 336-gar-orrubel.js, 337-gar-ambrel.js | Orrubel, Ambrel: new models and effects |
-| Boss 2 | 338-gar-calyx.js | Calyx Astrum: new model and effects |
+| Boss 2 | 338-gar-calyx.js, 338b-gar-calyx-play.js | Calyx Astrum: new model; its moves, warnings, effects, floor blossoms, entrance, defeat, the Bloom Sigil |
 | Guards | 339-gar-guards.js (`GAR_GUARDS`) | the dungeons' lesser bosses: Vesperax (Egg Orchard, for Briar), Raku (Conservatory, for Dust), Thornwake (Thorn Walks, for Root), as 31b10 does it |
 
 
