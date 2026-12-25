@@ -1,4 +1,4 @@
-/* ---------- SARRUKH THE BLOOM SERPENT IN THE FIGHT (vNEXT HD; the body is 346's, what flies is 346a's, the rules are 20y-rift-fiend-dunes-1's and are not touched) ----------
+/* ---------- SARRUKH THE BLOOM SERPENT IN THE FIGHT (v650 HD; the body is 346's, what flies is 346a's, the rules are 20y-rift-fiend-dunes-1's and are not touched) ----------
    20y draws through SAR3 (20y1): drawBoss / overlay / drawFx / drawSpire. While HD is on they are answered here; else, or should anything fail three times, by 20y1 as before. What the
    fight asks SAR3 for its own sake (orbAt, liftOf, its update, the clock of its fall) stays 20y1's; what 20y1 notes down for its light (M.g3.fx: an eruption, a note, a spit, the burst)
    is read here as the news of the fight.

@@ -1,4 +1,4 @@
-/* ---------- the Dunes' crossings (Rift 3, stages 0, 3, 6; DUN_RIDES, vNEXT HD), part 2: what the game asks. The models: 344r-dun-rides.js ----------
+/* ---------- the Dunes' crossings (Rift 3, stages 0, 3, 6; DUN_RIDES, v650 HD), part 2: what the game asks. The models: 344r-dun-rides.js ----------
    The rules are 20zzk3d's (CATH_ISLES: GCY, PM), the old pictures 20zzk3e's: each of those asks here first (one line in each, beside GAR_RIDES's), false: the old picture.
    Nothing here knows a rule: it only reads the devices (d.a, d.b, d.caps, d.st) and the ride (me.ride).
      end(c, x, y, T, E, d, X)      a ride's end on its island: resting, calling (the ring breathes, brightens when the pet comes near), charging

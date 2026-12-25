@@ -1,4 +1,4 @@
-/* ---------- the Sandstorm Flight's canyon (DUN_CANYON(i); vNEXT HD): what stands behind the pet's flight, two depths (0 far, 1 near), painted once behind the loading screen ----------
+/* ---------- the Sandstorm Flight's canyon (DUN_CANYON(i); v650 HD): what stands behind the pet's flight, two depths (0 far, 1 near), painted once behind the loading screen ----------
    Each depth is two strips that close on themselves after PR tiles: `dn` stands (stacks of worn sandstone, basalt, ribs, fangs half buried), `up` hangs (the overhang of the slot, its points of rock, a few teeth).
    Quiet and a little hazed: the ribs one flies between (344) are nearer, lighter and sharper than anything here.     -> a generator whose value is { up, dn, per, width, height } (342 rolls them) ---------- */
 var DUN_CANYON = (() => {

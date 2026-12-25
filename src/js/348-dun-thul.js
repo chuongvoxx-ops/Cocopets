@@ -1,4 +1,4 @@
-/* ---------- THUL-AMMON THE SAND KRAKEN on the forest's art kit (vNEXT HD, `dunboss2` 1265-1299; the rules are 20y-rift-fiend-dunes-3's and are not touched) ----------
+/* ---------- THUL-AMMON THE SAND KRAKEN on the forest's art kit (v650 HD, `dunboss2` 1265-1299; the rules are 20y-rift-fiend-dunes-3's and are not touched) ----------
    What has come up out of the Pit is only the head: a mountain of wrinkled violet-grey hide, its mantle leaning back into the dark, folds that hang like curtains into the sand,
    wet where it slid out and dusted where it dried; bone barnacles in colonies, ammonites and a fish of stone grown into it, the swords and harpoons of everybody who came before.
    In its front ONE eye, amber, a tile and a half across the ball, deep under a brow of broken horn: a horizontal pupil that follows, narrows and swims; heavy lids that meet over it.

@@ -1,4 +1,4 @@
-/* ---------- ONEIRA THE LISTENING SHELL on the forest's art kit (vNEXT HD, `dunboss1` 1248-1264 and Sarrukh's basalt, bone and sand; the rules are 20y-rift-fiend-dunes-2's and are not touched) ----------
+/* ---------- ONEIRA THE LISTENING SHELL on the forest's art kit (v650 HD, `dunboss1` 1248-1264 and Sarrukh's basalt, bone and sand; the rules are 20y-rift-fiend-dunes-2's and are not touched) ----------
    An ammonite the height of a house: the coil ribbed, each rib forked, nodes where they fork, spines along both shoulders; bone banded with basalt in flames that follow the growth lines,
    chalky where it is worn, crusted with barnacles and tube-worms, sand lying in its furrows. The frilled seams of its chambers hum cyan; a wound in either flank shows the chambers inside
    and the light that runs through them. Round the mouth old lips lie one on another, and two great ribbed plates, its ears, spread when it listens. In the mouth a wet pale body: a frilled

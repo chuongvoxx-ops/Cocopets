@@ -1,4 +1,4 @@
-// (vNEXT HD) Leviathan's ice in the REAL game, move by move: the boss on the dais of the Gate of Pisces, or the Pisces Anima in a dungeon. The loop is stepped by hand (60 steps a second), so a
+// (v650 HD) Leviathan's ice in the REAL game, move by move: the boss on the dais of the Gate of Pisces, or the Pisces Anima in a dungeon. The loop is stepped by hand (60 steps a second), so a
 // slow machine shows every move at the same moment. For each picture: may the new ice draw, how many GPU copies the frame took, how many phone screens it shaded.
 //   HTML=/abs/test.html OUT=dir node tests/_lvhd-game.js boss [entrance surge vortex lament prison sweep breach hail wall song orbs exodus phase defeat]      (one browser at a time, through slot-side.sh; no move named: all)
 //   HTML=/abs/test.html OUT=dir node tests/_lvhd-game.js party [enter surge vortex lament prison exodus]                                                       env: DPR (2), LOW=1 (fewer effects: the old pictures), OLD=1 (__HD = 0)

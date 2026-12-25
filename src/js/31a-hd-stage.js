@@ -25,7 +25,7 @@ var HD = (() => {
   const res = X => { const T = X.TS ? X.TS() : 47; return T * Math.max(1, Math.round(T * Math.min(X.SK ? X.SK() : 1, 1.5))) / T * (low() ? 0.6 : 1); };
   function end() { const was = CTX; if (!was) return; each('leave'); CTX = null; if (have) AF_ART.leave(); }
   function begin(id, X, self, H) {
-    end(); const R = RIFTS.get(id); if (!R || !have || W1.__HD === 0 || !X || !X.F) return null; if (R.when && !R.when(X, self)) return null; /* vNEXT HD: (a rift of which only some stages are drawn this way yet: Rift 8's gate, 35e3) */ const S = (self && self.S) || {};
+    end(); const R = RIFTS.get(id); if (!R || !have || W1.__HD === 0 || !X || !X.F) return null; if (R.when && !R.when(X, self)) return null; /* v650 HD: (a rift of which only some stages are drawn this way yet: Rift 8's gate, 35e3) */ const S = (self && self.S) || {};
     const c = { id, X, self, H, S, F: X.F, land: S.biome || X.F.biome, stage: X.F.rift ? X.F.rift.stage : 0, low: low(), C: null }; try { c.C = typeof BEL !== 'undefined' && id === 'belfry' ? BEL.ctx(X) : null; } catch (e) {}
     let light = 'lower'; try { light = (typeof R.light === 'function' ? R.light(X, self) : R.light) || light; } catch (e) { say('light', e); }
     AF_ART.enter({ cap: low() ? 9e6 : R.cap || 22e6, light, res: res(X), ranges: typeof R.ranges === 'function' ? R.ranges(c) : R.ranges }); if (!AF_ART.usable()) { AF_ART.leave(); return null; }
@@ -38,7 +38,7 @@ var HD = (() => {
         update(dt) { if (a.update) a.update(dt); if (mine()) each('update', dt); },
         drawGround(cv) { if (mine()) { AF_ART.setRes(res(X)); AF_ART.pump(3); each('under', cv); } if (a.drawGround) a.drawGround(cv); if (mine()) each('ground', cv); },
         drawOver(cv) { if (a.drawOver) a.drawOver(cv); if (mine()) each('over', cv); } }); };
-    Rf.preload = function (P) { let L = []; const R0 = RIFTS.get(id), solo = CTX && CTX.id === id && R0 && R0.solo; /* vNEXT HD: (solo: nothing of the old look is made at all) */ try { L = (!solo && pl && pl.apply(this, arguments)) || []; } catch (e) {} if (!CTX || CTX.id !== id) return L; AF_ART.setRes(res(CTX.X)); /* (the stage was made before the screen was laid out) */ const J = []; for (const p of (parts(id)).slice().sort((a, b) => (b.early ? 1 : 0) - (a.early ? 1 : 0)) /* vNEXT HD: (a part with `early`: what must be whole before anything else, a guard's body: on a slow device the loading screen ends at its cap with the last of the list undone) */) if (p.jobs) { try { for (const j of p.jobs(CTX, P) || []) J.push(j); } catch (e) { say(p.name + '.jobs', e); } }
+    Rf.preload = function (P) { let L = []; const R0 = RIFTS.get(id), solo = CTX && CTX.id === id && R0 && R0.solo; /* v650 HD: (solo: nothing of the old look is made at all) */ try { L = (!solo && pl && pl.apply(this, arguments)) || []; } catch (e) {} if (!CTX || CTX.id !== id) return L; AF_ART.setRes(res(CTX.X)); /* (the stage was made before the screen was laid out) */ const J = []; for (const p of (parts(id)).slice().sort((a, b) => (b.early ? 1 : 0) - (a.early ? 1 : 0)) /* v650 HD: (a part with `early`: what must be whole before anything else, a guard's body: on a slow device the loading screen ends at its cap with the last of the list undone) */) if (p.jobs) { try { for (const j of p.jobs(CTX, P) || []) J.push(j); } catch (e) { say(p.name + '.jobs', e); } }
       return J.concat(L, [() => { AF_ART.jobs().forEach(j => { try { j(); } catch (e) {} }); }]); }; }
   const S = {
     __parts: parts, gpu, mem: () => (have ? Object.assign(AF_ART.mem(), { why: AF_ART.S.why }) : null), on: id => !!CTX && gpu() && (!id || CTX.id === id), ctx: () => CTX, end, low,
@@ -79,7 +79,7 @@ if (typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.garden) {
     ranges: c => ['core', 'garworld', 'garprops', 'garmech', 'garmons'].concat(c.stage === 2 || c.stage === 5 ? 'garboss1' : c.stage === 8 ? 'garboss2' : [], typeof GAR_GUARDS !== 'undefined' && GAR_GUARDS ? GAR_GUARDS.ranges(c.stage) : []),
     light: (X, self) => { const S = (self && self.S) || {}, b = S.biome || X.F.biome; return b === 'garden3' ? 'garsapph' : b === 'garden2' ? 'garjade' : 'gargrove'; } });
 }
-/* ---------- the Mouth Beneath the Dunes (Rift 3, vNEXT HD): a desert swallowed by a fossil jaw. Its parts are the files 34*: ---------- */
+/* ---------- the Mouth Beneath the Dunes (Rift 3, v650 HD): a desert swallowed by a fossil jaw. Its parts are the files 34*: ---------- */
 /* section 1: a low amber sun under the jaw, violet shadows, a rose sky; section 2: the white noon sun of the Rust Flats, rust shadows, pink off the crystals; section 3: a cold moon, navy shadows, a green rim from the fireflies (20r2's three lights) */
 HD.light('dundusk', { l: [-0.60, -0.14, 0.79], key: [1.66, 1.26, 0.86], sky: [0.46, 0.34, 0.52], gnd: [0.40, 0.26, 0.14], rim: [1.10, 0.62, 0.44], shade: [0.22, 0.11, 0.24], ink: [0.09, 0.05, 0.08] });
 HD.light('dunnoon', { l: [-0.52, -0.12, 0.85], key: [1.72, 1.52, 1.24], sky: [0.44, 0.50, 0.62], gnd: [0.46, 0.22, 0.12], rim: [1.12, 0.52, 0.86], shade: [0.26, 0.09, 0.08], ink: [0.10, 0.04, 0.03] });

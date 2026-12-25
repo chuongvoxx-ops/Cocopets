@@ -1,4 +1,4 @@
-/* ---------- MORROW, THE BARROW JACKAL (Rift 3, vNEXT HD): the guard of the Moonlit Barrows' gate. The rules; the body is 349g's, the contract 30g's ----------
+/* ---------- MORROW, THE BARROW JACKAL (Rift 3, v650 HD): the guard of the Moonlit Barrows' gate. The rules; the body is 349g's, the contract 30g's ----------
    He walked beside the dead until there was nobody left to walk beside, and carries the last lantern of the barrows to the gate. A tall jackal of bone and dark linen with a green soul fire
    in his ribs. A guest of the move runner (AF_BOSS.guest, as Pavonis: 339b). Metres and local angles as in 30g (x ahead of him, y to his right; a tile is two metres).
      1 Grave Bite         flat to the ground, then a long leap down a lane; the jaws shut round its end          aside of the lane, or behind him

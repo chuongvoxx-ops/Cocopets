@@ -1,4 +1,4 @@
-/* ---------- CYMBREL, THE RED ECHO, in three dimensions (Rift 3, vNEXT HD; the rules are 349d's: this is the body behind AF_B2's draw(S)) ----------
+/* ---------- CYMBREL, THE RED ECHO, in three dimensions (Rift 3, v650 HD; the rules are 349d's: this is the body behind AF_B2's draw(S)) ----------
    A lithe frilled lizard, turquoise as old copper, ringed with rust and cream, with a whip of a tail that chimes (copper rings, a cluster of rose crystal at its end). Round her neck sits a
    collar of baked clay with turquoise set in it, and in the collar the roots of THE FRILL: fifteen bronze ribs, and between them panes of rose crystal. Folded it lies back along her neck like
    a shawl of knives; opened it is a sun as high as she is, and it sings: sound is seen running out through it from the collar to the rim.

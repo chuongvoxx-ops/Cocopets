@@ -1,4 +1,4 @@
-/* ---------- the Mouth Beneath the Dunes in HD: the FAR LANDS (DUN_VISTA; vNEXT HD, docs/HD-RIFTS.md). 342 lays them down ----------
+/* ---------- the Mouth Beneath the Dunes in HD: the FAR LANDS (DUN_VISTA; v650 HD, docs/HD-RIFTS.md). 342 lays them down ----------
    Each of the three far views is ONE landscape in the round, seen from a point over the abyss: a field of heights (640 x 640, made on the processor in slices, sent once) that one fragment program walks
    through, ray by ray, into a few long pictures, each a band of distance (far ranges, middle ground, the brink with its wall), so that they can slide over one another. The pictures close on themselves
    (their x is the angle of looking), so they lie end to end with no seam. After the loading screen only the pictures stay: the field and the program are let go (done()).

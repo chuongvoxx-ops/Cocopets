@@ -1,4 +1,4 @@
-// The Dunes' crossings in the game (vNEXT HD, 344r): for each kind of ride of the stage its end at rest, with the pet beside it, the charge or the boarding, mid-ride (three moments) and the landing.
+// The Dunes' crossings in the game (v650 HD, 344r): for each kind of ride of the stage its end at rest, with the pet beside it, the charge or the boarding, mid-ride (three moments) and the landing.
 //   HTML=test.html OUT=dir node tests/_dunhd-rides.js <0|3|6> [kind ...]      0: worm rib fang tooth     3: tumble prism devil hoodoo     6: wyrm hand coffin soul spine      (through slot-side.sh)      LOW=1 fewer effects, OLD=1 the old look
 const { open } = require('./_bw-lib'); const fs = require('fs'), path = require('path'); const OUT = process.env.OUT || '/tmp/dunrides', s = +process.argv[2] || 0, want = process.argv.slice(3), OLD = process.env.OLD === '1'; fs.mkdirSync(OUT, { recursive: true });
 const dog = setTimeout(() => { console.log('stopped: 16 minutes are over'); process.exit(3); }, 16 * 60000); dog.unref();   // (it ends by itself in any case)

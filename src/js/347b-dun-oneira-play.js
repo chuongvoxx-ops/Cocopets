@@ -1,4 +1,4 @@
-/* ---------- ONEIRA THE LISTENING SHELL IN THE FIGHT (vNEXT HD; the body is 347's, what flies is 346a's, the rules are 20y-rift-fiend-dunes-2's and are not touched) ----------
+/* ---------- ONEIRA THE LISTENING SHELL IN THE FIGHT (v650 HD; the body is 347's, what flies is 346a's, the rules are 20y-rift-fiend-dunes-2's and are not touched) ----------
    20y draws through ONEIRA_GL (20y2): mark / drawBoss / overlay / drawFx / drawStone. While HD is on they are answered here; else, or should anything fail three times, by 20y2 as before.
    Where it hangs, how it tips, where its eyes and its mantle are stays 20y2's own pose (M.g3.P): parts() and mantleAt() are not touched, and this body lies on the same pose.
    MOVES    a call: its ears stand, the hum runs out through the coil, and the sand itself stands up in three thin crests that roll away; the beam: light drawn in, then a bar of sound that

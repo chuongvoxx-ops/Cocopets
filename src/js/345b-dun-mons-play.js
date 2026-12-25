@@ -1,4 +1,4 @@
-/* ---------- the Mouth Beneath the Dunes' brood in play (vNEXT HD, dun-mons): 345a's models as pictures ----------
+/* ---------- the Mouth Beneath the Dunes' brood in play (v650 HD, dun-mons): 345a's models as pictures ----------
    Every picture is painted once on the GPU by the art kit and shared by all bodies of a kind: one a kind, leader (an elite's body too) or not, action, step and
    facing (8, 2 or 1); a body on screen costs a drawImage or two. 20b's drawMon asks m.hdDraw (set here each frame for the bodies in view) before its old sprite.
    Nothing here moves a body, strikes a blow or changes a time: it reads the rules' own clocks (20r: a skitter's spread; a grub's mode, riseT, upT, atkCd; a manta's

@@ -514,7 +514,7 @@ var DUNE_SKY = (() => {
   const OLDB = {};
   const HAZE_K = { dunes: [0.7, 0.68], mesa: [0.75, 0.7], nightdune: [0.8, 0.72] };   // (veil, edge: the land's standing dust and its vignette, a third lighter)
   function install() { if (typeof BIOMES === 'undefined') return; for (const [gap, land] of Object.entries(LAND_OF)) { const B = BIOMES[land]; if (!B || B.__dsky) continue; B.__dsky = 1; OLDB[land] = { gap: B.gap, haze: B.haze ? Object.assign({}, B.haze) : null }; B.gap = gap;
-    if (B.haze && HAZE_K[land]) { const old = B.haze; let mine = Object.assign({}, old, { veil: +(old.veil * HAZE_K[land][0]).toFixed(3), edge: +(old.edge * HAZE_K[land][1]).toFixed(3) }); const thin = Object.assign({}, old, { veil: +(old.veil * 0.16).toFixed(3), edge: +(old.edge * 0.30).toFixed(3), tint: 0 }); try { Object.defineProperty(B, 'haze', { configurable: true, enumerable: true, get: () => off() ? old : typeof DUN_GROUND !== 'undefined' && DUN_GROUND && DUN_GROUND.on() ? thin : mine /* vNEXT HD: (the painted ground has its own light and air: the wash of one colour over everything turned it all brown) */, set: v => { mine = v; } }); } catch (e) {} } } }
+    if (B.haze && HAZE_K[land]) { const old = B.haze; let mine = Object.assign({}, old, { veil: +(old.veil * HAZE_K[land][0]).toFixed(3), edge: +(old.edge * HAZE_K[land][1]).toFixed(3) }); const thin = Object.assign({}, old, { veil: +(old.veil * 0.16).toFixed(3), edge: +(old.edge * 0.30).toFixed(3), tint: 0 }); try { Object.defineProperty(B, 'haze', { configurable: true, enumerable: true, get: () => off() ? old : typeof DUN_GROUND !== 'undefined' && DUN_GROUND && DUN_GROUND.on() ? thin : mine /* v650 HD: (the painted ground has its own light and air: the wash of one colour over everything turned it all brown) */, set: v => { mine = v; } }); } catch (e) {} } } }
   install();
 
   /* ======================= the stage: its horizon, and the arena's live view ======================= */
@@ -525,7 +525,7 @@ var DUNE_SKY = (() => {
   // the arena: the live view drawn beyond the floor's rim (where the floor has faded to its dark lip), feathered into it
   function arenaView(c, Lv) { const X = Lv.X, C = Lv.C, T = X.Tz(), V = view(X, Lv.land); V.k = kOf(c); const W = V.W, H = V.H, cx = X.sx(C.x), cy = X.sy(C.y), r0 = (C.R + 1.36) * T;
     if (Math.hypot(Math.max(Math.abs(cx), Math.abs(cx - W)), Math.max(Math.abs(cy), Math.abs(cy - H))) < r0) return;   // (the floor covers the whole screen)
-    if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) return;   /* vNEXT HD: (342 lays the same view in HD, and the arena's own rock, before the floor: skyFx) */
+    if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) return;   /* v650 HD: (342 lays the same view in HD, and the arena's own rock, before the floor: skyFx) */
     c.save(); c.beginPath(); c.rect(0, 0, W, H); c.arc(cx, cy, r0, 0, TAU, true); c.clip('evenodd');
     try { vista(c, V); } catch (e) {}
     const dk = LANDS[Lv.land].dark, g = c.createRadialGradient(cx, cy, r0 - 1, cx, cy, r0 + T * 2.4); g.addColorStop(0, rgba(dk, 1)); g.addColorStop(0.35, rgba(dk, 0.55)); g.addColorStop(1, rgba(dk, 0)); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
@@ -579,7 +579,7 @@ var DUNE_SKY = (() => {
     const dk = L.dark, g = c.createRadialGradient(0, 0, R - 0.6, 0, 0, RO); g.addColorStop(0, rgba(dk, 0)); g.addColorStop(0.45, rgba(dk, 0.35)); g.addColorStop(0.8, rgba(dk, 0.88)); g.addColorStop(1, rgba(dk, 1)); c.fillStyle = g; c.beginPath(); c.arc(0, 0, RO, 0, TAU); c.fill();
     c.strokeStyle = land === 'nightdune' ? 'rgba(170,200,255,.18)' : 'rgba(255,230,180,.2)'; c.lineWidth = 0.1; c.beginPath(); c.arc(0, 0, R + 0.05, 0, TAU); c.stroke();
     return true; }
-  function arenaSky(c, W, H, t, cam, T, o) { o = o || {}; if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) { c.fillStyle = LANDS[landNow()].dark; c.fillRect(0, 0, W, H); return true; }   /* vNEXT HD: (342 lays the live view: arenaView) */ const Lv = LIVE, land = landNow(), C = Lv && Lv.C ? Lv.C : { x: cam.x || 0, y: cam.y || 0, R: 15 }, cx = cam.x || C.x, cy = cam.y || C.y;
+  function arenaSky(c, W, H, t, cam, T, o) { o = o || {}; if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) { c.fillStyle = LANDS[landNow()].dark; c.fillRect(0, 0, W, H); return true; }   /* v650 HD: (342 lays the live view: arenaView) */ const Lv = LIVE, land = landNow(), C = Lv && Lv.C ? Lv.C : { x: cam.x || 0, y: cam.y || 0, R: 15 }, cx = cam.x || C.x, cy = cam.y || C.y;
     const V = { W, H, T, sx: x => (x - cx) * T + W / 2, sy: y => (y - cy) * T + H / 2, t: 0, land, light: LANDS[land].light, hy: Lv && Lv.fiend ? Lv.hy : cy - 1, top: Lv && Lv.fiend ? Lv.top : null, span: Lv && Lv.fiend ? Lv.span : 21, k: kOf(c) };
     vista(c, V, { gpu: false }); if (o.silhouette) o.silhouette(c, W, H, t, cam, T); return true; }
   let hookArena = () => { try { if (typeof DuneFiend === 'undefined' || !DuneFiend || DuneFiend.__dsky) return; const G = DuneFiend, of = G.floor, os = G.sky; if (typeof of !== 'function' || typeof os !== 'function') return; G.__dsky = 1;
@@ -594,13 +594,13 @@ var DUNE_SKY = (() => {
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__dsky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; } }; for (const k in od) f[k] = od[k]; f.__dsky = 1; DunWorld.dropProps = f; } catch (e) {} }
   hookRelease();
   // the loading screen's jobs: the sky's column, the ranges and the pieces this land's view shows, at the stage's sharpness
-  function warm(P) { if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) return [];   /* vNEXT HD: (342 paints its own) */ if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T * (P.F.fiend ? 0.86 : 1), jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
+  function warm(P) { if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) return [];   /* v650 HD: (342 paints its own) */ if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T * (P.F.fiend ? 0.86 : 1), jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     job(() => column(land)); L.strips.forEach((sp, i) => job(() => strip(land, i, stripP(sp, T, k)))); const ln = L.light;
     for (const it of L.items) { const nm = it.kind === 'cage' ? 'rib' : it.kind, vv = it.kind === 'cage' ? 0 : it.v; job(() => pic(nm, vv, ln, picP(nm, vv, T, k, it.s), null, true)); }
     if (L.jaw) job(() => pic('jaw', 0, ln, picP('jaw', 0, T, k, 1), null, true));
     if (L.sun) job(() => pic('sun', L.sun.v, ln, picP('sun', L.sun.v, T, k, L.sun.r), null, true)); if (L.moon) job(() => pic('moon', 0, ln, picP('moon', 0, T, k, L.moon.r), null, true)); if (L.galaxy) job(() => pic('galaxy', 0, ln, picP('galaxy', 0, T, k, 1), null, true));
     if (L.stars) job(() => starTile(L.stars, k)); if (L.cracks) job(() => crackPat(k));
-    if (P.F.fiend) { if (!(typeof DUN_GROUND !== 'undefined' && DUN_GROUND && DUN_GROUND.on()) /* vNEXT HD: (341's floors) */) job(() => sandTile(land, Math.min(48, Math.max(12, qP(T * k))))); for (let v = 0; v < 3; v++) job(() => { for (const s of [0.3, 0.6, 0.8]) pic('fang', v, ln, picP('fang', v, T, k, s), null, true); }); }
+    if (P.F.fiend) { if (!(typeof DUN_GROUND !== 'undefined' && DUN_GROUND && DUN_GROUND.on()) /* v650 HD: (341's floors) */) job(() => sandTile(land, Math.min(48, Math.max(12, qP(T * k))))); for (let v = 0; v < 3; v++) job(() => { for (const s of [0.3, 0.6, 0.8]) pic('fang', v, ln, picP('fang', v, T, k, s), null, true); }); }
     return jobs; }
 
   const API = { vista, view, release, warm, LANDS, DEF, LIGHT, get LIVE() { return LIVE; }, set LIVE(v) { LIVE = v; }, stageOf, install, OLDB, arena: { floor: arenaFloor, sky: arenaSky, view: arenaView, hook: () => hookArena() }, pic, strip, column, sandTile,

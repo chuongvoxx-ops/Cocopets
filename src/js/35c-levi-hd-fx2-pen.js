@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT) · LEVIATHAN'S ICE, the light and the frost: one small program in the art kit's context (as 31s3's and 32a's) ----------
+/* ---------- HD (v650) · LEVIATHAN'S ICE, the light and the frost: one small program in the art kit's context (as 31s3's and 32a's) ----------
    LEVI_PEN: quads and ribbons gathered through a pass and laid on the canvas in ONE picture (flush): one GPU copy a pass, two a frame.
    Two small textures, made once: 32a's noise (256 x 256; clouds, broken-stone edges, grain) and an atlas of my own (1024 x 512) painted line by line when first
    needed: frost flowers as frost really grows (stems, barbs at sixty degrees, barbs on those), three snowflakes, eight marks of an alphabet nobody reads.

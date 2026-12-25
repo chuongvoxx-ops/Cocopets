@@ -1,4 +1,4 @@
-// (vNEXT HD) the three guards of Rift 3's gates (src/js/349*.js: Ashkar, Cymbrel, Morrow). 1: their moves in gate halls through the Belfry's mill (tests/_belhd-guards.js, RIFT=dunes): nobody
+// (v650 HD) the three guards of Rift 3's gates (src/js/349*.js: Ashkar, Cymbrel, Morrow). 1: their moves in gate halls through the Belfry's mill (tests/_belhd-guards.js, RIFT=dunes): nobody
 // leaves his hall, a pet that stands is struck, one that walks gets clear. 2: how they are stood at a gate (place, the rift's everyStage), the ground kept open, the goal's words, the old ones back
 // without the kit, the runner's guests. 3: their numbers beside a pack leader's and the old guards', out of the game's own floor formula (20-dun-data floorDef), its roster (20r) and its pet.
 // 4: their voices are there, end in time and are not silent. 5: their bodies: every pose of every move is finite, no part asks for more than 48 bones.

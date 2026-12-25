@@ -1,4 +1,4 @@
-/* ---------- MORROW, THE BARROW JACKAL, in three dimensions (Rift 3, vNEXT HD; the rules are 349f's: this is the body behind AF_B2's draw(S)) ----------
+/* ---------- MORROW, THE BARROW JACKAL, in three dimensions (Rift 3, v650 HD; the rules are 349f's: this is the body behind AF_B2's draw(S)) ----------
    A tall jackal of old bone on long thin legs, twice as high at the ears as at the shoulder. The ribs stand open like a cage and a green soul fire burns in it; it looks out of the eyes, runs
    up the throat, licks out along the back. What a grave gave him he wears: dark wine-red linen wound about waist and legs and torn into long tails, a broad collar of tarnished gold and
    faded stones, rings on ears, wrists and tail; and on a chain at his neck THE LANTERN, the last light of the barrows, that swings as he goes.

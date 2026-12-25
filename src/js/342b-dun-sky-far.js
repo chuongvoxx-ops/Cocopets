@@ -1,4 +1,4 @@
-/* ---------- the Mouth Beneath the Dunes in HD: the FOSSILS of the far view (DUN_FAR; vNEXT HD) ----------
+/* ---------- the Mouth Beneath the Dunes in HD: the FOSSILS of the far view (DUN_FAR; v650 HD) ----------
    Real meshes, baked once behind the loading screen and laid by 342 between the far lands' bands (342a): the upper jaw that shuts the dusk's sky (one piece PER tiles long that closes on itself), the teeth of the
    lower jaw that stand up out of the deep, ribs and fangs standing in the sand, a red stone arch, a barrow with its green light, leaning graves.
    Materials 1070..1078 (the end of `dunworld`), shared with the undersides and the causeways (342c): 1070 fossil bone, 1071 tooth, 1072 hanging rock (f1.z the section), 1073 basalt, 1074 rope,

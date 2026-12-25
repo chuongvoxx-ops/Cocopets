@@ -1,4 +1,4 @@
-/* ---------- ASHKAR, THE BURIED BELL-SCALE (Rift 3, vNEXT HD): the guard of the Buried Road's gate. The rules; the body is 349c's, the contract 30g's ----------
+/* ---------- ASHKAR, THE BURIED BELL-SCALE (Rift 3, v650 HD): the guard of the Buried Road's gate. The rules; the body is 349c's, the contract 30g's ----------
    The road that lies under the sand has curled up and got to its feet: a pangolin of engraved tablets, and every one of them is a bell. He is old and slow to anger. A guest of the move
    runner (AF_BOSS.guest, as Pavonis: 339b): none of the forest's lists knows him. Metres and local angles as in 30g (x ahead of him, y to his right; a tile is two metres).
      1 Claw Toll          he rears; one hand, then the other, digs a furrow through the ground before him, 6 m      behind him, or beside the furrows

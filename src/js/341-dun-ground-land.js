@@ -1,4 +1,4 @@
-/* ---------- HD, the Mouth Beneath the Dunes: WHAT the ground is (DUN_LAND; vNEXT HD, docs/HD-RIFTS.md). 341-dun-ground.js is the painter that uses it ----------
+/* ---------- HD, the Mouth Beneath the Dunes: WHAT the ground is (DUN_LAND; v650 HD, docs/HD-RIFTS.md). 341-dun-ground.js is the painter that uses it ----------
    The shaders of the three lands and the three arenas, and the small things that lie in them.
    GROUND   the land from straight above: colour, HEIGHT, gloss, sand or stone, light, at every point; one program a land (SEC 0 dusk, 1 the Rust Flats, 2 the Moonlit Dunes) and kind
             sand(): wind ripples at three scales (a dune's sickle, a hand's breadth, a finger's), gentle up the wind, sharp at the crest, short down the lee, forking as real ones do

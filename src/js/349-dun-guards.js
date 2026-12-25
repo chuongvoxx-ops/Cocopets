@@ -1,4 +1,4 @@
-/* ---------- DUN_GUARDS: three beasts of the desert's own at the gates of Rift 3, the Mouth Beneath the Dunes (vNEXT HD) ----------
+/* ---------- DUN_GUARDS: three beasts of the desert's own at the gates of Rift 3, the Mouth Beneath the Dunes (v650 HD) ----------
    The dungeons' lesser bosses, Rift-touched Cocopets, give their places to
        road     the Buried Road         Sand (sandpet)   -> Ashkar    the Buried Bell-Scale, a pangolin of engraved tablets that ring (349b, 349c)
        flats    the Rust Flats          Echo (echopet)   -> Cymbrel   the Red Echo, a frilled lizard whose frill is panes of rose crystal (349d, 349e)

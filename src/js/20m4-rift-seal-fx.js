@@ -69,7 +69,7 @@ const RiftSealFX = (() => {
   GLYPH.veil = GLYPH.truth; GLYPH.bell = GLYPH.rhythm;
   GLYPH.passage = GLYPH.key;   /* v484 XC: Rift 12's sigil is shown as "Passage": the same key it has always been */
   /* the sigil itself: a gold coin-like emblem, turning (turn: its angle about the upright axis), the rift's light in its face */
-  function drawSigil(c, x, y, R, turn, a, glyph, P) { if (R < 1 || a <= 0.01) return; if (glyph === 'bloom' && typeof GAR_CALYX_PLAY !== 'undefined' && GAR_CALYX_PLAY && GAR_CALYX_PLAY.sigil(c, x, y, R, turn, a)) return;   /* v649 HD: the Garden's sigil modelled (338b): the flat coin stood beside the new pictures */ if (glyph === 'echo' && typeof DUN_THUL_PLAY !== 'undefined' && DUN_THUL_PLAY && DUN_THUL_PLAY.sigil(c, x, y, R, turn, a)) return;   /* vNEXT HD: the desert's (348b) */ const k = Math.cos(turn), face = k >= 0, ak = Math.max(0.08, Math.abs(k));
+  function drawSigil(c, x, y, R, turn, a, glyph, P) { if (R < 1 || a <= 0.01) return; if (glyph === 'bloom' && typeof GAR_CALYX_PLAY !== 'undefined' && GAR_CALYX_PLAY && GAR_CALYX_PLAY.sigil(c, x, y, R, turn, a)) return;   /* v649 HD: the Garden's sigil modelled (338b): the flat coin stood beside the new pictures */ if (glyph === 'echo' && typeof DUN_THUL_PLAY !== 'undefined' && DUN_THUL_PLAY && DUN_THUL_PLAY.sigil(c, x, y, R, turn, a)) return;   /* v650 HD: the desert's (348b) */ const k = Math.cos(turn), face = k >= 0, ak = Math.max(0.08, Math.abs(k));
     c.save(); c.translate(x, y); c.globalAlpha = cl(a);
     // the coin's edge, seen as it turns: a band of darker gold behind the face
     if (ak < 0.98) { c.fillStyle = '#7A520E'; c.beginPath(); c.ellipse(Math.sign(k || 1) * -R * 0.09 * (1 - ak), 0, R * ak + 1, R, 0, 0, TAU); c.fill(); }
@@ -202,7 +202,7 @@ const RiftSealFX = (() => {
     /* ---------------- drawing ---------------- */
     const scr = (x, y) => [X.sx(x), X.sy(y)];
     /* v649 HD: the Garden's wound is its own (338b): an almond of night sky in a rim of briars that blossoms sew shut. It answers false without HD and all is as before; hw: this frame it stands instead of the old rim, void and shards */
-    const HW = glyph === 'bloom' && typeof GAR_CALYX_PLAY !== 'undefined' && GAR_CALYX_PLAY && GAR_CALYX_PLAY.wound || (glyph === 'echo' && typeof DUN_THUL_PLAY !== 'undefined' && DUN_THUL_PLAY && DUN_THUL_PLAY.wound) /* vNEXT HD: the desert's: a gum whose jaws grow, lock and fill with sand (348b) */ || null; let hw = false;
+    const HW = glyph === 'bloom' && typeof GAR_CALYX_PLAY !== 'undefined' && GAR_CALYX_PLAY && GAR_CALYX_PLAY.wound || (glyph === 'echo' && typeof DUN_THUL_PLAY !== 'undefined' && DUN_THUL_PLAY && DUN_THUL_PLAY.wound) /* v650 HD: the desert's: a gum whose jaws grow, lock and fill with sand (348b) */ || null; let hw = false;
     // the tear's points this frame (screen px)
     function tearPts(cxs, cys, T, op, len, t) { const HL = T * 2.3 * len, W = T * 0.92 * op, ca = Math.cos(TILT), sa = Math.sin(TILT);
       for (let i = 0; i < N; i++) { const s = i / (N - 1), v = s * 2 - 1, bend = (Math.sin(s * Math.PI * 1.25 + 0.5) * 0.24 + CO[i] * 0.08) * T * len, lxx = bend, lyy = v * HL;

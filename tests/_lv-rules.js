@@ -1,4 +1,4 @@
-// (vNEXT HD) Leviathan's rules are the ones they were: 20g9 and 20zj2 of another commit and this one, in the same made-up field with the same dice and the same clock (60 steps a second):
+// (v650 HD) Leviathan's rules are the ones they were: 20g9 and 20zj2 of another commit and this one, in the same made-up field with the same dice and the same clock (60 steps a second):
 // every blow (time, monster, damage, options), his place, his act, Exodus's moments; and the whole boss fight at the Gate of Pisces: every blow on the pet (time, strength, place), every
 // move, phase, orb and mark, the pet walking the same way. Number for number. In node, no picture.
 // usage: node tests/_lv-rules.js [commit, main]

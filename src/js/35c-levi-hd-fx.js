@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT) · LEVIATHAN'S ICE, the solid part: crystals as pictures (35c2 is the light, the frost and the laying of it all) ----------
+/* ---------- HD (v650) · LEVIATHAN'S ICE, the solid part: crystals as pictures (35c2 is the light, the frost and the laying of it all) ----------
    After the user's sheet: ice is cut glass with a deep blue heart, every edge a white line, cracks and smaller facets seen through its faces, rime on its foot.
    LEVI_ICEHD: everything that stands or flies is a mesh of true facets, baked ONCE by the art kit (owner 'levifx', materials 3900..3909) and laid as a picture:
      spire(v)   a tall crystal with its lesser ones round one foot (0..3; frame 1 the same, cracked through)

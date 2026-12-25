@@ -1,4 +1,4 @@
-/* ---------- SARRUKH THE BLOOM SERPENT on the forest's art kit (vNEXT HD, `dunboss1` 1230-1247; the rules are 20y-rift-fiend-dunes-1's and are not touched) ----------
+/* ---------- SARRUKH THE BLOOM SERPENT on the forest's art kit (v650 HD, `dunboss1` 1230-1247; the rules are 20y-rift-fiend-dunes-1's and are not touched) ----------
    Fourteen tiles of sand serpent: a hide of overlapping bone-and-ochre scales over pale ribbed scutes, cyan light running in the seams beneath them; raked basalt plates down the
    spine, two rows of spikes beside them; four pairs of fins, torn webs on ribs of bone; a sickle of basalt for a tail. Its head has no face: a closed bud of five keeled basalt
    sepals, the topmost hooked like a beak, round three rings of petals of bone that are rose inside; it opens to a burning orb among needles. Six blades of old steel hang about it.

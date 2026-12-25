@@ -1,4 +1,4 @@
-/* ---------- the Mouth Beneath the Dunes in HD: the islands' UNDERSIDES and the CAUSEWAYS (DUN_ISLES; vNEXT HD) ----------
+/* ---------- the Mouth Beneath the Dunes in HD: the islands' UNDERSIDES and the CAUSEWAYS (DUN_ISLES; v650 HD) ----------
    Under every edge one sees hangs the land's own rock, as meshes in 4 x 4 tile pictures laid in the backdrop before the ground (341's lip lies over their top):
      dusk    beds of sandstone, and under them organ pipes of basalt, broken off at every length; a backbone of the jaw's kin let down here and there; resonance in the joints
      noon    the red beds: hard ledges, hollows under them, blocks split by joints, feet drawn to points; crystal in the hollows

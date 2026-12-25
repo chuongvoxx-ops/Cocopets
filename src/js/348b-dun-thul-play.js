@@ -1,4 +1,4 @@
-/* ---------- THUL-AMMON IN THE FIGHT (vNEXT HD; the bodies are 348's, the rules are 20y-rift-fiend-dunes-3's and are not touched) ----------
+/* ---------- THUL-AMMON IN THE FIGHT (v650 HD; the bodies are 348's, the rules are 20y-rift-fiend-dunes-3's and are not touched) ----------
    20y-dunes-3 draws through THUL_GL (20y3): overlay / drawBoss / drawFx / drawAnchor / inkDraw and the marks of its blows (lash, impact, churn, splash, burst). While HD is on they are
    answered here; else, or should anything fail, by 20y3 as before.
    PASS     eight towers and a head are too much for a frame. One arm's mesh serves all; whoever is on the screen and due is laid beside the others in ONE pass of the kit (each in its own

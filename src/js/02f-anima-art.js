@@ -927,7 +927,7 @@ const AnimaArt = (() => {
     const c = cv.getContext('2d'); c.scale(dpr, dpr);
     const fy = h * 0.86; c.fillStyle = 'rgba(20,10,40,.22)'; c.beginPath(); c.ellipse(w / 2, fy, px * 0.34, px * 0.065, 0, 0, TAU); c.fill();
     draw(c, id, k, w / 2, fy, px * (id === 'aquarius' ? 0.55 : id === 'leo' ? 0.6 /* v613 MI: eight wings, the crown */ : 0.78) /* v495 JM: the eight wings fit the square; v496 JM: 0.66 / 1.2, the model itself now 1.2x: the same frame */, 0.7, { dpr, bloom: o.bloom == null ? px * 0.06 : o.bloom, aura: o.aura, yaw: 0.42 });
-    if (!(id === 'aries' && typeof SAMAEL_HD !== 'undefined' && SAMAEL_HD && SAMAEL_HD.on() && !SAMAEL_HD.ready(1)) && !(id === 'pisces' && typeof LEVI_HD !== 'undefined' && LEVI_HD && LEVI_HD.on() && !LEVI_HD.ready(1) /* vNEXT HD */)) stills.set(key, cv); return cv;   /* (v646 HD: not kept while the old model stands in) */
+    if (!(id === 'aries' && typeof SAMAEL_HD !== 'undefined' && SAMAEL_HD && SAMAEL_HD.on() && !SAMAEL_HD.ready(1)) && !(id === 'pisces' && typeof LEVI_HD !== 'undefined' && LEVI_HD && LEVI_HD.on() && !LEVI_HD.ready(1) /* v650 HD */)) stills.set(key, cv); return cv;   /* (v646 HD: not kept while the old model stands in) */
   }
   function picture(id, k, px) { const key = id + k + '|' + px; let u = pics.get(key); if (u) return u; const cv = still(id, k, px); u = cv.toDataURL(); if (stills.get(id + k + '|' + px) === cv) pics.set(key, u); return u; }
   return { draw, sigil, sigilSVG, still, picture, P, LOCO, STRIKE, T: { TAU, sh, rgba, mix, inkOf, lit, spec, form, orb, ell, blob, furPath, cloud, ribbon, bez, soft, limb, metalG, plate, gem, coin, eye, flame, glow, star4, ringLight, bolt, rose, leaf, tex, grain, FIRE, GOLDFIRE } };

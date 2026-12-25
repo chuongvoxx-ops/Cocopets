@@ -1,4 +1,4 @@
-// (vNEXT HD) Leviathan's ice at play, without the game: the real 20g9 / 20zj2 in a made-up field, drawn by 35c with the new body (35a, 35b). A sheet of the art studio:
+// (v650 HD) Leviathan's ice at play, without the game: the real 20g9 / 20zj2 in a made-up field, drawn by 35c with the new body (35a, 35b). A sheet of the art studio:
 //   SHOTS='surge:"surge";boss1:"boss1"' slot-art.sh node tools/forest/art-studio.js out.png tests/_lvhd-fx-stage.js <modules: 30g1a, 31b6, 35a, 35b, 32a, 35c*, 30b?, 20g9b, 20g9, 20zj2>
 // names: powers, prison, exodus, enter, boss1, boss2, boss3, cost (the pixels shaded and the copies, frame by frame)
 var ANIMA_SIZE = [0, 2.1, 2.6, 3.1], reduceMotion = false, st = null, TELL_RED = '#F0303F', gateDone = () => false, hudBarPos = () => ({ x: 100, y: 20 });

@@ -1,4 +1,4 @@
-// (vNEXT HD) what Leviathan costs in memory, new body against old: the game's own WebGL bytes and live 2D canvases (tests/_gl-count.js; a phone pays about the same; tits machine's process size says nothing).
+// (v650 HD) what Leviathan costs in memory, new body against old: the game's own WebGL bytes and live 2D canvases (tests/_gl-count.js; a phone pays about the same; tits machine's process size says nothing).
 // usage: HTML=/abs/test.html DPR=3 node tests/_dunhd-levi-mem.js [old] [form 1..3]      a Tower fight with him summoned, its four powers and its ultimate; then after he has gone; then the Animas page
 const { chromium } = require('/opt/npm-tools/node_modules/playwright'), path = require('path'), { INIT } = require('./_gl-count.js');
 (async () => { const old = process.argv.includes('old'), form = +(process.argv.find(a => /^[123]$/.test(a)) || 3), b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--js-flags=--expose-gc'] });

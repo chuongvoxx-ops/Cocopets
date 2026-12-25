@@ -72,7 +72,7 @@ const PISCES_BOSS = (() => {
   const GLL = () => (typeof LEVI_GL !== 'undefined' ? LEVI_GL : null), ICE = () => (typeof LEVI_ICE !== 'undefined' ? LEVI_ICE : null);
   const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
   const CFG = () => LEVI_MOVES.CFG;
-  /* vNEXT HD: the new ice (35c, LEVI_FX) and the warnings' one soft red (LEVI_WARN, plain 2D, for every phone; `__HD = 0`: the old lit marks) */
+  /* v650 HD: the new ice (35c, LEVI_FX) and the warnings' one soft red (LEVI_WARN, plain 2D, for every phone; `__HD = 0`: the old lit marks) */
   const HFX = () => (S && S.JR && S.JR.env && typeof LEVI_FX !== 'undefined' && LEVI_FX && LEVI_FX.can() ? LEVI_FX : null), LW = () => (typeof LEVI_WARN !== 'undefined' && LEVI_WARN && W0.__HD !== 0 ? LEVI_WARN : null), fgOK = () => !!HFX() || !!fgU();
   let S = null; const VIEW = { X: null };
   const PL = [];   // the whale's whole world of "monsters": the pet, or nothing
@@ -96,7 +96,7 @@ const PISCES_BOSS = (() => {
     const anc = { x: cx, y: cy + 0.5, r: 0.4, dead: false, hp: 1, maxhp: 1, vx: 0, vy: 0 };
     const XV = Object.create(X);
     Object.defineProperty(XV, 'mons', { get: () => PL, configurable: true });
-    XV.W = null; XV.lvFy = 1; /* vNEXT HD: (his circles on the floor are drawn as they strike) */
+    XV.W = null; XV.lvFy = 1; /* v650 HD: (his circles on the floor are drawn as they strike) */
     XV.moveEnt = (e, dx, dy, mode) => (e === me ? X.moveEnt(e, dx * TUNE.pullK, dy * TUNE.pullK, mode) : X.moveEnt(e, dx, dy, mode));
     S = { X, H, self, g, me, m, a, anc, A, cx, cy, R, XV, JR: null, mode: 'intro', t: 0, introT: 0, phase: 1, idleT: 2.0, tel: null, mv: null, lastAct: null, last: null, last2: null,
       hitT: 0, dotT: 0, chain: null, LIST: null, trans: null, dead: null, objs: [], lastG: null, lastM: hp, cine: false, err: 0, ov: null, held: false, exoT: 0, exoN: 0,
@@ -355,7 +355,7 @@ const PISCES_BOSS = (() => {
         return t >= M.end; },
       lit(M, x, y) { const C = TUNE.hail; return M.marks.some(k => (k.done ? M.t - k.at < 0.2 : M.t >= k.t0) && hypot(x - k.x, y - k.y) < C.R + pr() + 0.1); },
       draw(M, Q) { const C = TUNE.hail; for (const k of M.marks) { if (M.t < k.t0 || M.t > k.at + 0.25) continue; const u = cl((M.t - k.t0) / C.tell), fa = M.t > k.at ? 1 - (M.t - k.at) / 0.25 : sstep(0, 0.2, M.t - k.t0); litDisc(Q, k.x, k.y, C.R, u, 0, fa); } },
-      drawSky(M, Q, T) { const C = TUNE.hail, I = ICE(), H = HFX(); for (const k of M.marks) { const f = k.at - M.t; if (f < 0 || f > 0.32) continue; if (H) { H.B.spear(EV, k.x, k.y, f, k.seed); continue; } /* vNEXT HD */ const z = 9 * (f / 0.32) * (f / 0.32), X0 = sx(k.x), Y0 = sy(k.y) - z * CE * T, Lp = T * 1.5;
+      drawSky(M, Q, T) { const C = TUNE.hail, I = ICE(), H = HFX(); for (const k of M.marks) { const f = k.at - M.t; if (f < 0 || f > 0.32) continue; if (H) { H.B.spear(EV, k.x, k.y, f, k.seed); continue; } /* v650 HD */ const z = 9 * (f / 0.32) * (f / 0.32), X0 = sx(k.x), Y0 = sy(k.y) - z * CE * T, Lp = T * 1.5;
           Q.rbeam(X0, Y0 - Lp * 2.5, X0, Y0, T * 0.12, COL.pale, 0.55, 0, 1); if (I) I.shard(Q, X0, Y0, Lp, k.seed, PI / 2, k.seed * 0.7, 0.8, 1, 1); } } },
     /* ---- Glacial Wall: a ring of ice rising round the middle, closing in, one opening drifting round it ---- */
     wall: {
@@ -382,7 +382,7 @@ const PISCES_BOSS = (() => {
         litSector(Q, S.cx, S.cy, Rw + C.band + 0.4, op - ohw, 2 * ohw, max(0, Rw - C.band - 0.4) / (Rw + C.band + 0.4), 1, (M.risen ? 0.55 : 0.8) * fa);
         if (M.t >= C.rise + C.close - C.crushTell && !M.crushed) litDisc(Q, S.cx, S.cy, C.crushR, cl((M.t - (C.rise + C.close - C.crushTell)) / C.crushTell), 0, 1); },
       crystals(M, Q, T, front) { const C = TUNE.wall, I = ICE(); if (!I || M.crushed) return; const Rw = M.Rw || C.R0, n = lowF() ? 24 : C.n, op = this.open(M), ohw = this.ohw(M), rise = eout((M.t - C.rise + 0.25) / 0.35), py = S.me.y;
-        for (let i = 0; i < n; i++) { const an = i / n * TAU + 0.03, x = S.cx + cos(an) * Rw, y = S.cy + sin(an) * Rw; if ((y >= py) !== front) continue; const da = abs(angW(an - op)), sk = 1 - sstep(ohw - 0.05, ohw + 0.25, da); { const H = HFX(); if (H) { H.B.wallOf(EV, x, y, i, sk, rise); continue; } } /* vNEXT HD */
+        for (let i = 0; i < n; i++) { const an = i / n * TAU + 0.03, x = S.cx + cos(an) * Rw, y = S.cy + sin(an) * Rw; if ((y >= py) !== front) continue; const da = abs(angW(an - op)), sk = 1 - sstep(ohw - 0.05, ohw + 0.25, da); { const H = HFX(); if (H) { H.B.wallOf(EV, x, y, i, sk, rise); continue; } } /* v650 HD */
           if (sk > 0.97 || rise <= 0) continue; const h = (1.5 + 0.5 * sin(i * 2.3)) * T * CE, X0 = sx(x), Y0 = sy(y); if (!front) I.shade(Q, X0, Y0 + T * 0.05, T * 0.7, 0.5);
           I.spire(Q, X0, Y0, h, { seed: i * 37 + 5, rr: 0.24, lean: 0.12 * sin(i * 1.7), az: an + PI / 2, sink: max(1 - rise, sk), glow: 0.5 + 0.3 * (1 - sstep(0, 0.6, M.t - C.rise)), crack: 0, rime: 0.8, band: 0 }, 1); } } },
     /* ---- The Oracle's Song: rings of frost runes round the whale, turning, breathing, with gaps ---- */
@@ -530,7 +530,7 @@ const PISCES_BOSS = (() => {
     try { if (m) { m.ownBar = null; m.goalFn = null; m.guardFn = null; } } catch (e) {}
   }
   function stop() { if (!S) return; const s = S; try { cleanup(); } catch (e) {} try { const g = s.g, m = s.m; if (m && !m.dead) m.dead = true; if (g && g.boss === m) g.boss = null; } catch (e) {} S = null; }
-  function warm() { try { const G = GLL(); if (S && S.JR && S.JR.warm) S.JR.warm(); /* vNEXT HD: under the fight's own name */ else if (G && G.warm) G.warm(G.hd ? 'pisgate' : undefined); } catch (e) {} try { const N = NMv(); if (N && N.FGFX) N.FGFX.usable(); } catch (e) {} }
+  function warm() { try { const G = GLL(); if (S && S.JR && S.JR.warm) S.JR.warm(); /* v650 HD: under the fight's own name */ else if (G && G.warm) G.warm(G.hd ? 'pisgate' : undefined); } catch (e) {} try { const N = NMv(); if (N && N.FGFX) N.FGFX.usable(); } catch (e) {} }
   const active = () => !!S && S.mode !== 'over';
   function goalText() {
     if (!S) return ''; if (S.mode === 'dead' || S.mode === 'over') return 'The Glacial Sovereign shatters'; if (S.mode === 'intro') return 'Leviathan rises';
@@ -562,11 +562,11 @@ const PISCES_BOSS = (() => {
     c.globalAlpha = 0.6 * a; c.strokeStyle = col; c.lineWidth = max(1.2, T * 0.05); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   // a ring with gaps (rr its radius, th its half thickness, tiles; n gaps of half width hw round phase; mode 0 shockwave, 1 wall band, 2 runes)
   function gRing(Q, x, y, rr, th, phase, n, hw, mode, a, col) {
-    { const w = LW(), H = HFX(); if (w) { const gold = col === COL.gold, live = col === '#FFFFFF'; w.ring(x, y, gold ? rr + th : rr, th, phase, n, hw, gold, a, mode === 2 && !live ? 0.35 : 1); if (gold || (mode === 1 && !n)) return;   /* vNEXT HD: what strikes is red, the ice stands on it */
+    { const w = LW(), H = HFX(); if (w) { const gold = col === COL.gold, live = col === '#FFFFFF'; w.ring(x, y, gold ? rr + th : rr, th, phase, n, hw, gold, a, mode === 2 && !live ? 0.35 : 1); if (gold || (mode === 1 && !n)) return;   /* v650 HD: what strikes is red, the ice stands on it */
         if (H) { if (mode === 0) H.B.wave(EV, x, y, rr, th, phase, n, hw, a); else if (mode === 1) H.B.wallBand(EV, x, y, rr, th, phase, hw, a * 0.8, live ? 1 : 0.4); else H.B.song(EV, x, y, rr, th, phase, n, hw, live ? a : min(1, a * 1.5), live); return; } } }
     const T = Tz(); if (!(rr * T > 2) || !(a > 0.01)) return; const X0 = sx(x), Y0 = sy(y);
     if (Q) { const Rq = rr + th * 3.5, rf = rr / Rq, tf = th / Rq, q0 = Math.floor(min(0.999, tf) * 1000) + min(0.999, rf), q2 = mode * 100 + min(9, n) * 10 + min(3.14, hw); Q.shape(1294, X0, Y0, Rq * T, 0, 0, Rq * T, col || '#FFFFFF', a, q0, phase % TAU, q2, max(0, rf - tf * 3.2), min(1, rf + tf * 3.2)); return; }
-    const c = C2; c.globalCompositeOperation = 'source-over'; c.strokeStyle = mode === 2 ? '#2F9AD8' : '#5FB8E8'; c.lineWidth = max(1.5, th * 2 * T * (mode === 0 ? 0.6 : 1) * (LW() ? 0.22 : 1)); if (LW()) c.strokeStyle = '#DFF4FF'; /* vNEXT HD: a line of ice in the red */ c.globalAlpha = 0.6 * a;
+    const c = C2; c.globalCompositeOperation = 'source-over'; c.strokeStyle = mode === 2 ? '#2F9AD8' : '#5FB8E8'; c.lineWidth = max(1.5, th * 2 * T * (mode === 0 ? 0.6 : 1) * (LW() ? 0.22 : 1)); if (LW()) c.strokeStyle = '#DFF4FF'; /* v650 HD: a line of ice in the red */ c.globalAlpha = 0.6 * a;
     if (n > 0) { const per = TAU / n; for (let i = 0; i < n; i++) { const g0 = phase + i * per; c.beginPath(); c.arc(X0, Y0, rr * T, g0 + hw, g0 + per - hw); c.stroke(); } } else { c.beginPath(); c.arc(X0, Y0, rr * T, 0, TAU); c.stroke(); }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   // the sweep's head: an arrow of light along the breath's current line and its turning
@@ -586,7 +586,7 @@ const PISCES_BOSS = (() => {
       else if (A.kind === 'prison') { const tl = C.prison.cast + C.prison.tell; if (A.t < tl + 0.15) litDisc(Q, A.tx, A.ty, C.prison.R + 0.3, cl(A.t / tl), 0, 1); }
       else if (A.kind === 'lament') { const e = C.lament.raise + (C.lament.n - 1) * C.lament.gap + (C.lament.R + 1) / C.lament.spd; if (A.t < e) litDisc(Q, a.x, a.y, C.lament.R + 1.2 + 0.2, cl(A.t / (C.lament.raise + (C.lament.n - 1) * C.lament.gap)), 0, 1); }
       else if (A.kind === 'vortex' && A.t < C.vortex.cast) litDisc(Q, A.tx, A.ty, C.vortex.R + 0.6, cl(A.t / C.vortex.cast), 0, 1); }
-    const V = S.JR && S.JR.vortex; if (V && LW()) litDisc(Q, V.x, V.y, C.vortex.R + 0.6, 1, 0, 0.6 * (1 - sstep(C.vortex.dur - 0.4, C.vortex.dur, V.t))); /* vNEXT HD */ else if (V) gRing(Q, V.x, V.y, C.vortex.R + 0.6, 0.1, 0, 0, 0, 1, 0.7 * (1 - sstep(C.vortex.dur - 0.4, C.vortex.dur, V.t)), '#FFFFFF');   // (while it lives: its reach as a thin band of light, the blizzard itself left to be seen)
+    const V = S.JR && S.JR.vortex; if (V && LW()) litDisc(Q, V.x, V.y, C.vortex.R + 0.6, 1, 0, 0.6 * (1 - sstep(C.vortex.dur - 0.4, C.vortex.dur, V.t))); /* v650 HD */ else if (V) gRing(Q, V.x, V.y, C.vortex.R + 0.6, 0.1, 0, 0, 0, 1, 0.7 * (1 - sstep(C.vortex.dur - 0.4, C.vortex.dur, V.t)), '#FFFFFF');   // (while it lives: its reach as a thin band of light, the blizzard itself left to be seen)
     const Uu = L && L.ult; if (Uu && !Uu.done) { const C9 = C.ult, k = 1 - sstep(C9.hit + 0.1, C9.hit + 0.5, Uu.t); if (k > 0.01) { litDisc(Q, Uu.cx, Uu.cy, C9.R + 0.35, cl(Uu.t / C9.hit), 0, k); gRing(Q, Uu.cx, Uu.cy, C9.R + 0.35, 0.18, 0, 0, 0, 1, k, COL.gold); } } }
   // a lit lane (the breath's line): a soft band of light with bright rails, as wide as the breath's hit
   function lane(Q, x0, y0, x1, y1, w, u) { { const k = LW(); if (k) { k.lane(x0, y0, x1, y1, w, u, 0, 1); return; } } const T = Tz(), X0 = sx(x0), Y0 = sy(y0), X1 = sx(x1), Y1 = sy(y1), dx = X1 - X0, dy = Y1 - Y0, Lp = hypot(dx, dy); if (Lp < 2) return; const nx = -dy / Lp * w * T, ny = dx / Lp * w * T;
@@ -594,7 +594,7 @@ const PISCES_BOSS = (() => {
     const c = C2; c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25; c.strokeStyle = COL.ice; c.lineWidth = w * 2 * T; c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X1, Y1); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   // the orbs: lanes on the floor ahead of their firing, the floor light under each (the hit), the orb itself up in the air and its trail
   function drawOrbsGround(Q) { const A = S.wave, T = Tz(), r = TUNE.orbs.r, H = HFX(), w = LW();
-    if (w && A) { let n = 0; for (let i = A.si; i < A.W.shots.length && n < 48; i++) { const s = A.W.shots[i], f = s.at - A.t; if (f > 0.75) break; n++; const L = 3.2 * sstep(0.75, 0.35, f); if (L > 0.3) w.lane(s.x, s.y, s.x + s.vx / A.W.v * L, s.y + s.vy / A.W.v * L, r, 1, 0, 0.85); } }   /* vNEXT HD: the lanes they will fly, in the one red */
+    if (w && A) { let n = 0; for (let i = A.si; i < A.W.shots.length && n < 48; i++) { const s = A.W.shots[i], f = s.at - A.t; if (f > 0.75) break; n++; const L = 3.2 * sstep(0.75, 0.35, f); if (L > 0.3) w.lane(s.x, s.y, s.x + s.vx / A.W.v * L, s.y + s.vy / A.W.v * L, r, 1, 0, 0.85); } }   /* v650 HD: the lanes they will fly, in the one red */
     if (H) { if (A && A.t < A.tell) for (const s of A.W.srcs) H.B.gather(EV, s.x, s.y, s.z, sstep(0, 0.3, A.t), A.t / A.tell); if (orbLive) for (const o of ORBS) if (o.on) H.B.orbFloor(EV, o, r); return; }
     if (A) { if (A.t < A.tell) { const k = sstep(0, 0.3, A.t); for (const s of A.W.srcs) { if (Q) { Q.glow(sx(s.x), sy(s.y) - s.z * CE * T, T * (0.6 + 0.8 * A.t / A.tell), COL.ice, 0.5 * k); Q.glow(sx(s.x), sy(s.y), T * 1.2, COL.cyan, 0.25 * k); } } }
       let n = 0; for (let i = A.si; i < A.W.shots.length && n < 48; i++) { const s = A.W.shots[i], f = s.at - A.t; if (f > 0.75) break; n++; const k = sstep(0.75, 0.25, f), L = 3.2, x1 = s.x + s.vx / A.W.v * L, y1 = s.y + s.vy / A.W.v * L;
@@ -615,22 +615,22 @@ const PISCES_BOSS = (() => {
   function drawSpikes2D(c, front) { const T = Tz(), py = S.me.y; for (const q of S.spikes) { if (q.t < 0 || q.t > q.life || (q.y >= py) !== front) continue; const h = q.h * T * CE * eout(q.t / q.rise), w = h * q.rr * 0.9, X0 = sx(q.x), Y0 = sy(q.y);
       c.globalAlpha = 0.85; c.fillStyle = '#9FD8F5'; c.strokeStyle = '#EAF8FF'; c.lineWidth = 1; c.beginPath(); c.moveTo(X0 - w, Y0); c.lineTo(X0 - w * 0.7, Y0 - h * 0.6); c.lineTo(X0, Y0 - h); c.lineTo(X0 + w * 0.7, Y0 - h * 0.6); c.lineTo(X0 + w, Y0); c.closePath(); c.fill(); c.stroke(); c.globalAlpha = 1; } }
   const live = () => S.mode === 'fight' || S.mode === 'trans';
-  /* vNEXT HD: one layer under the bodies, one over them: 20g9's ice and this file's gathered and laid together (one GPU copy each); between the light on the floor and what stands on it the warnings */
+  /* v650 HD: one layer under the bodies, one over them: 20g9's ice and this file's gathered and laid together (one GPU copy each); between the light on the floor and what stands on it the warnings */
   let EV = null; const env = () => { EV = S.JR.env(); EV.inside = (x, y) => inArena(x, y, 0.1); EV.t = S.t; return EV; };
   function groundHD(c, H) { env(); if (!H.join(c)) return; const M = S.mv && MOVES[S.mv.kind], T = Tz(); S.JR.drawGround(c); if (live()) { drawTells(null); if (M && M.draw) M.draw(S.mv, null); drawOrbsGround(null); } for (const f of S.fx) H.B.one(EV, f, 0); drawSpikes(null, false); if (M && M.crystals) M.crystals(S.mv, null, T, false); const w = LW(); H.done(c, S.t, w ? () => w.flush(c, sx, sy, T, H.away ? 1 : 0.62, !H.away) : null, w ? () => w.flush(c, sx, sy, T, 0.42) : null, false); }
   function skyHD(c, H) { env(); if (!H.join(c)) return; const M = S.mv && MOVES[S.mv.kind], T = Tz(); S.JR.drawFx(c); drawSpikes(null, true); if (M && M.crystals) M.crystals(S.mv, null, T, true); if (M && M.drawSky) M.drawSky(S.mv, null, T); drawOrbsSky(null); drawFxSky(null); H.done(c, S.t, null, null, true); }
   function drawGroundLayer(c) { C2 = null; { const H = HFX(); if (H) { groundHD(c, H); return; } } if (S.JR) { try { S.JR.drawGround(c); } catch (e) {} }
     const F = fgU(); let Q = null;
     if (F) { try { F.flush(c); Q = F.begin(c, null);
-        if (live()) { drawTells(Q); if (S.mv && MOVES[S.mv.kind].draw) MOVES[S.mv.kind].draw(S.mv, Q); drawOrbsGround(Q); { const w = LW(); if (w) { F.flush(c); w.flush(c, sx, sy, Tz()); Q = F.begin(c, null); } } /* vNEXT HD */ }
+        if (live()) { drawTells(Q); if (S.mv && MOVES[S.mv.kind].draw) MOVES[S.mv.kind].draw(S.mv, Q); drawOrbsGround(Q); { const w = LW(); if (w) { F.flush(c); w.flush(c, sx, sy, Tz()); Q = F.begin(c, null); } } /* v650 HD */ }
         drawSpikes(Q, false); if (S.mv && MOVES[S.mv.kind].crystals) MOVES[S.mv.kind].crystals(S.mv, Q, Tz(), false);
       } finally { try { F.flush(c); F.begin(c, null); } catch (e) {} } }
-    else { C2 = c; if (live()) { drawTells(null); if (S.mv && MOVES[S.mv.kind].draw) MOVES[S.mv.kind].draw(S.mv, null); drawOrbsGround(null); { const w = LW(); if (w) w.flush(c, sx, sy, Tz()); } /* vNEXT HD */ } drawSpikes2D(c, false); } }
+    else { C2 = c; if (live()) { drawTells(null); if (S.mv && MOVES[S.mv.kind].draw) MOVES[S.mv.kind].draw(S.mv, null); drawOrbsGround(null); { const w = LW(); if (w) w.flush(c, sx, sy, Tz()); } /* v650 HD */ } drawSpikes2D(c, false); } }
   function drawBodyLayer(c) {
     const a = S.a; if (!(a.alpha > 0.01)) return; const T = Tz(), X0 = sx(a.x), Y0 = sy(a.y), size = T * ANIMA_SIZE[3];
     if (typeof AnimaArt !== 'undefined') AnimaArt.draw(c, 'pisces', 3, X0, Y0 - T * 0.02, size, a.at, { inst: a, fk: a.face, flip: a.face < 0, alpha: a.alpha, mv: 0, ph: 0, tile: T });
     if (S.JR) { try { S.JR.drawBodyFx(c, a); } catch (e) {} }
-    if (live() && !(S.mv && S.mv.under) && !HFX() /* vNEXT HD */) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16 + 0.08 * sin(S.t * 3); c.strokeStyle = COL.ice; c.lineWidth = max(1, T * 0.04); c.beginPath(); c.arc(X0, Y0, TUNE.bodyR * T, 0, TAU); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+    if (live() && !(S.mv && S.mv.under) && !HFX() /* v650 HD */) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16 + 0.08 * sin(S.t * 3); c.strokeStyle = COL.ice; c.lineWidth = max(1, T * 0.04); c.beginPath(); c.arc(X0, Y0, TUNE.bodyR * T, 0, TAU); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   }
   function drawSkyLayer(c) { { const H = HFX(); if (H) { skyHD(c, H); return; } } if (S.JR) { try { S.JR.drawFx(c); } catch (e) {} }
     const F = fgU(); if (F) { const Q = F.begin(c, null); try { drawSpikes(Q, true); if (S.mv && MOVES[S.mv.kind].crystals) MOVES[S.mv.kind].crystals(S.mv, Q, Tz(), true); if (S.mv && MOVES[S.mv.kind].drawSky) MOVES[S.mv.kind].drawSky(S.mv, Q, Tz()); drawOrbsSky(Q); drawFxSky(Q); } finally { F.flush(c); } }
@@ -672,6 +672,6 @@ const PISCES_BOSS = (() => {
       for (const k of ['surge', 'vortex', 'lament', 'prison', 'exodus']) if (litAt(k, x, y)) return true;
       if (S.mv && MOVES[S.mv.kind].lit(S.mv, x, y)) return true; return false; },
   };
-  return { begin, update, stop, active, attach, warm, preload: () => { /* vNEXT HD: the new body behind the gate's loading screen (the first job now: a slow phone's screen runs out of time before its last ones) */ try { const G = GLL(); if (G && G.hd) { const L = G.jobs('pisgate').map(j => () => { try { j(); } catch (e) {} }); L[0](); return L.slice(1); } warm(); } catch (e) {} return []; }, letGo: () => { try { const G = GLL(); if (G && G.release) G.release('pisgate'); } catch (e) {} } /* vNEXT HD */, floor: () => null, drawGround() {}, drawOver() {}, cam, goal, objectives, hideHud, onBossDeath, TUNE, test };
+  return { begin, update, stop, active, attach, warm, preload: () => { /* v650 HD: the new body behind the gate's loading screen (the first job now: a slow phone's screen runs out of time before its last ones) */ try { const G = GLL(); if (G && G.hd) { const L = G.jobs('pisgate').map(j => () => { try { j(); } catch (e) {} }); L[0](); return L.slice(1); } warm(); } catch (e) {} return []; }, letGo: () => { try { const G = GLL(); if (G && G.release) G.release('pisgate'); } catch (e) {} } /* v650 HD */, floor: () => null, drawGround() {}, drawOver() {}, cam, goal, objectives, hideHud, onBossDeath, TUNE, test };
 })();
 if (typeof self !== 'undefined') self.PISCES_BOSS = PISCES_BOSS;

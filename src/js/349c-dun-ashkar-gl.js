@@ -1,4 +1,4 @@
-/* ---------- ASHKAR, THE BURIED BELL-SCALE, in three dimensions (Rift 3, vNEXT HD; the rules are 349b's: this is the body behind AF_B2's draw(S)) ----------
+/* ---------- ASHKAR, THE BURIED BELL-SCALE, in three dimensions (Rift 3, v650 HD; the rules are 349b's: this is the body behind AF_B2's draw(S)) ----------
    A pangolin as big as a hut. His back, his tail and his shoulders are roofed with the tablets of a buried road: basalt, worn brass and pale sandstone, each a slab of its own with a cut
    sign on it (a sun, a spiral, an eye, a gate, rows of writing); they lie over one another like slates and hang loose, so that they lift and ring. A long gentle face, amber eyes, three
    digging claws on each hand that he folds under when he walks, a fringe of small bells along his flanks, and under all of it, on the belly nobody sees, the amber stone that sounds.

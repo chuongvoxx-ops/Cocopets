@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT) · LEVIATHAN'S ICE at play: his four powers and Exodus after the user's sheet, and his boss fight at the Gate of Pisces ----------
+/* ---------- HD (v650) · LEVIATHAN'S ICE at play: his four powers and Exodus after the user's sheet, and his boss fight at the Gate of Pisces ----------
    20g9 keeps every rule: it lays down records ({ kind, x, y, t, life, R, k, s }), crystals ({ x, y, h, t, life ... }), the monsters it froze and the particles of LEVI_ICE; the
    boss (20zj2) lays the same ones and his own moves. Here they are only DRAWN; where can() is false (no WebGL2, fewer effects, __HD = 0, the new body or this not made
    yet) the old pictures (20g9b, the shared painter) stand, whole: never one beside the other.

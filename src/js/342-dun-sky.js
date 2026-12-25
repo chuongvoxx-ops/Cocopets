@@ -1,4 +1,4 @@
-/* ---------- the Mouth Beneath the Dunes in HD: the SKY, the abyss, what hangs under the islands, the causeways, the air (DUN_SKY; vNEXT HD, docs/HD-RIFTS.md) ----------
+/* ---------- the Mouth Beneath the Dunes in HD: the SKY, the abyss, what hangs under the islands, the causeways, the air (DUN_SKY; v650 HD, docs/HD-RIFTS.md) ----------
    Only what is seen. The composition is 20r3's (which was liked): one landscape a land, its horizon across the screen, laid behind the islands of the fight.
      342a DUN_VISTA  the far lands themselves (sky, ranges, the brink; moon, sun, curtains of dust), 342b DUN_FAR the fossils in them, 342c DUN_ISLES undersides and causeways: all pictures, painted once.
      THE VIEW   sky(c, V, t, sec, o): the layers laid over one another in one FAR picture (a page pixel and a third a point), painted again every few frames, each layer at its own depth, and copied only

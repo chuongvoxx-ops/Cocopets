@@ -1,4 +1,4 @@
-/* ---------- The Mouth Beneath the Dunes in HD (vNEXT HD): what lies and stands between the props, on the kit of 343a (343b's head says how a model is written) ----------
+/* ---------- The Mouth Beneath the Dunes in HD (v650 HD): what lies and stands between the props, on the kit of 343a (343b's head says how a model is written) ----------
      DUNP_SMALL[name]   the dressing of the floor's edges, a land's own (343d LAY): sherds, jar, agave, cactus, thornbush, reedy, scarab, fewbones, ribs, banner, crysbit, basalt, shroomy, skullet, lampy, pebbles
      DUNP_EDGE[name]    larger pieces for wall tiles that border the floor: crag, teeth, colossus (a buried statue's head), hand, pole, graves, geode, hoodoos
      DUNP_DEF           the loot (urn, crate, chest, xbarrel, barrel), the spike plate and its spikes, the saw's track and blade (20n9f), the sand spout (spouth spoutg spoutc), the Tower's mine, light posts and

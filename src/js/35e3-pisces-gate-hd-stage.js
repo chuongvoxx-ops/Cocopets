@@ -1,4 +1,4 @@
-/* ---------- The Gate of Pisces in HD (vNEXT HD): the place in the game (PISGATE_HD). Models and lights: 35e (land), 35e1 (sky, air), 35e2 (things) ----------
+/* ---------- The Gate of Pisces in HD (v650 HD): the place in the game (PISGATE_HD). Models and lights: 35e (land), 35e1 (sky, air), 35e2 (things) ----------
    Only what is SEEN: 20zj keeps every rule, number, place, time and word, and asks here first; false = its own old art, whole (no WebGL2, software GL without __AF_GL = 1, __HD = 0, __PISHD = 0).
    HOW   HD.rift('moon', { when: the gate }) opens the kit for the gate alone (Rift 8's own stages are not touched). HD.chunk leaves the engine's ground pictures clear, GAP_EXT's backdrop is 35e1's sky, the land is
          tiles of still pictures (6 x 6 map tiles) painted behind the loading screen from 35e's meshes; what the screen shows of them is copied.

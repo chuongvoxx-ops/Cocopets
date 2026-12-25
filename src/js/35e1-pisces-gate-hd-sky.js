@@ -1,4 +1,4 @@
-/* ---------- The Gate of Pisces in HD (vNEXT HD): what lies past the marble: a night of stars, the aurora, a frozen sea far below with drowned gothic ruins standing in it, mist, falling snow (PISGATE_SKY) ----------
+/* ---------- The Gate of Pisces in HD (v650 HD): what lies past the marble: a night of stars, the aurora, a frozen sea far below with drowned gothic ruins standing in it, mist, falling snow (PISGATE_SKY) ----------
    The horizon stands high on the screen (one looks down on the sea past the land's edge). Layers, far to near: sky and stars, two curtains of aurora, two ranges, the sea's ice (floes, black leads that mirror the aurora),
    the ruins at two depths, mist. All pictures, painted once; laid together in one FAR picture a few times a second and copied only where no land covers it.
      sky(c, V, t, cover)   V { W, H, T, cx, cy } in the game's points; cover(tx, ty) -> true where a tile hides the view

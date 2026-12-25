@@ -302,7 +302,7 @@ const DUNE_BROOD = (() => {
   const STAGE_TYPES = { 'The Grub Mounds': ['grub', 'manta'] };
   function preload(Pp) {
     try { CUR_BIO = Pp && Pp.F && Pp.F.biome || null; ACTT = -1e9; } catch (e) { CUR_BIO = null; }
-    ensureFaced(); if (typeof DUN_MONS !== 'undefined' && DUN_MONS && DUN_MONS.on()) return []; /* vNEXT HD: the brood is drawn from its new models (345b): none of these is made */ if (!active()) return [];
+    ensureFaced(); if (typeof DUN_MONS !== 'undefined' && DUN_MONS && DUN_MONS.on()) return []; /* v650 HD: the brood is drawn from its new models (345b): none of these is made */ if (!active()) return [];
     const want = new Map(), add = (t, rpx, col) => { if (!DEF[t] || !(rpx > 0) || !MON[t]) return; const key = t + '|' + Math.max(4, Math.round(rpx)) + '|' + (col || MON[t].color); if (!want.has(key)) want.set(key, [t, rpx, col || MON[t].color]); };
     for (const m of (Pp.mons || []).concat(Pp.reserve || [])) if (m && !m.dead && !m.boss && !m.fiend && DEF[m.type]) { add(m.type, m.r * Pp.T * Pp.k, m.color); if (m.type === 'manta' && Pp.monPx) add('grub', Pp.monPx('grub')); }   // (a manta calls grubs)
     const nm = Pp.S && (Pp.S.name || Pp.S.goal); if (Pp.monPx) for (const t of STAGE_TYPES[nm] || []) add(t, Pp.monPx(t));

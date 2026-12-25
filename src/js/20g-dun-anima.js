@@ -40,7 +40,7 @@ const DunAnima = (() => {
     const ST = () => X.ST(), T = () => X.Tz();
     if (kit.dev) S.gauge = 1;   // BH: the developer menu's Summon Bahamut (07e animaKitFor, 09b): ready at once
     if (typeof AnimaPortrait !== 'undefined' && AnimaPortrait.loadFace) { AnimaPortrait.loadFace(kit.main.id); if (kit.res) AnimaPortrait.loadFace(kit.res.id); }   // v623 FACE: fetch + decode the two paintings now, off the frame
-    setTimeout(() => { try { const hd = i => (i === 'aries' && typeof SAMAEL_GL !== 'undefined' && SAMAEL_GL.hd) || (i === 'pisces' && typeof LEVI_GL !== 'undefined' && LEVI_GL.hd /* vNEXT HD */); /* v646 HD: (his button shows the painting's face; a still is made only if that is missing) */ if (!hd(kit.main.id)) AnimaArt.still(kit.main.id, kit.main.k, 64, { aura: false, bloom: 0 }); if (kit.res && !hd(kit.res.id)) AnimaArt.still(kit.res.id, kit.res.k, 64, { aura: false, bloom: 0 }); } catch (e) {} }, 900);
+    setTimeout(() => { try { const hd = i => (i === 'aries' && typeof SAMAEL_GL !== 'undefined' && SAMAEL_GL.hd) || (i === 'pisces' && typeof LEVI_GL !== 'undefined' && LEVI_GL.hd /* v650 HD */); /* v646 HD: (his button shows the painting's face; a still is made only if that is missing) */ if (!hd(kit.main.id)) AnimaArt.still(kit.main.id, kit.main.k, 64, { aura: false, bloom: 0 }); if (kit.res && !hd(kit.res.id)) AnimaArt.still(kit.res.id, kit.res.k, 64, { aura: false, bloom: 0 }); } catch (e) {} }, 900);
     // (a.awk: what an Astral Awakening multiplies by, set as the attack begins: twice the blow for every Anima but Bahamut,
     // whose judgement is measured on its own; it stays on the Anima, so blows that land a moment later count it too)
     const P = a => ST().atk * ANIMA_POWER[a.k] * (a.awk || 1);
@@ -90,7 +90,7 @@ const DunAnima = (() => {
     if (JR && typeof JORM_GL !== 'undefined') setTimeout(() => { try { JORM_GL.warm(); const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // v495 JA
     // v549 LV: Leviathan, The Glacial Sovereign, fights through its own module (20g9): four Ice powers and Exodus; its model is prepared now
     const LV = typeof LEVI_MOVES !== 'undefined' && (kit.main.id === 'pisces' || (kit.res && kit.res.id === 'pisces')) ? LEVI_MOVES.create({ X, me, g, S, T, ST, P, near, living, hit, emote: (a, k) => emote(a, k) }) : null;
-    if (LV && typeof LEVI_GL !== 'undefined') setTimeout(() => { try { if (LV.warm) LV.warm(); else LEVI_GL.warm(); /* vNEXT HD: held under the fight's own name */ const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // v549 LV
+    if (LV && typeof LEVI_GL !== 'undefined') setTimeout(() => { try { if (LV.warm) LV.warm(); else LEVI_GL.warm(); /* v650 HD: held under the fight's own name */ const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // v549 LV
     // v613 MI: Michael, The Crown of Heaven, fights through its own module (20ga): Divine Authority, four Thunder powers, Heavenly Judgment (20gb); its model is prepared now
     const MI = typeof MICH_MOVES !== 'undefined' && (kit.main.id === 'leo' || (kit.res && kit.res.id === 'leo')) ? MICH_MOVES.create({ X, me, g, S, T, ST, P, near, living, hit, emote: (a, k) => emote(a, k) }) : null;
     if (MI) setTimeout(() => { try { if (typeof MICH_GL !== 'undefined' && MICH_GL.warm) MICH_GL.warm(); const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // v613 MI
@@ -561,7 +561,7 @@ const DunAnima = (() => {
     }
     /* the magic circle on the ground under the summoning pet: double rings, the signs turning in the rim, a woven star,
        and the Anima's own sign blazing in the middle */
-    function drawUnder(c) { if (SM) SM.drawUnder(c); if (LV && LV.drawUnder) LV.drawUnder(c); /* vNEXT HD: Leviathan's frost */ }   /* v646 HD */
+    function drawUnder(c) { if (SM) SM.drawUnder(c); if (LV && LV.drawUnder) LV.drawUnder(c); /* v650 HD: Leviathan's frost */ }   /* v646 HD */
     function drawGround(c) {
       if (AB) AB.drawGround(c);   // v418 AB
       if (BL) BL.drawGround(c);   // v426 BL

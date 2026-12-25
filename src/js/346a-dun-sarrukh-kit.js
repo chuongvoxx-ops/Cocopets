@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT, docs/HD-RIFTS.md): what the dunes' first two bosses throw about: DUN1 ----------
+/* ---------- HD (v650, docs/HD-RIFTS.md): what the dunes' first two bosses throw about: DUN1 ----------
    Solid things are baked once from the kit (clods, splinters, bones, petals, the crown of sand of an eruption, a piece of a rolling crest), soft ones painted once (dust, stains, falling sand):
    a frame only lays pictures. Everything thrown is a closed form of its birth and t; nothing here decides anything.
      air() -> chips(kinds, x, y, n, o)  puff(kind, ..)  motes(..)  crown(x, y, size, life)  mark(kind, ..)  now(t)  ground(c, V, t)  over(c, V, t)

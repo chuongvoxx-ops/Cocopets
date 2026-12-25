@@ -665,7 +665,7 @@ const LEVI_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Leviathan GL: ' + String(e && e.message || e)); } catch (e2) {} };
   const flag = k => { try { return typeof window !== 'undefined' ? window[k] : null; } catch (e) { return null; } };
-  /* vNEXT HD: the new body (35b, LEVI_HD) stands before this one wherever it can be drawn; null: this model, as ever */
+  /* v650 HD: the new body (35b, LEVI_HD) stands before this one wherever it can be drawn; null: this model, as ever */
   const HDX = () => { const h = typeof LEVI_HD !== 'undefined' ? LEVI_HD : null; return h && h.on() ? h : null; };
   function usable() { return !!HDX() || usable0(); }
   function usable0() {
@@ -750,7 +750,7 @@ const LEVI_GL = (() => {
      Returns screen points ({ mouth, mouthDir, head, eye, reac [r, l], tail, flukes [r, l], fins [r, l], ora, oraHead, hands [r, l], halo,
      bb, unit }) or null when it cannot draw */
   function draw(c, o) {
-    if (!o.dry) { const h = HDX(), r = h ? h.draw(c, Object.assign({}, o, { P: o.P || idlePose(o.k || 3, o.t || 0) })) : null; if (r) return r; if (!ensure()) return null; }   /* vNEXT HD */
+    if (!o.dry) { const h = HDX(), r = h ? h.draw(c, Object.assign({}, o, { P: o.P || idlePose(o.k || 3, o.t || 0) })) : null; if (r) return r; if (!ensure()) return null; }   /* v650 HD */
     const d = data(); if (!d.ready || NOGL) return null;
     try {
       const P = o.P || idlePose(o.k || 3, o.t || 0), k = P.k || o.k || 3, t = P.t || 0, s = o.scale || 1, sw = WS * s, K = o.K, kk = K / WS, X0 = o.X, Y0 = o.Y, M = D.M, low = lowFx() || o.low;
@@ -974,12 +974,12 @@ const LEVI_GL = (() => {
     o = o || {}; const hd = !!HDX(); if (!hd && !ensure()) return false;
     const ip = o.inst && o.inst.lvP, P = ip || idlePose(k, t || 0); if (ip && o.inst.lvPre) try { o.inst.lvPre(ip); } catch (e) {} if (!ip) { { const y0 = hd ? 0.72 : 0.85; P.yaw = o.flip ? PI - y0 : y0; } P.live = 0.8; P._sec = MENU[k] || (MENU[k] = {}); }   // (v554 LM: a menu's springs kept per form)
     const K = ip ? size / (o.inst.lvK || 7.5) : size / (hd ? 14 : 10.5);
-    if (hd && !ip) { x += K * 1.7 * (o.flip ? -1 : 1); y -= K * 1.5; }   /* vNEXT HD: its long fin and tail reach farther back than its head reaches ahead: the whole of it in the middle of a card */
+    if (hd && !ip) { x += K * 1.7 * (o.flip ? -1 : 1); y -= K * 1.5; }   /* v650 HD: its long fin and tail reach farther back than its head reaches ahead: the whole of it in the middle of a card */
     const r = draw(c, { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha, inst: ip ? o.inst : null });
     if (o.inst && ip) o.inst.lvOut = r; if (o.out) o.out.r = r;
     return !!r;
   }
   function info() { const d = data(); return { ready: d.ready, nv: d.nv, ntri: d.ntri, msBuilt: d.ms, items: STATS.items, ms: STATS.ms, W: STATS.W, H: STATS.H, res: RES.k, ntriH: d.ntriH, oraTri: d.oraTri, hiO: STATS.hiO }; }
-  return { usable, warm, release, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* vNEXT HD: for a loading screen */, get hd() { return !!HDX(); }, ensure, draw, drawAnima, idlePose, free, info, STATS, get _M() { return D && D.M; }, get ready() { return !!(D && D.ready); } };
+  return { usable, warm, release, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v650 HD: for a loading screen */, get hd() { return !!HDX(); }, ensure, draw, drawAnima, idlePose, free, info, STATS, get _M() { return D && D.M; }, get ready() { return !!(D && D.ready); } };
 })();
 if (typeof self !== 'undefined') self.LEVI_GL = LEVI_GL;

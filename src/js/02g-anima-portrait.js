@@ -342,7 +342,7 @@ const AnimaPortrait = (() => {
   /* v646 HD: Samael's new body (31s2) is made in idle slices. A picture asked for before he is ready is his scene without him (the icon: an ember's glow);
      when he is, every <img> that shows the stand-in gets the finished picture, one a moment, and fades in */
   const LATE = new Map(); let filling = false;
-  const hdOf = id => (id === 'aries' && typeof SAMAEL_HD !== 'undefined' ? SAMAEL_HD : id === 'pisces' && typeof LEVI_HD !== 'undefined' ? LEVI_HD : null);   /* vNEXT HD: Leviathan (35b) the same way */
+  const hdOf = id => (id === 'aries' && typeof SAMAEL_HD !== 'undefined' ? SAMAEL_HD : id === 'pisces' && typeof LEVI_HD !== 'undefined' ? LEVI_HD : null);   /* v650 HD: Leviathan (35b) the same way */
   const late = id => { const h = !filling && hdOf(id); return !!h && h.on() && !h.ready(1); };
   function fill(id) { let e = null; for (const q of LATE) if (q[1].id === id) { e = q; break; } if (!e) return; LATE.delete(e[0]); let u = null; filling = true; try { u = e[1](); } catch (q) {} filling = false;
     if (u) for (const im of document.querySelectorAll('img')) if (im.src === e[0]) { im.src = u; try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) im.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' }); } catch (q) {} } setTimeout(() => fill(id), 40); }

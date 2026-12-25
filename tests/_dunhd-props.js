@@ -1,4 +1,4 @@
-// The desert's HD props in the real game (vNEXT HD, 343a..d): HTML=test.html OUT=dir node tests/_dunhd-props.js <stage 0 | 3 | 6>   (through slot-side.sh; one stage a run; ONLY=room,wall,hide,pot,spout,traps,break)
+// The desert's HD props in the real game (v650 HD, 343a..d): HTML=test.html OUT=dir node tests/_dunhd-props.js <stage 0 | 3 | 6>   (through slot-side.sh; one stage a run; ONLY=room,wall,hide,pot,spout,traps,break)
 // Pictures: the start, the richest rooms, a wall's foot, the pet behind a tree, each kind of trap (calm and just before it strikes), a sand spout, props just broken; the map, the memory, the calls a frame, the errors.
 const { open } = require('./_bw-lib'); const fs = require('fs'), path = require('path');
 const OUT = process.env.OUT || '/tmp/dunprops', s = +process.argv[2] || 0; fs.mkdirSync(OUT, { recursive: true });

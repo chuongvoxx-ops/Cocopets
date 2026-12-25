@@ -1,4 +1,4 @@
-/* ---------- the Dunes' crossings (Rift 3, stages 0, 3, 6; vNEXT HD), part 1: the models (DUN_RIDES_KIT). Part 2, what the game asks: 344r-dun-rides2-play.js ----------
+/* ---------- the Dunes' crossings (Rift 3, stages 0, 3, 6; v650 HD), part 1: the models (DUN_RIDES_KIT). Part 2, what the game asks: 344r-dun-rides2-play.js ----------
    Thirteen rides between the islands, made with the forest's art kit (30a2) once, behind the loading screen, and drawn as pictures.
      section 1   worm     an old sand worm that wakes at a ring of humming basalt: its ringed back breaks the sand, the pet rides on it, it dives when it is there
                  rib      a giant's rib grown fast in sinew: it bends down for the pet and flings it      fang   a fang on a sinew cable out of the jaw's dark

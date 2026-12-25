@@ -1,4 +1,4 @@
-/* ---------- The Mouth Beneath the Dunes in HD (vNEXT HD): its props in the game (DUNP_HD). The models are 343b + 343c, their materials and shapes 343a (DUNP_KIT) ----------
+/* ---------- The Mouth Beneath the Dunes in HD (v650 HD): its props in the game (DUNP_HD). The models are 343b + 343c, their materials and shapes 343a (DUNP_KIT) ----------
    HOW   a picture a kind, variant and land is made once by the art kit, copied off its working page into one of its own and handed to whoever asks for the old one: DunWorld.propSprite (the nineteen props and
          the loot; so BREAK_FX shatters the new picture), DUNE_TRAPS' cache (20r4: the nine traps and their layers of light), TRAP_ART (20n9f: spike plate, spikes, saw), drawHazard and drawTrap (20b: the sand
          spout, the Tower's mine, light fence, mouths of darts and flame). What was not made behind the loading screen is made one a time in play; meanwhile a soft shadow stands there, never the old art.

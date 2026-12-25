@@ -739,18 +739,18 @@ var DUNE_PROPS = (() => {
     const lip = bio === 'nightdune' ? '190,215,255' : bio === 'mesa' ? '255,220,170' : '255,226,170';
     if (!isWall(x, y - 1)) { c.fillStyle = `rgba(${lip},.16)`; c.fillRect(X, Y, T + 0.5, Math.max(1, T * 0.06)); }
     if (!isWall(x - 1, y)) { c.fillStyle = `rgba(${lip},.09)`; c.fillRect(X, Y, Math.max(1, T * 0.05), T); } if (!isWall(x + 1, y)) { c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(X + T * 0.94, Y, T * 0.06, T); } }; }
-  function landCliff(bio) { return function (c, x, y, X, Y, T, lw, B, isGap) { if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) return;   /* vNEXT HD: (342: the hanging rock is modelled, in the far view) */ if (typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle()) return;   /* v509 DS: (Rift 3's islands draw their own cliffs) */
+  function landCliff(bio) { return function (c, x, y, X, Y, T, lw, B, isGap) { if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) return;   /* v650 HD: (342: the hanging rock is modelled, in the far view) */ if (typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle()) return;   /* v509 DS: (Rift 3's islands draw their own cliffs) */
     const t = tex('cliff:' + bio, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const rr = T * 0.38, l = isGap && isGap(x - 1, y) ? rr : 0, r = isGap && isGap(x + 1, y) ? rr : 0, sx = md(x, WN) * P, k = P / T;
     c.save(); if (l || r) { c.beginPath(); c.moveTo(X + l, Y - 1); c.lineTo(X + T - r, Y - 1); c.lineTo(X + T - r * 0.6, Y + T * 1.3); c.lineTo(X + l * 0.6, Y + T * 1.3); c.closePath(); c.clip(); }
     c.drawImage(t.cv, sx, 0, P, t.cv.height, X, Y - T * 0.02, T, t.cv.height / k); c.restore(); }; }
 
-  function landBridge(bio) { return function (c, x, y, X, Y, T, isGap, tt) { if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on() && DUN_SKY.owns(x, y)) return;   /* vNEXT HD: (342: the causeways are models, laid whole) */ const t = tex('bridge:' + bio, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landBridge(bio) { return function (c, x, y, X, Y, T, isGap, tt) { if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on() && DUN_SKY.owns(x, y)) return;   /* v650 HD: (342: the causeways are models, laid whole) */ const t = tex('bridge:' + bio, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const gNS = isGap(x, y - 1) || isGap(x, y + 1), gWE = isGap(x - 1, y) || isGap(x + 1, y), TB = typeof T_BRIDGE !== 'undefined' ? T_BRIDGE : -1;
     const run = (dx, dy) => { let n = 0; for (const s of [-1, 1]) for (let k = 1; k <= 6 && tt(x + dx * k * s, y + dy * k * s) === TB; k++) n++; return n; };
     const horiz = gNS && !gWE ? true : gWE && !gNS ? false : run(1, 0) >= run(0, 1);
     c.save(); c.translate(X, Y); if (!horiz) c.transform(0, 1, 1, 0, 0, 0); c.drawImage(t.cv, md(horiz ? x : y, 2) * P, 0, P, P, 0, 0, T + 0.02, T + 0.02); c.restore(); }; }
-  function landBridgeEdge(bio) { return function (c, x, y, X, Y, T) { if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) return;   /* vNEXT HD */ const t = tex('bunder:' + bio, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landBridgeEdge(bio) { return function (c, x, y, X, Y, T) { if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) return;   /* v650 HD */ const t = tex('bunder:' + bio, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     c.drawImage(t.cv, md(x, 2) * P, 0, P, t.cv.height, X, Y - T * 0.02, T + 0.02, t.cv.height * T / P); }; }
 
   /* ======================= the engine's props, the lands, the decals: installed ======================= */
@@ -807,11 +807,11 @@ var DUNE_PROPS = (() => {
   hookRelease();
   function warm(P) { if (!BP() || !P || !(P.T > 0)) return []; const S2 = P.S || {}, F = P.F || {}; if (S2.kind === 'boss' || F.fiend) return [];
     const k = P.k || 1, PB = Math.min(CAP, Math.round(P.T * k)); BASE = PB; const bio = BIO_L[F.biome] ? F.biome : 'dunes', L = BIO_L[bio], jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
-    const hdG = typeof DUN_GROUND !== 'undefined' && DUN_GROUND && DUN_GROUND.on();   /* vNEXT HD: (341 paints the land, 342 its undersides and causeways) */
+    const hdG = typeof DUN_GROUND !== 'undefined' && DUN_GROUND && DUN_GROUND.on();   /* v650 HD: (341 paints the land, 342 its undersides and causeways) */
     for (const n of hdG ? (typeof DUN_SKY !== 'undefined' && DUN_SKY ? [] : ['cliff', 'bridge', 'bunder']) : ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n + ':' + bio, PB)) jobs.push(j);
     if (!hdG) for (const d of DECS_OF[bio]) for (let v = 0; v < 4; v++) job(() => sprite(d, v, Math.round(PB * 1.25), true, L));
     const n = S2.name || '', sp = (nm, v) => job(() => sprite(nm, v, PB, true, L));
-    if (typeof DUN_MECH !== 'undefined' && DUN_MECH && DUN_MECH.on()) return jobs;   /* vNEXT HD: (344b's pieces: the old ones are not painted) */
+    if (typeof DUN_MECH !== 'undefined' && DUN_MECH && DUN_MECH.on()) return jobs;   /* v650 HD: (344b's pieces: the old ones are not painted) */
     if (!gpuOK()) return jobs;   // (no GPU light: the puzzles draw their old 2D pieces, so theirs are not painted)
     if (/Sandstorm Flight/.test(n)) { for (const j of texJobs('ribshaft:dusk', PB)) jobs.push(j); sp('ribtip', 0); sp('ribtip', 1); sp('amber', 0); sp('cairn', 0); }
     else if (/Echo Chamber/.test(n)) { for (let v = 0; v < 6; v++) sp('resonator', v); }
@@ -867,7 +867,7 @@ var DUNE_PROPS = (() => {
 
   /* ======================= the light (GPU): props' glows, the puzzles' queued light, motes ======================= */
   // where each prop's live lights are (tiles from its feet; v 0..1, mirrored for 2..3): [dx, dy, r, colour, kind]
-  function glowsOf(kind, v) { const hd = HAS_W && window.DUNP_HD && DUNP_HD.lights(kind, v); if (hd) return hd; /* vNEXT HD: (where the new models' lights are) */ const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
+  function glowsOf(kind, v) { const hd = HAS_W && window.DUNP_HD && DUNP_HD.lights(kind, v); if (hd) return hd; /* v650 HD: (where the new models' lights are) */ const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
     if (kind === 'pinkcrystal') { out.push([0, -0.75, 0.95, PINK, 'crys']); for (const [x, y, r] of crysTips(kind, vv, m)) out.push([x, y, r * 1.6, '#FFC8EC', 'tip']); }
     else if (kind === 'crystalout') { out.push([0, vv ? -0.5 : -1.0, vv ? 0.7 : 1.3, PINK, 'crys']); for (const [x, y, r] of crysTips(kind, vv, m)) out.push([x, y, r * 1.5, '#FFC8EC', 'tip']); }
     else if (kind === 'mesarock' && vv === 0) out.push([0.6 * m, -0.3, 0.4, PINK, 'crys']);
@@ -934,7 +934,7 @@ var DUNE_PROPS = (() => {
       let L = null; try { L = lights(X, self, H); } catch (e) { L = null; } if (!L) return C ? Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); tickDoor(dt); }, door: C }) : a; LIVE = L; QL.length = 0;
       return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); L.update(dt); tickDoor(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); L.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); L.drawOver(c); }, dpp: L, door: C }); };
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { b = warm(P); } catch (e) {}
-      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate && !(typeof DUN_MECH !== 'undefined' && DUN_MECH && DUN_MECH.on()) /* vNEXT HD: (344's gates) */) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), doorTheme(P.F)) || []; } catch (e) {}
+      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate && !(typeof DUN_MECH !== 'undefined' && DUN_MECH && DUN_MECH.on()) /* v650 HD: (344's gates) */) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), doorTheme(P.F)) || []; } catch (e) {}
       return a.concat(b, d); }; } catch (e) {} }
   hookRift();
 

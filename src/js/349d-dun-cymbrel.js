@@ -1,4 +1,4 @@
-/* ---------- CYMBREL, THE RED ECHO (Rift 3, vNEXT HD): the guard of the Rust Flats' gate. The rules; the body is 349e's, the contract 30g's ----------
+/* ---------- CYMBREL, THE RED ECHO (Rift 3, v650 HD): the guard of the Rust Flats' gate. The rules; the body is 349e's, the contract 30g's ----------
    A frilled lizard, turquoise in a red land, with a sun of rose crystal round her neck. What she screams stays in the air, and the heat gives it back. A guest of the move runner
    (AF_BOSS.guest, as Pavonis: 339b). Metres and local angles as in 30g (x ahead of her, y to her right; a tile is two metres).
      1 Copper Lash        she spins: the tail goes round low and near, then back the other way and far          out of the near half, then in where it has been

@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT) · LEVIATHAN: the new body (35a, HDLV) behind the old model's own door (02fa, LEVI_GL), as 31s2 is behind SAMAEL_GL ----------
+/* ---------- HD (v650) · LEVIATHAN: the new body (35a, HDLV) behind the old model's own door (02fa, LEVI_GL), as 31s2 is behind SAMAEL_GL ----------
    Everything that shows it asks LEVI_GL (AnimaArt, 20g9's fight, the boss of the Gate of Pisces, menus, cards, the Ascension); LEVI_GL asks LEVI_HD first and
    draws the old model when that says no: no WebGL2 or a software rasteriser (unless window.__AF_GL = 1), fewer effects, window.__HD = 0, a lost context, a model
    not made yet.

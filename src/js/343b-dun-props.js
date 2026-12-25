@@ -1,4 +1,4 @@
-/* ---------- The Mouth Beneath the Dunes in HD (vNEXT HD): the nineteen props of its three lands (DUNP_DEF), on the kit of 343a. The same nineteen as 20r1 / 20r2: the dunes' dunerock, bones, ribarch,
+/* ---------- The Mouth Beneath the Dunes in HD (v650 HD): the nineteen props of its three lands (DUNP_DEF), on the kit of 343a. The same nineteen as 20r1 / 20r2: the dunes' dunerock, bones, ribarch,
    jawtooth, menhir, sanddrift; the Flats' mesarock, pinkcrystal, crystalout, claypillar, relic, tumbleweed; the night's nightrock, gravestone, bonecairn, glowshroom, deadtree, deadshrub, skullpile.
      DUNP_DEF[name] = { n (variants), h (about how tall in tiles), m(B, v, D) the model (D 0 dusk, 1 noon, 2 night), b(B, v, D) what is laid over the ground, blended, light1 (1: a layer of light alone),
                         p (power), f1 [r, g, b, strength] its lamps' light, glow(v, D) its light on the ground (30a2 bake), dim, trap: { pitch, shadow, ink }, lights(v) -> [[dx, dy, r, colour, kind]] where 20r2

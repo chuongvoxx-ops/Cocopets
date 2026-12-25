@@ -1,4 +1,4 @@
-/* ---------- The Gate of Pisces in HD (vNEXT HD): what stands, floats, leaps and shines there (PISGATE_THINGS), on 35e's kit ----------
+/* ---------- The Gate of Pisces in HD (v650 HD): what stands, floats, leaps and shines there (PISGATE_THINGS), on 35e's kit ----------
    PROPS   cypress (a frozen cypress, its sprays hung with rime), moonlantern (a crescent of silver that holds a warm orb: the one warm light of the place), fountain (stopped in the middle of its fall),
            jali (a pierced marble screen, a corner gone, ice in its stars), chhatri (the domed pier on each side of the gate)
    GATE    arch (the lintel, its cusped arch, the moon on its crown with the sockets of three crescents), leaf 0 | 1 (each half of a moon; shut they are one)

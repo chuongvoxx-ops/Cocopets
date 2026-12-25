@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT) · LEVIATHAN, THE GLACIAL SOVEREIGN: a new body for the Pisces Anima on the forest's art kit ----------
+/* ---------- HD (v650) · LEVIATHAN, THE GLACIAL SOVEREIGN: a new body for the Pisces Anima on the forest's art kit ----------
    After the user's concept sheet (kept out of the repo): a mechanical whale of ice. A broad low skull in faceted pale crystal under frosted
    white-steel plates edged in gold, a gaping jaw with rows of long icicle baleen, a lit throat; a trunk of dark machinery, pipes and ribbed
    cyan cables under steel arches (the mechanical spine), each arch its own bone; on each flank the Glacial Reactor and three cryo turbines; fins

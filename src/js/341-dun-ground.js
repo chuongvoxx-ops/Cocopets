@@ -1,4 +1,4 @@
-/* ---------- HD, the Mouth Beneath the Dunes: the ground (DUN_GROUND; vNEXT HD, docs/HD-RIFTS.md) ----------
+/* ---------- HD, the Mouth Beneath the Dunes: the ground (DUN_GROUND; v650 HD, docs/HD-RIFTS.md) ----------
    The sand, clay and night sand of the nine stages, painted per 8 x 8 tile picture through HD.chunk('dunes'): floors, the Buried Road, trodden ways, quicksand, banks, the edges over the abyss, the
    two puzzle bowls; the Flight's long dune (one picture that repeats eastward); the floors and rims of the three bosses' arenas. Only what is SEEN: what one can walk on is the map's.
    HOW   as the Garden's (331, the textbook): shape() makes smooth distances from the tiles, then the ground is modelled, not drawn: the land from above with its height, small real things laid into

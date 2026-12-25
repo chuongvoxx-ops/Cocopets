@@ -1,4 +1,4 @@
-/* ---------- the Mouth Beneath the Dunes' three puzzles (DUN_MECH.flight, .stone, .echo, .mounds, vNEXT HD; docs/HD-RIFTS.md): 344's kit and materials.
+/* ---------- the Mouth Beneath the Dunes' three puzzles (DUN_MECH.flight, .stone, .echo, .mounds, v650 HD; docs/HD-RIFTS.md): 344's kit and materials.
    20r asks here first (one line each); true: drawn (or still being painted), false: its old art. Rules, places, hits, times, words are 20r's.
      THE SANDSTORM FLIGHT (side view: pitch 0)  ribs: a pair of ribs grown together, a great fang, and for the ones that sway a neck of vertebrae, so the
          eye learns which will move; they come out of the jaw's gum above and the sand below (FLIGHT.top, .bottom: where they are cut off, in tiles);

@@ -1,4 +1,4 @@
-/* ---------- The Mouth Beneath the Dunes in HD (vNEXT HD): its props' materials and shapes (343a), the nineteen props of the three lands (343b), dressing, loot, traps
+/* ---------- The Mouth Beneath the Dunes in HD (v650 HD): its props' materials and shapes (343a), the nineteen props of the three lands (343b), dressing, loot, traps
    (343c), how they get into the game (343d). Built on the forest's art kit (30a2 AF_ART) with the general helpers of the Garden's and the Belfry's kits (333a, 31b3a).
      MATERIALS 1090-1149. An item's eight floats: f0 = [mode (0 a picture, 1 its LIGHT alone: laid over it additively by the traps' tells), section 0..2 (dusk, noon, night), seed, power (how bright
                           what glows is)], f1 = [r, g, b, strength] the light its own lamps (runes, crystals, soul fire) throw on it: how much of it reaches a point is the vertex's free byte (lamps).

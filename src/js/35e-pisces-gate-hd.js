@@ -1,4 +1,4 @@
-/* ---------- The Gate of Pisces in HD (vNEXT HD): the kit of the place: its light, its materials (pisgate 3940..3979), its marble land (PISGATE_KIT) ----------
+/* ---------- The Gate of Pisces in HD (v650 HD): the kit of the place: its light, its materials (pisgate 3940..3979), its marble land (PISGATE_KIT) ----------
    The Silverline Basin (20zj): white moon marble round a still pool of starlight, a moon gate, a bridge of slabs, Leviathan's dais over the void. The Glacial Sovereign's cold has taken it: frost creeps over the
    marble in ferns, ice lies over the slabs, snow has drifted into its corners, icicles hang from every lip, and its edges are breaking off into the dark.
    HOW   the land is MODELLED in the map's own tiles: every point (x, y, z) of these meshes is a place on the map (z up, a tile high = 1). GM is the item's matrix that makes the kit's camera of 46 degrees look at it

@@ -1,4 +1,4 @@
-/* ---------- the Mouth Beneath the Dunes' brood as modelled creatures (vNEXT HD, dun-mons): the models. How they play is 345b ----------
+/* ---------- the Mouth Beneath the Dunes' brood as modelled creatures (v650 HD, dun-mons): the models. How they play is 345b ----------
    The same creatures the rift always had (20r MP, 20r5), each kept by what a player knows it by, made properly:
      skitter   the dune skitter: a low FIVE-LEGGED STAR, five bleached bone plates over black basalt joints, an AMBER SLIT EYE in its crown; it folds its legs up like a claw before it swipes
      grub      the hollow grub: a fat RINGED IVORY WORM reared from a collar of sand, THREE BONE PETALS round a throat of teeth; under the sand only its wake and the tips of its scutes

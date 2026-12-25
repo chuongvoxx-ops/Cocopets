@@ -159,7 +159,7 @@ var BEL_GUARDS = (() => {
   function take(X, key, m, Cx) {
     const B = BEASTS[key]; if (!SET[key] || !m || !m.calMini) return null; const N = B.nm || NAMES[B.id], S = m.calMini, room = B.zone || ((X.M && X.M.rooms) || []).filter(r => m.x >= r.x && m.x < r.x + r.w && m.y >= r.y && m.y < r.y + r.h).sort((p, q) => q.w * q.h - p.w * p.h)[0] || null;
     let b; try { b = run({ X, m, id: B.id, k: scaleOf(room), room, leash: S.leash || 15, need: B.need, lock: B.lock, fx, lay: b2 => lay(b2) }); } catch (e) { say('take', e); return null; }
-    S.home.x = m.x; S.home.y = m.y; b.X = X; b.key = key; b.band = B.band; b.view = viewOf(b); LIVE = b; m.belBeast = b; m.tall = (b.spec.tall || 0) * b.k; /* vNEXT HD: how much higher than its circle says it stands, tiles: its plate and words */ m.phase = 0; m.bk = Object.assign({}, m.bk, { ai: 'belbeast', spd: (b.spec.speed || 3) * b.k }); m.z = 0;
+    S.home.x = m.x; S.home.y = m.y; b.X = X; b.key = key; b.band = B.band; b.view = viewOf(b); LIVE = b; m.belBeast = b; m.tall = (b.spec.tall || 0) * b.k; /* v650 HD: how much higher than its circle says it stands, tiles: its plate and words */ m.phase = 0; m.bk = Object.assign({}, m.bk, { ai: 'belbeast', spd: (b.spec.speed || 3) * b.k }); m.z = 0;
     const G = ((typeof EVIL_MINI !== 'undefined' && EVIL_MINI.guards(X)) || []).find(q => q.m === m); b.G = G || null; if (G) { G.def = S.def = Object.assign({}, S.def, { cry: N.cry, short: N.short }); }
     m.hdBoss = (c, q, x, y, r) => drawBody(b, c, x, y, r);
     { const h = typeof HD !== 'undefined' && HD && HD.on() && HD.ctx(); if (h && h.X === X) equip(b, h); }      // (a guard that comes later than its stage)
