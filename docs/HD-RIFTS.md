@@ -81,7 +81,7 @@ Pictures: `RIFT=garden HTML=test.html OUT=dir /home/claude/work/slot-side.sh nod
 | Monsters | 335*-gar-mons*.js | thornling, milkcap, star pollen moth, unborn egg, the seedlings, the Milkcap Colossus, their attacks' effects, leaders' marks |
 | Bosses 1 | 336-gar-orrubel.js, 337-gar-ambrel.js | Orrubel, Ambrel: new models and effects |
 | Boss 2 | 338-gar-calyx.js | Calyx Astrum: new model and effects |
-| Guards | 339-gar-guards.js (`GAR_GUARDS`) | the dungeons' lesser bosses: Vesperax (Egg Orchard, for Briar), Raku (Conservatory, for Dust), Thornwake (Thorn Walks, for Root), as 31b10 does it |
+| Guards | 339-gar-guards.js (`GAR_GUARDS`), 339b-gar-pavonis.js + 339c-gar-pavonis-gl.js | the dungeons' lesser bosses: Vesperax (Egg Orchard, for Briar), PAVONIS the Stained Star (Conservatory, for Dust; his own design, `AF_BOSS.guest`, materials `garpavo` 3820-3859), Thornwake (Thorn Walks, for Root), as 31b10 does it |
 
 
 Every part's files are named 331 .. 339 (32a-32d are the earth skills). The parts begun in December stand on gar-hd already (333a, 333b, 334, 335a, 336, 338): look at them first; go on from what is good. 332 (void) is unfinished: /home/claude/work/garden/wip/332-gar-void.js.
