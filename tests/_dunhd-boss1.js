@@ -45,8 +45,10 @@ const OUT = process.env.OUT || '/tmp/db1', OLD = process.env.OLD === '1', ONLY =
     await go('deaf', home + `for (const h of M.stones) { const o = h.obj; if (o && !o.dead) { o.dead = true; o.hp = 0; o.onKill(o); } } step(0.6, 0.02);`, P0); await go('deaf2', `step(1.6);`, P0); await go('deafclose', `cam({ zoom: 1.6, up: 0.6 }); step(0.3);`, P0); await ev('cam(null); b.stunT = 0.01; step(1);', P0);
   }
   await ev(home, P0);
-  await go('phase2', `D.hitMon(b, b.maxhp * 0.52, { flat: true, pierce: true }); step(0.5);`, P0);
-  await ev(`hold(); D.hitMon(b, 1e12, { flat: true, pierce: true }); for (let i = 0; i < 40 && !b.dead; i++) { D.hitMon(b, 1e12, { flat: true, pierce: true }); step(0.05); }`, P0);
-  await go('dying', `step(0.9, 0.02);`, {}); await go('fall', `step(0.8, 0.02);`, {}); await go('dead', `step(1.6, 0.02);`, {}); await go('gone', `step(2.2, 0.02);`, {});
+  /* (under the sand he cannot be struck: he is forced up first; blows till the phase turns, till he falls) */
+  const up1 = BOSS === 'sarrukh' ? `DEF.force(FX, 'resonate'); step(0.8, 0.02);` : '', hit = c => `for (let i = 0; i < 400 && !(${c}); i++) { b.under = false; b.stunT = Math.max(b.stunT, 0.2); D.hitMon(b, b.maxhp * 0.2, { flat: true, pierce: true }); step(0.05); }`;
+  await go('phase2', up1 + hit('FX.S.phase >= 2 || b.dead') + ` step(0.35, 0.02);`, P0);
+  await ev(`step(2.5);` + up1 + hit('b.dead') + ` console.info('HD end: dead', b.dead, 'hp', b.hp);`, P0);
+  const END = t => `for (let i = 0; i < 600 && !(M.g3 && M.g3.end && M.g3.end.t >= ${t}); i++) step(0.02, 0.02);`; await go('dying', END(1.0), {}); await go('fall', END(1.9), {}); await go('dead', END(2.7), {}); await go('gone', END(4.2), {});
   console.log('kit', JSON.stringify(await page.evaluate(() => ({ on: window.HD && HD.on('dunes'), light: window.HD && HD.ctx() && HD.ctx().light, mem: window.HD && HD.mem(), rep: window.AF_ART && AF_ART.report(), st: window.DUN1 && DUN1.stats, bad: [window.DUN_SARRUKH_PLAY && DUN_SARRUKH_PLAY.bad, window.DUN_ONEIRA_PLAY && DUN_ONEIRA_PLAY.bad] })))); console.log('errors', errors.slice(0, 5)); await T.browser.close();
 })().catch(e => { console.error(e); process.exit(2); });
