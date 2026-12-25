@@ -265,7 +265,7 @@ var TRAP_ART = (() => {
     const cv = mkc(S.w, S.h); cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1;   // (the work canvas, read back often, given back at once: a plain copy is kept)
     if (LOOK[L] && LOOK[L].grade) { try { LOOK[L].grade(cv, name); } catch (e) {} }   // (v485 YE: a land's own colour grade over the painted picture: Rift 12's dungeons' metals)
     const ms = now() - t0; STATS.painted++; STATS.paintMs += ms; budMs += ms; return { cv, ax: S.ax, ay: S.ay, P }; }
-  function sprite(name, v, P, L, force) { if (!DEF[name] || !BP()) return null; P = Math.max(8, Math.round(P)); if (HAS_W && window.BELP_HD) { const h = BELP_HD.trap(name, v, P); if (h) return h; }   /* v639 HD: the Belfry's own models (31b3c) */ if (HAS_W && window.GARP_HD) { const h = GARP_HD.art(name, v, P); if (h) return h; } /* vNEXT HD: the Garden's plate of thorns (333c) */ L = LT[L] ? L : 'neutral'; const key = name + '|' + v + '|' + L + '|' + P; let s = CACHE.get(key); if (s) return s;
+  function sprite(name, v, P, L, force) { if (!DEF[name] || !BP()) return null; P = Math.max(8, Math.round(P)); if (HAS_W && window.BELP_HD) { const h = BELP_HD.trap(name, v, P); if (h) return h; }   /* v639 HD: the Belfry's own models (31b3c) */ L = LT[L] ? L : 'neutral'; const key = name + '|' + v + '|' + L + '|' + P; let s = CACHE.get(key); if (s) return s;
     const t = now(); if (t - budT > 30) { budT = t; budMs = 0; } if (!force && budMs > 10) { STATS.misses++; return null; }   // (a painting budget: what does not fit waits a frame, the old art drawn meanwhile)
     s = paint(name, v, P, L); if (s) { if (CACHE.size > 90) release(); CACHE.set(key, s); } return s; }
   /* the kit's grain (an overlay of fine noise), kept to what is painted: the kit's own fills the whole canvas (its pictures
@@ -339,7 +339,9 @@ var TRAP_ART = (() => {
 
   /* ======================= the spike plates ======================= */
   const SPK_COL = { spikes: '#FF7A4D', icespikes: '#BFEFFF', thorns: '#9CFF7A' };
-  function spikes(c, h, X, Y, T, gt, up, bio) { if (off() || !BP()) return false; const kind = h.kind === 'icespikes' || h.kind === 'thorns' ? h.kind : 'spikes', L = lightOf(bio), P = pxOf(c, T);
+  function spikes(c, h, X, Y, T, gt, up, bio) { if (off() || !BP()) return false; const kind = h.kind === 'icespikes' || h.kind === 'thorns' ? h.kind : 'spikes', hd = kind === 'thorns' && HAS_W && window.GARP_HD ? GARP_HD.spikes(c, h, X, Y, T, gt) : 0; /* vNEXT HD: the Garden's briar nest (333d); its glow below */
+    if (hd) { STATS.draws++; if (gpuOK()) { if (h.pop > 0.25) q(gt, X, Y - T * 0.12, T * 0.75, '#FF5A3C', 0.34 * (h.pop - 0.25) / 0.2, 0.7); else if (h.st === 'warn' && !(h.pop > 0)) { const pu = 0.7 + 0.3 * Math.sin(gt * 26 + (h.ph || 0)); q(gt, X, Y, T * 0.72, '#FF6A34', 0.30 * pu, 0.66); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) q(gt, X + i * T * 0.24, Y + j * T * 0.24, T * 0.12, '#FF9A48', 0.24 * pu); } } return true; }
+    const L = lightOf(bio), P = pxOf(c, T);
     const pl = sprite('plate', kind, P, L), pn = sprite('pins', kind, P, L); if (!pl || !pn) return false; STATS.draws++; const f = T / P;
     c.drawImage(pl.cv, X - pl.ax * f, Y - pl.ay * f, pl.cv.width * f, pl.cv.height * f);
     if (up > 0.01) for (let j = -1; j <= 1; j++) { const yb = Y + j * T * 0.24 + T * 0.012, k = Math.min(1, up); c.drawImage(pn.cv, X - pn.ax * f, yb - pn.ay * f * k, pn.cv.width * f, pn.cv.height * f * k); }
@@ -374,7 +376,7 @@ var TRAP_ART = (() => {
   function warm(P) { if (off() || !BP() || !P || !(P.T > 0)) return []; BASE = Math.min(PCAP, Math.round(P.T * (P.k || 1))); const jobs = [], seen = new Set(), job = (n, v, L) => { const key = n + '|' + v + '|' + L; if (seen.has(key)) return; seen.add(key); jobs.push(() => { try { sprite(n, v, BASE, L, true); } catch (e) {} }); };
     const bio = (x, y) => { try { return P.bioAt ? P.bioAt(x, y) : ''; } catch (e) { return ''; } };
     for (const t of P.traps || []) if (t.kind === 'saw' && t.x0 != null) { const L = lightOf(bio(t.x, t.y)); job('rail', railKey(t), L); job('blade', 1, L); job('sheen', 1, L); }
-    for (const h of P.hazards || []) if (!h.area && (h.fam === 'spikes' || /spikes|thorns/.test(h.kind))) { const L = lightOf(bio(h.x, h.y)), k = h.kind === 'icespikes' || h.kind === 'thorns' ? h.kind : 'spikes'; job('plate', k, L); job('pins', k, L); }
+    for (const h of P.hazards || []) if (!h.area && (h.fam === 'spikes' || /spikes|thorns/.test(h.kind))) { const L = lightOf(bio(h.x, h.y)), k = h.kind === 'icespikes' || h.kind === 'thorns' ? h.kind : 'spikes'; if (k === 'thorns' && HAS_W && window.GARP_HD && GARP_HD.on()) continue; /* vNEXT HD */ job('plate', k, L); job('pins', k, L); }
     return jobs; }
 
   const API = { saw, spikes, pot, hit, broke, lay, warm, release, install, lightOf, OLD, DEF, LT, LOOK,
