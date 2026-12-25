@@ -7,8 +7,9 @@
    bone spikes and a lunging bite. Everything a guard is and does at a gate is 31b10's (the adapter, moves, ground, scale, effects, voice, words, fall), how he is stood there is 339's way:
    riftFight (20m) has made the lesser boss, EVIL_MINI (20zz9) arms him (post, waking, leash, plate, the seal, his fall), the beast takes over what he does and how he looks.
    ONE LINE A GUARD in LINES: take one away and the old one is back.
-   HIS NUMBERS   life: of the old one's health, hard: of his blow's unit, by level 30, the level recommended here (tests/_dunhd-guards.js holds them to it): half as much again as a pack
-     leader's health, full ordinary moves 33 to 50 % of a level 30 pet, the sixth (under 60 % of his health) about 60 %. (The rift's own x 2 on every foe comes on top of both alike.)
+   HIS NUMBERS   life: of the old one's health, hard: of his blow's unit, by level 30, the level recommended here (tests/_dunhd-guards.js holds them to it). This rift doubles every foe's health
+     and blow at the last (20r monHpK, miniHpK, foeDmgK: 2; the Garden does not): counted in, what LANDS on a bare level 30 pet is 43 to 50 % for a full ordinary move and about 65 % for the
+     sixth (under 60 % of his health), as at the Garden's gates; the old guards' hardest took 36 to 57 %. Health: half as much again as a pack leader's.
    Without WebGL2, with window.__HD = 0 or without the forest's files: the old lesser bosses, whole.
    Tests: tests/_dunhd-guards.js (node), tests/_dunhd-guards-play.js (the game). ---------- */
 /* what the three rules files share: metres and local angles, as in 30g */
@@ -28,9 +29,9 @@ const DUN_G = (() => { const S = typeof AF_BOSS !== 'undefined' ? AF_BOSS.S : 0.
 var DUN_GUARDS = (() => {
   const G = typeof BEL_GUARDS !== 'undefined' ? BEL_GUARDS : null; if (!G || !G.add) return null;
   const LINES = {
-    road: { id: 'ashkar', nm: { name: 'Ashkar the Buried Bell-Scale', short: 'Ashkar', core: '#FFE9B8', cry: ['Hrrmm...', 'Dnnng...', 'Donnnng!'] }, sub: 'A road of engraved tablets has curled up before the gate, and every one of them is a bell', need: { 2: 2, 3: 4 }, lock: {}, band: 0, life: 0.29, hard: 1.81 },
-    flats: { id: 'cymbrel', nm: { name: 'Cymbrel the Red Echo', short: 'Cymbrel', core: '#FFE3F0', cry: ['Krrrr...', 'Eeee-i!', 'Eeeeeee-iii!'] }, sub: 'She opens a sun of rose crystal at the gate, and the whole flat answers', need: {}, lock: {}, band: 0, life: 0.265, hard: 1.95 },
-    barrows: { id: 'morrow', nm: { name: 'Morrow the Barrow Jackal', short: 'Morrow', core: '#D8FFC8', cry: ['Hhhhh...', 'Ow-ooo...', 'Aw-oooooo!'] }, sub: 'He has carried the last lantern of the graves to the gate and lets nobody by', need: {}, lock: {}, band: 0, life: 0.22, hard: 1.60 },
+    road: { id: 'ashkar', nm: { name: 'Ashkar the Buried Bell-Scale', short: 'Ashkar', core: '#FFE9B8', cry: ['Hrrmm...', 'Dnnng...', 'Donnnng!'] }, sub: 'A road of engraved tablets has curled up before the gate, and every one of them is a bell', need: { 2: 2, 3: 4 }, lock: {}, band: 0, life: 0.29, hard: 0.90 },
+    flats: { id: 'cymbrel', nm: { name: 'Cymbrel the Red Echo', short: 'Cymbrel', core: '#FFE3F0', cry: ['Krrrr...', 'Eeee-i!', 'Eeeeeee-iii!'] }, sub: 'She opens a sun of rose crystal at the gate, and the whole flat answers', need: {}, lock: {}, band: 0, life: 0.265, hard: 0.98 },
+    barrows: { id: 'morrow', nm: { name: 'Morrow the Barrow Jackal', short: 'Morrow', core: '#D8FFC8', cry: ['Hhhhh...', 'Ow-ooo...', 'Aw-oooooo!'] }, sub: 'He has carried the last lantern of the graves to the gate and lets nobody by', need: {}, lock: {}, band: 0, life: 0.22, hard: 0.80 },
   }, KEY = { 0: 'road', 3: 'flats', 6: 'barrows' }, OLD = { sandpet: 'road', echopet: 'flats', jawpet: 'barrows' };
   G.add(LINES); const KEYS = Object.keys(LINES), nameOf = key => LINES[key].nm;
   const EM = () => { try { return (typeof self !== 'undefined' && self.EVIL_MINI) || null; } catch (e) { return null; } }, SPEC = {};
