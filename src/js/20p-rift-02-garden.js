@@ -789,8 +789,11 @@
      as the Belfry's), its pictures painted on the loading screen (preload); without BELPROPS the old stone gate is drawn. */
   const doorKind = i => { const nx = Rf2.stages[i + 1]; return nx && nx.kind === 'boss' ? 'boss' : 'std'; };
   const DOORS = () => (typeof BEL_DOORS !== 'undefined' && BEL_DOORS && BEL_DOORS.stage && BEL_DOORS.themed) ? BEL_DOORS : null;
-  Rf2.everyStage = (X, self, H) => { const D = DOORS(), S = self.S || {}; if (!D || S.kind === 'boss' || !X.F.rift || X.F.rift.gate) return {};
+  /* vNEXT HD: a dungeon's gate is held by a beast of the Ancient Forest (339 GAR_GUARDS, in the lesser boss's body); null: the lesser boss as he was */
+  const es2 = (X, self, H) => { const D = DOORS(), S = self.S || {}; if (!D || S.kind === 'boss' || !X.F.rift || X.F.rift.gate) return {};
     const C = { t: 0, X, exitPos: () => H.exit() }; D.stage(X, C, doorKind(X.F.rift.stage), D.themed(X.F.biome || 'garden'));
     return { update(dt) { C.t += dt; D.tick(C, dt, !!self.done); }, door: C }; };
+  Rf2.everyStage = (X, self, H) => { const a = es2(X, self, H), S = self.S || {}; if (S.kind !== 'fight' || typeof GAR_GUARDS === 'undefined' || !GAR_GUARDS || !X.F.rift || X.F.rift.gate) return a; let L = null; try { L = GAR_GUARDS.place(X, self, H); } catch (e) { try { console.error('GAR_GUARDS', e); } catch (q) {} } if (!L) return a;
+    return Object.assign({}, a, { guard: L, update(dt) { if (a.update) a.update(dt); L.update(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); L.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); L.drawOver(c); } }); };
   Rf2.preload = P => { const D = DOORS(), S = P && P.S; if (!D || !S || S.kind === 'boss' || !P.F || !P.F.rift || P.F.rift.gate) return []; return D.warmDoor(P, doorKind(P.F.rift.stage), P.F.biome || 'garden'); };
 })();
