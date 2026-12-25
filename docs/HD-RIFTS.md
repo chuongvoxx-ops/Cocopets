@@ -126,5 +126,5 @@ The Pisces Anima remade as Samael was (31s1-31s3): new body, new ice, the same m
 | Part | Files |
 |---|---|
 | Body | 35a-levi-hd.js (`HDLV`, materials `levi` 3860-3899), 35b-levi-hd-draw.js (behind LEVI_GL, as 31s2 behind SAMAEL_GL) |
-| Powers' ice | 35c-levi-hd-fx.js (`levifx` 3900-3939): the four powers, Exodus, the boss's own moves and orbs |
+| Powers' ice | 35c-levi-hd-fx.js (crystals as pictures, `levifx` 3900-3901), 35c-levi-hd-fx2-pen.js (the light and the frost: one small program, two textures), 35c-levi-hd-fx3-play.js (`LEVI_FX`: 20g9's and 20zj2's records drawn; `LEVI_WARN`: the boss's warnings, plain 2D): the four powers, Exodus, the boss's own moves and orbs |
 | Gate | 35e-pisces-gate-hd.js (`pisgate` 3940-3979): basin, marble land, fish, marks, moon gate, bridge, dais, sky |
