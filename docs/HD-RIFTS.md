@@ -87,3 +87,44 @@ Pictures: `RIFT=garden HTML=test.html OUT=dir /home/claude/work/slot-side.sh nod
 
 
 Every part's files are named 331 .. 339 (32a-32d are the earth skills). The parts begun in December stand on gar-hd already (333a, 333b, 334, 335a, 336, 338): look at them first; go on from what is good. 332 (void) is unfinished: /home/claude/work/garden/wip/332-gar-void.js.
+
+## What the Garden's making taught (v649)
+* Every thing on the screen has an owner in the table below. In the Garden the island crossings belonged to nobody and were found in their old look on the last evening. When you see old art that nobody owns: say so at once.
+* A picture that is only LOOKED FOR (has it been painted?) and not drawn is let go after 20 s and never painted again: touch `p.at` and ask again (334 `has`), or `stay: 1` for what has nothing to show meanwhile (a stage's door).
+* While a new picture is still being painted show nothing or a soft stand-in, never the old art: the old stone gate for one second was seen and disliked.
+* The ground before a gate stays free of plants and rocks (339 `glade`): the guard, his red areas and the pet must be seen. A guard's colours stand out from his land.
+* Paint only where it shows: the void behind the islands cost a quarter of the frame until it was cut to the places where void is seen (332). At a stage's busiest spot at most 20 screens of 2D paint in all (`/tmp/who.js` counts them by the line that paints).
+* Red areas that cross are one red, not a darker one (a move's `union`).
+* The engine lays ground pictures only inside the map: a lip that hangs past the map's edge needs a strip of its own (331).
+* Notices are small pop-ups at the right (20b4 `notes`): a new monster's or trap's short words go into 20b4a.
+
+## The Mouth Beneath the Dunes (Rift 3): the design that stays
+A desert swallowed by the fossil jaw of something impossibly large. Islands of sand and stone over an abyss, joined by causeways and by the desert's own creatures and winds.
+Section 1 (`dunes`, stages 0-2): dusk under the jaw: ochre sand, black basalt, bleached bone, cyan resonance in the stone, amber; a hot rose and violet sky closed overhead by the jaw, its teeth hanging down.
+Section 2 (`mesa`, 3-5), the Rust Flats: white noon; cracked orange clay, huge layered red rocks, glowing pink crystals pushing out of the ground; a bleached blue sky, buttes, mirages.
+Section 3 (`nightdune`, 6-8), the Moonlit Dunes: the same sand at night, washed blue and dark; green fireflies, a large moon, galaxy and aurora-like dust; graves, bones that walk, glowing shrooms.
+The three must be told apart at a glance, and nothing here may look like the Garden or the Belfry: it is dry, wide, wind-carved, old; big quiet shapes, fine grain in the sand, sharp light and long shadows.
+Stages: 0 The Buried Road (dungeon), 1 the Sandstorm Flight (puzzle, side view: the pet flaps through ribs), 2 Sarrukh the Bloom Serpent, 3 The Rust Flats (dungeon), 4 the Echo Chamber (puzzle: six resonator stones), 5 Oneira the Listening Shell,
+6 The Moonlit Barrows (dungeon), 7 the Grub Mounds (puzzle: thirteen mounds), 8 Thul-Ammon the Sand Kraken (he seals the rift).
+Lights `dundusk`, `dunnoon`, `dunnight` (31a). Materials (300 + 250 x 3): `dunworld` 1050-1089, `dunprops` 1090-1149, `dunmech` 1150-1189, `dunmons` 1190-1229, `dunboss1` 1230-1264, `dunboss2` 1265-1299; the guards `dunashkar` 3980-4019, `duncymbrel` 4020-4059, `dunmorrow` 4060-4099.
+Pictures: `RIFT=dunes HTML=.. OUT=.. node tests/_rifthd-shots.js <one stage>`; the state to be replaced: `/home/claude/work/dune/before/`.
+
+| Part | Files | What, all of it |
+|---|---|---|
+| Ground | 341-dun-ground.js | floors of the three lands (wind ripples, drifts, hard pan, cracked clay plates, slabs of the buried road, bone and basalt breaking through, footpaths), banks, walls' ground and tops, lips and edges, the puzzles' floors (Echo Chamber's bowl, Grub Mounds' bowl, the Flight's sand), the three arenas' floors and rims, the stand-in, painting ahead |
+| Sky | 342-dun-sky.js | the far views of the three lands and arenas (jaw, sun, ranges, buttes, moon, galaxy), the abyss, the islands' undersides and hanging sand, causeways and bridges, sand veils, dust, heat, fireflies, light shafts, the Flight's scrolling canyon backdrop |
+| Props | 343*-dun-props*.js | every prop of the three lands (20r2's list), breakables, loot boxes, saws, spike plates and thorns of the floor, the nine traps (20r4), sand spouts, small set dressing at edges and walls |
+| Doors and puzzles | 344*-dun-mech*.js | exits' doors and gates in all three sections and their seal (20n9d, 20zz9), the Flight's ribs, cairns, amber and gusts, the six resonator stones and the jaw's hum, the mounds with grub and manta popping, altars and lifts |
+| Crossings | 344r-dun-rides.js | the thirteen rides (20zzk3d/e: worm, rib, fang, tooth; tumble, prism, devil, hoodoo; wyrm, hand, coffin, soul, spine), all landing pads and ends, routes, trails, bursts |
+| Monsters | 345*-dun-mons*.js | dune skitter, hollow grub, echo manta, dune skeleton, bone archer, the brood called by bosses, dune mound, tentacle anchor, their attacks' effects, leaders' marks |
+| Boss 1, 2 | 346*-dun-sarrukh*.js, 347*-dun-oneira*.js | Sarrukh, Oneira: new models, moves' effects, warnings, entrance, defeat |
+| Boss 3 | 348*-dun-thul*.js | Thul-Ammon: new model (head, eye, tentacles, anchors), effects, warnings, entrance, defeat, the Echo Sigil of the sealing (20m4 asks) |
+| Guards | 349-dun-guards.js (`DUN_GUARDS`), 349b, 349c, 349d | three beasts of the desert's own for Sand, Echo and Jaw: ASHKAR the Buried Bell-Scale (a pangolin of sandstone and brass tablets; stage 0), CYMBREL the Red Echo (a frilled lizard whose frill is panes of rose crystal; stage 3), MORROW the Barrow Jackal (a grave-lantern jackal of bone and green soul fire; stage 6); as 339 / 339b / 339c do it |
+
+## Leviathan and the Gate of Pisces (vNEXT)
+The Pisces Anima remade as Samael was (31s1-31s3): new body, new ice, the same moves, numbers and timings; the gate (20zj, the Silverline Basin) and its boss fight (20zj2) with it. The user's concept sheet is the guide for the look; it stays out of the repo.
+| Part | Files |
+|---|---|
+| Body | 35a-levi-hd.js (`HDLV`, materials `levi` 3860-3899), 35b-levi-hd-draw.js (behind LEVI_GL, as 31s2 behind SAMAEL_GL) |
+| Powers' ice | 35c-levi-hd-fx.js (`levifx` 3900-3939): the four powers, Exodus, the boss's own moves and orbs |
+| Gate | 35e-pisces-gate-hd.js (`pisgate` 3940-3979): basin, marble land, fish, marks, moon gate, bridge, dais, sky |

@@ -42,10 +42,12 @@ var AF_ART = (() => {
   const S = { programs: 0, compileMs: 0, src: 0, bakes: 0, frames: 0, bakeMs: 0, live: 0, tris: 0, flat: 0, fails: 0, why: '' };
   const RANGES = [[0, 39, 'core'], [40, 89, 'flora'], [90, 119, 'sky'], [120, 159, 'mons'], [160, 199, 'boss1'], [200, 239, 'boss2'], [240, 289, 'props']],
     /* v639 HD: the rifts' own (docs/HD-RIFTS.md): 250 numbers a rift, each range a program of its own, made only when its rift is entered (HD.rift's `ranges`) */
-    RIFT_IDS = 300; for (const [r, at] of [['bel', 300], ['gar', 800] /* v649 HD: Rift 2 */]) for (const [n, a, b] of [['world', 0, 39], ['props', 40, 99], ['mech', 100, 139], ['mons', 140, 179], ['boss1', 180, 214], ['boss2', 215, 249]]) RANGES.push([at + a, at + b, r + n]);
+    RIFT_IDS = 300; for (const [r, at] of [['bel', 300], ['gar', 800] /* v649 HD: Rift 2 */, ['dun', 1050] /* vNEXT HD: Rift 3 */]) for (const [n, a, b] of [['world', 0, 39], ['props', 40, 99], ['mech', 100, 139], ['mons', 140, 179], ['boss1', 180, 214], ['boss2', 215, 249]]) RANGES.push([at + a, at + b, r + n]);
   RANGES.push([3600, 3639, 'samael']);   /* v646 HD: the Aries Anima (31s1): made only when he is there */
   RANGES.push([3700, 3739, 'earthgh'], [3740, 3779, 'earthmh'], [3780, 3819, 'earthcc']);   /* v647 HD: the Earth skills God's Hand, Mercury's Hammer, Crystal Coronation (32a..32d, docs/EARTH-HD.md): each made only for a pet that wears it */
   RANGES.push([3820, 3859, 'garpavo']);   /* v649 HD: Pavonis the Stained Star, the Glassless Conservatory's guard (339c): made only for that stage */
+  RANGES.push([3980, 4019, 'dunashkar'], [4020, 4059, 'duncymbrel'], [4060, 4099, 'dunmorrow']);   /* vNEXT HD: the three guards of Rift 3's gates (349b..349d): each made only for its stage */
+  RANGES.push([3860, 3899, 'levi'], [3900, 3939, 'levifx'], [3940, 3979, 'pisgate']);   /* vNEXT HD: Leviathan, the Pisces Anima (35a), his powers' ice (35c), the Gate of Pisces (35e): made only where they are */
   const MAX_BONES = 48;
 
   /* ======================= vectors, seeds, curves ======================= */

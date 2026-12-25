@@ -78,3 +78,13 @@ if (typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.garden) {
     ranges: c => ['core', 'garworld', 'garprops', 'garmech', 'garmons'].concat(c.stage === 2 || c.stage === 5 ? 'garboss1' : c.stage === 8 ? 'garboss2' : [], typeof GAR_GUARDS !== 'undefined' && GAR_GUARDS ? GAR_GUARDS.ranges(c.stage) : []),
     light: (X, self) => { const S = (self && self.S) || {}, b = S.biome || X.F.biome; return b === 'garden3' ? 'garsapph' : b === 'garden2' ? 'garjade' : 'gargrove'; } });
 }
+/* ---------- the Mouth Beneath the Dunes (Rift 3, vNEXT HD): a desert swallowed by a fossil jaw. Its parts are the files 34*: ---------- */
+/* section 1: a low amber sun under the jaw, violet shadows, a rose sky; section 2: the white noon sun of the Rust Flats, rust shadows, pink off the crystals; section 3: a cold moon, navy shadows, a green rim from the fireflies (20r2's three lights) */
+HD.light('dundusk', { l: [-0.60, -0.14, 0.79], key: [1.66, 1.26, 0.86], sky: [0.46, 0.34, 0.52], gnd: [0.40, 0.26, 0.14], rim: [1.10, 0.62, 0.44], shade: [0.22, 0.11, 0.24], ink: [0.09, 0.05, 0.08] });
+HD.light('dunnoon', { l: [-0.52, -0.12, 0.85], key: [1.72, 1.52, 1.24], sky: [0.44, 0.50, 0.62], gnd: [0.46, 0.22, 0.12], rim: [1.12, 0.52, 0.86], shade: [0.26, 0.09, 0.08], ink: [0.10, 0.04, 0.03] });
+HD.light('dunnight', { l: [-0.60, -0.14, 0.79], key: [1.10, 1.24, 1.60], sky: [0.26, 0.36, 0.70], gnd: [0.12, 0.20, 0.34], rim: [0.52, 1.10, 0.56], shade: [0.06, 0.09, 0.26], ink: [0.03, 0.04, 0.11] });
+if (typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.dunes) {
+  HD.rift('dunes', { cap: 24e6, /* stages 0, 3, 6 the dungeons (a guard each), 1 the Sandstorm Flight, 4 the Echo Chamber, 7 the Grub Mounds, 2 Sarrukh and 5 Oneira (dunboss1), 8 Thul-Ammon (dunboss2) */
+    ranges: c => ['core', 'dunworld', 'dunprops', 'dunmech', 'dunmons'].concat(c.stage === 2 || c.stage === 5 ? 'dunboss1' : c.stage === 8 ? 'dunboss2' : [], typeof DUN_GUARDS !== 'undefined' && DUN_GUARDS ? DUN_GUARDS.ranges(c.stage) : []),
+    light: (X, self) => { const S = (self && self.S) || {}, b = S.biome || X.F.biome; return b === 'nightdune' ? 'dunnight' : b === 'mesa' ? 'dunnoon' : 'dundusk'; } });
+}
