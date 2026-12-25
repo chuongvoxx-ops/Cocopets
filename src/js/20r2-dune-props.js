@@ -739,18 +739,18 @@ var DUNE_PROPS = (() => {
     const lip = bio === 'nightdune' ? '190,215,255' : bio === 'mesa' ? '255,220,170' : '255,226,170';
     if (!isWall(x, y - 1)) { c.fillStyle = `rgba(${lip},.16)`; c.fillRect(X, Y, T + 0.5, Math.max(1, T * 0.06)); }
     if (!isWall(x - 1, y)) { c.fillStyle = `rgba(${lip},.09)`; c.fillRect(X, Y, Math.max(1, T * 0.05), T); } if (!isWall(x + 1, y)) { c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(X + T * 0.94, Y, T * 0.06, T); } }; }
-  function landCliff(bio) { return function (c, x, y, X, Y, T, lw, B, isGap) { if (typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle()) return;   /* v509 DS: (Rift 3's islands draw their own cliffs) */
+  function landCliff(bio) { return function (c, x, y, X, Y, T, lw, B, isGap) { if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) return;   /* vNEXT HD: (342: the hanging rock is modelled, in the far view) */ if (typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle()) return;   /* v509 DS: (Rift 3's islands draw their own cliffs) */
     const t = tex('cliff:' + bio, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const rr = T * 0.38, l = isGap && isGap(x - 1, y) ? rr : 0, r = isGap && isGap(x + 1, y) ? rr : 0, sx = md(x, WN) * P, k = P / T;
     c.save(); if (l || r) { c.beginPath(); c.moveTo(X + l, Y - 1); c.lineTo(X + T - r, Y - 1); c.lineTo(X + T - r * 0.6, Y + T * 1.3); c.lineTo(X + l * 0.6, Y + T * 1.3); c.closePath(); c.clip(); }
     c.drawImage(t.cv, sx, 0, P, t.cv.height, X, Y - T * 0.02, T, t.cv.height / k); c.restore(); }; }
 
-  function landBridge(bio) { return function (c, x, y, X, Y, T, isGap, tt) { const t = tex('bridge:' + bio, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landBridge(bio) { return function (c, x, y, X, Y, T, isGap, tt) { if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on() && DUN_SKY.owns(x, y)) return;   /* vNEXT HD: (342: the causeways are models, laid whole) */ const t = tex('bridge:' + bio, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const gNS = isGap(x, y - 1) || isGap(x, y + 1), gWE = isGap(x - 1, y) || isGap(x + 1, y), TB = typeof T_BRIDGE !== 'undefined' ? T_BRIDGE : -1;
     const run = (dx, dy) => { let n = 0; for (const s of [-1, 1]) for (let k = 1; k <= 6 && tt(x + dx * k * s, y + dy * k * s) === TB; k++) n++; return n; };
     const horiz = gNS && !gWE ? true : gWE && !gNS ? false : run(1, 0) >= run(0, 1);
     c.save(); c.translate(X, Y); if (!horiz) c.transform(0, 1, 1, 0, 0, 0); c.drawImage(t.cv, md(horiz ? x : y, 2) * P, 0, P, P, 0, 0, T + 0.02, T + 0.02); c.restore(); }; }
-  function landBridgeEdge(bio) { return function (c, x, y, X, Y, T) { const t = tex('bunder:' + bio, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landBridgeEdge(bio) { return function (c, x, y, X, Y, T) { if (typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) return;   /* vNEXT HD */ const t = tex('bunder:' + bio, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     c.drawImage(t.cv, md(x, 2) * P, 0, P, t.cv.height, X, Y - T * 0.02, T + 0.02, t.cv.height * T / P); }; }
 
   /* ======================= the engine's props, the lands, the decals: installed ======================= */
