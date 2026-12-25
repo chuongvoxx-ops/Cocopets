@@ -5482,7 +5482,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
     if (ok === false && why === 'context lost' && performance.now() - lostAt > 1500) { cv = null; gl = null; PR = null; PRW = null; ok = null; why = ''; RUN = null; /* v440 SQ */ }
     if (ok === false) return false; if (ok === null) { try { ok = build(); } catch (e) { ok = false; why = String(e && e.message || e); try { console.warn('Nidhogg GFX: ' + why); } catch (e2) {} } } return !!ok && (!soft || f === 1); }
   const LOWQ = () => typeof st !== 'undefined' && st && !!st.lowFx;
-  const GQK = () => { try { return typeof GQ !== 'undefined' && window.__SP_OFF !== 1 && typeof arc !== 'undefined' && !!arc.game && arc.mode === 'dungeon' ? Math.max(0.6, GQ.fgK()) : 1; } catch (e) { return 1; } };   /* (v439 SP) */
+  const GQK = () => { try { return typeof GQ !== 'undefined' && window.__SP_OFF !== 1 && typeof arc !== 'undefined' && !!arc.game && arc.mode === 'dungeon' ? Math.max(0.6, GQ.fgK()) * (typeof SURGE !== 'undefined' ? SURGE.k() : 1) /* v643: a pile of effects */ : 1; } catch (e) { return 1; } };   /* (v439 SP) */
   /* the batch: light quads and smoke quads, 12 floats a vertex */
   const RGB = new Map(), rgbOf = h => { let v = RGB.get(h); if (!v) { const q = hexRGB(h || '#FF7A2E'); v = [q[0] / 255, q[1] / 255, q[2] / 255]; RGB.set(h, v); } return v; };
   const QV = [[-1, -1], [1, -1], [-1, 1], [-1, 1], [1, -1], [1, 1]];
@@ -5772,7 +5772,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       const SQ = sqOn(), GC = !!c.canvas && c.canvas.id === 'arcCanvas'; if (SQ && GC) hook(c);
       const DEF = SQ && GC && ARM && HOOKED.has(c) && !pfOff() && !(Q.rl && Q.rl.length) && !CLIPS.length && (LZ || ((!c.filter || c.filter === 'none') && !(c.shadowBlur > 0 && c.shadowColor && !/,\s*0\)$|transparent/.test(c.shadowColor))));
       if (RUN && (!DEF || RUN.c !== c || RUN.W !== W || RUN.H !== Hh || RUN.sm !== c.imageSmoothingEnabled)) layRun();
-      { const AW = W + 8, AH = Hh * 2 + 8; if (!SQ) { if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; } } else if (GC) { if (cv.width !== AW || cv.height !== AH) { cv.width = AW; cv.height = AH; } } else if (cv.width < W || cv.height < Hh || cv.width * cv.height > 3 * AW * AH) { cv.width = W; cv.height = Hh; } }
+      { const AW = W + 8, AH = Hh * 2 + 8; if (!SQ) { if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; } } else if (GC) { if (cv.width < AW || cv.height < AH || (cv.width !== AW && cv.width * cv.height > 5.6 * AW * AH)) /* v643: (SURGE's smaller layer in the corner of the same canvas: nothing made anew in the middle of a pile) */ { cv.width = AW; cv.height = AH; } } else if (cv.width < W || cv.height < Hh || cv.width * cv.height > 3 * AW * AH) { cv.width = W; cv.height = Hh; } }
       if (DEF && !RUN) RUN = { c, W, H: Hh, sm: c.imageSmoothingEnabled, n: 0, segs: [], x: 0, y: 0, sh: 0, AW: cv.width, AH: cv.height };
       if (DEF) RUN.n++;
       const OY = cv.height - Hh;   /* (v440 SQ: the layer drawn in the canvas's top-left corner: GL's rows run from the bottom) */

@@ -235,6 +235,31 @@ const PERF = (() => {
    particle's own life) is untouched, every dangerous thing keeps its picture, and nothing it skips draws the game's dice (a skipped
    item that would have drawn them the first time it was drawn draws them the same). Its state shows in the frame counter's details.
    window.__FXB = 0 (or __SQ_OFF / __SP_OFF): off; window.__FXB_LIMIT: a fixed limit (tests) */
+/* ---------- (v643) SURGE: a pile of effects made cheaper at once, for as long as it lasts ----------
+   The user (iPhone, 60 fps): "It happens every time I stack the earth's skills God's Hand, Coronation and the hammer attack ... second and third time it
+   drops to 19 fps for a second or two". Counted (tests/_earth-each.js): one of them lays 1 to 2.5 screens of the painter's layers a frame, the three
+   together 4, nothing left over from cast to cast. GQ's Auto needs three seconds of slow frames before it acts, so such a dip was over first.
+   SURGE looks at every frame: the painter's layers (FXB's ess, in screens) and the time since the last frame. While layers are deep AND frames come late
+   (two over 24 ms), the painter's layers alone are drawn at 0.72, then at 0.45 of their sharpness (a fifth of the pixels in the heavy shaders; tests/_earth-surge.js shows them side by side); the
+   depth at which that was needed is remembered, so the next pile starts at that step instead of stuttering first. It goes back up as soon as the
+   layers are thin again. Background, creatures, pets, words and warnings' shapes keep their sharpness; no effect, hit or timing changes. Off in High.
+   window.__SURGE: 1 | 0.75 | 0.5 fixes it (tests); 0: off ---------- */
+const SURGE = (() => {
+  const K = [1, 0.72, 0.45]; let step = 0, slow = 0, calm = 0, up = -1e9, learnt = [1e9, 1e9, 1e9], n = 0, ups = 0, down = -1e9, hold = 400;
+  const flag = () => { try { return window.__SURGE; } catch (e) { return undefined; } };
+  const on = () => { try { return flag() !== 0 && window.__SP_OFF !== 1 && typeof GQ !== 'undefined' && GQ.mode() !== 'high'; } catch (e) { return false; } };
+  /* one drawn frame of a fight: iv ms since the last one, ess the layers it laid (screens), paced: at a steady 30 on purpose */
+  function tick(iv, ess, paced) { if (!on()) { step = 0; return; } const now = performance.now(), late = iv > (paced ? 45 : 24) && iv < 250;
+    if (ess > 1) slow = late ? slow + 1 : Math.max(0, slow - 0.34); else slow = 0;
+    if (late && slow >= 2 && step < 2) { step++; slow = 0; calm = 0; ups++; if (now - down < 1500) hold = Math.min(2400, hold * 2); up = now; learnt[step] = Math.min(learnt[step], ess * 0.9); if (step === 2) learnt[1] = Math.min(learnt[1], learnt[2]); return; }
+    /* a pile as deep as one that needed a step before: at once, before it stutters */
+    if (step < 2 && ess >= learnt[step + 1]) { step++; slow = 0; calm = 0; ups++; up = now; return; }
+    /* back up: the layers well under the depth that needed this step, for a quarter of a second, and not right after a step down */
+    calm = step && ess < Math.max(0.8, learnt[step] * 0.75) ? calm + 1 : 0; if (calm > 14 && now - up > hold) { step--; calm = 0; down = now; }
+    if (!step && ess < 0.5 && now - up > 8000) hold = 400;
+    if (++n > 36000) { n = 0; learnt = [1e9, 1e9, 1e9]; } }   /* (ten minutes of fights: what was learnt is asked again) */
+  return { tick, k: () => { const f = flag(); return f > 0 ? f : on() ? K[step] : 1; }, get step() { return step; }, get ups() { return ups; }, get learnt() { return learnt; }, reset() { step = slow = calm = 0; learnt = [1e9, 1e9, 1e9]; } };
+})();
 const FXB = (() => {
   const LIM = [9, 6.5, 4.5, 4.5], FLOOR = [0.12, 0.3, 0.5];   /* (screens of coverage a frame by quality level: High, Balanced, Performance, paced; a heavy Garden fight lays 4-7 screens of GPU layers) */
   const off = () => { try { return window.__FXB === 0 || window.__SQ_OFF === 1 || window.__SP_OFF === 1; } catch (e) { return true; } };
@@ -242,7 +267,7 @@ const FXB = (() => {
   const own = () => { hs = (Math.imul(hs, 1664525) + 1013904223) >>> 0; return hs / 4294967296; };
   /* the top of a fight's frame (20b draw): W, H the view (css px); the targets for this frame from the last one's demand */
   function begin(W, H) { const was = on; on = !off(); fr = performance.now(); for (let t = 0; t < 3; t++) { if (was) DP[t] = DEM[t]; DEM[t] = 0; } nP = n; cutP = cut; n = 0; cut = 0;   /* (a frame drawn with the budget off measured nothing: the last measure kept) */
-    let L = 9; try { L = window.__FXB_LIMIT > 0 ? window.__FXB_LIMIT : LIM[typeof GQ !== 'undefined' ? GQ.level() : 0]; } catch (e) {} lim = L;
+    let L = 9; try { L = window.__FXB_LIMIT > 0 ? window.__FXB_LIMIT : LIM[typeof GQ !== 'undefined' ? GQ.level() : 0]; } catch (e) {} if (SURGE.step) L *= SURGE.step > 1 ? 0.55 : 0.75;   /* v643: fewer small decorations too while a pile is on */ lim = L;
     let e = 0; try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX, cv = typeof arcCanvas !== 'undefined' ? arcCanvas : null; if (F && F.stats && cv) { e = (F.stats.cpxF || 0) / Math.max(1, cv.width * cv.height); F.stats.cpxF = 0; } } catch (er) {}
     ess = e; used = ess + DP[0] + DP[1] + DP[2]; area = Math.max(1, W * H); cx = W / 2; cy = H / 2; rd = 1 / Math.max(1, Math.hypot(cx, cy));
     let over = on ? used - lim : 0;
@@ -253,6 +278,6 @@ const FXB = (() => {
     let w = 1; if (x != null) { const d = Math.hypot(x - cx, y - cy) * rd; if (d > 0.5) w += (d - 0.5) * 1.6; } if (a != null && a < 0.35) w += 0.35;
     if (h * w < k) return true; cut++; return false; }
   const keep = (o, tier, px2, x, y, a) => keepH(o.__fh != null ? o.__fh : (o.__fh = own()), tier, px2, x, y, a);
-  return { begin, keep, keepH, get on() { return on && performance.now() - fr < 500; } /* (only within a fight's frames: a picture drawn elsewhere, a studio, a menu, is never thinned) */, get k() { return K; }, line() { return `fx ${used.toFixed(1)}/${lim} scr (layers ${ess.toFixed(1)}) · thinned ${cutP}/${nP}${on && K[0] < 0.999 ? ' · ' + K.map(v => Math.round(v * 100)).join('/') + '%' : ''}${on ? '' : ' · off'}`; }, state: () => ({ on, lim, ess, used, n, cut, nP, cutP, k: K.slice(), dem: DP.slice() }) };
+  return { begin, keep, keepH, get on() { return on && performance.now() - fr < 500; } /* (only within a fight's frames: a picture drawn elsewhere, a studio, a menu, is never thinned) */, get k() { return K; }, get ess() { return ess; }, line() { return `fx ${used.toFixed(1)}/${lim} scr (layers ${ess.toFixed(1)}) · thinned ${cutP}/${nP}${on && K[0] < 0.999 ? ' · ' + K.map(v => Math.round(v * 100)).join('/') + '%' : ''}${on ? '' : ' · off'}${SURGE.step ? ' · pile ' + Math.round(SURGE.k() * 100) + '%' : ''}`; }, state: () => ({ on, lim, ess, used, n, cut, nP, cutP, k: K.slice(), dem: DP.slice() }) };
 })();
-if (typeof self !== 'undefined') { self.GQ = GQ; self.PERF = PERF; self.FXB = FXB; /* v440 SQ */ }
+if (typeof self !== 'undefined') { self.GQ = GQ; self.PERF = PERF; self.FXB = FXB; self.SURGE = SURGE; /* v440 SQ */ }
