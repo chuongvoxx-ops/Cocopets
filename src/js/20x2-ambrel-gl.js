@@ -274,7 +274,8 @@ const AMBREL_GL = (() => {
   /* ================= the fight on the GPU: its pose from the fight's memory, its effects on the FGFX painter ================= */
   const GOLD = '#FFD36B', CREAM = '#F2D8A1', ROSE_HI = '#D98FB5', MOON = '#F4EEFF', MOTE_A = '#C86BFF', MOTE_B = '#FF86E8', SMOKE = '#140820', PLUMD = '#2A1036';
   const MOTES = [0, 1, 2, 3, 4, 5, 6].map(j => ({ ph: j * 0.9, w: 0.8 + (j % 4) * 0.12, tilt: 0.3 + (j % 3) * 0.22, rot: j * 0.47, ra: 1.5 + (j % 2) * 0.3, col: j % 2 ? MOTE_A : MOTE_B }));
-  const on = () => AMB.on() && !!K.fg();
+  const HDo = () => (typeof HDAM !== 'undefined' && HDAM && HDAM.ready && HDAM.ready() ? HDAM : null);   /* vNEXT HD: the new body and its effects (337), posed by these numbers; without them the look of before */
+  const on = () => !!HDo() || (AMB.on() && !!K.fg());
   /* the pose from the fight's memory (the 2D Ambrel's own numbers: mothFrame and drawMoth) */
   function poseOf(FX, m, M, t) { const bt = M.bt || t, g = M.ground || 0, hs = m.hitSq || 0, roar = M.roar || 0, menace = M.menace || 0, E = M.gbEnd, alt0 = M.alt == null ? 2.4 : M.alt;
     const bob = Math.sin(bt * 1.7) * 0.12 * (1 - g), hover = Math.sin((M.wph || 0) * 0.5) * 0.04 * (1 - g), me = FX.me || { x: m.x, y: m.y + 5 };
@@ -289,7 +290,7 @@ const AMBREL_GL = (() => {
       P.fold = 0; P.flare = Math.max(0, 1 - u * 2); P.fade = cl((u - 1.9) / 0.9); P.alpha = 1 - cl((u - 2.55) / 0.7); P.wph = (M.wph || 0) + u * 3; P.sq = [1 + fall * 0.08, 1 + fall * 0.08, 1 - fall * 0.1]; }
     return P; }
   /* the boss itself: the model (null: the caller draws its 2D picture) */
-  function paint(c, FX, m, X, Y, T, t, corpse) { const M = FX.mem; if (!M || (m.dead && !corpse)) return !!m.dead;
+  function paint(c, FX, m, X, Y, T, t, corpse) { const HK = HDo(); if (HK && HK.paint(c, FX, m, X, Y, T, t, corpse)) return true;   /* vNEXT HD */ const M = FX.mem; if (!M || (m.dead && !corpse)) return !!m.dead;
     const P = poseOf(FX, m, M, t), o = { T, sx: v => X + (v - m.x) * T, sy: v => Y + (v - m.y) * T, t: P.bt, flash: m.flash > 0 ? 1 : 0 };
     return !!draw(c, m, P, o); }
   /* ---- the effects ---- */
@@ -312,7 +313,9 @@ const AMBREL_GL = (() => {
       Q.smoke(e[0] + Math.cos(th) * dist * 1.1, e[1] + Math.sin(th) * dist * 0.85, sz, (front ? 0.32 : 0.62) * (1 + roar * 0.4) * fadeE, i * 1.7, i % 3 ? SMOKE : PLUMD, 0.15); } }
   /* the floor's pass (the arena's overlay: under everything standing): the tells, the lanes, the beam's stripe, the pools of
      lantern light, the dark and the far motes behind the ball */
-  function ground(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!M || !m || !on()) return false; const F = K.fg(), Q = F.begin(c, null), C = FX.C, lf = K.lowFx(), e = eyeAt(FX, m, M, T), fast = FX.S.fast || 1;
+  function ground(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!M || !m) return false; const HK = typeof HDAM !== 'undefined' && HDAM && HDAM.ground ? HDAM.ground(c, FX, T, t) : false;   /* vNEXT HD: marks and the lanes' dust, then the warnings as the forest's and the Belfry's (one soft red area, no outline: HDGA.warnAt), and nothing of the old light */
+    if (HK) return true; if (!on()) return false;
+    const F = K.fg(), Q = F.begin(c, null), C = FX.C, lf = K.lowFx(), e = eyeAt(FX, m, M, T), fast = FX.S.fast || 1;
     try {
       // the lure lanterns' light on the moss, and its own lanterns' rose pool under it
       for (const o of FX.S.objs) if (o.kind === 'lantern' && !o.dead) { const X = FX.sx(o.x), Y = FX.sy(o.y), fl = 0.8 + 0.12 * Math.sin(t * 21 + o.idx) + 0.08 * Math.sin(t * 6.3 + o.idx); Q.glow(X, Y + T * 0.1, T * 2.4, ROSE_HI, 0.2 * fl, 0.5); Q.glow(X, Y + T * 0.05, T * 0.9, '#FFE0EE', 0.18 * fl, 0.5); }
@@ -345,7 +348,7 @@ const AMBREL_GL = (() => {
     return true; }
   /* the upper pass (the fight's drawFx, over everything): the near motes and smoke, its lanterns' light, the Moonbeam's sheet
      and ray, the dive's streak, the storm's bursts, the grounded fall, the roar, the defeat's dissolve, the lures' light */
-  function upper(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!M || !m || !on()) return false; const F = K.fg(), Q = F.begin(c, null), lf = K.lowFx(), e = eyeAt(FX, m, M, T), bt = M.bt || t, E = M.gbEnd, alive = !m.dead || E;
+  function upper(c, FX, T, t) { const HK = HDo(); if (HK && HK.over(c, FX, T, t)) return true;   /* vNEXT HD */ const M = FX.mem, m = FX.m; if (!M || !m || !on()) return false; const F = K.fg(), Q = F.begin(c, null), lf = K.lowFx(), e = eyeAt(FX, m, M, T), bt = M.bt || t, E = M.gbEnd, alive = !m.dead || E;
     try {
       for (const o of FX.S.objs) if (o.kind === 'lantern' && !o.dead) { const X = FX.sx(o.x), Y = FX.sy(o.y) - T * 1.25 + Math.sin(t * 2.3 + o.idx * 1.3) * T * 0.1, fl = 0.8 + 0.12 * Math.sin(t * 21 + o.idx) + 0.08 * Math.sin(t * 6.3 + o.idx); Q.glow(X, Y, T * 1.5, ROSE_HI, 0.32 * fl); Q.glow(X, Y, T * 0.5, '#FFF0F6', 0.4 * fl); }
       if (alive) {
@@ -380,12 +383,12 @@ const AMBREL_GL = (() => {
     } finally { F.flush(c); }
     return true; }
   /* a lure lantern on the floor (a lantern on a floating seed-pod), from its kept picture */
-  function lure(c, FX, o, X, Y, T, t) { if (!on()) return false; const cracked = 1 - o.hp / o.maxhp > 0.3, r = lurePic(c, T, true, cracked); if (!r) return false;
+  function lure(c, FX, o, X, Y, T, t) { const HK = HDo(); if (HK && HK.lure(c, FX, o, X, Y, T, t)) return true;   /* vNEXT HD */ if (!on() || !AMB.on()) return false; const cracked = 1 - o.hp / o.maxhp > 0.3, r = lurePic(c, T, true, cracked); if (!r) return false;
     const P = r.P, f = r.f, sw = Math.sin(t * 1.8 + o.idx) * 0.1, bob = Math.sin(t * 2.3 + o.idx * 1.3) * T * 0.1;
     c.save(); c.fillStyle = 'rgba(10,6,4,.3)'; c.beginPath(); c.ellipse(X, Y + T * 0.1, T * 0.45, T * 0.18, 0, 0, TAU); c.fill();
     c.translate(X, Y - T * 0.25 + bob); c.rotate(sw); c.drawImage(P.cv, 0, 0, P.cv.width, P.cv.height, P.bx0 * f, P.by0 * f - T * 0.0, P.bw * f, P.bh * f); c.restore(); return true; }
   /* a scale of the Scale Storm (an enemy shot painting itself on the dungeon's GPU pass): a pearl scale tumbling as it flies */
-  function scalePaint(Q, X, Y, r, T, b) { const a = Math.atan2(b.vy, b.vx), s = T * 0.42, ca = Math.cos(a), sa = Math.sin(a), sd = (b.x * 7.3 + b.y * 3.1) % 6.28;
+  function scalePaint(Q, X, Y, r, T, b) { const HK = HDo(); if (HK && HK.scale(b)) return true;   /* vNEXT HD: a baked scale (337's over) */ const a = Math.atan2(b.vy, b.vx), s = T * 0.42, ca = Math.cos(a), sa = Math.sin(a), sd = (b.x * 7.3 + b.y * 3.1) % 6.28;
     Q.glow(X, Y, s * 2.4, ROSE_HI, 0.35); Q.quad(178, X, Y, ca * s, sa * s, -sa * s * 0.8, ca * s * 0.8, '#FFE9F4', 1, (b.t || 0) * 9 + sd, sd, 0); Q.glow(X, Y, s * 0.4, '#FFFFFF', 0.5); return true; }
   /* the fight's end on the GPU: it falls where it was, the corpse kept on the floor (a prop) while it dissolves */
   function fall(FX, m) { const M = FX.mem; if (!M || M.gbEnd || !on()) return false; M.gbEnd = { t: 0, z0: (M.alt == null ? 2.4 : M.alt) + 0.1, hd: M.hd == null ? Math.PI / 2 : M.hd, zEnd: 0.8 }; M.gbCorpse = { kind: 'gbcorpse', x: m.x, y: m.y + 0.05 }; FX.S.props.push(M.gbCorpse); return true; }
