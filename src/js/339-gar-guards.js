@@ -1,11 +1,11 @@
-/* ---------- GAR_GUARDS: three beasts of the Ancient Forest at the Garden's gates (Rift 2, vNEXT HD) ----------
+/* ---------- GAR_GUARDS: two beasts of the Ancient Forest and one of the Garden's own at its gates (Rift 2, vNEXT HD) ----------
    The dungeons' lesser bosses, Rift-touched Cocopets, give their places to
        orchard   the Egg Orchard               Briar  -> Vesperax    an orchid mantis among the egg trees
-       conserv   the Glassless Conservatory    Dust   -> Raku        he who sat on the Belfry's lift, in the jade moon's light and with a name of the garden
+       conserv   the Glassless Conservatory    Dust   -> Pavonis     the Stained Star, a peacock of broken panes: no beast of the forest, his own (339b, 339c)
        walks     the Thorn Walks               Root   -> Thornwake   the thorned bison in his own maze
    Everything a beast is and does at a gate is 31b10's (BEL_GUARDS: the adapter, moves, ground, scale, effects, voice, words, fall): this file gives it three lines more,
    and the rift's own way of standing somebody at a gate: riftFight (20m) has made the lesser boss, EVIL_MINI (20zz9) arms him (post, waking, leash, plate, the seal on
-   the gate, his fall), the beast takes over what he does and how he looks. ONE LINE A GUARD in LINES: take one away and the old one is back (Raku holds the Belfry's lift too: another beast here is another `id`, name and line in `conserv`).
+   the gate, his fall), the beast takes over what he does and how he looks. ONE LINE A GUARD in LINES: take one away and the old one is back (`nm`: a name of its own, `id`: AF_BOSS.of(id), the forest's or a guest's).
    HIS NUMBERS   life: of the old one's health, hard: of his blow's unit, by level 20, the level recommended here (`numbers` in tests/_garhd-guards.js holds them to it):
      a pack leader (an elite) here: the milkcap 58,000 health, one charge about 38 % of a level 20 pet's health; the old guards 211,000 to 333,000 health
      a guard has half as much again as the milkcap leader, his full ordinary moves take 33 to 50 %, the sixth (under 60 % of his health) about 60 %.
@@ -15,7 +15,7 @@ var GAR_GUARDS = (() => {
   const G = typeof BEL_GUARDS !== 'undefined' ? BEL_GUARDS : null; if (!G || !G.add) return null;
   const LINES = {
     orchard: { id: 'vesperax', nm: { name: 'Vesperax', short: 'Vesperax', core: '#FFF0F8', cry: ['Tsss...', 'Skrii!', 'Skriiiii!'] }, sub: 'An orchid mantis has folded herself among the egg trees and waits at the gate', need: { 1: 6 }, lock: { 2: 0.65 }, band: 0, life: 0.40, hard: 1.95 },
-    conserv: { id: 'raku', nm: { name: 'Raku the Moon Thief', short: 'Raku', core: '#EAFFF6', cry: ['Hoo...', 'Hoo-ha!', 'Hraaah!'] }, sub: 'The red-handed ape followed the falling stars here and will not share them', need: {}, lock: { 0: 0.45, 5: 0.7 }, band: 0, life: 0.36, hard: 2.05, tint: [0.80, 1.03, 0.97] },
+    conserv: { id: 'pavonis', nm: { name: 'Pavonis the Stained Star', short: 'Pavonis', core: '#EFFFF6', cry: ['Krrrk...', 'Kee-yaw!', 'Keee-yaaaw!'] }, sub: 'The broken glasshouse has put its panes together and grown a star in every eye', need: {}, lock: {}, band: 0, life: 0.36, hard: 2.05 },
     walks: { id: 'thornwake', nm: { name: 'Thornwake', short: 'Thornwake', core: '#FFF2D0', cry: ['Hrrrm...', 'Hmmmph!', 'Hrrraaaah!'] }, sub: 'A thorned bison has made the maze his pasture and its gate his wall', need: { 0: 6 }, lock: {}, band: 0, life: 0.31, hard: 1.70 },
   }, KEY = { 0: 'orchard', 3: 'conserv', 6: 'walks' }, OLD = { briarpet: 'orchard', dustpet: 'conserv', rootpet: 'walks' };
   G.add(LINES); const KEYS = Object.keys(LINES), nameOf = key => LINES[key].nm;

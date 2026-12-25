@@ -164,7 +164,7 @@ var BEL_GUARDS = (() => {
     m.hdBoss = (c, q, x, y, r) => drawBody(b, c, x, y, r);
     { const h = typeof HD !== 'undefined' && HD && HD.on() && HD.ctx(); if (h && h.X === X) equip(b, h); }      // (a guard that comes later than its stage)
     { const A = VO(); if (A) b.todo = [() => sound(b, 'call', () => A.arrive(B.id)), () => sound(b, 'blow', () => A.blow(B.id))].concat([0, 1, 2, 3, 4, 5].map(ix => () => sound(b, ix, () => A.warn(B.id, ix, leadOf(b, ix))))); }      // (its voice, for one that comes later than its stage's loading: one sound every few frames; those made already cost nothing)
-    const L = Cx.layer; Cx.layer = { update(dt) { if (L) L.update(dt); try { frame(b, dt); } catch (e) { if (!b.bad) { b.bad = 1; say('frame', e); } } }, drawGround(c) { if (L) L.drawGround(c); drawGround(b, c); }, drawOver(c) { if (L) L.drawOver(c); words(b, c); } };
+    const L = Cx.layer; Cx.layer = { update(dt) { if (L) L.update(dt); try { frame(b, dt); } catch (e) { if (!b.bad) { b.bad = 1; say('frame', e); } } }, drawGround(c) { if (L) L.drawGround(c); drawGround(b, c); }, drawOver(c) { if (L) L.drawOver(c); if (b.fell && b.spec.falling && G && G.fall) try { b.spec.falling(c, b, G.fall, X); } catch (e) { if (!b.bad3) { b.bad3 = 1; say('falling', e); } } words(b, c); } };
     return b;
   }
   /* Nacrecoil lies coiled round his own head at his post, not stretched out through the wall */
@@ -190,7 +190,7 @@ var BEL_GUARDS = (() => {
     /* (the loading screen ends after 22 s on a slow device, its work done or not: what is left of the model is made while the beast waits, and at once when the pet comes near) */
     if (!m.dead && !b.whole && typeof AF_WARM !== 'undefined') { const id = b.spec.id; if (AF_WARM.ready(id)) b.whole = true; else { if (!AF_WARM.list.includes(id)) AF_WARM.want([id], 0); if (hyp(X.me.x - m.x, X.me.y - m.y) < 11) { AF_WARM.finish(id); b.whole = true; } else AF_WARM.work(6); } }
     if (!m.dead) { b.frame(dt); if (b.aiT != null && X.g.t - b.aiT > 0.05 && m.stun > 0) b.pose.k = 'stun'; if (!m.aggro && b.R.c) b.R.retire(); if (!m.aggro && !b.R.c) b.pose.k = 'idle'; voiceTick(b, dt); }
-    else if (!b.fell) { b.fell = true; b.R.retire(); hush(b); for (const p of b.props) { p.broken = true; p.own = null; } if (G && G.fall && !G.fall.cv) lastLook(b, G.fall); }
+    else if (!b.fell) { b.fell = true; b.R.retire(); hush(b); for (const p of b.props) { p.broken = true; p.own = null; } if (G && G.fall && !G.fall.cv) lastLook(b, G.fall); if (b.spec.fell) { try { b.spec.fell(b, G && G.fall); } catch (e) { say('fell', e); } if (VO() && AF_VOICE.fall) hear(b, sound(b, 'fall', () => AF_VOICE.fall(b.spec.id)), 1, 0); } /* vNEXT HD: a beast with a fall of its own (339b) */ }
     if (b.F) b.F.update(dt); view(b);
   }
   /* its last picture, for the fall (20zz9 drawFall: the black fire leaves it, the shell breaks) */
@@ -220,7 +220,7 @@ var BEL_GUARDS = (() => {
   function drawGround(b, c) {
     const X = b.X, R = b.R, cs = R.c, T = X.Tz(), k = b.k; if (b.F) { c.save(); hallClip(b, c, 0); try { b.F.ground(c); } catch (e) { b.F = null; say('fx', e); } c.restore(); } if (b.em.dead || !cs || !cs.subs || cs.ph > 1) return;
     const ta = cs.t - cs.M.w; QX = X; QC = c; QK = k; c.save(); clip(b, c); c.lineJoin = 'round';
-    for (const q of cs.subs) { if (ta > q.t1) continue; const u = cl(cs.t / Math.max(0.05, cs.M.w + q.t0), 0, 1), live = cs.ph === 1 && ta >= q.t0; red(c, q.sw, T * k, u, false); if (live) red(c, q.s ? q.s(q.t1 > q.t0 ? cl((ta - q.t0) / (q.t1 - q.t0), 0, 1) : 1) : q.sw, T * k, 1, true); }
+    for (const q of cs.subs) { if (ta > q.t1 || (q.from != null && cs.t < q.from)) continue; /* vNEXT HD: from: seconds from the wind-up's start at which a later part is first shown */ const f0 = q.from || 0, u = cl((cs.t - f0) / Math.max(0.05, cs.M.w + q.t0 - f0), 0, 1), live = cs.ph === 1 && ta >= q.t0; red(c, q.sw, T * k, u, false); if (live) red(c, q.s ? q.s(q.t1 > q.t0 ? cl((ta - q.t0) / (q.t1 - q.t0), 0, 1) : 1) : q.sw, T * k, 1, true); }
     c.restore(); for (const q of cs.subs) if (q.label && ta < q.t0 && sees(b, q)) label(b, c, q, T * k); if (cs.mv.mark) { c.save(); hallClip(b, c, 0); try { cs.mv.mark(c, cs, b.mk || (b.mk = { get T() { return X.Tz() * k; }, sx: x => X.sx(x * k), sy: y => X.sy(y * k), get t() { return X.g.t; } })); } catch (e) {} c.restore(); } }
   const font = (px, w) => `${w || 800} ${px}px ${typeof arcFont !== 'undefined' ? arcFont : 'sans-serif'}`;
   function label(b, c, q, T) { const s = Array.isArray(q.sw) ? q.sw[0] : q.sw; if (!s) return; const X = b.X, d = s.k === 0 ? s.len * 0.6 : (s.r0 + s.r1) * 0.5, x = X.sx((s.x + Math.cos(s.a) * d) * b.k), y = X.sy((s.y + Math.sin(s.a) * d) * b.k); c.save(); c.globalAlpha = 0.95; c.lineJoin = 'round'; c.font = font(Math.max(11, T * 0.42), 900); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(q.label, x, y); c.fillStyle = '#FFFFFF'; c.fillText(q.label, x, y); c.restore(); }
@@ -246,7 +246,7 @@ var BEL_GUARDS = (() => {
     jobs(ctx) { const B = BEASTS[KEY[ctx.stage]], b = LIVE && LIVE.X === ctx.X ? LIVE : null, J = [], A = VO(); if (!B || !have(B.id)) return J; const id = B.id;
       if (typeof AF_WARM !== 'undefined') { for (let i = 0; i < 50; i++) J.push(() => AF_WARM.work(10)); J.push(() => AF_WARM.finish(id)); const D = typeof AF_BM !== 'undefined' && AF_BM.DEF[id]; if (D && D.items) J.push(() => { D.items({ ch: { gm: 1 }, th: 0 }, { t: 0 }); }); }
       J.push(() => { const f = PIECES[id] || AF_BOSS.of(id).ahead; if (f && AFX()) f(B.band); }); if (A && b) { for (let ix = 0; ix < 6; ix++) J.push(() => sound(b, ix, () => A.warn(id, ix, leadOf(b, ix)))); J.push(() => { sound(b, 'blow', () => A.blow(id)); sound(b, 'call', () => A.arrive(id)); }); } return J; },
-    ents(out) { const b = LIVE; if (!b || !b.F) return; const n = out.length; b.F.ents(out); for (let i = n; i < out.length - 1; i++) { const e = out[i][1]; out[i][1] = { draw(c) { c.save(); hallClip(b, c, 0.8); e.draw(c); c.restore(); } }; } },      // (the last is the air over all)
+    ents(out) { const b = LIVE; if (!b || !b.F) return; const n = out.length; b.F.ents(out); for (let i = n; i < out.length - 1; i++) { const e = out[i][1]; out[i][1] = { draw(c) { c.save(); hallClip(b, c, 0.8); e.draw(c); c.restore(); } }; } if (b.spec.ents && !b.em.dead) try { b.spec.ents(b, out); } catch (e) { if (!b.bad4) { b.bad4 = 1; say('ents', e); } } /* vNEXT HD: what a beast of its own stands on the floor */ },      // (the last is the air over all)
     leave(ctx) { const b = LIVE && LIVE.X === ctx.X ? LIVE : null; if (!b && !BEASTS[KEY[ctx.stage]]) return; if (b) { LIVE = null; hush(b); b.snd = null; if (b.F) { b.F.clear(); if (AF_FX.cur === b.F) AF_FX.cur = null; b.F = null; } } if (AFX()) { AF_FX.free(); if (typeof AF_PK !== 'undefined') { AF_PK.free(); AF_PK.light('shore'); } } if (typeof AF_WARM !== 'undefined') AF_WARM.stop(); if (dry) { AF_NACRE.water = dry; dry = null; } for (const q in SET) delete SET[q]; },
   });
   if (typeof HD !== 'undefined' && HD && HD.use) HD.use('belfry', 'guards', part(KEY));
