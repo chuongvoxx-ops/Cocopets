@@ -566,7 +566,7 @@ const PISCES_BOSS = (() => {
         if (H) { if (mode === 0) H.B.wave(EV, x, y, rr, th, phase, n, hw, a); else if (mode === 1) H.B.wallBand(EV, x, y, rr, th, phase, hw, a * 0.8, live ? 1 : 0.4); else H.B.song(EV, x, y, rr, th, phase, n, hw, live ? a : min(1, a * 1.5), live); return; } } }
     const T = Tz(); if (!(rr * T > 2) || !(a > 0.01)) return; const X0 = sx(x), Y0 = sy(y);
     if (Q) { const Rq = rr + th * 3.5, rf = rr / Rq, tf = th / Rq, q0 = Math.floor(min(0.999, tf) * 1000) + min(0.999, rf), q2 = mode * 100 + min(9, n) * 10 + min(3.14, hw); Q.shape(1294, X0, Y0, Rq * T, 0, 0, Rq * T, col || '#FFFFFF', a, q0, phase % TAU, q2, max(0, rf - tf * 3.2), min(1, rf + tf * 3.2)); return; }
-    const c = C2; c.globalCompositeOperation = 'source-over'; c.strokeStyle = mode === 2 ? '#2F9AD8' : '#5FB8E8'; c.lineWidth = max(1.5, th * 2 * T * (mode === 0 ? 0.6 : 1)); c.globalAlpha = 0.6 * a;
+    const c = C2; c.globalCompositeOperation = 'source-over'; c.strokeStyle = mode === 2 ? '#2F9AD8' : '#5FB8E8'; c.lineWidth = max(1.5, th * 2 * T * (mode === 0 ? 0.6 : 1) * (LW() ? 0.22 : 1)); if (LW()) c.strokeStyle = '#DFF4FF'; /* vNEXT HD: a line of ice in the red */ c.globalAlpha = 0.6 * a;
     if (n > 0) { const per = TAU / n; for (let i = 0; i < n; i++) { const g0 = phase + i * per; c.beginPath(); c.arc(X0, Y0, rr * T, g0 + hw, g0 + per - hw); c.stroke(); } } else { c.beginPath(); c.arc(X0, Y0, rr * T, 0, TAU); c.stroke(); }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   // the sweep's head: an arrow of light along the breath's current line and its turning

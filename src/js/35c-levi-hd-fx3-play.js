@@ -55,7 +55,7 @@ var LEVI_FX = (() => {
 
   /* ---- frost on the floor: one flower, or (large) many, opening one after another outwards ---- */
   function frost(E, X, Y, R, t, dur, sd, a, melt, gz) { const T = E.T; if (!(a > 0.01)) return; if (R < T * 3.6) { box('frost', X, Y, R * 1.12, R * 1.12 * E.fy, a, eo(t / dur), sd % 40, melt || 0, gz == null ? 0.8 : gz); return; }
-    const n = E.low ? 5 : min(10, 4 + floor(R / T * 0.7)), r1 = T * 3.1; for (let i = 0; i < n; i++) { const k = i ? sqrt((i - 0.3) / n) : 0, g = i * 2.39996 + sd, d = k * (R - r1 * 0.60), x = X + cos(g) * d, y = Y + sin(g) * d * E.fy, t0 = k * dur * 0.75, r = r1 * (0.85 + 0.4 * hh(i, sd | 0)); if (t > t0) box('frost', x, y, r, r * E.fy, a, eo((t - t0) / (dur * 0.5)), (sd + i * 3.7) % 40, melt || 0, gz == null ? 0.7 : gz); } }
+    const n = E.low ? 5 : min(9, 4 + floor(R / T * 0.6)), r1 = T * 2.9; for (let i = 0; i < n; i++) { const k = i ? sqrt((i - 0.3) / n) : 0, g = i * 2.39996 + sd, d = k * (R - r1 * 0.60), x = X + cos(g) * d, y = Y + sin(g) * d * E.fy, t0 = k * dur * 0.75, r = r1 * (0.85 + 0.4 * hh(i, sd | 0)); if (t > t0) box('frost', x, y, r, r * E.fy, a, eo((t - t0) / (dur * 0.5)), (sd + i * 3.7) % 40, melt || 0, gz == null ? 0.7 : gz); } }
   /* ---- a puff of cold ---- */
   const mist = (x, y, w, h, a, sd, age, lt, d) => box('mist', x, y, w, h, a, sd % 50, age, lt == null ? 0.4 : lt, d == null ? 0.7 : d);
   /* ---- a circle in space round a screen place: seen part (side -1 its far half, 1 its near, 0 all) as a ribbon ---- */
@@ -196,7 +196,7 @@ var LEVI_FX = (() => {
   function run() { if (tick) return; const go = () => { tick = 1; setTimeout(() => { tick = 0; const t0 = performance.now(); let d = false; while (!(d = stepAll(false)) && performance.now() - t0 < 3); if (!d && bad < 6) go(); }, 34); }; go(); }
   function warm(who) { if (WHO.has(who)) return; if (!A.hold('levifx:' + who, { own: 'levifx', ranges: ['levifx'], cap: 12e6 })) return; WHO.add(who); A.ready('levifx', false); run(); }
   function let_(who) { if (!WHO.delete(who)) return; if (!WHO.size) { P.drop(); Q = null; ok = false; } A.release('levifx:' + who); }
-  const jobs = who => { const L = [() => warm(who)]; for (let i = 0; i < 62; i++) L.push(() => { if (alive()) stepAll(true); }); L.push(() => { for (let i = 0; i < 200 && alive() && !stepAll(true); i++); }); return L; };
+  const jobs = who => { const L = [() => warm(who)]; for (let i = 0; i < 84; i++) L.push(() => { if (alive()) stepAll(true); }); L.push(() => { for (let i = 0; i < 200 && alive() && !stepAll(true); i++); }); return L; };
   { const H = LEVI_HD, w0 = H.warm, r0 = H.release, j0 = H.jobs; H.warm = who => { const y = w0(who); if (y) warm(who || 'party'); return y; }; H.release = who => { let_(who || 'party'); return r0(who); }; H.jobs = who => { const L = j0(who || 'party'); L.splice(1, 0, () => { if (H.on()) warm(who || 'party'); }); return L.concat(jobs(who || 'party')); }; }
   A.count('levifx pen', () => P.bytes());
   const can = () => W1.__HD !== 0 && bad < 6 && ok && GEN === A.gen && LEVI_HD.on() && alive() && P.ready();
