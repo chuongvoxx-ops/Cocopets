@@ -3064,7 +3064,7 @@ GAMES.dungeon = {
       if (glows) { c.globalCompositeOperation = 'lighter'; for (const [col, a, X, Y, s2] of glows) { if (a <= 0) continue; c.globalAlpha = a; blitSized(c, glowSprite(col), X - s2, Y - s2, s2 * 2, s2 * 2); } c.globalCompositeOperation = 'source-over'; }
       c.globalAlpha = 1;
       if (PB.storm && !F.fiend && !reduceMotion && (PB.storm !== 'sand' || g.stormK > 0.02)) drawStorm(c);
-      else if (PB.haze && !F.fiend && !reduceMotion) drawStorm(c, PB.haze);   // (a land's own standing haze: the rift desert's warm dust)
+      else if (PB.haze && !F.fiend && !reduceMotion && !(typeof DUN_SKY !== 'undefined' && DUN_SKY && DUN_SKY.on()) /* vNEXT HD: (342's own air: veils along the ground, shafts, dust; a wash over the whole screen would grey its light) */) drawStorm(c, PB.haze);   // (a land's own standing haze: the rift desert's warm dust)
     }
     /* the high lands' weather: a sandstorm or a whiteout drawn as drifting veils and long streaks over the whole screen */
     function drawStorm(c, haze) {
