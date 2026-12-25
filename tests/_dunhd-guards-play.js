@@ -3,7 +3,7 @@
 //   DO=wmsf (which parts: waits and wakes, moves, stagger and half, fall), MV=012345 (which moves), DIR=<radians> (where the pet stands from him: 1.4 below, -1.6 above)
 // Writes <who>-*.jpg to OUT and prints: post, health, whether the model and its effects are there, page errors, memory, the median time of a frame's drawing. Ends by itself.
 process.env.RIFT = 'dunes';
-const { open } = require('./_bw-lib'), fs = require('fs'), path = require('path'), OUT = process.env.OUT || '/tmp/dunguards', STAGE = +(process.argv[2] || 0), DO = DO; fs.mkdirSync(OUT, { recursive: true });
+const { open } = require('./_bw-lib'), fs = require('fs'), path = require('path'), OUT = process.env.OUT || '/tmp/dunguards', STAGE = +(process.argv[2] || 0), DO = process.env.DO || 'wmsf'; fs.mkdirSync(OUT, { recursive: true });
 const BEAST = { 0: { id: 'ashkar', d: [2.3, 4.2, 3.6, 3.8, 3.6, 3.2], dir: [1.25, 1.35, 1.2, 1.1, 1.4, 1.3], fr: [[0.1, 0.52, 0.8], [0.45, 1.4, 1.75], [0.6, 1.2, 1.45], [0.45, 1.3, 1.8], [0.12, 0.62, 1.12], [0.9, 1.6, 2.5]] },
   3: { id: 'cymbrel', d: [2.0, 3.8, 3.4, 3.4, 3.2, 3.4], dir: [1.25, 1.3, 1.2, 1.3, 1.4, 1.3], fr: [[0.2, 0.7, 0.95], [0.2, 0.75, 1.0], [0.42, 1.0, 1.55], [0.18, 0.62, 1.5], [0.1, 0.6, 0.92], [0.4, 1.22, 2.0]] },
   6: { id: 'morrow', d: [2.8, 3.8, 3.4, 3.4, 2.2, 3.2], dir: [1.25, 1.3, 1.2, 1.2, 1.4, 1.3], fr: [[0.25, 0.52, 0.8], [0.3, 1.2, 1.6], [0.3, 0.8, 1.35], [0.6, 1.05, 1.55], [0.3, 0.6, 1.25], [0.5, 1.6, 2.4]] } }[STAGE]; if (!BEAST) { console.error('stage 0, 3 or 6'); process.exit(2); }
