@@ -1,5 +1,5 @@
 /* ---------- the Garden of Unborn Stars' doors and puzzle machinery (GAR_MECH, vNEXT HD; docs/HD-RIFTS.md): made with the forest's art kit (30a2) once,
-   drawn as pictures. 32b4b has the Seedling March. Nothing here decides anything: places, sizes, times, triggers and words are the old code's; one line in each
+   drawn as pictures. 334b has the Seedling March. Nothing here decides anything: places, sizes, times, triggers and words are the old code's; one line in each
    (20n9d drawDoor0, 20zz9 sealArt, 20p) asks here first. false (not ready yet, no WebGL2, window.__HD = 0): the old picture is drawn.
      THE DOOR   two old trunks of the egg trees grown together over the way, a great egg held in their fingers for a keystone; its leaves are the two halves of a
                 bud: veined petals behind a green calyx, soft lashes laced across the seam, a star asleep in a small flower for a lock. The flower turns and opens,
@@ -8,7 +8,7 @@
      STAGE 4    the star-bud (four states), unborn stars curled in their cauls, void shards, the marks where each lands
      STAGE 7    the seed pods (plain, tough whole and cracked, golden), the thorn hedge and its withering, the three lanes
    A door's measures are BEL_DOORS.GEO's (the same opening, the same place); a height is the picture's own: z = h(height) = height / 0.695.
-   GAR_MECH.pic(c, name, v, x, y, T, frame, alpha), has(name, v), DEF; K its modelling pieces (32b4b uses them). MATERIALS 900..939: see M. ---------- */
+   GAR_MECH.pic(c, name, v, x, y, T, frame, alpha), has(name, v), DEF; K its modelling pieces (334b uses them). MATERIALS 900..939: see M. ---------- */
 var GAR_MECH = (() => {
   const TAU = Math.PI * 2, PI = Math.PI, A = typeof AF_ART !== 'undefined' ? AF_ART : null; if (!A) return null;
   const V = A.V3, cl = A.cl, lerp = A.lerp, sst = A.sst, sin = Math.sin, cos = Math.cos, h = z => z / 0.695, rnd = A.rnd, hsh = A.hsh;

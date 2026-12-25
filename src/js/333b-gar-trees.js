@@ -1,4 +1,4 @@
-/* ---------- The Garden of Unborn Stars in HD (vNEXT HD): its nine trees and plants (GARP_DEF), on the kit of 32b3a. The same nine as 20p2 / 20p3: the egg tree, the weeping willow, the thorn
+/* ---------- The Garden of Unborn Stars in HD (vNEXT HD): its nine trees and plants (GARP_DEF), on the kit of 333a. The same nine as 20p2 / 20p3: the egg tree, the weeping willow, the thorn
    pine, the bulb tree, the giant fern, the glowcaps, the star lily, the thorn bush, the moss rock; the same feet, the same size on the screen, their lights where 20p3's are.
      GARP_DEF[name] = { n (variants), h (about how tall in tiles), m(B, v, D, ph) the model, mv(B, v, D) what sways of it (its own small part of the picture, never casts), sway (tiles), frames,
                         lights(v) -> [[x, up, reach, colour, kind], ...] in screen tiles from the foot (20p3 glowsOf's form), f1 (the light its lamps throw on it), glow (on the ground), p (power) }

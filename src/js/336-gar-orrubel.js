@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT, docs/HD-RIFTS.md) · the Garden of Unborn Stars' bosses 1: what 32b6 (Orrubel) and 32b7 (Ambrel) share, their materials (garboss1, 980-1014), and ORRUBEL ----------
+/* ---------- HD (vNEXT, docs/HD-RIFTS.md) · the Garden of Unborn Stars' bosses 1: what 336 (Orrubel) and 337 (Ambrel) share, their materials (garboss1, 980-1014), and ORRUBEL ----------
    HDG1     on top of the forest's kits (AF_ART: light, bakes; AF_BM: bodies grown from masses) and the Belfry bosses' pen (HDB1, 31b6):
      model(id, { bones, rest(), parts: [{ name, bones: [names], *build(G, ix, rest), f(S, Z, N) -> 8 floats, item: { blend, two, noInk }, m(S, N) }], solve(S, Z) -> { name: { R, o, s } } })
               a bone is a place in the REST pose; a frame's palette is now x inverse(rest); every part has its own eight numbers for its materials

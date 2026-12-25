@@ -1,4 +1,4 @@
-/* ---------- the Garden of Unborn Stars' brood as modelled creatures (vNEXT HD, gar-mons): the models. How they play is 32b5b; the march and its Colossus 32b5c ----------
+/* ---------- the Garden of Unborn Stars' brood as modelled creatures (vNEXT HD, gar-mons): the models. How they play is 335b; the march and its Colossus 335c ----------
    The same four the rift always had, each kept by what a player knows it by (20p MP):
      thornling   a knee-high PURPLE SEED POD on THREE TRIANGULAR FEET, one ivory THORN pointing ahead; now a ribbed pod with a wet amber eye between two soft lids
      milkcap     the milkcap grazer: a broad JADE mushroom beast under a CREAM DOME CAP with rose spots; the cap tips to block, and on its back its gills and soft belly lie open

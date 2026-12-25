@@ -64,12 +64,12 @@ Pictures: `RIFT=garden HTML=test.html OUT=dir /home/claude/work/slot-side.sh nod
 
 | Part | Files | What |
 |---|---|---|
-| Ground | 32b1-gar-ground.js | floors, moss, paths, banks and their tops, wall thickets' ground, the march's moss lane, the three boss arenas' floors and rims; the stand-in; painting ahead |
-| Void and bridges | 32b2-gar-void.js | the starry void, three moons, far isles, islands' undersides with hanging roots, the vine bridges, motes, mist, moonlight through the canopy, arenas' skies |
-| Props | 32b3*-gar-props*.js | the nine trees and plants, undergrowth, breakables, loot boxes, thorn spikes, the six garden traps, set dressing at edges |
-| Puzzles and doors | 32b4*-gar-mech*.js | exits' doors and gates, everything of the Seedling March (gates, blocks, boulders, hedges, bloom posts, gifts), the star-bud, stars and shards, seed pods and the hedge |
-| Monsters | 32b5*-gar-mons*.js | thornling, milkcap, star pollen moth, unborn egg, the seedlings, the Milkcap Colossus, their attacks' effects, leaders' marks |
-| Bosses 1 | 32b6-gar-orrubel.js, 32b7-gar-ambrel.js | Orrubel, Ambrel: new models and effects |
-| Boss 2 | 32b8-gar-calyx.js | Calyx Astrum: new model and effects |
-| Guards | 32b9-gar-guards.js (`GAR_GUARDS`) | the dungeons' lesser bosses: Vesperax (Egg Orchard, for Briar), Raku (Conservatory, for Dust), Thornwake (Thorn Walks, for Root), as 31b10 does it |
+| Ground | 331-gar-ground.js | floors, moss, paths, banks and their tops, wall thickets' ground, the march's moss lane, the three boss arenas' floors and rims; the stand-in; painting ahead |
+| Void and bridges | 332-gar-void.js | the starry void, three moons, far isles, islands' undersides with hanging roots, the vine bridges, motes, mist, moonlight through the canopy, arenas' skies |
+| Props | 333*-gar-props*.js | the nine trees and plants, undergrowth, breakables, loot boxes, thorn spikes, the six garden traps, set dressing at edges |
+| Puzzles and doors | 334*-gar-mech*.js | exits' doors and gates, everything of the Seedling March (gates, blocks, boulders, hedges, bloom posts, gifts), the star-bud, stars and shards, seed pods and the hedge |
+| Monsters | 335*-gar-mons*.js | thornling, milkcap, star pollen moth, unborn egg, the seedlings, the Milkcap Colossus, their attacks' effects, leaders' marks |
+| Bosses 1 | 336-gar-orrubel.js, 337-gar-ambrel.js | Orrubel, Ambrel: new models and effects |
+| Boss 2 | 338-gar-calyx.js | Calyx Astrum: new model and effects |
+| Guards | 339-gar-guards.js (`GAR_GUARDS`) | the dungeons' lesser bosses: Vesperax (Egg Orchard, for Briar), Raku (Conservatory, for Dust), Thornwake (Thorn Walks, for Root), as 31b10 does it |
 
