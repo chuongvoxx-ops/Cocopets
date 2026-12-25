@@ -74,7 +74,7 @@ var EARTH_HD_GH = (() => {
       B.grid((a, z) => { const c = [0, 0, 0]; c[ax] = s * h[ax]; c[u] = U[Math.round(a * (U.length - 1))]; c[v] = V[Math.round(z * (V.length - 1))]; return at(c); }, U.length - 1, V.length - 1, { flip: s < 0, e: (a, z) => max(edge(U[Math.round(a * (U.length - 1))], h[u]), edge(V[Math.round(z * (V.length - 1))], h[v])), uv: (a, z) => (F && F.uv ? F.uv(U[Math.round(a * (U.length - 1))] / h[u], V[Math.round(z * (V.length - 1))] / h[v]) : [U[Math.round(a * (U.length - 1))] + sd * 0.7, V[Math.round(z * (V.length - 1))] + ax]) }); }
     B.oc(1); return B; }
   /* a length of finger: a squarish limb swept along a curve in the plane across `side`; W half its width, H half its thickness (functions of t 0..1 along it), its ends cut and bevelled */
-  function digit(B, pts, side, W, H, o) { o = o || {}; const C = A.spline(pts, 5), n = C.length - 1, sd = o.seed || 1, seg = o.seg || 18, L = [0]; for (let i = 1; i <= n; i++) L.push(L[i - 1] + A.V3.len(A.V3.sub(C[i], C[i - 1]))); const TT = L[n], bv = o.bev == null ? 0.030 : o.bev, rows = [[0, 0.02, 0], [0, 0.62, 0], [0, 0.90, bv * 0.25], [0, 1, bv]]; for (let i = 1; i < n; i++) if (L[i] > bv * 1.6 && L[i] < TT - bv * 1.6) rows.push([i, 1, null]); rows.push([n, 1, -bv], [n, 0.90, -bv * 0.25], [n, 0.62, 0], [n, 0.02, 0]);
+  function digit(B, pts, side, W, H, o) { o = o || {}; const C = A.spline(pts, 5), n = C.length - 1, sd = o.seed || 1, seg = o.seg || 18, L = [0]; for (let i = 1; i <= n; i++) L.push(L[i - 1] + A.V3.len(A.V3.sub(C[i], C[i - 1]))); const TT = L[n], bv = o.bev == null ? 0.030 : o.bev, rows = [[0, 0.004, 0], [0, 0.62, 0], [0, 0.90, bv * 0.25], [0, 1, bv]]; for (let i = 1; i < n; i++) if (L[i] > bv * 1.6 && L[i] < TT - bv * 1.6) rows.push([i, 1, null]); rows.push([n, 1, -bv], [n, 0.90, -bv * 0.25], [n, 0.62, 0], [n, 0.004, 0]);
     const F = C.map((p, i) => { const t = A.V3.nrm(A.V3.sub(C[min(n, i + 1)], C[max(0, i - 1)])), s = A.V3.nrm(A.V3.sub(side, A.V3.mul(t, A.V3.dot(side, t)))); return [s, A.V3.cross(t, s), t]; }), pw = 2 / (o.sq || 3.6), se = v => Math.sign(v) * Math.pow(abs(v), pw);
     const at = (r, v) => { const [i, k, off] = rows[r], a = v * TAU + 0.2, f = F[i], d = off == null ? L[i] : i ? TT + off : off, t = cl(d / TT); let ca = se(cos(a)), sa = se(sin(a)); const w = (typeof W === 'function' ? W(t) : W) * k, h = (typeof H === 'function' ? H(t) : H) * k, p = C[i], q = [0, 1, 2].map(j => p[j] + f[0][j] * ca * w + f[1][j] * sa * h + f[2][j] * (off || 0)); const m = (n3(q[0] * 7 + sd, q[1] * 7, q[2] * 7) - 0.5) * 0.022 + ss(0.60, 0.74, n3(q[0] * 13 + sd * 2, q[1] * 13, q[2] * 13)) * 0.020 * ss(0.62, 0.9, abs(ca * sa)); return [0, 1, 2].map(j => q[j] - (f[0][j] * ca + f[1][j] * sa) * m); };
     const HO = new Map(), K = q => Math.round(q[0] * 4e3) + ',' + Math.round(q[1] * 4e3) + ',' + Math.round(q[2] * 4e3);
@@ -159,12 +159,14 @@ var EARTH_HD_GH = (() => {
       else if (t >= l.tc) {   /* it slips, falls, strikes the ground once, lies there, sinks into it */
         const u = t - l.tc, dl = Math.hypot(V1[0], V1[1]) || 1, zf = p.r * Sz * 0.34, h0 = max(0, hz - zf), tl = (l.vz + Math.sqrt(l.vz * l.vz + 4 * G2 * h0)) / (2 * G2), v1 = (2 * G2 * tl - l.vz) * 0.24, ub = min(u, tl + v1 / G2), out = l.vo * (min(u, tl) + max(0, ub - tl) * 0.5); hx += V1[0] / dl * out; hy += V1[1] / dl * out;
         if (u < tl) hz = hz + l.vz * u - G2 * u * u; else { const w = u - tl; hz = zf + max(0, v1 * w - G2 * w * w); const sk = max(0, t - (V.TUNE.life - 0.85) - l.h * 0.25); hz -= sk * sk * 5.2; } qa(l.ax2, l.wr * (min(u, tl) + max(0, ub - tl) * 0.6), QP); turned = true; sp = 1 - 0.12 * cl(u); if (hz < -p.r * Sz * 0.75) sp = 0; }
-      if (sp <= 0) { B[o] = B[o + 1] = B[o + 2] = 0; B[o + 3] = 1; B[o + 4] = 0; B[o + 5] = 0; B[o + 6] = -30; B[o + 7] = 1e-5; l.on = false; continue; }
+      if (sp <= 0) { B[o] = B[o + 1] = B[o + 2] = 0; B[o + 3] = 1; B[o + 7] = 1e-5; l.on = false; continue; }
       const s = Sz * sp; if (turned) qm(QF, QP, Q1); else { Q1[0] = QF[0]; Q1[1] = QF[1]; Q1[2] = QF[2]; Q1[3] = QF[3]; }
       V2[0] = c[0] * s; V2[1] = c[1] * s; V2[2] = c[2] * s; qv(Q1, V2, V2); B[o] = Q1[0]; B[o + 1] = Q1[1]; B[o + 2] = Q1[2]; B[o + 3] = Q1[3]; B[o + 4] = hx - V2[0]; B[o + 5] = hy - V2[1]; B[o + 6] = hz - V2[2]; B[o + 7] = s; l.on = true; n++;
       if (hz + p.r * s < 0) continue; const x = Q1[0], y = Q1[1], z = Q1[2], w = Q1[3], h = p.h, X = hx, Y = SE * hy - CE * hz;   /* its own box, turned: how far it reaches across and up the screen */
       const rx = s * (abs(1 - 2 * (y * y + z * z)) * h[0] + abs(2 * (x * y - z * w)) * h[1] + abs(2 * (x * z + y * w)) * h[2]), ry = s * (abs(SE * 2 * (x * y + z * w) - CE * 2 * (x * z - y * w)) * h[0] + abs(SE * (1 - 2 * (x * x + z * z)) - CE * 2 * (y * z + x * w)) * h[1] + abs(SE * 2 * (y * z - x * w) - CE * (1 - 2 * (x * x + y * y))) * h[2]);
       if (X - rx < x0) x0 = X - rx; if (X + rx > x1) x1 = X + rx; if (Y - ry < y0) y0 = Y - ry; if (Y + ry > y1) y1 = Y + ry; }
+    /* one that is not there is a speck inside one that is (far away it would stretch the light's own map over nothing) */
+    { let a = 0; while (a < F.n - 1 && !L[a].on) a++; const q = L[a].p.c, m = a * 8; V2[0] = q[0] * B[m + 7]; V2[1] = q[1] * B[m + 7]; V2[2] = q[2] * B[m + 7]; QP[0] = B[m]; QP[1] = B[m + 1]; QP[2] = B[m + 2]; QP[3] = B[m + 3]; qv(QP, V2, V2); for (let i = 0; i < F.n; i++) if (!L[i].on) for (let k = 0; k < 3; k++) B[i * 8 + 4 + k] = B[m + 4 + k] + V2[k]; }
     S1.n = n; S1.x0 = x0 - 0.04; S1.y0 = y0 - 0.04; S1.x1 = x1 + 0.04; S1.y1 = y1 + 0.04; return n; }
 
   /* ================= the floor: its plates, its cracks, its stones (tiles, the greatest radius) ================= */
@@ -185,8 +187,8 @@ var EARTH_HD_GH = (() => {
     { for (let i = 0; i < 5; i++) { const h = k => A.hsh(i * 17 + k, 901, 5), a = 2.95 + (i + (h(1) - 0.5) * 0.5) / 5 * 3.7; L.push({ a, r: 2.20 + 0.22 * h(2), L: 1.00 + 0.55 * h(3), w: 0.60 + 0.25 * h(4), tilt: (58 + 14 * h(5)) * PI / 180, th: 0.40, ring: 2, seed: 200 + i, h: h(7) }); } }
     for (const q of L) { const s = sin(q.a), side = 1 - ss(0.25, 0.75, s), j = A.hsh(q.seed, 3, 9); if (q.ring === 0) { q.L *= lerp(0.62, 1.12, side); q.tilt *= lerp(0.50, 1.12, side); q.r += lerp(0.18, 0, side); } if (q.ring === 1) { q.r += (j - 0.45) * 0.62; q.L *= 0.7 + 0.6 * h01(q.seed); q.w *= 0.7 + 0.5 * j; } } return L; })();
   const FC = ['#96846C', '#8B7860', '#A2917A', '#83715A'], KF = [0.52, 1];
-  /* the box of some items on the screen (tiles round their own origin), above the floor, with room for their shadow */
-  function boxOf(mk, n) { const b = [9, 9, -9, -9]; for (let k = 0; k < n; k++) for (const it of mk(k)) { const F = new Float32Array(it.g.v), cz = cos(it.rz || 0), sz = sin(it.rz || 0), cx = cos(it.rx || 0), sx = sin(it.rx || 0); for (let i = 0; i < it.g.n; i++) { const x = F[i * 10], y = F[i * 10 + 1], z = F[i * 10 + 2], y2 = y * cx - z * sx, z2 = y * sx + z * cx + (it.z || 0); if (z2 < -0.12) continue; const X = x * cz - y2 * sz, Y = (x * sz + y2 * cz) * SE - max(0, z2) * CE; if (X < b[0]) b[0] = X; if (X > b[2]) b[2] = X; if (Y < b[1]) b[1] = Y; if (Y > b[3]) b[3] = Y; } } return [b[0] - 0.05, b[1] - 0.05, b[2] + 0.16, b[3] + 0.06]; }
+  /* the box of some items on the screen (tiles round their own origin), above the floor */
+  function boxOf(mk, n) { const b = [9, 9, -9, -9]; for (let k = 0; k < n; k++) for (const it of mk(k)) { const F = new Float32Array(it.g.v), cz = cos(it.rz || 0), sz = sin(it.rz || 0), cx = cos(it.rx || 0), sx = sin(it.rx || 0); for (let i = 0; i < it.g.n; i++) { const x = F[i * 10], y = F[i * 10 + 1], z = F[i * 10 + 2], y2 = y * cx - z * sx, z2 = y * sx + z * cx + (it.z || 0); if (z2 < -0.12) continue; const X = x * cz - y2 * sz, Y = (x * sz + y2 * cz) * SE - max(0, z2) * CE; if (X < b[0]) b[0] = X; if (X > b[2]) b[2] = X; if (Y < b[1]) b[1] = Y; if (Y > b[3]) b[3] = Y; } } return [b[0] - 0.05, b[1] - 0.05, b[2] + 0.05, b[3] + 0.05]; }
   /* a sheet: many small things baked as one picture, side by side, and cut out again. add(items, box in tiles [left, top, right, bottom] round its own origin) */
   function sheet(W) { const C = []; return { C, add(mk, b, n) { C.push({ X: 0, Y: 0, b: b || boxOf(mk, n || 1), mk }); return C.length - 1; }, pack() { let x = 0, y = 0, h = 0; for (const c of C.slice().sort((p, q) => q.b[3] - q.b[1] - p.b[3] + p.b[1])) { const b = c.b, w = b[2] - b[0] + 0.04; if (x + w > W) { x = 0; y += h; h = 0; } c.X = x - b[0] + 0.02; c.Y = (y - b[1] + 0.02) / SE; x += w; h = max(h, b[3] - b[1] + 0.04); } return y + h; }, items: k => { const L = []; for (const c of C) for (const it of c.mk(k)) { it.x = (it.x || 0) + c.X; it.y = (it.y || 0) + c.Y; L.push(it); } return L; } }; }
   /* one cell on the canvas: its origin at x, y (screen), T a tile, stretched kx, ky about that origin */
@@ -216,12 +218,14 @@ var EARTH_HD_GH = (() => {
     /* a shadow gathering on the floor: Q0 how tight (0 wide and thin .. 1 close and dark) */
     shade: `float n=tn(u*.22+.3).r,d=r+(n-.5)*.16;float a=mix(sm(1.,.05,d)*.9,sm(.98,.45,d),Q.x);c=vec4(C*a,a);`,
     /* dust torn upward off a falling thing: Q0 seed, Q1 its age (it slides) */
-    wake: `float n=tn(vec2(u.x*.22+Q.x*.137,u.y*.06+Q.y*.35+Q.x*.31)).r,m=tn(vec2(u.x*.8+Q.x*.137,u.y*.10+Q.y*.7)).b;float d=sm(1.,.2,abs(u.x)+.5*(n-.5))*sm(-1.,-.55,u.y)*sm(1.,-.4,u.y)*sm(.34,.66,n*.6+m*.5);c=vec4(C*(.72+.4*m)*d,d);`,
+    wake: `float n=tn(vec2(u.x*.22+Q.x*.137,u.y*.06+Q.y*.35+Q.x*.31)).r,m=tn(vec2(u.x*.8+Q.x*.137,u.y*.10+Q.y*.7)).b;float d=sm(1.,.2,abs(u.x)+.5*(n-.5))*sm(1.,.7,abs(u.x))*sm(-1.,-.55,u.y)*sm(1.,-.4,u.y)*sm(.34,.66,n*.6+m*.5);c=vec4(C*(.72+.4*m)*d,d);`,
+    /* the ground bruised and dusty round the crater, torn at its rim (a disc): Q0 seed */
+    bruise: `float n=tn(u*.42+Q.x*.13).r,m=tn(u*1.3+Q.x*.21).b;float d=sm(1.,.52,r+(n-.5)*.55+(m-.5)*.16)*sm(1.,.94,r);c=vec4(C*d,d);`,
     /* the runes' light on the floor round the shadow (it falls past the fist, not through it): Q0 how near it is */
     spill: `float g=sm(1.,.25,r);g*=g*mix(.55,1.,sm(.10,.62,r))*(.85+.3*tn(u*.3).r);c=vec4(C*g*.62,g*.10);`,
     /* a crack in the floor (a ribbon; its jagged edges crisp): Q0 seed, Q1 how far it has run 0..1.2, Q2 the molten light in it 0..1, Q3 its length in tiles, Ch which wall shows (-1..1), C the stone */
     gash: `float x=u.x,sd=u.y<0.?-1.:1.,y=abs(u.y);vec4 n=tn(vec2(x*Q.w*.42+Q.x*.173,Q.x*.317+sd*.11)),m=tn(vec2(x*Q.w*.9+Q.x*.17,u.y*.08+Q.x*.31-T*.04));float hw=(.20+.62*n.b+.16*(n.r-.5))*sm(Q.y,Q.y-.22,x),aa=fwidth(u.y)*1.1,in1=sm(hw+aa*.5,hw-aa*.5,y);
-      float wall=in1*sm(hw*.30,hw*.85,y)*sat(sd*Ch);vec3 col=mix(vec3(.030,.020,.016),C*(.22+.55*m.b),wall);float lip=(1.-in1)*sm(hw+.05+aa*1.6,hw+aa*.4,y)*step(.02,hw)*(.35+.65*n.r),dk=(1.-in1)*sm(hw+.38,hw,y)*.30*step(.02,hw);
+      float wall=in1*sm(hw*.30,hw*.85,y)*sat(sd*Ch);vec3 col=mix(vec3(.030,.020,.016),C*(.22+.55*m.b),wall);float lip=(1.-in1)*sm(hw+.05+aa*1.6,hw+aa*.4,y)*step(.02,hw)*(.35+.65*n.r),dk=(1.-in1)*sm(min(1.,hw+.38),hw,y)*.30*step(.02,hw);
       float h=sat(Q.z*(1.30-x*.85)*(.6+.8*n.r)),q=y/max(hw,.02),co=in1*sm(1.02,.30,q);vec3 hot=mix(vec3(.70,.11,.012),mix(vec3(1.,.45,.07),vec3(1.,.90,.58),sat(h*1.8-1.+m.b*.4)),sat(h*1.6));float a=in1+(1.-in1)*max(lip*.75,dk);
       vec3 pre=col*in1+(1.-in1)*(C*1.12*lip*.75);pre=mix(pre,hot*(.7+.6*m.b),co*h);pre+=hot*exp(-y*y*4.5)*sm(1.,.55,y)*h*.42;c=vec4(pre,a)*sm(0.,.03,x);`,
   });
@@ -246,6 +250,7 @@ var EARTH_HD_GH = (() => {
       const fp = V.fistAt(t), hi = max(0, fp.Tf[2] - 0.5 * V.Sz), near = cl(1 - hi / (U.height + 0.2 * V.tier + 0.8)), ga = ss(U.rise0, U.rise0 + 0.8, t), w = V.Sz * T * lerp(1.02, 0.70, near); PEN.floor('shade', X0 + T * 0.10 * (1 - near), Y0, w, (0.40 + 0.40 * near) * ga * (1 - 0.30 * min(1, V.runeAt(t)) * (1 - near)), '#0A0610', near); const rg = V.runeAt(t); if (rg > 0.05) PEN.floor('spill', X0, Y0, R * 1.02, min(0.5, 0.36 * rg) * (0.55 + 0.45 * near), AMBER, near); puffs(f, X, T, al, true, V.ty); PEN.flush(c, t); }
     else if (f.hitDone) { const p = t - U.impact, left = U.life - t, TT = T * sc, heat = exp(-p * 1.25);
       { const k = (0.5 + 0.5 * ss(0, 0.06, p)) * (0.30 + 0.70 * ss(0.12, 0.52, left)); cell(c, P2, SF, ST.pit, 0, X0, Y0, TT, k, k, cl((left - 0.14) / 0.14)); }
+      PEN.floor('bruise', X0, Y0, R * 1.02, 0.52 * ss(0, 0.10, p) * ss(0.05, 0.75, left), '#17100F', f.seed % 17);
       drawCracks(X0, Y0, TT, p, left, heat);
       if (p < 0.9) PEN.floor('glow', X0, Y0, R * 0.86, (0.75 * exp(-p * 7) + 0.22 * heat) * 0.9, AMBER, 0.35);
       if (p < 0.34) { const q = p / 0.34; PEN.floor('shock', X0, Y0, R * 1.05, (1 - q) * 0.75, AMBER, 0.30 + 0.655 * (1 - (1 - q) * (1 - q)), f.seed % 7, 0.045, 0.95); }
@@ -301,7 +306,7 @@ precision highp float;in vec2 u;out vec4 o;uniform float K;void main(){float r=l
   EARTH_HD.skill('godshand', { range: 'earthgh', pens: [PEN], pics: E => [
       () => { fist(); A.sendMesh(FIST.mesh); return null; }, () => { sheets(); return null; },
       () => (P2 = E.pic('earthgh:floor', q => SF.items(0), { h: 1, q: 1, shadow: 0 })),
-      () => (P1 = E.pic('earthgh:plates', (q, ph, k) => SH.items(k), { h: 1, q: 1, frames: 2, shadow: 0.8 })),
+      () => (P1 = E.pic('earthgh:plates', (q, ph, k) => SH.items(k), { h: 1, q: 1, frames: 2, shadow: 0 })),
       () => { const k = E.px; KEEP = document.createElement('canvas'); KEEP.width = min(620, Math.ceil(4.6 * k)); KEEP.height = min(720, Math.ceil(5.8 * k)); KP.f = null; return null; }], free() { P1 = P2 = null; if (KEEP) KEEP.width = KEEP.height = 1; KEEP = KP.f = null; if (FIST) A.freeMesh(FIST.mesh); } });
   return { under, ent, fist, pose, plan, S1, OPT, bodyOnly(c, f) { const V = f.hdV; body(c, f, V, V.X.sx(V.tx), V.X.sy(V.ty), V.X.Tz(), 1); }, RING, CRACKS, SH, SF, ST, get pics() { return [P1, P2]; }, PEN, cell };
 })();
