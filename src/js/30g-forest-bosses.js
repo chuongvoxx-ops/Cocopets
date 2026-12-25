@@ -112,7 +112,10 @@ const AF_BOSS = (() => {
   /* ---- the registry ---- */
   const DEFS = {};
   function def(id, spec) { const sp = D.bosses.findIndex(b => b.id === id); if (sp < 0) throw new Error('AF_BOSS.def: unknown boss ' + id); if (!spec.moves || spec.moves.length !== 6) throw new Error('AF_BOSS.def: ' + id + ' needs six moves'); spec.id = id; spec.sp = sp; spec.data = D.bosses[sp]; DEFS[id] = spec; return spec; }
-  const of = sp => { const b = D.bosses[typeof sp === 'number' ? sp : D.bosses.findIndex(x => x.id === sp)]; return b ? DEFS[b.id] || null : null; };
+  const of = sp => { const b = D.bosses[typeof sp === 'number' ? sp : D.bosses.findIndex(x => x.id === sp)]; return b ? DEFS[b.id] || null : GUESTS[sp] || null; };
+  /* vNEXT HD: a beast of another place on this runner (Rift 2's Pavonis, 339b): its own data beside it, NOT in D.bosses: the forest's lists, hunts, trophies and saves go by number and never
+     see it; only of('its name') and the effects' table (DEFS, by name) do */
+  const GUESTS = {}; function guest(id, spec, data) { if (D.bosses.some(b => b.id === id)) throw new Error('AF_BOSS.guest: ' + id + ' is the forest\'s'); if (!spec.moves || spec.moves.length !== 6 || !data.moves || data.moves.length !== 6) throw new Error('AF_BOSS.guest: ' + id + ' needs six moves'); spec.id = id; spec.sp = -1; spec.guest = true; spec.data = data; DEFS[id] = GUESTS[id] = spec; return spec; }
 
   /* ---- a cast's frame: metres and local angles in, world tiles out ---- */
   function frame(c, th, ox, oy) {
@@ -216,7 +219,7 @@ const AF_BOSS = (() => {
     ell(c, x, y, rx, ry, fill, line, lw) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = lw || 0.06; c.stroke(); } },
     poly(c, pts, fill, line, lw) { c.beginPath(); for (let i = 0; i < pts.length; i++) { if (i) c.lineTo(pts[i][0], pts[i][1]); else c.moveTo(pts[i][0], pts[i][1]); } c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = lw || 0.06; c.stroke(); } },
   };
-  return { C, S, ref, level, stats, lane, sect, poly, inShape, inAny, angd, def, of, DEFS, frame, runner, heavy, art };
+  return { C, S, ref, level, stats, lane, sect, poly, inShape, inAny, angd, def, guest, of, DEFS, frame, runner, heavy, art };
 })();
 
 AF.mod('bosses', (X, made) => {

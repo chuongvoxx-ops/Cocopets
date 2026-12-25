@@ -45,6 +45,7 @@ var AF_ART = (() => {
     RIFT_IDS = 300; for (const [r, at] of [['bel', 300], ['gar', 800] /* v649 HD: Rift 2 */]) for (const [n, a, b] of [['world', 0, 39], ['props', 40, 99], ['mech', 100, 139], ['mons', 140, 179], ['boss1', 180, 214], ['boss2', 215, 249]]) RANGES.push([at + a, at + b, r + n]);
   RANGES.push([3600, 3639, 'samael']);   /* v646 HD: the Aries Anima (31s1): made only when he is there */
   RANGES.push([3700, 3739, 'earthgh'], [3740, 3779, 'earthmh'], [3780, 3819, 'earthcc']);   /* v647 HD: the Earth skills God's Hand, Mercury's Hammer, Crystal Coronation (32a..32d, docs/EARTH-HD.md): each made only for a pet that wears it */
+  RANGES.push([3820, 3859, 'garpavo']);   /* vNEXT HD: Pavonis the Stained Star, the Glassless Conservatory's guard (339c): made only for that stage */
   const MAX_BONES = 48;
 
   /* ======================= vectors, seeds, curves ======================= */
