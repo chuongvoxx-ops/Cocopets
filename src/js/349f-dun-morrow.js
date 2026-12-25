@@ -20,10 +20,11 @@
     { id: 'morrow5', name: 'The Lantern Swings', w: 1.15, a: 1.5, r: 1.2, cd: 11, p: 1.3 },
     { id: 'morrow6', name: 'The Last Funeral', w: 1.7, a: 3.0, r: 3.0, cd: 17, p: 1.9 } ] };
   const LUNGE = 8.5, LW = 2.4, BITE = 3.1, TL = 12, TW = 1.9, TF = 34, SECOND = 0.95, GAP = 3.9, GW = 2.0, GLEN = 17, BACK = 1.04, OUT = 0.95, OUTR = 3.1, ON = 1.35, SW0 = 3.0, SW1 = 6.9, SWING = 0.8, DOWN = 1.18, PAIRS = [0.3, 0.85, 1.4], PW = 2.2, PLEN = 15, FALL = 2.36, BIG = 4.6;
+  const INK = { inkW: 1.35 };
   const GL = () => (typeof AF_MORROW !== 'undefined' && AF_MORROW) || null;
 
   AF_BOSS.guest('morrow', {
-    r: 1.0, speed: 3.4, turn: 3.0, far: 8, leash: 13, cycle: 6,
+    r: 1.0, tall: 0.8, speed: 3.4, turn: 3.0, far: 8, leash: 13, cycle: 6,
     col: { tell: '#7DF5A2', edge: '#14603A', body: '#E8D9B0', bar: '#4FD98A' },
     policy: [{ when: 'open', late: true, alt: [5, 3] }, { when: 'open', alt: [1, 2, 3] }, { after: 1, m: 0 }, { when: 'contact', alt: [4, 0] }, { after: 0, m: 4 }, { when: 'far', alt: [3, 0] }, { when: 'flanked', m: 4 }, { after: 3, m: 1 }],
     fallback: [1, 3, 2, 4, 0],
@@ -62,7 +63,7 @@
     /* what falls off him: chips of bone, scraps of linen, a pool of his own */
     frame(b, dt) { const o = b.own, m = b.m, k = b.pose.k, f = m.hp / (m.maxhp || 1), G = o.gl || (o.gl = { L: [], k: '', f: 1, fl: 0 }); if (k !== G.k) { if (k === 'stagger' || k === 'stun') shed(b, 12, 1); if (k === 'recover' && b.pose.ix === 5) shed(b, 14, 1.4); G.k = k; } if (G.f > 0.5 && f <= 0.5 || G.f > 0.25 && f <= 0.25) shed(b, 20, 1.3); G.f = f; if (m.flash > G.fl + 0.05) shed(b, 1, 0.8); G.fl = m.flash || 0; fly(G.L, dt); },
     draw(c, b, V) {
-      const m = b.m, p = V.pose, o = b.own, cs = b.R && b.R.c, G = o.gs || (o.gs = { st: {} }); G.X = V.X; G.Y = V.Y; G.T = V.T; G.x = m.x; G.y = m.y; G.a = m.a; G.t = V.t; G.k = p.k === 'recover' && p.ix === 5 ? 'exposed' : p.k; G.ix = p.ix; G.u = p.u || 0; G.side = p.side || 1; G.hurt = 1 - cl(m.hp / m.maxhp, 0, 1); G.flash = m.flash > 0 ? 0.5 : 0; G.last = !!b.fell; G.whA = null;
+      const m = b.m, p = V.pose, o = b.own, cs = b.R && b.R.c, G = o.gs || (o.gs = { st: {} }); G.X = V.X; G.Y = V.Y; G.T = V.T; G.x = m.x; G.y = m.y; G.a = m.a; G.t = V.t; G.k = p.k === 'recover' && p.ix === 5 ? 'exposed' : p.k; G.ix = p.ix; G.u = p.u || 0; G.side = p.side || 1; G.hurt = 1 - cl(m.hp / m.maxhp, 0, 1); G.flash = m.flash > 0 ? 0.5 : 0; G.last = !!b.fell; G.whA = null; G.live = INK;
       if (cs && cs.ix === 4 && cs.ph < 2) { const q = side(cs), T = cs.t - cs.M.w; G.whA = T < 0 ? cs.th - q * PI - q * (1 - cs.t / cs.M.w) * TAU * 1.5 : cs.th + q * (lerp(-PI, PI, min(1, max(0, T - 0.02) / SWING)) + max(0, T - 0.02 - SWING) * 5); }
       { const P = b.view && b.view.me, dy = P ? m.y - P.y : 0, hid = P && !P.dead && dy > 0.25 && dy < 2.6 && Math.abs(P.x - m.x) < 1.1; G.al = lerp(G.al == null ? 1 : G.al, hid ? 0.62 : 1, 0.14); G.alpha = G.al > 0.985 ? 1 : G.al; }
       if (o.gl) bits(c, o.gl.L, V, m, false); m.ownShade = true; const A = GL(); const wh = G.whA != null && G.st.out && G.st.out.wh; if (wh && sin(G.whA) < 0) chain(c, G, V); if (!(A && A.paint(c, G))) { m.ownShade = false; const Z = AF_BOSS.art; c.save(); c.translate(V.X, V.Y); c.scale(V.T, V.T); Z.ell(c, 0, -0.9, 0.7, 0.4, '#D8C9A4', '#14101A', 0.05); Z.ell(c, 0, -0.9, 0.4, 0.22, '#2BBF6A'); Z.ell(c, cos(m.a) * 0.6, -1.6 + sin(m.a) * 0.3, 0.4, 0.26, '#EFE3C0', '#14101A', 0.05); for (const s of [-1, 1]) { Z.poly(c, [[cos(m.a) * 0.6 + s * 0.25, -1.75], [cos(m.a) * 0.6 + s * 0.35, -2.5], [cos(m.a) * 0.6 + s * 0.02, -1.8]], '#4A1C2A', '#14101A', 0.04); Z.poly(c, [[s * 0.4 - 0.05, -0.8], [s * 0.4 + 0.05, -0.8], [s * 0.42, 0]], '#E6D8B4', '#14101A', 0.03); } c.restore(); }
