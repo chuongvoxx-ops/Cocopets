@@ -28,6 +28,7 @@ const retro = (() => {
   const BLUR = 0.48, CA = 0.10;   /* the blur in px; the chromatic aberration's strength (0..1: 1 is a 2% split at the edges) */
   const flag = k => { try { return typeof window !== 'undefined' && window[k] === 1; } catch (e) { return false; } };
   let on = false, tick = 0, key = '', P = { m: '', grade: 0, grain: 0, dust: 0, fringe: 0, blur: 0 }, force = null;
+  let slim = false;   /* vNEXT */
   let warm = null, grain = null, dust = null, dc = null, dustN = 0, tiles = [];
   const LAYERS = [], ANIMS = [];
   function noiseVals(seed) { const n = 128, R = mulberry32(seed), v = new Float32Array(n * n); for (let i = 0; i < n * n; i++) v[i] = R(); return v; }
@@ -239,7 +240,9 @@ const retro = (() => {
     tick++;
     if (old) { tickOld(); return; }
     if (bG) { if (still()) { bA = FLM; bOx = bOy = 0; } else { bA = FL0 + Math.random() * (FL1 - FL0); bOx = Math.floor(Math.random() * 128); bOy = Math.floor(Math.random() * 128); } }   /* (B: v440's flicker and grain jumps, as numbers for the canvas passes) */
-    paintDust(still());
+    /* vNEXT: while the phone is behind (GQ.ease, 09c) the faintest layer, the grey wash at 9%, and the costliest blend of the four, is left out, and no new dust is painted; back when frames are quick again */
+    { const e = typeof GQ !== 'undefined' && GQ.ease ? GQ.ease() : 1; slim = slim ? e < 1 : e < 0.7; for (const d of LAYERS) if (d.dataset.fm === 'sat' && (d.style.display === 'none') !== slim) d.style.display = slim ? 'none' : ''; }
+    paintDust(still() || slim);
   }
 
   /* chromatic aberration on the game canvas, after each frame: the red of the picture is scaled out from the centre a
