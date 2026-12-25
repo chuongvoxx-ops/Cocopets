@@ -72,6 +72,8 @@ const PISCES_BOSS = (() => {
   const GLL = () => (typeof LEVI_GL !== 'undefined' ? LEVI_GL : null), ICE = () => (typeof LEVI_ICE !== 'undefined' ? LEVI_ICE : null);
   const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
   const CFG = () => LEVI_MOVES.CFG;
+  /* vNEXT HD: the new ice (35c, LEVI_FX) and the warnings' one soft red (LEVI_WARN, plain 2D, for every phone; `__HD = 0`: the old lit marks) */
+  const HFX = () => (S && S.JR && S.JR.env && typeof LEVI_FX !== 'undefined' && LEVI_FX && LEVI_FX.can() ? LEVI_FX : null), LW = () => (typeof LEVI_WARN !== 'undefined' && LEVI_WARN && W0.__HD !== 0 ? LEVI_WARN : null), fgOK = () => !!HFX() || !!fgU();
   let S = null; const VIEW = { X: null };
   const PL = [];   // the whale's whole world of "monsters": the pet, or nothing
   const AIM = { x: 0, y: 0, r: 0.45, boss: true, still: true, dead: false, hp: 1, maxhp: 1 };   // the fixed, lit target a power is cast at
@@ -94,7 +96,7 @@ const PISCES_BOSS = (() => {
     const anc = { x: cx, y: cy + 0.5, r: 0.4, dead: false, hp: 1, maxhp: 1, vx: 0, vy: 0 };
     const XV = Object.create(X);
     Object.defineProperty(XV, 'mons', { get: () => PL, configurable: true });
-    XV.W = null;
+    XV.W = null; XV.lvFy = 1; /* vNEXT HD: (his circles on the floor are drawn as they strike) */
     XV.moveEnt = (e, dx, dy, mode) => (e === me ? X.moveEnt(e, dx * TUNE.pullK, dy * TUNE.pullK, mode) : X.moveEnt(e, dx, dy, mode));
     S = { X, H, self, g, me, m, a, anc, A, cx, cy, R, XV, JR: null, mode: 'intro', t: 0, introT: 0, phase: 1, idleT: 2.0, tel: null, mv: null, lastAct: null, last: null, last2: null,
       hitT: 0, dotT: 0, chain: null, LIST: null, trans: null, dead: null, objs: [], lastG: null, lastM: hp, cine: false, err: 0, ov: null, held: false, exoT: 0, exoN: 0,
@@ -201,9 +203,9 @@ const PISCES_BOSS = (() => {
   function spike(x, y, h, life, o) { if (S.spikes.length >= (lowF() ? 40 : 90)) return null; o = o || {}; const q = { x, y, h, life, t: -(o.delay || 0), rise: o.rise || 0.16, rr: o.rr || 0.2, lean: o.lean == null ? rnd(0, 0.3) : o.lean, az: o.az == null ? rnd(0, TAU) : o.az, seed: (Math.random() * 900) | 0, glow: o.glow == null ? 0.55 : o.glow, shat: false }; S.spikes.push(q); return q; }
   function spikesStep(da) { for (let i = S.spikes.length - 1; i >= 0; i--) { const q = S.spikes[i]; q.t += da; if (!q.shat && q.t >= q.life) { q.shat = true; shatter(q.x, q.y, q.h * 0.5, 4, q.h * 0.3); } if (q.t >= q.life + 0.14) { S.spikes[i] = S.spikes[S.spikes.length - 1]; S.spikes.pop(); } } }
   function fxStep(da) { for (let i = S.fx.length - 1; i >= 0; i--) { const f = S.fx[i]; f.t += da; if (f.t >= f.life) { S.fx[i] = S.fx[S.fx.length - 1]; S.fx.pop(); } } }
-  function shatter(x, y, z, n, sz) { const I = ICE(); if (!I || !fgU()) return; const lo = lowF(); for (let i = 0; i < (lo ? Math.ceil(n / 2) : n); i++) { const an = Math.random() * TAU, sp = 1.4 + Math.random() * 2.2; I.emit({ x, y, z: z * (0.4 + Math.random() * 0.8), vx: cos(an) * sp, vy: sin(an) * sp * 0.7, vz: 1.5 + Math.random() * 2.5, life: 0.7 + Math.random() * 0.4, size: (sz || 0.3) * (0.5 + Math.random() * 0.6), spin: Math.random() * TAU, spinV: 9, mode: 4, drag: 1.2, grav: 7, seed: (Math.random() * 900) | 0 }); }
+  function shatter(x, y, z, n, sz) { const I = ICE(); if (!I || !fgOK()) return; const lo = lowF(); for (let i = 0; i < (lo ? Math.ceil(n / 2) : n); i++) { const an = Math.random() * TAU, sp = 1.4 + Math.random() * 2.2; I.emit({ x, y, z: z * (0.4 + Math.random() * 0.8), vx: cos(an) * sp, vy: sin(an) * sp * 0.7, vz: 1.5 + Math.random() * 2.5, life: 0.7 + Math.random() * 0.4, size: (sz || 0.3) * (0.5 + Math.random() * 0.6), spin: Math.random() * TAU, spinV: 9, mode: 4, drag: 1.2, grav: 7, seed: (Math.random() * 900) | 0 }); }
     for (let i = 0; i < (lo ? 3 : 7); i++) { const an = Math.random() * TAU, sp = 1 + Math.random() * 3; I.emit({ x, y, z: z * Math.random(), vx: cos(an) * sp, vy: sin(an) * sp * 0.7, vz: 1 + Math.random() * 3, life: 0.5 + Math.random() * 0.5, size: 0.06 + Math.random() * 0.08, spin: Math.random() * TAU, spinV: 12, mode: i % 3 === 0 ? 3 : 1, drag: 1.5, grav: 6, seed: i }); } }
-  function snowBurst(x, y, R, n, vz) { const I = ICE(); if (!I || !fgU()) return; for (let i = 0; i < (lowF() ? Math.ceil(n / 3) : n); i++) { const an = Math.random() * TAU, rr = R * sqrt(Math.random()), sp = 1 + Math.random() * 3; I.emit({ x: x + cos(an) * rr, y: y + sin(an) * rr * 0.75, z: 0.1 + Math.random() * 0.4, vx: cos(an) * sp, vy: sin(an) * sp * 0.7, vz: (vz || 2.5) * (0.5 + Math.random()), life: 0.9 + Math.random() * 0.6, size: 0.08 + Math.random() * 0.1, spin: Math.random() * TAU, spinV: 4, mode: Math.random() < 0.6 ? 0 : 3, drag: 1.1, grav: 3, seed: i }); } }
+  function snowBurst(x, y, R, n, vz) { const I = ICE(); if (!I || !fgOK()) return; for (let i = 0; i < (lowF() ? Math.ceil(n / 3) : n); i++) { const an = Math.random() * TAU, rr = R * sqrt(Math.random()), sp = 1 + Math.random() * 3; I.emit({ x: x + cos(an) * rr, y: y + sin(an) * rr * 0.75, z: 0.1 + Math.random() * 0.4, vx: cos(an) * sp, vy: sin(an) * sp * 0.7, vz: (vz || 2.5) * (0.5 + Math.random()), life: 0.9 + Math.random() * 0.6, size: 0.08 + Math.random() * 0.1, spin: Math.random() * TAU, spinV: 4, mode: Math.random() < 0.6 ? 0 : 3, drag: 1.1, grav: 3, seed: i }); } }
 
   /* ================= the fight ================= */
   function fightTick(da) {
@@ -353,7 +355,7 @@ const PISCES_BOSS = (() => {
         return t >= M.end; },
       lit(M, x, y) { const C = TUNE.hail; return M.marks.some(k => (k.done ? M.t - k.at < 0.2 : M.t >= k.t0) && hypot(x - k.x, y - k.y) < C.R + pr() + 0.1); },
       draw(M, Q) { const C = TUNE.hail; for (const k of M.marks) { if (M.t < k.t0 || M.t > k.at + 0.25) continue; const u = cl((M.t - k.t0) / C.tell), fa = M.t > k.at ? 1 - (M.t - k.at) / 0.25 : sstep(0, 0.2, M.t - k.t0); litDisc(Q, k.x, k.y, C.R, u, 0, fa); } },
-      drawSky(M, Q, T) { const C = TUNE.hail, I = ICE(); for (const k of M.marks) { const f = k.at - M.t; if (f < 0 || f > 0.32) continue; const z = 9 * (f / 0.32) * (f / 0.32), X0 = sx(k.x), Y0 = sy(k.y) - z * CE * T, Lp = T * 1.5;
+      drawSky(M, Q, T) { const C = TUNE.hail, I = ICE(), H = HFX(); for (const k of M.marks) { const f = k.at - M.t; if (f < 0 || f > 0.32) continue; if (H) { H.B.spear(EV, k.x, k.y, f, k.seed); continue; } /* vNEXT HD */ const z = 9 * (f / 0.32) * (f / 0.32), X0 = sx(k.x), Y0 = sy(k.y) - z * CE * T, Lp = T * 1.5;
           Q.rbeam(X0, Y0 - Lp * 2.5, X0, Y0, T * 0.12, COL.pale, 0.55, 0, 1); if (I) I.shard(Q, X0, Y0, Lp, k.seed, PI / 2, k.seed * 0.7, 0.8, 1, 1); } } },
     /* ---- Glacial Wall: a ring of ice rising round the middle, closing in, one opening drifting round it ---- */
     wall: {
@@ -370,7 +372,7 @@ const PISCES_BOSS = (() => {
         if (closing && !me.dead) { const open = this.inOpen(M, me.x, me.y, 0.0);
           if (!open && abs(d - Rw) < band) { const inside = M.side < 0; pushTo(me, inside ? max(0.2, Rw - band - 0.05) : Rw + band + 0.05); if (S.t > M.hitT) { M.hitT = S.t + 0.8; hurt('wall', TUNE.k.wall, {}); } }
           const d2 = hypot(me.x - S.cx, me.y - S.cy); M.side = d2 < Rw ? -1 : 1; }
-        if (closing && Math.random() < da * 6) { const an = Math.random() * TAU; if (!this.inOpen(M, S.cx + cos(an) * Rw, S.cy + sin(an) * Rw)) { const I = ICE(); if (I && fgU()) I.emit({ x: S.cx + cos(an) * Rw, y: S.cy + sin(an) * Rw, z: 0.1, vx: -cos(an) * 1.2, vy: -sin(an) * 0.8, vz: 1.2, life: 0.8, size: 0.08, spin: 0, spinV: 6, mode: 1, drag: 1.5, grav: 4, seed: 1 }); } }
+        if (closing && Math.random() < da * 6) { const an = Math.random() * TAU; if (!this.inOpen(M, S.cx + cos(an) * Rw, S.cy + sin(an) * Rw)) { const I = ICE(); if (I && fgOK()) I.emit({ x: S.cx + cos(an) * Rw, y: S.cy + sin(an) * Rw, z: 0.1, vx: -cos(an) * 1.2, vy: -sin(an) * 0.8, vz: 1.2, life: 0.8, size: 0.08, spin: 0, spinV: 6, mode: 1, drag: 1.5, grav: 4, seed: 1 }); } }
         if (t >= C.rise + C.close && !M.crushed) { M.crushed = true; const dd = hypot(me.x - S.cx, me.y - S.cy); if (!me.dead && dd < C.crushR + pr()) hurt('crush', TUNE.k.crush, { kb: 2 });
           nova(S.cx, S.cy, C.crushR * 1.6, 0.9); lfx('shock', S.cx, S.cy, 0.8, C.crushR * 2); for (let i = 0; i < 12; i++) { const an = i / 12 * TAU; shatter(S.cx + cos(an) * C.R1, S.cy + sin(an) * C.R1, 0.9, 3, 0.4); } shk(9, 0.45); note(41, 1.0, 'sine', 0.35, 30); hiss(0.6, 0.25, 6000); }
         return t >= C.rise + C.close + 0.5; },
@@ -380,7 +382,7 @@ const PISCES_BOSS = (() => {
         litSector(Q, S.cx, S.cy, Rw + C.band + 0.4, op - ohw, 2 * ohw, max(0, Rw - C.band - 0.4) / (Rw + C.band + 0.4), 1, (M.risen ? 0.55 : 0.8) * fa);
         if (M.t >= C.rise + C.close - C.crushTell && !M.crushed) litDisc(Q, S.cx, S.cy, C.crushR, cl((M.t - (C.rise + C.close - C.crushTell)) / C.crushTell), 0, 1); },
       crystals(M, Q, T, front) { const C = TUNE.wall, I = ICE(); if (!I || M.crushed) return; const Rw = M.Rw || C.R0, n = lowF() ? 24 : C.n, op = this.open(M), ohw = this.ohw(M), rise = eout((M.t - C.rise + 0.25) / 0.35), py = S.me.y;
-        for (let i = 0; i < n; i++) { const an = i / n * TAU + 0.03, x = S.cx + cos(an) * Rw, y = S.cy + sin(an) * Rw; if ((y >= py) !== front) continue; const da = abs(angW(an - op)), sk = 1 - sstep(ohw - 0.05, ohw + 0.25, da);
+        for (let i = 0; i < n; i++) { const an = i / n * TAU + 0.03, x = S.cx + cos(an) * Rw, y = S.cy + sin(an) * Rw; if ((y >= py) !== front) continue; const da = abs(angW(an - op)), sk = 1 - sstep(ohw - 0.05, ohw + 0.25, da); { const H = HFX(); if (H) { H.B.wallOf(EV, x, y, i, sk, rise); continue; } } /* vNEXT HD */
           if (sk > 0.97 || rise <= 0) continue; const h = (1.5 + 0.5 * sin(i * 2.3)) * T * CE, X0 = sx(x), Y0 = sy(y); if (!front) I.shade(Q, X0, Y0 + T * 0.05, T * 0.7, 0.5);
           I.spire(Q, X0, Y0, h, { seed: i * 37 + 5, rr: 0.24, lean: 0.12 * sin(i * 1.7), az: an + PI / 2, sink: max(1 - rise, sk), glow: 0.5 + 0.3 * (1 - sstep(0, 0.6, M.t - C.rise)), crack: 0, rime: 0.8, band: 0 }, 1); } } },
     /* ---- The Oracle's Song: rings of frost runes round the whale, turning, breathing, with gaps ---- */
@@ -550,22 +552,25 @@ const PISCES_BOSS = (() => {
   const fgU = () => { try { const N = NMv(); return N && N.FGFX && N.FGFX.usable() ? N.FGFX : null; } catch (e) { return null; } };
   let C2 = null;   // (the 2D canvas, when the painter cannot draw: every picture below has a plain 2D form, in deeper ice blue and gold laid over so it reads on the pale dais)
   /* the lit warnings (PB-FX 1292..1294), true circles and sectors in tiles: the hit volumes' own */
-  function litDisc(Q, x, y, r, pg, mode, a) { const T = Tz(), X0 = sx(x), Y0 = sy(y), R = r * T; if (!(R > 1) || !(a > 0.01)) return;
+  function litDisc(Q, x, y, r, pg, mode, a) { { const w = LW(); if (w) { w.disc(x, y, r, pg, mode, a); return; } } const T = Tz(), X0 = sx(x), Y0 = sy(y), R = r * T; if (!(R > 1) || !(a > 0.01)) return;
     if (Q) { Q.quad(1292, X0, Y0, R, 0, 0, R, '#FFFFFF', a, pg, (x * 7.3 + y * 3.1) % 40, mode); return; }
     const c = C2, col = mode ? '#D9A520' : '#2F9AD8'; c.globalCompositeOperation = 'source-over'; c.globalAlpha = (0.12 + 0.1 * pg) * a; c.fillStyle = col; c.beginPath(); c.arc(X0, Y0, R, 0, TAU); c.fill();
     c.globalAlpha = 0.7 * a; c.strokeStyle = col; c.lineWidth = max(1.5, T * 0.07); c.stroke(); if (pg < 1) { c.globalAlpha = 0.5 * a; c.strokeStyle = COL.white; c.lineWidth = max(1, T * 0.04); c.beginPath(); c.arc(X0, Y0, R * pg, 0, TAU); c.stroke(); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
-  function litSector(Q, x, y, r, a0, span, r0f, mode, a) { const T = Tz(), X0 = sx(x), Y0 = sy(y), R = r * T; if (!(R > 1) || !(a > 0.01)) return;
+  function litSector(Q, x, y, r, a0, span, r0f, mode, a) { { const w = LW(); if (w) { w.sector(x, y, r, a0, span, r * r0f, mode, a); return; } } const T = Tz(), X0 = sx(x), Y0 = sy(y), R = r * T; if (!(R > 1) || !(a > 0.01)) return;
     if (Q) { let s = a0 % TAU; if (s < 0) s += TAU; Q.quad(1293, X0, Y0, R, 0, 0, R, '#FFFFFF', a, s, min(TAU, span), mode + 0.99 * cl(r0f)); return; }
     const c = C2, col = mode ? '#D9A520' : '#2F9AD8'; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.14 * a; c.fillStyle = col; c.beginPath(); c.arc(X0, Y0, R, a0, a0 + span); c.arc(X0, Y0, R * r0f, a0 + span, a0, true); c.closePath(); c.fill();
     c.globalAlpha = 0.6 * a; c.strokeStyle = col; c.lineWidth = max(1.2, T * 0.05); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   // a ring with gaps (rr its radius, th its half thickness, tiles; n gaps of half width hw round phase; mode 0 shockwave, 1 wall band, 2 runes)
-  function gRing(Q, x, y, rr, th, phase, n, hw, mode, a, col) { const T = Tz(); if (!(rr * T > 2) || !(a > 0.01)) return; const X0 = sx(x), Y0 = sy(y);
+  function gRing(Q, x, y, rr, th, phase, n, hw, mode, a, col) {
+    { const w = LW(), H = HFX(); if (w) { const gold = col === COL.gold, live = col === '#FFFFFF'; w.ring(x, y, rr, th, phase, n, hw, gold, a, mode === 2 && !live ? 0.35 : 1); if (gold || (mode === 1 && !n)) return;   /* vNEXT HD: what strikes is red, the ice stands on it */
+        if (H) { if (mode === 0) H.B.wave(EV, x, y, rr, th, phase, n, hw, a); else if (mode === 1) H.B.wallBand(EV, x, y, rr, th, phase, hw, a * 0.8, live ? 1 : 0.4); else H.B.song(EV, x, y, rr, th, phase, n, hw, live ? a : min(1, a * 1.5), live); return; } } }
+    const T = Tz(); if (!(rr * T > 2) || !(a > 0.01)) return; const X0 = sx(x), Y0 = sy(y);
     if (Q) { const Rq = rr + th * 3.5, rf = rr / Rq, tf = th / Rq, q0 = Math.floor(min(0.999, tf) * 1000) + min(0.999, rf), q2 = mode * 100 + min(9, n) * 10 + min(3.14, hw); Q.shape(1294, X0, Y0, Rq * T, 0, 0, Rq * T, col || '#FFFFFF', a, q0, phase % TAU, q2, max(0, rf - tf * 3.2), min(1, rf + tf * 3.2)); return; }
     const c = C2; c.globalCompositeOperation = 'source-over'; c.strokeStyle = mode === 2 ? '#2F9AD8' : '#5FB8E8'; c.lineWidth = max(1.5, th * 2 * T * (mode === 0 ? 0.6 : 1)); c.globalAlpha = 0.6 * a;
     if (n > 0) { const per = TAU / n; for (let i = 0; i < n; i++) { const g0 = phase + i * per; c.beginPath(); c.arc(X0, Y0, rr * T, g0 + hw, g0 + per - hw); c.stroke(); } } else { c.beginPath(); c.arc(X0, Y0, rr * T, 0, TAU); c.stroke(); }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   // the sweep's head: an arrow of light along the breath's current line and its turning
-  function arrow(Q, x, y, ph, len, dir, a) { const T = Tz(), X0 = sx(x), Y0 = sy(y), X1 = sx(x + cos(ph) * len), Y1 = sy(y + sin(ph) * len); if (Q) { Q.rbeam(X0, Y0, X1, Y1, T * 0.16, COL.pale, 0.7 * a, 1, 0.2); const ta = ph + dir * 0.18; Q.rbeam(X1, Y1, sx(x + cos(ta) * (len - 1.2)), sy(y + sin(ta) * (len - 1.2)), T * 0.1, COL.white, 0.6 * a, 1, 0.3); return; }
+  function arrow(Q, x, y, ph, len, dir, a) { { const H = HFX(); if (H) { H.B.line(EV, x, y, x + cos(ph) * len, y + sin(ph) * len, a); return; } if (!Q && !C2) return; } const T = Tz(), X0 = sx(x), Y0 = sy(y), X1 = sx(x + cos(ph) * len), Y1 = sy(y + sin(ph) * len); if (Q) { Q.rbeam(X0, Y0, X1, Y1, T * 0.16, COL.pale, 0.7 * a, 1, 0.2); const ta = ph + dir * 0.18; Q.rbeam(X1, Y1, sx(x + cos(ta) * (len - 1.2)), sy(y + sin(ta) * (len - 1.2)), T * 0.1, COL.white, 0.6 * a, 1, 0.3); return; }
     const c = C2; c.globalAlpha = 0.6 * a; c.strokeStyle = COL.pale; c.lineWidth = max(1.5, T * 0.1); c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X1, Y1); c.stroke(); c.globalAlpha = 1; }
   // the anima powers' lit targets and reach (the lit point first, then the power's own volume while it lives)
   function drawTells(Q) { const C = CFG(), a = S.a, L = LS(), T0 = S.tel;
@@ -581,47 +586,53 @@ const PISCES_BOSS = (() => {
       else if (A.kind === 'prison') { const tl = C.prison.cast + C.prison.tell; if (A.t < tl + 0.15) litDisc(Q, A.tx, A.ty, C.prison.R + 0.3, cl(A.t / tl), 0, 1); }
       else if (A.kind === 'lament') { const e = C.lament.raise + (C.lament.n - 1) * C.lament.gap + (C.lament.R + 1) / C.lament.spd; if (A.t < e) litDisc(Q, a.x, a.y, C.lament.R + 1.2 + 0.2, cl(A.t / (C.lament.raise + (C.lament.n - 1) * C.lament.gap)), 0, 1); }
       else if (A.kind === 'vortex' && A.t < C.vortex.cast) litDisc(Q, A.tx, A.ty, C.vortex.R + 0.6, cl(A.t / C.vortex.cast), 0, 1); }
-    const V = S.JR && S.JR.vortex; if (V) gRing(Q, V.x, V.y, C.vortex.R + 0.6, 0.1, 0, 0, 0, 1, 0.7 * (1 - sstep(C.vortex.dur - 0.4, C.vortex.dur, V.t)), '#FFFFFF');   // (while it lives: its reach as a thin band of light, the blizzard itself left to be seen)
+    const V = S.JR && S.JR.vortex; if (V && LW()) litDisc(Q, V.x, V.y, C.vortex.R + 0.6, 1, 0, 0.6 * (1 - sstep(C.vortex.dur - 0.4, C.vortex.dur, V.t))); /* vNEXT HD */ else if (V) gRing(Q, V.x, V.y, C.vortex.R + 0.6, 0.1, 0, 0, 0, 1, 0.7 * (1 - sstep(C.vortex.dur - 0.4, C.vortex.dur, V.t)), '#FFFFFF');   // (while it lives: its reach as a thin band of light, the blizzard itself left to be seen)
     const Uu = L && L.ult; if (Uu && !Uu.done) { const C9 = C.ult, k = 1 - sstep(C9.hit + 0.1, C9.hit + 0.5, Uu.t); if (k > 0.01) { litDisc(Q, Uu.cx, Uu.cy, C9.R + 0.35, cl(Uu.t / C9.hit), 0, k); gRing(Q, Uu.cx, Uu.cy, C9.R + 0.35, 0.18, 0, 0, 0, 1, k, COL.gold); } } }
   // a lit lane (the breath's line): a soft band of light with bright rails, as wide as the breath's hit
-  function lane(Q, x0, y0, x1, y1, w, u) { const T = Tz(), X0 = sx(x0), Y0 = sy(y0), X1 = sx(x1), Y1 = sy(y1), dx = X1 - X0, dy = Y1 - Y0, Lp = hypot(dx, dy); if (Lp < 2) return; const nx = -dy / Lp * w * T, ny = dx / Lp * w * T;
+  function lane(Q, x0, y0, x1, y1, w, u) { { const k = LW(); if (k) { k.lane(x0, y0, x1, y1, w, u, 0, 1); return; } } const T = Tz(), X0 = sx(x0), Y0 = sy(y0), X1 = sx(x1), Y1 = sy(y1), dx = X1 - X0, dy = Y1 - Y0, Lp = hypot(dx, dy); if (Lp < 2) return; const nx = -dy / Lp * w * T, ny = dx / Lp * w * T;
     if (Q) { Q.rbeam(X0, Y0, X1, Y1, w * T, COL.ice, 0.3 + 0.2 * u, 0.8, 1); Q.rbeam(X0 + nx, Y0 + ny, X1 + nx, Y1 + ny, max(1.2, T * 0.05), COL.pale, 0.7, 1, 1); Q.rbeam(X0 - nx, Y0 - ny, X1 - nx, Y1 - ny, max(1.2, T * 0.05), COL.pale, 0.7, 1, 1); Q.glow(X1, Y1, T * 0.9, COL.pale, 0.35 * u); return; }
     const c = C2; c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25; c.strokeStyle = COL.ice; c.lineWidth = w * 2 * T; c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X1, Y1); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   // the orbs: lanes on the floor ahead of their firing, the floor light under each (the hit), the orb itself up in the air and its trail
-  function drawOrbsGround(Q) { const A = S.wave, T = Tz(), r = TUNE.orbs.r;
+  function drawOrbsGround(Q) { const A = S.wave, T = Tz(), r = TUNE.orbs.r, H = HFX(), w = LW();
+    if (w && A) { let n = 0; for (let i = A.si; i < A.W.shots.length && n < 48; i++) { const s = A.W.shots[i], f = s.at - A.t; if (f > 0.75) break; n++; const L = 3.2 * sstep(0.75, 0.35, f); if (L > 0.3) w.lane(s.x, s.y, s.x + s.vx / A.W.v * L, s.y + s.vy / A.W.v * L, r, 1, 0, 0.85); } }   /* vNEXT HD: the lanes they will fly, in the one red */
+    if (H) { if (A && A.t < A.tell) for (const s of A.W.srcs) H.B.gather(EV, s.x, s.y, s.z, sstep(0, 0.3, A.t), A.t / A.tell); if (orbLive) for (const o of ORBS) if (o.on) H.B.orbFloor(EV, o, r); return; }
     if (A) { if (A.t < A.tell) { const k = sstep(0, 0.3, A.t); for (const s of A.W.srcs) { if (Q) { Q.glow(sx(s.x), sy(s.y) - s.z * CE * T, T * (0.6 + 0.8 * A.t / A.tell), COL.ice, 0.5 * k); Q.glow(sx(s.x), sy(s.y), T * 1.2, COL.cyan, 0.25 * k); } } }
       let n = 0; for (let i = A.si; i < A.W.shots.length && n < 48; i++) { const s = A.W.shots[i], f = s.at - A.t; if (f > 0.75) break; n++; const k = sstep(0.75, 0.25, f), L = 3.2, x1 = s.x + s.vx / A.W.v * L, y1 = s.y + s.vy / A.W.v * L;
-        if (Q) Q.rbeam(sx(s.x), sy(s.y), sx(x1), sy(y1), T * r * 0.9, COL.ice, 0.5 * k, 1, 0); else { const c = C2; c.globalAlpha = 0.35 * k; c.strokeStyle = COL.ice; c.lineWidth = T * r; c.beginPath(); c.moveTo(sx(s.x), sy(s.y)); c.lineTo(sx(x1), sy(y1)); c.stroke(); c.globalAlpha = 1; } } }
+        if (Q) Q.rbeam(sx(s.x), sy(s.y), sx(x1), sy(y1), T * r * 0.9, COL.ice, 0.5 * k, 1, 0); else if (!w) { const c = C2; c.globalAlpha = 0.35 * k; c.strokeStyle = COL.ice; c.lineWidth = T * r; c.beginPath(); c.moveTo(sx(s.x), sy(s.y)); c.lineTo(sx(x1), sy(y1)); c.stroke(); c.globalAlpha = 1; } } }
     if (!orbLive) return; for (const o of ORBS) { if (!o.on) continue; const X0 = sx(o.x), Y0 = sy(o.y); if (Q) { Q.glow(X0, Y0, T * r * 1.6, COL.cyan, 0.4); Q.ring(X0, Y0, T * r, COL.pale, 0.35, max(1, T * 0.03), 1); } else { const c = C2; c.globalAlpha = 0.3; c.fillStyle = COL.ice; c.beginPath(); c.arc(X0, Y0, T * r, 0, TAU); c.fill(); c.globalAlpha = 1; } } }
-  function drawOrbsSky(Q) { if (!orbLive) return; const T = Tz(), r = TUNE.orbs.r * T, pul = 0.5 + 0.5 * sin(S.t * 6);
+  function drawOrbsSky(Q) { if (!orbLive) return; { const H = HFX(); if (H) { for (const o of ORBS) if (o.on) H.B.orb(EV, o, TUNE.orbs.r); return; } } const T = Tz(), r = TUNE.orbs.r * T, pul = 0.5 + 0.5 * sin(S.t * 6);
     for (const o of ORBS) { if (!o.on) continue; const X0 = sx(o.x), Y0 = sy(o.y) - o.z * CE * T, fi = min(1, o.age / 0.12);
       if (Q) { const vx = o.vx, vy = o.vy - 0, vl = hypot(vx, vy) || 1, ux = -vx / vl, uy = -vy / vl, hl = r * 3.2; Q.quad(1291, X0 + ux * hl, Y0 + uy * hl, ux * hl, uy * hl, -uy * r * 1.3, ux * r * 1.3, '#FFFFFF', 0.9 * fi, 0, o.seed, 0);
         Q.quad(1290, X0, Y0, r * 2.2, 0, 0, r * 2.2, '#FFFFFF', fi, pul, o.seed, S.t * 1.7 + o.seed); }
       else { const c = C2; c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.8 * fi; c.fillStyle = COL.ice; c.beginPath(); c.arc(X0, Y0, r, 0, TAU); c.fill(); c.fillStyle = COL.white; c.beginPath(); c.arc(X0, Y0, r * 0.45, 0, TAU); c.fill(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } } }
-  function drawFxSky(Q) { const T = Tz(); for (const f of S.fx) { const u = f.t / f.life, X0 = sx(f.x), Y0 = sy(f.y);
+  function drawFxSky(Q) { { const H = HFX(); if (H) { for (const f of S.fx) H.B.one(EV, f, 1); return; } } const T = Tz(); for (const f of S.fx) { const u = f.t / f.life, X0 = sx(f.x), Y0 = sy(f.y);
       if (f.kind === 'nova') { if (Q) Q.quad(1295, X0, Y0, f.R * T, 0, 0, f.R * T, '#FFFFFF', 1, u, f.s, 0); else { const c = C2; c.globalAlpha = 0.5 * (1 - u); c.strokeStyle = COL.pale; c.lineWidth = 3; c.beginPath(); c.arc(X0, Y0, f.R * T * u, 0, TAU); c.stroke(); c.globalAlpha = 1; } }
       else if (f.kind === 'pop') { const Yz = Y0 - (f.z || 0) * CE * T; if (Q) Q.quad(1295, X0, Yz, f.R * T, 0, 0, f.R * T, '#FFFFFF', 0.8, u, 3, 0); } } }
-  function drawSpikes(Q, front) { const I = ICE(); if (!I) return; const T = Tz(), py = S.me.y;
+  function drawSpikes(Q, front) { { const H = HFX(); if (H) { const py = S.me.y; for (const q of S.spikes) if (q.t >= 0 && (q.y >= py) === front) H.B.crystal(EV, q, front); return; } } const I = ICE(); if (!I) return; const T = Tz(), py = S.me.y;
     for (const q of S.spikes) { if (q.t < 0 || (q.y >= py) !== front) continue; const h = q.h * T * CE, rise = eout(q.t / q.rise), crack = q.life - q.t < 0.3 ? 1 - (q.life - q.t) / 0.3 : 0, al = q.t > q.life ? 1 - (q.t - q.life) / 0.14 : 1, X0 = sx(q.x), Y0 = sy(q.y);
       if (!front) I.shade(Q, X0, Y0 + T * 0.04, T * q.h * 0.42, 0.6 * al * rise);
       I.spire(Q, X0, Y0, h, { seed: q.seed, rr: q.rr, lean: q.lean, az: q.az, sink: 1 - rise, glow: q.glow + 0.4 * (1 - sstep(0, 0.5, q.t)), crack: min(2, crack + (q.t > q.life ? 1 + (q.t - q.life) / 0.14 : 0)), rime: 0.8, band: q.t < 0.6 ? q.t / 0.6 : 0 }, al); } }
   function drawSpikes2D(c, front) { const T = Tz(), py = S.me.y; for (const q of S.spikes) { if (q.t < 0 || q.t > q.life || (q.y >= py) !== front) continue; const h = q.h * T * CE * eout(q.t / q.rise), w = h * q.rr * 0.9, X0 = sx(q.x), Y0 = sy(q.y);
       c.globalAlpha = 0.85; c.fillStyle = '#9FD8F5'; c.strokeStyle = '#EAF8FF'; c.lineWidth = 1; c.beginPath(); c.moveTo(X0 - w, Y0); c.lineTo(X0 - w * 0.7, Y0 - h * 0.6); c.lineTo(X0, Y0 - h); c.lineTo(X0 + w * 0.7, Y0 - h * 0.6); c.lineTo(X0 + w, Y0); c.closePath(); c.fill(); c.stroke(); c.globalAlpha = 1; } }
   const live = () => S.mode === 'fight' || S.mode === 'trans';
-  function drawGroundLayer(c) { if (S.JR) { try { S.JR.drawGround(c); } catch (e) {} }
+  /* vNEXT HD: one layer under the bodies, one over them: 20g9's ice and this file's gathered and laid together (one GPU copy each); between the light on the floor and what stands on it the warnings */
+  let EV = null; const env = () => { EV = S.JR.env(); EV.inside = (x, y) => inArena(x, y, 0.1); EV.t = S.t; return EV; };
+  function groundHD(c, H) { env(); if (!H.join(c)) return; const M = S.mv && MOVES[S.mv.kind], T = Tz(); S.JR.drawGround(c); if (live()) { drawTells(null); if (M && M.draw) M.draw(S.mv, null); drawOrbsGround(null); } for (const f of S.fx) H.B.one(EV, f, 0); drawSpikes(null, false); if (M && M.crystals) M.crystals(S.mv, null, T, false); H.done(c, S.t, () => { const w = LW(); if (w) w.flush(c, sx, sy, T); }, false); }
+  function skyHD(c, H) { env(); if (!H.join(c)) return; const M = S.mv && MOVES[S.mv.kind], T = Tz(); S.JR.drawFx(c); drawSpikes(null, true); if (M && M.crystals) M.crystals(S.mv, null, T, true); if (M && M.drawSky) M.drawSky(S.mv, null, T); drawOrbsSky(null); drawFxSky(null); H.done(c, S.t, null, true); }
+  function drawGroundLayer(c) { C2 = null; { const H = HFX(); if (H) { groundHD(c, H); return; } } if (S.JR) { try { S.JR.drawGround(c); } catch (e) {} }
     const F = fgU(); let Q = null;
     if (F) { try { F.flush(c); Q = F.begin(c, null);
-        if (live()) { drawTells(Q); if (S.mv && MOVES[S.mv.kind].draw) MOVES[S.mv.kind].draw(S.mv, Q); drawOrbsGround(Q); }
+        if (live()) { drawTells(Q); if (S.mv && MOVES[S.mv.kind].draw) MOVES[S.mv.kind].draw(S.mv, Q); drawOrbsGround(Q); { const w = LW(); if (w) { F.flush(c); w.flush(c, sx, sy, Tz()); Q = F.begin(c, null); } } /* vNEXT HD */ }
         drawSpikes(Q, false); if (S.mv && MOVES[S.mv.kind].crystals) MOVES[S.mv.kind].crystals(S.mv, Q, Tz(), false);
       } finally { try { F.flush(c); F.begin(c, null); } catch (e) {} } }
-    else { C2 = c; if (live()) { drawTells(null); if (S.mv && MOVES[S.mv.kind].draw) MOVES[S.mv.kind].draw(S.mv, null); drawOrbsGround(null); } drawSpikes2D(c, false); } }
+    else { C2 = c; if (live()) { drawTells(null); if (S.mv && MOVES[S.mv.kind].draw) MOVES[S.mv.kind].draw(S.mv, null); drawOrbsGround(null); { const w = LW(); if (w) w.flush(c, sx, sy, Tz()); } /* vNEXT HD */ } drawSpikes2D(c, false); } }
   function drawBodyLayer(c) {
     const a = S.a; if (!(a.alpha > 0.01)) return; const T = Tz(), X0 = sx(a.x), Y0 = sy(a.y), size = T * ANIMA_SIZE[3];
     if (typeof AnimaArt !== 'undefined') AnimaArt.draw(c, 'pisces', 3, X0, Y0 - T * 0.02, size, a.at, { inst: a, fk: a.face, flip: a.face < 0, alpha: a.alpha, mv: 0, ph: 0, tile: T });
     if (S.JR) { try { S.JR.drawBodyFx(c, a); } catch (e) {} }
-    if (live() && !(S.mv && S.mv.under)) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16 + 0.08 * sin(S.t * 3); c.strokeStyle = COL.ice; c.lineWidth = max(1, T * 0.04); c.beginPath(); c.arc(X0, Y0, TUNE.bodyR * T, 0, TAU); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+    if (live() && !(S.mv && S.mv.under) && !HFX() /* vNEXT HD */) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16 + 0.08 * sin(S.t * 3); c.strokeStyle = COL.ice; c.lineWidth = max(1, T * 0.04); c.beginPath(); c.arc(X0, Y0, TUNE.bodyR * T, 0, TAU); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   }
-  function drawSkyLayer(c) { if (S.JR) { try { S.JR.drawFx(c); } catch (e) {} }
+  function drawSkyLayer(c) { { const H = HFX(); if (H) { skyHD(c, H); return; } } if (S.JR) { try { S.JR.drawFx(c); } catch (e) {} }
     const F = fgU(); if (F) { const Q = F.begin(c, null); try { drawSpikes(Q, true); if (S.mv && MOVES[S.mv.kind].crystals) MOVES[S.mv.kind].crystals(S.mv, Q, Tz(), true); if (S.mv && MOVES[S.mv.kind].drawSky) MOVES[S.mv.kind].drawSky(S.mv, Q, Tz()); drawOrbsSky(Q); drawFxSky(Q); } finally { F.flush(c); } }
     else { C2 = c; drawSpikes2D(c, true); drawOrbsSky(null); drawFxSky(null); } }
   const GFXo = () => (typeof GFX !== 'undefined' ? GFX : null);
