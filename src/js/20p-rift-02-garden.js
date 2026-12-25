@@ -422,7 +422,7 @@
         const hearts = '♥'.repeat(Math.max(0, S.hearts)) + '♡'.repeat(Math.max(0, 3 - S.hearts)), kit = (S.bow ? ' · crossbow' : '') + (S.spread ? ' · spread' : '');
         if (S.phase === 'boss' && B) return `Milkcap Colossus · stage ${(B.ph || 0) + 1} of 3 · ${Math.max(0, Math.ceil(B.hp))} · seedlings ${S.n}${S.n ? '' : ' ' + hearts}`;
         return S.n ? `Seedlings ${S.n}${kit} · steer for the green gates` : `Marching alone ${hearts} · find a green gate`; },
-      drawGround(c) { paintLane(c); const T = X.Tz(), t = S.t; if (self.done && S.exitY != null) riftGate(c, X.sx(LXM), X.sy(S.exitY), T, true, t, 'The Garden\'s heart');
+      drawGround(c) { paintLane(c); const T = X.Tz(), t = S.t; if (self.done && S.exitY != null && !GMM() /* vNEXT HD: (20m draws the way's door, by depth) */) riftGate(c, X.sx(LXM), X.sy(S.exitY), T, true, t, 'The Garden\'s heart');
         // the rings where roots will burst or spores land (v423 GE: on the GPU a glow-only tell, feathered: a pool of light filling
         // its circle as the blow nears, a soft rim; the 2D dashed ring stays where the GPU painter cannot run)
         const GMr = GMA(), Gr = rings.length && !GMr /* vNEXT HD: soft red areas, below */ ? GPU(c) : null;
