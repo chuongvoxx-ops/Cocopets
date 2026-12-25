@@ -85,7 +85,7 @@ const GAR_CALYX_PLAY = (() => {
   /* ================= the body ================= */
   const stats = { box: [0, 0], px: 0, drawn: 0, samples: 400000 };
   function paint(c, FX, m, X, Y, T, t, sp, corpse) { if (!on()) return G0.paint.apply(this, arguments); const M = FX.mem; if (!M || !sp || (m.dead && !corpse)) return !!m.dead;
-    try { const H = mine(M), S = H.S, E = M.gbEnd; if (E && E.t >= END) return true; strikes(FX, H, t); const P = pose(FX, m, M, H, t, sp); S.st = H.st; S.x = m.x; S.y = m.y; S.X = X; S.Y = m.act === 'enter' ? FX.sy(m.y) : Y; S.T = T; S.t = t; S.P = P; S.sp = P.sp; whipsOf(FX, H, t); S.hurt = 1 - cl(m.hp / (m.maxhp || 1)); S.flash = m.flash > 0 ? 0.32 : 0; if (E) { S.hurt = 0.9; S.flash = E.t < UP ? 0.5 * pow(E.t / UP, 3) : max(0, 0.9 - (E.t - UP) * 4); }
+    try { const H = mine(M), S = H.S, E = M.gbEnd; if (E && E.t >= END) return true; strikes(FX, H, t); const P = pose(FX, m, M, H, t, sp); S.st = H.st; S.x = m.x; S.y = m.y; S.X = X; S.Y = m.act === 'enter' ? FX.sy(m.y) : Y; S.T = T; S.t = t; S.P = P; S.sp = P.sp; whipsOf(FX, H, t); S.hurt = 1 - cl(m.hp / (m.maxhp || 1)); S.flash = m.flash > 0 ? 0.24 : 0; if (E) { S.hurt = 0.9; S.flash = E.t < UP ? 0.5 * pow(E.t / UP, 3) : max(0, 0.9 - (E.t - UP) * 4); }
       const mt = c.getTransform(), dv = max(0.3, hypot(mt.a, mt.b)), px = min(low() ? 52 : 72, T * dv); 
       /* the part of it that the screen shows */
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const see = (x, y, z, r) => { const v = y * GY - z * ZK; if (x - r < x0) x0 = x - r; if (v - r < y0) y0 = v - r; if (x + r + z * 0.8 > x1) x1 = x + r + z * 0.8; if (v + r > y1) y1 = v + r; if (y * GY + r * 0.6 > y1) y1 = y * GY + r * 0.6; };
@@ -110,7 +110,7 @@ const GAR_CALYX_PLAY = (() => {
   function ground(c, FX, T, t) { if (!on()) return G0.ground.apply(this, arguments); const M = FX.mem, m = FX.m; if (!M || !m) return false;
     try { const H = mine(M), fx = strikes(FX, H, t), lf = low(), E = M.gbEnd, g = GLOW();
       for (const o of FX.S.objs) if (o.kind === 'blossom' && !o.dead) { const X = FX.sx(o.x), Y = FX.sy(o.y), l = o.hdO || 0; if (E) continue; shine(c, g, X, Y + T * 0.1, T * (1.5 + 1.6 * l), 0.10 + (0.34 + 0.10 * sin(t * 4.8 + o.idx)) * l); if (l > 0.5) { const f = (t * 0.7 + o.idx * 0.3) % 1; c.strokeStyle = 'rgba(255,232,170,' + (0.42 * (1 - f) * l).toFixed(3) + ')'; c.lineWidth = max(1, T * 0.05); c.beginPath(); c.arc(X, Y, T * (0.9 + 1.5 * f), 0, TAU); c.stroke(); } }
-      if (E && H.dark) for (const q of H.dark) put(c, pic('bloom'), FX.sx(q[0]), FX.sy(q[1]), T, 4, 1, 1e-4, 1.12);
+      if (E && H.dark) for (const q of H.dark) if (q[3].dead || !FX.S.objs.includes(q[3])) put(c, pic('bloom'), FX.sx(q[0]), FX.sy(q[1]), T, 4, 1, 1e-4, 1.12);
       const br = [];
       for (const s of FX.S.tele) { if (!s.gb || s.done) continue; const u = cl(s.age / s.t); if (s.gb === 'whip') lane(c, FX, s, T, t); else if (s.gb === 'rain') dial(c, FX, s, T); else if (s.gb === 'coil') { coilArea(c, FX, s, T); br.push([s, 0.20 * ss(0.6, 0.95, u) + 0.04 * sin(t * 30) * ss(0.8, 1, u)]); } }
       for (const f of fx) { const e = t - f.t0; if (f.kind === 'whip') { const u = cl(e / 0.5); if (u < 1) { const x0 = FX.sx(f.x), y0 = FX.sy(f.y), ca = cos(f.a) * f.len * T, sa = sin(f.a) * f.len * T; line('slash', x0, y0, x0 + ca, y0 + sa, f.w * 0.62 * T, 1, mixC(MINT, JADE, ss(0, 0.3, u)), u, f.x % 5); } }
@@ -181,7 +181,7 @@ const GAR_CALYX_PLAY = (() => {
     /* two flowers of the rim, open from the start */
     for (const [d, s0, z] of [[-1, 0.27, 0.42], [1, 0.66, 0.46], [-1, 0.80, 0.32], [1, 0.20, 0.34]]) { o.edge(d, s0, wA); const k = cl(grow * 2 - 0.9); if (k > 0) put(c, pic('flor'), wA[0], wA[1], T * z * min(1, len * 1.6), floor(k * 3), 1, d * 0.5 + s0, 1); }
     const p = pic('petal'); o.debris((x, y, s, i) => { if (s > 0.05) put(c, p, x, y, T * 0.55 * s, floor(tt * 9 + i) % 4, 1, tt * 2.2 * (i % 2 ? 1 : -1) + i, 1, 0.6 + 0.4 * sin(tt * 4 + i)); }); return true; }
-  function fall(FX, m) { if (!on()) return G0.fall.apply(this, arguments); const M = FX.mem; if (!M || M.gbEnd) return false; M.gbEnd = { t: 0 }; const H = mine(M); H.dark = (M.blossoms || []).map((h, i) => h.obj && [h.obj.x, h.obj.y, i]).filter(Boolean); H.w0 = H.pt = H.c0 = null; M.gbCorpse = { kind: 'gbcorpse', x: m.x, y: m.y + 0.05 }; FX.S.props.push(M.gbCorpse); return true; }
+  function fall(FX, m) { if (!on()) return G0.fall.apply(this, arguments); const M = FX.mem; if (!M || M.gbEnd) return false; M.gbEnd = { t: 0 }; const H = mine(M); H.dark = (M.blossoms || []).map((h, i) => h.obj && [h.obj.x, h.obj.y, i, h.obj]).filter(Boolean); H.w0 = H.pt = H.c0 = null; M.gbCorpse = { kind: 'gbcorpse', x: m.x, y: m.y + 0.05 }; FX.S.props.push(M.gbCorpse); return true; }
   function fallTick(FX, m, dt) { if (!on()) return G0.fallTick.apply(this, arguments); const M = FX.mem, E = M && M.gbEnd; if (!E) return; const was = E.t; E.t += dt; if (was < UP && E.t >= UP) { FX.H.shake(9, 0.4); FX.H.sfx.chime(); } if (was < UP + 0.36 && E.t >= UP + 0.36) { FX.H.shake(6, 0.25); FX.H.sfx.thud(); } if (E.t > END && M.gbCorpse) { const i = FX.S.props.indexOf(M.gbCorpse); if (i >= 0) FX.S.props.splice(i, 1); M.gbCorpse = null; } }
   Object.assign(CALYX_GL, { on: () => on() || G0.on(), paint, ground, upper, blossom, petalPaint, fall, fallTick });
 
