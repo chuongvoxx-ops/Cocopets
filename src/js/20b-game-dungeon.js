@@ -747,6 +747,8 @@ GAMES.dungeon = {
        (gl, read only when needed since it wakes the 3D painter (GLM): false with no WebGL or on a software rasteriser). A hook must never
        break the 2D fallback: it is called in a try, and its jobs too */
     function preloadMore(c, jobs, seen) { if (typeof window !== 'undefined' && window.__PRELOAD_MORE === 0) return;   // (tests: the pass before v387)
+      /* vNEXT HD: the Earth skills with new pictures (32a) that anyone in the party wears, made whole behind the loading screen */
+      if (typeof EARTH_HD !== 'undefined' && EARTH_HD) { const W = new Set(typeof window !== 'undefined' && window.__EARTH_WANT || []); for (const m of party) { const K0 = m.kit && m.kit.kit; if (K0) for (const k in K0) if (K0[k] && EARTH_HD.has(K0[k].key)) W.add(K0[k].key); } if (W.size) jobs.push(...EARTH_HD.jobs([...W], { Tz: () => Tz() })); }
       for (const m of g.reserve || []) { if (m.dead || m.boss) continue; const rpx = m.r * TS * SK(), key = m.type + '|' + Math.round(rpx) + '|' + m.color; if (seen.has(key)) continue; seen.add(key);
         const nf = (DunArt.NF && DunArt.NF[m.type]) || 4; for (let f = 0; f < nf; f++) for (const fl of [false, true]) jobs.push(() => { try { DunArt.monSprite(m.type, rpx, (f + 0.5) / nf, m.color, '', fl); } catch (e) {} }); }
       const pk = new Set(); for (const p of propList) { const key = p.kind + '|' + p.v + '|' + p.biome; if (pk.has(key)) continue; pk.add(key); jobs.push(() => { try { DunWorld.propSprite(p.kind, TS, SK(), p.v, p.biome); } catch (e) {} }); }
@@ -1242,7 +1244,7 @@ GAMES.dungeon = {
       if (RULES && RULES.blocks('noskill')) { text(me.x, me.y - 1.1, 'Cursed: no skills', '#E07BF0', 13); api.sfx.wrong(); return; }
       if (g[CDK[slot]] > 0) return;
       if (me.mp < ab.cost) { text(me.x, me.y - 1.1, 'Not enough MP', '#7FB6FF', 13); api.sfx.wrong(); return; }
-      me.mp -= ab.cost; g[CDK[slot]] = cdFloor(ab.cd, false); me.castT = me.castM = 0.55; me.castUlt = false; if (typeof SURGE !== 'undefined') SURGE.cast(ab.key); /* v645: (09c: skills on the field) */   // (its arms thrust out with it)
+      me.mp -= ab.cost; g[CDK[slot]] = cdFloor(ab.cd, false); me.castT = me.castM = 0.55; me.castUlt = false; if (typeof SURGE !== 'undefined') SURGE.cast(ab.key); /* v645: (09c: skills on the field) */ if (typeof EARTH_HD !== 'undefined' && EARTH_HD && EARTH_HD.has(ab.key)) EARTH_HD.want([ab.key], { Tz: () => Tz() }); /* vNEXT HD (one put on during the stage) */   // (its arms thrust out with it)
       const A = aim(), base = ST.atk * ab.mult, a = A.a, E = EL(ab.el), el = ab.el, tx = A.t ? A.t.x : me.x + Math.cos(a) * 3, ty = A.t ? A.t.y : me.y + Math.sin(a) * 3;
       api.sfx.whoosh(); me.sq = 0.8;
       switch (ab.key) {
@@ -1291,7 +1293,7 @@ GAMES.dungeon = {
       if (me.mp < ab.cost) { text(me.x, me.y - 1.1, `Ult needs ${ab.cost} MP`, '#7FB6FF', 13); api.sfx.wrong(); return; }
       /* (hook for Dark's Day of the Dead, 20k5q) an elemental Ultimate with nothing to act on refuses: no MP, no cooldown */
       if (ELEM && ELEM.refuse && ab.elem && String(ab.key).slice(0, 3) === 'ey_') { const why = ELEM.refuse('ult', ab.key.slice(3), ab.e8); if (why) { banner(why.toUpperCase(), ab.name, '#D0AEFF', 1.4); api.sfx.wrong(); return; } }
-      me.mp -= ab.cost; g.cdU = cdFloor(ab.cd, true); me.castT = me.castM = 1.0; me.castUlt = true; if (typeof SURGE !== 'undefined') SURGE.cast(ab.key); /* v645 */   // (its arms go up high)
+      me.mp -= ab.cost; g.cdU = cdFloor(ab.cd, true); me.castT = me.castM = 1.0; me.castUlt = true; if (typeof SURGE !== 'undefined') SURGE.cast(ab.key); /* v645 */ if (typeof EARTH_HD !== 'undefined' && EARTH_HD && EARTH_HD.has(ab.key)) EARTH_HD.want([ab.key], { Tz: () => Tz() }); /* vNEXT HD (one put on during the stage) */   // (its arms go up high)
       const E = EL(ab.el), base = ST.atk * ab.mult, A = aim(), up = ab.tier >= 2;
       g.slowT = up ? 0.5 : 0.35; flash(up ? 0.7 : 0.55, E.color); g.zoomP = up ? 1.16 : 1.12; g.zoomT = up ? 0.7 : 0.5; shake(up ? 11 : 8, 0.35);
       // the cast: a column of light, a flare and two soft shockwaves
@@ -3428,6 +3430,7 @@ GAMES.dungeon = {
     // (a test can time the frame's pieces: with g.prof set, each piece is flushed and its time added there)
     function profPieces(c) { const P = g.prof, fl = g.profNoFlush ? () => {} : () => c.getImageData(0, 0, 1, 1); fl(); let t0 = performance.now(); return k => { fl(); const t = performance.now(); P[k] = (P[k] || 0) + t - t0; t0 = t; }; }
     function draw(c) {
+      if (typeof EARTH_HD !== 'undefined' && EARTH_HD) EARTH_HD.frame();   /* vNEXT HD */
       const W = api.W, H = api.H, PF = g.prof ? profPieces(c) : null;
       if (typeof FXB !== 'undefined') FXB.begin(W, H);   /* v440 SQ: the cosmetic budget's frame */
       { const M = c.getTransform(); snOn = !M.b && !M.c && M.a === M.d && M.a >= 1.5; snK = M.a; snE = M.e; snF = M.f; }
@@ -3632,6 +3635,7 @@ GAMES.dungeon = {
          food is already in the pantry (gotFood) and experience on the pets: they are reported, not owed */
       takeLoot() { return takeLoot(); },
       destroy() { if (AN) AN.stop(); if (WEAP) WEAP.end();
+        try { if (typeof EARTH_HD !== 'undefined' && EARTH_HD) EARTH_HD.letGo(); } catch (e) {}   /* vNEXT HD */
         try { if (FR && FR.destroy) FR.destroy(); } catch (e) {}   /* AF: the forest's modules let go of what they hold */
         try { if (typeof SNAKEFLAME_GL !== 'undefined') SNAKEFLAME_GL.release(); } catch (e) {}   /* v450 SF: Snake Flame's GPU buffers given back with the stage (its meshes kept for the next one) */
         try { if (typeof MOBY_GL !== 'undefined') MOBY_GL.release(); } catch (e) {}   /* v450 MD: Moby Dick's GPU buffers given back with the stage (its mesh kept for the next one) */

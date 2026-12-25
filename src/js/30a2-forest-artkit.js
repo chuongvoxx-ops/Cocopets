@@ -44,6 +44,7 @@ var AF_ART = (() => {
     /* v639 HD: the rifts' own (docs/HD-RIFTS.md): 250 numbers a rift, each range a program of its own, made only when its rift is entered (HD.rift's `ranges`) */
     RIFT_IDS = 300; for (const r of ['bel']) for (const [n, a, b] of [['world', 0, 39], ['props', 40, 99], ['mech', 100, 139], ['mons', 140, 179], ['boss1', 180, 214], ['boss2', 215, 249]]) RANGES.push([RIFT_IDS + a, RIFT_IDS + b, r + n]);
   RANGES.push([3600, 3639, 'samael']);   /* v646 HD: the Aries Anima (31s1): made only when he is there */
+  RANGES.push([3700, 3739, 'earthgh'], [3740, 3779, 'earthmh'], [3780, 3819, 'earthcc']);   /* vNEXT HD: the Earth skills God's Hand, Mercury's Hammer, Crystal Coronation (32a..32d, docs/EARTH-HD.md): each made only for a pet that wears it */
   const MAX_BONES = 48;
 
   /* ======================= vectors, seeds, curves ======================= */
