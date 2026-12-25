@@ -244,16 +244,24 @@ const PERF = (() => {
    depth at which that was needed is remembered, so the next pile starts at that step instead of stuttering first. It goes back up as soon as the
    layers are thin again. Background, creatures, pets, words and warnings' shapes keep their sharpness; no effect, hit or timing changes. Off in High.
    v644 (the user: "Now the resolution for the skills is too low, I think only applies it to the 3 earth skills mentioned above, the others are fine so far"):
-   only while two or more of those three (WHO) are on the field together; every other skill, alone or stacked, is drawn as it always was.
+   a skill on its own is always drawn as it always was. v645 ("the softening looks good now ... Can we applied it to other skills when stacked together too?"):
+   any two or more skills on the field at once count as a pile (v644: only those three).
    window.__SURGE: 1 | 0.75 | 0.5 fixes it (tests); 0: off ---------- */
 const SURGE = (() => {
-  const K = [1, 0.75, 0.48], WHO = ['godshand', 'coronation', 'mercuryhammer']; let step = 0, slow = 0, calm = 0, up = -1e9, learnt = [1e9, 1e9, 1e9], n = 0, ups = 0, down = -1e9, hold = 400;
+  const K = [1, 0.75, 0.48]; let step = 0, slow = 0, calm = 0, up = -1e9, learnt = [1e9, 1e9, 1e9], n = 0, ups = 0, down = -1e9, was = -1e9, hold = 400;
   const flag = () => { try { return window.__SURGE; } catch (e) { return undefined; } };
   const on = () => { try { return flag() !== 0 && window.__SP_OFF !== 1 && typeof GQ !== 'undefined' && GQ.mode() !== 'high'; } catch (e) { return false; } };
-  /* two or more of WHO on the field? (the live effects of the elemental runner, 20k1: a skill's entries carry its key, some with a letter after it) */
-  const pile = () => { try { const F = arc.game._dbg.ELEM.fx; let m = 0; for (let i = 0; i < F.length; i++) { const k = F[i].key; if (typeof k === 'string') for (let j = 0; j < WHO.length; j++) if (k.startsWith(WHO[j])) m |= 1 << j; } return (m & (m - 1)) !== 0; } catch (e) { return false; } };
+  /* the skills on the field: 20b tells of each Strong and Ultimate as it is cast. One is there for 1.2 s at least, then for as long as the elemental runner
+     (20k1) holds an effect of its key (some carry a letter after it), or 4 s when its effects carry no key; none longer than 14 s, and none of them once the
+     layers are gone. Two or more at once: a pile */
+  const CASTS = [];
+  function cast(key) { key = String(key || '').replace(/^e[xy]_/, ''); if (!key) return; const i = CASTS.findIndex(c => c.key === key); if (i >= 0) CASTS.splice(i, 1); CASTS.push({ key, at: performance.now(), seen: false }); if (CASTS.length > 8) CASTS.shift(); }
+  function pile(ess) { if (!CASTS.length) return false; const now = performance.now(); let F = null; try { F = arc.game._dbg.ELEM.fx; } catch (e) {}
+    for (let i = CASTS.length - 1; i >= 0; i--) { const c = CASTS[i], age = now - c.at; let here = false; if (F) for (let j = 0; j < F.length; j++) { const k = F[j].key; if (typeof k === 'string' && k.startsWith(c.key)) { here = c.seen = true; break; } }
+      if (age > 1200 && (ess < 0.3 || age > 14000 || (c.seen ? !here : age > 4000))) CASTS.splice(i, 1); }
+    return CASTS.length > 1; }
   /* one drawn frame of a fight: iv ms since the last one, ess the layers it laid (screens), paced: at a steady 30 on purpose */
-  function tick(iv, ess, paced) { if (!on() || !pile()) { step = 0; slow = 0; calm = 0; return; } const now = performance.now(), late = iv > (paced ? 45 : 24) && iv < 250;
+  function tick(iv, ess, paced) { if (!on()) { step = 0; return; } const now = performance.now(); if (!pile(ess)) { slow = calm = 0; if (step && ess > 1.2 && now - was < 500) return; /* (the last of a pile thins out first) */ step = 0; return; } was = now; const late = iv > (paced ? 45 : 24) && iv < 250;
     if (ess > 1) slow = late ? slow + 1 : Math.max(0, slow - 0.34); else slow = 0;
     if (late && slow >= 2 && step < 2) { step++; slow = 0; calm = 0; ups++; if (now - down < 1500) hold = Math.min(2400, hold * 2); up = now; learnt[step] = Math.min(learnt[step], ess * 0.9); if (step === 2) learnt[1] = Math.min(learnt[1], learnt[2]); return; }
     /* a pile as deep as one that needed a step before: at once, before it stutters */
@@ -262,7 +270,7 @@ const SURGE = (() => {
     calm = step && ess < Math.max(0.8, learnt[step] * 0.75) ? calm + 1 : 0; if (calm > 14 && now - up > hold) { step--; calm = 0; down = now; }
     if (!step && ess < 0.5 && now - up > 8000) hold = 400;
     if (++n > 36000) { n = 0; learnt = [1e9, 1e9, 1e9]; } }   /* (ten minutes of fights: what was learnt is asked again) */
-  return { tick, k: () => { const f = flag(); return f > 0 ? f : on() ? K[step] : 1; }, get step() { return step; }, get ups() { return ups; }, get learnt() { return learnt; }, reset() { step = slow = calm = 0; learnt = [1e9, 1e9, 1e9]; } };
+  return { tick, cast, get casts() { return CASTS.map(c => c.key); }, k: () => { const f = flag(); return f > 0 ? f : on() ? K[step] : 1; }, get step() { return step; }, get ups() { return ups; }, get learnt() { return learnt; }, reset() { CASTS.length = 0; step = slow = calm = 0; learnt = [1e9, 1e9, 1e9]; } };
 })();
 const FXB = (() => {
   const LIM = [9, 6.5, 4.5, 4.5], FLOOR = [0.12, 0.3, 0.5];   /* (screens of coverage a frame by quality level: High, Balanced, Performance, paced; a heavy Garden fight lays 4-7 screens of GPU layers) */
