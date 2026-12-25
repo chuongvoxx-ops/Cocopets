@@ -135,6 +135,8 @@ var EARTH_HD_GH = (() => {
     /* the basalt core, last: most of it is hidden, and what is hidden costs nothing then */
     part(0, 0, () => { gilt(0); stone(B, [0, 0.0, 0.52], [0.46, 0.29, 0.40], { m: CORE, c: DARK, b: 0.10, wob: 0.05, seed: 3 }); stone(B, [0, 0.0, 1.20], [0.26, 0.19, 0.28], { m: CORE, c: DARK, b: 0.08, wob: 0.05, seed: 5 }); });
     const mesh = B.done(); mesh.boneBB.forEach((b, k) => { const q = P[k]; q.c = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2]; q.r = Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2; q.i = k; });
+    /* its triangles, the nearest to the viewer first (as it hangs and stands): what lies behind them is thrown away before it is shaded */
+    { const V = new Float32Array(mesh.v), I = mesh.i, n = I.length / 3, y = 0.3, a = 0.35, d = [CE * cos(a) + SE * sin(a), SE * cos(a) - CE * sin(a)], D = [-sin(y) * 0.9, d[0], d[1]], K = new Float32Array(n), O = Array.from({ length: n }, (_, i) => i), J = I.slice(); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const v = I[i * 3 + k] * 10; K[i] += V[v] * D[0] + V[v + 1] * D[1] + V[v + 2] * D[2]; } O.sort((p, q) => K[q] - K[p]); O.forEach((o, i) => { I[i * 3] = J[o * 3]; I[i * 3 + 1] = J[o * 3 + 1]; I[i * 3 + 2] = J[o * 3 + 2]; }); }
     /* each part's outermost points in 26 directions, from its middle: enough to know its place on the screen to a hair */
     { const V = new Float32Array(mesh.v), U = new Uint8Array(mesh.v), D = []; for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) if (x || y || z) D.push([x, y, z]); const best = P.map(() => D.map(() => [-1e9, 0])); for (let i = 0; i < mesh.n; i++) { const b = best[U[i * 40 + 36]], x = V[i * 10], y = V[i * 10 + 1], z = V[i * 10 + 2]; for (let k = 0; k < 26; k++) { const d = D[k][0] * x + D[k][1] * y + D[k][2] * z; if (d > b[k][0]) { b[k][0] = d; b[k][1] = i; } } }
       P.forEach((p, k) => { const E = [...new Set(best[k].map(q => q[1]))], o = p.ext = new Float32Array(E.length * 3); E.forEach((i, n) => { for (let j = 0; j < 3; j++) o[n * 3 + j] = V[i * 10 + j] - p.c[j]; }); }); }
@@ -161,7 +163,7 @@ var EARTH_HD_GH = (() => {
       else if (t >= l.tc && !p.rank) { const u = t - l.tc; sp = 1 - 0.75 * ss(0, 0.7, u); hz -= 3.2 * u * u; if (u > 0.75) sp = 0; }
       else if (t >= l.tc) {   /* it slips, falls, strikes the ground once, lies there, sinks into it */
         const u = t - l.tc, dl = Math.hypot(V1[0], V1[1]) || 1, zf = p.r * Sz * 0.34, h0 = max(0, hz - zf), tl = (l.vz + Math.sqrt(l.vz * l.vz + 4 * G2 * h0)) / (2 * G2), v1 = (2 * G2 * tl - l.vz) * 0.24, ub = min(u, tl + v1 / G2), out = l.vo * (min(u, tl) + max(0, ub - tl) * 0.5); hx += V1[0] / dl * out; hy += V1[1] / dl * out;
-        if (u < tl) hz = hz + l.vz * u - G2 * u * u; else { const w = u - tl; hz = zf + max(0, v1 * w - G2 * w * w); const sk = max(0, t - (V.TUNE.life - 0.85) - l.h * 0.25); hz -= sk * sk * 5.2; } qa(l.ax2, l.wr * (min(u, tl) + max(0, ub - tl) * 0.6), QP); turned = true; sp = 1 - 0.12 * cl(u); if (hz < -p.r * Sz * 0.75) sp = 0; }
+        if (u < tl) hz = hz + l.vz * u - G2 * u * u; else { const w = u - tl; hz = zf + max(0, v1 * w - G2 * w * w); const sk = max(0, t - (V.TUNE.life - 0.85) - l.h * 0.15); hz -= sk * sk * 7; } qa(l.ax2, l.wr * (min(u, tl) + max(0, ub - tl) * 0.6), QP); turned = true; sp = 1 - 0.12 * cl(u); if (hz < -p.r * Sz * 0.75) sp = 0; }
       if (sp <= 0) { B[o] = B[o + 1] = B[o + 2] = 0; B[o + 3] = 1; B[o + 7] = 1e-5; l.on = false; continue; }
       const s = Sz * sp; if (turned) qm(QF, QP, Q1); else { Q1[0] = QF[0]; Q1[1] = QF[1]; Q1[2] = QF[2]; Q1[3] = QF[3]; }
       V2[0] = c[0] * s; V2[1] = c[1] * s; V2[2] = c[2] * s; qv(Q1, V2, V2); B[o] = Q1[0]; B[o + 1] = Q1[1]; B[o + 2] = Q1[2]; B[o + 3] = Q1[3]; B[o + 4] = hx - V2[0]; B[o + 5] = hy - V2[1]; B[o + 6] = hz - V2[2]; B[o + 7] = s; l.on = true; n++;
@@ -243,7 +245,7 @@ var EARTH_HD_GH = (() => {
   /* ================= the drawing ================= */
   const AMBER = '#FFA63A', GOLD = '#FFD27A', PALE = '#FFF1D2', DUST = '#C4A780', F8 = new Float32Array(8), BL = [0, 0, 0], IT = { g: null, bones: S1.bones, f: F8 }, ITEMS = [IT], BOX = [0, 0, 0, 0], OPT = { px: 0, pitch: EARTH_HD.PITCH, light: EARTH_HD.LIGHT, shadow: 0, ink: 0.62, inkFire: 1, t: 0, sky: 0, ss: 1.4, box: BOX };
   /* the fist as it stands in the floor does not move, only its light dies: its picture is kept and made again now and then (kp: its place from the cast's own point, device pixels; f: whose it is) */
-  let KEEP = null, LASTB = ''; const KP = { f: null, x: 0, y: 0, w: 0, h: 0, k: 0, t: -1, full: false };
+  let KEEP = null; const KP = { f: null, x: 0, y: 0, w: 0, h: 0, k: 0, t: -1 };
   let WK = 1; const taper = u => max(min(1.1, WK), WK * Math.pow(1 - u, 0.72));
   function drawCracks(X0, Y0, TT, p, left, heat) { for (let i = 0; i < CRACKS.length; i++) { const k = CRACKS[i], e = ss(0.04, 0.55, left - 0.06 - 0.30 * hs(k.i, 4)), run = ss(k.at * 0.12, k.at * 0.12 + 0.13, p + 0.015) * 1.24 * (0.25 + 0.75 * e); if (e < 0.01) continue; const Q = k.sc; for (let j = 0; j < Q.length; j++) { Q[j][0] = X0 + k.P[j][0] * TT; Q[j][1] = Y0 + k.P[j][1] * TT * SE; } WK = k.w * TT * 0.92 * (0.05 + 0.95 * e); PEN.ribbon('gash', Q, taper, ss(0, 0.45, e), '#8C745A', i * 1.7 + 0.5, run, min(1, heat * (k.at ? 0.75 : 1.1)), k.len, k.lit); } }
   /* how far a plate has risen at p seconds after the blow (0..1, over 1 as it springs), and how it goes back at the end */
@@ -282,9 +284,8 @@ precision highp float;in vec2 u;out vec4 o;uniform float K;void main(){float r=l
     const me = V.me, veil = me.y < V.ty + 0.2 && !me.dead, still = KEEP && straight && !veil && t > U.impact + 0.16 && t < V.crm - 0.02, rx = Math.round(ox), ry = Math.round(oy);
     if (still && KP.f === f && KP.k === k && t - KP.t < (t < U.impact + 0.36 ? 0.030 : 0.062) && a0 - rx >= KP.x && b0 - ry >= KP.y && a1 - rx <= KP.x + KP.w && b1 - ry <= KP.y + KP.h) { lay(c, M, KEEP, 0, 0, KP.w, KP.h, rx + KP.x, ry + KP.y, al); return true; }
     const ru = V.runeAt(t), gl0 = V.glowAt(t), hang = t < U.impact; F8[0] = min(1.6, hang ? ru * 1.05 : ru + 0.10 * exp(-(t - U.impact))); F8[1] = hang ? min(1.4, ru) * 0.95 : 1.5 * exp(-(t - U.impact) * 3.2); F8[2] = V.dustAt(t); F8[3] = hang ? (t < U.hover ? 0.6 * ss(0.7, U.hover, t) : 0.6 + 3.9 * cl((t - U.hover) / (U.fall - U.hover - 0.05))) : 4.5; F8[4] = V.tier === 2 ? 1 : V.tier === 1 ? 0.35 : 0; F8[5] = V.wearAt(t); F8[6] = gl0 * 0.9;
-    IT.g = FIST.mesh; OPT.ss = t < V.asm || t > V.crm + 0.1 ? 1.2 : 1.4; OPT.px = k; OPT.t = t; const l = A.live(ITEMS, OPT); if (!l) return false;
+    IT.g = FIST.mesh; OPT.ss = OPT.fix || (t < V.asm || t > V.crm + 0.1 ? 1.2 : 1.4); OPT.px = k; OPT.t = t; const l = A.live(ITEMS, OPT); if (!l) return false;
     if (veil) { const px = V.X.sx(me.x) * M.a + M.e - a0, py = (V.X.sy(me.y) - T * 0.45) * M.d + M.f - b0; hole(l, px, py, T * 0.95 * dev, 0.62); }
-    if (t > U.impact && t < V.crm) LASTB = l.sw + 'x' + l.sh;
     if (still && l.sw <= KEEP.width && l.sh <= KEEP.height) { const g = KEEP.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(l.cv, 0, 0, l.sw, l.sh, 0, 0, l.sw, l.sh); KP.f = f; KP.k = k; KP.t = t; KP.x = a0 - rx; KP.y = b0 - ry; KP.w = l.sw; KP.h = l.sh; }
     if (straight) lay(c, M, l.cv, 0, 0, l.sw, l.sh, a0, b0, al); else A.blit(c, l, X0, Y0, T, al); return true; }
   /* one to one on the canvas's own pixels */
@@ -317,6 +318,6 @@ precision highp float;in vec2 u;out vec4 o;uniform float K;void main(){float r=l
       () => (P2 = E.pic('earthgh:floor', q => SF.items(0), { h: 1, q: 1, shadow: 0 })),
       () => (P1 = E.pic('earthgh:plates', (q, ph, k) => SH.items(k), { h: 1, q: 1, frames: 2, shadow: 0 })),
       () => { const k = E.px; KEEP = document.createElement('canvas'); KEEP.width = min(620, Math.ceil(4.95 * k)); KEEP.height = min(860, Math.ceil(6.9 * k)); KP.f = null; return null; }], free() { P1 = P2 = null; if (KEEP) KEEP.width = KEEP.height = 1; KEEP = KP.f = null; if (FIST) A.freeMesh(FIST.mesh); } });
-  return { under, ent, fist, makeSheets: sheets, keep: () => (KEEP ? KEEP.width + 'x' + KEEP.height : 0) + ' ' + KP.w + 'x' + KP.h + ' last ' + LASTB, pose, plan, S1, OPT, bodyOnly(c, f) { const V = f.hdV; body(c, f, V, V.X.sx(V.tx), V.X.sy(V.ty), V.X.Tz(), 1); }, RING, CRACKS, SH, SF, ST, get pics() { return [P1, P2]; }, PEN, cell };
+  return { under, ent, fist, makeSheets: sheets, keep: () => (KEEP ? KEEP.width + 'x' + KEEP.height : 0) + ' ' + KP.w + 'x' + KP.h, pose, plan, S1, OPT, bodyOnly(c, f) { const V = f.hdV; body(c, f, V, V.X.sx(V.tx), V.X.sy(V.ty), V.X.Tz(), 1); }, RING, CRACKS, SH, SF, ST, get pics() { return [P1, P2]; }, PEN, cell };
 })();
 if (typeof self !== 'undefined') self.EARTH_HD_GH = EARTH_HD_GH;
