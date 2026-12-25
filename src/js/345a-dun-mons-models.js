@@ -61,7 +61,7 @@ const DUN_MONS_GL = (() => {
         al=mix(al,vec3(.10,.24,.30),sm(.82,1.,max(y,abs(2.*e-1.)))*.6);
         vec2 g=vec2(y*8.,e*7.);vec3 c=cel(g+vec2(0.,.35*y));float on=step(.52,c.z)*sm(.03,.10,y)*sm(.92,.74,y)*sm(.05,.14,e)*sm(.97,.86,e),r1=.13+.12*c.z,po=sm(r1+.05,r1-.05,c.x)*on,ha=sm(.52,.0,c.x)*on;                           /* its pores: constellations of cyan */
         float sr=sm(.050,.015,abs(y-(.07+.02*sin(e*40.))))*sm(.12,.2,e)*sm(.95,.8,e)*step(.5,fract(e*9.));po=max(po,sr);al=mix(al,cy*.7,po);em=cy*(po*(.75+1.0*glow)+ha*(.05+.30*glow));
-        float ln=sm(.045,.0,abs(fract(y*5.+e*.8)-.5))*sm(.15,.4,y);em+=cy*ln*.35*glow;rel=.010*b2;gl=1.35;s.ri=1.8;}`);
+        float ln=sm(.045,.0,abs(fract(y*5.+e*.8)-.5))*sm(.15,.4,y);em+=cy*ln*.35*glow;rel=.002*b1;gl=1.12;s.ri=1.8;}`);
     M(1196, 'light: .0 cyan crystal .1 cyan thread and bead .2 the soul, green .3 amber bead .4 lit arrowhead', `vec3 c=vec3(.18,.86,.96);if(sb==2.||sb==4.)c=vec3(.26,1.,.22);if(sb==3.)c=vec3(1.,.60,.16);float nv=sat(dot(n,s.v)),f=fb(L*7.+3.);
       if(sb==0.||sb==4.){vec3 fn=flat_(s);n=normalize(mix(n,fn,.85));float fc=h31(floor(fn*3.7+vec3(9.,5.,2.)));al=mix(c*.35,mix(c,vec3(1.),.5),fc);em=mix(c*.8,vec3(.92,1.,1.),sm(.55,1.,fc)*.6)*(.35+.65*glow+.25*pow(nv,2.));gl=1.6;s.ri=1.6;}
       else{al=c*.4;em=mix(c*.85,mix(c,vec3(1.),.65),pow(nv,1.6))*(.55+.75*glow)*(.7+.5*f);if(sb==1.)em*=mix(.55,1.3,sm(.6,1.,e));s.ri=0.;gl=.6;}`);
