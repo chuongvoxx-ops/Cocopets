@@ -36,6 +36,10 @@ const DUN_SARRUKH = (() => {
   function buildPlates(G) {
     G.on(onSpine, () => {
       for (let i = 1; i <= 24; i++) { const s = 0.30 + i * 0.52, u = s / LEN, r = rad(s), kd = i % 3, g = girth(u), h = (g * (0.42 + 0.44 * (1 - u)) * [1.12, 0.74, 0.52][kd] + 0.05) * (0.9 + 0.2 * hash(i * 3)); const lean = 0.10 * sin(i * 1.7), z0 = r * ZQ * 0.86; plate(G, (x, y, z) => [-s + x, y + z * lean, z0 + z], h, [0.62, 0.44, 0.50][kd] * (0.45 + 0.42 * g), 0.42 + 0.20 * hash(i * 7), i, 0.055 + 0.075 * r, M.BAS); }
+    });
+  }
+  function buildSpikes(G) {
+    G.on(onSpine, () => {
       for (let i = 0; i < 26; i++) for (const g of SG) { const s = 0.5 + i * 0.47, r = rad(s), a = g * (0.62 + 0.07 * sin(i * 2.1)), L = r * (0.34 + 0.26 * hash(i * 5 + g)) + 0.05, p = hide(s, a, 0.90), n = nrm([-0.62, sin(a), cos(a)]); G.horn([p, add(p, mul(n, L * 0.45)), add(p, mul(n, L * 0.8)), add(add(p, mul(n, L * 1.05)), [-L * 0.45, 0, 0.02])], r * 0.10 + 0.02, M.BAS + 0.1, 3, 5, { pw: 0.8 }); }
       /* bone spurs along the belly's edge */
       for (let i = 0; i < 18; i++) for (const g of SG) { const s = 0.8 + i * 0.62, r = rad(s), a = g * 1.98, L = r * 0.34 + 0.04, p = hide(s, a, 0.95), n = nrm([-0.9, sin(a) * 0.9, cos(a)]); G.horn([p, add(p, mul(n, L * 0.45)), add(p, mul(n, L * 0.8)), add(p, mul(n, L))], r * 0.085 + 0.012, M.BONE, 2, 4, { pw: 0.8 }); }
@@ -202,7 +206,7 @@ const DUN_SARRUKH = (() => {
     const f = out.f; f[0] = max(0, (P.vein || 0)); f[1] = Math.round(dead * 31) + min(0.985, S.hurt || 0) * 0.99; f[2] = (0.10 + 1.30 * out.ko + 0.30 * menace) * (1 - dead) * (P.orbK == null ? 1 : P.orbK); f[3] = min(1.8, S.flash || 0); f[4] = k; f[5] = cl(P.sandy || 0); f[6] = max(menace, roar * 0.9); s.fl = ((s.fl || 0) + dt * (2.4 + 5 * max(menace, lie, roar))) % (TAU * 40); f[7] = s.fl; return out; }
   const QW = Array.from({ length: WN }, () => [0, 0]);
 
-  const MOD = AF_B2.model('sarrukh', { shade: 0.62, ink: 0.38, nb: NB, rest, solve, parts: [{ name: 'hide', build: buildHide }, { name: 'scales', build: buildScales, item: { noShadow: true } }, { name: 'plates', build: buildPlates }, { name: 'fins', build: buildFins }, { name: 'sepals', build: buildSepals }, { name: 'petals', build: buildPetals }, { name: 'orb', build: buildOrb, item: { noInk: true, noShadow: true } }, { name: 'blades', build: buildBlades }, { name: 'sand', build: buildSand, item: { noInk: true, noShadow: true } }] });
+  const MOD = AF_B2.model('sarrukh', { shade: 0.62, ink: 0.38, nb: NB, rest, solve, parts: [{ name: 'hide', build: buildHide }, { name: 'scales', build: buildScales, item: { noShadow: true } }, { name: 'plates', build: buildPlates }, { name: 'spikes', build: buildSpikes }, { name: 'fins', build: buildFins }, { name: 'sepals', build: buildSepals }, { name: 'petals', build: buildPetals }, { name: 'orb', build: buildOrb, item: { noInk: true, noShadow: true } }, { name: 'blades', build: buildBlades }, { name: 'sand', build: buildSand, item: { noInk: true, noShadow: true } }] });
 
   /* how far it reaches as its bones now lie, above the sand: see(x, y, z, r) */
   const bp = [0, 0, 0], TIPB = []; PETQ[0].forEach((q, i) => TIPB.push([PT[0] + i * 2 + 1, bonePetal(q, 1, 0.5, 0)])); SEPQ.forEach((q, i) => TIPB.push([SE + i * 2 + 1, petAt(q, 1, 0.5)]));
