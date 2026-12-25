@@ -28,9 +28,9 @@ const DUN_G = (() => { const S = typeof AF_BOSS !== 'undefined' ? AF_BOSS.S : 0.
 var DUN_GUARDS = (() => {
   const G = typeof BEL_GUARDS !== 'undefined' ? BEL_GUARDS : null; if (!G || !G.add) return null;
   const LINES = {
-    road: { id: 'ashkar', nm: { name: 'Ashkar the Buried Bell-Scale', short: 'Ashkar', core: '#FFE9B8', cry: ['Hrrmm...', 'Dnnng...', 'Donnnng!'] }, sub: 'A road of engraved tablets has curled up before the gate, and every one of them is a bell', need: { 2: 2, 3: 4 }, lock: {}, band: 0, life: 0.40, hard: 2.0 },
-    flats: { id: 'cymbrel', nm: { name: 'Cymbrel the Red Echo', short: 'Cymbrel', core: '#FFE3F0', cry: ['Krrrr...', 'Eeee-i!', 'Eeeeeee-iii!'] }, sub: 'She opens a sun of rose crystal at the gate, and the whole flat answers', need: {}, lock: {}, band: 0, life: 0.40, hard: 2.0 },
-    barrows: { id: 'morrow', nm: { name: 'Morrow the Barrow Jackal', short: 'Morrow', core: '#D8FFC8', cry: ['Hhhhh...', 'Ow-ooo...', 'Aw-oooooo!'] }, sub: 'He has carried the last lantern of the graves to the gate and lets nobody by', need: {}, lock: {}, band: 0, life: 0.32, hard: 1.8 },
+    road: { id: 'ashkar', nm: { name: 'Ashkar the Buried Bell-Scale', short: 'Ashkar', core: '#FFE9B8', cry: ['Hrrmm...', 'Dnnng...', 'Donnnng!'] }, sub: 'A road of engraved tablets has curled up before the gate, and every one of them is a bell', need: { 2: 2, 3: 4 }, lock: {}, band: 0, life: 0.29, hard: 1.81 },
+    flats: { id: 'cymbrel', nm: { name: 'Cymbrel the Red Echo', short: 'Cymbrel', core: '#FFE3F0', cry: ['Krrrr...', 'Eeee-i!', 'Eeeeeee-iii!'] }, sub: 'She opens a sun of rose crystal at the gate, and the whole flat answers', need: {}, lock: {}, band: 0, life: 0.265, hard: 1.95 },
+    barrows: { id: 'morrow', nm: { name: 'Morrow the Barrow Jackal', short: 'Morrow', core: '#D8FFC8', cry: ['Hhhhh...', 'Ow-ooo...', 'Aw-oooooo!'] }, sub: 'He has carried the last lantern of the graves to the gate and lets nobody by', need: {}, lock: {}, band: 0, life: 0.22, hard: 1.60 },
   }, KEY = { 0: 'road', 3: 'flats', 6: 'barrows' }, OLD = { sandpet: 'road', echopet: 'flats', jawpet: 'barrows' };
   G.add(LINES); const KEYS = Object.keys(LINES), nameOf = key => LINES[key].nm;
   const EM = () => { try { return (typeof self !== 'undefined' && self.EVIL_MINI) || null; } catch (e) { return null; } }, SPEC = {};
@@ -52,7 +52,7 @@ var DUN_GUARDS = (() => {
     words(); return { m, key, b, gate,
       update(dt) { words(); if (!said && !m.dead && !self.done && left() === 0) { said = true; X.banner('THE BROOD IS GONE', `${N} still holds the gate`, LINES[key].nm.core, 2.4, true); } if (m.dead && !self.done && downT >= 0 && (downT += dt) > 2.8) { downT = -1; const k = left(); if (k > 0) X.banner('THE SEAL IS BROKEN', `${k} of the brood still ${k === 1 ? 'roams' : 'roam'}: clear them to open the gate`, LINES[key].nm.core, 2.6, true); } C.layer.update(dt); },
       drawGround(c) { C.layer.drawGround(c); }, drawOver(c) { C.layer.drawOver(c); } }; }
-  if (typeof HD !== 'undefined' && HD && HD.use) HD.use('dunes', 'guards', G.part(KEY));
+  if (typeof HD !== 'undefined' && HD && HD.use) { const P = G.part(KEY), l0 = P.leave; P.leave = ctx => { l0(ctx); for (const k of KEYS) { const q = AF_BOSS.of(LINES[k].id); if (q && q.leave) q.leave(); } }; HD.use('dunes', 'guards', P); }   // (pictures painted by hand go with the stage too)
   /* every stage of the rift (after 20r2's and 20r3's own layers, which stay as they are): a dungeon's gate gets its guard */
   const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.dunes;
   if (Rf && !Rf.__guards) { Rf.__guards = 1; const e0 = Rf.everyStage; Rf.everyStage = function (X, self, H) { let a = {}; try { a = (e0 && e0.apply(this, arguments)) || {}; } catch (e) { a = {}; try { console.error('dunes everyStage', e); } catch (q) {} } const S = self.S || {}; if (S.kind !== 'fight' || !X.F.rift || X.F.rift.gate) return a;

@@ -57,6 +57,7 @@
         safe: c => [[c.E[0] + 7.4, c.E[1], 'right away from the heart of the coil'], [c.E[0] - 7.4, c.E[1], 'on the other side of it']] },
     ],
     ahead() { const G = GL(); if (!G) return; for (let v = 0; v < 3; v++) { G.standing(v); G.flying(v); } G.heap(0); G.heap(1); G.spout(); ringPic(); },
+    leave() { const G = GL(); if (G && G.letGo) G.letGo(); if (RP) { RP.width = RP.height = 1; RP = null; } },
     fx: k => FX(k),
     /* what falls off him: a pool of his own; a tablet rings on the ground and lies there a while */
     frame(b, dt) { const o = b.own, m = b.m, k = b.pose.k, f = m.hp / (m.maxhp || 1), G = o.gl || (o.gl = { L: [], k: '', f: 1, fl: 0 }); if (k !== G.k) { if (k === 'stagger' || k === 'stun') shed(b, 6, 1); G.k = k; } if (G.f > 0.5 && f <= 0.5 || G.f > 0.25 && f <= 0.25) shed(b, 12, 1.3); G.f = f; G.fl = m.flash || 0; fly(G.L, dt); },
