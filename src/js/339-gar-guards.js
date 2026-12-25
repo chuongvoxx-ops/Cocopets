@@ -22,11 +22,14 @@ var GAR_GUARDS = (() => {
   const EM = () => { try { return (typeof self !== 'undefined' && self.EVIL_MINI) || null; } catch (e) { return null; } }, SPEC = {};
   /* the words and colours he is armed with */
   function specOf(E, key, m) { const L = LINES[key], N = L.nm, col = typeof AF_BOSS !== 'undefined' && AF_BOSS.of(L.id) ? AF_BOSS.of(L.id).col : { bar: '#F04C93', body: '#3A3480' }; if (!SPEC[key]) SPEC[key] = E.specOf({ el: 'dark', seed: 611 + KEYS.indexOf(key) * 97, name: N.name, short: N.short, sub: L.sub, hp: 1, dmg: 1, r: 1.2, spd: 2, palette: { tint: '#241530', tintK: 0.8, pal: {}, col: col.bar, glow: col.body, core: N.core } }); void m; return SPEC[key]; }
+  /* the ground in front of the gate is kept open: a plant standing there hides him, his red areas and the pet (seen in the joined game: the peacock lost among ferns). They stay all round it */
+  const PLANT = /^(thornbush|eggtree|starlily|weepwillow|thornpine|glowcaps|bulbtree|giantfern|mossrock)$/;
+  function glade(X, g) { const M = X.M; for (const q of X.props || []) { if (q.broken || !PLANT.test(q.kind)) continue; const dx = (q.x - g.x) / 5.2, dy = (q.y - g.y - 2.6) / 4.6; if (dx * dx + dy * dy < 1) { q.broken = true; if (M.G[q.k] != null) M.G[q.k] = T_FLOOR; if (M.props && M.props.delete) M.props.delete(q.k); } } }
   /* 20p everyStage: the stage is made, its door is set. -> what runs and draws the guard, or null (the old one stays as he is) */
   function place(X, self, H) {
     const S = self.S || {}, key = OLD[S.mini], E = EM(), ex = H.exit && H.exit(); if (!key || !E || !E.arm || !E.layer || !ex || !G.dress(key)) return null;
     const m = X.mons.find(q => q && q.boss && q.lesser && !q.dead && q.bk && q.bk.id === S.mini && !q.calMini); if (!m) return null;
-    const gate = { x: ex.x, y: ex.y }, p = G.post(X, key, gate) || X.freeSpot(gate.x, gate.y + G.C.POST, 0.9) || { x: m.x, y: m.y };
+    glade(X, ex); const gate = { x: ex.x, y: ex.y }, p = G.post(X, key, gate) || X.freeSpot(gate.x, gate.y + G.C.POST, 0.9) || { x: m.x, y: m.y };
     E.arm(X, m, specOf(E, key, m), { keep: true, gate, home: p, sub: LINES[key].sub, wakeR: 8.5, leash: 15 }); G.tune(key, m); m.belGuard = key;
     const C = { layer: E.layer(X) }, b = G.take(X, key, m, C); if (!b) { m.belGuard = null; }
     /* the goal and the arrow: when the last of the brood is gone, him; when he is gone first, the brood */
