@@ -786,6 +786,6 @@
   const DOORS = () => (typeof BEL_DOORS !== 'undefined' && BEL_DOORS && BEL_DOORS.stage && BEL_DOORS.themed) ? BEL_DOORS : null;
   Rf2.everyStage = (X, self, H) => { const D = DOORS(), S = self.S || {}; if (!D || S.kind === 'boss' || !X.F.rift || X.F.rift.gate) return {};
     const C = { t: 0, X, exitPos: () => H.exit() }; D.stage(X, C, doorKind(X.F.rift.stage), D.themed(X.F.biome || 'garden'));
-    return { update(dt) { C.t += dt; D.tick(C, dt, !!self.done); }, door: C }; };
-  Rf2.preload = P => { const D = DOORS(), S = P && P.S; if (!D || !S || S.kind === 'boss' || !P.F || !P.F.rift || P.F.rift.gate) return []; return D.warmDoor(P, doorKind(P.F.rift.stage), P.F.biome || 'garden'); };
+    return { update(dt) { C.t += dt; D.tick(C, dt, !!self.done && !((H.exit() || {}).r < 0)); }, door: C };   /* vNEXT HD: (a guard that holds the way holds the door) */ };
+  Rf2.preload = P => { const D = DOORS(), S = P && P.S; if (!D || !S || S.kind === 'boss' || !P.F || !P.F.rift || P.F.rift.gate || GMM()) return []; /* vNEXT HD: (the garden's own door is made instead) */ return D.warmDoor(P, doorKind(P.F.rift.stage), P.F.biome || 'garden'); };
 })();
