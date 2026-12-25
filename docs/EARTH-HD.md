@@ -39,5 +39,9 @@ Nothing has a visible box, a hard cut or a straight edge where it ends.
 
 ## Tools
 * studio (seconds): `bash /home/claude/work/slot-art.sh node tools/forest/art-studio.js out.png sheet.js src/js/32a-earth-hd.js src/js/32b-earth-hd-hand.js` (tests/_earth-hd-pen.js is an example sheet; DPR, IOS=1)
-* game: `python3 src/build.py --test-only $PWD/test.html`, then `HTML=$PWD/test.html OUT=/tmp/x AT=0.6,1.2 bash /home/claude/work/slot.sh node tests/_earth-hd.js godshand` (HD=0: the old picture; EVO=1|4|7; STAGE; LOW=1)
+* game: `python3 src/build.py --test-only $PWD/test.html`, then `HTML=$PWD/test.html OUT=/tmp/x AT=0.6,1.2 bash /home/claude/work/slot-earth.sh node tests/_earth-hd.js godshand` (HD=0: the old picture; EVO=1|4|7; STAGE; LOW=1)
 * before: /home/claude/work/earth/before (pictures and costs of v646)
+
+## Baseline (v646, evo 7, software GL, DPR 2; an empty frame of the same place draws in about 46 ms)
+draw ms a frame, average (worst quarter second): God's Hand 119 (162), Hammer 88 (121), Coronation 153 (224). Aim: under 70 (90) for the hand and the hammer, under 80 (100) for the Coronation.
+The machine has two cores and is shared: look at the studio first (seconds), run the game test only when the studio picture is right, never two browsers of your own at once, never kill what is not yours.
