@@ -110,7 +110,7 @@ const LEVI_MOVES = (() => {
       if (o.stun && m.boss) opt.stun = o.stun; if (o.big) opt.big = true; if (o.noCrit) opt.noCrit = true;
       return H.hit(m, d, opt); }
     /* (v554 LA) a monster frozen by Leviathan: encased in three crystals that crack and shatter as the freeze ends (cosmetic) */
-    function encase(m, dur) { if (!gpu()) return; let n = 0; for (const e of ENC) if (e.t < e.life) n++; if (n >= CFG.fx.enc[lowFx() ? 1 : 0]) return; ENC.push({ m, t: 0, life: dur + 0.15 });
+    function encase(m, dur) { if (!gpu()) return; if (typeof REACT_HD !== 'undefined' && REACT_HD && REACT_HD.of('ice')) return; /* vNEXT: one look for every way of freezing: the ice 36a2 grows over any frozen body */ let n = 0; for (const e of ENC) if (e.t < e.life) n++; if (n >= CFG.fx.enc[lowFx() ? 1 : 0]) return; ENC.push({ m, t: 0, life: dur + 0.15 });
       const r = (m.r || 0.4) * 1.05 + 0.18, hb = 0.9 + (m.r || 0.4) * 1.1;
       for (let i = 0; i < 3; i++) { const an = -PI / 2 + (i - 1) * 2.1 + (vr() - 0.5) * 0.4, ox = cos(an) * r, oy = sin(an) * r * 0.55, q = crystal(m.x + ox, m.y + oy, hb * (0.75 + 0.35 * vr()), dur + 0.1, { rise: 0.14, rr: 0.22, lean: 0.22, az: an, glow: 0.6, ref: m.y, m, shards: 3, crackT: 0.3 }); if (q) { q.ox = ox; q.oy = oy; } } }
     function pull(m, x, y, v, dt) { if (!pullable(m)) return; const dx = x - m.x, dy = y - m.y, d = hypot(dx, dy); if (d < 0.35) return; const s = min(d - 0.3, v * dt); X.moveEnt(m, dx / d * s, dy / d * s); }

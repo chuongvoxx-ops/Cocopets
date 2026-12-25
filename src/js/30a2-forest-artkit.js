@@ -47,6 +47,7 @@ var AF_ART = (() => {
   RANGES.push([3700, 3739, 'earthgh'], [3740, 3779, 'earthmh'], [3780, 3819, 'earthcc']);   /* v647 HD: the Earth skills God's Hand, Mercury's Hammer, Crystal Coronation (32a..32d, docs/EARTH-HD.md): each made only for a pet that wears it */
   RANGES.push([3820, 3859, 'garpavo']);   /* v649 HD: Pavonis the Stained Star, the Glassless Conservatory's guard (339c): made only for that stage */
   RANGES.push([3980, 4019, 'dunashkar'], [4020, 4059, 'duncymbrel'], [4060, 4099, 'dunmorrow']);   /* v650 HD: the three guards of Rift 3's gates (349b..349d): each made only for its stage */
+  RANGES.push([4100, 4139, 'react']);   /* vNEXT: the element reactions, spikes, frozen monsters (36a): held in every dungeon */
   RANGES.push([3860, 3899, 'levi'], [3900, 3939, 'levifx'], [3940, 3979, 'pisgate']);   /* v650 HD: Leviathan, the Pisces Anima (35a), his powers' ice (35c), the Gate of Pisces (35e): made only where they are */
   const MAX_BONES = 48;
 
@@ -236,7 +237,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
 
   /* ======================= the core materials 0..39 (anyone may use them; the vertex colour is the base tint) ======================= */
   const MAT = new Map();
-  function mat(id, o) { if (!(id >= 0 && id < 4100 /* v650 HD: (4000 before) Rift 3's guards end at 4099 */) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
+  function mat(id, o) { if (!(id >= 0 && id < 4200 /* vNEXT: (4100 before) reactions 4100, burning ground 4140, Exodus 4180 */) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
   const rangeOf = id => { for (const r of RANGES) if (id >= r[0] && id <= r[1]) return r[2]; return 'core'; };
   const progs = {};
   const core = (id, n, g, v) => mat(id, { n, g, v });
