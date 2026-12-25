@@ -255,7 +255,7 @@
       function fxPass(c, f) { if (!gpuFx()) { f(c, null); return; } const N = NMv(); let Q = null; try { Q = N.FGFX.begin(c, null); } catch (e) { Q = null; } if (!Q) { f(c, null); return; }
         const q = (k, x, y, ux, uy, vx, vy, col, a, q0, q1, q2) => Q.quad(k, x, y, ux, uy, vx, vy, col, a, q0, q1, q2); try { f(c, q); } finally { try { N.FGFX.flush(c); } catch (e) {} } }
       function drawGround(c) { const T = T_(), t = S.t;
-        if (HG && HG.ground(c, label)) { if (E.drawGround) { try { E.drawGround(c); } catch (e) {} } const B = PB(); if (G.phase === 'boss' && B && typeof B.drawGround === 'function') { try { B.drawGround(c); } catch (e) {} } return; }   /* vNEXT HD */
+        if (HG && HG.ground(c, label)) { /* (the castle's own layer, E, is not laid over it: its warm glows, dust and the brood's marks belong to the old look) */ const B = PB(); if (G.phase === 'boss' && B && typeof B.drawGround === 'function') { try { B.drawGround(c); } catch (e) {} } return; }   /* vNEXT HD */
         if (G.phase !== 'boss' || onScr(CX, CY, R_IN + 2)) drawPool(c, T, t);
         drawDais(c, T, t);
         fxPass(c, (c2, q) => { if (G.phase !== 'boss' && G.phase !== 'won') drawGroundAll(c2, q); else if (onScr(CX, CY, R_IN + 1) && q) PG().fx.pool(q, sx(CX), sy(CY), R_IN * T, MS, 0.9, 1, 3.1, still());
@@ -264,7 +264,7 @@
         if (E.drawGround) { try { E.drawGround(c); } catch (e) {} }
         const B = PB(); if (G.phase === 'boss' && B && typeof B.drawGround === 'function') { try { B.drawGround(c); } catch (e) {} } }
       function drawOver(c) { if (!(HG && HG.over(c))) /* vNEXT HD */ fxPass(c, (c2, q) => drawAir(c2, q));
-        if (E.drawOver) { try { E.drawOver(c); } catch (e) {} }
+        if (E.drawOver && !(HG && HG.on())) { try { E.drawOver(c); } catch (e) {} }
         const B = PB(); if (G.phase === 'boss' && B && typeof B.drawOver === 'function') { try { B.drawOver(c); } catch (e) {} } }
 
       const mod = { S, G, geo: { BA, BR, CX, CY, R_IN, R_OUT, GATE, DOOR, CKPT, START, MW, MH, BRIDGE_Y }, CFG, ROUNDS, FISH, shore,
