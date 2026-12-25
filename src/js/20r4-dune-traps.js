@@ -282,7 +282,7 @@ var DUNE_TRAPS = (() => {
     res: [['res', 0], ['res', 1], ['resb', 0], ['resb', 1], ['resb', 2], ['resg', 0]], vent: [['vent', 0], ['vent', 1], ['ventg', 0], ['ventg', 1]], shard: [['shard', 0], ['shard', 1], ['shardg', 0], ['shardg', 1]],
     mirage: [['mirage', 0], ['mirg', 0]], hands: [['grave', 0], ['grave', 1], ['graveg', 0], ['graveg', 1], ['hand', 0], ['hand', 1]], quick: [['quick', 0], ['quickg', 0]], gas: [['gas', 0], ['gas', 1], ['gasg', 0], ['gasg', 1]] };
   const CACHE = new Map(); let BASE = 0, budT = 0, budMs = 0;
-  function paint(name, v, P) { const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
+  function paint(name, v, P) { if (W_().DUNP_HD) { const h = DUNP_HD.own(name, v, P); if (h) { STATS.painted++; return h; } } /* vNEXT HD: the modelled traps and their layers of light (343c) */ const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
     try { S = K.surface(b[0], b[1], b[2], b[3], P); lit(K, D.land, () => { D.paint(K, S, v); S.unlock(); }); } catch (e) { if (typeof console !== 'undefined') console.warn('DUNE_TRAPS', name, e); if (S) S.cv.width = S.cv.height = 1; return null; }
     const cv = document.createElement('canvas'); cv.width = S.w; cv.height = S.h; cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1;   // (the work canvas given back at once: the plain copy is kept)
     const ms = now() - t0; STATS.painted++; STATS.paintMs += ms; budMs += ms; return { cv, ax: S.ax, ay: S.ay, P }; }

@@ -53,7 +53,7 @@ const BREAK_FX = (() => {
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const R = Math.random;
   const rr = (a, b) => a + (b - a) * R();
-  const HB = () => (typeof BREAK_HD !== 'undefined' && BREAK_HD && BREAK_HD.on() ? BREAK_HD : null);   /* v642 HD: (31d: the Belfry's pieces in the art kit's own materials) */
+  const HB = () => (typeof BREAK_HD !== 'undefined' && BREAK_HD && BREAK_HD.on() ? BREAK_HD : typeof DUNP_HD !== 'undefined' && DUNP_HD ? DUNP_HD.breaks() /* vNEXT HD: (343d: the desert's own stuffs) */ : null);   /* v642 HD: (31d: the Belfry's pieces in the art kit's own materials) */
   let C = null, clock = 0, lastSnd = -1, gpuMemo = 0, gpuMemoT = -1;
 
   /* ---------------- materials ---------------- */
