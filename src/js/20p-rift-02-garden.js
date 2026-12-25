@@ -758,7 +758,7 @@
     ease: 0.6,   // (forty percent gentler than first built: health and blows of everything here)
     id: 'garden', n: 2, name: 'The Garden of Unborn Stars', lvl: 20, sigil: 'Bloom', biome: 'garden', aff: ['earth', 'dark'], region: 'the forest',
     blurb: 'A forest that grows eggs instead of fruit under three unmoving moons. March its seedlings, catch its stars.', gate: { anima: 'taurus', name: 'The Unbroken Constellation' },
-    mons: ['thornling', 'milkcap', 'pollenmoth'], sealing: SEALING,
+    mons: ['thornling', 'milkcap', 'pollenmoth'], mobsOnly: true, sealing: SEALING,
     /* v437 GR: (the user: "too many dungeons in rift 2, half that ... Dungeon 1 > puzzle > boss > dungeon 2 > puzzle 2 > boss 2 >
        dungeon 3 > puzzle 3 > boss 3") nine stages for twelve: each section its first dungeon (its mini boss, one random mod),
        its puzzle, its boss. The retired dungeons (The Moss Terraces, The Pollen Galleries, The Root Cellars) are kept by name
