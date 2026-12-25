@@ -755,6 +755,7 @@ GAMES.dungeon = {
         const nf = (DunArt.NF && DunArt.NF[m.type]) || 4; for (let f = 0; f < nf; f++) for (const fl of [false, true]) jobs.push(() => { try { DunArt.monSprite(m.type, rpx, (f + 0.5) / nf, m.color, '', fl); } catch (e) {} }); }
       const pk = new Set(); for (const p of propList) { const key = p.kind + '|' + p.v + '|' + p.biome; if (pk.has(key)) continue; pk.add(key); jobs.push(() => { try { DunWorld.propSprite(p.kind, TS, SK(), p.v, p.biome); } catch (e) {} }); }
       for (const p of pots) { const kind = p.kind === 'pot' && BIOMES[p.biome] && BIOMES[p.biome].out ? 'urn' : p.kind === 'pot' && (p.v % 3 === 0) ? 'crate' : p.kind === 'barrel' ? 'xbarrel' : p.kind, bi = p.biome || F.biome, pv = potV(p) /* v639 HD */, key = 'pot|' + kind + '|' + bi + '|' + pv; if (pk.has(key)) continue; pk.add(key); jobs.push(() => { try { DunWorld.propSprite(kind, TS, SK(), pv, bi); } catch (e) {} }); }
+      if (self.GZONES) try { for (const j of GZONES.jobs()) jobs.push(j); } catch (e) {}   /* vNEXT: the burning ground's pictures (36b), once a visit */
       if (self.TRAP_ART) try { for (const j of TRAP_ART.warm({ T: TS, k: SK(), traps, hazards, pots, bioAt })) jobs.push(j); } catch (e) {}   /* v443 SB: the saws' tracks and blades, the spike plates (20n9f) */
       if (!F.fiend && PB.gap) { let gap = false; for (let i = 0; i < MW * MH && !gap; i++) gap = G[i] === T_GAP; if (gap) jobs.push(() => { try { c.save(); DunWorld.backdrop(c, PB.gap, api.W, api.H, cam.x, cam.y, Tz(), g.t); c.restore(); } catch (e) {} }); }
       if (!F.fiend) { const T = Tz(), x0 = Math.floor(cam.x - api.W / 2 / T) - 1, x1 = Math.ceil(cam.x + api.W / 2 / T) + 1, y0 = Math.floor(cam.y - api.H / 2 / T) - 2, y1 = Math.ceil(cam.y + api.H / 2 / T) + 2;
@@ -2895,8 +2896,10 @@ GAMES.dungeon = {
         c.restore();
       }
     }
+    const gzE = { sx, sy, T: 1, W: 1, H: 1, t: 0, g };   /* vNEXT: (36b's view of the frame) */
     function drawZones(c, enemyPass) {
-      const T = Tz(), zq = !enemyPass && zones.some(z => z.kind === 'fire' || z.kind === 'vortex') ? dqBegin(c) : null;   // (v354: burning ground and the rift on the GPU)
+      const T = Tz(); if (!enemyPass) { gzE.T = T; gzE.W = api.W; gzE.H = api.H; gzE.t = g.t; gzE.g = g; } const GZ = !enemyPass && self.GZONES ? GZONES.draw(c, 0, zones, gzE) : false;   /* vNEXT: burning ground, poison, the vortex as real stuffs, one field however many overlap (36b): what it takes is passed by below */
+      const zq = !enemyPass && zones.some(z => (z.kind === 'fire' || z.kind === 'vortex') && !(GZ && z.gzOk)) ? dqBegin(c) : null;   // (v354: burning ground and the rift on the GPU)
       for (const z of zones) {
         const X = sx(z.x), Y = sy(z.y), u = z.max ? clamp(1 - z.life / z.max, 0, 1) : 0;
         if (z.kind === 'warn') {
@@ -2917,6 +2920,7 @@ GAMES.dungeon = {
           if (z.kind === 'clone') { c.save(); c.globalAlpha = Math.min(1, z.life * 2) * 0.75; DunBoss.draw(c, Object.assign({}, g.boss || {}, { bk: F.bossKind, x: z.x, y: z.y, phase: 1, color: '#3B2F63' }), X, Y, (g.boss ? g.boss.r : 1) * T * 0.8, g.t, me, sx, sy, T); c.restore(); }
           continue;
         }
+        if (GZ && z.gzOk) continue;   /* vNEXT (36b) */
         if (z.kind === 'fire' || z.kind === 'efire') { const a2 = 0.32 * Math.min(1, z.life); c.save(); c.translate(X, Y); c.scale(1, 0.7); const gr = c.createRadialGradient(0, 0, 0, 0, 0, z.r * T); gr.addColorStop(0, z.kind === 'efire' ? `rgba(255,92,138,${a2})` : `rgba(255,190,90,${a2})`); gr.addColorStop(1, 'rgba(255,90,40,0)'); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, z.r * T, 0, 6.283); c.fill(); c.restore();
           if (DQ && z.kind === 'fire') { const k = Math.min(1, z.life), sd = (z.sd = z.sd || Math.random() * 50), R2 = z.r * T; DQ.ground(X, Y, R2, 0.75, 0.8 * k, sd, 0.7, 0.75); for (let i = 0; i < 5; i++) { const b2 = sd * 3 + i * 1.257, rr = R2 * (0.25 + 0.5 * ((i * 0.37 + sd) % 1)), hh = T * (0.35 + 0.25 * Math.sin(g.t * 7 + i * 2.1 + sd)) * k; DQ.tongue(X + Math.cos(b2) * rr, Y + Math.sin(b2) * rr * 0.7, T * 0.16, hh, 0, 0.9, 0.85 * k, sd + i); } } }   /* (v354: the ground itself burning, flames licking off it) */
         else if (z.kind === 'poison' && z.col === '#E8F0F8' && self.YUG_PROPS && YUG_PROPS.steamZone(c, z, X, Y, T)) {}   /* v472 YE: a Yuggoth vent's steam on the GPU (20u6d) */

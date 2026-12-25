@@ -236,7 +236,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
 
   /* ======================= the core materials 0..39 (anyone may use them; the vertex colour is the base tint) ======================= */
   const MAT = new Map();
-  function mat(id, o) { if (!(id >= 0 && id < 4100 /* v650 HD: (4000 before) Rift 3's guards end at 4099 */) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
+  function mat(id, o) { if (!(id >= 0 && id < 4200 /* vNEXT (4100 before): reactions 4100-4139 (36a), ground zones 4140-4179 (36b), Exodus 4180-4199 */) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
   const rangeOf = id => { for (const r of RANGES) if (id >= r[0] && id <= r[1]) return r[2]; return 'core'; };
   const progs = {};
   const core = (id, n, g, v) => mat(id, { n, g, v });

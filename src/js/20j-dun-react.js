@@ -135,8 +135,8 @@ const DunReact = (() => {
       c.fillStyle = gr; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.restore();
     }
     function drawGround(c) {
-      const T = X.Tz(), t = g.t;
-      for (const z of zones) { const Xp = X.sx(z.x), Y = X.sy(z.y), r = z.r * T, a = Math.min(1, z.age / 0.3, z.life / 0.6); c.save(); c.globalAlpha = a;
+      const T = X.Tz(), t = g.t, GZ = self.GZONES ? GZONES.draw(c, 1, zones, null) : false;   /* vNEXT: magma, mire, sand, miasma, vortex, sanctuary as stuffs of their own (36b) */
+      for (const z of zones) { if (GZ && z.gzOk) continue; const Xp = X.sx(z.x), Y = X.sy(z.y), r = z.r * T, a = Math.min(1, z.age / 0.3, z.life / 0.6); c.save(); c.globalAlpha = a;
         if (z.kind === 'sanct') { softOval(c, Xp, Y, r, 0.7, [[0, 'rgba(255,233,168,.25)'], [0.2, 'rgba(255,233,168,.25)'], [1, 'rgba(255,233,168,0)']]); c.strokeStyle = 'rgba(255,233,168,.7)'; c.lineWidth = 2; c.setLineDash([6, 6]); c.lineDashOffset = -t * 20; c.beginPath(); c.ellipse(Xp, Y, r, r * 0.7, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
         else if (z.kind === 'mire') { softOval(c, Xp, Y, r, 0.7, [[0, z.storm ? 'rgba(80,120,160,.85)' : 'rgba(90,70,40,.85)'], [1, 'rgba(60,45,25,0)']]); if (z.storm) for (let k = 0; k < 3; k++) { const a2 = t * 7 + k * 2.1; c.strokeStyle = 'rgba(159,216,255,.7)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(Xp + Math.cos(a2) * r * 0.2, Y + Math.sin(a2) * r * 0.15); c.lineTo(Xp + Math.cos(a2 + 0.4) * r * 0.8, Y + Math.sin(a2 + 0.4) * r * 0.55); c.stroke(); } }
         else if (z.kind === 'magma') { c.drawImage(magmaSprite(), Xp - r * 1.1, Y - r * 0.77, r * 2.2, r * 1.54);
