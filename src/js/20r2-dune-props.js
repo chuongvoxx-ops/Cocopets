@@ -811,6 +811,7 @@ var DUNE_PROPS = (() => {
     for (const n of hdG ? (typeof DUN_SKY !== 'undefined' && DUN_SKY ? [] : ['cliff', 'bridge', 'bunder']) : ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n + ':' + bio, PB)) jobs.push(j);
     if (!hdG) for (const d of DECS_OF[bio]) for (let v = 0; v < 4; v++) job(() => sprite(d, v, Math.round(PB * 1.25), true, L));
     const n = S2.name || '', sp = (nm, v) => job(() => sprite(nm, v, PB, true, L));
+    if (typeof DUN_MECH !== 'undefined' && DUN_MECH && DUN_MECH.on()) return jobs;   /* vNEXT HD: (344b's pieces: the old ones are not painted) */
     if (!gpuOK()) return jobs;   // (no GPU light: the puzzles draw their old 2D pieces, so theirs are not painted)
     if (/Sandstorm Flight/.test(n)) { for (const j of texJobs('ribshaft:dusk', PB)) jobs.push(j); sp('ribtip', 0); sp('ribtip', 1); sp('amber', 0); sp('cairn', 0); }
     else if (/Echo Chamber/.test(n)) { for (let v = 0; v < 6; v++) sp('resonator', v); }
@@ -933,7 +934,7 @@ var DUNE_PROPS = (() => {
       let L = null; try { L = lights(X, self, H); } catch (e) { L = null; } if (!L) return C ? Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); tickDoor(dt); }, door: C }) : a; LIVE = L; QL.length = 0;
       return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); L.update(dt); tickDoor(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); L.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); L.drawOver(c); }, dpp: L, door: C }); };
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { b = warm(P); } catch (e) {}
-      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), doorTheme(P.F)) || []; } catch (e) {}
+      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate && !(typeof DUN_MECH !== 'undefined' && DUN_MECH && DUN_MECH.on()) /* vNEXT HD: (344's gates) */) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), doorTheme(P.F)) || []; } catch (e) {}
       return a.concat(b, d); }; } catch (e) {} }
   hookRift();
 
