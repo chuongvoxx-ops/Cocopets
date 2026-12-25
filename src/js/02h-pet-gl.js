@@ -780,9 +780,9 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     // v478e: a live pet while the frames run short: its last picture again, unless this is its frame to be painted (or its
     // size or face changed); the slots let go a few seconds after their last use
     let SL = null;
-    if (o.live && !o.bake) { RATE.used = performance.now(); if (RATE.r > 1) { SL = slotFor(c, E); const fk = faceKey(P.face || 'normal');
+    if (o.live && !o.bake) { RATE.used = performance.now(); const rr = Math.max(RATE.r, typeof GQ !== 'undefined' && GQ.ease && GQ.ease() < 0.65 ? 2 : 1); /* vNEXT: every other frame at once while the phone is far behind (each drawing of it is a copy to wait for) */ if (rr > 1) { SL = slotFor(c, E); const fk = faceKey(P.face || 'normal');
         const near = SL.c2 && SL.gen === gen && SL.face === fk && Math.abs(SL.W - W) <= Math.max(2, W * 0.08) && Math.abs(SL.H - H) <= Math.max(2, H * 0.08);
-        if (near && (SL.calls++ + SL.ph) % RATE.r !== 0) { const b = SL.box; c.drawImage(SL.c2, 0, 0, SL.W, SL.H, b[0] * k, b[1] * k, b[2] * k, b[3] * k); return true; }
+        if (near && (SL.calls++ + SL.ph) % rr !== 0) { const b = SL.box; c.drawImage(SL.c2, 0, 0, SL.W, SL.H, b[0] * k, b[1] * k, b[2] * k, b[3] * k); return true; }
         SL.calls = near ? SL.calls : 1; } else if (ALLS.size) pruneSlots(); }
     if (ALLS.size && (FRAME.n & 63) === 0) pruneSlots();
     if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, W); cv.height = Math.max(cv.height, H); }
