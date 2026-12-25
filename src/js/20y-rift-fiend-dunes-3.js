@@ -30,7 +30,7 @@ RiftFiend.define({ id: 'thulammon', name: 'Thul-Ammon', title: 'The Sand Kraken'
     arenaR: 15, firstAct: 'idle',
     artPoses: [{ name: 'risen, the arms waving', mem: { demo: 1, rise: 1 } }, { name: 'an arm reared to sweep', mem: { demo: 1, rise: 1, menace: 1, demoWind: 1 } }, { name: 'the arms curled to slam', mem: { demo: 1, rise: 1, menace: 1, demoReach: 1 } }, { name: 'sunk: the eye bared', mem: { demo: 1, rise: 1, sink: 1 } }],
     phaseNames: ['The Pit Beneath the Jaw', 'The Eighth Arm', 'The Swallowing', 'The Last Arm'],
-    paintGround(c, A) { G.floor(c, A, { mid: '#CFA460', edge: '#B4874A', extra: (c2, A2) => { const R = A2.R;
+    paintGround(c, A) { if (typeof DUN_GROUND !== 'undefined' && DUN_GROUND && DUN_GROUND.arena('thulammon', c)) return; /* vNEXT HD (341) */ G.floor(c, A, { mid: '#CFA460', edge: '#B4874A', extra: (c2, A2) => { const R = A2.R;
       // the Pit: a sunken bowl at the centre, the sand sloping in, cracked basalt where the head has broken through; the
       // sockets round it where the arms come up, rings of displaced sand
       // (v433 DB: in the Moonlit Dunes' night palette, on the blue moonlit sand the backgrounds paint: the bowl a deep blue-violet

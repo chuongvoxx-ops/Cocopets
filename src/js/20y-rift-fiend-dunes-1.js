@@ -101,7 +101,7 @@ RiftFiend.define({ id: 'sarrukh', name: 'Sarrukh', title: 'The Bloom Serpent', c
     arenaR: 15, firstAct: 'hunt',
     artPoses: [{ name: 'the wake', mem: { demo: 'under', hd: 0.3 } }, { name: 'breaching', mem: { demo: 'arc', hd: 1.0, arcProg: 4.2 } }, { name: 'surfaced to spit: the bud swells', mem: { demo: 'surf', hd: 1.57, menace: 1, jaw: 1, bloom: 0.45, wind: 0.8 } }, { name: 'forced up: the heart bared', mem: { demo: 'lie', hd: 1.57, lie: 1, jaw: 1, bloom: 1 } }],
     phaseNames: ['The Gullet', 'The Second Wake', 'The Swallowing', 'The Last Wake'],
-    paintGround(c, A) { G.floor(c, A, { extra: (c2, A2) => { const R = A2.R;
+    paintGround(c, A) { if (typeof DUN_GROUND !== 'undefined' && DUN_GROUND && DUN_GROUND.arena('sarrukh', c)) return; /* vNEXT HD (341) */ G.floor(c, A, { extra: (c2, A2) => { const R = A2.R;
       // the spires' footings: rings of basalt rubble; and the gullet's rings: concentric ridges in the sand toward the middle
       // (v433 DA) each footing a scoop of dark sand ringed by basalt rubble, lit on top, cyan cracks running out from it (painted once with the ground)
       SP_A.forEach((a, si) => { const x = Math.cos(a) * (R - 2.6), y = Math.sin(a) * (R - 2.6), rn = mulberry32(71 + si);

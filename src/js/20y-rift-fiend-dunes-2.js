@@ -34,7 +34,7 @@ RiftFiend.define({ id: 'oneira', name: 'Oneira', title: 'The Listening Shell', c
     arenaR: 15, firstAct: 'circle', artY: 0.5,
     artPoses: [{ name: 'drifting, listening', mem: { ap: 2.2, alt: 2.4 } }, { name: 'the opening turned to beam', mem: { ap: 1.57, alt: 2.6, menace: 1, aim: 1 } }, { name: 'tipped for a slam', mem: { ap: 2.6, alt: 3.4, tip: 1, menace: 1 } }, { name: 'deafened: the mantle bared', mem: { ap: 1.57, alt: 0.2, slump: 1 } }],
     phaseNames: ['The Whorl', 'The Second Voice', 'The Deafening', 'The Last Echo'],
-    paintGround(c, A) { G.floor(c, A, { mid: '#D4AB68', edge: '#B98C4C', extra: (c2, A2) => { const R = A2.R;
+    paintGround(c, A) { if (typeof DUN_GROUND !== 'undefined' && DUN_GROUND && DUN_GROUND.arena('oneira', c)) return; /* vNEXT HD (341) */ G.floor(c, A, { mid: '#D4AB68', edge: '#B98C4C', extra: (c2, A2) => { const R = A2.R;
       // the Whorl: a great spiral groove in the sand, and the stones' footings
       c2.strokeStyle = 'rgba(110,70,25,.3)'; c2.lineWidth = 0.45; c2.beginPath(); for (let th = 0; th < 5 * TAU; th += 0.1) { const r = 0.3 + th * 0.36, x = Math.cos(th) * r, y = Math.sin(th) * r * 0.85; th ? c2.lineTo(x, y) : c2.moveTo(x, y); } c2.stroke(); c2.strokeStyle = 'rgba(255,240,200,.25)'; c2.lineWidth = 0.14; c2.stroke();
       ST_A.forEach(a => { const x = Math.cos(a) * (R - 3.6), y = Math.sin(a) * (R - 3.6); c2.fillStyle = BASALT; c2.beginPath(); c2.ellipse(x, y + 0.2, 1.4, 0.7, 0, 0, TAU); c2.fill(); c2.strokeStyle = BASALT_SH; c2.lineWidth = 0.12; c2.stroke(); c2.fillStyle = 'rgba(98,191,201,.15)'; c2.beginPath(); c2.ellipse(x, y + 0.15, 1.1, 0.5, 0, 0, TAU); c2.fill(); }); } }); },
