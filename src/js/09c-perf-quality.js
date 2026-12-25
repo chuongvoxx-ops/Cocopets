@@ -240,16 +240,20 @@ const PERF = (() => {
    drops to 19 fps for a second or two". Counted (tests/_earth-each.js): one of them lays 1 to 2.5 screens of the painter's layers a frame, the three
    together 4, nothing left over from cast to cast. GQ's Auto needs three seconds of slow frames before it acts, so such a dip was over first.
    SURGE looks at every frame: the painter's layers (FXB's ess, in screens) and the time since the last frame. While layers are deep AND frames come late
-   (two over 24 ms), the painter's layers alone are drawn at 0.72, then at 0.45 of their sharpness (a fifth of the pixels in the heavy shaders; tests/_earth-surge.js shows them side by side); the
+   (two over 24 ms), the painter's layers alone are drawn at 0.75, then at 0.48 of their sharpness (a quarter of the pixels in the heavy shaders; tests/_earth-surge.js shows them side by side); the
    depth at which that was needed is remembered, so the next pile starts at that step instead of stuttering first. It goes back up as soon as the
    layers are thin again. Background, creatures, pets, words and warnings' shapes keep their sharpness; no effect, hit or timing changes. Off in High.
+   v644 (the user: "Now the resolution for the skills is too low, I think only applies it to the 3 earth skills mentioned above, the others are fine so far"):
+   only while two or more of those three (WHO) are on the field together; every other skill, alone or stacked, is drawn as it always was.
    window.__SURGE: 1 | 0.75 | 0.5 fixes it (tests); 0: off ---------- */
 const SURGE = (() => {
-  const K = [1, 0.72, 0.45]; let step = 0, slow = 0, calm = 0, up = -1e9, learnt = [1e9, 1e9, 1e9], n = 0, ups = 0, down = -1e9, hold = 400;
+  const K = [1, 0.75, 0.48], WHO = ['godshand', 'coronation', 'mercuryhammer']; let step = 0, slow = 0, calm = 0, up = -1e9, learnt = [1e9, 1e9, 1e9], n = 0, ups = 0, down = -1e9, hold = 400;
   const flag = () => { try { return window.__SURGE; } catch (e) { return undefined; } };
   const on = () => { try { return flag() !== 0 && window.__SP_OFF !== 1 && typeof GQ !== 'undefined' && GQ.mode() !== 'high'; } catch (e) { return false; } };
+  /* two or more of WHO on the field? (the live effects of the elemental runner, 20k1: a skill's entries carry its key, some with a letter after it) */
+  const pile = () => { try { const F = arc.game._dbg.ELEM.fx; let m = 0; for (let i = 0; i < F.length; i++) { const k = F[i].key; if (typeof k === 'string') for (let j = 0; j < WHO.length; j++) if (k.startsWith(WHO[j])) m |= 1 << j; } return (m & (m - 1)) !== 0; } catch (e) { return false; } };
   /* one drawn frame of a fight: iv ms since the last one, ess the layers it laid (screens), paced: at a steady 30 on purpose */
-  function tick(iv, ess, paced) { if (!on()) { step = 0; return; } const now = performance.now(), late = iv > (paced ? 45 : 24) && iv < 250;
+  function tick(iv, ess, paced) { if (!on() || !pile()) { step = 0; slow = 0; calm = 0; return; } const now = performance.now(), late = iv > (paced ? 45 : 24) && iv < 250;
     if (ess > 1) slow = late ? slow + 1 : Math.max(0, slow - 0.34); else slow = 0;
     if (late && slow >= 2 && step < 2) { step++; slow = 0; calm = 0; ups++; if (now - down < 1500) hold = Math.min(2400, hold * 2); up = now; learnt[step] = Math.min(learnt[step], ess * 0.9); if (step === 2) learnt[1] = Math.min(learnt[1], learnt[2]); return; }
     /* a pile as deep as one that needed a step before: at once, before it stutters */
