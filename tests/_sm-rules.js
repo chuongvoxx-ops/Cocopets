@@ -1,7 +1,7 @@
 // (vNEXT HD) Samael's rules are the ones they were: 20g4 of another commit and this one, in the same made-up field with the same dice and the same clock (60 steps a second), every
 // blow (time, monster, damage, options), every fire zone, his place, the Ruin, the Cataclysm and the ultimate's moments compared, number for number. In node, no picture.
-// usage: node tests/_sm-rules.js [commit, bel-try]
-const { execSync } = require('child_process'), fs = require('fs'), path = require('path'), root = path.resolve(__dirname, '..'), REF = process.argv[2] || 'bel-try';
+// usage: node tests/_sm-rules.js [commit, main]
+const { execSync } = require('child_process'), fs = require('fs'), path = require('path'), root = path.resolve(__dirname, '..'), REF = process.argv[2] || 'main';
 const now = f => fs.readFileSync(path.join(root, 'src/js', f), 'utf8'), then = f => execSync(`git show ${REF}:src/js/${f}`, { cwd: root, maxBuffer: 1e8 }).toString();
 function run(read, form, kind, seed) {
   let s = seed; const dice = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; const M = Object.create(Math); for (const k of Object.getOwnPropertyNames(Math)) M[k] = Math[k]; M.random = dice;
