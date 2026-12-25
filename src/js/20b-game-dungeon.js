@@ -2348,7 +2348,7 @@ GAMES.dungeon = {
     const fogMark = (x, y) => { if (!fogBox) fogBox = [x, y, x, y]; else { if (x < fogBox[0]) fogBox[0] = x; if (y < fogBox[1]) fogBox[1] = y; if (x > fogBox[2]) fogBox[2] = x; if (y > fogBox[3]) fogBox[3] = y; } };
     function fogSync() { if (!fogDirty || NOFOG) return; fogDirty = false; const d = fogImg.data;
       if (FOGS === 1) { for (let i = 0; i < MW * MH; i++) if (explored[i]) d[i * 4 + 3] = 0; fogX.putImageData(fogImg, 0, 0); return; }
-      const B = fogBox || [0, 0, MW - 1, MH - 1]; fogBox = null; const cX = x => x < 0 ? 0 : x >= MW ? MW - 1 : x, cY = y => y < 0 ? 0 : y >= MH ? MH - 1 : y, SEEN = typeof HD !== 'undefined' && HD.on('belfry') ? 0.3 : 1, raw = (x, y) => { const k = cY(y) * MW + cX(x); return explored[k] ? 0 : G[k] === T_GAP ? SEEN : 1; };   /* v639 HD: (the Belfry's open sea stays readable where nothing was explored; what stands in it stays hidden) */   /* v515 SE: past the map's edge reads as its edge tile (it read as fog: a dark band along the edge, cut off hard where the fog stops, over the open sky) */
+      const B = fogBox || [0, 0, MW - 1, MH - 1]; fogBox = null; const cX = x => x < 0 ? 0 : x >= MW ? MW - 1 : x, cY = y => y < 0 ? 0 : y >= MH ? MH - 1 : y, SEEN = typeof HD !== 'undefined' && HD.on('belfry') ? 0.3 : typeof HD !== 'undefined' && HD.on('moon') ? 0 /* vNEXT HD: (the Gate of Pisces: its frozen sea and sky lie open) */ : 1, raw = (x, y) => { const k = cY(y) * MW + cX(x); return explored[k] ? 0 : G[k] === T_GAP ? SEEN : 1; };   /* v639 HD: (the Belfry's open sea stays readable where nothing was explored; what stands in it stays hidden) */   /* v515 SE: past the map's edge reads as its edge tile (it read as fog: a dark band along the edge, cut off hard where the fog stops, over the open sky) */
       const x0 = Math.max(0, B[0] - 3), y0 = Math.max(0, B[1] - 3), x1 = Math.min(MW - 1, B[2] + 3), y1 = Math.min(MH - 1, B[3] + 3);
       // two 3 x 3 box passes over the tiles (the first into fogT, the second back into fogA), a margin read round the box
       const at = (A, x, y) => A[cY(y) * MW + cX(x)];
@@ -2421,7 +2421,7 @@ GAMES.dungeon = {
     }
     function drawProp(c, p) {
       const T = Tz(), sk = SK(), sp = DunWorld.propSprite(p.kind, TS, sk, p.v, p.biome), k2 = g.zoom / sk * (sp.q || 1) /* v639 HD: (an HD picture has its own sharpness, 31b3d) */, jx = p.flash > 0 ? Math.sin(g.t * 60) * T * 0.08 : 0;
-      if (!(self.GARP_HD && GARP_HD.prop(c, p, jx)) && !(self.DUNP_HD && DUNP_HD.prop(c, p, jx)) /* vNEXT HD: the desert's (343d) */) /* v649 HD: the Garden's trees lean in the wind and fade over a pet behind them (333d) */
+      if (!(self.GARP_HD && GARP_HD.prop(c, p, jx)) && !(self.DUNP_HD && DUNP_HD.prop(c, p, jx)) /* vNEXT HD: the desert's (343d) */ && !(self.PISGATE_HD && PISGATE_HD.prop(c, p, jx)) /* vNEXT HD: the Gate of Pisces (35e3) */) /* v649 HD: the Garden's trees lean in the wind and fade over a pet behind them (333d) */
       c.drawImage(sp.cv, snX(sx(p.x) - sp.ax * k2 + jx), snY(sy(p.y) - sp.ay * k2), sp.cv.width * k2, sp.cv.height * k2);
       if (p.flash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = p.flash * 4; blitSized(c, glowSprite(EL(p.el).color), sx(p.x) - T * 0.8, sy(p.y) - T * 1.1, T * 1.6, T * 1.6); c.restore(); }
     }
