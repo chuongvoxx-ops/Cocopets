@@ -423,10 +423,11 @@
       drawGround(c) { paintLane(c); const T = X.Tz(), t = S.t; if (self.done && S.exitY != null) riftGate(c, X.sx(LXM), X.sy(S.exitY), T, true, t, 'The Garden\'s heart');
         // the rings where roots will burst or spores land (v423 GE: on the GPU a glow-only tell, feathered: a pool of light filling
         // its circle as the blow nears, a soft rim; the 2D dashed ring stays where the GPU painter cannot run)
-        const Gr = rings.length ? GPU(c) : null;
+        const GMr = GMA(), Gr = rings.length && !GMr /* vNEXT HD: soft red areas, below */ ? GPU(c) : null;
         if (Gr) { for (const r of rings) { if (r.t < 0 || r.hit || r.kind === 'gap') continue; const Xs = X.sx(r.x), Ys = X.sy(r.y), R = r.r * T, u = Math.min(1, r.t / r.warn), col = r.kind === 'roots' ? '#FF7FA8' : GOLD, p = 0.5 + 0.5 * Math.sin(t * (8 + u * 14));
           Gr.Q.glow(Xs, Ys, R * (0.55 + 0.6 * u), col, 0.18 + 0.32 * u); Gr.Q.ring(Xs, Ys, R * 0.98, col, 0.22 + 0.3 * u + 0.12 * p * u, R * 0.16); } GPUend(c, Gr); }
         for (const r of rings) { if (r.t < 0) continue; const Xs = X.sx(r.x), Ys = X.sy(r.y), R = r.r * T, u = Math.min(1, r.t / r.warn), col = r.kind === 'roots' ? BAD : GOLD;
+          if (GMr && !r.hit) { const w = GMr.warn(c, r, Xs, Ys, T, t); if (w === 'gap') label(c, '▲', Xs, Ys - T * (0.9 + 0.15 * (0.5 + 0.5 * Math.sin(t * 14))), T * 0.5, MINT); if (w) continue; }   // vNEXT HD
           if (r.kind === 'gap') { if (r.t < r.warn) { const p = 0.5 + 0.5 * Math.sin(t * 14); glowAt(c, Xs, Ys, R * 1.4, MINT, 0.45 + 0.25 * p); c.save(); c.strokeStyle = MINT; c.lineWidth = 3; c.setLineDash([7, 6]); c.lineDashOffset = t * 30; c.strokeRect(Xs - R, Ys - T * 0.5, R * 2, T); c.restore(); label(c, '▲', Xs, Ys - T * (0.9 + 0.15 * p), T * 0.5, MINT); } continue; }
           if (!r.hit) { if (Gr) continue; c.save(); c.globalAlpha = 0.16 + 0.22 * u; c.fillStyle = col; c.beginPath(); c.arc(Xs, Ys, R * u, 0, TAU); c.fill(); c.globalAlpha = 0.75 + 0.25 * Math.sin(t * 22); c.strokeStyle = col; c.lineWidth = 3; c.setLineDash([9, 7]); c.lineDashOffset = -t * 30; c.beginPath(); c.arc(Xs, Ys, R, 0, TAU); c.stroke(); c.restore(); label(c, '!', Xs, Ys + T * 0.15, T * 0.55, col); }
           else if (GMA() && (r.kind === 'roots' ? GMA().roots(c, r, Xs, Ys, T, t) : GMA().burst(c, r, Xs, Ys, T))) continue;   // vNEXT HD

@@ -116,6 +116,8 @@ const GAR_MARCH = (() => {
   function spore(c, x, y, T, t) { if (!on()) return false; const p = sporePic(Math.floor(t * 11) % SFR); if (!have(p)) return false; glowAt(c, x, y, T * 0.75, '#FFD36B', 0.42); AF_ART.draw(c, p, x, y, T * 1.15, 0, 1); return true; }
   /* where a spore has landed: a breath of rose (r.t past its warning) */
   function burst(c, r, Xs, Ys, T) { if (!on()) return false; const u = (r.t - r.warn) / 0.5; if (u < 0 || u >= 1) return true; const n = P.FXN.spore[0]; AF_ART.draw(c, P.fxPic('spore', min(n - 1, Math.floor(u * n)), 0), Xs, Ys, T * r.r * 1.15, 0, 1); return true; }
+  /* the ring that warns, and the gap that is safe: same place, size and time, soft and without a line */
+  function warn(c, r, Xs, Ys, T, t) { if (!on() || typeof AF === 'undefined') return false; const u = cl(r.t / r.warn, 0, 1); if (r.kind === 'gap') { if (r.t >= r.warn) return true; const p = 0.5 + 0.5 * sin(t * 14), w = r.r * T, g = c.createLinearGradient(Xs - w, 0, Xs + w, 0); g.addColorStop(0, 'rgba(111,227,180,0)'); g.addColorStop(0.25, 'rgba(111,227,180,.34)'); g.addColorStop(0.75, 'rgba(111,227,180,.34)'); g.addColorStop(1, 'rgba(111,227,180,0)'); c.save(); c.fillStyle = g; c.fillRect(Xs - w, Ys - T * 0.5, w * 2, T); c.restore(); glowAt(c, Xs, Ys, w * 1.3, '#6FE3B4', 0.35 + 0.2 * p); return 'gap'; } if (r.hit) return false; P.redRing(c, Xs, Ys, r.r * T, T, u); return true; }
   function thorn(c, q, Xs, Ys, T) { if (!on()) return false; const a = Math.atan2(q.vy, q.vx), p = P.fxPic('thorn', 0, ((Math.round(a / (PI / 8)) % 16) + 16) % 16); if (!have(p)) return false; const k = q.big ? 1.55 : 1; P.shade(c, Xs, Ys + T * 0.32, T * 0.30 * k, T * 0.12 * k, a, 0.5); glowAt(c, Xs, Ys, T * 0.40 * k, q.big ? '#FF9A5A' : '#B98BE0', 0.42); AF_ART.draw(c, p, Xs, Ys, T * k, 0, 1); return true; }
 
   /* ======================= behind the loading screen ======================= */
@@ -126,6 +128,6 @@ const GAR_MARCH = (() => {
   function start(ctx) { CX = mine(ctx) ? ctx : null; PX.clear(); BP.clear(); BAD = 0; ST.miss = 0; }
   function leave() { CX = null; PX.clear(); BP.clear(); if (MESH) for (const k in MESH) AF_ART.freeMesh(MESH[k]); MESH = null; JOB = null; IT.forEach(i => { i.g = null; }); }
   HD.use('garden', 'march', { jobs, start, leave });
-  return { on, army, seed, crowd, boss, roots, spore, burst, thorn, small, step, pose, IT, making, _start: start, get mesh() { return MESH; }, rootsMesh, sporeMesh, jobs, stats: () => ({ small: PX.size, fx: BP.size, miss: ST.miss, liveMs: +ST.ms.toFixed(1), live: ST.live, tris: MESH ? Object.values(MESH).reduce((n, g) => n + g.tris, 0) : 0, meshMB: MESH ? +(Object.values(MESH).reduce((n, g) => n + g.v.byteLength + g.i.byteLength, 0) / 1e6).toFixed(2) : 0, bad: BAD }) };
+  return { on, army, seed, crowd, boss, roots, spore, burst, thorn, warn, small, step, pose, IT, making, _start: start, get mesh() { return MESH; }, rootsMesh, sporeMesh, jobs, stats: () => ({ small: PX.size, fx: BP.size, miss: ST.miss, liveMs: +ST.ms.toFixed(1), live: ST.live, tris: MESH ? Object.values(MESH).reduce((n, g) => n + g.tris, 0) : 0, meshMB: MESH ? +(Object.values(MESH).reduce((n, g) => n + g.v.byteLength + g.i.byteLength, 0) / 1e6).toFixed(2) : 0, bad: BAD }) };
 })();
 if (typeof window !== 'undefined') window.GAR_MARCH = GAR_MARCH;
