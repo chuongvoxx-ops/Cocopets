@@ -52,17 +52,17 @@ var EARTH_HD_CC = (() => {
       float go=k2>0.?(b==3?1.:.88*sm(0.,.18,k2)):(b==3?.6:0.); I+=Tr*go*en*ab; Tr*=1.-go; if(Tr<.03)break; d=reflect(d,pl.xyz); q-=pl.xyz*1e-4; }
     float foot=fre>.5?.85:sm(-.03,.50,p.z),ndl=dot(s.n,uL),lit=sm(-.20,.80,ndl),up=sm(.35,1.,p.z);
     /* what comes back out, in the stone's own colours: brown-red in the depth, honey, clear gold, pale where the light goes straight through */
-    float k=I*(.34+1.08*lit)*(.16+.90*foot+.26*up); k=pow(k*1.02,1.45); k=k/(1.+.22*k);
-    vec3 c0=vec3(.060,.008,.002),c1=vec3(.36,.075,.006),c2=vec3(.98,.37,.016),c3=vec3(1.45,.88,.13),c4=vec3(1.9,1.65,.80); if(ch>.5){k=k*.95+.05+.62*hot*hot;}
+    float k=I*(.34+1.08*lit)*(.16+.90*foot+.26*up); k=pow(k*1.16,1.42); k=k/(1.+.18*k);
+    vec3 c0=vec3(.060,.008,.002),c1=vec3(.40,.080,.004),c2=vec3(1.12,.42,.010),c3=vec3(1.80,1.02,.075),c4=vec3(2.3,1.85,.55); if(ch>.5){k=k*.95+.05+.46*hot*hot;}
     vec3 col=k<.16?mix(c0,c1,k/.16):k<.42?mix(c1,c2,(k-.16)/.26):k<.80?mix(c2,c3,(k-.42)/.38):mix(c3,c4,sat((k-.80)/.7));
-    vec3 gold=vec3(1.25,.60,.045),pale=vec3(1.7,1.32,.55);
+    vec3 gold=vec3(1.35,.62,.030),pale=vec3(1.9,1.38,.42);
     s.a=mix(vec3(.16,.030,.004),vec3(.36,.13,.008),foot)*(.30+.70*lit); s.em=col*.86+vei*mix(gold,pale,.4)*(.10+.42*foot)*(.45+.55*lit)+spk*pale*.35*foot+cor*mix(gold,pale,.25)*.36;
     /* the sky and the sun's window on the polished faces: each face its own even light */
-    vec3 r=reflect(-uV,normalize(R*nb)); float win=sm(.32,.40,r.z)*(1.-sm(.80,.90,r.z))*sm(.55,-.35,r.x); if(brk)win*=.45*vn(p*23.); s.em+=vec3(1.,.80,.42)*win*.26*(side?sm(.42,.62,vn(vec2(p.z*7.+tu*9.+sd*3.,sd)))*.9+.08:.8)*(.4+.6*lit); s.ro=.12; s.ri=.55;
+    vec3 r=reflect(-uV,normalize(R*nb)); float win=sm(.32,.40,r.z)*(1.-sm(.80,.90,r.z))*sm(.55,-.35,r.x); if(brk)win*=.45*vn(p*23.); s.em+=vec3(1.15,.80,.26)*win*.24*(side?sm(.42,.62,vn(vec2(p.z*7.+tu*9.+sd*3.,sd)))*.9+.08:.8)*(.4+.6*lit); s.ro=.12; s.ri=.55;
     /* the edges: a thin line of light, brightest toward the sun; a hair of dark beside it */
     float px=(1.-s.x.x)/max(fwidth(s.x.x),1e-5),ln=1.-sm(.7,2.3,px),dk=sm(1.8,3.2,px)*(1.-sm(3.2,7.,px)); s.em*=1.-.30*dk; s.em=mix(s.em,mix(gold,pale,.35+.65*lit)*(.35+1.0*lit)*mix(.35,1.,foot),ln*(.45+.45*lit)); 
     s.oc=mix(.5,1.,foot);
-    if(ch>.5){ vec2 cu=vec2(tu*4.6+sd,p.z*2.7); vec3 e1=cel(cu+.30*vec2(vn(cu*2.3),vn(cu*2.3+7.))); float e=e1.y-e1.x,on=sm(.44,.58,vn(cu*.8+sd*1.7)),ck=(1.-sm(.012,.050,e))*on,hl=exp(-e*e*70.)*on; s.em=s.em*vec3(1.10,1.0,.80)+vec3(1.5,1.02,.36)*hot*hot*.62+vec3(1.25,.48,.03)*(.10+.30*hot)+vec3(1.4,.62,.06)*hl*.55+vec3(2.3,1.75,.80)*ck; s.a*=.8; }` });
+    if(ch>.5){ vec2 cu=vec2(tu*4.6+sd,p.z*2.7); vec3 e1=cel(cu+.30*vec2(vn(cu*2.3),vn(cu*2.3+7.))); float e=e1.y-e1.x,on=sm(.44,.58,vn(cu*.8+sd*1.7)),ck=(1.-sm(.012,.050,e))*on,hl=exp(-e*e*70.)*on; s.em=s.em*vec3(1.10,1.0,.80)+vec3(1.5,1.02,.36)*hot*hot*.40+vec3(1.25,.48,.03)*(.10+.30*hot)+vec3(1.4,.62,.06)*hl*.55+vec3(2.3,1.75,.80)*ck; s.a*=.8; }` });
   /* the floor's stone broken open: a worn top, dark raw sides, chipped bright rims; f0.x: how hot from below */
   A.mat(ROCK, { n: 'broken floor', g: `float top=s.x.z; vec3 p=s.p; float a=fb(p*5.),b=vn(p*31.),g=vn(p*90.),e4=fb(p*13.+4.); float px=(1.-s.x.x)/max(fwidth(s.x.x),1e-5); vec2 cu=(top>.8?p.xy:vec2(atan(p.y,p.x)*.8,p.z))*3.4+.55*vec2(fb(p*6.),fb(p*6.+7.)); vec3 ce=cel(cu); float e=ce.y-ce.x,cr=(1.-sm(.015,.06,e))*sm(.35,.55,vn(p*3.+9.));
     s.n=bmp(s,a*.050+e4*.030+b*.008*fine(s,20.)-cr*.03+(top<.5?.05*floor(vn(p*vec3(6.,6.,22.))*4.)/4.:0.)); s.a*=(.40+.95*a)*(.72+.56*e4)*(1.+(g-.5)*.34*fine(s,60.))*(.86+.28*ce.z); s.a*=mix(vec3(.50,.47,.50),vec3(1.05,1.,.94),top); s.a*=1.-.68*cr; s.oc=mix(1.,.45,cr);
@@ -148,8 +148,8 @@ var EARTH_HD_CC = (() => {
   /* rows v0..v1 (px of the picture) of the one laid last, or of another frame of the same picture */
   let LIM = 1e9; function rows(c, r, v0, v1, a) { v0 = max(0, Math.round(v0)); v1 = min(r.h, LIM, Math.round(v1)); if (!(a > 0.004) || v1 <= v0) return; c.globalAlpha = a > 1 ? 1 : a; c.drawImage(r.cv, r.x, r.y + v0, r.w, v1 - v0, B0.x, B0.y + v0 * B0.s, r.w * B0.s, (v1 - v0) * B0.s); }
   /* the charged twin over it: whole up to a height (u 0 the foot .. 1 the tip), a soft edge above; or a band travelling up */
-  function flood(c, r, vT, vF, lv, a) { if (a < 0.01) return; const N = 14, wd = 0.24, y = u => vF + (vT - vF) * u; rows(c, r, y(lv - wd), r.h, a); for (let i = 0; i < N; i++) rows(c, r, y(lv - wd + wd * (i + 1) / N), y(lv - wd + wd * i / N), a * (1 - (i + 0.5) / N)); }
-  function band(c, r, vT, vF, lv, wd, a) { if (a < 0.01) return; const N = 18, y = u => vF + (vT - vF) * u; for (let i = 0; i < N; i++) { const z = (i + 0.5) / N * 2 - 1, g = 1 - z * z; rows(c, r, y(lv + (i + 1) / N * 2 * wd - wd), y(lv + i / N * 2 * wd - wd), a * g * g); } }
+  function flood(c, r, vT, vF, lv, a) { if (a < 0.01) return; const N = 10, wd = 0.24, y = u => vF + (vT - vF) * u; rows(c, r, y(lv - wd), r.h, a); for (let i = 0; i < N; i++) rows(c, r, y(lv - wd + wd * (i + 1) / N), y(lv - wd + wd * i / N), a * (1 - (i + 0.5) / N)); }
+  function band(c, r, vT, vF, lv, wd, a) { if (a < 0.01) return; const N = 13, y = u => vF + (vT - vF) * u; for (let i = 0; i < N; i++) { const z = (i + 0.5) / N * 2 - 1, g = 1 - z * z; rows(c, r, y(lv + (i + 1) / N * 2 * wd - wd), y(lv + i / N * 2 * wd - wd), a * g * g); } }
 
   /* ================= the crowns ================= */
   const LST = [], REC = Array.from({ length: 18 }, (_, n) => { const k = n / 6 | 0, i = n % 6; return { n, k, i, az: azOf(k, i), y: 0, x: 0 }; });
@@ -170,7 +170,7 @@ var EARTH_HD_CC = (() => {
         const g = grown(p - 0.034) * (1 - 0.46 * lw), vx = ux * ls, vy = uy * ls, fr = p < 0.075 ? 0 : 1, tr = ch * ch * T * 0.026 * (t < xb ? 1 : 0), jx = sin(t * 71 + i * 2.1) * tr, jy = sin(t * 59 + i) * tr * 0.4, ca = A0; put(c, cb, fr, r.x, r.y, S, ca);
         const al = t < xb ? A0 : A0 * (1 - ss(0.025, 0.07, t - xb)), x = r.x + jx - vx * (1 - g), y = r.y + jy + vy * (1 - g); if (!put(c, pic, 0, x, y, Tp, 0)) continue; if (fl) c.setTransform(-Q.a, 0, 0, Q.a, Math.round(2 * (Q.e + x * Q.a)) - Q.e, Q.f); const P0 = pic.fr[0], P1 = pic.fr[1], vF = P0.ay, vT = P0.ay - vy / B0.s, cut = g < 1 ? (r.y + 0.17 * S - B0.y) / B0.s : P0.h; LIM = Math.round(cut); if (t < xb) rows(c, P0, 0, cut, al);
         const hot = Math.exp(-p * 4.2) * 0.95; if (hot > 0.02) rows(c, P1, 0, cut, al * hot);
-        const hc = (t - (o.LAST + 0.35 + k * 0.12 + i * 0.045)) / 0.95; if (hc > -0.15 && hc < 1.2 && ch < 0.5) band(c, P1, vT, vF, hc, 0.17, al * 0.60);
+        const hc = (t - (o.LAST + 0.35 + k * 0.12 + i * 0.045)) / 0.95; if (hc > -0.15 && hc < 1.2 && ch < 0.5) band(c, P1, vT, vF, hc, 0.17, al * 0.52);
         if (ch > 0.01) { if (ch < 0.97) flood(c, P1, vT, vF, ch * 1.24, al * (0.55 + 0.45 * ch)); else rows(c, P1, 0, P1.h, al); }
         LIM = 1e9; if (fl) c.setTransform(Q.a, 0, 0, Q.a, Q.e, Q.f); put(c, cf, fr, r.x, r.y, S, ca); }
       if (t >= xb) { /* what is left: the snapped stubs in their collar; they cool; then one after another they sink, the slabs fall shut and lie flat */
@@ -180,7 +180,7 @@ var EARTH_HD_CC = (() => {
   /* ================= under: the floor, then the far half ================= */
   function under(c, f, o) { if (!PC.bits || !PC.bits.ready) return false; stand(o, f); const { t, T, X, Y, H, out, ev } = o, P = PEN, RR = o.RMAX * T, sz = sized(o), chg = ss(o.HOLD, o.HOLD + o.CHG, t), xb0 = o.XB(0), gone = 1 - ss(xb0, xb0 + 0.5, t), ch = chg * gone, pulse = t > o.ER(0) ? Math.exp(-(t - o.ER(0)) * 3) : 0; place(c); c.save();
     /* the star of fissures: it opens from the middle, glows, and closes cold */
-    { const tr = t / o.TR, shut = 1 - ss(o.XL + 0.5, o.XL + 1.65, t), a = out * shut; let heat = 0.62 + 0.25 * pulse + 0.38 * ch - 0.60 * ss(xb0 + 0.1, xb0 + 1.3, t); heat = max(0, heat) * (t > o.ER(0) + 0.5 && ch < 0.01 && t < xb0 ? 0.80 + 0.06 * sin(t * 2.6) : 1);
+    { const tr = t / o.TR, shut = 1 - ss(o.XL + 0.5, o.XL + 1.65, t), a = out * shut; let heat = 0.62 - 0.24 * ss(o.LAST, o.LAST + 0.6, t) * (1 - ch) + 0.25 * pulse + 0.38 * ch - 0.60 * ss(xb0 + 0.1, xb0 + 1.3, t); heat = max(0, heat) * (t > o.ER(0) + 0.5 && ch < 0.01 && t < xb0 ? 0.80 + 0.06 * sin(t * 2.6) : 1);
       if (a > 0.01) for (let i = 0; i < o.star.length; i++) { const l = o.star[i], u = cl((tr - l.d0) / (1 - l.d0)); if (u <= 0) continue; const n = l.p.length, LP = line(n); for (let j = 0; j < n; j++) { LP[j][0] = X + l.p[j][0] * T; LP[j][1] = Y + l.p[j][1] * T * SE; } P.ribbon('seam', LP, T * 0.20 * (0.6 + 0.4 * shut), a, PAL, l.len, u * 1.02, heat, i + ev, LP[n - 1][0] >= LP[0][0] ? 1 : -1); } }
     /* light under the whole of it: only while it gathers, breaks and charges */
     { const g = (0.10 * ss(0, 1, t / o.TR) * (1 - ss(o.LAST, o.LAST + 0.7, t)) + 0.16 * pulse + 0.24 * ch) * out; if (g > 0.045) P.floor('glow', X, Y, RR * 0.72, g, FLR, 0.2); }
@@ -213,7 +213,7 @@ var EARTH_HD_CC = (() => {
     { const px = H.sx(o.me.x), py = H.sy(o.me.y) - T * 0.45; const many = o.puffs.length > 24; let pn = 0; for (const p of o.puffs) { if (p.t < 0 || (many && ++pn % 3 === 0)) continue; const q = p.t / p.life, x = H.sx(p.x), y = H.sy(p.y) - p.z * T, r = T * p.s * (0.62 + 0.62 * q), a = sin(min(1, q * 5) * Math.PI / 2) * (1 - q * q) * (p.thin ? 0.65 : 0.95) * out * (0.35 + 0.65 * ss(0.3 * T, T, Math.hypot(x - px, y - py))); if (a > 0.05) P.box('dust', x, y - r * 0.25, r, r * 0.86, a, SAND, (p.s * 97) % 13, 0.12 + 0.85 * q, 0.55 * (1 - q) * (1 - q), 0.92, 0.75); } }
     /* a tier breaks out: a short burst of light from each foot; the gleam's glint at the points */
     for (const r of REC) { if (r.k >= o.NCR) break; const p = t - o.ER(r.k) - r.i * 0.018, xb = o.XB(r.k); if (p < 0) break; if (p > 0.3 && t < o.LAST) continue; const R = o.crowns[r.k].R, x = H.sx(o.cx + cos(r.az) * R), y = H.sy(o.cy + sin(r.az) * R * SE), S = CS[r.k] * sz * T; if (p < 0.26) P.box('rays', x, y - S * 0.05, S * 0.85, S * 1.05, 0.8 * out * (1 - p / 0.26), GLD, p / 0.26, r.n * 1.7, 0.9);
-      const Hh = tall(r.k, r.i) * T * sz * (1 - 0.58 * f.ccS.low[r.n]), le = leanOf(r.k, r.i), ux = sin(le) * cos(r.az) * Hh, uy = (cos(le) * CE - sin(le) * sin(r.az) * SE) * Hh; if (t < xb) { const hc = (t - (o.LAST + 0.35 + r.k * 0.12 + r.i * 0.045)) / 0.95, g = Math.exp(-Math.pow((hc - 1) * 6, 2)); if (g > 0.08 && r.i % 2 === r.k % 2) P.box('star', x + ux * 0.98, y - uy * 0.98, T * 0.34, T * 0.34, g * 0.9 * out, PAL, 4, 0.4, 1); }
+      const Hh = tall(r.k, r.i) * T * sz * (1 - 0.58 * f.ccS.low[r.n]), le = leanOf(r.k, r.i), ux = sin(le) * cos(r.az) * Hh, uy = (cos(le) * CE - sin(le) * sin(r.az) * SE) * Hh; if (t < xb) { const hc = (t - (o.LAST + 0.35 + r.k * 0.12 + r.i * 0.045)) / 0.95, g = Math.exp(-Math.pow((hc - 1) * 6, 2)); if (g > 0.08 && r.i % 2 === r.k % 2) P.box('star', x + ux * 0.98, y - uy * 0.98, T * 0.34, T * 0.34, g * 0.9 * out, PAL, 4, 0.4, 1); const ch = ss(o.HOLD, o.HOLD + o.CHG * 0.9, t); if (ch > 0.05 && r.k > 0) P.box('glow', x + ux * 0.46, y - uy * 0.46, S * 0.66, uy * 0.66, ch * (0.42 + 0.06 * sin(t * 31 + r.n)) * out, AMB, 0.4); }
       else { const e = t - xb; if (e < 0.32) { const z = 1 - e / 0.22; if (z > 0) { if (r.i % 2) P.box('star', x + ux * 0.45, y - uy * 0.45, T * (0.55 + 0.18 * r.k), T * (0.55 + 0.18 * r.k), out * z, PAL, 6, r.n, 1); P.box('glow', x + ux * 0.45, y - uy * 0.45, Hh * 0.22, Hh * 0.34, 0.9 * out * z, GLD, 0.8); } } } }
     /* the heart of the burst, warm and short */
     if (t >= xb0) { const p = t - xb0; if (p < 0.34) { P.box('glow', X, Y - T * 0.35, RR * 0.40, RR * 0.34, 0.55 * Math.exp(-p * 8) * out, GLD, 0.9); P.box('rays', X, Y, RR * 0.55, RR * 0.66, 0.70 * out * (1 - p / 0.34), GLD, p / 0.34, 2.7 + o.ev, 0.9); } }
