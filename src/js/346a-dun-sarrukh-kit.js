@@ -161,7 +161,8 @@ const DUN1 = (() => {
   const fresh = (K, t, quick) => { if (quick || !(t >= K.t && t - K.t < 0.12 && t < K.next - 0.004)) return false; if (AF_ART.sheetOn && AF_ART.held) { const l = AF_ART.held('dun1 body'); if (l) K.l = Object.assign(K.l || {}, l); return !!l; } return !!K.cv && !K.straight && !K.l; };
   /* one baked piece given back (it is not asked for again: giveBack in 346b) */
   const drop = n => { AF_ART.drop('hd:dunb1-' + n + LAND); };
+  function back(H, MD, names, done) { const G = H.gone || (H.gone = { at: 0, L: [...names.map(n => () => drop(n)), ...(MD.parts || []).map(p => () => { p.g.keep = 0; AF_ART.freeMesh(p.g); }), () => { done(); H.K = {}; MD.items = MD.hull = null; MD.free(); }, () => clear()] }), n = performance.now(); if (G.L.length && n - G.at > 200) { G.at = n; G.L.shift()(); } return true; }
   function clear() { if (SH) SH.width = SH.height = 1; SH = TMP = null; SPR.clear(); LS.n = 0; PIN = null; if (AF_ART.pin) AF_ART.pin(null); for (const k of KEPT) { if (k.cv) k.cv.width = k.cv.height = 1; k.cv = null; k.t = -9; } KEPT.length = 0; }
-  return { air, PIC, PAINT, piece, once, tumble, P1, lump, splint, spr, rad, light, lights, LS, reds, crest, pour, shade, inGap, warm, sheet, first, hold, pin, ring, rays, star, glowAt, hum, word, cel, ease, live, laid, fresh, stats, drop, clear, KEPT, lay, land, tint: () => TINT[LAND] };
+  return { air, PIC, PAINT, piece, once, tumble, P1, lump, splint, spr, rad, light, lights, LS, reds, crest, pour, shade, inGap, warm, sheet, first, hold, pin, ring, rays, star, glowAt, hum, word, cel, ease, live, laid, fresh, stats, drop, back, clear, KEPT, lay, land, tint: () => TINT[LAND] };
 })();
 if (typeof window !== 'undefined') window.DUN1 = DUN1;

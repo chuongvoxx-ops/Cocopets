@@ -2,10 +2,12 @@
 //   HTML=test.html OUT=/tmp/db1 BOSS=sarrukh|oneira [OLD=1] [ONLY=idle,slam] [DPR=2] [LOW=1] /home/claude/work/slot-side.sh node tests/_dunhd-boss1.js
 // The game is stepped to each moment without drawing, then a few frames are drawn and shot. OLD=1: the look before (GLM model).
 const { open } = require('./_bw-lib'); const fs = require('fs'), path = require('path');
+if (process.env.EASE) { const tmp = path.join(require('os').tmpdir(), 'dunpic-' + process.pid + '.html'); fs.writeFileSync(tmp, fs.readFileSync(process.env.HTML, 'utf8').replace('window.__pp = {', 'if (GQ.ease) GQ.ease = () => ' + (+process.env.EASE) + '; window.AF_ART = AF_ART; window.__pp = {')); process.env.HTML = tmp; process.on('exit', () => { try { fs.unlinkSync(tmp); } catch (e) {} }); }
 const OUT = process.env.OUT || '/tmp/db1', OLD = process.env.OLD === '1', ONLY = (process.env.ONLY || '').split(',').filter(Boolean), BOSS = process.env.BOSS || 'sarrukh'; fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const T = await open({ lvl: 30, dpr: +process.env.DPR || 2, lowFx: process.env.LOW === '1', init: `window.__AF_GL = 1; window.__SAR_GL = 1; window.__DB_GL = 1; window.__LOAD_CAP = 1500; window.__RIFT = 'dunes'; ${OLD ? 'window.__HD = 0;' : ''}` }), { page, start, errors } = T; page.setDefaultTimeout(900000);
   page.on('console', m => { if (m.type() !== 'log' && /HD|AF_ART|Sarrukh|Oneira|GLM/.test(m.text())) console.log('page:', m.text().slice(0, 600)); });
+  if (process.env.GQ) await page.evaluate(g => { window.__pp.st.gq = g; }, process.env.GQ);   /* (EASE=1 with a page that shows GQ: the governor held still, this machine is always slow) */
   await start(BOSS === 'oneira' ? 5 : 2);
   const PRE = `const D = window.__pp.arc.game._dbg, U = window.__pp.arc.game, FX = D.FD && D.FD.FX, b = FX && FX.m, M = FX && FX.mem, me = D.me, DEF = window.__pp.FIEND_DEFS['${BOSS}'], frame = () => new Promise(r => requestAnimationFrame(r));
     const pose = () => { me.x = FX.C.x + (arg.px == null ? -1.2 : arg.px); me.y = FX.C.y + (arg.py == null ? 3.6 : arg.py); me.vx = me.vy = 0; me.hp = D.ST.hp; if (arg.bx != null && b && !b.dead) { b.x = FX.C.x + arg.bx; b.y = FX.C.y + arg.by; } }, clear = () => { for (const q of D.mons) if (!q.boss) { q.x = -40; q.y = -40; q.aggro = false; } D.banners.length = 0; D.g.taps = 9; };
