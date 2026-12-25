@@ -26,6 +26,8 @@
   const PLUM = '#2F183A', ROSE = '#A85E87', JADE = '#4A8D7B', CREAM = '#F2D8A1', GOLD = '#FFD36B', INK = '#2B2433';
   // v423 GE: the garden's painted pictures (20p3, loaded after this file: asked for when drawn) and the GPU painter; null where off
   const GPP = () => (typeof window !== 'undefined' && window.GARDEN_PROPS && window.__GPP !== 0 && window.__BELP !== 0) ? window.GARDEN_PROPS : null;
+  // vNEXT HD: the march's modelled seedlings, crowds, Colossus and what it throws (335c): each asked first, false (no WebGL2, __HD = 0, not made): the painted ones below
+  const GMA = () => (typeof GAR_MARCH !== 'undefined' && GAR_MARCH && GAR_MARCH.on() ? GAR_MARCH : null);
   const GPU = c => { try { if (typeof window !== 'undefined' && (window.__GG_GL === 0 || window.__DUN_GL === 0)) return null; const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (!F || !F.usable()) return null; return { F, Q: F.begin(c, null) }; } catch (e) { return null; } };
   const GPUend = (c, G) => { if (G) try { G.F.flush(c); } catch (e) {} };
   /* ---- the roster ---- */
@@ -427,6 +429,7 @@
         for (const r of rings) { if (r.t < 0) continue; const Xs = X.sx(r.x), Ys = X.sy(r.y), R = r.r * T, u = Math.min(1, r.t / r.warn), col = r.kind === 'roots' ? BAD : GOLD;
           if (r.kind === 'gap') { if (r.t < r.warn) { const p = 0.5 + 0.5 * Math.sin(t * 14); glowAt(c, Xs, Ys, R * 1.4, MINT, 0.45 + 0.25 * p); c.save(); c.strokeStyle = MINT; c.lineWidth = 3; c.setLineDash([7, 6]); c.lineDashOffset = t * 30; c.strokeRect(Xs - R, Ys - T * 0.5, R * 2, T); c.restore(); label(c, '▲', Xs, Ys - T * (0.9 + 0.15 * p), T * 0.5, MINT); } continue; }
           if (!r.hit) { if (Gr) continue; c.save(); c.globalAlpha = 0.16 + 0.22 * u; c.fillStyle = col; c.beginPath(); c.arc(Xs, Ys, R * u, 0, TAU); c.fill(); c.globalAlpha = 0.75 + 0.25 * Math.sin(t * 22); c.strokeStyle = col; c.lineWidth = 3; c.setLineDash([9, 7]); c.lineDashOffset = -t * 30; c.beginPath(); c.arc(Xs, Ys, R, 0, TAU); c.stroke(); c.restore(); label(c, '!', Xs, Ys + T * 0.15, T * 0.55, col); }
+          else if (GMA() && (r.kind === 'roots' ? GMA().roots(c, r, Xs, Ys, T, t) : GMA().burst(c, r, Xs, Ys, T))) continue;   // vNEXT HD
           else if (r.kind === 'roots') { const k = Math.sin(Math.min(1, (r.t - r.warn) / 0.5) * Math.PI); for (let j = 0; j < 9; j++) { const a = j * 2.4 + r.x, d = R * 0.75 * Math.sqrt((j + 0.5) / 9), px = Xs + Math.cos(a) * d, py = Ys + Math.sin(a) * d * 0.8, hh = T * (0.7 + (j % 3) * 0.25) * k; c.fillStyle = '#5A3570'; c.strokeStyle = INK; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px - T * 0.14, py); c.quadraticCurveTo(px - T * 0.05, py - hh * 0.5, px + T * 0.02, py - hh); c.lineTo(px + T * 0.14, py); c.closePath(); c.fill(); c.stroke(); c.fillStyle = CREAM; c.beginPath(); c.arc(px + T * 0.02, py - hh, T * 0.04, 0, TAU); c.fill(); } } }
         // the bolts
         c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
@@ -435,13 +438,14 @@
         c.restore(); },
       drawOver(c) { const T = X.Tz(), Hh = X.H(), W = X.W(), t = S.t;
         // spores in flight, arcing from the Colossus's cap
-        for (const r of rings) { if (r.kind !== 'spore' || r.hit || r.t < 0) continue; const u = Math.min(1, r.t / r.warn), x = r.fx + (r.x - r.fx) * u, y = r.fy + (r.y - r.fy) * u, Xs = X.sx(x), Ys = X.sy(y) - Math.sin(u * Math.PI) * T * 3.5; if (Ys < 150) continue; glowAt(c, Xs, Ys, T * 0.7, GOLD, 0.6); c.save(); c.fillStyle = '#F7E2B0'; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.arc(Xs, Ys, T * 0.26, 0, TAU); c.fill(); c.stroke(); c.fillStyle = ROSE; for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(Xs + Math.cos(k * 2.1 + t * 5) * T * 0.12, Ys + Math.sin(k * 2.1 + t * 5) * T * 0.12, T * 0.06, 0, TAU); c.fill(); } c.restore(); }
+        for (const r of rings) { if (r.kind !== 'spore' || r.hit || r.t < 0) continue; const u = Math.min(1, r.t / r.warn), x = r.fx + (r.x - r.fx) * u, y = r.fy + (r.y - r.fy) * u, Xs = X.sx(x), Ys = X.sy(y) - Math.sin(u * Math.PI) * T * 3.5; if (Ys < 150) continue; { const GM = GMA(); if (GM && GM.spore(c, Xs, Ys, T, t + r.x)) continue; } /* vNEXT HD */ glowAt(c, Xs, Ys, T * 0.7, GOLD, 0.6); c.save(); c.fillStyle = '#F7E2B0'; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.arc(Xs, Ys, T * 0.26, 0, TAU); c.fill(); c.stroke(); c.fillStyle = ROSE; for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(Xs + Math.cos(k * 2.1 + t * 5) * T * 0.12, Ys + Math.sin(k * 2.1 + t * 5) * T * 0.12, T * 0.06, 0, TAU); c.fill(); } c.restore(); }
         // v504 CB: the thorns the thornlings and the Colossus's crown spit down the lane: a dark barb with a violet trail
         if (thorns.length) { c.save(); c.lineCap = 'round'; for (const q of thorns) { if (q.t < 0) continue; const Xs = X.sx(q.x), Ys = X.sy(q.y) - T * 0.4, sp = Math.hypot(q.vx, q.vy) || 1, ux = q.vx / sp, uy = q.vy / sp, L = T * (q.big ? 0.62 : 0.42), w = T * (q.big ? 0.11 : 0.075);
+          { const GM = GMA(); if (GM && GM.thorn(c, q, Xs, Ys, T)) continue; }   // vNEXT HD
           c.globalCompositeOperation = 'lighter'; c.strokeStyle = q.big ? 'rgba(255,140,90,.45)' : 'rgba(185,139,224,.45)'; c.lineWidth = w * 2.2; c.beginPath(); c.moveTo(Xs, Ys); c.lineTo(Xs - ux * L * 2.2, Ys - uy * L * 2.2); c.stroke();
           c.globalCompositeOperation = 'source-over'; c.fillStyle = q.big ? '#5A2A3A' : '#3E2257'; c.strokeStyle = q.big ? '#FFB27A' : '#D9B8FF'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(Xs + ux * L * 0.55, Ys + uy * L * 0.55); c.lineTo(Xs - ux * L * 0.45 - uy * w, Ys - uy * L * 0.45 + ux * w); c.lineTo(Xs - ux * L * 0.45 + uy * w, Ys - uy * L * 0.45 - ux * w); c.closePath(); c.fill(); c.stroke(); } c.restore(); }
         // seedlings leaping into a clash
-        for (const j of jumps) { const u = j.t / 0.24, x = j.x + (j.tx - j.x) * u, y = j.y + (j.ty - j.y) * u; seedAt(c, X.sx(x), X.sy(y) - Math.sin(u * Math.PI) * T * 0.9, T, j.ph, 1 - u * 0.3); }
+        for (const j of jumps) { const u = j.t / 0.24, x = j.x + (j.tx - j.x) * u, y = j.y + (j.ty - j.y) * u; seedAt(c, X.sx(x), X.sy(y) - Math.sin(u * Math.PI) * T * 0.9, T, j.ph, 1 - u * 0.3, true); }
         // gifts flying home from a broken block
         for (const f of flyers) { const u = f.t / 0.6, x = f.x + (me.x - f.x) * u, y = f.y + (me.y - 1 - f.y) * u, Xs = X.sx(x), Ys = X.sy(y) - Math.sin(u * Math.PI) * T * 1.6; glowAt(c, Xs, Ys, T * 1.1, GIFTS[f.kind].col, 0.8); giftIcon(c, f.kind, Xs, Ys, T * (0.55 + 0.2 * Math.sin(u * Math.PI))); }
         // the army's number, big over the crowd (and the hearts, marching alone)
@@ -462,7 +466,7 @@
     function label(c, s, x, y, size, col) { c.save(); c.font = `900 ${Math.round(size)}px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = Math.max(3, size * 0.2); c.strokeStyle = INK; c.fillStyle = col || '#FFFFFF'; c.strokeText(s, x, y); c.fillText(s, x, y); c.restore(); }
     function pill(c, x, y, s, bg, fg, size) { c.save(); c.font = `900 ${Math.round(size)}px ${arcFont}`; const w = Math.max(size * 1.6, c.measureText(s).width + size * 0.9), h = size * 1.3; c.fillStyle = 'rgba(0,0,0,.35)'; GFX.rr(c, x - w / 2 + 2, y - h / 2 + 3, w, h, h / 2); c.fill(); c.fillStyle = bg; GFX.rr(c, x - w / 2, y - h / 2, w, h, h / 2); c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(); c.fillStyle = 'rgba(255,255,255,.35)'; GFX.rr(c, x - w / 2 + 4, y - h / 2 + 3, w - 8, h * 0.32, h * 0.16); c.fill(); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y + size * 0.05); c.restore(); return w; }
     function sprite(type, rt, ph, col, T) { const k = SK(); return [DunArt.monSprite(type, Math.round(rt * T * k), ph, col, '', false), 1 / k]; }
-    function seedAt(c, Xs, Ys, T, ph, k) { const G = GPP(); if (G && G.draw(c, 'msprout', 1, Xs, Ys + T * 0.2, T * 0.78 * (k == null ? 1 : k))) return; const [s, k2] = sprite('seedling', 0.3, ph, '#C8EEB4', T), w = s.half * k2 * (k == null ? 1 : k); c.drawImage(s.cv, Xs - w, Ys - w, w * 2, w * 2); }
+    function seedAt(c, Xs, Ys, T, ph, k, leap) { const GM = GMA(); if (GM && GM.seed(c, Xs, Ys, T, ph, k, leap)) return;   /* vNEXT HD */ const G = GPP(); if (G && G.draw(c, 'msprout', 1, Xs, Ys + T * 0.2, T * 0.78 * (k == null ? 1 : k))) return; const [s, k2] = sprite('seedling', 0.3, ph, '#C8EEB4', T), w = s.half * k2 * (k == null ? 1 : k); c.drawImage(s.cv, Xs - w, Ys - w, w * 2, w * 2); }
     function giftIcon(c, kind, x, y, s) { c.save(); c.translate(x, y); c.lineJoin = 'round'; c.lineCap = 'round';
       if (kind === 'bow') { c.strokeStyle = INK; c.lineWidth = s * 0.34; c.beginPath(); c.arc(0, s * 0.55, s * 0.85, -Math.PI * 0.85, -Math.PI * 0.15); c.stroke(); c.strokeStyle = '#B9774A'; c.lineWidth = s * 0.18; c.stroke(); c.strokeStyle = '#F7E9C8'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(Math.cos(-Math.PI * 0.85) * s * 0.85, s * 0.55 + Math.sin(-Math.PI * 0.85) * s * 0.85); c.lineTo(0, s * 0.3); c.lineTo(Math.cos(-Math.PI * 0.15) * s * 0.85, s * 0.55 + Math.sin(-Math.PI * 0.15) * s * 0.85); c.stroke();
         c.fillStyle = '#8A5A3C'; c.strokeStyle = INK; c.lineWidth = 1.5; c.fillRect(-s * 0.1, -s * 0.1, s * 0.2, s * 0.95); c.strokeRect(-s * 0.1, -s * 0.1, s * 0.2, s * 0.95); c.fillStyle = GOLD; c.beginPath(); c.moveTo(0, -s * 0.85); c.lineTo(s * 0.17, -s * 0.45); c.lineTo(-s * 0.17, -s * 0.45); c.closePath(); c.fill(); c.stroke(); }
@@ -529,6 +533,7 @@
       c.restore(); return true; }
     function drawArmy(c, side) { const T = X.Tz(), t = S.t, k = SK(), marching = S.mode === 'run';
       if (side < 0 && sol.length) { glowAt(c, X.sx(S.cx), X.sy(S.cy), T * (S.R + 1.2), MINT, 0.22); }
+      { const GM = GMA(); if (GM && GM.army(c, side, order, X, S, t)) return; }   // vNEXT HD
       for (const [[x, y], q] of order) { if (side < 0 ? y >= S.y : y < S.y) continue; const Xs = X.sx(x), Ys = X.sy(y), hop = marching ? Math.abs(Math.sin(t * 11 + q.ph * TAU)) * T * 0.1 : 0, sc = q.k;
         c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(Xs, Ys + T * 0.2, T * 0.22 * sc, T * 0.08 * sc, 0, 0, TAU); c.fill();
         const G = GPP(); if (G && G.draw(c, 'msprout', Math.sin(t * 11 + q.ph * TAU) > 0.3 ? 1 : 0, Xs, Ys - hop + T * 0.2 * sc, T * 0.78 * sc, { flip: (q.s & 1) === 1, rot: Math.sin(t * 5.5 + q.ph * TAU) * 0.08 })) continue;   // v504 CB: the painted sprout
@@ -566,8 +571,9 @@
         const iy = Ys - h - dep * 0.5 - T * 0.75 + Math.sin(S.t * 3 + e.id) * T * 0.08; glowAt(c, Xs, iy, T * 1.1, GIFTS[e.gift].col, 0.55); giftIcon(c, e.gift, Xs, iy, T * 0.5); c.restore(); },
       crowd(c, e, Xs, Ys, T) { const n = Math.min(80, Math.max(0, Math.ceil(e.n))), k = SK(), t = S.t, sp = 0.26, clash = S.clash === e;
         if (e._n !== n) { e._n = n; e._ord = []; for (let i = 0; i < n; i++) { const r = sp * Math.sqrt(i + 0.5), a = i * GA; e._ord.push([Math.cos(a) * r, Math.sin(a) * r * 0.82, i]); } e._ord.sort((a, b) => a[1] - b[1]); }
-        glowAt(c, Xs, Ys, T * (crowdR(e) + 1), '#7A4C9E', 0.3);
-        for (const [ox, oy, i] of e._ord) { const px = Xs + ox * T + (clash ? Math.sin(t * 30 + i) * 2 : 0), py = Ys + oy * T - Math.abs(Math.sin(t * 9 + i * 1.7)) * T * 0.06, egg = e.egg && i % 4 === 3;
+        const GMc = GMA(), hdc = !!GMc && GMc.crowd(c, e, X, T, t, clash);   // vNEXT HD
+        if (!hdc) glowAt(c, Xs, Ys, T * (crowdR(e) + 1), '#7A4C9E', 0.3);
+        if (!hdc) for (const [ox, oy, i] of e._ord) { const px = Xs + ox * T + (clash ? Math.sin(t * 30 + i) * 2 : 0), py = Ys + oy * T - Math.abs(Math.sin(t * 9 + i * 1.7)) * T * 0.06, egg = e.egg && i % 4 === 3;
           c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(px, py + T * 0.2, T * 0.22, T * 0.08, 0, 0, TAU); c.fill();
           if (!egg) { const G = GPP(); if (G && G.draw(c, 'mthorn', e.hunch > 0 || Math.sin(t * 6 + i * 1.3) > 0.75 ? 1 : 0, px, py + T * 0.2, T * 0.8, { flip: i % 2 === 1, rot: Math.sin(t * 4 + i) * 0.06 })) { if (e.hitT > 0 && i % 6 === 0) { c.save(); c.globalCompositeOperation = 'lighter'; G.draw(c, 'mthorn', 0, px, py + T * 0.2, T * 0.8, { flip: i % 2 === 1, alpha: 0.6 }); c.restore(); } continue; } }   // v504 CB: the painted thornling
           const s = DunArt.monSprite(egg ? 'egg' : 'thornling', Math.round(0.32 * T * k), egg ? 0 : (t * 0.8 + i * 0.37) % 1, egg ? CREAM : '#7A4C9E', '', e.hitT > 0 && i % 6 === 0), w = s.half / k;
@@ -589,6 +595,7 @@
           glowAt(c, Xp, Ys - T * 2.1, T * 1.1, col, 0.7 + 0.2 * Math.sin(S.t * 4)); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU - Math.PI / 2; c.fillStyle = on ? '#BFF5DE' : '#F7B8D8'; c.strokeStyle = INK; c.lineWidth = 1.3; c.beginPath(); c.ellipse(Xp + Math.cos(a) * T * 0.2, Ys - T * 2.1 + Math.sin(a) * T * 0.2, T * 0.17, T * 0.1, a, 0, TAU); c.fill(); c.stroke(); } c.fillStyle = col; c.beginPath(); c.arc(Xp, Ys - T * 2.1, T * 0.12, 0, TAU); c.fill(); }
         c.save(); c.globalAlpha = 0.6; c.strokeStyle = on ? MINT : GOLD; c.lineWidth = 3; c.setLineDash([8, 8]); c.lineDashOffset = -S.t * 20; c.beginPath(); c.moveTo(X.sx(LX0 + 0.35), Ys - T * 0.1); c.lineTo(X.sx(LX1 - 0.35), Ys - T * 0.1); c.stroke(); c.restore(); label(c, on ? 'BLOOM POST ✓' : 'BLOOM POST', Xs, Ys - T * 0.5, T * 0.3, on ? MINT : GOLD); },
       boss(c, e, Xs, Ys, T) { const R = T * 1.95, fall = e.dead ? Math.min(1, e.fallT / 1.2) : 0, t = S.t, ph = e.ph || 0, G0 = GPP();
+        { const GM = GMA(); if (GM && GM.boss(c, e, Xs, Ys, T, t)) { bossBar(c, e, Xs, Ys - T * (5.6 + 0.3 * e.lift), T, R); return; } }   // vNEXT HD: the living model
         c.save(); c.globalAlpha = 1 - fall * 0.85; c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(Xs, Ys + T * 0.1, R * 1.25, R * 0.38, 0, 0, TAU); c.fill(); glowAt(c, Xs, Ys - R * 1.2, R * 2.4, ph === 2 ? '#FF8A5C' : ROSE, 0.35 + ph * 0.1);
         if (G0 && colossusLive(c, G0, e, Xs, Ys, R * 0.95, t, fall)) { c.restore(); bossBar(c, e, Xs, Ys - R * 0.95 * 3.2 - e.lift * R * 0.1, T, R); return; }
         c.translate(Xs, Ys - R * 0.85 + fall * R * 0.6); c.rotate(fall * 0.5); c.translate(0, -e.lift * R * 0.28 * (0.5 + 0.5 * Math.sin(t * 30))); c.scale(1 + e.sq * 0.14, 1 - e.sq * 0.12 + Math.sin(t * 2) * 0.02);
