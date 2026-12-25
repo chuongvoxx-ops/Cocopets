@@ -201,10 +201,12 @@ const RiftSealFX = (() => {
 
     /* ---------------- drawing ---------------- */
     const scr = (x, y) => [X.sx(x), X.sy(y)];
+    /* vNEXT HD: the Garden's wound is its own (338b): an almond of night sky in a rim of briars that blossoms sew shut. It answers false without HD and all is as before; hw: this frame it stands instead of the old rim, void and shards */
+    const HW = glyph === 'bloom' && typeof GAR_CALYX_PLAY !== 'undefined' && GAR_CALYX_PLAY && GAR_CALYX_PLAY.wound || null; let hw = false;
     // the tear's points this frame (screen px)
     function tearPts(cxs, cys, T, op, len, t) { const HL = T * 2.3 * len, W = T * 0.92 * op, ca = Math.cos(TILT), sa = Math.sin(TILT);
       for (let i = 0; i < N; i++) { const s = i / (N - 1), v = s * 2 - 1, bend = (Math.sin(s * Math.PI * 1.25 + 0.5) * 0.24 + CO[i] * 0.08) * T * len, lxx = bend, lyy = v * HL;
-        const Cx = cxs + lxx * ca - lyy * sa, Cy = cys + lxx * sa + lyy * ca, env = Math.pow(Math.sin(Math.PI * s), 0.7), br = 1 + 0.07 * Math.sin(t * 3.1 + i * 1.7), wl = W * env * (1 + JL[i]) * br, wr = W * env * (1 + JR[i]) * br, o6 = i * 6;
+        const Cx = cxs + lxx * ca - lyy * sa, Cy = cys + lxx * sa + lyy * ca, env = Math.pow(Math.sin(Math.PI * s), 0.7), br = 1 + 0.07 * Math.sin(t * 3.1 + i * 1.7), jg = HW && GAR_CALYX_PLAY.on() ? 0.16 : 1 /* vNEXT HD */, wl = W * env * (1 + JL[i] * jg) * br, wr = W * env * (1 + JR[i] * jg) * br, o6 = i * 6;
         TP[o6] = Cx; TP[o6 + 1] = Cy; TP[o6 + 2] = Cx - ca * wl; TP[o6 + 3] = Cy - sa * wl; TP[o6 + 4] = Cx + ca * wr; TP[o6 + 5] = Cy + sa * wr; } }
     // a point on an edge (side -1 left, 1 right, 0 the centre line) at s (0 top .. 1 bottom)
     const edgeAt = (side, s, out) => { const f = cl(s) * (N - 1), i = Math.min(N - 2, Math.floor(f)), u = f - i, k = side < 0 ? 2 : side > 0 ? 4 : 0; out[0] = TP[i * 6 + k] + (TP[(i + 1) * 6 + k] - TP[i * 6 + k]) * u; out[1] = TP[i * 6 + k + 1] + (TP[(i + 1) * 6 + k + 1] - TP[i * 6 + k + 1]) * u; return out; };
@@ -293,6 +295,8 @@ const RiftSealFX = (() => {
       if (alive) { tearPts(cxs, cys, T, Math.max(op, 0.02), len, tt);
         // the haze round it (real distortion of what is behind), then a dark bed so it reads on a pale floor
         const imp = t > TL.implode && t < TL.flash ? (t - TL.implode) / (TL.flash - TL.implode) : 0;
+        hw = !!HW && HW(c, { TP, N, x: cxs, y: cys, T, op, len, t, tt, imp, bk, beats: TL.beats, edge: edgeAt, debris: f => { for (let i = 0; i < NP; i++) if (pl[i] > 0 && pk[i] === 0) f(X.sx(px[i]), X.sy(py[i]), ps[i] * cl(pl[i] / 0.4) * (0.5 + 0.5 * cl(Math.hypot(px[i] - CXg, py[i] - CYg + 1.4) / 1.2)), i); } });   /* vNEXT HD */
+        if (!hw) {
         haze(c, cxs, cys, T * 2.6 * Math.max(0.5, len), T * 2.9 * Math.max(0.5, len), (2.5 + 3 * op + 9 * imp) * (0.6 + 0.4 * len), tt);
         c.save(); c.globalAlpha = 0.55 * Math.max(op, imp) * len; const dr = T * 2.4 * len; blitSized(c, darkSprite(), cxs - dr * 0.75, cys - dr, dr * 1.5, dr * 2); c.restore();
         // the void inside: depth going down into the dark
@@ -307,22 +311,22 @@ const RiftSealFX = (() => {
         c.restore();
         // debris (solid shards) being pulled into it
         c.save(); for (let i = 0; i < NP; i++) { if (pl[i] <= 0 || pk[i] !== 0) continue; const x = X.sx(px[i]), y = X.sy(py[i]), s = ps[i] * T * 0.13 * cl(pl[i] / 0.4) * (0.5 + 0.5 * cl(Math.hypot(px[i] - CXg, py[i] - CYg + 1.4) / 1.2)), r0 = tt * 4 + i;
-          if (s < 0.6) continue; c.fillStyle = '#1C1424'; c.strokeStyle = P.light; c.lineWidth = 1; c.beginPath(); c.moveTo(x + Math.cos(r0) * s, y + Math.sin(r0) * s); c.lineTo(x + Math.cos(r0 + 2.2) * s * 0.8, y + Math.sin(r0 + 2.2) * s * 0.8); c.lineTo(x + Math.cos(r0 + 4.1) * s * 0.9, y + Math.sin(r0 + 4.1) * s * 0.9); c.closePath(); c.fill(); c.globalAlpha = 0.7; c.stroke(); c.globalAlpha = 1; } c.restore(); }
-      crackle(tt, T, alive ? op : 0);
+          if (s < 0.6) continue; c.fillStyle = '#1C1424'; c.strokeStyle = P.light; c.lineWidth = 1; c.beginPath(); c.moveTo(x + Math.cos(r0) * s, y + Math.sin(r0) * s); c.lineTo(x + Math.cos(r0 + 2.2) * s * 0.8, y + Math.sin(r0 + 2.2) * s * 0.8); c.lineTo(x + Math.cos(r0 + 4.1) * s * 0.9, y + Math.sin(r0 + 4.1) * s * 0.9); c.closePath(); c.fill(); c.globalAlpha = 0.7; c.stroke(); c.globalAlpha = 1; } c.restore(); } }
+      if (!alive) hw = false; crackle(tt, T, alive && !hw ? op : 0);
       // ---- the light: rim, crackle, halo, beams, seams, sparks, the flash, the sigil's back light (one GPU pass, else 2D)
       const F = fg(), Q = F ? F.begin(c, null) : null; c.save(); if (!Q) c.globalCompositeOperation = 'lighter';
       if (alive) { const HL = T * 2.3 * len, rimA = Math.min(1, 0.55 + 0.25 * nBeats(t) + 0.4 * bk) * Math.min(1, len * 2);
         glow(Q, cxs, cys, HL * 1.25, col, (0.3 + 0.2 * bk) * len, 1.05); glow(Q, cxs, cys, HL * 0.7, P.light, 0.22 * len + 0.3 * bk * len, 1.2);
-        if (Q && !low) Q.shimmer(cxs, cys, HL * 1.15, 0.3 * len, 1.1, col);
+        if (Q && !low && !hw) Q.shimmer(cxs, cys, HL * 1.15, 0.3 * len, 1.1, col);
         // the tear's rim: a seam of energy down each edge, white-hot at its core
-        for (const side of [2, 4]) for (let i = 0; i < N - 1; i++) { const x0 = TP[i * 6 + side], y0 = TP[i * 6 + side + 1], x1 = TP[(i + 1) * 6 + side], y1 = TP[(i + 1) * 6 + side + 1];
+        if (!hw) for (const side of [2, 4]) for (let i = 0; i < N - 1; i++) { const x0 = TP[i * 6 + side], y0 = TP[i * 6 + side + 1], x1 = TP[(i + 1) * 6 + side], y1 = TP[(i + 1) * 6 + side + 1];
           if (Q) { if (!(i & 1)) { const j = Math.min(N - 1, i + 2); chE(Q, x0, y0, TP[j * 6 + side], TP[j * 6 + side + 1], T * (0.26 + 0.1 * bk), col, 1.05, rimA, i * 0.7 + side, 6); } chB(Q, x0, y0, x1, y1, T * 0.16, P.light, rimA * 0.6); chB(Q, x0, y0, x1, y1, T * 0.06, '#FFFFFF', rimA); }
           else { softRay(c, x0, y0, x1, y1, T * 0.22, col, rimA * 0.75); softRay(c, x0, y0, x1, y1, T * 0.09, '#FFFFFF', rimA * 0.8); } }
         // crackle
         for (let i = 0; i < ncr; i++) { const a = 0.8 * Math.min(1, op * 3); if (Q) { chB(Q, CR[i * 4], CR[i * 4 + 1], CR[i * 4 + 2], CR[i * 4 + 3], T * 0.1, col, a * 0.8); chB(Q, CR[i * 4], CR[i * 4 + 1], CR[i * 4 + 2], CR[i * 4 + 3], T * 0.025, '#FFFFFF', a); } else softRay(c, CR[i * 4], CR[i * 4 + 1], CR[i * 4 + 2], CR[i * 4 + 3], T * 0.08, P.pale, a); }
         // the seams the party stitches across it, three beats of them, each laced in from one edge to the other
         const GR = [[0.16, 0.84], [0.3, 0.7], [0.43, 0.57, 0.5]];
-        for (let b = 0; b < 3; b++) { const tb = TL.beats[b]; if (t < tb) break; const drawIn = sm((t - tb) / 0.28), a = Math.min(1, 0.7 + 0.5 * Math.exp(-(t - tb) * 3)) * Math.min(1, len * 1.5);
+        if (!hw) for (let b = 0; b < 3; b++) { const tb = TL.beats[b]; if (t < tb) break; const drawIn = sm((t - tb) / 0.28), a = Math.min(1, 0.7 + 0.5 * Math.exp(-(t - tb) * 3)) * Math.min(1, len * 1.5);
           for (const s0 of GR[b]) for (const dir of [-1, 1]) { edgeAt(dir, s0, E0); edgeAt(-dir, s0 + 0.065, E1); const x1 = E0[0] + (E1[0] - E0[0]) * drawIn, y1 = E0[1] + (E1[1] - E0[1]) * drawIn;
             softBeam(Q, E0[0], E0[1], x1, y1, T * 0.2, gold, 1.05, a, s0 * 9 + dir, 1); glow(Q, x1, y1, T * 0.35, '#FFFFFF', a * 0.5); } } }
       // the beams: from each pet into the tear, in its own colour made soft and pale, as Catastrophe's columns of light are
