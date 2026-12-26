@@ -876,6 +876,7 @@ var DUNE_PROPS = (() => {
     else if (kind === 'menhir') { if (vv) { out.push([-0.32 * m, -0.75, 0.3, CYAN, 'vein'], [0.45 * m, -0.5, 0.24, CYAN, 'vein']); } else out.push([0.06 * m, -0.7, 0.32, CYAN, 'vein'], [0.04 * m, -1.35, 0.26, CYAN, 'vein']); }
     else if (kind === 'glowshroom') { for (const [x, h, r] of SHROOMS[vv]) out.push([x * m, -h - r * 0.15, r * 1.5, (Math.round(x * 10 + h * 7) & 1) ? '#62E6D0' : GREEN, 'cap']); }
     return out; }
+  /* vNEXT: (HD: the glows and motes as soft sprites, 373a6: these two were a GL picture each, every frame) */ const soft2 = c => (HAS_W && !QL.length && !BURSTS.length && window.SOFT_PEN && window.SOFT_PEN() ? window.SOFT_PEN().begin(c) : null);
   const gpu = c => { try { if (HAS_W && (window.__DUN_GL === 0 || window.__DPP_GL === 0)) return null; const NM = HAS_W ? window.NIDHOGG_MOVES : null, F = NM && NM.FGFX; if (!F || !F.usable()) return null; return { F, Q: F.begin(c, null) }; } catch (e) { return null; } };
   const gpuEnd = (c, G) => { if (G) try { G.F.flush(c); } catch (e) {} };
   const gpuOK = () => { try { if (HAS_W && (window.__DUN_GL === 0 || window.__DPP_GL === 0)) return false; const NM = HAS_W ? window.NIDHOGG_MOVES : null; return !!(NM && NM.FGFX && NM.FGFX.usable()); } catch (e) { return false; } };
@@ -892,12 +893,12 @@ var DUNE_PROPS = (() => {
         const me = X.me, want = fiend ? 0 : LF() ? 5 : (L === 'night' ? 8 : 18);
         if (motes.length < want && Math.random() < dt * 7) { const W = X.W() / X.Tz(), Hh = X.H() / X.Tz(); motes.push({ x: me.x + (Math.random() - 0.5) * W * 1.1, y: me.y + (Math.random() - 0.4) * Hh * 0.8, vx: (L === 'night' ? 0.1 : 0.55) + Math.random() * 0.4, vy: -(0.05 + Math.random() * 0.15), t: 0, life: 3 + Math.random() * 4, s: 0.5 + Math.random() * 0.8, ph: Math.random() * 6, col: MCOL[Math.floor(Math.random() * MCOL.length)] }); }
         for (const e of motes) { e.t += dt; e.x += (e.vx + Math.sin(e.t * 1.3 + e.ph) * 0.2) * dt; e.y += (e.vy + Math.cos(e.t * 0.9 + e.ph) * 0.08) * dt; } for (let i = motes.length - 1; i >= 0; i--) if (motes[i].t > motes[i].life) motes.splice(i, 1); },
-      drawGround(c) { if (!QL.length && !(glows && glows.length)) return; const G = gpu(c); if (!G) { QL.length = 0; return; } const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
+      drawGround(c) { if (!QL.length && !(glows && glows.length)) return; const G = soft2(c) || gpu(c); if (!G) { QL.length = 0; return; } const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
         // the light the glowing things spill on the floor round them
         if (glows) for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y); if (Xs < -T * 4 || Xs > W + T * 4 || Ys < -T * 3 || Ys > Hh + T * 3) continue; if (q.kind === 'tip' || (lf && q.kind !== 'crys')) continue;
           G.Q.glow(Xs, Ys - T * 0.05, q.r * T * (q.kind === 'eye' ? 4 : 2.4), q.col, (q.kind === 'eye' ? 0.08 : 0.15) + 0.04 * Math.sin(t * 1.3 + q.ph), 0.42); }
         qFlush(G); gpuEnd(c, G); },
-      drawOver(c) { if (!QL.length && !(glows && glows.length) && !BURSTS.length && !motes.length) return; const G = gpu(c); if (!G) { QL.length = 0; return; } const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
+      drawOver(c) { if (!QL.length && !(glows && glows.length) && !BURSTS.length && !motes.length) return; const G = soft2(c) || gpu(c); if (!G) { QL.length = 0; return; } const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
         if (glows) for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y) + q.dy * T; if (Xs < -T * 3 || Xs > W + T * 3 || Ys < -T * 3 || Ys > Hh + T * 3) continue;
           const k = 0.75 + 0.25 * Math.sin(t * (q.kind === 'eye' ? 3.1 : 1.7) + q.ph); if (lf && q.kind === 'tip') continue;
           if (q.kind === 'tip') { const tw = Math.max(0, Math.sin(t * 2.3 + q.ph * 3)); G.Q.glow(Xs, Ys, q.r * T * 1.4, q.col, 0.22 * tw); if (tw > 0.8 && !lf) G.Q.star(Xs, Ys, q.r * T * 1.6 * (tw - 0.6), (tw - 0.8) * 3, '#FFFFFF'); continue; }

@@ -1061,6 +1061,8 @@ var SEP_PROPS = (() => {
   const gpu = c => { try { if (HAS_W && (window.__DUN_GL === 0 || window.__SEPP_GL === 0)) return null; const NM = HAS_W ? window.NIDHOGG_MOVES : null, F = NM && NM.FGFX; if (!F || !F.usable()) return null; return { F, Q: F.begin(c, null) }; } catch (e) { return null; } };
   const gpuEnd = (c, G) => { if (G) try { G.F.flush(c); } catch (e) {} };
   const gpuOK = () => { try { if (HAS_W && (window.__DUN_GL === 0 || window.__SEPP_GL === 0)) return false; const NM = HAS_W ? window.NIDHOGG_MOVES : null; return !!(NM && NM.FGFX && NM.FGFX.usable()); } catch (e) { return false; } };
+  /* vNEXT: HD: nothing is queued that only the painter can draw: the props' glows and the motes are small soft sprites (373a6 `pen`). They were a GL picture of their own every frame, only for these: a whole copy a phone waits for */
+  const NOFL = { flush() {} }, soft2 = () => (HAS_W && window.SOFT_PEN ? window.SOFT_PEN() : null);
   const QL = [], QO = []; let LIVE = null;
   const ql = (fn, a, b, c2, d, e, f, g2, h, i) => { if (QL.length < 500) QL.push([fn, a, b, c2, d, e, f, g2, h, i]); };
   const qo = (fn, a, b, c2, d, e, f, g2, h, i) => { if (QO.length < 500) QO.push([fn, a, b, c2, d, e, f, g2, h, i]); };   // (light over the actors: the drawOver pass)
@@ -1076,11 +1078,14 @@ var SEP_PROPS = (() => {
         if (motes.length < want && Math.random() < dt * 6) { const W = X.W() / X.Tz(), Hh = X.H() / X.Tz(); motes.push({ x: me.x + (Math.random() - 0.5) * W * 1.1, y: me.y + (Math.random() - 0.4) * Hh * 0.8, vx: (Math.random() - 0.5) * 0.25, vy: L === 'halls' ? -(0.12 + Math.random() * 0.2) : L === 'stairs' ? -(0.05 + Math.random() * 0.1) : (Math.random() - 0.5) * 0.1, t: 0, life: 3 + Math.random() * 4, s: 0.5 + Math.random() * 0.8, ph: Math.random() * 6, col: MCOL[Math.floor(Math.random() * MCOL.length)] }); }
         for (const e of motes) { e.t += dt; e.x += (e.vx + Math.sin(e.t * 1.3 + e.ph) * 0.15) * dt; e.y += (e.vy + Math.cos(e.t * 0.9 + e.ph) * 0.06) * dt; } for (let i = motes.length - 1; i >= 0; i--) if (motes[i].t > motes[i].life) motes.splice(i, 1); },
       drawGround(c) { if (!QL.length && !(glows && glows.length)) return; if (!QL.length && !onScreen()) return;   // (no GPU pass and no copy when nothing of it is in view)
-        const G = gpu(c); if (!G) { QL.length = 0; return; } const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
+        const pn = !QL.length && soft2(); if (pn) { pn(c, Q => under(c, { F: NOFL, Q })); return; } const G = gpu(c); if (!G) { QL.length = 0; return; } under(c, G); },
+      drawOver(c) { if (!QO.length && !(glows && glows.length) && !BURSTS.length && !motes.length) return; const pn = !QO.length && !BURSTS.length && soft2(); if (pn) { pn(c, Q => over(c, { F: NOFL, Q })); return; } const G = gpu(c); if (!G) { QO.length = 0; return; } over(c, G); },
+      refresh() { glows = null; } };
+    function under(c, G) { const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
         if (glows) for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y); if (Xs < -T * 4 || Xs > W + T * 4 || Ys < -T * 3 || Ys > Hh + T * 3) continue; if (q.kind === 'tip' || q.kind === 'eye' || (lf && q.kind !== 'crys' && q.kind !== 'orb')) continue;
           const big = q.kind === 'orb' || q.kind === 'pool'; G.Q.glow(Xs, Ys - T * 0.05, q.r * T * (big ? 4.2 : 2.6), q.col, (big ? 0.2 : 0.13) + 0.04 * Math.sin(t * 1.3 + q.ph), 0.42); }
-        qFlush(G, QL); gpuEnd(c, G); },
-      drawOver(c) { if (!QO.length && !(glows && glows.length) && !BURSTS.length && !motes.length) return; const G = gpu(c); if (!G) { QO.length = 0; return; } const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
+        qFlush(G, QL); gpuEnd(c, G); }
+    function over(c, G) { const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
         if (glows) for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y) + q.dy * T; if (Xs < -T * 3 || Xs > W + T * 3 || Ys < -T * 4 || Ys > Hh + T * 3) continue; if (q.kind === 'pool') continue;
           const k = 0.75 + 0.25 * Math.sin(t * (q.kind === 'orb' ? 2.2 : 1.6) + q.ph); if (lf && (q.kind === 'tip' || q.kind === 'dial')) continue;
           if (q.kind === 'tip') { const tw = Math.max(0, Math.sin(t * 1.9 + q.ph * 3)); G.Q.glow(Xs, Ys, q.r * T * 1.6, q.col, 0.22 * tw); if (tw > 0.8 && !lf) G.Q.star(Xs, Ys, q.r * T * 2.2 * (tw - 0.6), (tw - 0.8) * 3, '#FFFFFF'); continue; }
@@ -1088,8 +1093,7 @@ var SEP_PROPS = (() => {
           G.Q.glow(Xs, Ys, q.r * T * 1.8, q.col, (q.kind === 'orb' ? 0.5 : q.kind === 'eye' ? 0.45 : 0.3) * k); G.Q.glow(Xs, Ys, q.r * T * 0.45, '#FFFFFF', (q.kind === 'orb' ? 0.55 : 0.32) * k); }
         qFlush(G, QO); burstsDraw(G, X);
         for (const e of motes) { const a = Math.sin(e.t / e.life * Math.PI), Xs = X.sx(e.x), Ys = X.sy(e.y); if (Xs < -10 || Xs > W + 10 || Ys < -10 || Ys > Hh + 10) continue; G.Q.glow(Xs, Ys, T * 0.12 * e.s, e.col, a * 0.42); G.Q.glow(Xs, Ys, T * 0.035 * e.s, '#FFFFFF', a * 0.65); }
-        gpuEnd(c, G); },
-      refresh() { glows = null; } }; }
+        gpuEnd(c, G); } }
   /* the stage exits are the Drowned Belfry's doors (BEL_DOORS, 20n9d: its relief door, lock and swing, dust and light, as
      v437 GR gave the Garden), painted in each land's light with its own rune glass and light: old gold in the Halls, the white
      sun in Two Ages, the violet void on the Stairs (themes 'sephalls' / 'sepages' / 'sepstairs'). The exit before a boss is

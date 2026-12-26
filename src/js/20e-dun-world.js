@@ -183,7 +183,10 @@ const DunWorld = (() => {
   /* ---------- ground chunks ---------- */
   const CH = 8;
   function chunk(M, cx, cy, T, k) {
-    const { MW, MH, G, BI, props } = M, P = CH * T * k, cv = mk(P, P), c = cv.getContext('2d');
+    const { MW, MH, G, BI, props } = M, P = CH * T * k;
+    /* vNEXT: (an HD ground knows what lies on a picture: one over the open void is no picture at all, another only as large as the land on it: cv.at = [x0, y0, x1, y1] in tiles from its corner, 20b lays it there) */
+    const bx = typeof HD !== 'undefined' && HD.box ? HD.box(M, cx, cy, Math.round(P)) : null; if (bx && !bx.length) { const e = mk(1, 1); e.none = 1; return e; }
+    const cv = bx ? mk(bx[2] - bx[0], bx[3] - bx[1]) : mk(P, P), c = cv.getContext('2d'); if (bx) { cv.at = bx.map(v => v / P * CH); cv.px = bx; c.translate(-bx[0], -bx[1]); }
     c.scale(k, k); c.translate(-cx * CH * T, -cy * CH * T);
     c.beginPath(); c.rect(cx * CH * T, cy * CH * T, CH * T, CH * T); c.clip();
     if (typeof HD !== 'undefined' && HD.paint(c, M, cx, cy, T, k)) return cv;   /* v639 HD (31a): a rift drawn by the forest's art kit */

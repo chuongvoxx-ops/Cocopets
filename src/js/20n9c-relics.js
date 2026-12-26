@@ -157,11 +157,13 @@ var RELICS = (() => {
         op(c, ['beam', X, Y, X, Y - T * (2.4 + 2.2 * ez), T * (0.5 + 0.3 * e), b.col, 0.55 * e]); glow(c, X, Y - T * ORB_Y, T * (1.2 + 1.6 * ez), b.col, 0.7 * e); glow(c, X, Y - T * ORB_Y, T * 0.6, '#FFFFFF', 0.6 * e * e); }
       else { const cy = Y - T * 0.45; op(c, ['ring', X, cy, T * (0.3 + 1.5 * ez), b.col, 0.75 * e, T * 0.12 * e + 1, 1]); glow(c, X, cy, T * (0.6 + 0.9 * ez), b.col, 0.65 * e); star(c, X, cy, T * (0.3 + 0.5 * ez), 0.9 * e, '#FFFFFF');
         for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.3, r = T * (0.2 + 1.1 * ez); star(c, X + Math.cos(a) * r, cy + Math.sin(a) * r * 0.8, T * 0.08 * e + 1, 0.8 * e, b.col); } } }
-    if (!OPS.length) return; const F = gpu(); if (!F) { OPS.length = 0; return; }
-    try { const Q = F.begin(c, null); for (const a of OPS) { const [k, x, y] = a;
-        if (k === 'glow') Q.glow(x, y, a[3], a[4], a[5], a[6]); else if (k === 'star') Q.star(x, y, a[3], a[4], a[5]); else if (k === 'ring') Q.ring(x, y, a[3], a[4], a[5], a[6], a[7]); else if (k === 'beam') Q.beam(x, y, a[3], a[4], a[5], a[6], a[7]); }
+    if (!OPS.length) return; const pn = typeof window !== 'undefined' && window.SOFT_PEN ? window.SOFT_PEN() : null; if (pn) { pn(c, Q => lay(Q)); OPS.length = 0; return; }   /* vNEXT: (HD: soft sprites, no GL picture of its own a frame: 373a6) */
+    const F = gpu(); if (!F) { OPS.length = 0; return; }
+    try { const Q = F.begin(c, null); lay(Q);
       F.flush(c); STATS.gpu += OPS.length; } catch (e) { gpuF = null; gpuAt = now() + 5000; }
     OPS.length = 0; }
+  function lay(Q) { for (const a of OPS) { const [k, x, y] = a;
+        if (k === 'glow') Q.glow(x, y, a[3], a[4], a[5], a[6]); else if (k === 'star') Q.star(x, y, a[3], a[4], a[5]); else if (k === 'ring') Q.ring(x, y, a[3], a[4], a[5], a[6], a[7]); else if (k === 'beam') Q.beam(x, y, a[3], a[4], a[5], a[6], a[7]); } }
 
   const API = { shrine, stone, burst, over, get stats() { return Object.assign({ sprites: CACHE.size, gpuOn: !!gpu() }, STATS); }, RUNE };
   if (typeof window !== 'undefined') window.RELICS = API;
