@@ -480,7 +480,7 @@ const SAMAEL_GL = (() => {
     /* which gait */
     const run = (P.gal || 0) > 0.6 && sp > 0.6; if (run && !M.gl) { M.gl = 1; M.on = 1; M.ph = 0.06; for (const f of F) f.done = null; } else if (M.gl && !run && ((P.gal || 0) < 0.3 || sp < 1.2)) { M.gl = 0; for (const f of F) f.done = null; }
     M.tw += Math.max(-1.6 * h, Math.min(1.6 * h, sstep(2.6, 3.5, sp) - M.tw)); M.gw += (M.gl - M.gw) * ez(9);
-    const st = gaitAt(drive, 2), SW = 1 - st, lam = gaitAt(drive, 1), cad = Math.max(drive / lam, 0.74 + 0.25 * cl(turn) + 1.5 * wheel), land = i => (M.gl ? LANDG[i] : lerp(LANDW[i], LANDT[i], M.tw)), go = sstep(0.12, 0.8, sp), T = 1 / cad;
+    const st = gaitAt(drive, 2), SW = 1 - st, lam = gaitAt(drive, 1), cad = Math.max(drive / lam, lerp(0.76, 0.54, sstep(0.1, 0.32, sp)) + 0.3 * cl(turn) + 1.5 * wheel), land = i => (M.gl ? LANDG[i] : lerp(LANDW[i], LANDT[i], M.tw)), go = sstep(0.12, 0.8, sp), T = 1 / cad;
     const still = i => (i < 2 && rear > 0.05) || (fe && fe[i] && Math.abs(fe[i][0]) + Math.abs(fe[i][2]) > 0.01);
     /* where hoof i should come down, seen from him now: rem seconds until then, half a stance ahead of where it will be upright */
     const hs = T * st * 0.5, aim = (i, rem) => { const a = yaw + Math.max(-0.8, Math.min(0.8, yr * (rem + hs * 0.8))), ca = Math.cos(a), sa = Math.sin(a), W = R.walk[i], S = R.stand[i], x = lerp(S[0], W[0], go), y = lerp(S[1], W[1], go) + spreadOf(P, R, i), k = Math.min(1, leg * 0.56 / Math.max(1e-6, Math.hypot(M.vX, M.vY) * hs)); return [ca * x - sa * y + M.vX * (rem + hs * k), sa * x + ca * y + M.vY * (rem + hs * k), a]; };
@@ -513,10 +513,10 @@ const SAMAEL_GL = (() => {
        pelvis and the breast turn after their legs, a quarter of a stride apart: the spine's slow S. All small, all of it out of the same phase */
     { const B = M.B, m = calm() ? 0.4 : 1, w = M.ph, am = M.on ? sstep(0.05, 1.1, drive) : 0, tw = M.tw, gw = M.gw, wk = (1 - gw) * am, u = leg, ms = i => land(i) + (1 + st) / 2, E = (k, v, r) => { B[k] += (v - B[k]) * ez(r || 15); };
       const tz = -0.030 * tw * cyc(w, 2, st * 0.5), gz = -0.045 * gw * am * cyc(w, 2, 0.16), gp = -0.085 * gw * am * cyc(w, 1, 0.30), cw = 1 - 0.55 * tw;
-      E('zf', u * (wk * ((1 - tw) * -0.024 * cyc(w, 2, land(0) + 0.05) + tz) * lerp(m, 1, 0.5) + gz - gp * 0.5)); E('zh', u * (wk * ((1 - tw) * -0.018 * cyc(w, 2, land(2) + 0.05) + tz) * lerp(m, 1, 0.5) + gz + gp * 0.5));
+      E('zf', u * (wk * ((1 - tw) * -0.036 * cyc(w, 2, land(0) + 0.05) + tz) * lerp(m, 1, 0.5) + gz - gp * 0.5)); E('zh', u * (wk * ((1 - tw) * -0.030 * cyc(w, 2, land(2) + 0.05) + tz) * lerp(m, 1, 0.5) + gz + gp * 0.5));
       E('rf', -0.050 * wk * m * cw * cyc(w, 1, ms(0))); E('rh', -0.075 * wk * m * cw * cyc(w, 1, ms(2))); E('sf', -u * 0.026 * wk * cw * cyc(w, 1, ms(0))); E('sh', -u * 0.030 * wk * cw * cyc(w, 1, ms(2)));
-      E('yf', -0.070 * wk * m * cyc(w, 1, land(0)) + Math.max(-0.12, Math.min(0.12, yr * 0.05))); E('yh', -0.120 * wk * m * cyc(w, 1, land(2)) - Math.max(-0.20, Math.min(0.20, yr * 0.09)), 9);
-      E('nod', m * (wk * (1 - 0.5 * tw) * 0.085 * cyc(w, 2, land(0) + 0.10) - gw * am * 0.16 * cyc(w, 1, 0.34))); E('head', m * (wk * (1 - 0.5 * tw) * 0.070 * cyc(w, 2, land(0) + 0.24) - gw * am * 0.10 * cyc(w, 1, 0.42)));
+      E('yf', -0.055 * wk * m * cyc(w, 1, land(0)) + Math.max(-0.12, Math.min(0.12, yr * 0.05))); E('yh', -0.120 * wk * m * cyc(w, 1, land(2)) - Math.max(-0.20, Math.min(0.20, yr * 0.09)), 9);
+      E('nod', m * (wk * (1 - 0.5 * tw) * 0.048 * cyc(w, 2, land(0) + 0.10) - gw * am * 0.16 * cyc(w, 1, 0.34))); E('head', m * (wk * (1 - 0.5 * tw) * 0.055 * cyc(w, 2, land(0) + 0.24) - gw * am * 0.10 * cyc(w, 1, 0.42)));
       E('drop', u * (0.052 * sstep(0.15, 1.5, sp) + 0.02 * gw + 0.012 * sstep(0.2, 1.2, turn)), 5); E('flex', gw * am * 0.17 * cyc(w, 1, 0.95), 14); E('lead', Math.max(-0.62, Math.min(0.62, (P.turn || 0) * 0.55)), 7.5); M.go += (am - M.go) * ez(5); }
     const spr = (x, v, k, z, f) => v + (-k * x - 2 * z * Math.sqrt(k) * v + f) * h;
     M.vz = spr(M.sz, M.vz, 120, 0.45, 0); M.sz += M.vz * h;
