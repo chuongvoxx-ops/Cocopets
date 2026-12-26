@@ -749,6 +749,9 @@ GAMES.dungeon = {
        (gl, read only when needed since it wakes the 3D painter (GLM): false with no WebGL or on a software rasteriser). A hook must never
        break the 2D fallback: it is called in a try, and its jobs too */
     function preloadMore(c, jobs, seen) { if (typeof window !== 'undefined' && window.__PRELOAD_MORE === 0) return;   // (tests: the pass before v387)
+      /* vNEXT: the Animas' models that were shown somewhere before (the map, the Animas' page, the last stage's) and do not come along: their buffers were kept on the GPU for good (27 MB in Sarrukh's fight, none of it drawn) */
+      if (!(F.rift && F.rift.gate)) jobs.push(() => { const K = AN && AN.kit, on = K ? [K.main && K.main.id, K.res && K.res.id] : [], G = { cancer: () => ABADDON_GL, taurus: () => BELIAL_GL, aries: () => SAMAEL_GL, scorpio: () => ASMODEUS_GL, gemini: () => RAZIEL_GL, virgo: () => GABRIEL_GL, aquarius: () => JORM_GL, leo: () => MICH_GL, ophiuchus: () => BAHA_GL };
+        for (const id in G) if (!on.includes(id)) try { const m = G[id](); if (m && m.release) m.release(); } catch (e) {} try { if (typeof LEVI_GL !== 'undefined' && LEVI_GL.free && (!on.includes('pisces') || (typeof LEVI_HD !== 'undefined' && LEVI_HD && LEVI_HD.on()))) LEVI_GL.free(); } catch (e) {} });
       /* v647 HD: the Earth skills with new pictures (32a) that anyone in the party wears, made whole behind the loading screen */
       if (typeof EARTH_HD !== 'undefined' && EARTH_HD) { const W = new Set(typeof window !== 'undefined' && window.__EARTH_WANT || []); for (const m of party) { const K0 = m.kit && m.kit.kit; if (K0) for (const k in K0) if (K0[k] && EARTH_HD.has(K0[k].key)) W.add(K0[k].key); } if (W.size) jobs.push(...EARTH_HD.jobs([...W], { Tz: () => Tz() })); }
       for (const m of g.reserve || []) { if (m.dead || m.boss) continue; const rpx = m.r * TS * SK(), key = m.type + '|' + Math.round(rpx) + '|' + m.color; if (seen.has(key)) continue; seen.add(key);
@@ -2327,6 +2330,7 @@ GAMES.dungeon = {
     }
     function prewarm() {
       tileDirty.clear();   // (v447 K: tiles set while the stage was laid out are in the first pictures already)
+      if (FD) return;   /* vNEXT: a boss's arena paints its own floor (drawWorld) and never shows these: a dozen pictures, 15 MB, made and kept for nothing in every boss stage */
       const T = TS, x0 = Math.floor((cam.x - api.W / 2 / T - 1) / CH), x1 = Math.floor((cam.x + api.W / 2 / T + 1) / CH), y0 = Math.floor((cam.y - api.H / 2 / T - 2) / CH), y1 = Math.floor((cam.y + api.H / 2 / T + 2) / CH);
       for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) getChunk(cx, cy, true);
     }

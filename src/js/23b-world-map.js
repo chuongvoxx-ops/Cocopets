@@ -469,7 +469,7 @@ const WorldMap = (() => {
     FORESTS.forEach(([x0, y0, w, h, n, col, s]) => { for (let i = 0; i < n; i++) { const x = x0 + R() * w, y = y0 + R() * h, sc = s * (0.8 + R() * 0.5); if (!inPoly(COAST, x, y)) continue; let near = false; for (const id in RP) if (Math.hypot(x - RP[id].x, y - RP[id].y) < 60) near = true; for (const id in PLACES.gates) if (Math.hypot(x - PLACES.gates[id].x, y - PLACES.gates[id].y) < 44) near = true; for (const e of PLACES.extras) if (Math.hypot(x - e.x, y - e.y) < 30) near = true; if (Math.hypot(x - PLACES.forest.x, y - (PLACES.forest.y - 12)) < 40) near = true; /* v630 AF-stage */ if (Math.hypot(x - 400, y - 825) < 80 || (Math.abs(x - 868) < 74 && y > 400 && y < 618) || inPoly(LAKE, x, y) || near) continue; out.push([x, y, sc, col]); } });
     out.sort((a, b) => a[1] - b[1]); return (TREES = out); }
   /* (v381) the plain pictures the GPU paints the ground from (WorldMapGL): where the land is, its regions' colours, its relief, its woods */
-  function gpuGround(data, K) {
+  function gpuGround(data, K, into) {
     if (typeof WorldMapGL === 'undefined') return null; try { if (window.__WMAP_GL === 0) return null; } catch (e) {}
     const mk = s => { const cv = document.createElement('canvas'); cv.width = Math.round(W * s); cv.height = Math.round(H * s); const c = cv.getContext('2d'); c.scale(s, s); return [cv, c]; };
     const lands = [[COAST, 9], [ISLE_NE, 5], [ISLE_SE, 5], [ISLET, 3], [ISLE_W, 3]];
@@ -487,16 +487,15 @@ const WorldMap = (() => {
     const [fo, cf] = mk(S); cf.fillStyle = '#000'; cf.fillRect(0, 0, W, H); cf.globalCompositeOperation = 'lighter';
     trees().forEach(([x, y, sc]) => blob(cf, x, y - 4, 22 * sc, 'rgba(255,0,0,A)', 0.5));
     [[330, 1190, 70], [300, 1240, 80], [380, 1215, 50], [170, 840, 45]].forEach(([x, y, r]) => blob(cf, x, y, r, 'rgba(0,255,0,A)', 0.9));
-    const out = WorldMapGL.terrain({ W, H, K, mask, reg, rel, forest: fo });
+    const out = WorldMapGL.terrain({ W, H, K, mask, reg, rel, forest: fo, into });
     [mask, reg, rel, fo].forEach(cv => { cv.width = cv.height = 1; });
     return out; }
   function bake(data) {
     const key = JSON.stringify([data.best, data.pets,   /* v480 MG: (no stars: the arcade stages are gone) */ data.seals, data.gates, data.open, data.rlyeh]); if (baked && bakedKey === key) return baked;
     const dpr = window.devicePixelRatio || 1, K = dpr >= 2 ? 2 : 1.4, cv = document.createElement('canvas'); cv.width = Math.round(W * K); cv.height = Math.round(H * K); const c = cv.getContext('2d'); c.scale(K, K); const R = mulberry32(2024);
     // (v381) the ground painted on the GPU when it can be (WorldMapGL), else in 2D as before
-    const GG = gpuGround(data, K);
-    if (GG) c.drawImage(GG, 0, 0, W, H);
-    else {
+    const GG = gpuGround(data, K, (s, y) => c.drawImage(s, 0, y / K, s.width / K, s.height / K));   /* vNEXT: strip by strip */
+    if (!GG) {
     // the sea: deep teal, swells, shallows along every shore
     const sea = c.createLinearGradient(0, 0, W, H); sea.addColorStop(0, '#6FA7A4'); sea.addColorStop(0.5, '#5F9A97'); sea.addColorStop(1, '#4F8C8C'); c.fillStyle = sea; c.fillRect(0, 0, W, H);
     for (let i = 0; i < 120; i++) { const x = R() * W, y = R() * H, r = 60 + R() * 160; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, R() < 0.5 ? 'rgba(170,215,205,.22)' : 'rgba(30,80,90,.2)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }

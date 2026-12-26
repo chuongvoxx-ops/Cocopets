@@ -59,6 +59,8 @@ const LEVI_MOVES = (() => {
     const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
     /* v650 HD: the new ice (35c) draws what this file lays down; null: the old pictures, whole */
     const HFX = () => (typeof LEVI_FX !== 'undefined' && LEVI_FX && LEVI_FX.can() ? LEVI_FX : null);
+    /* vNEXT: Exodus as the parting of the sea (35d: his film, 35d2: what it is made of, 35d3: the stage). While a.lvS.exo is there the stage shows him and everything round him; the rules below go their old way unseen */
+    const EXO = () => (HFX() && typeof LEVI_EXO !== 'undefined' && LEVI_EXO && LEVI_EXO.can() ? LEVI_EXO : null), exoOff = L => { if (L && L.exo) { try { LEVI_EXO.free(L.exo); } catch (e) {} L.exo = null; } };
     const gpu = () => { if (HFX()) return true; try { const F = NMv(); return !!(F && F.FGFX && F.FGFX.usable() && ICE()); } catch (e) { return false; } };
     const fgOpen = c => { const F = NMv().FGFX; F.flush(c); return F.begin(c, null); };
     const fgClose = c => { const F = NMv().FGFX; F.flush(c); F.begin(c, null); };
@@ -85,7 +87,7 @@ const LEVI_MOVES = (() => {
     const LV = [], liv = () => { LV.length = 0; for (const m of X.mons) if (!m.dead && !m.under && !m.falling && !(m.fobj && m.forward)) LV.push(m); return LV; };
     const pullable = m => !m.boss && !m.still && !m.fobj && !m.under && !m.dead && !m.falling;
     const FX = [], POOL = [], CRY = [], ENC = [];
-    let released = true, VORT = null;
+    let released = true, VORT = null; const CAM = { x: 0, y: 0, k: 1 };   /* vNEXT */
     /* (pooled effects; cosmetic, so over the cap a new one is simply not made) */
     function fx(kind, x, y, life, R, k) { if (FX.length >= CFG.fx.cap[lowFx() ? 1 : 0]) return null; const f = POOL.pop() || {}; f.kind = kind; f.x = x; f.y = y; f.t = 0; f.life = life; f.R = R == null ? 1 : R; f.k = k == null ? 1 : k; f.s = vr() * 40; f.a = null; f.z = 0; f.x1 = f.y1 = 0; FX.push(f); return f; }
     /* (v554 LA) crystals standing on the floor (world tiles): pillars, spikes, encasements. h tiles tall; ref y the depth they sort by (behind
@@ -367,21 +369,27 @@ const LEVI_MOVES = (() => {
       steerYaw(a, dt, sp > 0.6 ? aimYaw(L.vx, L.vy) : L.face > 0 ? 0.35 : PI - 0.35); }
     function fin(a) { begin(a); }
     function begin(a) { const L = stOf(a); if (L.ult) return; interrupt(a); L.pat = null; L.ges = null; L.after = null; L.pushX = L.pushY = 0; L.absW = 0; a.lvUlt = true; a.hold = true; a.judg = true; a.jA = 1;
-      L.ult = { t: 0, beats: {}, hit: new Set(), tick: 0, cx: me ? me.x : a.x, cy: me ? me.y : a.y, em: 0, th: me ? atan2((a.y - me.y + 1.1) / 0.6, a.x - me.x) : 0 }; L.vx = L.vy = 0; }
+      L.ult = { t: 0, beats: {}, hit: new Set(), tick: 0, cx: me ? me.x : a.x, cy: me ? me.y : a.y, em: 0, th: me ? atan2((a.y - me.y + 1.1) / 0.6, a.x - me.x) : 0 }; L.vx = L.vy = 0; exoOn(a); }
+    /* vNEXT: the stage. At the gate the lit place lies out at the arena's edge: the sea opens nearer its middle (X.lvMid), the blow stays where it is lit */
+    function exoOn(a) { const L = a.lvS, U = L.ult, E = EXO(); exoOff(L); if (!E || !L.P) return; try { const m = X.lvMid, u = unitT(a), f = cos(L.yaw) >= 0 ? 1 : -1, x0 = m ? m.x + (U.cx - m.x) * 0.58 : U.cx, y0 = m ? m.y + (U.cy - m.y) * 0.58 : U.cy;
+        L.exo = E.begin({ cx: x0, cy: y0, x: a.x, y: a.y, z: (L.P.bob + 3.65) * u, yaw: L.yaw, f, u, P: L.P, calm: rmo(), boss: !!m, note, hiss, chime, shake: shk, flash: fla }); L.exo.me = X.lvPet || me; } catch (e) { L.exo = null; wn('exodus stage', e); } }
+    const LIVE = { x: 0, y: 0, z: 0, yaw: 0, u: 0.4, P: null };
+    function exoStep(a, dt) { const L = a.lvS, S1 = L.exo, U = L.ult; if (!S1) return; if (!HFX()) { exoOff(L); return; } try { LIVE.x = a.x; LIVE.y = a.y; LIVE.yaw = L.yaw; LIVE.u = unitT(a); LIVE.z = ((L.P ? L.P.bob : 1) + 3.65) * LIVE.u; LIVE.P = L.P; S1.live = LIVE; LEVI_EXO.step(S1, U && !U.done ? U.t : S1.t + dt, dt, LIVE); if (S1.t >= S1.end) exoOff(L); } catch (e) { wn('exodus step', e); exoOff(L); } }
     /* ---- Exodus (6 s): Frost Awakens, Blizzard Rises, World Freezes, Bound One Rises, the dome ---- */
     function ultStep(a, dt) { const L = a.lvS, U = L.ult, Cu = CFG.ult; U.t += dt; const cx = U.cx, cy = U.cy, t = U.t, B = U.beats, once = (n, at, f) => { if (!B[n] && t >= at) { B[n] = 1; try { f(); } catch (e) { wn('exodus ' + n, e); } } };
-      once('awake', 0, () => { SND.hum(); fx('sigil', cx, cy, 2.4, 4.2); fx('frost', cx, cy, Cu.len + 0.3, Cu.R * 1.05, 2); X.light && X.light(cx, cy, 4, 0.4); });   // (v554 LA: no column under the whale here: it whitened its front)
-      once('blizzard', 1.0, () => { SND.wind(2.6, 0.12); fx('blizzard', cx, cy, Cu.len - 1.0, Cu.R); SND.rise(0.25); });
-      once('freeze', 2.4, () => { SND.crack(); SND.rise(0.5); fx('field', cx, cy, Cu.len - 2.4, Cu.R * 0.9); fx('shock', cx, cy, 0.9, Cu.R * 0.8); shk(3, 0.4);
-        const np = CFG.fx.ultPillars[lowFx() ? 1 : 0], tg = H.near(cx, cy, Cu.R); for (let i = 0; i < np; i++) { const m = tg[i]; let x, y; if (m && i < np - 2) { x = m.x + (rnd() - 0.5) * 1.2; y = m.y + 0.6 + rnd() * 0.4; } else { const an = rnd() * TAU, r = 3 + rnd() * 4; x = cx + cos(an) * r; y = cy + sin(an) * r * 0.7; } pillar(a, x, y, 1.4 + rnd() * 0.8, Cu.len - 2.4 - 0.1 - i * 0.04, i * 0.07, m ? m.y + 0.01 : y); } });
-      once('rise', 3.6, () => { SND.rise(0.85); SND.chime(2093); fx('gather', cx, cy, Cu.hit - 3.6 + 0.3, 1); });
-      once('dome', Cu.hit, () => { SND.boom(); SND.shatter(); shk(9, 0.6); fla(0.3, COL.pale); fx('dome', cx, cy, Cu.len - Cu.hit + 0.2, Cu.R); fx('shock', cx, cy, 1.0, Cu.R); fx('ringS', cx, cy, 0.9, Cu.R * 1.1); if (g) { g.zoomP = 0.97; g.zoomT = 0.5; }
+      const sg = L.exo;   /* vNEXT: staged: only what the rules need is done here (the dice are cast the same) */
+      once('awake', 0, () => { if (sg) return; SND.hum(); fx('sigil', cx, cy, 2.4, 4.2); fx('frost', cx, cy, Cu.len + 0.3, Cu.R * 1.05, 2); X.light && X.light(cx, cy, 4, 0.4); });   // (v554 LA: no column under the whale here: it whitened its front)
+      once('blizzard', 1.0, () => { if (sg) return; SND.wind(2.6, 0.12); fx('blizzard', cx, cy, Cu.len - 1.0, Cu.R); SND.rise(0.25); });
+      once('freeze', 2.4, () => { if (!sg) { SND.crack(); SND.rise(0.5); fx('shock', cx, cy, 0.9, Cu.R * 0.8); shk(3, 0.4); }
+        const np = CFG.fx.ultPillars[lowFx() ? 1 : 0], tg = H.near(cx, cy, Cu.R); for (let i = 0; i < np; i++) { const m = tg[i]; let x, y; if (m && i < np - 2) { x = m.x + (rnd() - 0.5) * 1.2; y = m.y + 0.6 + rnd() * 0.4; } else { const an = rnd() * TAU, r = 3 + rnd() * 4; x = cx + cos(an) * r; y = cy + sin(an) * r * 0.7; } const h = 1.4 + rnd() * 0.8; if (!sg) pillar(a, x, y, h, Cu.len - 2.4 - 0.1 - i * 0.04, i * 0.07, m ? m.y + 0.01 : y); } });
+      once('rise', 3.6, () => { if (sg) return; SND.rise(0.85); SND.chime(2093); });   /* (vNEXT: the beam, the floating ring and the wire dome are gone, in the calm old picture too) */
+      once('dome', Cu.hit, () => { if (!sg) { SND.boom(); SND.shatter(); shk(9, 0.6); fla(0.3, COL.pale); fx('shock', cx, cy, 1.0, Cu.R); } if (g && !sg) { g.zoomP = 0.97; g.zoomT = 0.5; }
         const P0 = pwr(a) * Cu.dmg; for (const m of liv()) if (!U.hit.has(m) && hypot(m.x - cx, m.y - cy) < Cu.R + m.r) { U.hit.add(m); ice(a, m, P0, { freeze: CFG.st.freeze, stun: 0.8, big: true, noCrit: true }); }
         for (const q of L.props) q.life = min(q.life, q.t + 0.7); for (const q of CRY) if (!q.m) q.life = min(q.life, max(q.t + 0.05, 0.05 + vr() * 0.25));
         if (!gpu()) { X.ring(cx, cy, 0.5, Cu.R, 0.8, COL.white, 0.35); X.sparks(cx, cy, COL.pale, 30, 7); } });
       if (t >= 1.0 && t < 3.6) { U.tick -= dt; if (U.tick <= 0) { U.tick = Cu.tick; const P0 = pwr(a) * Cu.tickD; for (const m of liv()) if (hypot(m.x - cx, m.y - cy) < Cu.R + m.r) ice(a, m, P0, { chill: true }); if (!gpu()) X.sparks(cx + (rnd() - 0.5) * 10, cy + (rnd() - 0.5) * 6, COL.pale, 5, 3); } }
       // its snow: falling at first, a swirling blizzard, drawn in to the oracle as the Bound One rises, flung out at the dome
-      if (gpu()) { const I = ICE(), lo = lowFx(); U.em -= dt; let guard = 0; while (U.em <= 0 && guard++ < 4) { U.em += lo ? 0.07 : 0.025;
+      if (gpu() && !sg) { const I = ICE(), lo = lowFx(); U.em -= dt; let guard = 0; while (U.em <= 0 && guard++ < 4) { U.em += lo ? 0.07 : 0.025;
           if (t < 1.0) snow(cx, cy, Cu.R * 0.8, 1, 2.5, { life: 2 });
           else if (t < 3.6) { const an = vr() * TAU, rr = 1.5 + vr() * (Cu.R - 1.5); I.emit({ x: cx + cos(an) * rr, y: cy + sin(an) * rr * 0.72, z: 0.2 + vr() * 2.5, vx: 0, vy: 0, vz: (vr() - 0.4) * 0.6, life: 1.2 + vr() * 0.8, size: 0.08 + vr() * 0.12, spin: vr() * TAU, spinV: 5, mode: vr() < 0.55 ? 0 : vr() < 0.5 ? 2 : 3, drag: 0.2, grav: 0, cx, cy, w: 1.4 + vr() * 0.8, seed: (vr() * 99) | 0 }); }
           else if (t < Cu.hit && a.lvOut && a.lvOut.halo) { anc(a, a.lvOut.halo, AW); const an = vr() * TAU, rr = 2 + vr() * 3; I.emit({ x: AW.x + cos(an) * rr, y: AW.y + sin(an) * rr * 0.5, z: AW.z * (0.3 + vr() * 0.5), vx: -cos(an) * rr * 0.9, vy: -sin(an) * rr * 0.45, vz: AW.z * 0.4, life: 0.9, size: 0.07 + vr() * 0.06, spin: vr() * TAU, spinV: 6, mode: 3, drag: 0.4, grav: 0, seed: 1 }); } }
@@ -404,25 +412,26 @@ const LEVI_MOVES = (() => {
         if (L.en >= 0 && !L.ready) { L.en += dtReal; entranceBeats(a); if (L.en >= CFG.enter) { L.ready = true; a.life = CFG.life - 1e-6; } }
         if (a.st === 'awaken' && !L.ult) begin(a);
         if (L.ult && !L.ult.done) { a.hold = true; a.judg = true; ultStep(a, dt); }
+        exoStep(a, dt);   /* vNEXT */
         if (a.st !== 'fight' && L.act) interrupt(a);
-        if (a.st === 'leave') { if (!L.gone) { L.gone = 1; burst(a, 1.3); SND.chime(1318); } L.spill = min(1, L.spill + dtReal / 0.7); L.bob += dtReal * 0.6; }
+        if (a.st === 'leave') { if (!L.gone) { L.gone = 1; if (!L.exo) { burst(a, 1.3); SND.chime(1318); } } L.spill = min(1, L.spill + dtReal / 0.7); L.bob += dtReal * 0.6; }
         else if (L.ready || L.en >= 0) { const e = L.en >= 0 && !L.ready ? L.en : 99; L.spill = 1 - sstep(0.35, 1.7, e); L.bob = lerp(-1.2, 0, eout((e - 0.2) / 1.6)); }
         if ((a.st === 'awaken' || a.st === 'leave') && !(L.ult && !L.ult.done)) follow(a, dtReal, true);
         if ((a.st === 'awaken' || a.st === 'leave' || a.st === 'enter') && !(L.ult && !L.ult.done)) steerYaw(a, dtReal, L.face > 0 ? 0.35 : PI - 0.35);
         propsStep(a, dtReal); pose(a, dtReal);
         // the cold about it: vapour at the mouth, snow shed from its body as it swims
-        if (gpu() && a.st !== 'leave' && L.ready) { L.vap -= dtReal; if (L.vap <= 0) { L.vap = lowFx() ? 0.9 : 0.5 + vr() * 0.4; const f = fx('vapour', a.x, a.y, 1.8, 1); if (f) f.a = a; }
+        if (gpu() && a.st !== 'leave' && L.ready && !L.exo) { L.vap -= dtReal; if (L.vap <= 0) { L.vap = lowFx() ? 0.9 : 0.5 + vr() * 0.4; const f = fx('vapour', a.x, a.y, 1.8, 1); if (f) f.a = a; }
           L.emit -= dtReal * (0.4 + 1.6 * L.swim + (L.P.turbo || 0)); if (L.emit <= 0) { L.emit = lowFx() ? 0.5 : 0.18; snowFromBody(a, 1); }
           try { ambient(a, dtReal); } catch (e) { wn('ambient', e); } }   // (v557 LA)
         released = false; }
       vortStep(dt); crysStep(dtReal); { const I = ICE(); if (I) I.step(dtReal); }
       for (let i = ENC.length - 1; i >= 0; i--) { const e = ENC[i]; e.t += dtReal; if (e.t >= e.life || !e.m || e.m.dead) { ENC[i] = ENC[ENC.length - 1]; ENC.pop(); } }
       for (let i = FX.length - 1; i >= 0; i--) { const f = FX[i]; f.t += dtReal; if (f.t >= f.life) { FX[i] = FX[FX.length - 1]; FX.pop(); f.a = null; POOL.push(f); } }
-      if (!Ls.length) { if (!released) { released = true; for (const f of FX) { f.a = null; POOL.push(f); } FX.length = 0; cleanup(); } }   // (Leviathan gone: its effects go with it, and every GPU buffer)
+      if (!Ls.length) { if (!released) { released = true; if (typeof LEVI_SEA !== 'undefined' && LEVI_SEA) LEVI_SEA.letGo(); /* vNEXT */ for (const f of FX) { f.a = null; POOL.push(f); } FX.length = 0; cleanup(); } }   // (Leviathan gone: its effects go with it, and every GPU buffer)
       if (me.dead) for (const a of Ls) interrupt(a);
     }
     function cleanup() { VORT = null; CRY.length = 0; ENC.length = 0; const I = ICE(); if (I) I.clear(); const G = GLL(); if (G) try { G.free(); } catch (e) {} }
-    function stop() { { const G = GLL(); if (G && G.release) G.release(WHO); gone = true; }   /* v650 HD */ for (const a of S.list) if (a.id === 'pisces') { interrupt(a); a.hold = false; a.judg = false; a.jA = 1; if (a.lvS) a.lvS.props.length = 0; }
+    function stop() { { const G = GLL(); if (G && G.release) G.release(WHO); gone = true; }   /* v650 HD */ for (const a of S.list) if (a.id === 'pisces') { exoOff(a.lvS); interrupt(a); a.hold = false; a.judg = false; a.jA = 1; if (a.lvS) a.lvS.props.length = 0; }
       for (const f of FX) { f.a = null; POOL.push(f); } FX.length = 0; cleanup(); released = true; }
     /* ---- the entrance: a frost sigil, the whale forming out of the frost and rising, a ring of frost ---- */
     function descent(a) { const L = stOf(a); L.en = 0; L.ready = false; L.beats = {}; a.feet = true; a.dropZ = 0; a.scale = 1; a.life = CFG.life; L.spill = 1; L.bob = -1.2; L.side = a.x < me.x ? -1 : 1; L.face = L.side; L.yaw = L.side > 0 ? 0.35 : PI - 0.35; L.snap = 1; entranceStart(a); SND.hum(); }
@@ -518,7 +527,9 @@ const LEVI_MOVES = (() => {
       const sg = Or.sing || 0; if (sg > 0.03 && r.oraHead) { I.column(Q, r.oraHead[0], r.oraHead[1] + Tz * 0.6, Tz * 0.7, Tz * 6.5, 0.32 * sg * al, 1, 13); I.glow(Q, r.oraHead[0], r.oraHead[1] - Tz * 0.8, Tz * 1.2, '#DFF6FF', 0.12 * sg * al, 1.5); } }
     /* Exodus's cold over the whole screen: a navy veil while the world freezes (never white) */
     function drawCine(c, W, Hh) { if (HFX()) return; /* v650 HD */ for (const a of list()) { const U = a.lvS && a.lvS.ult; if (!U || U.done) continue; const t = U.t, k = 0.16 * sstep(0, 1.2, t) * (1 - sstep(CFG.ult.hit, CFG.ult.len, t)); if (k > 0.005) { c.save(); c.globalAlpha = k; c.fillStyle = COL.deep; c.fillRect(0, 0, W, Hh); c.restore(); } } }
-    return { warm() { const G = GLL(); if (G && !gone) G.warm(WHO); } /* v650 HD */, tick, fin, update, stop, descent, entrance, interrupt, begin, env, drawUnder /* v650 HD */, drawGround, drawFx, drawBodyFx, drawCine, CFG, camFocus: () => null,
+    return { warm() { const G = GLL(); if (G && !gone) G.warm(WHO); } /* v650 HD */, tick, fin, update, stop, descent, entrance, interrupt, begin, env, drawUnder /* v650 HD */, drawGround, drawFx, drawBodyFx, drawCine, CFG, staged: a => !!(a.lvS && a.lvS.exo),   /* vNEXT: he is drawn by his stage, not by who else draws an Anima */
+      /* the camera goes with him a little, never closer or farther (a zoom would have every floor painted anew); a boss's own framing stands */
+      camFocus: () => { if (g.boss && !g.boss.dead) return null; for (const a of list()) { const S1 = a.lvS && a.lvS.exo; if (!S1 || S1.boss || S1.calm) continue; const t = S1.t, k = bump(t, 0.1, 0.6, 5.7, 6.4); if (k < 0.02) continue; CAM.x = me.x + (S1.fr ? 0.16 * max(-3, min(3, S1.fr.x)) : 0) * k; CAM.y = me.y - (0.75 + 0.75 * bump(t, 1.9, 2.3, 4.7, 5.6)) * k; return CAM; } return null; },
       get fx() { return FX; }, get parts() { const I = ICE(); return I ? I.count : 0; }, get crystals() { return CRY.length; }, get vortex() { return VORT; },
       _force(a, kind, m) { const L = stOf(a); if (!L.ready || L.ult) return false; interrupt(a); start(a, { kind, m: m || H.near(a.x, a.y, 12)[0] }); return true; },   // (tests)
       seed: v => { RS = (abs(v | 0) % 2147483646) + 1; } };
