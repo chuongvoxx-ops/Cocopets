@@ -336,7 +336,7 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
     bossHpK: 7, bossDmgK: 7 / 2.5,
     id: 'sepulchre', n: 4, name: 'The Sepulchre of Borrowed Hours', lvl: 40, sigil: 'Memory', biome: 'sepulchre', aff: ['dark', 'light'], region: 'the temporal ruins',
     blurb: 'A royal tomb repeating the same few seconds forever. Leave an echo behind, stay awake in a dreaming orrery, outrun yourself.', gate: { anima: 'gemini', name: 'The Twin Reflection' },
-    mons: ['seceater', 'cornerpup', 'mourndisc'], sealing: SEALING,
+    mons: ['seceater', 'cornerpup', 'mourndisc'], mobsOnly: true /* v653 HD: the tomb's own brood only, as Rifts 2 and 3 (the user: no old Tower monsters among them) */, sealing: SEALING,
     stages: riftSections([
       { biome: 'sepulchre', pattern: ['fight', 'trial', 'puzzle', 'boss'], mods: ['random'], fights: ['The Clockless Hall'], minis: ['hourpet'], extra: hourglassExtra, trials: [ST.COURT || placeholder('The Hour Court', 'Dodge and gather')], puzzles: [ST.BEAST || placeholder('The Borrowed Beast', 'Wake the stone guardian')], boss: 'threnn', bossName: 'Threnn the Second Eater', bossRoom: 'The Tomb Court' },
       { biome: 'twoages', fightBiome: 'orrery', pattern: ['fight', 'puzzle', 'boss'], fights: ['The Drowsing Orrery'], minis: ['dreampet'], extra: drowseExtra, puzzles: [ST.SIEGE || placeholder('The Three Statues', 'Break the statues')], boss: 'vaul', bossName: 'Vaul the Mourning Reflection', bossRoom: 'The Raised Gallery' },
