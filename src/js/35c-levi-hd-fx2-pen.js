@@ -57,8 +57,8 @@ void main(){ float r=length(u),an=atan(u.y,u.x); vec2 dr=u/max(r,1e-4); vec4 c=v
     mote: `float x=u.x*.5+.5,s=exp(-sq(u.y*2.6))*sm(0.,.85,x)*sm(1.,.86,x),d=exp(-r*r*4.5)*sm(1.,.6,r); float f=mix(d,s,Q.x); c=vec4(vec3(.92,.98,1.)*f,f*.90);`,
     /* a tumbling chip of ice: Q0 seed */
     chip: `float cs=cos(Q.x),sn=sin(Q.x); vec2 p=mat2(cs,sn,-sn,cs)*u; float s=p.x+.35*p.y,d=max(abs(p.x)*1.15+abs(p.y)*.55,abs(p.x*.45+p.y*.75)*1.25),e=sm(.98,.82,d); float t=.5+.5*sin(T*7.+Q.x*5.); c=vec4(mix(mix(vec3(.04,.30,.85),vec3(.55,.88,1.),step(0.,s)*.7+.3*t),vec3(1.),sm(.58,.80,d))*e,e*.95);`,
-    /* an edge of the lattice (x along it): Q0 how far it is drawn, Q1 light */
-    line: `float x=u.x*.5+.5,nd=.55+.75*exp(-sq((1.-abs(u.x))*5.)); float f=(exp(-sq(u.y*7.))*1.25+exp(-sq(u.y*2.3))*.30)*nd*sm(Q.x,Q.x-.08,x)*sm(1.,.6,abs(u.y))*Q.y; c=li(vec3(.86,1.,1.)*f*.85+vec3(.10,.55,1.)*f*.35);`,
+    /* an edge of the lattice (x along it): Q0 how far it is drawn, Q1 light, Q2 1: no knots at its ends (vNEXT) */
+    line: `float x=u.x*.5+.5,nd=mix(.55+.75*exp(-sq((1.-abs(u.x))*5.)),.80,Q.z); float f=(exp(-sq(u.y*7.))*1.25+exp(-sq(u.y*2.3))*.30)*nd*sm(Q.x,Q.x-.08,x)*sm(1.,.6,abs(u.y))*Q.y; c=li(vec3(.86,1.,1.)*f*.85+vec3(.10,.55,1.)*f*.35);`,
     /* the air inside the dome (its foot at y 0): Q0 how flat its foot is, Q1 seed, Q2 cracked 0..1 */
     shell: `vec2 p=u*1.04; float R=length(vec2(p.x,p.y>0.?p.y:p.y/Q.x)),h=R-1.; vec4 n=tn(vec2(p.x*.9+Q.y,p.y*.16-T*.05)),m=tn(p*.8+Q.y); float in1=sm(.008,-.012,h),fr=pow(sat(R),8.),st=sm(.50,.80,n.r)*sm(.9,-.1,p.y)*.55,rim=exp(-sq(h*70.))*.70+exp(-sq(h*15.))*.20,ft=exp(-sq((R-.985)*20.))*sm(.10,-.30,p.y)*.45; float ck=Q.z*(1.-sm(.01,.04,m.g))*sm(.35,.65,n.b)*.30; float t=in1*(fr*.36+st*.30+.05)+rim+ft+ck*in1; c=vec4(cold(sat(.24+t*.74))*t,min(.80,t*.70+in1*.08))*sm(1.,.96,max(abs(u.x),abs(u.y)));`,
     /* vNEXT thrown or falling water (a ribbon, x from its tail to its head): a clear body with light in it, white where it is thin and torn. Q0 seed, Q1 its length in widths, Q2 how torn 0..1, Q3 light */
