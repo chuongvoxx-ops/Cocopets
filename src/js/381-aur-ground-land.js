@@ -116,7 +116,7 @@ G loam(vec2 p,L l){ vec2 q=p+uK.x; float b=fs(q*.83+7.),e=vn(q*17.); G g=ice(q,0
 #else
   R r=slab(p,3.6); const float lo=0.;
 #endif
-  L lc=land(r.c); float E=lc.E,k2=h11(r.k*37.); float waste=sm(.56,.76,fs(r.c*.31+uK.x+15.)+.16*(k2-.5)); bool gone=(k2<.035+.55*waste*waste&&l.tr>.9&&lo<.5&&l.pd>.9)||E<-.02+.22*k2; 
+  L lc=land(r.c); float E=lc.E,k2=h11(r.k*37.); float waste=sm(.56,.76,fs(r.c*.31+uK.x+15.)+.16*(k2-.5)); bool gone=(k2<.035+.55*waste*waste&&lc.tr>1.1&&lo<.5&&lc.pd>.7)||E<-.02+.22*k2; 
 #if ARENA==2
   { float cr=abs(p.x*.30-p.y*.95+3.6+1.1*sin(p.x*.55)+.8*(vg(p*.5)-.5)); gone=k2<.35&&cr<1.0&&length(p)>4.2&&length(p-vec2(11.4,.4))>2.4&&length(p+vec2(11.4,-.4))>2.4; }
 #endif
@@ -220,7 +220,7 @@ void main(){ vec2 p=uO.xy+gl_FragCoord.xy*uO.z; G g=ground(p); o0=vec4(sqrt(clam
 L land(vec2 p){ vec2 u=(p-uX.xy)*uX.zw+.5/${nx}.; vec4 f=textureLod(uF,u,0.),h=textureLod(uH,u,0.); return L(-f.y,f.x,f.z,h.x,h.y,h.z,h.w); }
 `, `
 /* Thul's Sheltered Ice Cave: a bowl */
-L land(vec2 p){ float r=length(p),dr=0.; for(int s=-1;s<=1;s+=2){ vec2 v=p-vec2(5.*float(s),-2.); float al=v.y+.5*(vn(p*1.7)-.5),x=v.x+.45*sin(v.y*.62+float(s)*1.3)*sm(.5,4.,v.y); /* what the pillar keeps from the wind: a heap at its foot, a tail that thins out down the wind */ float w=(1.25-.16*max(al,0.))*(.62+.76*vn(vec2(p.x*.9,p.y*.8+7.))); dr+=.12*sm(1.55,.95,length(v)+.5*(vn(p*1.3)-.5)); dr+=.15*sm(max(w,.05),max(w,.05)*.25,abs(x))*sm(-.4,.8,al)*sm(6.6,3.2,al); } return L(13.35-r,-3.,-3.,9.,9.,dr,0.); }
+L land(vec2 p){ float r=length(p),dr=0.; for(int s=-1;s<=1;s+=2){ vec2 v=p-vec2(5.*float(s),-2.); float al=v.y+.5*(vn(p*1.7)-.5),x=v.x+.45*sin(v.y*.62+float(s)*1.3)*sm(.5,4.,v.y); /* what the pillar keeps from the wind: a heap at its foot, a tail that thins out down the wind */ float w=(1.25-.16*max(al,0.))*(.62+.76*vn(vec2(p.x*.9,p.y*.8+7.))); dr+=.12*sm(1.55,.95,length(v)+.5*(vn(p*1.3)-.5)); dr+=.17*sm(max(w,.05),max(w,.05)*.15,abs(x))*sm(-.4,.8,al)*sm(6.6,2.6,al)*(.45+.85*vg(vec2(p.x*1.9,p.y*.8)+3.)); } return L(13.35-r,-3.,-3.,9.,9.,dr,0.); }
 `, `
 /* Nivora's Telescope Platform: a disc */
 L land(vec2 p){ return L(15.75-length(p),-3.,-3.,9.,9.,0.,0.); }
@@ -328,7 +328,7 @@ void main(){ vec2 s=uO.xy+vec2(gl_FragCoord.x,uO.w-gl_FragCoord.y)*uO.z; float z
   float e=uZ.y*1.15,e2=.050; vec2 g1=vec2(H(p+vec2(e,0.))-H(p-vec2(e,0.)),H(p+vec2(0.,e))-H(p-vec2(0.,e)))/(2.*e),g2=vec2(H(p+vec2(e2,0.))-H(p-vec2(e2,0.)),H(p+vec2(0.,e2))-H(p-vec2(0.,e2)))/(2.*e2); g1=clamp(g1,-2.6,2.6); g2=clamp(g2,-2.4,2.4); vec2 gr=mix(g1*.74+g2*.40,g1*.42+g2*.60,so); vec3 n=normalize(vec3(-gr,1.)),V=vec3(0.,.695,.719);
   float dp=top-z,under=sat((dp-.02)*5.),deep=sat((dp-.10)*6.),stand=sm(.0,.34,z-H(p+ow*.26)),lit=0.;
   /* ---- a steep flank: over the drop it is always the glacier; inside the land it is what the thing is made of ---- */
-  if(under>0.){ vec2 o2=vec2(H(p-vec2(.19,0.))-H(p+vec2(.19,0.)),H(p-vec2(0.,.19))-H(p+vec2(0.,.19))); o2=clamp(o2,-.6,.6); o2=dot(o2,o2)>1e-4?normalize(o2):ow; float sd_=sm(.55,.85,abs(o2.x)); float x=s.x+uZ.z,al=mix(p.x,p.y*sign(o2.x),sd_)+uZ.z,isl=sm(-.04,-.16,z-.0),edge=step(H(p+ow*.45+vec2(0.,.10)),-2.); float fi=max(ic,edge*isl);
+  if(under>0.){ /* (along the face by the screen, not by the relief: that comes in steps, and prints them) */ float x=s.x+uZ.z,al=s.x+.25*s.y+uZ.z,isl=sm(-.04,-.16,z-.0),edge=step(H(p+ow*.45+vec2(0.,.10)),-2.); float fi=max(ic,edge*isl);
     /* ice: beds of old snow, blue and white, split upright into slabs; light comes through it near its top */ float cx=al*2.1+.5*(vn(vec2(al*1.1,z*1.7))-.5),i=floor(cx),f=fract(cx),id=h11(i*1.9+3.); float zz=z+.10*(vn(vec2(al*1.3,3.))-.5)+.05*(id-.5),bd=vn(vec2(zz*16.,al*.35)),b2=vn(vec2(zz*47.,al*1.1+7.)),fa=vn(vec2(al*7.+id*9.,z*3.1)); vec3 k=mix(uP[6]*1.35,uP[7]*1.08,sat(.30+.75*(bd-.35)+.35*(id-.5)+.35*(fa-.5))); k=mix(k,uP[8]*.80,sm(.66,.92,b2)*.30+.30*sm(.045,.0,min(f,1.-f))); k*=mix(1.12,.72,f); k=mix(k,uP[8]*.72,sm(.075,.0,dp)*.60); lit=sm(.34,.02,dp)*.5*fi;
 #if ARENA==3
     k=mix(k,mix(uP[7],uP[8],.35),sm(.4,2.9,-z)*.55);
@@ -337,7 +337,7 @@ void main(){ vec2 s=uO.xy+vec2(gl_FragCoord.x,uO.w-gl_FragCoord.y)*uO.z; float z
 #if SEC==1
     { float cr=z/.17,bx=al/.62+.5*mod(floor(cr),2.),d=min((.5-abs(fract(bx)-.5))*.62,(.5-abs(fract(cr)-.5))*.17); float hs=h21(vec2(floor(bx),floor(cr)+9.)); kr=mix(uP[3],uP[4],sat(.25+.5*hs+.6*(vn(vec2(al*9.,z*17.))-.3)))*(.75+.45*hs); kr=mix(uP[3]*.3,kr,sm(.004,.018,d)); kr=mix(kr,uP[10]*.7,sm(.55,.75,vn(vec2(al*3.,z*4.)))*.45); fi=max(ic,edge*sm(-.10,-.15,z)); }
 #endif
-    vec3 ks=mix(uP[0]*.86,uP[1],.25+.5*vn(p*3.1)+.25*vn(vec2(p.x*2.,z*17.)))*mix(.92,1.05,sm(.30,.0,dp)); vec3 fk=mix(mix(kr,ks,so),k,fi); col=mix(col,fk,deep*.94); gl=mix(gl,mix(.2,.80,fi),deep); em*=1.-deep; me*=1.-deep; so*=1.-fi*deep; ic=max(ic*(1.-deep),0.);
+    vec3 ks=mix(uP[0]*.86,uP[1],.25+.5*vn(s*3.1)+.25*vn(vec2(s.x*2.,z*17.)))*mix(.92,1.05,sm(.30,.0,dp)); vec3 fk=mix(mix(kr,ks,so),k,fi); col=mix(col,fk,deep*.94); gl=mix(gl,mix(.2,.80,fi),deep); em*=1.-deep; me*=1.-deep; so*=1.-fi*deep; ic=max(ic*(1.-deep),0.);
     vec2 fq=vec2(al*3.3,z*2.9); float f1=vn(fq),f2=vn(fq+17.); vec3 nw=normalize(vec3(ow+(fi>.5?vec2(id-.5,.4*(f1-.5)):(vec2(f1,f2)-.5))*mix(.7,1.5,fi),mix(.75,.02,sm(.0,.26,dp))+.4*(vn(fq*2.3+5.)-.5))); n=normalize(mix(n,nw,under)); col*=mix(1.,.80+.40*f1,deep); }
   float nv=sat(dot(n,V));
   /* ---- into the ice ---- */
