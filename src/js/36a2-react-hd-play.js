@@ -39,7 +39,7 @@ const REACT_HD = (() => {
   /* ---- made ahead ---- */
   const NEED = { any: ['foot', 'marks', 'star', 'ice', 'falls', 's_ice', 's_earth', 's_thorn'], ice: ['ice'], water: ['ice'], dark: ['cage', 's_grave'], earth: ['quake', 's_earth'] };
   let TRY = 0;
-  function begin(X2) { if (!X) X = X2; TRY = 1; if (W1.__RX_HD === 0) return false; try { const a = typeof arc !== 'undefined' ? arc : null, T = X2 && X2.TS ? X2.TS() : 47; PX = cl(T * min(1.5, (a && a.dpr) || 1.5), 40, 72) * (low() ? 0.75 : 1); } catch (e) {} held = AF_ART.hold('react', { own: OWN, ranges: ['react'], cap: 16e6 }); if (!held) S.why = AF_ART.S.why || 'no kit'; return held; }
+  function begin(X2) { if (!X && X2 && X2.g) X = X2; /* v652: only a real game: the loading screen's list hands over { F, TS } */ TRY = 1; if (W1.__RX_HD === 0) return false; try { const a = typeof arc !== 'undefined' ? arc : null, T = X2 && X2.TS ? X2.TS() : 47; PX = cl(T * min(1.5, (a && a.dpr) || 1.5), 40, 72) * (low() ? 0.75 : 1); } catch (e) {} held = AF_ART.hold('react', { own: OWN, ranges: ['react'], cap: 16e6 }); if (!held) S.why = AF_ART.S.why || 'no kit'; return held; }
   /* the land's own colour, for what is thrown out of the ground */
   function landOf(X2) { try { const q = /^#[0-9a-f]{6}$/i, HDG = { dunes: '#A07A50', mesa: '#A05A3A', nightdune: '#46536E' }[X2.F.biome], B = HDG ? null : BIOMES[X2.F.biome], c = HDG || (B && (B.floor && q.test(B.floor[0]) ? B.floor[0] : B.cliff)); return c && q.test(c) ? c : '#8A7258'; } catch (e) { return '#8A7258'; } }
   function jobs(els, X2, more) { const L = [], set = new Set(NEED.any.concat(more || [])), E = new Set(els || []); for (const e of E) for (const n of NEED[e] || []) set.add(n); if (E.has('dark') && E.has('light')) set.add('core'); if (E.has('dark') && E.has('ice')) set.add('dfrost'); if (E.has('ice') && E.has('thunder')) set.add('frac'); if (E.size < 2) set.delete('quake');
@@ -47,11 +47,11 @@ const REACT_HD = (() => {
     for (const n of set) for (let i = 0; i < 5; i++) L.push(() => { const g = held && GR.get(n); if (!g) return; let k = 0; for (const p of g.pics) if (!p.fr.length && p.q && k++ < 7) AF_ART.finish(p); }); return L; }
   /* from one floor to the next the kit and its pictures stay: they go when no new floor has begun 6 s after the last one ended */
   let BYE = 0, WASPX = 0, WASLAND = '';
-  function quiet() { X = null; TRY = 0; FX.length = BITS.length = LIVE.length = 0; if (held && !BYE) BYE = setTimeout(() => { BYE = 0; end(); }, 6000); }
+  function quiet() { X = null; TRY = 0; FX.length = BITS.length = LIVE.length = 0; if (held && !BYE) BYE = setTimeout(() => { BYE = 0; if (!X) end(); /* v652: a new floor is already there (its loading took longer than these 6 s): nothing goes, least of all its X */ }, 6000); }
   function end() { if (BYE) { clearTimeout(BYE); BYE = 0; } if (held) { held = false; AF_ART.release('react'); } WASPX = 0; GR.clear(); FX.length = BITS.length = LIVE.length = 0; X = null; TRY = 0; }
 
   /* ---- what flies, bursts and lies there for a moment ---- */
-  const FX = [], BITS = [], LIVE = [], now = () => (X ? X.g.t : 0);
+  const FX = [], BITS = [], LIVE = [], now = () => (X && X.g ? X.g.t : 0);
   const add = (n, x, y, z, s, d, o) => { if (FX.length < 60) FX.push(Object.assign({ n, x, y, z: z || 0, s: s || 1, d: d || 0.5, t: now() }, o)); };
   function bits(k, x, y, z, n, sp, up, s) { n = Math.max(2, Math.round(n * ease() * (low() ? 0.5 : 1))); for (let i = 0; i < n && BITS.length < 90; i++) { const a = Math.random() * TAU, v = sp * (0.4 + 0.6 * Math.random()); BITS.push({ k, v: i & 1, x, y, z: z + Math.random() * 0.3, vx: cos(a) * v, vy: sin(a) * v * 0.72, vz: up * (0.6 + 0.6 * Math.random()), r: Math.random() * 6, vr: (Math.random() - 0.5) * 16, s: (s || 1) * (0.7 + 0.6 * Math.random()), t: now(), d: 0.55 + 0.3 * Math.random() }); } }
   const bitPic = b => { const g = of(b.k === 'land' ? 'foot' : b.k === 'grave' ? 'cage' : b.k === 'ice' ? 'ice' : 's_' + b.k); return g && (b.k === 'land' ? g.land : g.bit); };
