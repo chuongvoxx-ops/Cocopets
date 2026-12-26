@@ -536,6 +536,7 @@ const ABADDON_GL = (() => {
       else if (e.m === 'canopy') { const r = e.r; put(M.canopy, [[r, 0, 0], [0, r * 0.5, r * 0.4], [0, r * 0.55, 0]], [e.X, e.Y, -40], e.a, 0.6, 0, 3); box(e.X, e.Y, r + 4); }
       else { const r = e.r; put(M.orb, [[r, 0, 0], [0, 0, r], [0, -r, 0]], [e.X, e.Y, 60], e.a, 1.2, 0, 5); box(e.X, e.Y, r + 4); } }); }
   if (typeof window !== 'undefined') setTimeout(() => { try { warm(); } catch (e) {} }, 1200);   // (prepared at load, in idle time)
-  return { usable, warm, ensure, step, draw, drawAnima, idlePose, life /* v420 AP */, heartLight /* v420 AP */, springs, drawParts, drawSea, profile, RES, ready: () => !!(D && D.ready), get up() { return !!(D && D.up); }, STATS, RINGS, MT, WS, get nv() { return D ? D.nv : 0; }, get off() { return NOGL; } };
+  function release() { if (!D || !D.M) return 0; let n = 0; eachMesh(m => { if (m && m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }); D.up = false; return n; }   /* vNEXT: its GPU buffers let go (the arrays stay: the next draw or warm sends them again) */
+  return { release, usable, warm, ensure, step, draw, drawAnima, idlePose, life /* v420 AP */, heartLight /* v420 AP */, springs, drawParts, drawSea, profile, RES, ready: () => !!(D && D.ready), get up() { return !!(D && D.up); }, STATS, RINGS, MT, WS, get nv() { return D ? D.nv : 0; }, get off() { return NOGL; } };
 })();
 if (typeof self !== 'undefined') self.ABADDON_GL = ABADDON_GL;

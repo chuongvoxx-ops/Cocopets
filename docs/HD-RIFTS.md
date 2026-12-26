@@ -141,3 +141,9 @@ The Pisces Anima remade as Samael was (31s1-31s3): new body, new ice, the same m
 | Gate | 35e-pisces-gate-hd.js (`pisgate` 3940-3979): basin, marble land, fish, marks, moon gate, bridge, dais, sky |
 | Powers' ice | 35c-levi-hd-fx.js (`levifx` 3900-3939): the four powers, Exodus, the boss's own moves and orbs |
 | Gate | 35e-pisces-gate-hd.js (`pisgate` 3940-3979: materials, the marble land), 35e1 (frozen sea, ruins, aurora, snow), 35e2 (props, moon gate, bridge, fish, marks, pool, tideling), 35e3 (`PISGATE_HD`: the place in the game; 20zj asks it) |
+
+## What the phone taught (vNEXT, Sarrukh with three skills stacked: 13 frames a second on an iPhone where a crowd of 40 runs at 60)
+* It is not the pixels laid, it is the WAITS: every copy of a WebGL canvas onto the 2D one that follows new GL work stops the page until the GPU is done, and hands over the whole canvas, not the box you draw. Eight a frame were 76 ms. So: `slot` for every live body, `AF_ART.lay` with a name for every pen, no drawing on `AF_ART.canvas` in play. Aim: two waits a frame in all (the kit's sheet, the painter).
+* A canvas that is larger than what is on it costs its whole size with each copy. A 2D canvas written and then drawn in the same frame is copied whole too.
+* Memory is highest where something large is made before something large is let go: look at the moment a stage is left, not only at the fight (`tests/_v651-mem.js`).
+* Read `GQ.ease()` for resolution, samples and loose pieces; never for a warning, a hit, a number, or whether a thing is there.
