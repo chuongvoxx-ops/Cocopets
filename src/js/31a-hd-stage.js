@@ -101,3 +101,12 @@ if (typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.sepulchre) {
     ranges: c => ['core', 'sepworld', 'sepprops', 'sepmech', 'sepmons'].concat(c.stage === 3 || c.stage === 6 ? 'sepboss1' : c.stage === 9 ? 'sepboss2' : [], typeof SEP_GUARDS !== 'undefined' && SEP_GUARDS ? SEP_GUARDS.ranges(c.stage) : []),
     light: (X, self) => { const S = (self && self.S) || {}, b = S.biome || X.F.biome; return b === 'borrowed' ? 'sepstairs' : b === 'orrery' ? 'seporrery' : b === 'twoages' ? 'sepages' : 'sephalls'; } });
 }
+/* vNEXT HD: Rift 5, the Pale Aurora: a cold moon over the glacier with the aurora's green in every rim; the ruins right under the lights, green and rose; the summit's white storm with one low amber sun */
+HD.light('aurglacier', { l: [-0.60, -0.14, 0.79], key: [1.14, 1.32, 1.60], sky: [0.26, 0.40, 0.66], gnd: [0.12, 0.26, 0.34], rim: [0.42, 1.18, 0.90], shade: [0.05, 0.11, 0.26], ink: [0.02, 0.04, 0.10] });
+HD.light('aurobs', { l: [-0.58, -0.14, 0.80], key: [1.10, 1.44, 1.32], sky: [0.26, 0.48, 0.50], gnd: [0.28, 0.20, 0.32], rim: [1.10, 0.62, 0.94], shade: [0.05, 0.13, 0.20], ink: [0.02, 0.06, 0.09] });
+HD.light('aursummit', { l: [-0.64, -0.12, 0.76], key: [1.62, 1.36, 1.08], sky: [0.50, 0.58, 0.72], gnd: [0.34, 0.36, 0.44], rim: [1.30, 0.82, 0.40], shade: [0.20, 0.25, 0.42], ink: [0.08, 0.11, 0.20] });
+if (typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.aurora) {
+  HD.rift('aurora', { cap: 24e6, /* stages 0, 3, 7 the dungeons (a guard each), 1 the Windbreak Crossing, 4 the Avalanche Galleries, 6 Whiteout Ascent, 2 Thul and 5 Nivora (aurboss1), 8 Ahuul (aurboss2) */
+    ranges: c => ['core', 'aurworld', 'aurprops', 'aurmech', 'aurmons'].concat(c.stage === 2 || c.stage === 5 ? 'aurboss1' : c.stage === 8 ? 'aurboss2' : [], typeof AUR_GUARDS !== 'undefined' && AUR_GUARDS ? AUR_GUARDS.ranges(c.stage) : []),
+    light: (X, self) => { const S = (self && self.S) || {}, b = S.biome || X.F.biome; return b === 'whiteout' ? 'aursummit' : b === 'observatory' ? 'aurobs' : 'aurglacier'; } });
+}
