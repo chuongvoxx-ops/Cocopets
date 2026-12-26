@@ -142,7 +142,8 @@ const DUN_SARRUKH_PLAY = (() => {
 
   /* ================= made behind the loading screen, a few shapes a step ================= */
   const stepOf = MD => { let g = null; return () => { if (MD.parts) return; g = g || MD.job || (MD.job = MD.making()); const t0 = performance.now(); while (performance.now() - t0 < 12) if (g.next().done) { MD.job = null; break; } }; };
-  function jobs(x) { if (x.stage !== 2) return []; bad = 0; A2.land(0); const J = [() => { AF_ART.ready('dunboss1'); }], st1 = stepOf(MOD); for (let i = 0; i < 46; i++) J.push(st1); J.push(...A2.sheet(false, 0), ...A2.warm(['clod', 'clod2', 'shard', 'shard2', 'bone', 'petal', 'gob', 'crown', 'crest', 'spire']), () => { MOD.build(); SK.cut(); AF_ART.ready('dunboss1', true); for (const p of MOD.parts) AF_ART.sendMesh(p.g); }, () => { warmed = null; for (const k of ['under', 'peek', 'body', 'all']) listOf(k); warmed = { w: 0, h: 0 }; A2.first(warmed, MOD, listOf('all')); }); return J; }
+  const WARM = ['clod', 'clod2', 'shard', 'shard2', 'bone', 'petal', 'gob', 'crown', 'crest', 'spire'];
+  function jobs(x) { if (x.stage !== 2) return []; bad = 0; A2.land(0); const J = [() => { AF_ART.ready('dunboss1'); }], st1 = stepOf(MOD); for (let i = 0; i < 46; i++) J.push(st1); J.push(...A2.sheet(false, 0), ...A2.warm(WARM), () => { MOD.build(); SK.cut(); AF_ART.ready('dunboss1', true); for (const p of MOD.parts) AF_ART.sendMesh(p.g); }, () => { warmed = null; for (const k of ['under', 'peek', 'body', 'all']) listOf(k); warmed = { w: 0, h: 0 }; A2.first(warmed, MOD, listOf('all'), WARM); }); return J; }
   /* (the keeper made behind the loading screen is the fight's own) */
   let warmed = null;
   HD.use('dunes', 'sarrukh', { jobs, leave() { MOD.free(); A2.clear(); warmed = null; } });
