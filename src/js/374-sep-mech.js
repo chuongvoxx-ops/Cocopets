@@ -84,7 +84,7 @@ var SEP_MECH = (() => {
 
   /* ======================= what each land is ======================= */
   const SEC = {
-    sephalls: { i: 0, n: 'halls', stone: '#35415e', m: M.TOMB, metal: M.SILVER, gem: '#ffd98a', gemHi: '#fff6dc', leak: '#ffcf7a', dusk: ['#070a14', '#1c2338', '#8a6a34'], dawn: '#ffd88c', shut: '#2c2718', seal: '#e8cf8e', sealHi: '#fff4d0', bits: ['#c9d2e2', '#d9b25e', '#3a4560'] },
+    sephalls: { i: 0, n: 'halls', stone: '#43527a', m: M.TOMB, metal: M.SILVER, gem: '#ffd98a', gemHi: '#fff6dc', leak: '#ffcf7a', dusk: ['#070a14', '#1c2338', '#8a6a34'], dawn: '#ffd88c', shut: '#2c2718', seal: '#e8cf8e', sealHi: '#fff4d0', bits: ['#c9d2e2', '#d9b25e', '#3a4560'] },
     seporrery: { i: 1, n: 'orrery', stone: '#2b4c5c', m: M.TEAL, metal: M.BRASS, gem: '#9ff0ea', gemHi: '#f0ffff', leak: '#8fe0e0', dusk: ['#050d1c', '#123449', '#5f7f9c'], dawn: '#c4f2f0', shut: '#0e2c3c', seal: '#9fe3e0', sealHi: '#f0ffff', bits: ['#d9b25e', '#9fe3e0', '#f2a7c6'] },
     sepages: { i: 2, n: 'ages', stone: '#cfc5b2', m: M.MARBLE, metal: M.GOLD, gem: '#ffe6a0', gemHi: '#ffffff', leak: '#ffe9b4', dusk: ['#8fb4dc', '#dbe6f0', '#ffe9c4'], dawn: '#fff0c8', shut: '#a89468', seal: '#ffe6a0', sealHi: '#ffffff', bits: ['#f2ebdb', '#d9b25e', '#c9d2e2'] },
     sepstairs: { i: 3, n: 'stairs', stone: '#14131c', m: M.OBSID, metal: M.SILVER, gem: '#c9a4ff', gemHi: '#f6eeff', leak: '#b48cff', dusk: ['#07030f', '#2a1552', '#a98cf0'], dawn: '#dcc6ff', shut: '#2a1450', seal: '#c9a4ff', sealHi: '#f6eeff', bits: ['#c9a4ff', '#3a2c66', '#f2eaff'] } };
@@ -322,7 +322,7 @@ var SEP_MECH = (() => {
   const flame = v => (q, ph) => { const B = A.builder(q); B.m(v === 'g' ? M.GFIRE : M.FIRE).c('#fff'); B.grid((u, w) => [(u * 2 - 1) * 0.30, 0, w * 0.85 - 0.04], 2, 2, { uv: (u, w) => [u * 2 - 1, w] }); return [{ g: B.done(), blend: true, two: true, noShadow: true, noInk: true }]; };
 
   /* ======================= the pictures ======================= */
-  const FR = {}, front = n => { if (FR[n]) return FR[n]; const L = A.LIGHTS[n] || A.LIGHTS.lower; return FR[n] = Object.assign({}, L, { l: [-0.52, 0.36, 0.77], key: L.key.map(v => v * 1.04) }); }, face = n => FR['f' + n] || (FR['f' + n] = Object.assign({}, front(n), { l: [-0.50, -0.42, 0.75] }));
+  const FR = {}, front = n => { if (FR[n]) return FR[n]; const L = A.LIGHTS[n] || A.LIGHTS.lower; return FR[n] = Object.assign({}, L, { l: [-0.52, 0.36, 0.77], key: L.key.map(v => v * (n === 'sepages' ? 1.04 : 1.26)) /* (the film and the engine's `dark` lie over the three dark lands) */ }); }, face = n => FR['f' + n] || (FR['f' + n] = Object.assign({}, front(n), { l: [-0.50, -0.42, 0.75] }));
   const kOf = v => String(v).split('|')[1] || 'std', kk = v => (kOf(v) === 'boss' ? 0.88 : 1);
   const DEF = {
     frame: { f: (q, v) => { const [n, kind] = v.split('|'); return [hallFrame, orrFrame, agesFrame, voidFrame][+n](q, kind); }, o: v => ({ h: kOf(v) === 'boss' ? 5.6 : 4.4, shadow: 'apart', lit: 'front', k: kk(v), stay: 1 }) },
@@ -350,7 +350,7 @@ var SEP_MECH = (() => {
   const PEND = {}, WV = ['0', '1', '2'];
   let KIND = null;
   /* the works over the hour gate: they run a little always, and race as the lock is undone and the halves draw apart */
-  function works(c, Xs, Ys, T, D, tt, kind) { const W = wheels(kind); const run = D.run = (D.run || 0) + (calm() ? 0 : 0.016 * (0.35 + 7 * D.vib + 5 * (D.lock > 0 && D.lock < 1 ? 1 : 0) + 6 * (D.kE > 0.01 && D.kE < 0.99 ? 1 : 0))); for (let i = W.length - 1; i >= 0; i--) { const w = W[i]; c.save(); c.translate(Xs + w.x * T, Ys - w.z * T + w.y * T * 0.72); c.rotate(run * w.w * 1.6 + i); pic(c, 'wheel', w.v, 0, 0, T * w.r * 2); c.restore(); } const m = W[0]; glow(c, Xs, Ys - m.z * T, T * 0.5, T * 0.5, '#ffd98a', 0.10 + 0.12 * D.vib);
+  function works(c, Xs, Ys, T, D, tt, kind) { const W = wheels(kind); const run = D.run = (D.run || 0) + (calm() ? 0 : 0.016 * (0.35 + 7 * D.vib + 5 * (D.lock > 0 && D.lock < 1 ? 1 : 0) + 6 * (D.kE > 0.01 && D.kE < 0.99 ? 1 : 0))); for (let i = W.length - 1; i >= 0; i--) { const w = W[i]; c.save(); c.translate(Xs + w.x * T, Ys - w.z * T + w.y * T * 0.72); c.rotate(run * w.w * 1.6 + i); pic(c, 'wheel', w.v, 0, 0, T * w.r * 2); c.restore(); } const m = W[0]; glow(c, Xs, Ys - m.z * T, T * 0.5, T * 0.5, '#ffd98a', 0.22 + 0.14 * D.vib);
     const P = PEND[kind] || (PEND[kind] = pendOf(kind)); for (let i = 0; i < 2; i++) { const p = P[i]; c.save(); c.translate(Xs + p.x * T, Ys - p.z * T + p.y * T * 0.72); c.rotate(calm() ? 0 : 0.13 * sin(tt * 2.6 + i * PI)); pic(c, 'pend', '0', 0, 0, T * p.l * 0.80); c.restore(); } }
   /* the moon that sleeps over the sphere, three worlds on two rings (the far half behind it, the near half before it) */
   function heaven(c, Xs, Ys, T, D, tt, kind, a, near) { const G = GEO[kind], cy = Ys - (G.ZA + G.RW * 1.35 + 0.26 + (kind === 'boss' ? 0.1 : 0)) * T + 0.10 * T * 0.72; for (let i = 1; i < 3; i++) { const an = tt * 0.27 + i * 2.6 + 1.0, r = 1.26, sy = 0.40, s = sin(an); if (s > 0 !== near) continue; pic(c, 'world', WV[i], Xs + cos(an) * r * T, cy + (0.16 + s * r * sy) * T, T * (1 + 0.12 * s)); } if (!near) { glow(c, Xs, cy, T * 1.05, T * 1.0, '#9ff0ea', 0.20 + 0.06 * sin(tt * 1.1) + 0.25 * a); pic(c, 'moon', '0', Xs, cy + T * 0.02 * sin(tt * 1.1), T, a > 0.66 ? 2 : a > 0.25 ? 1 : 0); } }
