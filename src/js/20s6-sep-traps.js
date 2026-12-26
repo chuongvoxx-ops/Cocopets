@@ -321,7 +321,7 @@ var SEP_TRAPS = (() => {
     swap: [['swapn', 0], ['swapn', 1], ['swapr', 0], ['swapr', 1], ['swapg', 0], ['swapg', 1], ['swaprg', 0], ['swaprg', 1]], column: [['colm', 0], ['colm', 1], ['colmg', 0], ['colmg', 1], ['colsh', 0]], lance: [['sun', 0], ['sung', 0]],
     glass: [['pane', 0], ['paneg', 0], ['panec', 0], ['panec', 1], ['panec', 2], ['paneh', 0]], vhand: [['seam', 0], ['seam', 1], ['seamg', 0], ['seamg', 1], ['vhand', 0], ['vhand', 1]], rift: [['rsig', 0], ['rsigg', 0]] };
   const CACHE = new Map(); let BASE = 0, budT = 0, budMs = 0;
-  function paint(name, v, P) { const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
+  function paint(name, v, P) { if (W_().SEP_PROPS_HD2) { const h = SEP_PROPS_HD2.own(name, v, P); if (h) { STATS.painted++; return h; } } /* vNEXT HD: the modelled traps of the Hall and the Stairs and their layers of light (373b3) */ const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
     try { S = K.surface(b[0], b[1], b[2], b[3], P); lit(K, D.land, () => { D.paint(K, S, v); S.unlock(); }); } catch (e) { if (typeof console !== 'undefined') console.warn('SEP_TRAPS', name, e); if (S) S.cv.width = S.cv.height = 1; return null; }
     const cv = document.createElement('canvas'); cv.width = S.w; cv.height = S.h; cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1;   // (the work canvas given back at once: the plain copy is kept)
     const ms = now() - t0; STATS.painted++; STATS.paintMs += ms; budMs += ms; return { cv, ax: S.ax, ay: S.ay, P }; }
