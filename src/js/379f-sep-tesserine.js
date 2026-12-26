@@ -32,7 +32,7 @@
   const piece = (c, G, u) => { const [i, f] = headAt(G, u), l = G[i], e = CUTW / 2 / l.L, x1 = min(1, (i ? e : 0) + f * (l.d / l.L) + e), x0 = max(0, x1 - 2.0 / l.L), at = k => [lerp(l.a[0], l.b[0], k), lerp(l.a[1], l.b[1], k)]; return lane(c, at(x0), at(max(x1, x0 + 0.02)), CUTW); };
 
   AF_BOSS.guest('tesserine', {
-    r: 1.0, tall: 0.6, speed: 3.5, turn: 3.2, far: 8, leash: 13, cycle: 6,
+    r: 1.0, tall: 0.6, solid: true, speed: 3.5, turn: 3.2, far: 8, leash: 13, cycle: 6,
     col: { tell: '#CFC8FF', edge: '#4A3A8C', body: '#F0F2FF', bar: '#B9A6FF' },
     policy: [{ when: 'open', late: true, alt: [5, 4] }, { when: 'open', alt: [1, 3, 2] }, { after: 2, m: 0 }, { when: 'contact', alt: [0, 4] }, { after: 0, m: 3 }, { when: 'far', alt: [2, 1] }, { when: 'flanked', m: 0 }, { after: 3, m: 4 }],
     fallback: [2, 1, 3, 4, 0],
