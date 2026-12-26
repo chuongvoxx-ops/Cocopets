@@ -185,9 +185,10 @@ const ARIES_BOSS = (() => {
   function hurt(d, o) { const me = S.me; o = o || {}; const before = me.hp, ok = S.X.hurtPet(d * (S.cata > 0 ? TUNE.cataK : 1), S.m, o); if (ok) { S.stat.dmgIn += Math.max(0, before - me.hp); gain(o.dot ? TUNE.ruinDot : TUNE.ruinHit); if (S.cata > 0 && !o.dot) S.burn = { left: TUNE.burnN, tk: TUNE.burnTick }; } return ok; }
   // the facing: toward its heading or the pet, kept off a dead-on view of its brow (it reads best three-quarter on)
   function clampYaw(a) { for (const c0 of [Math.PI / 2, -Math.PI / 2]) { const d = angD(a, c0); if (Math.abs(d) < 0.6) return c0 + (d < 0 ? -0.6 : 0.6); } return a; }
+  const SEF = Math.sin(0.62);   // v654: how much of the way up the screen the model's floor shows (02f5 SE)
   const u2t = () => TUNE.size / ((GLS() && GLS().HEIGHT) ? GLS().HEIGHT[3] : 16.2);   // tiles a model unit
   const frontOf = d => ({ x: S.B.x + Math.cos(S.B.yaw) * d, y: S.B.y + Math.sin(S.B.yaw) * d });
-  function footW(i) { const G = GLS(), L = G ? G.LEGS[i] : { x: i < 2 ? 2.5 : -2.7, s: i % 2 ? -1 : 1, fy: 1.4 }, u = u2t(), y = S.B.yaw, mx = L.x * ((G && G.XS) || 0.86), my = L.s * L.fy; return { x: S.B.x + (mx * Math.cos(y) - my * Math.sin(y)) * u, y: S.B.y + (mx * Math.sin(y) + my * Math.cos(y)) * u, f: !!L.f }; }
+  function footW(i) { const M = S.B.smM; if (M && M.F) { const f = M.F[i], u = u2t(); return { x: S.B.x + f.gx / M.U * u, y: S.B.y + f.gy / M.U * u * SEF, f: i < 2 }; } const G = GLS(), L = G ? G.LEGS[i] : { x: i < 2 ? 2.5 : -2.7, s: i % 2 ? -1 : 1, fy: 1.4 }, u = u2t(), y = S.B.yaw, mx = L.x * ((G && G.XS) || 0.86), my = L.s * L.fy; return { x: S.B.x + (mx * Math.cos(y) - my * Math.sin(y)) * u, y: S.B.y + (mx * Math.sin(y) + my * Math.cos(y)) * u, f: !!L.f }; }
   /* its hit areas from the model, read at run time from its exported proportions (SAMAEL_GL: HEIGHT, LEGS, XS, CORE, BODYC), never
      fixed here: the Heart of Ruin's place ahead of its middle (where the torso's length is drawn in by XS, as the model lays it), its
      brow a little ahead of the heart, its body's radius from the heart's reach and the hooves' stance (tiles) */
@@ -239,7 +240,7 @@ const ARIES_BOSS = (() => {
     hazardsTick(S.heldDt == null ? dt : S.heldDt, dt);
     if (S.mode !== 'dead') { B.x = m.x; B.y = m.y; }
     m.r = geo().r;   // (its body as the model has it now)
-    poseOf(dt);
+    poseOf(dt); hoofs();
     for (const o of S.objs) { o.x = B.x; o.y = B.y; }
     if (S.steps && S.steps.length) { if (S.inst && S.mode !== 'dead' && !(B.z > 0.3)) for (const f of S.steps) { const p = footW(f.i | 0); S.inst.fx.push({ kind: 'foot', x: p.x, y: p.y, R: f.land ? 1.1 : 0.8, t: 0, life: 0.85, seed: Math.random() * 50, f: f.f ? 1 : 0, small: f.land ? 0 : 1, big: f.land ? 1 : 0 }); } S.steps.length = 0; }
     if (S.cine) g.cineT = Math.max(g.cineT || 0, 0.05);
@@ -311,17 +312,16 @@ const ARIES_BOSS = (() => {
     B.yawT = clampYaw(d > 0.6 && k > 0 && ahead ? head : toPet);
     const al = Math.cos(angD(head, B.yaw)), tk = ahead ? cl(1 - Math.abs(angD(head, B.yaw)) / 1.6) : 1, sp = al > 0.3 ? 1 : al < -0.3 ? 0.55 : 0.7, want = d > 0.35 ? Math.min(TUNE.spd[kOf()] * k * sp, d * 1.3) * tk : 0;
     const acc = Math.min(1, dt * 2.2); B.vx += ((d > 0.35 ? dx / d * want : 0) - B.vx) * acc; B.vy += ((d > 0.35 ? dy / d * want : 0) - B.vy) * acc;
-    moveBy(B.vx * dt, B.vy * dt, 1);
+    moveBy(B.vx * dt, B.vy * dt);
   }
   function brake(dt) { const B = S.B; B.vx *= 1 - Math.min(1, dt * 4); B.vy *= 1 - Math.min(1, dt * 4); }
-  function moveBy(mx, my, stride) { const m = S.m, B = S.B, p = clampA(m.x + mx, m.y + my, TUNE.pad - 0.6), dd = Math.hypot(p.x - m.x, p.y - m.y); m.x = p.x; m.y = p.y; B.x = m.x; B.y = m.y;
-    const G = GLS(), sl = ((G && G.STRIDE) || 2.9) * u2t() * (stride || 1), ph0 = B.ph, back = mx * Math.cos(B.yaw) + my * Math.sin(B.yaw) < -1e-6 ? -1 : 1;   // (backing away, its gait runs backward)
-    B.ph += back * dd / Math.max(0.05, sl * Math.max(0.3, B.mv)) * TAU; footfalls(Math.min(ph0, B.ph), Math.max(ph0, B.ph)); return dd; }
-  function footfalls(ph0, ph1) { const G = GLS(), B = S.B, X = S.X; if (!G) return; const run = S.acts.some(A => A.kind === 'charge' && A.go);
-    for (const f of G.footfalls(ph0, ph1, B.gal)) { const p = footW(f.i);
-      if (S.inst && B.mv > 0.2) S.inst.fx.push({ kind: 'foot', x: p.x, y: p.y, R: run ? 1.3 : 0.9, t: 0, life: 0.85, seed: Math.random() * 50, f: f.f ? 1 : 0, big: run ? 1 : 0 });
-      if (run && S.inst) S.inst.fx.push({ kind: 'crack', x: p.x, y: p.y, R: 0.95, t: 0, life: 1.6, seed: Math.random() * 50, heat: 1.1 });
-      if (f.f) { X.shake(run ? 2.6 : 0.8 + B.mv * 1.2, run ? 0.1 : 0.07); if (B.thudT <= S.t) { sfx(run ? 'stomp' : 'thud'); B.thudT = S.t + (run ? 0.18 : 0.45); } } } }
+  function moveBy(mx, my) { const m = S.m, B = S.B, p = clampA(m.x + mx, m.y + my, TUNE.pad - 0.6), dd = Math.hypot(p.x - m.x, p.y - m.y); m.x = p.x; m.y = p.y; B.x = m.x; B.y = m.y; B.ph += dd / ((GLS() ? GLS().STRIDE : 2.9) * u2t() * Math.max(0.3, B.mv)) * TAU; /* (the flat old art's step: the models' hooves go by the floor, 02f5 `motion`) */ return dd; }
+  /* v654: the hooves tell when they land and where (02f5 `motion`, M.steps): the print under the hoof itself, thud and tremor for the heavy fore ones */
+  function hoofs() { const B = S.B, M = B.smM, X = S.X; if (!M || M.n === B.sn) return; B.sn = M.n; const u = u2t(), run = S.acts.some(A => A.kind === 'charge' && A.go) && M.gw > 0.3;
+    for (const h of M.steps) { const x = M.tx + h.x * u, y = M.ty + h.y * u * SEF, sd = (M.n * 7.31 + h.i * 3.7) % 50, soft = h.idle && !h.land;
+      if (S.inst) S.inst.fx.push({ kind: 'foot', x, y, R: run ? 1.3 : (h.f ? 0.95 : 0.8) * (soft ? 0.75 : 1), t: 0, life: 0.85, seed: sd, f: h.f ? 1 : 0, small: soft ? 1 : 0, big: run ? 1 : 0 });
+      if (run && S.inst) S.inst.fx.push({ kind: 'crack', x, y, R: 0.95, t: 0, life: 1.6, seed: sd, heat: 1.1 });
+      if (h.f && !soft && !h.land && !S.wr) { X.shake(run ? 2.6 : 0.8 + Math.min(1, M.sp) * 1.2, run ? 0.1 : 0.07); if (B.thudT <= S.t) { sfx(run ? 'stomp' : 'thud'); B.thudT = S.t + (run ? 0.18 : 0.3); } } } }
   function phaseUp() {
     const m = S.m, X = S.X; abortActs(); S.phase++; m.flinch = 1; S.ventQ = 0;
     if (S.vent) endVent();
@@ -408,7 +408,7 @@ const ARIES_BOSS = (() => {
         if (!A.launched) { A.launched = true; if (S.inst) { S.inst.fx.push({ kind: 'trail', a: B, A: { dx: A.ux, dy: A.uy, dist: A.D }, t: 0, life: A.ct + 0.3 }); const b = frontOf(-1.3); S.inst.fx.push({ kind: 'dust', x: b.x, y: b.y, R: 1.8, t: 0, life: 0.8, seed: 19 }); S.inst.fx.push({ kind: 'crack', x: b.x, y: b.y, R: 1.4, t: 0, life: 1.8, seed: Math.random() * 40, heat: 1.2 }); } sfx('whoosh'); gain(1); }
         A.go = true; B.mv = 1; B.gal = 1; B.gk = 1.7; B.yaw = A.a;
         const ease = u => u < 0.15 ? (u / 0.15) * (u / 0.15) * 0.075 : u > 0.92 ? 1 - (1 - u) * (1 - u) / 0.08 * 0.04 : 0.075 + (u - 0.15) / 0.77 * 0.885, u0 = cl((ts0 - A.wind) / A.ct), u1 = cl((ts - A.wind) / A.ct), want = (ease(u1) - ease(u0)) * A.D;
-        const dd = moveBy(A.ux * want, A.uy * want, 1.7); A.trav += dd; B.vx = A.ux * want / Math.max(dt, 1e-3); B.vy = A.uy * want / Math.max(dt, 1e-3);
+        const dd = moveBy(A.ux * want, A.uy * want); A.trav += dd; B.vx = A.ux * want / Math.max(dt, 1e-3); B.vy = A.uy * want / Math.max(dt, 1e-3);
         // the lane: struck as its front passes (the swept span since the last frame: the same at any frame rate)
         const L = A.lane, fr = frontOf(A.fd), prog = (fr.x - L.x0) * L.ux + (fr.y - L.y0) * L.uy; L.prog = prog;
         if (!L.hit && !me.dead) { const rx = me.x - L.x0, ry = me.y - L.y0, al = rx * L.ux + ry * L.uy, of = Math.abs(-rx * L.uy + ry * L.ux);
@@ -669,10 +669,12 @@ const ARIES_BOSS = (() => {
     if (S.mode === 'fight' && !S.wr && !go && B.yawT != null) { const rate = (A && (A.kind === 'charge' || A.kind === 'perd' || A.kind === 'impact') ? 4.0 : 2.4) * dt, dd = angD(B.yawT, B.yaw); B.yaw += Math.max(-rate, Math.min(rate, dd * Math.min(1, dt * 5) * 6)); }
     const vx = B.vx || 0, vy = B.vy || 0; B.ax = lerp(B.ax, (vx - B.lvx) / Math.max(dt, 1e-3), 0.3); B.ay = lerp(B.ay, (vy - B.lvy) / Math.max(dt, 1e-3), 0.3); B.lvx = vx; B.lvy = vy;
     if (G) try { G.springs(B, Math.max(-60, Math.min(60, B.ax)), Math.max(-60, Math.min(60, B.ay)), dt); } catch (e) {}
-    if (!go && !(A && A.kind === 'charge' && A.impact === false && A.launched)) { const sp = Math.hypot(vx, vy); B.mv += (cl(sp / 1.6) - B.mv) * Math.min(1, dt * 4); B.gal += ((B.mv > 0.85 ? 0.5 : 0) - B.gal) * Math.min(1, dt * 3); }
+    if (!go && !(A && A.kind === 'charge' && A.impact === false && A.launched)) { const sp = Math.hypot(vx, vy); B.mv += (cl(sp / 1.6) - B.mv) * Math.min(1, dt * 4); B.gal *= 1 - Math.min(1, dt * 6); }
     B.sm.mv = cl(B.mv);
     const still = S.wr || S.mode === 'dead';
-    B.smP = Object.assign(base, pz, { k: 3, t: B.at, yaw: B.yaw + (still ? (tg.yawOff || 0) : 0), ph: B.ph, mv: still ? 0 : cl(B.mv), gal: still ? 0 : cl(B.gal), feet: pz.feet, asm: tg.asm == null ? 1 : tg.asm, dis: tg.dis || 0, live: pz.live, gaitK: B.gk || 1 });
+    /* v654: the yaw he is drawn with follows the rules' own (heavy at a walk, quick in a power), the head leads (`turn`), his hooves know where he is (tx, ty, tu) */
+    const own = !!S.wr, vy0 = !own && G && G.heading ? G.heading(B, go ? A.a : B.yaw, dt, A ? 14 : 7) : B.yaw, left = !still && S.mode === 'fight' && B.yawT != null ? angD(Math.atan2(Math.sin(B.yawT) / SEF, Math.cos(B.yawT)), vy0) : 0; if (own) { B.hy = B.yaw + (tg.yawOff || 0); B.hv = 0; }
+    B.smP = Object.assign(base, pz, { k: 3, t: B.at, yaw: own ? B.yaw + (tg.yawOff || 0) : vy0, turn: left, tx: B.x, ty: B.y, tu: 1 / u2t(), ph: B.ph, mv: still ? 0 : cl(B.mv), gal: still ? 0 : cl(B.gal), feet: pz.feet, asm: tg.asm == null ? 1 : tg.asm, dis: tg.dis || 0, live: pz.live, gaitK: B.gk || 1 });
     m.face = Math.cos(B.yaw) >= 0 ? 1 : -1;
   }
 

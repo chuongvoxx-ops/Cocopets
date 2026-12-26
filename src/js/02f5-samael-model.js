@@ -17,9 +17,10 @@
    Starforged Ram (three golden orbit rings round its body, the white-hot heart). No halo or scythes. Materials: GLM ids 400..416
    (20k5uz SM-MAT).
    Everything is procedural geometry built once in idle-time slices into GLM meshes (sides mirrored), posed every frame from a pose P
-   (idlePose; 20g4-samael-moves.js drives it). As Belial (02f4): motion(inst, P) keeps planted feet, the body's inertia, the head's
-   lead and the tail's chain on the instance (stepped by draw() itself when o.inst is given; r.steps the feet landed this frame);
-   the gait blends a heavy diagonal walk into a rotary gallop (P.gal) for the charges, with the gallop's rocking; life(P) lays its
+   (idlePose; 20g4-samael-moves.js drives it). motion(inst, P, RIG) (v654: the stride) keeps the hooves on the
+   floor, the body's weight over them, the head's lead and the tail's chain on the instance (stepped by draw() itself when o.inst is
+   given; r.steps the feet landed this frame): one gait by his real speed, a long four-beat walk, a trot, a gallop (P.gal) for the
+   charges; heading() the yaw he is drawn with; life(P) lays its
    living motion over any pose (breathing, the head lowering, horn segments adjusting, the joints settling, the tail lagging).
    draw(c, o) renders it at its screen size and lays the image on the canvas, returning the screen points the effects need;
    drawParts(c, list) draws effect meshes (molten rocks, rock spires, armour shards, crescent blades, celestial rings) in screen
@@ -421,7 +422,7 @@ const SAMAEL_GL = (() => {
       shift: 0.5 * hold(t, 6.1, 0.31, 0.45) * lv, shiftX: 0.22 * hold(t, 7.3, 0.77, 0.5) * lv, neckL: 0.2 * hold(t, 2.9, 1.13, 0.22) * lv, neckH: 0.05 * hold(t, 4.3, 2.37, 0.4) * lv, armour: 0.5 + 0.5 * s1(t * 1.1 - 0.6),
       crest: (flick + 0.05 * s1(t * 1.1 - 1) - 0.55 * toss) * lv, shake, flare: hx * (0.5 + 0.5 * s1(t * 17)) };
   }
-  /* the gait: the walk (diagonal couplets) blended into a rotary gallop by gal: offsets and the swing's share move between the two */
+  /* the gait of a picture that has no instance to keep his hooves on the floor (a walk on the spot by its phase); whoever moves has `motion` below (v654) */
   const legOff = (L, gal) => lerp(L.off, L.goff, cl(gal || 0)), swingOf = gal => lerp(SW0, SW1, cl(gal || 0));
   const swF = w => sstep(0.04, 0.82, w);
   const swL = w => (w < 0.38 ? Math.sin(Math.PI / 2 * w / 0.38) : Math.pow(Math.cos(Math.PI / 2 * (w - 0.38) / 0.62), 1.35));
@@ -434,70 +435,104 @@ const SAMAEL_GL = (() => {
       out.push({ dx, lift, load, sw, w, pitch: sw ? swP(w) * Math.min(1, mv * 1.6) : 0 }); }
     return out;
   }
-  function footfalls(ph0, ph1, gal) { const out = []; if (!(ph1 > ph0)) return out; for (let i = 0; i < 4; i++) { const L = LEGS[i], o = legOff(L, gal), a = ph0 / TAU + o, b = ph1 / TAU + o; if (Math.floor(b) > Math.floor(a)) out.push({ i, f: !!L.f }); } return out; }
   function springs(inst, ax, ay, dt) {
     let S = inst.smS; if (!S) S = inst.smS = new Float32Array(16);
     dt = Math.min(0.05, Math.max(0, dt || 0));
     for (let i = 0; i < 4; i++) { const o = i * 4, kx = 14 + i * 4, dmp = 2.6; S[o + 1] += (-ax * 0.03 - S[o] * kx - S[o + 1] * dmp) * dt; S[o] += S[o + 1] * dt; S[o + 3] += (-ay * 0.03 - S[o + 2] * kx - S[o + 3] * dmp) * dt; S[o + 2] += S[o + 3] * dt; S[o] = Math.max(-0.6, Math.min(0.6, S[o])); S[o + 2] = Math.max(-0.6, Math.min(0.6, S[o + 2])); }
     return S;
   }
-  /* ---- the motion an instance keeps (inst.smM; as Belial's): planted feet that keep their place on the floor while the body travels and
-     turns over them, swings to a landing half a stance ahead, settle steps at a standstill (one or a diagonal pair at a time), all four
-     feet held tucked while airborne (P.air) and set down together on landing (four steps flagged land: the effects' four-hoof strike);
-     the body's inertia (a vertical spring kicked by each landing, a fore-aft spring from the walk's acceleration: the lurch of a stop,
-     a lateral one from the turn), the turn's rate, the tail's lagging chain. M.steps: the feet landed this frame { i, f, idle, land } ---- */
-  const ISD = 0.36;
-  const homeOf = (i, P) => { const L = LEGS[i]; return [L.x * XS, L.s * (L.fy + (P.spread || 0) * (L.f ? 1 : 0.85))]; };
+  /* ---- v654: THE STRIDE. The motion an instance keeps (inst.smM): one gait for every speed, driven by the way he really goes, not by a clock.
+     P.tx, P.ty (where he stands, tiles) and P.tu (his units a tile) say how far the floor has gone by under him; a hoof that bears weight is a point of the floor and stays
+     there (the floor is seen from above, SE: what goes up the screen counts as much as what goes across it). GAITS: by his speed (lengths of his leg a second) the length
+     of a full stride and the share of it a hoof stands: the step grows first, the cadence after. Lateral sequence (hind, fore of the same side, other hind, other fore), the
+     beats closing up into a trot when he runs, a gallop only where P.gal asks for one (the charge). Each hoof in the air heads for the place where, half a stance later,
+     its leg will be upright: so turns, sideways steps and the last step before he stands come out of the same rule.
+     R: whose legs (RIG0 the old body's, in its own units; HDSM.RIG the new one's). M.F[i]: bx, by (the hoof, ahead / to the side of him), lift, roll (+ up on the toe,
+     - heel first), fold (the lower leg trailing), ext (reaching), yw (the way it points), ld (just landed: the joint gives), wt (weight on it), sw.
+     M.B: the body over them (z and roll and yaw of shoulders and hips apart, the nod of neck and head), M.sx sy sz its slow springs, M.tail the tail's chain.
+     M.steps: the hooves landed this frame { i, f, idle, land, x, y (tiles from him) } ---- */
+  const GAITS = [[0, 0.70, 0.70], [0.5, 1.00, 0.68], [1, 1.26, 0.675], [1.8, 1.53, 0.655], [2.5, 1.86, 0.575], [3.3, 2.28, 0.475], [4.5, 2.9, 0.36], [6.5, 3.6, 0.29], [10, 4.5, 0.23], [17, 6.2, 0.17]];
+  const gaitAt = (s, j) => { let i = 0; while (i < GAITS.length - 2 && GAITS[i + 1][0] < s) i++; const a = GAITS[i], b = GAITS[i + 1]; return lerp(a[j], b[j], cl((s - a[0]) / (b[0] - a[0]))); };
+  const LANDW = [0.21, 0.71, 0, 0.5], LANDT = [0.5, 1, 0, 0.5], LANDG = [0.5, 0.62, 0, 0.12], fr1 = x => x - Math.floor(x), cyc = (c, k, at) => Math.cos(TAU * k * (c - at));
+  /* (stand: where the hooves rest, walk: the middle of their stance at a walk, hip: ahead, reach: how far from under the hip a hoof may bear) */
+  const RIG0 = { u: 1, leg: 9, stand: [[3.65, 2.65], [3.65, -2.65], [-3.94, 1.85], [-3.94, -1.85]], walk: [[3.95, 2.25], [3.95, -2.25], [-4.2, 1.5], [-4.2, -1.5]], hip: [3.65, 3.65, -3.94, -3.94], reach: [5.6, 5.6, 6.4, 6.4] };
   const angDf = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-  function newM(P) { const yaw = P.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw), F = [];
-    for (let i = 0; i < 4; i++) { const h = homeOf(i, P); F.push({ gx: c * h[0] - s * h[1], gy: s * h[0] + c * h[1], sw: 0, w0: 0, p: 0, dir: 1, s0x: h[0], s0y: h[1], tx: h[0], ty: h[1], bx: h[0], by: h[1], lift: 0, l0: 0, pitch: 0, ld: 0, cyc: Math.floor((P.ph || 0) / TAU + legOff(LEGS[i], P.gal)), H: 0 }); }
-    return { t: P.t || 0, yaw, ph: P.ph || 0, mv: cl(P.mv || 0), h: 0, yr: 0, acc: 0, sx: 0, vx: 0, sy: 0, vy: 0, sz: 0, vz: 0, air: 0, F, tail: new Float32Array(13), tailP: new Float32Array(13), steps: [], n: 0, mA: 0 }; }
-  function motion(inst, P) {
-    if (!inst || !P) return null; const t = P.t || 0; let M = inst.smM; const dt = M ? t - M.t : 0;
-    if (!M || dt < -1e-3 || dt > 0.6) { M = inst.smM = newM(P); return M; }
-    M.h = 0; if (dt < 1e-5) return M;
-    M.steps.length = 0; const h = Math.min(dt, 0.05); M.h = h; M.t = t;
-    const yaw = P.yaw || 0, ph = P.ph || 0, mv = cl(P.mv || 0), gk = P.gaitK || 1, gal = cl(P.gal || 0), SW = swingOf(gal), c = Math.cos(yaw), s = Math.sin(yaw), dph = ph - M.ph, walking = Math.abs(dph) / TAU / dt > 0.3, dir = dph >= 0 ? 1 : -1;
-    M.yr += (angDf(yaw, M.yaw) / dt - M.yr) * Math.min(1, h * 7); M.acc += ((mv - M.mv) / dt - M.acc) * Math.min(1, h * 9); M.yaw = yaw; M.ph = ph; M.mv = mv;
-    const mvp = Math.max(0.3, mv), tr = dph / TAU * STRIDE * gk * mvp, mx = c * tr, my = s * tr, Dd = STRIDE * gk * mvp * (1 - SW), toB = (x, y) => [c * x + s * y, -s * x + c * y];
-    const rear = cl(P.rear || 0), fe = P.feet, air = cl(P.air || 0), wasAir = M.air; M.air = air;
-    if (air > 0.3) { for (let i = 0; i < 4; i++) { const f = M.F[i], hm = homeOf(i, P); f.gx = c * hm[0] - s * hm[1]; f.gy = s * hm[0] + c * hm[1]; f.bx = hm[0]; f.by = hm[1]; f.sw = 0; f.lift = 0; f.pitch = 0; f.cyc = Math.floor(ph / TAU + legOff(LEGS[i], gal)); } }
-    else if (wasAir > 0.3) { for (let i = 0; i < 4; i++) { const f = M.F[i]; f.ld = 1; M.steps.push({ i, f: !!LEGS[i].f, idle: false, land: true }); M.n++; } M.vz -= 1.6; }
+  const calm = () => { try { return typeof reduceMotion !== 'undefined' && !!reduceMotion; } catch (e) { return false; } };
+  function newM(P, R) { const F = []; for (let i = 0; i < 4; i++) F.push({ bx: 0, by: 0, gx: 0, gy: 0, sw: 0, p: 0, s0x: 0, s0y: 0, h: 0, lift: 0, roll: 0, fold: 0, ext: 0, yw: 0, yw0: 0, ld: 0, wt: 1, done: null });
+    const M = { R, U: R.u, t: P.t || 0, tx: null, ty: 0, yaw: P.yaw || 0, h: 0, yr: 0, vX: 0, vY: 0, ac: 0, ph: 0, f: 0, on: 0, rest: 0, go: 0, sp: 0, tw: 0, gl: 0, gw: 0, sx: 0, vx: 0, sy: 0, vy: 0, sz: 0, vz: 0, air: 0, F, tail: new Float32Array(15), tailP: new Float32Array(15), steps: [], n: 0, mA: 0,
+      B: { zf: 0, zh: 0, rf: 0, rh: 0, yf: 0, yh: 0, sf: 0, sh: 0, nod: 0, head: 0, horn: 0, rise: 0, flex: 0, lead: 0 } }; plant(M, P); if (P.tx != null) { M.tx = P.tx; M.ty = P.ty; } return M; }
+  /* where a hoof would stand: at rest, or in the middle of its stance at a walk (g 0..1), in front of a body turned by yaw */
+  const spreadOf = (P, R, i) => (P.spread || 0) * R.u * (i < 2 ? 1 : 0.85) * (i % 2 ? -1 : 1);
+  function plant(M, P) { const c = Math.cos(M.yaw), s = Math.sin(M.yaw); for (let i = 0; i < 4; i++) { const f = M.F[i], x = M.R.stand[i][0], y = M.R.stand[i][1] + spreadOf(P, M.R, i); f.bx = x; f.by = y; f.gx = c * x - s * y; f.gy = s * x + c * y; f.sw = 0; f.lift = f.roll = f.fold = f.ext = 0; f.yw = M.yaw; f.wt = 1; } }
+  function motion(inst, P, R, LF) {
+    if (!inst || !P) return null; R = R || RIG0; const t = P.t || 0; let M = inst.smM; const dt = M ? t - M.t : 0;
+    if (!M || M.R !== R || dt < -1e-3 || dt > 0.6) { M = inst.smM = newM(P, R); return M; }
+    /* the way he went since the last picture: the floor (and every hoof on it) goes by the other way */
+    let dX = 0, dY = 0; if (P.tx != null) { if (M.tx != null) { dX = (P.tx - M.tx) * P.tu * R.u; dY = (P.ty - M.ty) * P.tu * R.u / SE; } M.tx = P.tx; M.ty = P.ty; } else M.tx = null;
+    const leg = R.leg, far = Math.hypot(dX, dY), air = cl(P.air || 0), F = M.F; for (const f of F) { f.gx -= dX; f.gy -= dY; if (f.sw) { f.s0x -= dX; f.s0y -= dY; } }
+    M.h = 0; const yaw = P.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw), body = f => { f.bx = c * f.gx + s * f.gy; f.by = -s * f.gx + c * f.gy; };
+    if (far > leg * 2.2) { M.yaw = yaw; plant(M, P); dX = dY = M.vX = M.vY = 0; }   // (set down elsewhere: no step leads there)
+    if (dt < 1e-5) { for (const f of F) body(f); return M; }
+    M.steps.length = 0; const h = Math.min(dt, 0.05), hg = Math.min(dt, 0.12), ez = r => Math.min(1, h * r); M.h = h; M.t = t;
+    const ovx = M.vX * c + M.vY * s; { const q = Math.min(1, dt * 11); M.vX += (dX / dt - M.vX) * q; M.vY += (dY / dt - M.vY) * q; } M.ac += (Math.max(-7, Math.min(7, (M.vX * c + M.vY * s - ovx) / dt / leg)) - M.ac) * ez(9);
+    M.yr += (angDf(yaw, M.yaw) / dt - M.yr) * ez(10); M.yaw = yaw; const yr = Math.max(-4, Math.min(4, M.yr));
+    const sp = Math.hypot(M.vX, M.vY) / leg, turn = Math.abs(yr) * 0.45, drive = Math.hypot(sp, turn), wheel = sstep(2.8, 6, Math.abs(M.yr)), rear = cl(P.rear || 0), fe = P.feet, wasAir = M.air; M.sp = sp; M.air = air;
+    /* which gait */
+    const run = (P.gal || 0) > 0.6 && sp > 0.6; if (run && !M.gl) { M.gl = 1; M.on = 1; M.ph = 0.06; for (const f of F) f.done = null; } else if (M.gl && !run && ((P.gal || 0) < 0.3 || sp < 1.2)) { M.gl = 0; for (const f of F) f.done = null; }
+    M.tw += Math.max(-1.6 * h, Math.min(1.6 * h, sstep(2.6, 3.5, sp) - M.tw)); M.gw += (M.gl - M.gw) * ez(9);
+    const st = gaitAt(drive, 2), SW = 1 - st, lam = gaitAt(drive, 1), cad = Math.max(drive / lam, lerp(0.76, 0.54, sstep(0.1, 0.32, sp)) + 0.3 * cl(turn) + 1.5 * wheel), land = i => (M.gl ? LANDG[i] : lerp(LANDW[i], LANDT[i], M.tw)), go = sstep(0.12, 0.8, sp), T = 1 / cad;
+    const still = i => (i < 2 && rear > 0.05) || (fe && fe[i] && Math.abs(fe[i][0]) + Math.abs(fe[i][2]) > 0.01);
+    /* where hoof i should come down, seen from him now: rem seconds until then, half a stance ahead of where it will be upright */
+    const hs = T * st * 0.5, aim = (i, rem) => { const a = yaw + Math.max(-0.8, Math.min(0.8, yr * (rem + hs * 0.8))), ca = Math.cos(a), sa = Math.sin(a), W = R.walk[i], S = R.stand[i], x = lerp(S[0], W[0], go), y = lerp(S[1], W[1], go) + spreadOf(P, R, i), k = Math.min(1, leg * 0.56 / Math.max(1e-6, Math.hypot(M.vX, M.vY) * hs)); return [ca * x - sa * y + M.vX * (rem + hs * k), sa * x + ca * y + M.vY * (rem + hs * k), a]; };
+    if (air > 0.3) { for (let i = 0; i < 4; i++) { const f = F[i], x = R.stand[i][0], y = R.stand[i][1]; f.gx = c * x - s * y; f.gy = s * x + c * y; f.sw = 0; f.lift = f.roll = f.fold = f.ext = 0; f.yw = yaw; f.wt = 0; f.done = null; } M.on = 0; }
+    else if (wasAir > 0.3) { for (let i = 0; i < 4; i++) { const f = F[i]; f.ld = 1; f.wt = 1; M.steps.push({ i, f: i < 2, idle: false, land: true, x: f.gx / R.u, y: f.gy / R.u }); M.n++; } M.vz -= 1.6; }
     else {
-      let nIdle = 0, idleP = 1; for (const f of M.F) if (f.sw === 2) { nIdle++; idleP = Math.min(idleP, f.p); }
-      for (let i = 0; i < 4; i++) {
-        const L = LEGS[i], f = M.F[i], hm = homeOf(i, P); let q = ph / TAU + legOff(L, gal); const cyc = Math.floor(q); q -= cyc; const inW = q >= 1 - SW, w = inW ? (q - (1 - SW)) / SW : 0, Hs = (0.6 + 0.3 * L.f) * Math.min(1, mv * 1.6 + 0.25) * (1 + 0.35 * (gk - 1));
-        f.ld = Math.max(0, f.ld - h / 0.25);
-        const land = (x, y, idle) => { const gx = c * x - s * y, gy = s * x + c * y; f.gx = gx; f.gy = gy; f.sw = 0; f.lift = 0; f.pitch = 0; f.ld = 1; f.cyc = cyc; f.bx = x; f.by = y;
-          const kick = (L.f ? 0.58 : 0.4) * (idle ? 0.5 : 0.55 + 0.45 * mv) * (1 + 0.3 * (gk - 1)); M.vz -= kick; M.steps.push({ i, f: !!L.f, idle: !!idle }); M.n++; };
-        if (f.sw === 0) { f.gx -= mx; f.gy -= my; const b = toB(f.gx, f.gy); f.bx = b[0]; f.by = b[1];
-          if (walking && inW) { f.sw = 1; f.dir = dir; f.w0 = dir > 0 ? w : 1 - w; f.s0x = f.bx; f.s0y = f.by; }
-          else if (walking && dir > 0 && cyc !== f.cyc && !inW) land(hm[0] + Dd / 2, hm[1], false);
-          else if (!walking) f.cyc = cyc; }
-        if (f.sw === 1) {
-          if (!walking) { f.sw = 2; f.p = 0; f.dur = 0.28; f.l0 = f.lift; f.s0x = f.bx; f.s0y = f.by; nIdle++; idleP = 0; }
-          else if (!inW) land(hm[0] + f.dir * Dd / 2, hm[1], false);
-          else { const pr = cl(((f.dir > 0 ? w : 1 - w) - f.w0) / Math.max(0.05, 1 - f.w0)); f.tx = hm[0] + f.dir * Dd / 2; f.ty = hm[1]; f.bx = lerp(f.s0x, f.tx, swF(pr)); f.by = lerp(f.s0y, f.ty, swF(pr)); f.lift = swL(pr) * Hs; f.pitch = swP(pr) * f.dir; f.H = Hs; }
-        }
-        if (f.sw === 2) { f.p = Math.min(1, f.p + h / (f.dur || ISD)); const pr = f.p, Hi = 0.32 + 0.14 * L.f; f.bx = lerp(f.s0x, hm[0], swF(pr)); f.by = lerp(f.s0y, hm[1], swF(pr)); f.lift = Math.max(swL(pr) * Hi, f.l0 * (1 - sstep(0, 0.6, pr))); f.pitch = swP(pr) * 0.6;
-          if (pr >= 1) land(hm[0], hm[1], true); }
-      }
-      if (!walking) {
-        let best = -1, be = 0; for (let i = 0; i < 4; i++) { const f = M.F[i], L = LEGS[i]; if (f.sw !== 0) continue; const hm = homeOf(i, P), e = Math.hypot(f.bx - hm[0], f.by - hm[1]);
-          if (e > 4) { f.gx = c * hm[0] - s * hm[1]; f.gy = s * hm[0] + c * hm[1]; f.bx = hm[0]; f.by = hm[1]; continue; }
-          if ((L.f && rear > 0.05) || (fe && fe[i] && (Math.abs(fe[i][0]) + Math.abs(fe[i][2])) > 0.01)) continue;
-          const mate = M.F[3 - i]; if (nIdle >= 2 || (nIdle === 1 && !(mate.sw === 2 || idleP > 0.55))) continue;
-          if (e > 0.24 + (nIdle ? 0.1 : 0) && e > be) { be = e; best = i; } }
-        if (best >= 0) { const f = M.F[best]; f.sw = 2; f.p = 0; f.dur = ISD * (be > 0.9 ? 1 : 0.85); f.l0 = 0; f.s0x = f.bx; f.s0y = f.by; }
-      }
+      const tell = i => { const f = F[i], S = R.stand[i], x = S[0], y = S[1] + spreadOf(P, R, i); return Math.hypot(f.gx - c * x + s * y, f.gy - s * x - c * y) / leg + Math.max(0, Math.abs(angDf(f.yw, yaw)) - 0.3) * 0.3; };
+      const off = (f, i) => Math.hypot(f.bx - R.hip[i], (f.by - R.walk[i][1]) * 1.3) / R.reach[i];      /* (how far from under its hip: 1 as far as a leg bears) */
+      const from = b => { M.ph = fr1(land(b) - SW) + 1e-6; M.rest = 0; for (let i = 0; i < 4; i++) { const qa = M.ph - land(i), n = Math.floor(qa); F[i].done = i !== b && qa - n > st + SW * 0.25 ? n : null; } };
+      let up = 0, need = 0, worst = -1, over = 0; for (let i = 0; i < 4; i++) { const f = F[i]; if (f.sw) { up++; continue; } if (still(i)) continue; const e = tell(i); if (e > need) { need = e; worst = i; } body(f); over = Math.max(over, off(f, i)); }
+      /* the first step out of a stand: the hoof that lags most behind where he is going: a hind one when he walks off (it stands furthest back, and drives), the fore one of its side after it */
+      if (!M.on && (drive > 0.11 || need > 0.085)) { M.on = 1; let b = worst, be = -1; if (drive > 0.11) for (let i = 0; i < 4; i++) { if (still(i)) continue; const g = aim(i, SW * T), f = F[i], e = Math.hypot(g[0] - f.gx, g[1] - f.gy) * (i < 2 ? 1 : 1.9); if (e > be) { be = e; b = i; } } if (b >= 0) from(b); }
+      else if (M.on && !up && drive < 0.3 && need > 0.055 && (M.rest += h) > 0.05) from(worst);   // (coming to a stand: the hooves still out of place come in one after the other, without waiting for their turn)
+      if (up) M.rest = 0;
+      if (M.on && drive < 0.08 && !up && need < 0.06) M.on = 0;
+      if (M.on) M.ph += hg * cad * (1 + 1.2 * cl((over - 0.85) / 0.4)); M.f = cad;
+      for (let i = 0; i < 4; i++) { const f = F[i], qa = M.ph - land(i), n = Math.floor(qa), q = qa - n; f.ld = Math.max(0, f.ld - h / 0.28); let roll = 0, fold = 0, ext = 0, wt = 1; const am = 0.30 + 0.70 * sstep(0.1, 0.9, sp);
+        if (!f.sw && M.on && !still(i) && ((q >= st && f.done !== n) || (up < (wheel > 0.3 ? 3 : 2) && (off(f, i) > 1.22 || Math.abs(angDf(f.yw, yaw)) > 0.62)))) { const g = aim(i, SW * T), e = Math.hypot(g[0] - f.gx, g[1] - f.gy) / leg; if (e > 0.055 || drive > 0.3 || Math.abs(angDf(f.yw, g[2])) > 0.35) { f.sw = 1; f.p = 0; f.s0x = f.gx; f.s0y = f.gy; f.yw0 = f.yw; f.r0 = Math.max(0, f.roll); f.e = e; f.n = n; f.h = 0; } f.done = n; if (f.sw) up++; }
+        if (f.sw) { f.p = Math.min(1, f.p + hg * cad / SW * (f.done === n && q >= st ? Math.max(0.6, Math.min(2.2, (1 - f.p) / Math.max(0.03, (1 - q) / SW))) : 1)); const p = f.p, g = aim(i, (1 - p) * SW * T), p1 = Math.pow(p, 0.86), e = p1 * p1 * (3 - 2 * p1), big = 0.34 + 0.66 * sstep(0.08, 0.75, Math.max(f.e, Math.hypot(g[0] - f.s0x, g[1] - f.s0y) / leg)), fr = i < 2;
+          f.gx = lerp(f.s0x, g[0], e); f.gy = lerp(f.s0y, g[1], e); f.yw = f.yw0 + angDf(g[2], f.yw0) * sstep(0.1, 0.85, p); f.h = big;
+          f.lift = leg * (fr ? 0.105 : 0.075) * big * Math.pow(Math.sin(Math.PI * Math.pow(p, 0.70)), 1.1) * (1 + 0.5 * M.gw + 0.25 * M.tw); wt = 0;
+          const b2 = big * am / 0.9; roll = p < 0.24 ? lerp(f.r0, b2 * (fr ? 0.92 : 0.80), sstep(-0.05, 0.24, p)) : b2 * lerp(fr ? 0.92 : 0.80, -0.24, sstep(0.24, 0.74, p)); fold = b2 * Math.pow(Math.sin(Math.PI * Math.pow(cl(p / 0.72), 0.80)), 1.2); ext = am * sstep(0.52, 0.78, p);
+          if (p >= 1) { f.sw = 0; f.lift = 0; f.ld = 1; wt = 1; f.done = f.n; M.vz -= (fr ? 0.34 : 0.22) * (0.35 + 0.65 * big) * (1 + 0.8 * M.gw); M.steps.push({ i, f: fr, idle: drive < 0.35, big, x: f.gx / R.u, y: f.gy / R.u }); M.n++; } }
+        else { f.lift = 0; if (M.on && drive > 0.2 && f.done !== n) { const u = q / st; if (q < st) { roll = 0.55 * am * sstep(0.70, 1, u); wt = 1 - 0.6 * sstep(0.8, 1, u); } }
+          roll -= 0.24 * am * f.h * cl(1 - (1 - f.ld) * 3.2); ext = am * f.h * cl(1 - (1 - f.ld) * 1.6); }
+        const r = ez(38); f.roll += (roll - f.roll) * r; f.fold += (fold - f.fold) * r; f.ext += (ext - f.ext) * r; f.wt += (wt - f.wt) * ez(16); }
     }
-    const spr = (x, v, k, z, F) => v + (-k * x - 2 * z * Math.sqrt(k) * v + F) * h;
+    for (const f of F) body(f);
+    /* the body over its legs: shoulders and hips each rise over a standing leg and sink between two; the side whose leg is in the air drops, the weight goes over to the other; the
+       pelvis and the breast turn after their legs, a quarter of a stride apart: the spine's slow S. All small, all of it out of the same phase */
+    { const B = M.B, m = calm() ? 0.4 : 1, w = M.ph, am = M.on ? sstep(0.05, 1.1, drive) : 0, tw = M.tw, gw = M.gw, wk = (1 - gw) * am, u = leg, ms = i => land(i) + (1 + st) / 2, E = (k, v, r) => { B[k] += (v - B[k]) * ez(r || 15); };
+      const tz = -0.030 * tw * cyc(w, 2, st * 0.5), gz = -0.045 * gw * am * cyc(w, 2, 0.16), gp = -0.085 * gw * am * cyc(w, 1, 0.30), cw = 1 - 0.55 * tw;
+      E('zf', u * (wk * ((1 - tw) * -0.036 * cyc(w, 2, land(0) + 0.06) + tz) * lerp(m, 1, 0.5) + gz - gp * 0.5)); E('zh', u * (wk * ((1 - tw) * -0.034 * cyc(w, 2, land(2) + 0.06) + tz) * lerp(m, 1, 0.5) + gz + gp * 0.5));
+      E('rf', -0.065 * wk * m * cw * cyc(w, 1, ms(0))); E('rh', -0.100 * wk * m * cw * cyc(w, 1, ms(2))); E('sf', -u * 0.026 * wk * cw * cyc(w, 1, ms(0))); E('sh', -u * 0.030 * wk * cw * cyc(w, 1, ms(2)));
+      E('yf', -0.055 * wk * m * cyc(w, 1, land(0)) + Math.max(-0.12, Math.min(0.12, yr * 0.05))); E('yh', -0.140 * wk * m * cyc(w, 1, land(2)) - Math.max(-0.20, Math.min(0.20, yr * 0.09)), 9);
+      E('nod', m * (wk * (1 - 0.5 * tw) * 0.105 * cyc(w, 2, land(0) + 0.10) - gw * am * 0.16 * cyc(w, 1, 0.34))); E('head', m * (wk * (1 - 0.5 * tw) * 0.085 * cyc(w, 2, land(0) + 0.22) - gw * am * 0.10 * cyc(w, 1, 0.42)));
+      E('horn', m * wk * (1 - 0.5 * tw) * 0.060 * cyc(w, 2, land(0) + 0.36));
+      /* (he draws himself up to walk: the standing leg nearly straight; a little lower in a run, low in the charge) */
+      E('rise', u * (0.112 * sstep(0.12, 0.9, sp) * (1 - 0.35 * tw) * (1 - 1.5 * gw)), 5); E('flex', gw * am * 0.17 * cyc(w, 1, 0.95), 14); E('lead', Math.max(-0.62, Math.min(0.62, (P.turn || 0) * 0.55)), 7.5); M.go += (am - M.go) * ez(5); }
+    const spr = (x, v, k, z, f) => v + (-k * x - 2 * z * Math.sqrt(k) * v + f) * h;
     M.vz = spr(M.sz, M.vz, 120, 0.45, 0); M.sz += M.vz * h;
-    M.vx = spr(M.sx, M.vx, 30, 0.34, -M.acc * 1.2); M.sx += M.vx * h;
-    M.vy = spr(M.sy, M.vy, 26, 0.42, mv * M.yr * 0.8); M.sy += M.vy * h;
+    M.vx = spr(M.sx, M.vx, 30, 0.34, -M.ac * 1.1); M.sx += M.vx * h;
+    M.vy = spr(M.sy, M.vy, 26, 0.42, Math.min(1, sp) * yr * 0.8); M.sy += M.vy * h;
+    /* the tail: a slow counterweight, every link after the one before it: it swings against the pelvis, out of a turn, up after a drop */
+    { const Q = inst.smS, B = M.B, d0 = (P.tail || 0) + (LF ? LF.tail : 0) + (Q ? Q[0] : 0) - Math.max(-0.5, Math.min(0.5, yr * 0.35)) + M.sy * 0.7 - B.yh * 3.4, d1 = (LF ? LF.tailY : 0) + (Q ? Q[2] : 0) + cl(P.meteor || 0) * 0.8 - M.sz * 1.8 + M.sx * 0.35 + B.zh / leg * 3 + 0.35 * M.gw; for (let i = 0; i < 15; i++) { const r = Math.min(1, h * Math.max(4, 11 - i * 0.6)); M.tail[i] += ((i ? M.tail[i - 1] : d0) - M.tail[i]) * r; M.tailP[i] += ((i ? M.tailP[i - 1] : d1) - M.tailP[i]) * r; } }
     M.sz = Math.max(-0.5, Math.min(0.3, M.sz)); M.sx = Math.max(-0.7, Math.min(0.7, M.sx)); M.sy = Math.max(-0.6, Math.min(0.6, M.sy));
     return M;
   }
+  /* the way he is drawn to face: rules turn him at an even pace and at once; the eye sees a heavy body gather a turn and let it run out. S: { hy, hv } kept by whoever moves him; yaw on the floor -> yaw on
+     the screen (the floor is not foreshortened, he is: SE), followed by a spring of stiffness w. Returns the drawn yaw */
+  function heading(S, yaw, dt, w) { const y = Math.atan2(Math.sin(yaw) / SE, Math.cos(yaw)); if (S.hy == null) { S.hy = y; S.hv = 0; return y; } dt = Math.min(0.1, Math.max(0, dt || 0)); const d = -angDf(y, S.hy), e = Math.exp(-w * dt), j = (S.hv + w * d) * dt; S.hy = y + (d + j) * e; S.hv = (S.hv - j * w) * e; if (S.hy > Math.PI) S.hy -= TAU; else if (S.hy < -Math.PI) S.hy += TAU; return S.hy; }
+  const homeOf = (i, P) => { const L = LEGS[i]; return [L.x * XS, L.s * (L.fy + (P.spread || 0) * (L.f ? 1 : 0.85))]; };
   /* two-bone IK in the leg's plane: hip H, joint J; the knee bends toward kd (+1 forward, -1 back) */
   function ik(H, A, L1, L2, kd) { let d = sub(A, H); const dl = Math.min(L1 + L2 - 0.002, Math.max(0.4, len(d))); d = mul(norm(d), dl); const a = Math.acos(cl((L1 * L1 + dl * dl - L2 * L2) / (2 * L1 * dl))), dn = norm(d), side = norm(cross(dn, [0, 1, 0])), K = add(H, add(mul(dn, Math.cos(a) * L1), mul(side, kd * Math.sin(a) * L1)));
     return { K, A: add(H, d) }; }
@@ -548,20 +583,20 @@ const SAMAEL_GL = (() => {
           else { const b0 = bs[0] * sc, b1 = bs[1] * sc, b2 = bs[2] * sc; BX[0] = T[0] + (R[0] * b0 + R[1] * b1 + R[2] * b2); BX[1] = T[1] + (R[3] * b0 + R[4] * b1 + R[5] * b2); BX[2] = T[2] + (R[6] * b0 + R[7] * b1 + R[8] * b2); box(BX, bs[3] * sc * sk * 1.03 + 0.05); } }
         return g; };
       /* the gait and the body's frame */
-      const gal = cl(P.gal || 0), G = gait(P.ph || 0, cl(P.mv || 0), P.gaitK || 1, gal), feet = P.feet, MS = o.inst ? motion(o.inst, P) : null, dyn = MS || ZM, mvv = cl(P.mv || 0);
-      for (let i = 0; i < 4; i++) { const q = LGS[i], L = LEGS[i]; if (MS) { const f = MS.F[i]; q.bx = f.bx; q.by = f.by; q.lift = f.lift; q.pitch = f.pitch; q.load = f.ld * (L.f ? 1 : 0.8) * Math.max(0.35, mvv); }
+      const gal = cl(P.gal || 0), G = gait(P.ph || 0, cl(P.mv || 0), P.gaitK || 1, gal), feet = P.feet, MS = o.inst ? motion(o.inst, P, RIG0, LF) : null, dyn = MS || ZM, mvv = MS ? Math.min(1, MS.sp) : cl(P.mv || 0), BW = MS ? MS.B : null, wa = 1 - air;
+      for (let i = 0; i < 4; i++) { const q = LGS[i], L = LEGS[i]; q.roll = null; if (MS) { const f = MS.F[i]; q.bx = f.bx; q.by = f.by; q.lift = f.lift; q.pitch = f.fold; q.roll = f.roll; q.ext = f.ext; q.load = f.ld * (L.f ? 1 : 0.8) * Math.max(0.35, mvv); }
         else { const g2 = G[i], hm = homeOf(i, P); q.bx = hm[0] + g2.dx; q.by = hm[1]; q.lift = g2.lift; q.pitch = g2.pitch; q.load = g2.load; }
-        if (air > 0) { const hm = homeOf(i, P), tx = L.f ? hm[0] - 0.7 : hm[0] + 0.9, tz = (L.f ? 2.4 : 2.0) + met * 0.6; q.bx = lerp(q.bx, tx, air); q.by = lerp(q.by, hm[1] * (1 - 0.25 * met), air); q.lift = lerp(q.lift, tz, air); q.pitch = lerp(q.pitch, 1, air); q.load *= 1 - air; } }
-      let dip = 0, push = 0, wr = 0, wy = 0, wp = 0; for (let i = 0; i < 4; i++) { const L = LEGS[i], q = LGS[i], lf = cl(q.lift / 0.6) * (1 - air); if (L.f) dip += q.load * 0.14; else push += q.load * 0.06; wr -= lf * L.s * 0.022; wy -= lf * L.s * 0.07; wp += lf * (L.f ? 0.016 : -0.012); }
+        if (air > 0) { const hm = homeOf(i, P), tx = L.f ? hm[0] - 0.7 : hm[0] + 0.9, tz = (L.f ? 2.4 : 2.0) + met * 0.6; q.bx = lerp(q.bx, tx, air); q.by = lerp(q.by, hm[1] * (1 - 0.25 * met), air); q.lift = lerp(q.lift, tz, air); q.pitch = lerp(q.pitch, 1, air); if (q.roll != null) q.roll = lerp(q.roll, 0.6, air); q.load *= 1 - air; } }
+      let dip = 0, push = 0, wr = 0, wy = 0, wp = 0; for (let i = 0; i < 4; i++) { const L = LEGS[i], q = LGS[i], lf = cl(q.lift / 0.6) * (1 - air); if (MS) continue; if (L.f) dip += q.load * 0.14; else push += q.load * 0.06; wr -= lf * L.s * 0.022; wy -= lf * L.s * 0.07; wp += lf * (L.f ? 0.016 : -0.012); }
       const rear = cl(P.rear || 0), crouch = P.crouch || 0, sh = (P.shift || 0) + LF.shift * (1 - mvv) * (1 - rear);
-      const gph = P.ph || 0, rock = gal * mvv * (1 - air);   // (the gallop's rocking: the forehand rising as the hinds drive, the body bounding)
+      const gph = P.ph || 0, rock = MS ? 0 : gal * mvv * (1 - air);   // (the gallop's rocking: the forehand rising as the hinds drive, the body bounding)
       /* (v444 SL) it leans into its turns (the inside shoulder dropping, by the turn's rate and its speed), the spine flexes with the gallop's
          stride (the barrel gathering and stretching), its weight shifts fore and aft at rest, a landing squashes the body (P.squash), the
          Cataclysm shakes it */
       const squash = cl(P.squash || 0), lean = Math.max(-0.14, Math.min(0.14, -dyn.yr * mvv * 0.1)), shX = LF.shiftX * (1 - mvv) * (1 - rear), XSd = XS * (1 + 0.035 * rock * Math.sin(gph + 2.2));
-      const pitch = (P.pitch || 0) + dip * 0.11 - push * 0.4 + crouch * 0.06 - rear * 0.42 + (P.stagger || 0) * 0.08 + wp + dyn.sx * 0.07 + rock * 0.06 * Math.sin(gph + 0.6) + met * 0.12 + shX * 0.03 + squash * 0.04, bank = (P.bank || 0) + wr - dyn.sy * 0.06 - sh * 0.035 + lean + 0.006 * LF.shake;
-      const lift = (P.lift || 0) + LF.bob - (MS ? dip * 0.35 : dip) + dyn.sz * 1.9 - crouch * 0.55 + rear * 0.55 + rock * 0.32 * (0.5 + 0.5 * Math.sin(gph * 2 + 1.2)) + air * 0.6 + 0.55 + LZ - squash * 0.4;   // (+0.55: the body carried high on long legs)
-      const Mb = mm(rx(bank), ry(pitch)), tbo = [(P.dx || 0) + rear * -0.35 + dyn.sx * 0.85 + shX * 0.35, wy + dyn.sy * 0.55 + sh * 0.3, lift];
+      const pitch = (P.pitch || 0) + dip * 0.11 - push * 0.4 + crouch * 0.06 - rear * 0.42 + (P.stagger || 0) * 0.08 + wp + dyn.sx * 0.07 + rock * 0.06 * Math.sin(gph + 0.6) + met * 0.12 + shX * 0.03 + squash * 0.04 + (BW ? (BW.zh - BW.zf) / 7.6 * wa : 0), bank = (P.bank || 0) + wr + (BW ? (BW.rf * 0.7 + BW.rh * 0.3) * wa : 0) - dyn.sy * 0.06 - sh * 0.035 + lean + 0.006 * LF.shake;
+      const lift = (P.lift || 0) + LF.bob - (MS ? dip * 0.35 : dip) + dyn.sz * 1.9 - crouch * 0.55 + rear * 0.55 + rock * 0.32 * (0.5 + 0.5 * Math.sin(gph * 2 + 1.2)) + air * 0.6 + 0.55 + LZ - squash * 0.4 + (BW ? ((BW.zf + BW.zh) * 0.5 + BW.rise * 0.45) * wa : 0);   // (+0.55: the body carried high on long legs)
+      const Mb = BW ? mm(rz((BW.yf * 0.6 + BW.yh * 0.4 + (BW.sf - BW.sh) / 7.6) * wa), mm(rx(bank), ry(pitch))) : mm(rx(bank), ry(pitch)), tbo = [(P.dx || 0) + rear * -0.35 + dyn.sx * 0.85 + shX * 0.35, wy + (BW ? (BW.sf + BW.sh) * 0.5 * wa : 0) + dyn.sy * 0.55 + sh * 0.3, lift];
       const BP = p => add(add(mv(Mb, sub([BODYC[0] + (p[0] - BODYC[0]) * XSd, p[1], p[2]], BODYC)), BODYC), tbo), BR = R => mm(Mb, R);
       const br = LF.breath * 0.014, bry = LF.breath * 0.026 + squash * 0.05, brz = br - squash * 0.07, trem = (heat * 0.012 + cl(P.mech || 0) * 0.006) * Math.sin(t * 61) + 0.018 * LF.shake;   // (the armour's vibration as the reactor nears critical)   (v444 SL: the chest and flanks swelling with each breath)
       const out = { hornTips: [], hornRings: [], hornSegs: [], eyes: [], feet: [], vents: [], jets: [], fparts: [], dorsal: [] };
@@ -619,7 +654,7 @@ const SAMAEL_GL = (() => {
         for (let j = 0; j < nr; j++) { const Rb = RIB[j]; for (const s of [1, -1]) { const Mi = s > 0 ? I3 : MY, rp = 0.07 * Math.sin(t * 4.3 + j * 1.9 + s * 0.7) * (1 + mvv + heat), sw = Math.sin(t * (1.6 + 0.3 * j) + j * 1.7 + s) * 0.14 + rp, sw2 = Math.sin(t * 1.1 + j * 2.3 - s) * 0.1 + rp * 0.6, root = bodyPt(Rb.x, Math.PI / 2 - Rb.a, -0.05);   // (v444 SL: rp, a quicker ripple, wilder at speed and in the Cataclysm)
           put(M.rib[Rb.v], BR(mm(Mi, mm(rz(-0.3 - sw2 - 0.15 * mvv), ry(-0.05 + sw * 0.6 + 0.1 * mvv)))), BP([root[0], s * root[1], root[2]]), rl * (0.9 + 0.1 * Math.sin(t * 2.3 + j) + 0.05 * Math.sin(t * 5.1 + j * 2.7 + s)), glow + 0.6 + heat, { alpha: 0.99, noInk: true, disK: 1.3 }, 0.6); } } }
       /* ---- the neck and head: low and forward; the head dips (P.head +), looks about, leads into turns, steadies its gaze ---- */
-      const lead = Math.max(-0.35, Math.min(0.35, dyn.yr * 0.3)), hd = (P.head || 0) + LF.head + LF.neckH * (1 - mvv) - wp * 1.2 - dyn.sx * 0.12 + rock * 0.08 * Math.sin(gph), look = (P.look || 0) + LF.look + LF.neckL * (1 - mvv) + lead - bank * 0.8, stg = P.stagger || 0;
+      const lead = BW && P.turn != null ? BW.lead : Math.max(-0.35, Math.min(0.35, dyn.yr * 0.3)), hd = (P.head || 0) + (BW ? (BW.nod + BW.head) * 0.6 * wa : 0) + LF.head + LF.neckH * (1 - mvv) - wp * 1.2 - dyn.sx * 0.12 + rock * 0.08 * Math.sin(gph), look = (P.look || 0) + LF.look + LF.neckL * (1 - mvv) + lead - bank * 0.8, stg = P.stagger || 0;
       const tilt = LF.neckL * 0.7 * (1 - mvv) + 0.25 * lean;   // (v444 SL: the head cocked as it glances about, and into a turn)
       const HP = add(HEADP, [0.3 * hd + 0.4 * met, -wy * 0.6 - sh * 0.15, -0.75 * hd + 0.1 * stg - dyn.sz * 1.1 + met * 0.5 + 0.06 * LF.breath]), Rh = mm(rz(look * 0.6), mm(rx(-bank * 0.7 + tilt), ry(0.14 + 0.45 * hd - 0.25 * stg - 0.15 * met))), hpW = BP(HP), RhW = BR(Rh), RhS = mm(Rh, scl3(HS));
       for (let i = 0; i < 5; i++) { const u = (i + 0.5) / 5, a = NECK0, b = add(HP, mv(RhS, [-0.55, 0, 0.1])), m3 = lerp3(a, b, u); m3[2] += 0.18 * Math.sin(Math.PI * u) * (1 - hd * 0.5);
@@ -665,7 +700,6 @@ const SAMAEL_GL = (() => {
       /* ---- the tail: a chain lagging behind the body (its spring and the motion's chain), its blade ---- */
       const Sp = o.inst && o.inst.smS ? o.inst.smS : null, tsw = (P.tail || 0) + LF.tail + (Sp ? Sp[0] : 0), tup = LF.tailY + (Sp ? Sp[2] : 0) + met * 0.8;
       { const n = 13;
-        if (MS && MS.h > 0) { const d0 = tsw - Math.max(-0.5, Math.min(0.5, dyn.yr * 0.45)) + dyn.sy * 0.7, d1 = tup - dyn.sz * 1.8 + dyn.sx * 0.35; for (let i = 0; i < n; i++) { const r2 = Math.min(1, MS.h * (11 - i * 0.75)); MS.tail[i] += ((i ? MS.tail[i - 1] : d0) - MS.tail[i]) * r2; MS.tailP[i] += ((i ? MS.tailP[i - 1] : d1) - MS.tailP[i]) * r2; } }
         const tA = i => (MS ? MS.tail[i] : tsw), tP = i => (MS ? MS.tailP[i] : tup);
         // (long and curling, as the concept: out and down from the rump, then curling back up at its end)
         let p = TAIL0, R = mm(rz(tA(0) * 0.25), ry(-0.35 - tP(0) * 0.35));
@@ -676,12 +710,12 @@ const SAMAEL_GL = (() => {
       for (let i = 0; i < 4; i++) {
         const L = LEGS[i], s = L.s, Mi = s > 0 ? I3 : MY, H = BP([L.x, s * L.hy, L.z]), g2 = LGS[i], fo = feet && feet[i] ? feet[i] : null, hh = HOOFH * L.hs;
         let fx = g2.bx + (fo ? fo[0] : 0), fz = g2.lift + (fo ? fo[2] : 0); if (L.f && rear > 0) { fx += rear * 1.2; fz = Math.max(fz, rear * 2.6); }
-        const footY = g2.by + s * (fo ? fo[1] : 0), Fh = [fx, footY, hh + fz];
-        const flex = cl(g2.pitch), ca = L.ca + (L.f ? 1.25 : -0.55) * flex + (P.crouch || 0) * (L.f ? 0.06 : -0.12), J = add(Fh, [Math.sin(ca) * L.LC, 0, Math.cos(ca) * L.LC]);
+        const footY = g2.by + s * (fo ? fo[1] : 0), r0 = g2.roll || 0, pv = (r0 > 0 ? 0.62 : -0.5) * L.hs, Fh = [fx + pv * (1 - Math.cos(r0)) + hh * Math.sin(r0), footY, hh * Math.cos(r0) + fz + pv * Math.sin(r0)];
+        const flex = cl(g2.pitch), rl = g2.roll == null ? null : g2.roll, th = rl == null ? 0 : Math.atan2(L.x * XS - fx, 6.6), ca = L.ca + (rl == null ? (L.f ? 1.25 : -0.55) * flex : (L.f ? 1.2 : 0.55) * flex + th * 0.5 + rl * 0.25) + (P.crouch || 0) * (L.f ? 0.06 : -0.12), J = add(Fh, [Math.sin(ca) * L.LC, 0, Math.cos(ca) * L.LC]);
         const IK = ik(H, J, L.L1, L.L2, L.kd), Rt = segR(H, IK.K), Rs = segR(IK.K, IK.A), Rc = segR(IK.A, Fh);
         const W1 = [L.w, 0, 0, 0, L.w, 0, 0, 0, L.L1 / LMESH], W2 = [L.w, 0, 0, 0, L.w, 0, 0, 0, L.L2 / LMESH], W3c = [L.w, 0, 0, 0, L.w, 0, 0, 0, len(sub(Fh, IK.A)) / LMESH];
         put(M.thigh, mm(mm(Rt, W1), Mi), H, 1, glow, null, 0.15); put(M.shin, mm(mm(Rs, W2), Mi), IK.K, 1, glow, null, 0.13); put(M.cannon, mm(mm(Rc, W3c), Mi), IK.A, 1, glow, null, 0.11);
-        const airH = sstep(0.0, 0.2, fz), hoofR = airH > 0.001 ? mm(ry(-(L.f ? 0.9 : 0.4) * flex * airH), Mi) : Mi; put(M.hoof, hoofR, Fh, L.hs, glow, null, 0.1);
+        const airH = sstep(0.0, 0.2, fz), hoofR = rl != null ? mm(ry(rl), Mi) : airH > 0.001 ? mm(ry(-(L.f ? 0.9 : 0.4) * flex * airH), Mi) : Mi; put(M.hoof, hoofR, Fh, L.hs, glow, null, 0.1);
         // the actuator: from the upper leg's back to the lower leg's: a piston that compresses as the joint folds
         const a1 = add(H, mv(mm(Rt, W1), [-0.5 * -L.kd, s * 0.4, -0.45])), a2 = add(IK.K, mv(mm(Rs, W2), [-0.35 * -L.kd, s * 0.36, -1.05])), dv = sub(a2, a1), dl = len(dv), dn = norm(dv), Rp = frameZ(dn), Rx = [Rp[2], Rp[0], Rp[1], Rp[5], Rp[3], Rp[4], Rp[8], Rp[6], Rp[7]], pw = L.w * 0.8;
         if (false) put(M.pS, mm(Rx, [dl * 0.56 / pw, 0, 0, 0, 1, 0, 0, 0, 1]), a1, pw, glow, null, 0.14); if (false) put(M.pR, mm(Rx, [dl * 0.62 / pw, 0, 0, 0, 1, 0, 0, 0, 1]), add(a2, mul(dn, -dl * 0.62)), pw, glow, null, 0.14);
@@ -762,7 +796,7 @@ const SAMAEL_GL = (() => {
     } catch (e) { fail(e); return false; }
   }
   if (typeof window !== 'undefined') setTimeout(() => { try { if (!HDX()) warm0(); } catch (e) {} }, 1700);   // (prepared at load, in idle time)
-  return { usable, warm, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v646 HD: for a loading screen */, under(c, o) { const h = HDX(); return !!h && h.under(c, o); }, get hd() { return !!HDX(); }, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, gait, footfalls, springs, motion, profile, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, XS, CORE, BODYC, NHF, HK,
+  return { usable, warm, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v646 HD: for a loading screen */, under(c, o) { const h = HDX(); return !!h && h.under(c, o); }, get hd() { return !!HDX(); }, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, gait, springs, motion, heading, profile, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, XS, CORE, BODYC, NHF, HK,
     swingOf, legOff, ready: () => !!(D && D.ready), get up() { return !!(D && D.up); }, get nv() { return D ? D.nv : 0; }, get off() { return NOGL; } };
 })();
 if (typeof self !== 'undefined') self.SAMAEL_GL = SAMAEL_GL;

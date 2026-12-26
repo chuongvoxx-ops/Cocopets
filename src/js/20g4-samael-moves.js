@@ -42,7 +42,7 @@ const SAMAEL_MOVES = (() => {
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - Math.pow(1 - cl(u), 3), ein = u => cl(u) * cl(u);
   const bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t)), settle = (t, t0, f, k) => (t > t0 ? Math.exp(-(t - t0) * k) * Math.sin((t - t0) * f) : 0);
   const angD = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-  const FSY = 0.55, BIG = 1.1;   // (v435 SM concept2: the long body: drawn a little smaller so it stays on a phone screen)
+  const FSY = 0.55, SEF = Math.sin(0.62) /* v654: how much of the way up the screen the models' floor shows (02f5 SE) */, BIG = 1.1;   // (v435 SM concept2: the long body: drawn a little smaller so it stays on a phone screen)
   /* ---- the numbers (damage multipliers times the Anima's power P = the pet's attack x ANIMA_POWER[form] (x 2 awakened); [a, b, c] by form) ---- */
   const CFG = {
     life: 30,                                                        // its active time (s), whatever its form
@@ -165,8 +165,7 @@ const SAMAEL_MOVES = (() => {
     /* model units -> tiles */
     const HT = [0, 18.5, 19.3, 20.1];   // (v435 SM: the model's heights, as SAMAEL_GL.HEIGHT)
     const u2t = a => { const aw = a.st === 'awaken' || (UL && UL.a === a), kv = aw ? 3 : kOf(a), G = GLS(); return ANIMA_SIZE[kv] * (aw ? 1.18 : 1) * BIG / ((G && G.HEIGHT) || HT)[kv]; };
-    const stride = a => ((GLS() && GLS().STRIDE) || 2.9) * u2t(a);
-    function footW(a, i) { const G = GLS(), L = G ? G.LEGS[i] : { x: i < 2 ? 2.5 : -2.7, s: i % 2 ? -1 : 1, fy: 1.4 }, u = u2t(a), y = a.sm.yaw, mx = L.x * ((G && G.XS) || 1), my = L.s * L.fy; return { x: a.x + (mx * Math.cos(y) - my * Math.sin(y)) * u, y: a.y + (mx * Math.sin(y) + my * Math.cos(y)) * u, f: !!L.f }; }
+    function footW(a, i) { const M = a.smM; if (M && M.F) { const f = M.F[i], u = u2t(a); return { x: a.x + f.gx / M.U * u, y: a.y + f.gy / M.U * u * SEF, f: i < 2 }; } const G = GLS(), L = G ? G.LEGS[i] : { x: i < 2 ? 2.5 : -2.7, s: i % 2 ? -1 : 1, fy: 1.4 }, u = u2t(a), y = a.sm.yaw, mx = L.x * ((G && G.XS) || 1), my = L.s * L.fy; return { x: a.x + (mx * Math.cos(y) - my * Math.sin(y)) * u, y: a.y + (mx * Math.sin(y) + my * Math.cos(y)) * u, f: !!L.f }; }
     const frontOf = (a, d) => ({ x: a.x + Math.cos(a.sm.yaw) * d, y: a.y + Math.sin(a.sm.yaw) * d });
     /* ---- its power: the Anima's, times the Cataclysm State's; every blow builds Ruin Pressure (a broken shield more), burns in the Cataclysm ---- */
     const pw = a => H.P(a) * (a.sm && a.sm.cata > 0 ? CFG.ruin.dmgK : 1);
@@ -194,13 +193,13 @@ const SAMAEL_MOVES = (() => {
       moveBy(a, ab.vx * dt, ab.vy * dt);
     }
     function moveBy(a, mx, my) { const ab = a.sm, p = X.walkPoint(a.x + mx, a.y + my, { r: 0.6, mv: 0, x: a.x, y: a.y }), dd = Math.hypot(p.x - a.x, p.y - a.y); a.x = p.x; a.y = p.y;
-      const ph0 = ab.ph; ab.ph += dd / Math.max(0.05, stride(a) * (ab.gk || 1) * Math.max(0.3, ab.mv)) * TAU; footfalls(a, ph0, ab.ph); return dd; }
-    function footfalls(a, ph0, ph1) { const G = GLS(); if (!G) return; const ab = a.sm, A = ab.act;
-      for (const f of G.footfalls(ph0, ph1, ab.gal)) { const p = footW(a, f.i), big = A && A.kind === 'charge' && A.rt > A.wind;
-        if (big) { FX.push({ kind: 'crack', x: p.x, y: p.y, R: 0.9, t: 0, life: 1.6, seed: Math.random() * 50, heat: 1.1 }); sparks(p.x, p.y, 3, 1.2); X.shake(2.5, 0.08); }
-        if (ab.mv > 0.2) FX.push({ kind: 'foot', x: p.x, y: p.y, R: big ? 1.2 : f.f ? 0.85 : 0.65, t: 0, life: big ? 0.9 : 0.7, seed: Math.random() * 50, f: f.f ? 1 : 0, big: big ? 1 : 0 });
-        if (f.f && ab.mv > 0.45) { X.shake(0.8 + ab.mv * 1.2, 0.06); if (ab.thudT <= 0) { sfx('thud'); ab.thudT = 0.45; } } } }
-    function idleSteps(a) { const ab = a.sm, M = a.smM; if (!M || M.n === ab.sn) return; ab.sn = M.n; for (const s of M.steps) if (s.idle || s.land) { const p = footW(a, s.i); FX.push({ kind: 'foot', x: p.x, y: p.y, R: s.land ? 1.0 : s.f ? 0.6 : 0.5, t: 0, life: 0.7, seed: Math.random() * 50, f: s.f ? 1 : 0, small: s.land ? 0 : 1, big: s.land ? 1 : 0 }); } }
+      return dd; }
+    /* v654: the hooves tell when they land and where (02f5 `motion`, M.steps): dust and a glowing print under the hoof itself, a thud and a small tremor for the heavy fore ones; a charge cracks the floor */
+    function hoofs(a) { const ab = a.sm, M = a.smM; if (!M || M.n === ab.sn) return; ab.sn = M.n; const A = ab.act, u = u2t(a), big = !!(A && A.kind === 'charge' && A.rt > A.wind && M.gw > 0.3);
+      for (const s of M.steps) { const x = M.tx + s.x * u, y = M.ty + s.y * u * SEF, sd = (M.n * 7.31 + s.i * 3.7) % 50, soft = s.idle && !s.land;
+        if (big) { FX.push({ kind: 'crack', x, y, R: 0.9, t: 0, life: 1.6, seed: sd, heat: 1.1 }); sparks(x, y, 3, 1.2); X.shake(2.5, 0.08); }
+        FX.push({ kind: 'foot', x, y, R: s.land ? 1.0 : big ? 1.2 : (s.f ? 0.8 : 0.62) * (soft ? 0.72 : 1), t: 0, life: big ? 0.9 : 0.75, seed: sd, f: s.f ? 1 : 0, small: soft ? 1 : 0, big: big || s.land ? 1 : 0 });
+        if (s.f && !soft && !s.land && !(UL && UL.a === a)) { X.shake(0.8 + Math.min(1, M.sp / 2) * 1.2, 0.06); if (ab.thudT <= 0) { sfx('thud'); ab.thudT = 0.3; } } } }
     function guard(a, dt) {
       if (H.stand) { a.sm.vx *= 1 - Math.min(1, dt * 4); a.sm.vy *= 1 - Math.min(1, dt * 4); return; }
       const ab = a.sm, side = a.side || -1, dp = Math.hypot(me.x - a.x, me.y - a.y);
@@ -356,8 +355,10 @@ const SAMAEL_MOVES = (() => {
       const c0 = Math.cos(ab.yaw); a.face = c0 >= 0 ? 1 : -1; a.fk = 1;
       const vx = ab.vx || 0, vy = ab.vy || 0; ab.ax = lerp(ab.ax, (vx - ab.lvx) / Math.max(dt, 1e-3), 0.3); ab.ay = lerp(ab.ay, (vy - ab.lvy) / Math.max(dt, 1e-3), 0.3); ab.lvx = vx; ab.lvy = vy;
       if (G) G.springs(a, ab.ax, ab.ay, dt);
-      if (!A && !inU) { ab.mv += ((Math.hypot(vx, vy) / 2.0) - ab.mv) * Math.min(1, dt * 4); ab.gal += ((ab.mv > 0.8 ? 0.6 : 0) - ab.gal) * Math.min(1, dt * 3); } ab.mv = cl(ab.mv);
-      a.smP = Object.assign(base, pz, { k: kv, t: a.at || 0, yaw: ab.yaw + (inU ? tg.yawOff || 0 : 0), ph: ab.ph, mv: inU ? 0 : ab.mv, gal: inU ? 0 : ab.gal, feet: pz.feet, asm: tg.asm == null ? 1 : tg.asm, dis: tg.dis || 0, live: pz.live, gaitK: ab.gk || 1 });
+      if (!A && !inU) { ab.mv += ((Math.hypot(vx, vy) / 2.0) - ab.mv) * Math.min(1, dt * 4); ab.gal *= 1 - Math.min(1, dt * 6); } ab.mv = cl(ab.mv);
+      /* v654: the yaw he is drawn with follows the rules' own (a spring: quick in a power, heavy at a walk); `turn`: how far he still has to come round, for the head to lead; tx, ty, tu: where he is, for his hooves */
+      const run = A && A.kind === 'charge' && ab.yawT != null, vy0 = !inU && G && G.heading ? G.heading(ab, run ? ab.yawT : ab.yaw, dt, A ? 14 : 8) : ab.yaw, left = !inU && ab.yawT != null ? angD(Math.atan2(Math.sin(ab.yawT) / SEF, Math.cos(ab.yawT)), vy0) : 0; if (inU) { ab.hy = ab.yaw + (tg.yawOff || 0); ab.hv = 0; }
+      a.smP = Object.assign(base, pz, { k: kv, t: a.at || 0, yaw: inU ? ab.yaw + (tg.yawOff || 0) : vy0, turn: left, tx: a.x, ty: a.y, tu: 1 / u2t(a), ph: ab.ph, mv: inU ? 0 : ab.mv, gal: inU ? 0 : ab.gal, feet: pz.feet, asm: tg.asm == null ? 1 : tg.asm, dis: tg.dis || 0, live: pz.live, gaitK: ab.gk || 1 });
     }
     /* ---- the fighter's loop (20g's tick, in its 'fight'). Its time counts only once it is combat-ready (the entrance's roar done) ---- */
     function tick(a, dt) {
@@ -437,7 +438,7 @@ const SAMAEL_MOVES = (() => {
         if (ab.cata > 0) { ab.cata -= dt; ab.cataT += dt; if (ab.cata <= 0) { ab.cata = 0; ab.ruin = CFG.ruin.after; } }
         if (ab.over > 0) { ab.over -= dt; ab.overTick -= dt; if (ab.overTick <= 0 && a.st === 'fight') { ab.overTick = CFG.over.tick; area(a, a.x, a.y, CFG.over.r, pw(a) * CFG.over.dmg, { dot: true, burn: true, dotC: COL.hot }); }
           if (ab.over <= 0) { ab.over = 0; for (const f of FX) if (f.kind === 'corona' && f.a === a) f.life = f.t + 0.5; } }
-        poseOf(a, dtReal); idleSteps(a); released = false; }
+        poseOf(a, dtReal); hoofs(a); released = false; }
       if (UL) { if (!L.includes(UL.a)) endUL(false); else stepUL(dtReal); }
       for (let i = FX.length - 1; i >= 0; i--) { const f = FX[i]; f.t += f.cine ? dtReal : dt;
         if (f.kind === 'spark' || f.kind === 'rock') { const tt = Math.max(0, dt); f.x += f.vx * tt; f.y += f.vy * tt; f.vz -= 16 * tt; f.z += f.vz * tt; if (f.z < 0) { f.z = 0; f.vz *= -0.25; f.vx *= 0.5; f.vy *= 0.5; } }
