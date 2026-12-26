@@ -52,4 +52,4 @@ And, for every boss: "Whatever you did to make the sarrukh fight so stable, reme
 - If you work with helpers: one part each, own branch, and one person who joins and looks.
 
 ## Also in this branch: v654 (not released, being tested apart from Rift 5)
-New room hazards for Rifts 3 and 4, a faster Rift 4 (walking and crossings), Samael's new ultimate and stride. If `main` has moved past v653 when you start, merge `main` in first.
+New room hazards for Rifts 3 and 4, a faster Rift 4 (walking and crossings), Samael's new ultimate and stride: tested on its own on 2026-12-27, waiting for the owner's yes. If `main` has moved past v653 when you start, merge `main` in first (keep both sides of docs/NOTES.md; `vNEXT` marks of v654 become `v654`).
