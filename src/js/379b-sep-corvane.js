@@ -28,7 +28,7 @@
     ['ray', 256, 44, P.ray([HOT, GOLD, DEEP])], ['star', 96, 96, P.star([HOT, GOLD, DEEP])], ['glow', 96, 96, P.glow([HOT, GOLD, DEEP])], ['line', 256, 26, P.line([HOT, GOLD, DEEP])]]);
 
   AF_BOSS.guest('corvane', {
-    r: 1.0, tall: 0.95, speed: 3.0, turn: 2.8, far: 8, leash: 13, cycle: 6,
+    r: 1.0, tall: 0.95, solid: true, speed: 3.0, turn: 2.8, far: 8, leash: 13, cycle: 6,
     col: { tell: '#F2C35A', edge: '#6A4A16', body: '#C9D4EA', bar: '#D9A441' },
     policy: [{ when: 'open', late: true, alt: [5, 2] }, { when: 'open', alt: [1, 3, 2] }, { after: 1, m: 0 }, { when: 'contact', alt: [0, 4] }, { after: 0, m: 4 }, { when: 'far', alt: [1, 3] }, { when: 'flanked', m: 4 }, { after: 3, m: 2 }],
     fallback: [3, 1, 2, 4, 0],

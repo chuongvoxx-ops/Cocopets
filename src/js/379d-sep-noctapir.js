@@ -31,7 +31,7 @@
   function breathPic(sd) { return (x, w, h) => { const c = h / 2; for (let i = 0; i < 60; i++) { const u = hash(i + sd), v = (hash(i * 3 + sd) - 0.5) * 1.5, X = w * (0.05 + 0.9 * u), Y = c + v * c * 0.92 * u, q = h * (0.05 + 0.15 * u), g = x.createRadialGradient(X, Y, 0, X, Y, q), al = 0.20 * Math.pow(1 - Math.abs(v) / 0.8, 0.8) * (u > 0.85 ? (1 - u) / 0.15 : 1); g.addColorStop(0, `rgba(${[AQ, DEEP, ROSE[1], HOT][i % 4]},${max(0, al)})`); g.addColorStop(1, `rgba(${DEEP},0)`); x.fillStyle = g; x.fillRect(X - q, Y - q, q * 2, q * 2); } speck(x, w, h, 760, sd, (i, H) => { const u = Math.pow(H(1), 0.75), v = (H(2) + H(5) - 1); return [w * u, c + v * c * 0.94 * u, (0.3 + 0.7 * H(3)) * (1 - Math.abs(v)) * (u > 0.88 ? (1 - u) / 0.12 : 1), 0.7 + 1.6 * H(4)]; }); }; }
 
   AF_BOSS.guest('noctapir', {
-    r: 1.15, tall: 0.35, speed: 2.6, turn: 2.6, far: 8, leash: 13, cycle: 6,
+    r: 1.15, tall: 0.35, solid: true, speed: 2.6, turn: 2.6, far: 8, leash: 13, cycle: 6,
     col: { tell: '#9FE3E0', edge: '#1E5A66', body: '#FF9FC8', bar: '#6FC9D6' },
     policy: [{ when: 'open', late: true, alt: [5, 1] }, { when: 'open', alt: [0, 3, 1] }, { after: 3, m: 1 }, { when: 'contact', alt: [4, 2] }, { after: 1, m: 4 }, { when: 'far', alt: [0, 3] }, { when: 'flanked', m: 2 }, { after: 0, m: 3 }],
     fallback: [1, 0, 3, 2, 4],
