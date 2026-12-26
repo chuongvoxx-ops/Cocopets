@@ -95,11 +95,11 @@ const PERF = (() => {
   let cp = 0, cpF = 0, cpAcc = 0;   // (GPU layers copied onto the canvas: this frame, the last frame, a running sum for the benchmark)
   /* the arcade's drawn frame: its timestamp and its JavaScript parts (update, drawing, the lens) */
   function frame(ms, upd, draw, post) { const iv = last ? ms - last : 0; last = ms; IV[head] = iv; JS[head * 3] = upd; JS[head * 3 + 1] = draw; JS[head * 3 + 2] = post; head = (head + 1) % N; if (n < N) n++;
-    cpF = cp; cpAcc += cp; cp = 0; if (W.on) watchFrame(iv, upd + draw + post); /* vNEXT */ if (B) benchFrame(iv, upd, draw, post); return iv; }
+    cpF = cp; cpAcc += cp; cp = 0; if (W.on) { if (st.fps && st.fpsD) watchFrame(iv, upd + draw + post); else watch(false); } /* vNEXT */ if (B) benchFrame(iv, upd, draw, post); return iv; }
   const copy = () => { cp++; };
   /* ---- (vNEXT) what a slow moment consists of: only while the detailed readout is on (st.fpsD; the counting itself costs a little then) ----
-     GL a>b x.x  WebGL canvases copied onto a 2D one this frame, each after new GL work (a wait), and the screens they hold (the whole canvas comes over, not the box drawn)
-     2D a>b x.x  2D canvases written and then drawn in the same frame (Safari copies them whole), in screens
+     GL n×s  WebGL canvases copied onto a 2D one this frame, each after new GL work (a wait), and the screens they hold (the whole canvas comes over, not the box drawn)
+     2D n×s  2D canvases written and then drawn in the same frame (Safari copies them whole), in screens
      The worst frame of the last ten seconds is kept (a screenshot is always late): its time, its script time, these counts, and which skills were out */
   const W = { on: false, gl: 0, glA: 0, cv: 0, cvA: 0, img: 0, sz: 0, w: null, wAt: 0, cur: null, KIND: null, OLD: [] };
   function watch(on) { if (on === W.on || typeof CanvasRenderingContext2D === 'undefined') return; W.on = on; if (!on) { for (const [P, k, f] of W.OLD) P[k] = f; W.OLD.length = 0; return; }
@@ -110,10 +110,10 @@ const PERF = (() => {
     for (const G of [typeof WebGL2RenderingContext !== 'undefined' && WebGL2RenderingContext.prototype, typeof WebGLRenderingContext !== 'undefined' && WebGLRenderingContext.prototype]) if (G) { wrap(G, 'bindFramebuffer', o => function (t, f) { if (t !== 0x8CA8) kind(this.canvas).f = !!f; return o.apply(this, arguments); }); for (const k of ['drawArrays', 'drawElements', 'clear', 'blitFramebuffer']) wrap(G, k, o => function () { const q = kind(this.canvas); q.gl = true; if (!q.f) q.d = true; /* (drawn into a texture: the canvas stays as it was) */ return o.apply(this, arguments); }); } }
   function watchFrame(iv, js) { let F = null; try { F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; } catch (e) {} const now = performance.now(), pn = F ? F.stats.frames : 0, A = typeof AF_ART !== 'undefined' && AF_ART ? AF_ART : null, lv = A ? A.S.live : 0, scr = Math.max(1, arcCanvas.width * arcCanvas.height);
     const q = { iv, js, gl: W.gl, glA: W.glA / scr, cv: W.cv, cvA: W.cvA / scr, img: W.img, pass: Math.max(0, pn - (W.pn || 0)), scr: FXB.ess, lv: Math.max(0, lv - (W.lv || 0)), e: GQ.ease ? GQ.ease() : 1, who: '' }; W.pn = pn; W.lv = lv; W.gl = W.glA = W.cv = W.cvA = W.img = 0; W.cur = q;
-    if (iv > 0 && iv < 1000 && (!W.w || iv >= W.w.iv || now - W.wAt > 10000)) { try { const D = arc.game && arc.game._dbg; if (D) { const k = [...new Set(D.ELEM.fx.map(f => f.key || '?').concat(D.AN ? D.AN.S.list.map(a => a.id) : []))]; q.who = k.slice(0, 4).join('+').slice(0, 44); const b = D.FD && D.FD.FX && D.FD.FX.m; if (b && b.act) q.who += ' @' + b.act; } } catch (e) {} W.w = q; W.wAt = now; } }
-  const say = q => `GL ${q.gl}× ${q.glA.toFixed(1)} · 2D ${q.cv}× ${q.cvA.toFixed(1)} · live ${q.lv} · pass ${q.pass} ${q.scr.toFixed(1)} · img ${q.img}`;
+    if (iv > 0 && iv < 1000 && (!W.w || iv >= W.w.iv || now - W.wAt > 10000)) { try { const D = arc.game && arc.game._dbg; if (D) { const k = [...new Set(D.ELEM.fx.map(f => String(f.key || '?').replace(/[BF]$/, '')).concat(D.AN ? D.AN.S.list.map(a => a.id) : []))]; q.who = k.slice(0, 5).join(' ').slice(0, 52); const b = D.FD && D.FD.FX && D.FD.FX.m; q.act = b && b.act || ''; } } catch (e) {} W.w = q; W.wAt = now; } }
+  const say = q => `GL ${q.gl}×${q.glA.toFixed(1)} 2D ${q.cv}×${q.cvA.toFixed(1)} live ${q.lv} pass ${q.pass}/${q.scr.toFixed(1)} img ${q.img}`;
   function stackLines() { const q = W.cur; if (!q) return []; let kit = ''; try { if (typeof AF_ART !== 'undefined' && AF_ART) { const m = AF_ART.mem(), s = AF_ART.sheetStats; kit = `kit ${(m.total / 1e6).toFixed(0)}/${(m.cap / 1e6).toFixed(0)} MB${s && s.slots ? ` · sheet ${s.slots}` : ''}`; } } catch (e) {}
-    const w = W.w; return [`now ${say(q)}`, `ease ${q.e.toFixed(2)}${EASE.even ? ' · even 30' : ''} · ${kit}`].concat(w && w.iv > 25 ? [`worst ${w.iv.toFixed(0)} ms (js ${w.js.toFixed(0)}, ease ${w.e.toFixed(2)}) ${w.who}`, `  ${say(w)}`] : []); }
+    const w = W.w; return [`now ${say(q)}`, `ease ${q.e.toFixed(2)}${EASE.even ? ' · even 30' : ''} · ${kit}`].concat(w && w.iv > 25 ? [`worst ${w.iv.toFixed(0)} ms · js ${w.js.toFixed(0)} · ease ${w.e.toFixed(2)} ${w.act}`, say(w)].concat(w.who ? [w.who] : []) : []); }
   function stats(span) {   // the last span ms of drawn frames
     const v = [], u = [], d = [], p = []; let t = 0, o33 = 0, o50 = 0;
     for (let k = 1; k <= n; k++) { const i = (head - k + N) % N, x = IV[i]; if (!(x > 0)) continue; t += x; if (t > span) break; v.push(x); u.push(JS[i * 3]); d.push(JS[i * 3 + 1]); p.push(JS[i * 3 + 2]); if (x > 33.4) o33++; if (x > 50) o50++; }
@@ -337,6 +337,6 @@ const FXB = (() => {
     let w = 1; if (x != null) { const d = Math.hypot(x - cx, y - cy) * rd; if (d > 0.5) w += (d - 0.5) * 1.6; } if (a != null && a < 0.35) w += 0.35;
     if (h * w < k) return true; cut++; return false; }
   const keep = (o, tier, px2, x, y, a) => keepH(o.__fh != null ? o.__fh : (o.__fh = own()), tier, px2, x, y, a);
-  return { begin, keep, keepH, get on() { return on && performance.now() - fr < 500; } /* (only within a fight's frames: a picture drawn elsewhere, a studio, a menu, is never thinned) */, get k() { return K; }, get ess() { return ess; }, line() { return `fx ${used.toFixed(1)}/${lim} scr (layers ${ess.toFixed(1)}) · thinned ${cutP}/${nP}${on && K[0] < 0.999 ? ' · ' + K.map(v => Math.round(v * 100)).join('/') + '%' : ''}${on ? '' : ' · off'}${SURGE.step ? ' · pile ' + Math.round(SURGE.k() * 100) + '%' : ''}`; }, state: () => ({ on, lim, ess, used, n, cut, nP, cutP, k: K.slice(), dem: DP.slice() }) };
+  return { begin, keep, keepH, get on() { return on && performance.now() - fr < 500; } /* (only within a fight's frames: a picture drawn elsewhere, a studio, a menu, is never thinned) */, get k() { return K; }, get ess() { return ess; }, line() { return `fx ${used.toFixed(1)}/${+lim.toFixed(1)} scr (layers ${ess.toFixed(1)}) · thinned ${cutP}/${nP}${on && K[0] < 0.999 ? ' · ' + K.map(v => Math.round(v * 100)).join('/') + '%' : ''}${on ? '' : ' · off'}${SURGE.step ? ' · pile ' + Math.round(SURGE.k() * 100) + '%' : ''}`; }, state: () => ({ on, lim, ess, used, n, cut, nP, cutP, k: K.slice(), dem: DP.slice() }) };
 })();
 if (typeof self !== 'undefined') { self.GQ = GQ; self.PERF = PERF; self.FXB = FXB; self.SURGE = SURGE; self.EASE = EASE; /* vNEXT */ /* v440 SQ */ }
