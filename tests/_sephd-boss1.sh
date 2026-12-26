@@ -1,0 +1,3 @@
+#!/bin/bash
+# (HD sepulchre, boss 1) the art studio with Threnn's fight:  SHEET=tests/_sephd-boss1-sheet.js|-fight.js tests/_sephd-boss1.sh out.png 'SHOTS'
+cd "$(dirname "$0")/.." && SHOTS="$2" exec /home/claude/work/slot-art.sh node tools/forest/art-studio.js "$1" ${SHEET:-tests/_sephd-boss1-sheet.js} tests/_dunhd-boss1-stubs.js tests/_sephd-boss1-stubs.js src/js/20x2-ambrel-gl.js src/js/20z1-rift-fiend-sepulchre-1.js src/js/20z1a-threnn-gl.js src/js/30g5a-forest-orivane-gl.js src/js/31a-hd-stage.js src/js/31b8-bel-nhalu.js src/js/32a-earth-hd.js src/js/346-dun-sarrukh.js src/js/346a-dun-sarrukh-kit.js $(ls src/js/376*.js) 2>&1 | grep -v "proxy\|accounts\|Allowed\|If a\|Use the\|^$"

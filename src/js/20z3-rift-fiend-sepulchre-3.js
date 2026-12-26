@@ -52,7 +52,7 @@ RiftFiend.define({ id: 'khyros', name: 'Khyros', title: 'The Hound Beyond the An
     start(C) { return { x: C.x + 0.5, y: C.y + HS - 2.2 }; },
     // the walkable ground is the square: everything of the disc outside it is wall
     carve(set, C) { for (let y = -C.R - 1; y <= C.R + 1; y++) for (let x = -C.R - 1; x <= C.R + 1; x++) { const wx = Math.floor(C.x) + x, wy = Math.floor(C.y) + y; if (Math.abs(wx + 0.5 - C.x) > HS || Math.abs(wy + 0.5 - C.y) > HS) set(wx, wy, T_SOLID); } },
-    paintGround(c, A) { paintSanctuary(c, A); },
+    paintGround(c, A) { if (typeof SEP_GROUND !== 'undefined' && SEP_GROUND && SEP_GROUND.arena('khyros', c)) return; /* vNEXT HD (371) */ paintSanctuary(c, A); },
     sky(c, W, H, t, cam, T) { voidSky(c, W, H, t, cam, T); },
     overlay(c, FX, t, T) { { const o = K3(); if (o && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v463 SK: the ring, the alcoves, the loom and plate, the marks and the warnings in light)
     /* ---- the fight ---- */

@@ -36,7 +36,7 @@ RiftFiend.define({ id: 'threnn', name: 'Threnn', title: 'The Second Eater', colo
     arenaR: 13, firstAct: 'drift', artY: 0.62,
     artPoses: [{ name: 'curled about its hour', mem: {} }, { name: 'a hand stopped: the bite marked', mem: { menace: 1, fz: 1, fzK: 1, fzOn: true, fzAim: 2.4 } }, { name: 'the borrowed moment: the core bare', mem: { open: 1, expose: 1 } }, { name: 'cracked: out of time', mem: { slump: 1, cracked: 1 } }],
     phaseNames: ['The Tomb Court', 'The Second Hour', 'The Stolen Second', 'The Last Second'],
-    paintGround(c, A) { paintCourt(c, A); },
+    paintGround(c, A) { if (typeof SEP_GROUND !== 'undefined' && SEP_GROUND && SEP_GROUND.arena('threnn', c)) return; /* vNEXT HD (371) */ paintCourt(c, A); },
     sky(c, W, H, t, cam, T) { paintHalls(c, W, H, t, cam, T); },
     /* ---- the fight ---- */
     init(FX) { const M = FX.mem, m = FX.m; m.noTouch = true; m.x = FX.C.x; m.y = FX.C.y - 2; m.act = 'enter';

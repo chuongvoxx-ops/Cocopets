@@ -10,7 +10,7 @@
          piece or anything one can use; the middle of a room stays empty. Worked out once a cell of 8 x 8 tiles.
    Q2D   the traps' light on the ground (20s6 F.LG) through soft sprites on the game's own canvas instead of a GL picture of its own: one wait for the GPU a frame less (`q2d(c)` has the same calls as the painter's Q).
    BREAK the pieces a broken thing leaves flying (20b2 asks breaks()): twelve chips a stuff in this land's own materials.
-     .on()  .prop(c, p, jx) -> drawn?  .get(kind, v)  .own(name, v, P)  .potV(p)  .lights(kind, v)  .lamp(c, x, y, T, k, t) (20s2's moon lantern)  .q2d(c)  .breaks()  .stats
+     .on()  .prop(c, p, jx) -> drawn?  .get(kind, v)  .own(name, v, P)  .potV(p)  .lights(kind, v)  .q2d(c)  .breaks()  .stats
      window.__SEPP1HD = 0, __SEPP1EDGE = 0, __SEPP1DRESS = 0 turn it off in parts ---------- */
 var SEP_PROPS_HD1 = (() => {
   if (typeof HD === 'undefined' || typeof SEPP_KIT === 'undefined' || !SEPP_KIT || typeof SEPP_DEF === 'undefined') return null;
@@ -32,7 +32,7 @@ var SEP_PROPS_HD1 = (() => {
   const keep = (key, p) => { PIC.set(key, p); if (p) BYTES += size(p); return p; };
   /* the picture of a thing; force: made at once (the loading screen), else it waits its turn and null is said */
   function pics(d, name, v, force, set) { set = set || ''; const key = set + name + '|' + v, p = PIC.get(key); if (p !== undefined) return p; if (force || loading()) { let q = null; try { q = make(d, name, v, 0, set); } catch (e) { ST.why = name + ': ' + (e && e.message); } return keep(key, q); } PIC.set(key, null); ST.late++; QUE.push([key, d, name, v, set]); return null; }
-  const TR = /^(slotg?|bladee?|rod|dialg?|chandg?|chands|poolg?|swapr?g|swapn|swapr|colmg?|sung?)$/, PIECE = /^(fstone|fchain|omoon|hourcrack|moonlamp)$/, PROP = k => DEF[k] && !TR.test(k) && !PIECE.test(k);
+  const TR = /^(slotg?|bladee?|rod|dialg?|chandg?|chands|poolg?|swapr?g|swapn|swapr|colmg?|sung?)$/, PIECE = /^(fstone|fchain|omoon|hourcrack)$/, PROP = k => DEF[k] && !TR.test(k) && !PIECE.test(k);
   const get = (kind, v, force) => (on() && PROP(kind) ? pics(DEF[kind], kind, vOf(DEF[kind], v), force) : null);
   /* (while a picture is still being made: a soft shadow, so that nothing old is ever seen beside the new) */
   let SOFT = null; const soft = () => { if (SOFT) return SOFT; const cv = document.createElement('canvas'); cv.width = 96; cv.height = 48; const c = cv.getContext('2d'); c.scale(1, 0.5); const g = c.createRadialGradient(48, 48, 0, 48, 48, 46); g.addColorStop(0, 'rgba(2,4,10,.55)'); g.addColorStop(1, 'rgba(2,4,10,0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96); return (SOFT = { cv, ax: 48, ay: 26, P: 48, q: 1 }); };
@@ -78,8 +78,6 @@ var SEP_PROPS_HD1 = (() => {
     if (d.live === 'stone') stone(c, p, v, x, y, T, t);
     /* its lights */ const L = lit0(p.kind, v), low = HD.low(); for (let i = 0; i < L.length; i++) { const q = L[i], ph = p.x * 1.7 + p.y + i * 2.3; if (q[4] === 'pool') continue; const k = q[4] === 'orb' ? (q[2] < 0.15 ? 0.80 + 0.12 * Math.sin(t * 9.1 + ph) + 0.08 * Math.sin(t * 23 + ph * 2) : 0.82 + 0.18 * Math.sin(t * 1.7 + ph)) : 0.7 + 0.3 * Math.sin(t * 1.3 + ph); if (low && q[4] !== 'orb') continue; glow(c, x + q[0] * T, y + dy + q[1] * T, T * q[2] * (q[2] < 0.15 ? 4.2 : 3.0), q[3], (q[4] === 'orb' ? (q[2] > 0.18 && SEC ? 0.24 : 0.40) : 0.24) * k); }
     c.globalAlpha = g; return true; }
-  /* the drowse's moon lantern (20s2): k how full it is, 1 ready */
-  function lamp(c, x, y, T, k, t) { if (!on()) return false; const e = pics(DEF.moonlamp, 'moonlamp', 1, false, 'l.'), f = pics(DEF.moonlamp, 'moonlamp', 0, false, 'l.'); if (!e || !f) { const s = soft(); put(c, s, x, y, T * 0.6 / s.P); return true; } const g = c.globalAlpha; if (k < 1) put(c, e, x, y, T / e.P); c.globalAlpha = g * (k < 1 ? k * 0.8 : 1); put(c, f, x, y, T / f.P); c.globalAlpha = g; glow(c, x + T * 0.30, y - T * 1.1, T * (0.55 + 0.45 * k), '#9FE3E0', (0.12 + 0.40 * k) * (0.85 + 0.15 * Math.sin(t * 2.2))); return true; }
 
   /* ======================= the walls' feet and the floor's rim ======================= */
   const grid = () => { const m = X.M; if (!m || !m.G || typeof T_SOLID === 'undefined') return null; const { MW, MH, G } = m, at = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH ? (m.fill === T_GAP ? T_GAP : T_SOLID) : G[y * MW + x]), has = (x, y) => !!(m.props && m.props.has(y * MW + x)); return { M: m, MW, MH, at, has, wall: (x, y) => at(x, y) === T_SOLID && !(x >= 0 && y >= 0 && x < MW && y < MH && has(x, y)) }; };
@@ -131,7 +129,6 @@ var SEP_PROPS_HD1 = (() => {
       /* only what this floor really asks for: its props (their living parts, what they leave), its loot, every cell's dressing */
       if (m.props) m.props.forEach(k => kinds.add(k)); for (const p of ctx.X.props && typeof ctx.X.props !== 'function' ? ctx.X.props : []) if (PROP(p.kind)) need.set(p.kind + p.v % (DEF[p.kind].n || 1), [DEF[p.kind], p.kind, vOf(DEF[p.kind], p.v), '']);
       for (const k of kinds) { const d = PROP(k) && DEF[k]; if (!d) continue; if (d.rem) need.set('r.' + d.rem, [REM[d.rem], d.rem, 0, 'r.']); if (k === 'fallstone') { for (let v = 0; v < 3; v++) need.set('l.fs' + v, [DEF.fstone, 'fstone', v, 'l.']); need.set('l.fc', [DEF.fchain, 'fchain', 0, 'l.']); } if (k === 'hourglass' && fight) for (let v = 0; v < 3; v++) need.set('l.hc' + v, [DEF.hourcrack, 'hourcrack', v, 'l.']); if (k === 'orrerybrass') for (let v = 0; v < 3; v++) need.set('l.om' + v, [DEF.omoon, 'omoon', v, 'l.']); }
-      if (SEC === 1 && fight) for (let v = 0; v < 2; v++) need.set('l.ml' + v, [DEF.moonlamp, 'moonlamp', v, 'l.']);
       for (const p of m.pots || []) { const k = p.kind === 'pot' ? 'urn' : p.kind === 'barrel' ? 'xbarrel' : p.kind; if (PROP(k)) { const v = vOf(DEF[k], potV(p)); need.set(k + v, [DEF[k], k, v, '']); } }
       for (let cy = 0; cy <= Math.floor((m.MH - 1) / 8); cy++) for (let cx = 0; cx <= Math.floor((m.MW - 1) / 8); cx++) { for (const q of lay(cx, cy)) need.set('s.' + q.k + q.v, [q.d, q.k, q.v, 's.']); if (fight) for (const q of edges(cx, cy)) need.set('e.' + q.k + q.v, [q.d, q.k, q.v, 'e.']); } CELL.clear(); ECELL.clear(); CLEAR = null; /* (the traps are laid a little later: the places are worked out again then) */ for (const [d, n, v, set] of need.values()) add(d, n, v, set);
       if (fight) for (const f of BKF[SEC]) J.push(() => { if (!BRK.SH.has(f)) { try { BRK.SH.set(f, BRK.mk(f)); } catch (e) { ST.why = 'break ' + f + ': ' + (e && e.message); } } }); return J; },
@@ -140,6 +137,6 @@ var SEP_PROPS_HD1 = (() => {
     leave() { PIC.forEach(p => { if (p) { p.cv.width = p.cv.height = 1; if (p.sh) p.sh.cv.width = p.sh.cv.height = 1; } }); PIC.clear(); BRK.SH.forEach(s => { if (s) s.cv.width = s.cv.height = 1; }); BRK.SH.clear(); GL.forEach(s => { s.width = s.height = 1; }); GL.clear(); QUE.length = 0; CELL.clear(); ECELL.clear(); REST.clear(); CLEAR = null; BYTES = 0; X = CX = null; SEC = -1; A.count('sepprops1', null); } });
   const lights = kind => (on() && PROP(kind) && DEF[kind].rem ? [] : null);   /* (20s4 lays none over them: they have their own) */
   function potV(p) { return on() ? Math.floor(hh(Math.floor(p.x), Math.floor(p.y), 77) * 6) : 0; }
-  return { on, prop, get, own, lamp, q2d, potV, lights, breaks: () => (on() ? BRK : null), edges: (x, y) => edges(x, y), lay: (x, y) => lay(x, y), make, get stats() { return Object.assign({ pics: PIC.size, bytes: BYTES, wait: QUE.length, sec: SEC }, ST); } };
+  return { on, prop, get, own, q2d, potV, lights, breaks: () => (on() ? BRK : null), edges: (x, y) => edges(x, y), lay: (x, y) => lay(x, y), make, get stats() { return Object.assign({ pics: PIC.size, bytes: BYTES, wait: QUE.length, sec: SEC }, ST); } };
 })();
 if (typeof window !== 'undefined') window.SEP_PROPS_HD1 = SEP_PROPS_HD1;
