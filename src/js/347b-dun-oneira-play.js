@@ -25,10 +25,11 @@ const DUN_ONEIRA_PLAY = (() => {
   /* its quick moments (each frame its own picture): it comes, it falls, it dies, it slams */
   const g3E = M => M.g3 && M.g3.end && M.g3.end.t < 1.6, act1 = (m, M) => m.act === 'slam' && abs(m.actT - (M.sw || 0)) < 0.6;
   let warmed = null;
+  function shadow(c, S, X, Y, T) { if (S.P) { const hc = max(0, S.P.hc - 1.6), k = 1 / (1 + 0.10 * hc), o = MOD.info; A2.shade(c, X + (0.25 + 0.16 * hc) * T, Y + 0.10 * T, T * 3.0 * (0.86 + 0.05 * hc), 0.50 * k, 0.50); A2.shade(c, X + 0.15 * T, Y + 0.05 * T, T * 1.9, 0.30 * k, 0.46); if (o) A2.shade(c, X + (o.mantle[0] + 0.1 * hc) * T, Y + (o.mantle[1] * GY + 0.05) * T, T * 1.3, 0.32 * k, 0.5); } }
   function drawBoss(c, FX, m, X, Y, T, t0) { if (!on()) return G0.drawBoss.apply(this, arguments); const M = FX.mem; if (!M) return true;
-    try { if (!MOD.parts) MOD.build(); const H = mine(M), S = H.S, t = clock(M), K = (H.K = warmed || H.K), a0 = c.globalAlpha, ent = m.act === 'enter'; if (H.gone) return true; H.seen = performance.now(); S.X = X; S.Y = Y; S.T = T; if (ent) c.globalAlpha = ss(0, 0.45, FX.S.enterT || 0);
-      const quick = ent || !!g3E(M) || act1(m, M); if (!(A2.fresh(K, t, quick) && K.act === m.act)) { solve(FX, m, M, H, t); K.act = m.act; if (!A2.live(c, K, MOD, S, ITEMS(), { quick, rate: M.g3 && M.g3.end ? 14 : m.stunT > 0 ? 24 : 40 }) && AF_ART.S.fails > (H.fails || 0)) { H.fails = AF_ART.S.fails; oops('draw ' + AF_ART.S.why, ''); } }
-      if (S.P) { const hc = max(0, S.P.hc - 1.6), k = 1 / (1 + 0.10 * hc), o = MOD.info; A2.shade(c, X + (0.25 + 0.16 * hc) * T, Y + 0.10 * T, T * 3.0 * (0.86 + 0.05 * hc), 0.50 * k, 0.50); A2.shade(c, X + 0.15 * T, Y + 0.05 * T, T * 1.9, 0.30 * k, 0.46); if (o) A2.shade(c, X + (o.mantle[0] + 0.1 * hc) * T, Y + (o.mantle[1] * GY + 0.05) * T, T * 1.3, 0.32 * k, 0.5); } A2.laid(c, K, S); c.globalAlpha = a0; return true;
+    try { const H = mine(M); if (!MOD.parts && !H.gone && !H.K.still) MOD.build(); const S = H.S, t = clock(M), K = (H.K = warmed || H.K), a0 = c.globalAlpha, ent = m.act === 'enter'; S.X = X; S.Y = Y; S.T = T; if (K.still) { shadow(c, S, X, Y, T); A2.still(c, K.still, S); return true; } if (H.gone) return true; H.seen = performance.now(); if (ent) c.globalAlpha = ss(0, 0.45, FX.S.enterT || 0);
+      const quick = ent || !!g3E(M) || act1(m, M); if (!(A2.fresh(K, t, quick) && K.act === m.act)) { solve(FX, m, M, H, t); K.act = m.act; const rest = M.g3 && M.g3.end && M.g3.end.t > 5; if (!A2.live(c, K, MOD, S, ITEMS(), { whole: rest, quick, rate: M.g3 && M.g3.end ? 14 : m.stunT > 0 ? 24 : 40 }) && AF_ART.S.fails > (H.fails || 0)) { H.fails = AF_ART.S.fails; oops('draw ' + AF_ART.S.why, ''); } }
+      shadow(c, S, X, Y, T); if (K.still) A2.still(c, K.still, S); else A2.laid(c, K, S); c.globalAlpha = a0; return true;
     } catch (e) { oops('body', e); return G0.drawBoss.apply(this, arguments); } }
 
   /* ================= the news of the fight ================= */
@@ -43,7 +44,7 @@ const DUN_ONEIRA_PLAY = (() => {
     const le = M.echoes && M.echoes[M.echoes.length - 1]; if (le && le !== H.lastE) { H.lastE = le; if (m.act === 'echo' && m.actT > 0.5) { H.kick = 1; H.airR = t; H.shake = max(H.shake, 0.5); } }
     const dt = H.ht == null ? 0 : cl(t - H.ht, 0, 0.1); H.ht = t; if (dt <= 0) return; const lf = low() ? 0.4 : 1, every = (k, rate) => { H[k] = (H[k] || 0) + dt * rate * lf; let n = 0; while (H[k] > 1 && n < 6) { H[k]--; n++; } return n; }, P = g3.P, o = MOD.info; let n;
     /* it comes down on the sand: deaf, or dead */
-    const hc = P.hc, down = (m.stunT > 0 || E) && hc < 1.95; if (down && !H.fell) { H.fell = 1; H.shake = 1; H.sandy = 0.7; A.mark('crater', m.x, m.y, 3.0, E ? 20 : 10); A.crown(m.x, m.y, 2.9, 0.9); A.chips(['clod', 'clod2', 'clod', 'nacre', 'shard2'], m.x, m.y, 26, { r: 2, v: 4.4, up: 5, s: 1.1, life: 1.9 }); A.puff('sand', m.x, m.y, 16, { r: 2.2, v: 3.2, s: 1.5, up: 0.9, life: 1.5, al: 0.62 }); } else if (!down && hc > 2.6) H.fell = 0;
+    const hc = P.hc, down = (m.stunT > 0 || E) && hc < 1.95; if (down && !H.fell) { H.fell = 1; H.shake = 1; H.sandy = 0.7; A.mark('crater', m.x, m.y, 3.0, E ? 5 : 10); A.crown(m.x, m.y, 2.9, 0.9); A.chips(['clod', 'clod2', 'clod', 'nacre', 'shard2'], m.x, m.y, 26, { r: 2, v: 4.4, up: 5, s: 1.1, life: 1.9 }); A.puff('sand', m.x, m.y, 16, { r: 2.2, v: 3.2, s: 1.5, up: 0.9, life: 1.5, al: 0.62 }); } else if (!down && hc > 2.6) H.fell = 0;
     /* sand runs off it now and then; dust under it as it drifts */
     n = every('ni', m.act === 'enter' ? 26 : 1.6 + 14 * H.sandy); while (n--) { const a = r() * TAU, d = 1.2 + r() * 1.4; A.chips('clod2', m.x + cos(a) * d, m.y + sin(a) * d * 0.5, 1, { v: 0.3, up: 0.2, z: max(0.3, hc * (0.4 + r())), s: 0.40, life: 1.0 }); }
     if (m.act === 'enter' || (M.menace || 0) > 0.4) { n = every('nd', 12); while (n--) { const a = r() * TAU, d = 1.5 + r() * 1.6; A.puff('sand', m.x + cos(a) * d, m.y + sin(a) * d * 0.7, 1, { a, sp: 0.5, v: 1.6, s: 0.55, up: 0.3, al: 0.4, life: 1 }); if (r() < 0.4) A.motes(m.x + cos(a) * d, m.y + sin(a) * d * 0.7, 1, { a: a + PI, sp: 0.4, v: 0.8, up: 1.4, life: 1 }); } }
@@ -59,7 +60,7 @@ const DUN_ONEIRA_PLAY = (() => {
   /* ================= on the ground ================= */
   const RL = [], RV = [], RR = [];
   /* dead and gone from the floor for a while: what it held goes back, a thing at a time (346a) */
-  const gone = M => { const H = M.hdO, E = M.g3 && M.g3.end; return !!(H && E && (H.gone || E.t > 3.5 && H.seen && performance.now() - H.seen > 1500) && A2.back(H, MOD, ['nacre', 'crown', 'crest', 'ripple', ...((M.stones || []).some(h => h.obj && !h.obj.dead) ? [] : ['stone']), 'bone', 'shard', 'shard2', 'clod', 'clod2'], () => { warmed = null; })); };
+  const gone = M => { const H = M.hdO, E = M.g3 && M.g3.end; return !!(H && E && (H.gone || E.t > 6 && (H.K.still || H.seen && performance.now() - H.seen > 1500)) && A2.back(H, MOD, ['nacre', 'crown', 'crest', 'ripple', ...((M.stones || []).some(h => h.obj && !h.obj.dead) ? [] : ['stone']), 'bone', 'shard', 'shard2', 'clod', 'clod2'], () => { warmed = null; })); };
   function overlay(c, FX, t0, T) { if (!on()) return G0.overlay.apply(this, arguments); const M = FX.mem, m = FX.m; if (!M || !m || gone(M)) return;
     try { const H = mine(M), A = H.air, E = M.g3 && M.g3.end, t = clock(M), V = view(FX, T, VW); A.now(t); happen(FX, M, m, H, t); A.ground(c, V, t);
       /* the hum it always gives off stands in the sand under it, faint, and dies away */
@@ -112,7 +113,7 @@ const DUN_ONEIRA_PLAY = (() => {
   Object.assign(O, { preload: (f => P => (on() || !f ? [] : f(P)))(ONEIRA_GL.preload) /* vNEXT: as 346b */, on: () => on() || G0.on(), fx: () => on() || G0.fx(), mark, init, drawBoss, overlay, drawFx, drawStone });
   const WARM = ['clod', 'clod2', 'shard', 'shard2', 'nacre', 'bone', 'crown', 'crest', 'ripple', 'stone'];
   function jobs(x) { if (x.stage !== 5) return []; bad = 0; A2.land(1); const J = [() => { AF_ART.ready('dunboss1'); }], st1 = DUN_SARRUKH_PLAY.stepOf(MOD); for (let i = 0; i < 46; i++) J.push(st1); J.push(...A2.sheet(true, 1), ...A2.warm(WARM), () => { MOD.build(); AF_ART.ready('dunboss1', true); for (const p of MOD.parts) AF_ART.sendMesh(p.g); }, () => { warmed = { w: 0, h: 0 }; A2.first(warmed, MOD, ITEMS(), WARM); }); return J; }
-  HD.use('dunes', 'oneira', { jobs, leave() { MOD.free(); A2.clear(); warmed = null; } });
+  HD.use('dunes', 'oneira', { jobs, leave() { MOD.free(); A2.clear(); A2.unstill(); warmed = null; } });
   return { on, mine, jobs, get bad() { return bad; } };
 })();
 if (typeof window !== 'undefined') window.DUN_ONEIRA_PLAY = DUN_ONEIRA_PLAY;

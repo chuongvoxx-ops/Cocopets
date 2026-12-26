@@ -50,7 +50,7 @@ const DUN_SARRUKH_PLAY = (() => {
     } catch (e) { oops('body', e); return G0.drawBoss.apply(this, arguments); } }
   const out = (S, o) => !!(S.bud || S.end) && o.head;
   /* its shadow: soft strokes where the low sun lays the stretches out of the sand */
-  function shadow(c, FX, m, H, T) { const S = H.S, A = MOD.F && MOD.F.A; if (!A) return; const P = S.P, k = 1 - 0.8 * (P.sink || 0); for (let i = 1; i < B.NS; i += 4) { const o = (B.SP + i) * 12, w = SK.RAD(i / (B.NS - 1)), z = A[o + 11]; if (z + w * 0.6 < 0) continue; const h = max(0, z), r = (w * 1.75 + 0.25) * (1 + 0.05 * h) * T; A2.shade(c, S.X + (A[o + 9] + 0.22 + 0.62 * h) * T, S.Y + (A[o + 10] * GY + 0.12 + 0.10 * h) * T, r, 0.40 * k * cl((z + w * 0.6) / 0.4) / (1 + 0.06 * h), 0.62); }
+  function shadow(c, FX, m, H, T) { const S = H.S, A = MOD.F && MOD.F.A; if (!A) return; const P = S.P, E = S.end, k = 1 - 0.8 * (P.sink || 0); for (let i = 1; i < B.NS; i += E ? 6 : 4) { const o = (B.SP + i) * 12, w = SK.RAD(i / (B.NS - 1)), z = A[o + 11]; if (z + w * 0.6 < 0) continue; const h = max(0, z), r = (w * 1.75 + 0.25) * (1 + 0.05 * h) * T; A2.shade(c, S.X + (A[o + 9] + 0.22 + 0.62 * h) * T, S.Y + (A[o + 10] * GY + 0.12 + 0.10 * h) * T, r, 0.40 * k * cl((z + w * 0.6) / 0.4) / (1 + 0.06 * h), 0.62); }
     const o = MOD.info; if (o && o.head) { const h = max(0, o.bud[2]), r = T * (1.5 + 1.3 * (o.k || 0)) * (S.end ? 0.7 : 1); A2.shade(c, S.X + (o.bud[0] + 0.25 + 0.62 * h) * T, S.Y + (o.bud[1] * GY + 0.1 + 0.10 * h) * T, r, 0.42 / (1 + 0.12 * h) * k); } }
 
   /* ================= the news of the fight ================= */
