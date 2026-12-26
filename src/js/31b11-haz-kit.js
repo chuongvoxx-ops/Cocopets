@@ -42,7 +42,7 @@ var HAZ_HD = (() => {
   const ent = (q, f, dy) => { const o = q['e' + f] || (q['e' + f] = [0, { x: q.x, y: q.y, draw: c => { if (CX) pass(c, CX.X, f, q); } }]); o[0] = q.y + dy; return o; };
 
   /* ================= sounds: made once, of the land's own stuffs (05-sfx voice) ================= */
-  const SR = 22050, SND = new Map(); function sound(K, w, q) { try { if (typeof sfx === 'undefined' || !sfx.voice || (typeof st !== 'undefined' && st && st.sound === false)) return; const s = SND.get(K.snd[w]); if (!s) return; const me = CX.X.me, d = hypot(q.x - me.x, q.y - me.y); sfx.voice(s, SR, { vol: (K.snd.vol || 0.3) * (w === 'warn' ? 0.55 : 1) * cl(1 - (d - 5) / 12), pan: cl((q.x - me.x) / 8, -0.6, 0.6) }); } catch (e) {} }
+  const SR = 22050, SND = new Map(); function sound(K, w, q) { try { if (typeof sfx === 'undefined' || !sfx.voice || (typeof st !== 'undefined' && st && st.sound === false)) return; const s = SND.get(K.snd[w]); if (!s) return; const me = CX.X.me, d = hypot(q.x - me.x, q.y - me.y); sfx.voice(s, SR, { vol: (K.snd.vol || 0.3) * (w === 'warn' ? 0.75 : 1) * cl(1 - (d - 5) / 12), pan: cl((q.x - me.x) / 8, -0.6, 0.6) }); } catch (e) {} }
   /* synth(seconds, f(t, i) -> -1..1), its end let down */
   const synth = (s, f) => { const n = floor(s * SR), a = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / SR; a[i] = cl(f(t, i), -1, 1) * min(1, t * 400) * min(1, (s - t) * 30); } return a; };
 
