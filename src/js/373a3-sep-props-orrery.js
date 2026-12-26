@@ -1,5 +1,5 @@
-/* ---------- The Sepulchre of Borrowed Hours in HD (vNEXT HD): the four props of the Drowsing Orrery (20s2 v525) on the kit of 373a1: orrerybrass, dreambed, moonpillar, candleclock; and its moon lantern
-   (moonlamp: 20s2's drowseExtra draws it; full, and while it gathers light again). 373a2's head says how a model is written. A sleeping astronomer's things: brass and teal stone, silver stars, quilted night,
+/* ---------- The Sepulchre of Borrowed Hours in HD (vNEXT HD): the four props of the Drowsing Orrery (20s2 v525) on the kit of 373a1: orrerybrass, dreambed, moonpillar, candleclock (its moon lantern
+   is 374c's). 373a2's head says how a model is written. A sleeping astronomer's things: brass and teal stone, silver stars, quilted night,
    aqua moonlight, dream rose. What turns (the orreries' small moons) is drawn over the picture by 373a6 (`orbit`); the beds drift (`live: 'drift'`: their shadow is a picture of its own). ---------- */
 (() => {
   const K = SEPP_KIT; if (!K) return; const { A, V, M, COL, TAU, PI, cl, lerp, sst, hsh, n3, rnd, rgb, vary, lamps, block, Y7, H69, scr, L_MOON, stand, lat, mold, panel, band, torus, gear, hand, face, post, candle, flame, drape, bulb, chain, star, ball, moon, lie, chips, strewn, beads, round } = K;
@@ -74,8 +74,4 @@
       lamps(B, null); },
     glow: v => [0.42, 0.98, 1.0, 1.05, 0.40, 0, 0.06], lights: v => (v === 1 ? [[...scr(0, 0, 1.49), 0.10, WHITE, 'orb'], [...scr(-0.36, 0.06, 1.03), 0.08, WHITE, 'orb'], [...scr(0.36, 0.06, 1.19), 0.08, WHITE, 'orb']] : v === 2 ? [[...scr(-0.10, 0.15, 1.86), 0.12, WHITE, 'orb']] : [[...wick[0], 0.13, WHITE, 'orb']]) });
 
-  /* the moon lantern of the drowse (20s2: v 0 full of moonlight, 1 gathering it again; its globe hangs at 0.3, -1.1 as ever) */
-  const LZ = (1.1 + 0.05 * Y7) / H69;
-  def('moonlamp', { n: 2, h: 2.1, b: bed(0.45, 0.32), f1: [0.45, 0.98, 1.0, 1.1], m(B, v) { lamps(B, v ? null : [[0.30, 0.05, LZ, 0.55]]); starry(B); lat(B, 0, 0, 0, [[0.30, 0], [0.30, 0.05], [0.27, 0.075], [0.16, 0.09], [0.001, 0.095]], { seg: 8 }); post(B, 0, 0, 0.09, 1.74, 0.034, { c: COL.brass, seg: 12 }); brass(B); B.tube(A.bez([0, 0, 1.72], [0.0, 0.0, 2.12], [0.34, 0.05, 2.18], [0.30, 0.05, 1.93], 18), t => 0.026 * (1 - 0.35 * t), { seg: 8 }); B.tube(A.bez([0, 0, 1.40], [0.16, 0.03, 1.42], [0.18, 0.03, 1.66], [0.05, 0.01, 1.72], 12), 0.012, { seg: 6 }); brass(B, M.TURNED); lat(B, 0.30, 0.05, LZ + 0.215, [[0.10, 0], [0.09, 0.025], [0.035, 0.055], [0.016, 0.10], [0.001, 0.11]], { seg: 16 }); lat(B, 0.30, 0.05, LZ - 0.265, [[0.001, 0], [0.02, 0.01], [0.07, 0.045], [0.085, 0.065]], { seg: 16 }); for (const p of round(0.30, 0.05, LZ, 0.232, 6, 0.3)) { const c = (p[0] - 0.30) / 0.232, s = (p[1] - 0.05) / 0.232; B.tube(A.bez([0.30 + c * 0.09, 0.05 + s * 0.09, LZ + 0.22], [0.30 + c * 0.30, 0.05 + s * 0.30, LZ + 0.12], [0.30 + c * 0.30, 0.05 + s * 0.30, LZ - 0.12], [0.30 + c * 0.08, 0.05 + s * 0.08, LZ - 0.21], 10), 0.009, { seg: 5 }); } moon(B, 0.30, 0.05, LZ, 0.205, v ? -0.80 : 0.72); lamps(B, null); },
-    glow: v => (v ? null : [0.42, 0.98, 1.0, 1.2, 0.42, 0.25, 0.1]) });
 })();

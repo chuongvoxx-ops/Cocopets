@@ -53,7 +53,7 @@ const BREAK_FX = (() => {
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const R = Math.random;
   const rr = (a, b) => a + (b - a) * R();
-  const HB = () => (typeof BREAK_HD !== 'undefined' && BREAK_HD && BREAK_HD.on() ? BREAK_HD : typeof SEP_PROPS_HD2 !== 'undefined' && SEP_PROPS_HD2 && SEP_PROPS_HD2.mine() ? SEP_PROPS_HD2.breaks() /* vNEXT HD: (373b4: marble, black glass, panes) */ : typeof DUNP_HD !== 'undefined' && DUNP_HD ? DUNP_HD.breaks() /* v650 HD: (343d: the desert's own stuffs) */ : null);   /* v642 HD: (31d: the Belfry's pieces in the art kit's own materials) */
+  const HB = () => (typeof BREAK_HD !== 'undefined' && BREAK_HD && BREAK_HD.on() ? BREAK_HD : typeof SEP_PROPS_HD2 !== 'undefined' && SEP_PROPS_HD2 && SEP_PROPS_HD2.mine() ? SEP_PROPS_HD2.breaks() /* vNEXT HD: (373b4: marble, black glass, panes) */ : typeof SEP_PROPS_HD1 !== 'undefined' && SEP_PROPS_HD1 && SEP_PROPS_HD1.on() ? SEP_PROPS_HD1.breaks() /* vNEXT HD: (373a6: tomb stone, alabaster, silver, thick glass, clocks) */ : typeof DUNP_HD !== 'undefined' && DUNP_HD ? DUNP_HD.breaks() /* v650 HD: (343d: the desert's own stuffs) */ : null);   /* v642 HD: (31d: the Belfry's pieces in the art kit's own materials) */
   let C = null, clock = 0, lastSnd = -1, gpuMemo = 0, gpuMemoT = -1;
 
   /* ---------------- materials ---------------- */

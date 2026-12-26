@@ -193,7 +193,7 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
     const me = X.me, g = X.g, S = { petT: 0, petAt: null, n: 0 };
     const list = (X.props || []).filter(p => p.kind === 'hourglass' && !p.broken);
     list.forEach(p => { const G = { p, st: 'idle' }; const tx = Math.floor(p.x), ty = Math.floor(p.y);
-      G.obj = H.obj({ x: p.x, y: p.y + 0.75, kind: 'hourglassuse', r: 0.8, h: 0.6, label: () => (G.st === 'idle' ? 'Shatter the hourglass: it stops time around it' : ''), use() { if (G.st !== 'idle') return; G.st = 'count'; S.n++;
+      G.obj = H.obj({ x: p.x, y: p.y + 0.75, kind: 'hourglassuse', r: 0.8, h: 0.6, label: () => (G.st === 'idle' ? 'Shatter the hourglass: it stops time around it' : ''), use() { if (G.st !== 'idle') return; G.st = 'count'; S.n++; p.hgT = g.t; /* vNEXT HD: (its glass cracks while the three seconds run, 373a6) */
           X.banner('THE HOURGLASS CRACKS', 'Three seconds: get out of the circle!', GOLD_HI, 1.8, true); X.sfx.crack ? X.sfx.crack() : X.sfx.crash();
           X.warn({ x: p.x, y: p.y, r: HG_R, life: 3, max: 3, color: GOLD_HI, fn: () => {
             G.st = 'done'; p.broken = true; X.setTile(tx, ty, T_FLOOR); X.retile(); if (typeof BREAK_FX !== 'undefined') BREAK_FX.prop(X, p, { mat: 'glass', shake: 0 });   // v388 D: the hourglass shatters
