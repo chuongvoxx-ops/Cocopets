@@ -330,6 +330,7 @@ const SEP_BROOD = (() => {
   const STAGE_TYPES = { 'The Memory Loom': ['cornerpup', 'seceater', 'mourndisc'], 'The Borrowed Beast': ['tombram', 'tombeye', 'tombmole'], 'The Three Lying Guardians': ['tombmason'], 'The Three Statues': ['tombmason'], 'Borrowed Pursuit': ['cornerpup', 'seceater', 'mourndisc'], 'The Corner Kennels': ['icecrystal'] };
   function preload(Pp) {
     try { CUR_BIO = Pp && Pp.F && Pp.F.biome || null; ACTT = -1e9; } catch (e) { CUR_BIO = null; }
+    if (typeof HD !== 'undefined' && typeof SEP_MONS !== 'undefined' && SEP_MONS && HD.on('sepulchre')) return [];   /* vNEXT HD: the brood's new models (375a, 375b) are painted instead: none of these is made */
     if (!active()) return [];
     const want = new Map(), add = (t, rpx, col) => { if (!DEF[t] || !(rpx > 0) || !MON[t]) return; const key = t + '|' + Math.max(4, Math.round(rpx)) + '|' + (col || MON[t].color); if (!want.has(key)) want.set(key, [t, rpx, col || MON[t].color]); };
     for (const m of (Pp.mons || []).concat(Pp.reserve || [])) if (m && !m.dead && !m.boss && !m.fiend && DEF[m.type]) add(m.type, m.r * Pp.T * Pp.k, m.color);
