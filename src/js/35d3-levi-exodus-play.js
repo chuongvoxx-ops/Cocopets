@@ -45,7 +45,7 @@ var LEVI_EXO = (() => {
   function step(X, t, dt, live) { X.t = t; const F = X.F, o = X.o; X.mx = 0;
     if (X.boss && live && F.o.rise) { const q = F.o.rise; q.x = live.x - X.cx; q.y = live.y - X.cy; q.z = live.z; q.yaw = live.yaw; X.mx = ss(6.82, 7.16, t); }
     const fr = X.fr = F.at(t, dt); if (X.mx > 0 && live.P) blend(fr.P, live.P, X.mx); moments(X, t);
-    for (let i = X.parts.length - 1; i >= 0; i--) { const p = X.parts[i]; if (p.dl > 0) { p.dl -= dt; continue; } p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= G * p.g * dt; const dr = exp(-(p.g ? 0.35 : 1.6) * dt); p.vx *= dr; p.vy *= dr; if (!p.g) p.vz *= dr; p.r += p.w * dt; if (p.t >= p.life || (p.z < -0.05 && p.g > 0.3)) { if (p.k === 'slab' && p.t < p.life) { X.spl.push({ x: p.x, y: p.y, t: 0, k: 0.22 * p.s, sd: p.r, dir: 0, n: 3 }); } X.parts[i] = X.parts[X.parts.length - 1]; X.parts.pop(); } }
+    for (let i = X.parts.length - 1; i >= 0; i--) { const p = X.parts[i]; if (p.dl > 0) { p.dl -= dt; continue; } p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= G * p.g * dt; const dr = exp(-(p.g ? 0.35 : 1.6) * dt); p.vx *= dr; p.vy *= dr; if (!p.g) p.vz *= dr; p.r += p.w * dt; if (p.t >= p.life || (p.z < -0.05 && p.g > 0.3)) { if (p.k === 'slab' && p.t < p.life) { X.spl.push({ x: p.x, y: p.y, t: 0, k: min(0.36, 0.22 * p.s), sd: p.r, dir: 0, n: 3 }); } X.parts[i] = X.parts[X.parts.length - 1]; X.parts.pop(); } }
     for (let i = X.spl.length - 1; i >= 0; i--) if ((X.spl[i].t += dt) > 1.5) X.spl.splice(i, 1);
     for (const T0 of X.tr) for (const q of T0.L) q.a += dt; X.tr.forEach(T0 => { while (T0.L.length && T0.L[0].a > 0.40) T0.L.shift(); });
     /* the crack that runs after him under the ice */
@@ -97,7 +97,7 @@ var LEVI_EXO = (() => {
   function air(E, X) { const T = E.T, t = X.t, O = [E.sx(X.cx), E.sy(X.cy)], fr = X.fr, y1 = X.pet ? X.pet[1] : 0;
     /* the gate: his heart's place for the rules, wherever he is seen: a soft light in the floor */
     if (X.boss && X.live) { const k = ss(0.7, 1.2, t) * (1 - ss(6.5, 7.0, t)), x = E.sx(X.live.x), y = E.sy(X.live.y), pu = 0.75 + 0.25 * sin(t * 5); if (k > 0.01) { glow(x, y, T * 2.0, 0.55 * k * pu, 0.7); hoop('halo', x, y, T * 1.6, T * 0.22, E.fy, t * 0.6, TAU, 0.9 * k, 3, 24, 1.1, 1); box('column', x, y - T * 1.5, T * 0.9, T * 1.7, 0.40 * k * pu, 0.30, 5, 1); } }
-    if (!inGround(X) && fr.mode !== 'under' && fr.mode !== 'gone') { if (X.boss) halo(E, X); const b = Z.tex.bb, p = X.petS, over = X.boss && t > 3.24 && p && p[0] > b[0] + T && p[0] < b[2] - T && p[1] > b[1] + T && p[1] < b[3]; X.see = (X.see == null ? 1 : X.see) + ((over ? 0.45 : 1) - (X.see == null ? 1 : X.see)) * 0.15; Z.body(X.see); }   /* (never wholly hiding the pet at the gate) */
+    if (!inGround(X) && fr.mode !== 'under' && fr.mode !== 'gone') { if (X.boss) halo(E, X); const b = Z.tex.bb, p = X.petS, over = X.boss && t > 3.24 && t < 6 && p && p[0] > b[0] + T && p[0] < b[2] - T && p[1] > b[1] + T && p[1] < b[3]; X.see = (X.see == null ? 1 : X.see) + ((over ? 0.68 : 1) - (X.see == null ? 1 : X.see)) * 0.15; Z.body(X.see); }   /* (never wholly hiding the pet at the gate) */
     trails(E, X); for (const s of X.spl) crown(E, X, s, 1);
     if (t > 2.95 && t < 4.84) { const W = wallsOf(E, X); Z.walls(W); spray(E, X, W, O); }
     breakers(E, X, true, y1); loose(E, X, false, y1);
