@@ -1062,7 +1062,7 @@ var SEP_PROPS = (() => {
   const gpuEnd = (c, G) => { if (G) try { G.F.flush(c); } catch (e) {} };
   const gpuOK = () => { try { if (HAS_W && (window.__DUN_GL === 0 || window.__SEPP_GL === 0)) return false; const NM = HAS_W ? window.NIDHOGG_MOVES : null; return !!(NM && NM.FGFX && NM.FGFX.usable()); } catch (e) { return false; } };
   /* vNEXT: HD: nothing is queued that only the painter can draw: the props' glows and the motes are small soft sprites (373a6 `pen`). They were a GL picture of their own every frame, only for these: a whole copy a phone waits for */
-  const NOFL = { flush() {} }, soft2 = () => { try { return HAS_W && typeof HD !== 'undefined' && HD.on('sepulchre') && window.SEP_PROPS_HD1 && SEP_PROPS_HD1.pen || null; } catch (e) { return null; } };
+  const NOFL = { flush() {} }, soft2 = () => (HAS_W && window.SOFT_PEN ? window.SOFT_PEN() : null);
   const QL = [], QO = []; let LIVE = null;
   const ql = (fn, a, b, c2, d, e, f, g2, h, i) => { if (QL.length < 500) QL.push([fn, a, b, c2, d, e, f, g2, h, i]); };
   const qo = (fn, a, b, c2, d, e, f, g2, h, i) => { if (QO.length < 500) QO.push([fn, a, b, c2, d, e, f, g2, h, i]); };   // (light over the actors: the drawOver pass)

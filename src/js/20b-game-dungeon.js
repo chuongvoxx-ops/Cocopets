@@ -801,13 +801,13 @@ GAMES.dungeon = {
     const teamOk = () => !g.over && !me.dead && !(AN && AN.S.cine) && !(g.cineT > 0) && typeof openRunTeam === 'function';
     /* the party strip under the health bars: the played pet's element, and the others ready to tag in */
     function drawParty(c, x0, y0, bw) {
-      const E = E8[party[cur].el]; c.save(); c.font = `800 8px ${arcFont}`; c.textAlign = 'left'; c.textBaseline = 'middle';   // the element shows on the pet's strip, and in the reaction call-outs when one fires
+      const E = E8[party[cur].el]; c.save();   // the element shows on the pet's strip, and in the reaction call-outs when one fires
       if (party.length > 1) { const sw = 24, y = y0 + 48, cdK = clamp(1 - (g.swapCd || 0) / 1.1, 0, 1); let x = x0 + 42;
         party.forEach((m, i) => { if (i === cur) return; const EE = E8[m.el]; c.fillStyle = 'rgba(12,9,26,.72)'; GFX.rr(c, x, y, sw + 20, 22, 8); c.fill(); if (!m.down) { c.strokeStyle = cdK >= 1 ? EE.color : 'rgba(255,255,255,.25)'; c.lineWidth = 1.5; GFX.rr(c, x, y, sw + 20, 22, 8); c.stroke(); }
           const s0 = arc.sprites; arc.sprites = m.sprites; c.save(); if (m.down) c.globalAlpha = 0.35; api.pet(c, x + 12, y + 20, 16, { flip: false }); c.restore(); arc.sprites = s0;
           c.fillStyle = m.down ? 'rgba(255,92,92,.8)' : 'rgba(0,0,0,.5)'; GFX.rr(c, x + 24, y + 9, 16, 4, 2); c.fill(); if (!m.down) { c.fillStyle = m.hp / m.ST.hp < 0.3 ? '#FF5C5C' : '#8FE0A6'; GFX.rr(c, x + 24, y + 9, Math.max(2, 16 * clamp(m.hp / m.ST.hp, 0, 1)), 4, 2); c.fill(); }
           x += sw + 24; });
-        c.fillStyle = 'rgba(255,255,255,.55)'; c.font = `700 8px ${arcFont}`; c.fillText(touchUI ? 'TAP ME TO SWITCH' : 'TAB SWITCHES', x0 + 42, y + 30); }
+        const say = (q, X2, Y2) => { q.fillStyle = 'rgba(255,255,255,.55)'; q.font = `700 8px ${arcFont}`; q.textAlign = 'left'; q.textBaseline = 'middle'; q.fillText(touchUI ? 'TAP ME TO SWITCH' : 'TAB SWITCHES', X2, Y2); }; if (GFX.fontIn(`700 8px ${arcFont}`)) blitC(c, hudPic('swSay' + (touchUI ? 1 : 0), 92, 12, q => say(q, 0, 6)), x0 + 88, y + 30); else say(c, x0 + 42, y + 30); }   /* vNEXT: (a picture: the words were set anew every frame) */
       c.restore();
     }
     function result(win, msg) {
