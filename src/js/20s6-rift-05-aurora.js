@@ -189,7 +189,7 @@ const AUR = { INK: '#2B2433', SNOW: '#E4EDF0', NAVY: '#172C4D', ICE: '#86B7D0', 
     bossHpK: 7, bossDmgK: 7 / 2.5,
     id: 'aurora', n: 5, name: 'The Pale Aurora', lvl: 50, sigil: 'Shelter', biome: 'glacier', aff: ['frost', 'wind'], region: 'the polar mountains',
     blurb: 'A glacier lifted into the night sky under an aurora shaped like an open eye. Raise windbreaks, turn an avalanche into a bridge, carry warmth to the summit.', gate: { anima: 'capricorn', name: 'The Crownstep Ascent' },
-    mons: ['rimescuttler', 'veilray', 'frostlantern'], sealing: SEALING,
+    mons: ['rimescuttler', 'veilray', 'frostlantern'], mobsOnly: true /* vNEXT HD: the glacier's own brood only, as Rifts 2 to 4 (the user: no old Tower monsters among them); the Last Shelter's own list (mobs, 20s6c) stands as it is */, sealing: SEALING,
     stages: riftSections([
       { biome: 'glacier', pattern: ['fight', 'trial', 'boss'], mods: ['random'], fights: ['The Split Iceberg'], minis: ['rimepet'], extra: crystalsExtra, trials: [ST.WIND || placeholder('The Windbreak Crossing', 'Raise the windbreaks')], boss: 'thul', bossName: 'Thul the Rime Cocoon', bossRoom: 'The Sheltered Ice Cave' },
       { biome: 'observatory', pattern: ['fight', 'trial', 'boss'], mods: ['random'], fights: ['The Frozen Stair'], minis: ['galepet'], trials: [ST.AVALANCHE || placeholder('The Avalanche Galleries', 'Turn the avalanche into a bridge')], boss: 'nivora', bossName: 'Nivora the Aurorawing', bossRoom: 'The Telescope Platform' },

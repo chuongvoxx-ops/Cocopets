@@ -258,7 +258,8 @@ const AUR_BROOD = (() => {
   const gameDbg = () => { try { const D = typeof arc !== 'undefined' && arc && arc.game && arc.game._dbg; return D || null; } catch (e) { return null; } };
   const gameBio = () => { const D = gameDbg(); try { return D && D.F ? D.F.biome : null; } catch (e) { return null; } };
   const bio = () => CUR_BIO || gameBio() || 'glacier';
-  function active() { const t = nowMs(); if (t - ACTT < 250 && ACT != null) return ACT; ACTT = t; const b = CUR_BIO || gameBio(); ACT = (!b || !!LANDS[b]) && glBase(); return ACT; }
+  const HDM = () => typeof AUR_MONS !== 'undefined' && !!AUR_MONS && AUR_MONS.on();   /* vNEXT HD: the brood's new models and what their blows leave (385a, 385b) are painted instead: this layer sleeps */
+  function active() { if (HDM()) return false; const t = nowMs(); if (t - ACTT < 250 && ACT != null) return ACT; ACTT = t; const b = CUR_BIO || gameBio(); ACT = (!b || !!LANDS[b]) && glBase(); return ACT; }
   const ST = { baked: 0, ms: 0, prov: 0, over: {}, lazy: 0, fx: { passes: 0, quads: 0, shots: 0, tells: 0, lanes: 0, bursts: 0, shields: 0 }, mini: 0 };
   const BW = { t: -1e9, n: 0, ms: 0 }, PROV = [];
   const playing = () => typeof arc !== 'undefined' && arc && arc.state === 'play';
@@ -297,7 +298,7 @@ const AUR_BROOD = (() => {
 
   /* ======================= their attacks on the GPU (FGFX kinds 530..535, laid over) ======================= */
   const FGX = () => { try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } };
-  const fxOn = () => win('__AUB_FX') !== 0 && win('__DUN_GL') !== 0 && !!FGX();
+  const fxOn = () => !HDM() && win('__AUB_FX') !== 0 && win('__DUN_GL') !== 0 && !!FGX();
   /* each land's colours for them: deeper on the white snow (the Split Iceberg, the Whiteout), paler on the Observatory's dark stone */
   const PAL = { glacier: { ice: '#3F7FBF', green: '#2FA07A', warm: '#D9822B', snow: '#5E8CB8' }, observatory: { ice: '#9AD2F2', green: '#7FE3BC', warm: '#FFB866', snow: '#DCEBF5' }, whiteout: { ice: '#4C86BE', green: '#33A27C', warm: '#D07A22', snow: '#6E96BC' } };
   const pal = () => PAL[bio()] || PAL.glacier;
@@ -398,6 +399,7 @@ const AUR_BROOD = (() => {
   const KEEP = new Set(TYPES);
   const BOSS_TYPES = { thul: ['veilray', 'rimescuttler'], nivora: ['veilray', 'frostlantern', 'rimescuttler'], ahuul: ['rimescuttler', 'yeti', 'veilray', 'icegolem', 'frostlantern'] };
   function preload(Pp) {
+    if (HDM()) return [];   /* vNEXT HD */
     try { CUR_BIO = Pp && Pp.F && Pp.F.biome || null; ACTT = -1e9; } catch (e) { CUR_BIO = null; }
     if (!active()) return [];
     ensureFaced();
