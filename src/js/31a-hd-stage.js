@@ -22,13 +22,19 @@ var HD = (() => {
   const gpu = () => have && W1.__HD !== 0 && AF_ART.usable();
   const say = (n, e) => { const k = n + '|' + (e && e.message); if (bad.has(k)) return; bad.add(k); try { console.error('HD ' + n, e); } catch (q) {} };
   const parts = id => PARTS.get(id) || [], each = (f, ...a) => { if (!CTX) return; for (const p of parts(CTX.id)) if (p[f]) { try { p[f](...a, CTX); } catch (e) { say(p.name + '.' + f, e); } } };
-  const res = X => { const T = X.TS ? X.TS() : 47; return T * Math.max(1, Math.round(T * Math.min(X.SK ? X.SK() : 1, 1.5))) / T * (low() ? 0.6 : 1); };
-  function end() { const was = CTX; if (!was) return; each('leave'); CTX = null; if (have) AF_ART.leave(); }
+  /* v655: a phone that runs out of memory closes the whole page, and says nothing. So: a note is left while an HD stage loads and taken away once it stands (or the page is left in the ordinary way); found at the next start, the page was closed in the middle of it, and that stage opens LIGHTER from then on: its pictures at 0.75 of their sharpness (a little over half the memory) */
+  const LK = 'cocopets_hd_loading', LL = 'cocopets_hd_lite', get = k => { try { return W1.localStorage ? localStorage.getItem(k) : null; } catch (e) { return null; } }, put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+  let LITES = {}, NOTE = 0; try { LITES = JSON.parse(get(LL) || '{}') || {}; } catch (e) { LITES = {}; } { const k = get(LK); if (k) { put(LK, null); LITES[k] = 1; put(LL, JSON.stringify(LITES)); } }
+  const lite = () => { try { return W1.__HD_LITE != null ? !!W1.__HD_LITE : !!(CTX && LITES[CTX.id + '|' + CTX.stage]); } catch (e) { return false; } }, note = k => { NOTE = k ? 1 : 0; put(LK, k || null); };
+  if (W1.addEventListener) W1.addEventListener('pagehide', () => { if (NOTE) note(null); });
+  const res = X => { const T = X.TS ? X.TS() : 47; return T * Math.max(1, Math.round(T * Math.min(X.SK ? X.SK() : 1, 1.5))) / T * (low() ? 0.6 : lite() ? 0.75 : 1); };
+  function end() { const was = CTX; if (!was) return; if (NOTE) note(null); each('leave'); CTX = null; if (have) AF_ART.leave(); }
   function begin(id, X, self, H) {
     end(); const R = RIFTS.get(id); if (!R || !have || W1.__HD === 0 || !X || !X.F) return null; if (R.when && !R.when(X, self)) return null; /* v650 HD: (a rift of which only some stages are drawn this way yet: Rift 8's gate, 35e3) */ const S = (self && self.S) || {};
     const c = { id, X, self, H, S, F: X.F, land: S.biome || X.F.biome, stage: X.F.rift ? X.F.rift.stage : 0, low: low(), C: null }; try { c.C = typeof BEL !== 'undefined' && id === 'belfry' ? BEL.ctx(X) : null; } catch (e) {}
     let light = 'lower'; try { light = (typeof R.light === 'function' ? R.light(X, self) : R.light) || light; } catch (e) { say('light', e); }
-    AF_ART.enter({ cap: low() ? 9e6 : R.cap || 22e6, light, res: res(X), ranges: typeof R.ranges === 'function' ? R.ranges(c) : R.ranges }); if (!AF_ART.usable()) { AF_ART.leave(); return null; }
+    CTX = c; const rs = res(X); CTX = null; note(id + '|' + c.stage);
+    AF_ART.enter({ cap: low() ? 9e6 : R.cap || 22e6, light, res: rs, ranges: typeof R.ranges === 'function' ? R.ranges(c) : R.ranges }); if (!AF_ART.usable()) { AF_ART.leave(); note(null); return null; }
     c.light = light; CTX = c; each('start'); return c;
   }
   /* the rift's own stage hook (20m: Rf.everyStage) and its loading jobs (Rf.preload), wrapped once */
@@ -41,7 +47,7 @@ var HD = (() => {
     Rf.preload = function (P) { let L = []; const R0 = RIFTS.get(id), solo = CTX && CTX.id === id && R0 && R0.solo; /* v650 HD: (solo: nothing of the old look is made at all) */ try { L = (!solo && pl && pl.apply(this, arguments)) || []; } catch (e) {} if (!CTX || CTX.id !== id) return L; AF_ART.setRes(res(CTX.X)); /* (the stage was made before the screen was laid out) */ const J = []; for (const p of (parts(id)).slice().sort((a, b) => (b.early ? 1 : 0) - (a.early ? 1 : 0)) /* v650 HD: (a part with `early`: what must be whole before anything else, a guard's body: on a slow device the loading screen ends at its cap with the last of the list undone) */) if (p.jobs) { try { for (const j of p.jobs(CTX, P) || []) J.push(j); } catch (e) { say(p.name + '.jobs', e); } }
       return J.concat(L, [() => { AF_ART.jobs().forEach(j => { try { j(); } catch (e) {} }); }]); }; }
   const S = {
-    __parts: parts, gpu, mem: () => (have ? Object.assign(AF_ART.mem(), { why: AF_ART.S.why }) : null), on: id => !!CTX && gpu() && (!id || CTX.id === id), ctx: () => CTX, end, low,
+    __parts: parts, gpu, mem: () => (have ? Object.assign(AF_ART.mem(), { why: AF_ART.S.why }) : null), on: id => !!CTX && gpu() && (!id || CTX.id === id), ctx: () => CTX, end, low, lite, loaded() { if (NOTE) setTimeout(() => { if (NOTE && !S.loading()) note(null); }, 4000); } /* (12b: the stage stands; the first seconds of play count as loading too) */,
     rift(id, o) { RIFTS.set(id, o || {}); wrap(id); }, light(name, d) { if (have) AF_ART.LIGHTS[name] = d; return name; },
     use(id, name, o) { const L = PARTS.get(id) || []; if (!PARTS.has(id)) PARTS.set(id, L); const i = L.findIndex(p => p.name === name); o.name = name; if (i >= 0) L[i] = o; else L.push(o); return o; },
     chunk(id, fn, o) { fn.quick = o && o.quick; fn.open = o && o.open; fn.lay = o && o.lay; fn.lays = o && o.lays; fn.box = o && o.box; CHUNK.set(id, fn); },
@@ -51,7 +57,7 @@ var HD = (() => {
     box(M, cx, cy, P) { const f = CTX && gpu() && CHUNK.get(CTX.id); if (!f || !f.box) return null; try { return f.box(M, cx, cy, P, CTX) || null; } catch (e) { say('box', e); return null; } },
     /* behind the loading screen? (a draw of the loading screen's own list used to end it for the grounds: every picture after that was painted in the first seconds of play) */ loading() { try { return arc.state === 'loading'; } catch (e) { return false; } },
     /* how many ground pictures the stage may keep: all of them if they come to no more than 40 MB (a stage of islands does: nothing is painted in play), else as many as fit; 0: nobody knows (20b's own number) */
-    room(M, P) { const f = CTX && gpu() && CHUNK.get(CTX.id); if (!f || !f.box || !M || !M.G) return 0; if (CTX.room && CTX.room.M === M && CTX.room.P === P) return CTX.room.n; let b = 0, n = 0; for (let y = 0; y * 8 < M.MH; y++) for (let x = 0; x * 8 < M.MW; x++) { const q = S.box(M, x, y, P); if (q && !q.length) continue; n++; b += q ? (q[2] - q[0]) * (q[3] - q[1]) * 4 : P * P * 4; } const cap = low() ? 24e6 : 40e6; CTX.room = { M, P, mb: b / 1e6, n: b <= cap ? 999 : Math.floor(n * cap / b) }; return CTX.room.n; },
+    room(M, P) { const f = CTX && gpu() && CHUNK.get(CTX.id); if (!f || !f.box || !M || !M.G) return 0; if (CTX.room && CTX.room.M === M && CTX.room.P === P) return CTX.room.n; let b = 0, n = 0; for (let y = 0; y * 8 < M.MH; y++) for (let x = 0; x * 8 < M.MW; x++) { const q = S.box(M, x, y, P); if (q && !q.length) continue; n++; b += q ? (q[2] - q[0]) * (q[3] - q[1]) * 4 : P * P * 4; } const cap = low() || lite() ? 24e6 : 40e6; CTX.room = { M, P, mb: b / 1e6, n: b <= cap ? 999 : Math.floor(n * cap / b) }; return CTX.room.n; },
     /* (20e chunk asks) */
     paint(c, M, cx, cy, T, k) { if (!CTX || !gpu()) return false; const f = CHUNK.get(CTX.id); if (!f) return false; c.save(); let ok = false; try { ok = f(c, M, cx, cy, T, k, CTX) === true; } catch (e) { say('chunk', e); } c.restore(); return ok; },
     /* (20m ents asks) a part's ents(out, ctx): out.push([foot's y, { x, y, draw(c, Xs, Ys, T) }]) */

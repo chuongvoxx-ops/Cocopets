@@ -73,7 +73,7 @@ const StageLoad = (() => {
     try { if (game && game.draw && ctx) for (let k = 0; k < 3; k++) { ctx.save(); game.draw(ctx); ctx.restore(); await frame(); } } catch (e) {}
     // idle time for the bakes started above, and the picture shown at least MIN s
     const my = token; let u = 0.86; while (now() - t0 < MIN && my === token) { u = Math.min(0.98, u + 0.02); set(u, 'Almost ready'); await frame(); }
-    set(1, 'Ready'); await frame(); }
+    set(1, 'Ready'); await frame(); if (typeof HD !== 'undefined' && HD.loaded) HD.loaded(); /* v655 */ }
   function hide(fast) { if (!el || el.hidden) return; token++; const my = token; if (fast) { el.hidden = true; return; } el.classList.add('out'); setTimeout(() => { if (my === token) el.hidden = true; }, FADE * 1000); }
   return { show, set, warm, hide, pick, POOL, get el() { return el; } };
 })();
