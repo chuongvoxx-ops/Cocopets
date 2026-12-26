@@ -63,7 +63,7 @@ float bend(float r){return r*r*.0052;}
 int MT; vec2 CID;
 /* the wall's half: x along from the middle of the bay, y over the storey's floor, z off the wall's plane */
 float bay(vec2 q,float z){ /* the opening: a round arch on straight jambs */ float w=3.05,sp=5.6; float op=q.y<sp?abs(q.x)-w:length(vec2(q.x,q.y-sp))-w; op=max(op,.55-q.y); float d=max(abs(z)-.62,-op); /* the arch's roll and its keystone */ float ro=length(vec2(q.y<sp?abs(q.x)-w-.20:length(vec2(q.x,q.y-sp))-w-.20,abs(z)-.62))-.20; d=min(d,max(ro,.5-q.y)); return d; }
-float LIM; /* how far one may step before other pieces than these are nearest */ float keep(vec2 c){float r=length(c-vec2(4.5));return r>=uB.x&&r<uB.y?0.:1e3;}
+float LIM; /* how far one may step before other pieces than these are nearest */ /* (the nearest ring of walls stands open in three places: there hang the great clocks) */ float keep(vec2 c){vec2 q=c-vec2(4.5);float r=length(q),a=atan(q.x,q.y)/TAU;if(uB.y<40.&&min(min(da(a,.515),da(a,.16)),da(a,.83))<.085)return 1e3;return r>=uB.x&&r<uB.y?0.:1e3;}
 float map(vec3 p){ float r=length(p.xz); p.y-=bend(r); vec2 g=floor(p.xz/C+.5),l=p.xz-g*C; float st=floor(p.y/SH),y=p.y-st*SH; MT=0; float d=1e3; vec2 al=abs(l); LIM=min(min(C*.5-max(al.x,al.y),min(al.x,al.y))+.30,min(y,SH-y)+.16);
   /* piers: a square core, four half columns */ float ped=y<1.15?.30:0.,cap=sm(5.0,5.5,y)*sm(6.2,5.9,y)*.26; float co=bx2(l,vec2(.98+ped+cap)),ha=length(vec2(max(al.x,al.y)-1.02,min(al.x,al.y)))-(.42+ped*.6+cap); co=min(co,ha); if(abs(y-5.75)<.42)MT=1; d=co+keep(g*C);
   /* the two nearest lines of wall, each with its cornice (two steps out), the walk on it, its rail */ vec2 sg=sign(l+1e-4),mid=g*C+sg*C*.5; float bs=1e3;
