@@ -78,7 +78,11 @@ var SAMAEL_FILM = (() => {
   const LZ = track([[4.33, 0], [4.42, 1.0], [4.58, 5.8], [4.80, 14.5]]), LX = track([[4.33, 0], [4.45, 0.4], [4.80, 1.9]]), LP = track([[4.33, 0], [4.43, -0.55], [4.60, -0.95], [4.80, -1.10]]);
   const CP = track([[0, 0], [0.30, 0], [0.62, 0.55], [1.10, 1.05], [1.22, 1], [2.60, 1], [3.05, 0.94], [3.4, 1], [4.0, 0.95], [4.30, 0.90], [4.5, 1]]);
 
-  function begin(o) { const f = o.f || 1, P = Object.assign({}, o.P), M = { F: [0, 1, 2, 3].map(() => ({ bx: 0, by: 0, lift: 0, pitch: 0, ld: 0, sw: 0 })), tail: new Float32Array(13), tailP: new Float32Array(13), sx: 0, sy: 0, sz: 0, yr: 0, steps: [], n: 0, h: 0 }, W = { th: 0, ro: 0, st: 0, c: [0, 0, 1.7], d: [0, 0, 0] }, H = { bx: 0, by: 0, lift: 0, pitch: 0 }, F0 = o.M && o.M.F ? o.M.F.map(q => [q.bx, q.by]) : null, P0 = Object.assign({}, o.P), yaw0 = o.P ? o.P.yaw : null; let clock = P.t || 0, last = 0;
+  /* the film sets its hooves by the old body's homes (HOME, its units); the pose since the stride (31s1 v654) wants where each hoof IS, how it rolls and folds, what it bears */
+  function legs(M, P) { const L = M.L || (M.L = Object.assign({}, M, { F: M.F.map(() => ({ bx: 0, by: 0, lift: 0, roll: 0, fold: 0, ext: 0, wt: 1, ld: 0, yw: 0 })), B: null, sp: 0 })), K = HDSM.K1; for (let i = 0; i < 4; i++) { const l = HDSM.LEGS[i], s = i & 1 ? -1 : 1, m = M.F[i], f = L.F[i], q = cl(m.pitch) * cl(m.lift * 2);
+      f.bx = l.foot[0] + l.st + (m.bx - HOME[i][0]) * K; f.by = l.foot[1] + (m.by - HOME[i][1] * s) * K; f.lift = m.lift * K; f.roll = q * 0.7; f.fold = q * 0.8; f.ext = 0; f.wt = m.lift > 0.02 ? 0 : 1; f.ld = m.ld || 0; f.yw = P.yaw || 0; }
+    for (const n of ['sx', 'sy', 'sz', 'yr', 'h', 'n']) L[n] = M[n]; L.tail = M.tail; L.tailP = M.tailP; L.steps = M.steps; return L; }
+  function begin(o) { const f = o.f || 1, P = Object.assign({}, o.P), M = { F: [0, 1, 2, 3].map(() => ({ bx: 0, by: 0, lift: 0, pitch: 0, ld: 0, sw: 0 })), tail: new Float32Array(15), tailP: new Float32Array(15), sx: 0, sy: 0, sz: 0, yr: 0, steps: [], n: 0, h: 0 }, W = { th: 0, ro: 0, st: 0, c: [0, 0, 1.7], d: [0, 0, 0] }, H = { bx: 0, by: 0, lift: 0, pitch: 0 }, F0 = o.M && o.M.F ? o.M.F.map((q, i) => { const l = HDSM.LEGS[i], s = i & 1 ? -1 : 1; return [(q.bx - l.foot[0] - l.st) / HDSM.K1 + HOME[i][0], (q.by - l.foot[1]) / HDSM.K1 + HOME[i][1] * s]; }) : null, P0 = Object.assign({}, o.P), yaw0 = o.P ? o.P.yaw : null; let clock = P.t || 0, last = 0;
     const fr = { x: o.x, y: o.y, up: 0, k: 1, P, M, W, on: true, t: 0, fly: 0, rock: 0, spin: 0, nose: 0, roll: 0 }, u = o.u, K1 = 0.178, cata = o.cata || 0, calm = o.calm;
     /* the height the rock gives him (tiles, on the ground's own scale), when it has come up whole */ fr.H = 0.98;
     fr.at = (t, dt) => { const d = min(0.1, max(0, dt || 0)); clock += d * (t > B.slow && t < 6.7 ? 0.45 : 1); fr.t = t; const w0 = ss(0, 0.36, t), q = calm ? 0.6 : 1;
@@ -92,13 +96,13 @@ var SAMAEL_FILM = (() => {
           if (t > 4.33 && t < 8) { const a = ss(4.33, 4.45, t), b = ss(4.5, 4.95, t), fl = 0.35 * sin(t * 5.2 + i * 1.9) * b; if (hd) { x += a * (-2.8 - 1.7 * b - (i > 2 ? 0.7 : 0) + fl); up += a * (0.6 + 4.9 * b + 0.4 * fl); } else { x += a * (2.0 - 7.6 * b + (i ? 1.0 : 0) + fl); up += a * (4.6 + 1.5 * b + (i ? 0.5 : 0) + 0.5 * fl); } pt = max(pt, a); }   /* (in the air: hinds drawn out behind, fores under his breast, each its own way) */
           if (F0 && w0 < 1 && t < 0.36) { const a = ss(0.02 + i * 0.05, 0.20 + i * 0.05, t); x = mix(F0[i][0], x, a); yy = mix(F0[i][1], yy, a); up = max(up, 0.5 * sin(PI * cl((t - 0.02 - i * 0.05) / 0.18))); }
           m.bx = x; m.by = yy; m.lift = up; m.pitch = pt; }
-      for (let i = 0; i < 13; i++) { const tl = t - 0.028 * i, a = 0.45 + 0.09 * i, fl = t > 4.5 && t < 8 ? 1 : 0; M.tail[i] = T.tailS(tl) * a + 0.35 * fl * sin(t * 7 - i * 0.75) * (i / 12) + 0.16 * sin(clock * 1.3 - i * 0.5) * (1 - fl); M.tailP[i] = T.tailL(tl) * (0.8 + 0.05 * i) + 0.3 * fl * sin(t * 5.3 - i * 0.6) * (i / 12); }
+      for (let i = 0; i < 15; i++) { const tl = t - 0.028 * i, a = 0.45 + 0.09 * i, fl = t > 4.5 && t < 8 ? 1 : 0; M.tail[i] = T.tailS(tl) * a + 0.35 * fl * sin(t * 7 - i * 0.75) * (i / 12) + 0.16 * sin(clock * 1.3 - i * 0.5) * (1 - fl); M.tailP[i] = T.tailL(tl) * (0.8 + 0.05 * i) + 0.3 * fl * sin(t * 5.3 - i * 0.6) * (i / 12); }
       /* the neck and the crown come after the body */ M.sx = 0.5 * (T.pitch(t - 0.09) - T.pitch(t)) * -2.2; M.sy = (T.bank(t - 0.08) - T.bank(t)) * 3; M.sz = 0; M.yr = 0;
       /* where he is */ const W3 = W; let th = 0, ro = 0; fr.fly = 0; if (t < B.leap - 0.02) { fr.rock = CP(t); fr.x = o.x; fr.y = o.y; fr.up = 0; fr.k = SZ(t); fr.on = true; } else if (t < B.star) { fr.fly = 1; fr.x = o.x + f * LX(t); fr.y = o.y; fr.up = LZ(t); fr.k = SZ(t); th = LP(t); fr.on = t < B.gone; }
       else if (t < B.hit) { fr.fly = 2; fr.x = o.tx + f * FX(t); fr.y = o.ty; fr.up = FY(t); fr.k = FK(t); th = FP(t); ro = FR(t) * f; fr.on = true; } else { fr.x = o.tx + f * wk * K1 * u * SZ2 * cos(tn); fr.y = o.ty + wk * K1 * u * SZ2 * sin(tn); fr.up = 0; fr.k = SZ2; fr.on = t < 12.36; }
       fr.nose = th; fr.roll = ro; const rk = t < B.leap + 0.3 ? 1 : 0; W3.d[2] = rk * fr.rock * fr.H / u + (t > B.hit ? -0.30 * (1 - ss(10.15, 10.85, t)) * (1 - ss(12.4, 13, t)) : 0);
       W3.th = th; W3.ro = ro; W3.st = fr.fly ? 1 + 0.24 * ss(4.5, 4.9, t) : 0; fr.wk = wk; return fr; };
     return fr; }
-  return { begin, track, B, T, STEPS, ss, bump, mix, cl };
+  return { begin, legs, track, B, T, STEPS, ss, bump, mix, cl };
 })();
 if (typeof window !== 'undefined') window.SAMAEL_FILM = SAMAEL_FILM;
