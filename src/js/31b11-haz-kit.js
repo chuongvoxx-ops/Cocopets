@@ -6,7 +6,7 @@
      HAZ_HD.hit(rec) -> true                      20b, as it strikes            HAZ_HD.takes(kind) -> is this one ours here?
      HAZ_HD.land(rift, land, { W, H, cells, kinds })   a land's sheet and its hazards (373c the Sepulchre's four lands, 343h the Dunes')
         cells  name: [x, y, w, h, make]   make(w, h) -> f(x -1..1, y -1..1, i, j) -> [r, g, b, a] of 0..1: one picture on the land's ONE sheet, painted pixel by pixel behind the loading screen
-        kinds  kind: { L, floor(D, q), back(D, q), front(D, q), snd }      q: the record { x, y, r, u: 0..1 of the warning, a: seconds since the strike (-1 before), sd }; D: the pen
+        kinds  kind: { L, floor(D, q), back(D, q), front(D, q), snd }      q: the record { x, y, r (a lane: its beginning, ang, len, w), u: 0..1 of the warning, a: seconds since the strike (-1 before), sd }; D: the pen
            floor  on the ground, over the red area (the red stays in full under it: signs are thin)      back  what stands behind whoever is in the area      front  before them: loose small pieces, a breath of light
    THE PEN  put(cell, x, y, w, h, alpha), turn(cell, x, y, w, h, angle, alpha, flip): in tiles from the area's middle, y up the screen is minus; add() light, lay() stuff.   Only drawImage: no gradient, no path, no
         stroke, no text and no GL picture; the paint of each strike is counted (stats().most, in screens).
@@ -34,10 +34,10 @@ var HAZ_HD = (() => {
 
   /* ================= the records ================= */
   const on = () => !!CX && READY && !!SH && W1.__HAZHD !== 0 && HD.on(CX.id), kindOf = k => (DEF && DEF.kinds[k]) || null;
-  function warn(kind, z) { const K = on() ? kindOf(kind) : null; if (!K || !z) return null; if (REC.length > 11) REC.shift(); const q = { K, z, x: z.x, y: z.y, r: z.r, u: 0, a: -1, t: CLK, h: -1, sd: hh(z.x * 3.7, z.y * 5.3) * 100, n: ST.warns++ }; REC.push(q); if (K.snd && K.snd.warn) sound(K, 'warn', q); return q; }
+  function warn(kind, z) { const K = on() ? kindOf(kind) : null; if (!K || !z) return null; if (REC.length > 11) REC.shift(); const q = { K, z, x: z.x, y: z.y, r: z.r || 1, ang: z.a || 0, len: z.len || 0, w: z.w || 0, u: 0, a: -1, t: CLK, h: -1, sd: hh(z.x * 3.7, z.y * 5.3) * 100, n: ST.warns++ }; REC.push(q); if (K.snd && K.snd.warn) sound(K, 'warn', q); return q; }
   function hit(q) { if (!q || !on()) return false; q.u = 1; q.a = 0; q.h = CLK; q.z = null; ST.hits++; if (REC.indexOf(q) < 0) REC.push(q); if (q.K.snd && q.K.snd.hit) sound(q.K, 'hit', q); return true; }
   function tick() { for (let i = REC.length - 1; i >= 0; i--) { const q = REC[i]; if (q.h >= 0) { q.a = CLK - q.h; if (q.a > (q.K.L || 3)) REC.splice(i, 1); } else { const z = q.z; q.u = z.max ? cl(1 - z.life / z.max) : 0; if (CLK - q.t > z.max + 1.5 || z.life < -0.2) REC.splice(i, 1); /* (a stage that ended under it) */ } } }
-  function pass(c, X, f, q) { const T = X.Tz(), x = X.sx(q.x), y = X.sy(q.y); if (x < -3 * T || y < -3 * T || x > X.W() + 3 * T || y > X.H() + 8 * T) return; D.c = c; D.X = x; D.Y = y; D.T = T; D.k = q.r / 1.05; D.t = CLK; const a0 = c.globalAlpha, g0 = c.globalCompositeOperation; try { q.K[f](D, q); } catch (e) { if (!ST.why) { ST.why = f + ': ' + (e && e.message); try { console.error('HD HAZ', e); } catch (e2) {} } } c.globalAlpha = a0; c.globalCompositeOperation = g0; }
+  function pass(c, X, f, q) { const T = X.Tz(), x = X.sx(q.x), y = X.sy(q.y); const m = (3 + q.len) * T; if (x < -m || y < -m || x > X.W() + m || y > X.H() + m + 5 * T) return; D.c = c; D.X = x; D.Y = y; D.T = T; D.k = q.r / 1.05; D.t = CLK; const a0 = c.globalAlpha, g0 = c.globalCompositeOperation; try { q.K[f](D, q); } catch (e) { if (!ST.why) { ST.why = f + ': ' + (e && e.message); try { console.error('HD HAZ', e); } catch (e2) {} } } c.globalAlpha = a0; c.globalCompositeOperation = g0; }
   /* what stands: two entries a record, sorted among bodies by the place of their foot */
   const ent = (q, f, dy) => { const o = q['e' + f] || (q['e' + f] = [0, { x: q.x, y: q.y, draw: c => { if (CX) pass(c, CX.X, f, q); } }]); o[0] = q.y + dy; return o; };
 
