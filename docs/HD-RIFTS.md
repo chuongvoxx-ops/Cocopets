@@ -162,6 +162,12 @@ The user, 2026-12-26, on his iPhone with three earth skills stacked: "The sarruk
 10. **Measure on this list, not on frames a second**: `tests/_v651-stack.js <boss>` (three earth skills cast twice, Leviathan, fire on the ground, his breach): GL waits 2 a frame, worst 4; changed 2D canvases under 1 screen a frame; `tools/bossperf.js` per act. Then the phone.
 * A timer that outlives a floor must look whether a new floor is there before it takes anything away, and a loading job may find its owner gone: `tests/_next-floor.js` plays floors one after another (v652: a player's next floor broke because the kit's six seconds ran out while it loaded).
 
+## A DUNGEON ONE WALKS THROUGH (vNEXT; the same lesson as the boss fight, `tests/_v654-walk.js <stage>` measures it)
+1. Walking may paint nothing: the ground of the stage cut to its land and kept whole (`HD.chunk(.., { box })`), the undersides, bridges and the far world behind the loading screen.
+2. The far world is two still pictures that close on themselves and are only moved; what lives in it is a few small sprites at 20 a second (372, 342 `worldMake`).
+3. A light that is always there is a sprite (`SOFT_PEN`), never a pass of the GL painter: 0 copies a frame while nothing fights.
+4. No canvas is written every frame and drawn again: no layer of dark, fog or colour of the screen's size.
+
 ## The Sepulchre of Borrowed Hours (Rift 4): the design that stays
 A royal burial complex that repeats the same few seconds for ever, dreamed rather than built (the user, 2026-12-15: "more surrealistic. Take Inception and Paprika for inspiration": halls folded upside down, stairs without end, doors on another morning, a parade of clocks). Sharp, cut, polished, silent: masonry, metal, glass. Nothing grows here, nothing is wet, nothing is sand. It may not look like the Belfry (drowned, mossy), the Garden or the Dunes.
 Land 1 (`sepulchre`, stages 0-3), the Clockless Halls: blue-black tomb stone banded in old gold, silver urns, hanging hourglasses with a glowing sphere, a stone that falls and rises for ever; dark, lit by gold. Endless arches behind, stopped clocks, pendulums, a hall hung upside down.
