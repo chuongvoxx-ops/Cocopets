@@ -17,9 +17,10 @@
    Starforged Ram (three golden orbit rings round its body, the white-hot heart). No halo or scythes. Materials: GLM ids 400..416
    (20k5uz SM-MAT).
    Everything is procedural geometry built once in idle-time slices into GLM meshes (sides mirrored), posed every frame from a pose P
-   (idlePose; 20g4-samael-moves.js drives it). As Belial (02f4): motion(inst, P) keeps planted feet, the body's inertia, the head's
-   lead and the tail's chain on the instance (stepped by draw() itself when o.inst is given; r.steps the feet landed this frame);
-   the gait blends a heavy diagonal walk into a rotary gallop (P.gal) for the charges, with the gallop's rocking; life(P) lays its
+   (idlePose; 20g4-samael-moves.js drives it). motion(inst, P, RIG) (v654: the stride) keeps the hooves on the
+   floor, the body's weight over them, the head's lead and the tail's chain on the instance (stepped by draw() itself when o.inst is
+   given; r.steps the feet landed this frame): one gait by his real speed, a long four-beat walk, a trot, a gallop (P.gal) for the
+   charges; heading() the yaw he is drawn with; life(P) lays its
    living motion over any pose (breathing, the head lowering, horn segments adjusting, the joints settling, the tail lagging).
    draw(c, o) renders it at its screen size and lays the image on the canvas, returning the screen points the effects need;
    drawParts(c, list) draws effect meshes (molten rocks, rock spires, armour shards, crescent blades, celestial rings) in screen
@@ -421,7 +422,7 @@ const SAMAEL_GL = (() => {
       shift: 0.5 * hold(t, 6.1, 0.31, 0.45) * lv, shiftX: 0.22 * hold(t, 7.3, 0.77, 0.5) * lv, neckL: 0.2 * hold(t, 2.9, 1.13, 0.22) * lv, neckH: 0.05 * hold(t, 4.3, 2.37, 0.4) * lv, armour: 0.5 + 0.5 * s1(t * 1.1 - 0.6),
       crest: (flick + 0.05 * s1(t * 1.1 - 1) - 0.55 * toss) * lv, shake, flare: hx * (0.5 + 0.5 * s1(t * 17)) };
   }
-  /* the gait: the walk (diagonal couplets) blended into a rotary gallop by gal: offsets and the swing's share move between the two */
+  /* the gait of a picture that has no instance to keep his hooves on the floor (a walk on the spot by its phase); whoever moves has `motion` below (v654) */
   const legOff = (L, gal) => lerp(L.off, L.goff, cl(gal || 0)), swingOf = gal => lerp(SW0, SW1, cl(gal || 0));
   const swF = w => sstep(0.04, 0.82, w);
   const swL = w => (w < 0.38 ? Math.sin(Math.PI / 2 * w / 0.38) : Math.pow(Math.cos(Math.PI / 2 * (w - 0.38) / 0.62), 1.35));
@@ -434,7 +435,6 @@ const SAMAEL_GL = (() => {
       out.push({ dx, lift, load, sw, w, pitch: sw ? swP(w) * Math.min(1, mv * 1.6) : 0 }); }
     return out;
   }
-  function footfalls(ph0, ph1, gal) { const out = []; if (!(ph1 > ph0)) return out; for (let i = 0; i < 4; i++) { const L = LEGS[i], o = legOff(L, gal), a = ph0 / TAU + o, b = ph1 / TAU + o; if (Math.floor(b) > Math.floor(a)) out.push({ i, f: !!L.f }); } return out; }
   function springs(inst, ax, ay, dt) {
     let S = inst.smS; if (!S) S = inst.smS = new Float32Array(16);
     dt = Math.min(0.05, Math.max(0, dt || 0));
@@ -794,7 +794,7 @@ const SAMAEL_GL = (() => {
     } catch (e) { fail(e); return false; }
   }
   if (typeof window !== 'undefined') setTimeout(() => { try { if (!HDX()) warm0(); } catch (e) {} }, 1700);   // (prepared at load, in idle time)
-  return { usable, warm, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v646 HD: for a loading screen */, under(c, o) { const h = HDX(); return !!h && h.under(c, o); }, get hd() { return !!HDX(); }, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, gait, footfalls, springs, motion, heading, profile, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, XS, CORE, BODYC, NHF, HK,
+  return { usable, warm, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v646 HD: for a loading screen */, under(c, o) { const h = HDX(); return !!h && h.under(c, o); }, get hd() { return !!HDX(); }, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, gait, springs, motion, heading, profile, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, XS, CORE, BODYC, NHF, HK,
     swingOf, legOff, ready: () => !!(D && D.ready), get up() { return !!(D && D.up); }, get nv() { return D ? D.nv : 0; }, get off() { return NOGL; } };
 })();
 if (typeof self !== 'undefined') self.SAMAEL_GL = SAMAEL_GL;

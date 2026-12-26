@@ -315,7 +315,7 @@ const ARIES_BOSS = (() => {
     moveBy(B.vx * dt, B.vy * dt);
   }
   function brake(dt) { const B = S.B; B.vx *= 1 - Math.min(1, dt * 4); B.vy *= 1 - Math.min(1, dt * 4); }
-  function moveBy(mx, my) { const m = S.m, B = S.B, p = clampA(m.x + mx, m.y + my, TUNE.pad - 0.6), dd = Math.hypot(p.x - m.x, p.y - m.y); m.x = p.x; m.y = p.y; B.x = m.x; B.y = m.y; return dd; }
+  function moveBy(mx, my) { const m = S.m, B = S.B, p = clampA(m.x + mx, m.y + my, TUNE.pad - 0.6), dd = Math.hypot(p.x - m.x, p.y - m.y); m.x = p.x; m.y = p.y; B.x = m.x; B.y = m.y; B.ph += dd / ((GLS() ? GLS().STRIDE : 2.9) * u2t() * Math.max(0.3, B.mv)) * TAU; /* (the flat old art's step: the models' hooves go by the floor, 02f5 `motion`) */ return dd; }
   /* v654: the hooves tell when they land and where (02f5 `motion`, M.steps): the print under the hoof itself, thud and tremor for the heavy fore ones */
   function hoofs() { const B = S.B, M = B.smM, X = S.X; if (!M || M.n === B.sn) return; B.sn = M.n; const u = u2t(), run = S.acts.some(A => A.kind === 'charge' && A.go) && M.gw > 0.3;
     for (const h of M.steps) { const x = M.tx + h.x * u, y = M.ty + h.y * u * SEF, sd = (M.n * 7.31 + h.i * 3.7) % 50, soft = h.idle && !h.land;
