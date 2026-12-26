@@ -12,9 +12,9 @@ var SEP_LAND = (() => {
   /* pal: 0 stone dark, 1 stone, 2 worn edge, 3 the second stone, 4 metal dark, 5 metal, 6 dust, 7 joint, 8 its light, 9 coping, 10 stain, 11 mirrored light, 12 face stone, 13 second metal */
   const SEC = [
     { key: 'halls', light: 'sephalls', pal: ['#121724', '#262F45', '#6A7A9C', '#1C2338', '#6A4C1E', '#EFC878', '#7A7468', '#0A0D16', '#FFD98A', '#455372', '#12141F', '#F2C878', '#445274', '#A9B5C5'], l: [-0.78, -0.30, 0.55], amb: 0.74, ex: 1.35, mir: 2.5, chips: ['#38445E', '#2B354B', '#4A5876'] },
-    { key: 'orrery', light: 'seporrery', pal: ['#0C2029', '#1B3B48', '#5C8F9C', '#142D3A', '#51707A', '#D6ECF2', '#6E8C90', '#06141B', '#9FF2EE', '#264A58', '#0A1C26', '#A8E8EA', '#24434F', '#D8A05E'], l: [-0.78, -0.30, 0.55], amb: 0.78, ex: 1.16, mir: 1.25, chips: ['#2A5362', '#1F4452', '#3E6C7A'] },
+    { key: 'orrery', light: 'seporrery', pal: ['#0D1E25', '#1C363F', '#5F8791', '#142830', '#51707A', '#D6ECF2', '#6E8C90', '#06141B', '#9FF2EE', '#28454F', '#0A1C26', '#A8E8EA', '#253E47', '#D8A05E'], l: [-0.78, -0.30, 0.55], amb: 0.78, ex: 1.16, mir: 1.25, chips: ['#2A5362', '#1F4452', '#3E6C7A'] },
     { key: 'ages', light: 'sepages', pal: ['#A89B86', '#DCD2BF', '#F8F2E6', '#C0BCB6', '#7C612E', '#E9C878', '#B7A184', '#6A5C4A', '#FFE9B4', '#E6DECE', '#7E6A4C', '#FFFFFF', '#CFC5B2', '#C3CEDC'], l: [-0.66, -0.30, 0.69], amb: 0.60, ex: 0.86, mir: 0.9, chips: ['#DDD3C0', '#C6BAA4', '#EDE6D8'] },
-    { key: 'stairs', light: 'sepstairs', pal: ['#1B1828', '#3A3550', '#8E86AA', '#2B273E', '#0D0A15', '#C9B0FF', '#6A5C94', '#0A0616', '#A888FF', '#484260', '#14101F', '#B7A4F0', '#3E3856', '#8C7AC8'], l: [-0.78, -0.30, 0.55], amb: 0.78, ex: 1.22, mir: 1.35, chips: ['#4C3D80', '#3C2F66', '#5E4E98'] } ];
+    { key: 'stairs', light: 'sepstairs', pal: ['#16141D', '#2F2C3A', '#7F7A92', '#201D29', '#0B0911', '#C9B0FF', '#6A5C94', '#0A0616', '#A888FF', '#383443', '#100D17', '#9A8CC8', '#322E3E', '#8C7AC8'], l: [-0.78, -0.30, 0.55], amb: 0.78, ex: 1.22, mir: 1.35, chips: ['#4C3D80', '#3C2F66', '#5E4E98'] } ];
 
   /* ======================= 1. the floor from above ======================= */
   const HEAD = (sec, arena) => `#version 300 es
@@ -98,14 +98,14 @@ void lanes(vec2 p,inout G g,N n,float px){ float d=min(n.lh,n.lv); if(d>.9)retur
   /* a key pattern between them */ float u=fract(al*2.5)*2.,v=(d-.15)/.030; float m=0.; if(d>.15&&d<.285){ float x=u,y=(d-.15)/.135; float a=ln(y-.08,.09,px*7.),b=step(abs(x-.25),.10)*step(y,.98),c=ln(y-.90,.09,px*7.)*step(.15,x)*step(x,1.25),e=step(abs(x-1.15),.10)*step(.36,y),f=ln(y-.42,.09,px*7.)*step(.62,x)*step(x,1.25); m=max(max(b,c),max(e,f)); m=max(m,a*step(1.35,x)); } inlay(g,m,gd,gl,p,ag*.8); }
 `, `
 /* ---- the Borrowed Stairs: violet stone in terraces, each step nosed in black glass with a thread of light under it ---- */
-void flagged(vec2 p,inout G g,St t,N n,bool lane,float px){ float j=t.d+.007*(vn(p*19.)-.5)-.05*step(.55,t.k)*sm(.68,.82,vn(p*4.7+t.k*5.)); float on=sm(.007,.018,j),bev=sm(.007,.050,j); g.s=t.k; vec3 c=rockc(p,uP[0],uP[1],uP[2]*.55,t.k)*(.72+.42*t.sd+.10*t.lv); c=mix(c,uP[3]*1.2,step(.80,t.k)*.45); /* the grain of slate */ float gr=vn(vec2(p.x*3.+t.k*9.,p.y*31.)); c*=.90+.18*gr; float hc=hair(p,t.k)*step(.45,t.k)*on; c*=1.-.6*hc; c=mix(c,uP[2]*.60,(1.-sm(.03,.07,j))*on*.42);
+void flagged(vec2 p,inout G g,St t,N n,bool lane,float px){ float j=t.d+.007*(vn(p*19.)-.5)-.05*step(.55,t.k)*sm(.68,.82,vn(p*4.7+t.k*5.)); float on=sm(.007,.018,j),bev=sm(.007,.050,j); g.s=t.k; vec3 c=rockc(p,uP[0],uP[1],uP[2]*.55,t.k)*(.52+.72*t.sd+.10*t.lv); c=mix(c,uP[3]*1.2,step(.80,t.k)*.45); /* the grain of slate */ float gr=vn(vec2(p.x*3.+t.k*9.,p.y*31.)); c*=.90+.18*gr; float hc=hair(p,t.k)*step(.45,t.k)*on; c*=1.-.6*hc; c=mix(c,uP[2]*.60,(1.-sm(.03,.07,j))*on*.42);
   g.c=mix(uP[7],c,on); g.h=mix(-.048,.022*bev-.014+.010*(t.sd-.5)-.01*hc,on); g.g=mix(.12,.62-.22*sm(.5,.8,fs(p*.6+8.))-.2*hc,on); g.m=0.; g.e=hc*sm(.70,.80,t.sd)*.9; g.c=mix(g.c,uP[8]*.4,g.e*.6);
   /* a square turned in a square, cut in some of the great slabs */ if(min(t.s.x,t.s.y)>1.4&&t.sd>.84){ vec2 q=t.u-t.s*.5; float l=0.; for(int i=0;i<4;i++){ float r=.62*pow(.74,float(i)),a=.24*float(i); vec2 v=mat2(cos(a),sin(a),-sin(a),cos(a))*q; l=max(l,ln(max(abs(v.x),abs(v.y))-r,.013,px)); } g.h-=l*.018; g.c*=1.-.60*l; } }
 void lanes(vec2 p,inout G g,N n,float px){}
 ` ];
   const MAIN = `
 /* a medallion let into the floor where ways meet: q from its middle, r its radius, kind 1 a clock without hands (Halls), 2 the Hour Court's great dial, 3 the sun of the two ages, 4 the square stair that has no end, 5 the orrery's own rings, 6 a statue's round, 7 the Rolling Hour's ring */
-void medal(vec2 p,inout G g,vec4 m,float px){ vec2 q=p-m.xy; float r=length(q),R=m.z; int k=int(m.w+.5); if(r>R*1.45+.4)return; float a=atan(q.x,-q.y)/6.28318; vec3 gd=uP[4],gl=uP[5]; float old=.12;
+void medal(vec2 p,inout G g,vec4 m,float px){ vec2 q=p-m.xy; float r=length(q),R=m.z; int k=int(m.w+.5); if(r>R*1.45+.4||k==9)return; G g0=g; bool brk=k==8; if(brk)k=1; float a=atan(q.x,-q.y)/6.28318; vec3 gd=uP[4],gl=uP[5]; float old=.12;
 #if SEC==2
   float ag=ageOf(p); gd=mix(gd,gd*.6,ag); gl=mix(gl,uP[4],ag*.75); old=ag*.8;
 #endif
@@ -124,6 +124,7 @@ void medal(vec2 p,inout G g,vec4 m,float px){ vec2 q=p-m.xy; float r=length(q),R
   if(k==3||k==7){ /* a sun with long and short rays */ float s=R*(k==7?.34:.40); ringd=max(ringd,star(q,s,k==7?16.:12.,.52)*step(s*.36,r)); ringd=max(ringd,ln(r-s*.28,.03,px)); ringd=max(ringd,1.-sm(s*.10,s*.10+px,r)); if(k==7){ ringd=max(ringd,ln(r-R*.46,.03,px)); ringd=max(ringd,ln(r-R*.86,.012,px)); } }
   if(k==5){ /* the orrery's rings, each with its body */ for(int i=0;i<4;i++){ float f=float(i),rr=R*(.22+.235*f); float an=h11(f*3.7+m.x+m.y)*6.28318; ringd=max(ringd,ln(r-rr,.011+.007*step(2.5,f),px)); vec2 pp=q-rr*vec2(cos(an),sin(an)); float pr=length(pp),s=.07+.025*f; ringd*=sm(s*1.25,s*1.25+px,pr); ringd=max(ringd,1.-sm(s,s+px,pr)); } ringd=max(ringd,star(q,R*.15,8.,.35)); ringd=max(ringd,sm(.008+px*.6,.008-px*.3,h60)*step(R*.925,r)*step(r,R*.98)); g.e+=star(q,R*.10,8.,.35)*.5; }
   if(k==6){ ringd=max(ln(r-R+.06,.035,px),ln(r-R*.62,.022,px)); ringd=max(ringd,sm(.02+px*.5,.02-px*.5,h12)*step(R*.68,r)*step(r,R-.13)); }
+  if(brk){ /* some of its wedges are gone, the floor under them shows; what is left has cracked through */ float u=(a+.5)*12.+.20*(vn(p*2.3)-.5),w=floor(u),ho=h21(vec2(mod(w,12.),floor(m.x))); vec3 k3=cel(p*1.05+.2*vec2(vn(p*3.),vn(p*3.+7.))); float gone=max(step(ho,.42)*step(R*.60,r+.10*(vn(p*3.1)-.5)),step(k3.z,.16)); float ck=sm(.045,.012,k3.y-k3.x); g.c*=1.-.7*ck; g.h-=.03*ck; g.h+=(k3.z-.5)*.03; ringd*=(1.-gone)*(1.-ck); if(gone>.5){ g=g0; g.h-=.02; g.c*=.80; } old=.5; }
   inlay(g,ringd,gd,gl,p,old); }
 /*ARENA*/
 #if ARENA==0
@@ -143,7 +144,7 @@ void coping(vec2 p,inout G g,float d,float al,float mi,float px,bool drop){ cons
   c=rockc(p+k*5.,mix(uP[0],uP[9],.5),uP[9],uP[2]*.75,k)*(.80+.34*k2);
 #endif
   c=mix(c,uP[2]*.80,(1.-sm(.03,.08,j))*on*.40); G s; s.s=k2; s.c=mix(uP[7],c,on); s.h=mix(-.02,.050+.022*bev+.012*(k2-.5),on); s.g=mix(.12,.62,on); s.m=0.; s.e=0.; s.h-=.030*sm(.055,.0,d)*sm(.055,.0,d); /* the nosing's round */
-  /* a stone of it is gone here and there: its rough bed */ float gone=drop?step(k,SEC==2?.16*step(.5,ageOf(vec2(i/.8,p.y)))+.03:.085)*step(.12,mi):0.; if(gone>.5){ float e=sm(.0,.06,min(f,W-d)+.03*(vn(p*9.)-.5)); vec3 rc=mix(uP[0],uP[1],vn(p*11.))*(.55+.6*vn(p*29.)); s.c=mix(s.c,rc,e); s.h=mix(s.h,-.05-.10*fb(p*4.)-.13*sm(.28,.0,d+.08*vn(p*5.)),e); s.g=mix(s.g,.12,e); }
+  /* a stone of it is gone here and there: its rough bed */ float gone=drop?step(k,SEC==2?.16*step(.5,ageOf(vec2(i/.8,p.y)))+.03:.085)*step(.12,mi):0.; if(gone>.5){ float e=sm(.0,.06,min(f,W-d)+.03*(vn(p*9.)-.5)); vec3 rc=mix(uP[1],uP[9],vn(p*11.))*(.70+.7*vn(p*29.)); s.c=mix(s.c,rc,e); s.h=mix(s.h,-.02-.07*fb(p*4.)-.12*sm(.20,.0,d+.08*vn(p*5.)),e); s.g=mix(s.g,.12,e); }
   else {
 #if SEC==0
     inlay(s,ln(d-.24,.020,px),uP[4],uP[5],p,.25);
@@ -183,7 +184,15 @@ G ground(vec2 p){ float px=uO.z; G g; g.s=.5; g.c=uP[1]; g.h=0.; g.g=.4; g.m=0.;
       { float so,v=vein(p*1.1+k*9.,k,so),ag=ageOf(p); cc=mix(uP[9],uP[2],.4*k)*(.92+.1*fs(p)); cc=mix(cc,uP[0]*.7,v*.5+so*.2)*mix(1.,.8,ag); }
 #endif
       float on=sm(.008,.03,jj); g.c=mix(uP[7],cc,on); g.h=up+.02*sm(.0,.07,jj)-.02; g.g=.45; inlay(g,ln(d-.16,.022,px),uP[4],uP[5],p,.3); } return g; }
-  if(c==3){ /* black sand run out of some great glass: a sunk basin with a rim */ float dm=9.; for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){ ivec2 q=ti+ivec2(i,j); if(cd(q)==3)continue; vec2 b=max(abs(p-(vec2(q)+.5))-.5,0.); dm=min(dm,max(b.x,b.y)); } float rp=sin((p.x*.55+p.y*.84+.9*fs(p*.55)+.25*vg(p*1.7))*24.); vec3 sc=mix(uP[6]*.30,uP[6]*.95,.35+.4*vn(p*60.)+.15*rp); g.c=sc; g.h=-.10+.010*rp+.02*fs(p*1.3); g.g=.15; float rim=1.-sm(.15,.165,dm); if(rim>0.){ g.c=mix(g.c,mix(uP[9],uP[2],.2)*(.8+.3*vn(p*7.)),rim); g.h=mix(g.h,.05*sm(.0,.03,dm)-.0,rim); g.g=mix(g.g,.6,rim); inlay(g,ln(dm-.08,.018,px),uP[4],uP[5],p,.2); } return g; }
+  if(c==3){ /* where time has stopped: two steps down to a pane of dark glass that mirrors nothing near */ float dm=9.; for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){ ivec2 q=ti+ivec2(i,j); if(cd(q)==3)continue; vec2 b=max(abs(p-(vec2(q)+.5))-.5,0.); dm=min(dm,max(b.x,b.y)); } float st=dm<.14?0.:dm<.30?1.:dm<.46?2.:3.; vec3 k=rockc(p,uP[0],uP[9],uP[2]*.6,h21(floor(p*1.3)+st))*(.95-.10*st);
+#if SEC==2
+    k=mix(uP[9],uP[2],.3)*(.9+.12*fs(p*1.7))*(1.-.10*st);
+#endif
+    float ed=dm-(st==0.?0.:st==1.?.14:st==2.?.30:.46); g.c=mix(uP[2]*.7,k,sm(.0,.03,ed)); g.h=.045-.055*st; g.g=.55; g.s=.2+.2*st; if(st<1.)inlay(g,ln(dm-.07,.018,px),uP[4],uP[5],p,.15); if(st>2.5){ float n1=fs(p*.45),n2=fs(p*1.3+9.); vec3 k3=cel(p*.42+3.); float ck=sm(.014,.003,k3.y-k3.x)*sm(.4,.6,n1); g.c=mix(uP[7]*.55,uP[4]*.35,.6*n2*step(1.,float(SEC==3)))+uP[1]*.10*n1; g.h=-.125; g.g=.97; g.m=0.; g.s=.5;
+#if SEC==2
+    g.c=mix(uP[13]*.35,uP[13]*.75,n2); g.m=.75; g.g=.9;
+#endif
+    g.e=ck*.5+.05*sm(.55,.85,n1); g.c=mix(g.c,uP[2]*.5,ck); } return g; }
   /* a floor */
   St t=stone(p); bool lane=(tl(ti).x&16u)!=0u; flagged(p,g,t,n,lane,px);
 #if SEC==3
@@ -271,9 +280,9 @@ float pool(vec2 p){ vec2 q=mat2(.80,.60,-.60,.80)*(p+uZ.z); q+=1.1*vec2(vg(q*.31
 }
 /* what the polish mirrors: a vault far up with its own lights, seen by a ray that leaves the floor */
 float lamp(vec2 q,vec2 g,vec2 h,float s,float n){ float r=0.; vec2 c=floor(q/g); for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 a=c+vec2(x,y),o=(a+.5+(h22(a+n)-.5)*.7)*g,d=abs(q-o)-h*(.7+.6*h21(a+n+3.)); float b=h21(a+n+7.); if(b<.30)continue; float e=length(max(d,0.))+min(max(d.x,d.y),0.); r=max(r,sm(s,-s,e)*(.35+.65*b)); } return r; }
-vec3 mirror(vec2 p,vec3 r,float ro){ vec2 q=p+uZ.z+r.xy/max(r.z,.2)*3.4; float s=.05+.62*ro;
+vec3 mirror(vec2 p,vec3 r,float ro){ vec2 q=p+uZ.z+r.xy/max(r.z,.2)*3.4; float s=.25+.75*ro;
 #if SEC==0
-  float k=lamp(q,vec2(2.9,5.6),vec2(.26,1.15),s,3.)*1.15+lamp(q+7.,vec2(6.1,3.7),vec2(1.7,.10),s*.8,9.)*.45; return uP[11]*(k+.10*fs(q*.2))+uSky*.20;
+  float k=lamp(q,vec2(2.9,5.6),vec2(.26,1.15),s,3.)*1.15+lamp(q+7.,vec2(6.1,3.7),vec2(1.7,.10),s*.8,9.)*.45; return uP[11]*(k*.80+.35*k*k*k+.08)+uSky*.20;
 #elif SEC==1
   vec2 a=mod(q+vec2(3.),vec2(8.3,7.1))-vec2(4.1,3.5); float m=sm(1.3+s,1.25-s,length(a*vec2(1.,.62)))*sm(-.2-s,.5+s,length(a*vec2(1.,.62)-vec2(.7,-.2))-.75); float k=lamp(q,vec2(3.7,4.9),vec2(.10,.9),s,3.)*.55; return uP[11]*(m*.95+k+.06)+uRim*.22*sm(.5,.8,fs(q*.2+90.))+uSky*.18;
 #elif SEC==2
@@ -369,17 +378,17 @@ void main(){ vec2 s=uO.xy+vec2(gl_FragCoord.x,uO.w-gl_FragCoord.y)*uO.z; float z
     } }
   else { col=A.rgb*A.rgb; me=A.a; gl=B.y; em=B.z; float e2=.035; vec2 g1=vec2(H(p+vec2(e,0.))-H(p-vec2(e,0.)),H(p+vec2(0.,e))-H(p-vec2(0.,e)))/(2.*e),g2=vec2(H(p+vec2(e2,0.))-H(p-vec2(e2,0.)),H(p+vec2(0.,e2))-H(p-vec2(0.,e2)))/(2.*e2); g1=clamp(g1,-1.3,1.3); g2=clamp(g2,-.9,.9); n=normalize(vec3(-(g1*.72+g2*.30),1.));
     for(int i=0;i<12;i++){ float a=2.39996*float(i)+.7,r=.022+.040*float(i); float d=H(p+r*vec2(cos(a),sin(a)))-z; oc-=sat(d/r*.80-.03)*(1.-.05*float(i))*.155; } oc=max(oc,.12);
-    vec2 d=normalize(uL.xy); float sl=uL.z/length(uL.xy); for(int i=1;i<20;i++){ float t=.0036*float(i*i)+.006; float zr=z+.004+t*sl; if(zr>uZ.x+.02)break; air=min(air,1.-sat((H(p+d*t)-zr)/(.008+.10*t))); } }
+    vec2 d=normalize(uL.xy); float sl=uL.z/length(uL.xy); for(int i=1;i<24;i++){ float t=.0036*float(i*i)+.006; float zr=z+.004+t*sl; if(zr>uZ.x+.02)break; air=min(air,1.-sat((H(p+d*t)-zr)/(.008+.16*t))*(1.-.30*sm(.3,1.8,t))); } }
   float pl=pool(p),ndl=dot(n,uL),lt=min(1.8,sat(ndl)/max(uL.z,.4))*mix(.06,1.,air); if(wall)lt=sat(dot(n,normalize(vec3(-.62,.42,.66))))*1.15*mix(.08,1.,air); vec3 amb=mix(uGnd,uSky,sat(n.z*.5+.5+.15*float(wall)));
   vec3 dif=col*(1.-me*.86); vec3 c=dif*(uKey*lt*pl*.70+amb*uAm*mix(.25,1.,oc)); c*=mix(.70,1.,oc);
-  /* the polish: each slab leans its own way, so that the vault's lights break at the joints */ vec3 nr=n; if(!wall){ vec2 w=vec2(vg(p*.9+3.),vg(p*.9+23.))-.5,ti=vec2(h11(B.w*91.),h11(B.w*47.+3.))-.5; nr=normalize(vec3(n.xy*.40+ti*.20+w*.10+.010*(vec2(vn(p*5.),vn(p*5.+5.))-.5),max(n.z,.2))); } vec3 R=reflect(-V,nr); float ro=mix(.75,.05,gl),fr=mix(.085+.26*pow(1.-sat(dot(nr,V)),3.),1.,me); if(R.z>0.||wall){ vec3 mc=mirror(p,vec3(R.xy,max(R.z,.25)),ro); vec3 sp=mix(vec3(1.),col*1.25,me); if(me>.5)mc=mc*1.1+uSky*.55+uKey*.12*sm(.35,.65,fs((p+R.xy)*vec2(1.1,.5))); c+=mc*sp*fr*uMi*sm(.12,.70,gl)*mix(.35,1.,oc)*mix(1.,.55,ro)*(me>.5?.80:1.55); }
+  /* the polish: each slab leans its own way, so that the vault's lights break at the joints */ vec3 nr=n; if(!wall){ vec2 ti=vec2(h11(B.w*91.),h11(B.w*47.+3.))-.5; nr=normalize(vec3(ti*.22,1.)); if(n.z<.90)nr=n; } vec3 R=reflect(-V,nr); float ro=mix(.75,.05,gl),fr=mix(.085+.26*pow(1.-sat(dot(nr,V)),3.),1.,me); if(R.z>0.||wall){ vec3 mc=mirror(p,vec3(R.xy,max(R.z,.25)),ro); vec3 sp=mix(vec3(1.),col*1.25,me); if(me>.5){ /* metal: it is all mirror; long glints run over it */ vec2 g=p+R.xy*1.6; float k=fs(g*vec2(.62,.95)+31.),w=sm(.34,.66,k); mc=mix(uSky*.35+uGnd*.25,uKey*.95,w)+uKey*1.6*sm(.66,.78,k)+mc*.7; } c+=mc*sp*fr*uMi*sm(.12,.70,gl)*mix(.35,1.,oc)*mix(1.,.55,ro)*(me>.5?.80:1.55); }
   { vec3 h=normalize(uL+V); if(wall)h=normalize(normalize(vec3(-.62,.42,.66))+V); float r2=max(.05,ro*ro*1.4); float sp=min(3.,.25/(r2*r2)*pow(sat(dot(n,h)),2./(r2*r2)-1.9))*(1.-.5*ro); c+=mix(vec3(.05),col,me)*uKey*sp*air*pl*(me>.5?.55:1.); }
   c+=col*uRim*pow(1.-sat(dot(n,V)),2.4)*sm(-.1,.7,dot(n,normalize(vec3(.35,-.72,.62))))*.25*oc;
   c+=uP[8]*em*1.35+col*em*.8; { vec3 gs=vec3(0.); for(int i=0;i<16;i++){ if(float(i)>=uGn)break; vec4 q=uGl[i]; vec2 d=q.xy-p; float r=length(d); if(r>q.z)continue; float f=1.-r/q.z; vec3 l=normalize(vec3(d,.22)); gs+=uP[11]*f*f*q.w*(.35+.85*sat(dot(n,l))); } c+=(col*1.5+.006)*gs*mix(.4,1.,oc); }
   c=c*(1.+c*.10)/(1.+c*.42); c=pow(clamp(c,0.,1.),vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.40);
   /* where the masonry breaks off below: whole blocks are missing, in steps, and what is left goes dark */ 
 #if ARENA==3
-  if(z<-.5){ float cr=floor((z+9.)/.30),bxx=s.x/.95+.5*mod(cr,2.)+.13*cr,id=h21(vec2(floor(bxx),cr*1.7)); float lim=-1.15-2.0*pow(vg(vec2(s.x*.23,3.)),1.3)-.45*id; al=z<lim?0.:1.; c*=mix(1.,.30,sm(-.6,-3.2,z)); }
+  if(z<-.5){ float cr=floor((z+9.)/.30),bxx=s.x/.95+.5*mod(cr,2.)+.13*cr,id=h21(vec2(floor(bxx),cr*1.7)); float bx0=floor(bxx),lim=-1.05-2.1*pow(vg(vec2(bx0*.27,3.)),1.2)-.55*id; al=z<lim?0.:1.; c*=mix(1.,.30,sm(-.6,-3.2,z)); }
   else
 #endif
   if(z<-.20){ float cr=floor((z+9.)/.185),bxx=s.x/.62+.5*mod(cr,2.)+.13*cr,id=h21(vec2(floor(bxx),cr*1.7)); float lim=-.47-.22*id; if(z<lim-.02){ al=sm(-.70,-.52,z)*.0+sm(lim-.10,lim-.02,z)*.0; al=0.; } }
