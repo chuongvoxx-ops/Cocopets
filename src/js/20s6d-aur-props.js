@@ -488,7 +488,7 @@ var AUR_PROPS = (() => {
     const k = P.k || 1, PB = Math.min(CAP, Math.round(P.T * k)), PT = Math.min(TCAP, Math.round(P.T * k)); BASE = PB; TBASE = PT; const L = LN_OF[F.biome], jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     for (const n of [...(typeof AUR_GROUND !== 'undefined' && AUR_GROUND && AUR_GROUND.on() ? [] : ['floor', 'bank', 'roof']), ...(typeof AUR_VOID !== 'undefined' && AUR_VOID && AUR_VOID.on() ? [] : ['cliff', 'bridge', 'bunder'])]) /* vNEXT HD: (381 paints the ground, 382 undersides and bridges: the old textures are not made) */ for (const j of texJobs(n + ':' + L, PT)) jobs.push(j);
     const B = typeof BIOMES !== 'undefined' && BIOMES[F.biome]; if (B && B.props && !(HAS_W && window.AUR_PROPS_HD1 && AUR_PROPS_HD1.on()) /* vNEXT HD: (383a6 has its own of all of them) */) for (const kd of new Set(B.props)) if (DEF[kd]) for (let v = 0; v < 2; v++) job(() => sprite(kd, v, PB, true, L));
-    const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n)) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L));
+    const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n)) for (const [nm, v] of list) if (nm === 'aurtomato' || !(typeof AUR_MECH !== 'undefined' && AUR_MECH && AUR_MECH.on()) /* vNEXT HD: (384b..d: the trials' old pieces are not painted) */) job(() => sprite(nm, v, PB, true, L));
     return jobs; }
 
   /* ======================= breaking them =======================
@@ -584,7 +584,7 @@ var AUR_PROPS = (() => {
       let L = null; try { L = LN_OF[X.F.biome] ? lights(X) : null; } catch (e) { L = null; } if (!L) return C ? Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); tickDoor(dt); }, door: C }) : a; LIVE = L; QL.length = 0; QO.length = 0;
       return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); L.update(dt); tickDoor(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); L.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); L.drawOver(c); }, aurp: L, door: C }); };
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { b = warm(P); } catch (e) {}
-      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), DOOR_TH[P.F.biome] || 'aurglacier') || []; } catch (e) {}
+      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate && !(typeof AUR_MECH !== 'undefined' && AUR_MECH && AUR_MECH.on()) /* vNEXT HD: (384's gates) */) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), DOOR_TH[P.F.biome] || 'aurglacier') || []; } catch (e) {}
       return a.concat(b, d); }; } catch (e) {} }
   hookRift();
 
