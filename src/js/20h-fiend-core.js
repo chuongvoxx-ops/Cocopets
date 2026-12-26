@@ -549,29 +549,68 @@ const DunFiend = (() => {
     function objDied(o) { o.dead = true; if (o.onKill) o.onKill(o); }
 
     /* ---- the arena: a painted ground, a backdrop of the fiend's world and its living layers ----
-       Both pictures are laid down as plain copies, pixel for pixel. The ground is painted at the screen's own sharpness for
-       the zoom the fight holds, and again once a new zoom has held for a moment (while the camera glides between zooms the
-       last one is stretched). The sky is a backdrop: painted small and soft once for each state of the fight (its stage, a
-       dawn, a change of world) and then held still, so it costs one copy a frame */
+       v651 HD: the ground is painted ONCE, at the first frame (behind the loading screen), at one sharpness for the whole fight, and never written to again: a zoom only scales it, and a frame lays down only the
+       part that shows, in one copy. (Before, each zoom that was held painted it anew, and Safari copies a canvas whole when it was written to since it was last drawn.) Only a ground that itself changes with the
+       fight (D.groundKey) is painted again. ARENA_PX: at most so many pixels a side (12 MB of memory, 52 pixels a tile for a ring of 15 tiles, where a phone's fight holds about 55).
+       It is kept in strips no wider than the floor is there (slice). The sky is a backdrop: painted small and soft once for each state of the fight (its stage, a dawn, a change of world) and then held still; it is copied only where the ground does not hide it (voids()), and
+       not at all where the land's own view behind the ground covers that by itself (D.skyOwn() true and D.skyFx answers true) */
+    const ARENA_PX = 1730, arenaRes = T => { const z = (g && g.zoom) || 1, ts = z > 0.05 ? T / z : T, k = Math.min((typeof arc !== 'undefined' && arc.dpr) || 1, 2); return Math.max(12, Math.floor(Math.min(ts * k * 0.95, 64, ARENA_PX / ((C.R + 1.5) * 2)))); };
     function arenaPaint(P) {
-      const P0 = P, R = C.R + 1.5; if (S.arenaCv) { S.arenaCv.width = S.arenaCv.height = 1; S.arenaCv = null; }   // (v404 IF: the old picture given back before the new one is asked for)
+      const P0 = P, R = C.R + 1.5; dropArena();   // (v404 IF: the old picture given back before the new one is asked for)
       let size = Math.ceil(R * 2 * P), cv = document.createElement('canvas'); cv.width = cv.height = size;
       let c = cv.getContext('2d');
       // v404 IF: (iPhone) WebKit refuses a canvas once the page's canvas memory is spent (getContext gives null): the ground is
       // then painted at half the sharpness, and a quarter, rather than the stage failing to draw at all
       for (let i = 0; !c && i < 2; i++) { P /= 2; size = Math.ceil(R * 2 * P); cv.width = cv.height = 1; cv = document.createElement('canvas'); cv.width = cv.height = size; c = cv.getContext('2d'); }
-      if (!c) { cv.width = cv.height = 1; S.arenaCv = null; S.arenaP = 0; S.arenaFail = (S.arenaFail || 0) + 1; return; }
+      if (!c) { cv.width = cv.height = 1; S.arenaP = 0; S.arenaFail = (S.arenaFail || 0) + 1; return; }
       if (P < P0) S.arenaCap = P;   // (held there for the rest of the fight: no repainting at a size the device refuses)
       c.translate(size / 2, size / 2); c.scale(P, P);   // world units, centred on the arena
       D.paintGround(c, { R: C.R, rnd: mulberry32(FD.id.length * 977 + 13), K: KIT, FX, lv: S.lv });
-      if (S.arenaCv) S.arenaCv.width = 0;
-      S.arenaCv = cv; S.arenaP = P; S.arenaKey = D.groundKey ? D.groundKey(FX) : '';
+      S.arenaP = P; S.arenaKey = D.groundKey ? D.groundKey(FX) : ''; S.arenaN = (S.arenaN || 0) + 1; slice(cv);
+    }
+    /* the painted ground kept as SLN strips, each only as wide as the ground is there (a round floor in its square is a quarter empty): S.arenaBits [{ cv, x, y (pixels of the whole), h (its rows; two more above and
+       below, so that no line shows between two) }]. S.arenaCv stays as a small copy of the whole (its shape: solidRows here, 20s5's footprint) */
+    const SLN = 8, SMN = 192, dropArena = () => { for (const q of S.arenaBits || []) q.cv.width = q.cv.height = 1; S.arenaBits = null; if (S.arenaCv) S.arenaCv.width = S.arenaCv.height = 1; S.arenaCv = null; };
+    function slice(cv) {
+      const n = cv.width, m = document.createElement('canvas'); m.width = m.height = SMN; const mc = m.getContext('2d', { willReadFrequently: true }); let d = null;
+      if (mc) try { mc.imageSmoothingQuality = 'high'; mc.drawImage(cv, 0, 0, SMN, SMN); d = mc.getImageData(0, 0, SMN, SMN).data; } catch (e) { d = null; }
+      S.arenaCv = m; S.arenaBits = []; if (d && S.arenaRows === undefined) S.arenaRows = solidRows(d); const k = n / SMN;
+      for (let i = 0; i < SLN; i++) { const y0 = Math.round(n * i / SLN), y1 = Math.round(n * (i + 1) / SLN); let a = SMN, b = -1; if (d) for (let y = Math.max(0, Math.floor(y0 / k) - 1); y < Math.min(SMN, Math.ceil(y1 / k) + 1); y++) for (let x = 0; x < SMN; x++) if (d[(y * SMN + x) * 4 + 3] > 0) { if (x < a) a = x; if (x > b) b = x; } if (!d) { a = 0; b = SMN - 1; } if (b < a) continue;
+        const x0 = Math.max(0, Math.floor((a - 1) * k)), x1 = Math.min(n, Math.ceil((b + 2) * k)), t = Math.max(0, y0 - 2), e = Math.min(n, y1 + 2), q = document.createElement('canvas'); q.width = x1 - x0; q.height = e - t; const g2 = q.getContext('2d'); if (!g2) { /* (no memory for it: the whole as it is) */ dropBits(); S.arenaBits = [{ cv, x: 0, y: 0, t: 0, h: n }]; return; } g2.drawImage(cv, x0, t, x1 - x0, e - t, 0, 0, x1 - x0, e - t); S.arenaBits.push({ cv: q, x: x0, y: y0, t: y0 - t, h: y1 - y0 }); }
+      cv.width = cv.height = 1;
+    }
+    const dropBits = () => { for (const q of S.arenaBits || []) q.cv.width = q.cv.height = 1; S.arenaBits = []; };
+    /* what of the ground is solid, from that small copy: for each of its rows (BN over its height) the widest solid run [x0, x1], tiles from the middle; null: none */
+    const BN = 24;
+    function solidRows(d) { const N = SMN, M = N / BN, half = C.R + 1.5, cell = half * 2 / N, out = [], run = y => { let bx = 0, bl = 0; for (let x = 0; x < N;) { if (d[(y * N + x) * 4 + 3] >= 254) { let e = x; while (e < N && d[(y * N + e) * 4 + 3] >= 254) e++; if (e - x > bl) { bl = e - x; bx = x; } x = e; } else x++; } return [bx + 2, bx + bl - 2]; };
+      for (let b = 0; b < BN; b++) { let lo = -1, hi = 1e9; for (let y = Math.max(0, b * M - 2); y < Math.min(N, b * M + M + 2); y++) { const r = run(y); lo = Math.max(lo, r[0]); hi = Math.min(hi, r[1]); } out.push(hi - lo > 6 ? [lo * cell - half, hi * cell - half] : null); } return out; }
+    /* where the solid ground leaves the screen open: rectangles in device pixels (x0, y0, x1, y1, ..), in S.voids; how many. All of it while the ground is not known */
+    function voids(m0, T, cw, ch) {
+      const V = S.voids || (S.voids = []); V.length = 0; const rows = S.arenaRows; if (!rows || !S.arenaCv || m0.b || m0.c || !(m0.a > 0)) { V.push(0, 0, cw, ch); return 1; }
+      const half = C.R + 1.5, h = half * 2 / BN, sx = v => Math.round(m0.a * FX.sx(C.x + v) + m0.e), sy = v => Math.round(m0.d * FX.sy(C.y + v) + m0.f);
+      const put = (x0, y0, x1, y1) => { x0 = Math.max(0, x0); x1 = Math.min(cw, x1); y0 = Math.max(0, y0); y1 = Math.min(ch, y1); if (x1 <= x0 || y1 <= y0) return; for (let i = V.length - 4; i >= Math.max(0, V.length - 8); i -= 4) if (V[i] === x0 && V[i + 2] === x1 && V[i + 3] === y0) { V[i + 3] = y1; return; } V.push(x0, y0, x1, y1); };
+      put(0, 0, cw, sy(-half)); for (let b = 0; b < BN; b++) { const y0 = sy(-half + b * h), y1 = sy(-half + (b + 1) * h), r = rows[b]; if (!r) put(0, y0, cw, y1); else { put(0, y0, sx(r[0]), y1); put(sx(r[1]), y0, cw, y1); } } put(0, sy(half), cw, ch);
+      return V.length / 4;
+    }
+    /* the part of the ground that shows, scaled to this zoom: of each strip in view one copy (every edge on a whole pixel of the screen, the source kept inside the strip) */
+    function groundLay(c, T, W, H2) {
+      const R = C.R + 1.5, m = c.getTransform ? c.getTransform() : null, s = S.arenaP / T, ok = m && !m.b && !m.c && m.a > 0 && m.d > 0, X = FX.sx(C.x - R), Y = FX.sy(C.y - R), fx = v => (ok ? (Math.round(m.a * v + m.e) - m.e) / m.a : v), fy = v => (ok ? (Math.round(m.d * v + m.f) - m.f) / m.d : v), box = viewBox(c, 2), sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true;
+      for (const q of S.arenaBits) { const y0 = fy(Y + q.y / s), y1 = fy(Y + (q.y + q.h) / s); if (y1 <= box[1] || y0 >= box[3]) continue;
+        const a = Math.max(0, Math.floor((box[0] - X) * s) - q.x), e = Math.min(q.cv.width, Math.ceil((box[2] - X) * s) - q.x); if (e <= a) continue;
+        const b = Math.max(0, q.t + (Math.max(y0, fy(box[1])) - Y) * s - q.y), d = Math.min(q.cv.height, q.t + (Math.min(y1, fy(box[3])) - Y) * s - q.y), t = Math.max(y0, fy(box[1])), l = Math.min(y1, fy(box[3])); if (d > b && l > t) c.drawImage(q.cv, a, b, e - a, d - b, X + (q.x + a) / s, t, (e - a) / s, l - t); }
+      c.imageSmoothingEnabled = sm;
     }
     const SKY_T = 12.5;   // the moment the backdrop is painted at
     function drawArena(c, W, H2, cam, T, t) {
-      const k = devK(c);
-      if (D.sky) {
-        const cw = Math.round(W * k), ch = Math.round(H2 * k), q = qq() >= 2 ? 1 : 0, key = `${cw}x${ch}|${q}|${S.lv}|${D.skyKey ? D.skyKey(FX) : ''}`;
+      const k = devK(c), cw = Math.round(W * k), ch = Math.round(H2 * k), m0 = c.getTransform();
+      // the ground first (its first picture; whatever it hides need not be drawn). Only a ground that changes with the fight (its stage's light, say: D.groundKey) is painted afresh, when it does
+      const tn = performance.now();   // (v404 IF: a ground the device refused is asked for again at most every 2 s)
+      if ((!S.arenaCv || (D.groundKey && S.arenaKey !== D.groundKey(FX))) && !(S.arenaFailT && tn - S.arenaFailT < 2000)) { arenaPaint(S.arenaCv ? S.arenaP : Math.min(arenaRes(T), S.arenaCap || 64)); S.arenaFailT = S.arenaCv ? 0 : tn; }
+      const vn = voids(m0, T, c.canvas.width, c.canvas.height), fx = () => { c.save(); try { c.setTransform(k, 0, 0, k, 0, 0); return D.skyFx(c, W, H2, t, FX, T); } finally { c.restore(); } };
+      if (vn && D.sky) {
+        let own = false; if (D.skyFx && D.skyOwn && D.skyOwn()) own = fx() === true;
+        if (!own) {
+        const q = qq() >= 2 ? 1 : 0, key = `${cw}x${ch}|${q}|${S.lv}|${D.skyKey ? D.skyKey(FX) : ''}`;
         if (S.skyKey !== key) {
           const ks = q ? 0.4 : 0.28, sw = Math.ceil(W * ks), shh = Math.ceil(H2 * ks); let sc = S.skyCv; if (!sc) sc = S.skyCv = document.createElement('canvas');
           if (sc.width !== sw || sc.height !== shh) { sc.width = sw; sc.height = shh; }
@@ -585,28 +624,14 @@ const DunFiend = (() => {
             S.skyKey = key;
           }
         }
-        if (S.skyKey !== key) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#05030A'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); } else {
-        // (where the arena's platform is a solid disc, D.floorDisc, it hides the sky: only the rows of the screen it does not
-        // span from side to side are copied, which in the fight is most often a strip at the top and one at the bottom)
-        const sk = S.skyFull, m0 = c.getTransform(); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
-        let rows = null;
-        if (D.floorDisc && !m0.b && !m0.c && m0.a > 0) {
-          const Xc = m0.a * FX.sx(C.x) + m0.e, Yc = m0.d * FX.sy(C.y) + m0.f, Rd = (C.R - 0.15) * T * m0.a, mx = Math.max(Xc, sk.width - Xc);
-          if (Rd > mx + 2) { const hy = Math.sqrt(Rd * Rd - mx * mx) - 2; rows = [[0, Math.min(sk.height, Math.ceil(Yc - hy))], [Math.max(0, Math.floor(Yc + hy)), sk.height]]; }
+        const Q = S.voids, sk = S.skyFull; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+        if (S.skyKey !== key) { c.fillStyle = '#05030A'; for (let i = 0; i < Q.length; i += 4) c.fillRect(Q[i], Q[i + 1], Q[i + 2] - Q[i], Q[i + 3] - Q[i + 1]); }
+        else { c.imageSmoothingEnabled = false; if (vn > 14) c.drawImage(sk, 0, 0); else for (let i = 0; i < Q.length; i += 4) { const x = Q[i], y = Q[i + 1], w = Math.min(sk.width, Q[i + 2]) - x, h = Math.min(sk.height, Q[i + 3]) - y; if (w > 0 && h > 0) c.drawImage(sk, x, y, w, h, x, y, w, h); } }
+        c.restore();
+        if (D.skyFx && S.skyKey === key) fx();   // (v516: life over the still backdrop)
         }
-        if (!rows) c.drawImage(sk, 0, 0); else rows.forEach(([y0, y1]) => { if (y1 > y0) c.drawImage(sk, 0, y0, sk.width, y1 - y0, 0, y0, sk.width, y1 - y0); });
-        c.restore(); }
-        if (D.skyFx && S.skyKey === key) { c.save(); c.setTransform(k, 0, 0, k, 0, 0); D.skyFx(c, W, H2, t, FX, T); c.restore(); }   // (v516: life over the still backdrop)
-      } else { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#05030A'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); }
-      // the ground at the zoom the fight holds: a new one that has held for a moment is painted afresh; a ground that
-      // changes with the fight (its stage's light, say: D.groundKey) is painted afresh when it does
-      const want = Math.min(T * k, 64, S.arenaCap || 64);   // (v404 IF: arenaCap, the sharpness the device last allowed)
-      const tn = performance.now();   // (v404 IF: a ground the device refused is asked for again at most every 2 s)
-      if ((!S.arenaCv || (D.groundKey && S.arenaKey !== D.groundKey(FX))) && !(S.arenaFailT && tn - S.arenaFailT < 2000)) { arenaPaint(S.arenaCv ? S.arenaP : want); S.arenaFailT = S.arenaCv ? 0 : tn; }
-      if (Math.abs(want - (S.holdP || 0)) > want * 0.003) { S.holdP = want; S.holdT = t; }
-      else if (S.arenaCv && Math.abs(S.arenaP - want) > want * 0.003 && (t - S.holdT > 0.6 || t < S.holdT)) arenaPaint(want);
-      const R = C.R + 1.5;
-      if (S.arenaCv) blit1(c, S.arenaCv, FX.sx(C.x - R), FX.sy(C.y - R), S.arenaP / T);
+      } else if (vn) { const Q = S.voids; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#05030A'; for (let i = 0; i < Q.length; i += 4) c.fillRect(Q[i], Q[i + 1], Q[i + 2] - Q[i], Q[i + 3] - Q[i + 1]); c.restore(); }
+      if (S.arenaCv) groundLay(c, T, W, H2);
       if (D.overlay) { c.save(); D.overlay(c, FX, t, T); c.restore(); }
     }
     /* ground layer: hazards and telegraphs, under everything that stands */
@@ -718,7 +743,7 @@ const DunFiend = (() => {
     // 3x screen; the sky and its screen-sized copy) and the kept layers are given back the moment the stage closes (the dungeon's
     // destroy), not whenever the collector next runs: WebKit caps a page's canvas memory, and the next stage needs it at once.
     // (Drawing again after this repaints them.)
-    function release() { for (const n of ['arenaCv', 'skyCv', 'skyFull']) { const cv = S[n]; if (cv) cv.width = cv.height = 1; S[n] = null; } S.skyKey = null; S.arenaP = 0; try { dropLayers(); } catch (e) {} }
+    function release() { dropArena(); for (const n of ['skyCv', 'skyFull']) { const cv = S[n]; if (cv) cv.width = cv.height = 1; S[n] = null; } S.skyKey = null; S.arenaP = 0; try { dropLayers(); } catch (e) {} }
     return { S, FX, start, update, updBoss, updObj, dmgIn, onHit, objHit, objDied, drawArena, drawGround, drawFx, drawBoss, drawObj, drawProp, drawHud, goal, barHP, ending, camFocus, holdOn, release };
   }
   return { create, KIT };
