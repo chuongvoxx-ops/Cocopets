@@ -551,7 +551,7 @@ const DunFiend = (() => {
     /* ---- the arena: a painted ground, a backdrop of the fiend's world and its living layers ----
        v651 HD: the ground is painted ONCE, at the first frame (behind the loading screen), at one sharpness for the whole fight, and never written to again: a zoom only scales it, and a frame lays down only the
        part that shows, in one copy. (Before, each zoom that was held painted it anew, and Safari copies a canvas whole when it was written to since it was last drawn.) Only a ground that itself changes with the
-       fight (D.groundKey) is painted again. ARENA_PX: at most so many pixels a side (12 MB of memory, 52 pixels a tile for a ring of 15 tiles, where a phone's fight holds about 55).
+       fight (D.groundKey) is painted again. ARENA_PX: at most so many pixels a side (52 pixels a tile for a ring of 15 tiles, where a phone's fight holds about 55).
        It is kept in strips no wider than the floor is there (slice). The sky is a backdrop: painted small and soft once for each state of the fight (its stage, a dawn, a change of world) and then held still; it is copied only where the ground does not hide it (voids()), and
        not at all where the land's own view behind the ground covers that by itself (D.skyOwn() true and D.skyFx answers true) */
     const ARENA_PX = 1730, arenaRes = T => { const z = (g && g.zoom) || 1, ts = z > 0.05 ? T / z : T, k = Math.min((typeof arc !== 'undefined' && arc.dpr) || 1, 2); return Math.max(12, Math.floor(Math.min(ts * k * 0.95, 64, ARENA_PX / ((C.R + 1.5) * 2)))); };
