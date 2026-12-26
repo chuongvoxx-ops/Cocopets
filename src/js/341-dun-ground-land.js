@@ -315,7 +315,7 @@ void main(){ vec2 s=uO.xy+vec2(gl_FragCoord.x,uO.w-gl_FragCoord.y)*uO.z; float z
 #endif
   c=c*(1.+c*.10)/(1.+c*.46); c=pow(clamp(c,0.,1.),vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.46);
   /* where the land breaks off: stone in steps, sand in a thinning veil */
-  float al=1.; if(uZ.w>.5&&z<.0&&min(min(H(p+vec2(0.,uZ.y*2.5)),H(p+vec2(0.,.12))),min(H(p+vec2(0.,.26)),H(p+vec2(0.,.44))))<-2.){ /* (at the land's own edge only: a pit's floor is as deep and stays whole) */ float x=s.x+uZ.z; float ls=.20*(vn(vec2(x*2.1,3.))-.5)+.13*(vn(vec2(x*6.3,z*1.5))-.5)+.08*so*(vn(vec2(x*23.,z*1.3))-.5); al=sm(-.61,-.20,z+ls)*sm(-.655,-.58,z); c*=mix(.46,1.,sm(-.52,.0,z+.5*ls)); }
+  float al=1.; if(uZ.w>.5&&z<.0&&min(min(H(p+vec2(0.,uZ.y*2.5)),H(p+vec2(0.,.12))),min(H(p+vec2(0.,.26)),H(p+vec2(0.,.44))))<-2.){ /* (at the land's own edge only: a pit's floor is as deep and stays whole) */ float x=s.x+uZ.z; float ls=.20*(vn(vec2(x*2.1,3.))-.5)+.13*(vn(vec2(x*6.3,z*1.5))-.5)+.08*so*(vn(vec2(x*23.,z*1.3))-.5); if(uZ.x>.55&&uZ.x<.80){ /* an arena (its relief's height tells): the cliff stands right behind, so the stones end in broken feet, not in a dark veil */ ls+=.16*(h11(floor(x*4.3+.4*vn(vec2(x*3.,9.))))-.5); al=sm(-.44,-.37,z+ls)*sm(-.655,-.60,z); c*=mix(.66,1.,sm(-.42,-.05,z+.5*ls)); } else { al=sm(-.61,-.20,z+ls)*sm(-.655,-.58,z); c*=mix(.46,1.,sm(-.52,.0,z+.5*ls)); } }
   oC=vec4(c,1.)*al; }`;
 
   /* ======================= the meshes of the small things: x east, y south, z up, tiles; the material is the number INST knows ======================= */

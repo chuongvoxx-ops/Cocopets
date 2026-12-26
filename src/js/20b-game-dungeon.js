@@ -2327,6 +2327,7 @@ GAMES.dungeon = {
     }
     function prewarm() {
       tileDirty.clear();   // (v447 K: tiles set while the stage was laid out are in the first pictures already)
+      if (FD) return;   // v651 HD: (a boss's arena brings its own ground, 20h: these pictures were never shown there and held 15 MB through the fight)
       const T = TS, x0 = Math.floor((cam.x - api.W / 2 / T - 1) / CH), x1 = Math.floor((cam.x + api.W / 2 / T + 1) / CH), y0 = Math.floor((cam.y - api.H / 2 / T - 2) / CH), y1 = Math.floor((cam.y + api.H / 2 / T + 2) / CH);
       for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) getChunk(cx, cy, true);
     }
