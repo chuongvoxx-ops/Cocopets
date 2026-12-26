@@ -638,7 +638,7 @@ const SAMAEL_MOVES = (() => {
       if (kind === 'charge') { const t2 = (o && o.m) || m; if (!t2) return false; start(a, 'charge', { m: t2 }); }
       else if (kind === 'perd' || kind === 'impact') start(a, kind, o || (c ? { x: c.x, y: c.y } : m ? { x: m.x, y: m.y } : null)); else start(a, kind, o); return true; }
     return { warm() { const G = GLS(); if (G && !gone) G.warm(WHO); }, tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawUnder, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, drawFxList, drawWrath, bodyLight, slashOf, impactFx, waveFx, pawFx, skidFx /* v444 SL */, CFG,
-      /* vNEXT: the stage: who else draws him leaves him alone while staged(a); the boss begins and steps his own; where the camera looks (a pan, never at a boss's fight: that has its own) */ staged, stage: { on: stageOn, off: stageOff, step: stageStep, get X() { return STG; } }, camFocus: () => (!STG || STG.X.boss || (g.boss && !g.boss.dead) ? null : SAMAEL_WRATH.focus(STG.X, me)),
+      /* vNEXT: the stage: who else draws him leaves him alone while staged(a); the boss begins and steps his own; where the camera looks (a pan, never at a boss's fight: that has its own) */ staged, stage: { on: stageOn, off: stageOff, step: stageStep, get X() { return STG; } }, skyLit: () => (STG && !STG.X.boss ? SAMAEL_WRATH.lit(STG.X) : 0), camFocus: () => (!STG || STG.X.boss || (g.boss && !g.boss.dead) ? null : SAMAEL_WRATH.focus(STG.X, me)),
       get ul() { return UL; }, set ult(v) { extUlt = v; } /* v646 HD: a boss's Wrath { t, a } */, get fx() { return FX; }, get wardOn() { return !!wardOff; } };
   }
   return { create, CFG, UT, BIG, poseFor, easePose, ultPose, pawEv /* v444 SL */ };
