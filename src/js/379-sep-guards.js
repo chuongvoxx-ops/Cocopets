@@ -48,7 +48,17 @@ const SEP_G = (() => {
   };
   /* a sweep: the streak laid again and again behind where it is now. (x, y) its pin, r its reach, a its angle, back: how far behind it reaches (radians, with its sign), k copies */
   function fan(c, A, n, x, y, r, w, a, back, k, al) { for (let i = k - 1; i >= 0; i--) { const u = i / k; put(c, A, n, x, y, r * (1 - 0.05 * u), w * (1 + 0.4 * u), a - back * u, al * Math.pow(1 - u, 1.5), true, 0, 0.5); } }
-  return Object.assign({}, DUN_G, { NAME, ease, low, body, near, far, tick, art, letGo, put, P, fan, few: n => Math.max(1, Math.round(n * (low() ? 0.45 : Math.max(0.5, ease())))) });
+  /* ---- what the engine knows of him, as the body's draw(S) wants it; what can hide the pet fades ---- */
+  function pose(b, V) { const m = b.m, p = V.pose, o = b.own, G = o.gs || (o.gs = { st: {} }), P = b.view && b.view.me; G.X = V.X; G.Y = V.Y; G.T = V.T; G.x = m.x; G.y = m.y; G.a = m.a; G.t = V.t; G.k = p.k === 'recover' && p.ix === 5 ? 'exposed' : p.k; G.ix = p.ix; G.u = p.u || 0; G.side = p.side || 1; G.hurt = 1 - cl(m.hp / m.maxhp, 0, 1); G.flash = m.flash > 0 ? 0.5 : 0;
+    const dy = P ? m.y - P.y : 0, hid = P && !P.dead && dy > 0.25 && dy < 2.5 && Math.abs(P.x - m.x) < 1.3; G.al = lerp(G.al == null ? 1 : G.al, hid ? 0.6 : 1, 0.14); G.alpha = G.al > 0.985 ? 1 : G.al; return G; }
+  /* ---- loose pieces (feathers, shards, panes): a pool of his own; a piece springs once, lies a while and goes. pic(v) -> a baked picture of eight frames ---- */
+  const rnd = Math.random; function bit(L, x, y, z, vx, vy, vz, s, o) { if (L.length >= 40) L.shift(); L.push(Object.assign({ x, y, z, vx, vy, vz, s, a: rnd() * TAU, va: (rnd() - 0.5) * 8, f: rnd() * 8, vf: 6 + rnd() * 9, v: (rnd() * 3) | 0, t: 0, life: 1.8 + rnd() * 1.4 }, o)); }
+  function toss(L, x, y, z, n, v, up, s) { n = Math.ceil(n * (low() ? 0.45 : Math.max(0.5, ease()))); for (let i = 0; i < n; i++) { const a = rnd() * TAU, q = v * (0.4 + 0.8 * rnd()); bit(L, x + Math.cos(a) * 0.3, y + Math.sin(a) * 0.2, z * (0.5 + 0.7 * rnd()), Math.cos(a) * q, Math.sin(a) * q * 0.8, up * (0.6 + 0.7 * rnd()), s * (0.7 + 0.6 * rnd())); } }
+  function flyBits(L, dt, g) { for (let i = L.length - 1; i >= 0; i--) { const p = L[i]; p.t += dt; if (p.t > p.life) { L.splice(i, 1); continue; } if (p.lie) continue; p.vz -= (g || 13) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.a += p.va * dt; p.f += p.vf * dt; if (p.z <= 0.05) { p.z = 0.05; if (p.vz < -2 && !p.bn) { p.bn = 1; p.vz *= -0.3; p.vx *= 0.45; p.vy *= 0.45; } else { p.lie = 1; p.f = 0; } } } }
+  function drawBits(c, L, V, m, air, pic) { for (const p of L) { if (!!p.lie === air) continue; const T = V.T, x = V.X + (p.x - m.x) * T, y = V.Y + (p.y - m.y) * T - p.z * 0.695 * T, q = pic(p.v); if (!q) continue; c.save(); c.translate(x, y); c.rotate(p.a); AF_ART.draw(c, q, 0, 0, p.s * T, Math.floor(p.f) & 7, Math.min(1, (p.life - p.t) * 2)); c.restore(); } }
+  /* wounds shed pieces: at a stagger, and as he goes under a half and a quarter of his health */
+  function wounds(b, dt, z, s, g) { const o = b.own, m = b.m, k = b.pose.k, f = m.hp / (m.maxhp || 1), W = o.gl || (o.gl = { L: [], k: '', f: 1 }); if (k !== W.k) { if (k === 'stagger' || k === 'stun') toss(W.L, m.x, m.y, z, 6, 1.6, 3, s); W.k = k; } if ((W.f > 0.5 && f <= 0.5) || (W.f > 0.25 && f <= 0.25)) toss(W.L, m.x, m.y, z, 12, 2.2, 3.6, s); W.f = f; flyBits(W.L, dt, g); return W; }
+  return Object.assign({}, DUN_G, { NAME, ease, pose, bit, toss, flyBits, drawBits, wounds, low, body, near, far, tick, art, letGo, put, P, fan, few: n => Math.max(1, Math.round(n * (low() ? 0.45 : Math.max(0.5, ease())))) });
 })();
 
 var SEP_GUARDS = (() => {
