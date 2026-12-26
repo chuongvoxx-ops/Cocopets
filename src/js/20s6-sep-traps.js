@@ -507,7 +507,7 @@ var SEP_TRAPS = (() => {
   const lvl = tp => tp.st === 'warn' ? ease(tp.t / tp.K.warn) : tp.st === 'burst' ? 1 : 0;   // (the build-up: calm 0 .. bright 1)
   const onScr = (X, Xs, Ys, T, m) => Xs > -T * m && Xs < X.W() + T * m && Ys > -T * m && Ys < X.H() + T * (m + 2);
   const mist = (Q, x, y, rx, ry, col, a, sd, drift) => { if (rx > 0.5 && a > 0.005) Q.quad(137, x, y, rx, 0, 0, ry, col, Math.min(1, a), drift || 1, sd || 0, 1); };   // (the painter's drifting bank of mist, kind 137, laid over)
-  function gpu(c, L) { if (!L.length) return; const F = fgx(); if (F) { try { const Q = F.begin(c, null); for (const f of L) f(Q); F.flush(c); STATS.gpu++; } catch (e) {} } L.length = 0; }
+  function gpu(c, L) { if (!L.length || window.SOFT_LAY && window.SOFT_LAY(c, L)) return; /* vNEXT: (HD: quiet light as soft sprites, no GL picture of its own: 373a6) */ const F = fgx(); if (F) { try { const Q = F.begin(c, null); for (const f of L) f(Q); F.flush(c); STATS.gpu++; } catch (e) {} } L.length = 0; }
   const SINK = [];
   // the column's fall: its turn (radians, toward its lane) by its state and time
   function colTurn(tp) { const K = tp.K, t = tp.t; if (tp.st === 'burst') { const f = Math.min(1, t / 0.24); return tp.dir * Math.PI / 2 * f * f * (t > 0.24 ? 1 - 0.04 * Math.sin((t - 0.24) * 30) * Math.max(0, 1 - (t - 0.24) * 4) : 1); }
@@ -583,7 +583,7 @@ var SEP_TRAPS = (() => {
           Q.glow(Xs, hy, hgt * 1.3, K.col, 0.12 + 0.35 * open, 2.2); Q.rbeam(Xs, hy - hgt, Xs, hy + hgt, wid * 2.2, '#8E6BD0', 0.25 + 0.45 * open, 0, 0); Q.rbeam(Xs, hy - hgt * 0.9, Xs, hy + hgt * 0.9, wid, '#F2EAFF', 0.35 + 0.55 * open, 0.2, 0.2);
           if (tp.st === 'warn' && !lo) for (let i = 0; i < 6; i++) { const ph = (t * (0.8 + 1.6 * k) + i / 6) % 1, a = i / 6 * TAU + t * 3, d = T * 1.1 * (1 - ph); Q.star(Xs + Math.cos(a) * d, hy + Math.sin(a) * d * 0.8, T * 0.06, k * Math.sin(ph * Math.PI), K.hi); }
           if (tp.st === 'burst') Q.star(Xs, hy, T * (1.0 - 0.7 * u), 1 - u, '#FFFFFF'); }); continue; } } }
-  function lay(c, Q) { if (!Q) return; for (const F of FIELDS) { if (!F.live) continue; buildOver(F); for (const f of F.LL) { try { f(Q); } catch (e) {} } F.LL.length = 0; F.laidT = F.X.g.t; STATS.laid++; } }
+  function lay(c, Q) { if (!Q) return; for (const F of FIELDS) { if (!F.live) continue; buildOver(F); if (c && window.SOFT_LAY && window.SOFT_LAY(c, F.LL)) { /* vNEXT: (soft sprites: 373a6; what is left asks the painter) */ } else for (const f of F.LL) { try { f(Q); } catch (e) {} } F.LL.length = 0; F.laidT = F.X.g.t; STATS.laid++; } }
 
   /* ======================= the rift's stages ======================= */
   function ensureBase(X) { if (!BASE) { try { BASE = Math.round(X.Tz() * Math.min(2, (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1)); } catch (e) { BASE = 48; } } }

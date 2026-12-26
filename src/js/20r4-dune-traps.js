@@ -453,7 +453,7 @@ var DUNE_TRAPS = (() => {
   const lvl = tp => tp.st === 'warn' ? ease(tp.t / tp.K.warn) : tp.st === 'burst' ? 1 : 0;   // (the build-up: calm 0 .. bright 1)
   const onScr = (X, Xs, Ys, T, m) => Xs > -T * m && Xs < X.W() + T * m && Ys > -T * m && Ys < X.H() + T * (m + 2);
   const mist = (Q, x, y, rx, ry, col, a, sd, drift) => { if (rx > 0.5 && a > 0.005) Q.quad(137, x, y, rx, 0, 0, ry, col, Math.min(1, a), drift || 1, sd || 0, 1); };   // (the painter's drifting bank of mist, kind 137, laid over: dust, haze, gas)
-  function gpu(c, L) { if (!L.length) return; const F = fgx(); if (F) { try { const Q = F.begin(c, null); for (const f of L) f(Q); F.flush(c); STATS.gpu++; } catch (e) {} } L.length = 0; }
+  function gpu(c, L) { if (!L.length || window.SOFT_LAY && window.SOFT_LAY(c, L)) return; /* vNEXT: (HD: quiet light as soft sprites, no GL picture of its own: 373a6) */ const F = fgx(); if (F) { try { const Q = F.begin(c, null); for (const f of L) f(Q); F.flush(c); STATS.gpu++; } catch (e) {} } L.length = 0; }
   const SINK = [];
   function drawGround(F, c) { const X = F.X, T = X.Tz(), t = X.g.t, lo = lowFx();
     for (const tp of F.traps) { const [cx, cy] = midOf(tp), Xs = X.sx(cx), Ys = X.sy(cy); if (!onScr(X, Xs, Ys, T, 4)) continue;

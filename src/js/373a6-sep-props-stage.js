@@ -140,6 +140,15 @@ var SEP_PROPS_HD1 = (() => {
     leave() { PIC.forEach(p => { if (p) { p.cv.width = p.cv.height = 1; if (p.sh) p.sh.cv.width = p.sh.cv.height = 1; } }); PIC.clear(); BRK.SH.forEach(s => { if (s) s.cv.width = s.cv.height = 1; }); BRK.SH.clear(); GL.forEach(s => { s.width = s.height = 1; }); GL.clear(); QUE.length = 0; CELL.clear(); ECELL.clear(); REST.clear(); CLEAR = null; BYTES = 0; X = CX = null; SEC = -1; A.count('sepprops1', null); } });
   const lights = kind => (on() && PROP(kin(kind)) && DEF[kin(kind)].rem ? [] : null);   /* (20s4 lays none over them: they have their own) */
   function potV(p) { return on() ? Math.floor(hh(Math.floor(p.x), Math.floor(p.y), 77) * 6) : 0; }
-  return { on, prop, get, own, q2d, potV, lights, breaks: () => (on() ? BRK : null), edges: (x, y) => edges(x, y), lay: (x, y) => lay(x, y), make, get stats() { return Object.assign({ pics: PIC.size, bytes: BYTES, wait: QUE.length, sec: SEC }, ST); } };
+  /* vNEXT: the same pen for anyone's quiet light on the game's canvas, in any HD stage (20s4's glows and motes, 20s6's light in the air, 20n9c's shrines and stones): fn(Q), the painter's calls and strengths as soft sprites.
+     Each of these was a GL picture of its own every frame it was in view, for a handful of glows: a whole copy a phone waits for */
+  const PQ = Object.assign({}, Q, { glow: (x, y, r, col, a, sy) => stamp(QC, spot(col), x, y, r, r * (sy || 1), a * 0.6), beam: (x0, y0, x1, y1, w, col, a) => Q.rbeam(x0, y0, x1, y1, w, col, a) });
+  function pen(c, fn) { const o = c.globalCompositeOperation; QC = c; c.globalCompositeOperation = 'lighter'; try { fn(PQ); } finally { c.globalCompositeOperation = o; QC = null; } }
+  /* begin(c) -> what a painter's caller holds, { Q, F: { flush } } ; soft(c, L): a list of fn(Q) laid as sprites, those that ask for what only the painter can draw (smoke, sprays, tongues ..) left in L: true when none is */
+  pen.begin = c => { const o = c.globalCompositeOperation; QC = c; c.globalCompositeOperation = 'lighter'; return { Q: PQ, F: { flush() { c.globalCompositeOperation = o; QC = null; } } }; };
+  let hard = false; const PQ0 = Object.assign({}, PQ); for (const k of ['smoke', 'ewave', 'ripple', 'caustic']) delete PQ0[k]; const NIL = () => {}, ASK = new Proxy({}, { get: (o, k) => (PQ0[k] ? NIL : () => { hard = true; }) });
+  if (typeof window !== 'undefined') window.SOFT_LAY = (c, L) => { const pn = window.SOFT_PEN(); if (!pn) return !L.length; const rest = []; pn(c, P => { for (const f of L) { hard = false; try { f(ASK); } catch (e) { hard = true; } if (hard) rest.push(f); else f(P); } }); L.length = 0; for (const f of rest) L.push(f); return !L.length; };
+  if (typeof window !== 'undefined') window.SOFT_PEN = () => { try { return HD.on() && window.__SOFT_PEN !== 0 ? pen : null; } catch (e) { return null; } };
+  return { on, prop, get, own, q2d, pen, potV, lights, breaks: () => (on() ? BRK : null), edges: (x, y) => edges(x, y), lay: (x, y) => lay(x, y), make, get stats() { return Object.assign({ pics: PIC.size, bytes: BYTES, wait: QUE.length, sec: SEC }, ST); } };
 })();
 if (typeof window !== 'undefined') window.SEP_PROPS_HD1 = SEP_PROPS_HD1;

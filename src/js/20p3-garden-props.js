@@ -805,6 +805,7 @@ var GARDEN_PROPS = (() => {
   const toughen = props => { for (const p of props || []) if (HPK[p.kind] && !p.gpHp && !p.broken) { p.gpHp = 1; p.hp = Math.max(p.hp || 0, HPK[p.kind]); } };
 
   /* ======================= the light over every stage (GPU) ======================= */
+  /* vNEXT: (HD: as 20r2's) */ const soft2 = (c, fiend) => (HAS_W && !fiend && !BURSTS.length && typeof GAR_VOID !== 'undefined' && GAR_VOID.on() && window.SOFT_PEN && window.SOFT_PEN() ? window.SOFT_PEN().begin(c) : null);
   const gpu = c => { try { if (HAS_W && (window.__GG_GL === 0 || window.__DUN_GL === 0)) return null; const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (!F || !F.usable()) return null; return { F, Q: F.begin(c, null) }; } catch (e) { return null; } };
   const gpuEnd = (c, G) => { if (G) try { G.F.flush(c); } catch (e) {} };
   function lights(X, self) { const S = self.S || {}, fiend = !!(X.F && X.F.fiend); let glows = null, t = 0; const motes = [], LF = lowFx;
@@ -814,7 +815,7 @@ var GARDEN_PROPS = (() => {
       update(dt) { t += dt; burstsTick(dt); if (!glows) { collect(); toughen(X.props); if (!fiend) trimKinds(); } const me = X.me, want = LF() ? 8 : 26;
         if (motes.length < want && Math.random() < dt * 8) { const W = X.W() / X.Tz(), Hh = X.H() / X.Tz(); motes.push({ x: me.x + (Math.random() - 0.5) * W * 1.1, y: me.y + (Math.random() - 0.35) * Hh * 0.8, vx: (Math.random() - 0.5) * 0.25, vy: -(0.15 + Math.random() * 0.3), t: 0, life: 3 + Math.random() * 4, s: 0.6 + Math.random() * 0.9, ph: Math.random() * 6, col: [GOLD, GOLD, '#FFF1C8', MINT, '#F7B8D8'][Math.floor(Math.random() * 5)] }); }
         for (const e of motes) { e.t += dt; e.x += (e.vx + Math.sin(e.t * 1.1 + e.ph) * 0.25) * dt; e.y += e.vy * dt; } for (let i = motes.length - 1; i >= 0; i--) if (motes[i].t > motes[i].life) motes.splice(i, 1); },
-      drawGround(c) { if (fiend) arenaDraw(c, X); if (!glows) return; const G = gpu(c); if (!G) return; const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
+      drawGround(c) { if (fiend) arenaDraw(c, X); if (!glows) return; const G = soft2(c, fiend) || gpu(c); if (!G) return; const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
         // the light the glowing plants spill on the floor round them
         for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y); if (Xs < -T * 4 || Xs > W + T * 4 || Ys < -T * 3 || Ys > Hh + T * 3) continue; if (lf && q.kind !== 'egg' && q.kind !== 'bulb') continue;
           G.Q.glow(Xs, Ys - T * 0.05, q.r * T * 2.4, q.col, 0.14 + 0.04 * Math.sin(t * 1.3 + q.ph), 0.42); }
@@ -822,7 +823,7 @@ var GARDEN_PROPS = (() => {
         const FXq = typeof FXB !== 'undefined' && FXB.on;   /* (v440 SQ) the shared cosmetic budget: the mist, the motes and the moons' shafts are its first tier (faint ambient light); the plants' own glows stay */
         if (!lf && !fiend && !(typeof GAR_VOID !== 'undefined' && GAR_VOID.on()) /* v649 HD: 332's mist */) { for (let i = 0; i < 5; i++) { const cx = X.me.x + Math.sin(t * 0.05 + i * 1.7) * 6 + (i - 2) * 4, cy = X.me.y + Math.cos(t * 0.04 + i * 2.3) * 4 + (i % 2 ? 2 : -2), Xs = X.sx(cx), Ys = X.sy(cy); if (FXq && !FXB.keepH((i * 0.37 + 0.11) % 1, 0, Math.pow(T * (5 + i % 3) * 2, 2) * 0.38, Xs, Ys, 0.07)) continue; G.Q.glow(Xs, Ys, T * (5 + i % 3), PV().mist[i % 2 ? 0 : 1], 0.07, 0.38); } }   // v437 GR: (the section's mist)
         gpuEnd(c, G); },
-      drawOver(c) { if (!glows) return; const G = gpu(c); if (!G) return; const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
+      drawOver(c) { if (!glows) return; const G = soft2(c, fiend) || gpu(c); if (!G) return; const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
         // the eggs, bulbs, lilies, glowcaps and beads: a breathing glow and a bright core each
         for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y) + q.dy * T; if (Xs < -T * 3 || Xs > W + T * 3 || Ys < -T * 3 || Ys > Hh + T * 3) continue;
           const k = 0.75 + 0.25 * Math.sin(t * (q.kind === 'egg' ? 1.6 : 2.2) + q.ph); if (lf && q.kind !== 'egg' && q.kind !== 'bulb' && q.kind !== 'cap') continue;
