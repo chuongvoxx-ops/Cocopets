@@ -205,7 +205,7 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
           } }); } }); });
     return {
       update(dt) { if (S.petT > 0) { S.petT -= dt; me.x = S.petAt.x; me.y = S.petAt.y; me.vx = me.vy = 0; me.inv = Math.max(me.inv || 0, 0.2); me.dodge = null; } },
-      drawOver(c) { if (S.petT > 0) { const T = X.Tz(); c.save(); c.globalAlpha = 0.35; c.fillStyle = '#E8CF8E'; c.beginPath(); c.arc(X.sx(me.x), X.sy(me.y) - T * 0.4, T * 0.9, 0, TAU); c.fill(); c.restore(); c.save(); c.font = `800 ${Math.round(T * 0.4)}px ${arcFont}`; c.textAlign = 'center'; c.fillStyle = '#FFF4D0'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 3; const s = `Frozen ${Math.ceil(S.petT)}s`; c.strokeText(s, X.sx(me.x), X.sy(me.y) - T * 1.6); c.fillText(s, X.sx(me.x), X.sy(me.y) - T * 1.6); c.restore(); } },
+      drawOver(c) { if (S.petT > 0) { const T = X.Tz(); if (!(typeof SEP_MECH !== 'undefined' && SEP_MECH && SEP_MECH.frozen && SEP_MECH.frozen(c, X, X.g.t))) /* vNEXT HD: a bubble of stopped time (374c) */ { c.save(); c.globalAlpha = 0.35; c.fillStyle = '#E8CF8E'; c.beginPath(); c.arc(X.sx(me.x), X.sy(me.y) - T * 0.4, T * 0.9, 0, TAU); c.fill(); c.restore(); } c.save(); c.font = `800 ${Math.round(T * 0.4)}px ${arcFont}`; c.textAlign = 'center'; c.fillStyle = '#FFF4D0'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 3; const s = `Frozen ${Math.ceil(S.petT)}s`; c.strokeText(s, X.sx(me.x), X.sy(me.y) - T * 1.6); c.fillText(s, X.sx(me.x), X.sy(me.y) - T * 1.6); c.restore(); } },
       S };
   }
   /* ---- section three's ice: giant crystals sprouting from the floor. Break one and the cold stops the monsters near
@@ -242,7 +242,7 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
     const M = X.M, me = X.me, g = X.g; const rooms = M.rooms.slice(1).sort(() => Math.random() - 0.5).slice(0, 6);
     for (const rm of rooms) { const q = X.freeSpot(rm.x + rm.w * (0.3 + Math.random() * 0.4), rm.y + rm.h * (0.3 + Math.random() * 0.4), 1.1); if (!q) continue; const m = X.spawnMon('icecrystal', q.x, q.y, { pack: 790, rift: true }); m.optional = true; m.aggro = false; }
     return {
-      drawGround(c) { if (!(g.frostbite > 0)) return; const T = X.Tz(); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + 0.15 * Math.sin(g.t * 5); blitSized(c, glowSprite('#BFEFFF'), X.sx(me.x) - T, X.sy(me.y) - T * 1.4, T * 2, T * 2); c.restore(); },
+      drawGround(c) { if (!(g.frostbite > 0)) return; if (typeof SEP_MECH !== 'undefined' && SEP_MECH && SEP_MECH.frost && SEP_MECH.frost(c, X, g.frostbite, g.t)) return;   /* vNEXT HD: ice at its feet (374c) */ const T = X.Tz(); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + 0.15 * Math.sin(g.t * 5); blitSized(c, glowSprite('#BFEFFF'), X.sx(me.x) - T, X.sy(me.y) - T * 1.4, T * 2, T * 2); c.restore(); },
       drawOver(c) { if (!(g.frostbite > 0)) return; hudPill(c, X.W(), 128, `FROSTBITE ${Math.ceil(g.frostbite)}s · healing items do nothing`); },   // v526 HP: (the box sized to its words, 12b)
       objectives() { return g.frostbite > 0 ? [{ t: `Frostbite ${Math.ceil(g.frostbite)}s: no healing`, col: '#BFEFFF' }] : []; } };
   }
@@ -291,7 +291,7 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
     for (const rm of rooms) { const q = X.freeSpot(rm.x + rm.w * 0.5, rm.y + rm.h * 0.5, 0.8); if (!q) continue; const L = { x: q.x, y: q.y, cd: 0 };
       L.obj = H.obj({ x: q.x, y: q.y, kind: 'moonlamp', r: 0.8, h: 1.2, label: () => (L.cd > 0 ? `The lantern gathers moonlight · ${Math.ceil(L.cd)}s` : 'Moon lantern: clears your drowsiness'),
         use() { if (L.cd > 0) return; L.cd = 25; S.v = 0; X.ring(L.x, L.y, 0.3, 4.5, 0.6, '#9FE3E0', 0.35); X.text(me.x, me.y - 1.6, 'Wide awake!', '#E8FFFE', 16); if (X.sfx.chime) X.sfx.chime(); else if (X.sfx.fanfare) X.sfx.fanfare(); },
-        draw(c, sx, sy, T) { const k = L.cd > 0 ? 0.35 : 1, tt = S.t; c.save(); c.translate(sx, sy); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 0, T * 0.4, T * 0.13, 0, 0, TAU); c.fill();
+        draw(c, sx, sy, T) { if (typeof SEP_MECH !== 'undefined' && SEP_MECH && SEP_MECH.lamp && SEP_MECH.lamp(c, L, sx, sy, T, S.t)) return;   /* vNEXT HD (374c) */ const k = L.cd > 0 ? 0.35 : 1, tt = S.t; c.save(); c.translate(sx, sy); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 0, T * 0.4, T * 0.13, 0, 0, TAU); c.fill();
           c.strokeStyle = '#B2965D'; c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -T * 1.2); c.quadraticCurveTo(T * 0.05, -T * 1.45, T * 0.3, -T * 1.42); c.stroke();
           c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55 * k + 0.15 * Math.sin(tt * 2.2); blitSized(c, glowSprite('#9FE3E0'), T * 0.3 - T * 0.9, -T * 1.1 - T * 0.9, T * 1.8, T * 1.8); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
           c.fillStyle = k < 1 ? '#5E8A90' : '#E8FFFE'; c.beginPath(); c.arc(T * 0.3, -T * 1.1, T * 0.2, 0, TAU); c.fill(); c.strokeStyle = '#B2965D'; c.lineWidth = Math.max(1, T * 0.04); c.stroke();
@@ -311,6 +311,7 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
       drawOver(c) { const W = X.W(), Hh = X.H ? X.H() : (c.canvas.height / (typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1)), v = S.sleepT > 0 ? 1 : S.v / 100;
         if (v > 0.25) { const a = Math.min(0.62, (v - 0.25) * 0.85) * (S.sleepT > 0 ? 1.2 : 1) + (v > 0.7 ? 0.05 * Math.sin(S.t * 3) : 0), gr = c.createRadialGradient(W / 2, Hh / 2, Math.min(W, Hh) * (0.62 - 0.32 * v), W / 2, Hh / 2, Math.max(W, Hh) * 0.72);
           gr.addColorStop(0, 'rgba(6,18,26,0)'); gr.addColorStop(0.7, `rgba(6,18,26,${(a * 0.8).toFixed(3)})`); gr.addColorStop(1, `rgba(20,10,30,${a.toFixed(3)})`); c.save(); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
+        if (S.sleepT > 0 && typeof SEP_MECH !== 'undefined' && SEP_MECH && SEP_MECH.asleep) SEP_MECH.asleep(c, X, S.t);   /* vNEXT HD: a dream closes round it (374c) */
         if (S.sleepT > 0 || v > 0.7) { const T = X.Tz(), px = X.sx(me.x), py = X.sy(me.y) - T * 1.4; c.save(); c.font = `800 ${Math.round(T * 0.42)}px ${arcFont}`; c.textAlign = 'center'; c.fillStyle = '#E8FFFE'; c.strokeStyle = 'rgba(6,18,26,.7)'; c.lineWidth = 3;
           for (let i = 0; i < 3; i++) { const u = (S.t * 0.7 + i / 3) % 1; c.globalAlpha = 1 - u; const s = i ? 'z' : 'Z'; c.strokeText(s, px + T * (0.2 + u * 0.6), py - u * T * 1.2); c.fillText(s, px + T * (0.2 + u * 0.6), py - u * T * 1.2); } c.restore(); }
         const bw = 220, SP = hudSpot(W, 128, bw + 20), x = SP.x, y = SP.y, f = S.sleepT > 0 ? 1 : S.v / 100; c.save(); c.fillStyle = 'rgba(6,18,26,.82)'; c.strokeStyle = f > 0.7 ? ROSE : '#9FE3E0'; c.lineWidth = 1.5; GFX.rr(c, x - bw / 2 - 10, y - 14, bw + 20, 26, 12); c.fill(); c.stroke();

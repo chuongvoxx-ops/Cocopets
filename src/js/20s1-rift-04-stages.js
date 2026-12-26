@@ -236,7 +236,8 @@ const SEP_STAGES = {};
         const room = groups.find(q => q.area < 4 && !q.broken); if (room) return room.type === 'crack' ? 'Stand before the cracked crystal; let the ram charge through you (dodge)' : room.type === 'blue' ? 'Stand before the blue crystal; let the eye\'s beam pass you' : 'Stand by the heavy plate; let the mole erupt under you';
         return `The guardian · ${groups.filter(q => q.area === 4 && !q.broken).length} growths left`; },
       hint() { const G = groups.find(q => !q.broken && (q.area < 4 || S.court)); return self.done ? null : G ? { x: G.x, y: G.y + 1.1, h: 0.5, label: '' } : null; },
-      drawGround(c) { const T = X.Tz();
+      drawGround(c) { if (typeof SEP_MECH !== 'undefined' && SEP_MECH && SEP_MECH.beast && SEP_MECH.beast(c, X, S, groups, nests, guard)) return;   /* vNEXT HD: the guardian that breathes, the growths and their stumps, the nests, the signs (374b) */
+        const T = X.Tz();
         // the nests
         for (const N of nests) { if (N.area === 4 && !S.court) continue; const Xs = X.sx(N.x), Ys = X.sy(N.y), on = N.need(); c.save(); if (!(typeof SEP_PROPS !== 'undefined' && SEP_PROPS.beastNest(c, X, N, on))) { glowAt(c, Xs, Ys, T * 1.0, VIOLET_HI, on ? 0.4 : 0.12); c.strokeStyle = on ? VIOLET_HI : 'rgba(201,176,255,.3)'; c.lineWidth = 2; c.setLineDash([4, 4]); c.beginPath(); c.ellipse(Xs, Ys, T * 0.8, T * 0.4, 0, 0, TAU); c.stroke(); c.setLineDash([]); } /* v463 SE: the nest's ring as light */ drawSym(c, SYM[({ tombram: 'crack', tombeye: 'blue', tombmole: 'plate' })[N.type]], Xs, Ys, T * 0.5, on ? VIOLET_HI : 'rgba(201,176,255,.4)'); c.restore(); }
         // the warnings carry the same symbol as what they break
@@ -344,7 +345,8 @@ const SEP_STAGES = {};
         if (S.got >= COURT_NEED && !self.done) { self.done = true; S.balls.length = 0; X.banner('THE COURT FALLS STILL', `${COURT_NEED} crystals · ${S.perfect} perfect dodges`, GOLD_HI, 2.6, true, true); X.sfx.fanfare(); X.flash(0.3, '#FFFFFF'); H.setExit(C.x, C.y, 'To the Borrowed Beast'); }
       },
       goal() { return self.done ? 'The way on' : S.intro ? 'The Hour Court' : `Crystals ${S.got}/${COURT_NEED} · roll through the balls (DODGE)${S.perfect ? ` · ${S.perfect} perfect` : ''}`; },
-      drawGround(c) { if (typeof SEP_PROPS !== 'undefined' && SEP_PROPS.court(c, X, S, C, throwers, COURT_NEED)) return;   // v463 SE: the painted court (dial, aims and balls' light on the GPU)
+      drawGround(c) { if (typeof SEP_MECH !== 'undefined' && SEP_MECH && SEP_MECH.court && SEP_MECH.court(c, X, S, C, throwers, COURT_NEED)) return;   /* vNEXT HD: hourglasses that turn over, spheres with a second in them, splinters, the studs that count (374b) */
+        if (typeof SEP_PROPS !== 'undefined' && SEP_PROPS.court(c, X, S, C, throwers, COURT_NEED)) return;   // v463 SE: the painted court (dial, aims and balls' light on the GPU)
         const T = X.Tz();
         // the court's dial: a great clock face inlaid in the floor
         { const Xs = X.sx(C.x), Ys = X.sy(C.y); c.save(); c.strokeStyle = 'rgba(178,150,93,.5)'; c.lineWidth = 3; c.beginPath(); c.arc(Xs, Ys, T * 5.2, 0, TAU); c.stroke(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.beginPath(); c.moveTo(Xs + Math.cos(a) * T * 4.6, Ys + Math.sin(a) * T * 4.6); c.lineTo(Xs + Math.cos(a) * T * 5.2, Ys + Math.sin(a) * T * 5.2); c.stroke(); } const u = S.got / COURT_NEED; c.strokeStyle = GOLD_HI; c.lineWidth = 6; c.beginPath(); c.arc(Xs, Ys, T * 5.5, -Math.PI / 2, -Math.PI / 2 + TAU * u); c.stroke(); c.restore(); }
