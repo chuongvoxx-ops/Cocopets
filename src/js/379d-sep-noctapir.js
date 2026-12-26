@@ -1,4 +1,4 @@
-/* ---------- NOCTAPIR, THE DREAM-EATER (Rift 4, vNEXT HD): the guard of the Drowsing Orrery's gate. The rules; the body is 379e's, the contract 30g's ----------
+/* ---------- NOCTAPIR, THE DREAM-EATER (Rift 4, v653 HD): the guard of the Drowsing Orrery's gate. The rules; the body is 379e's, the contract 30g's ----------
    It is asleep, nearly, and what it does it does as sleepers do. A guest of the move runner (AF_BOSS.guest, as Pavonis: 339b). Metres and local angles as in 30g (x ahead of it, y to its
    right; a tile is two metres).
      1 Loosed Moons       two moons swing out on a long loop, meet where the pet stood and come home; then the      off the loop's far end, and not down its middle

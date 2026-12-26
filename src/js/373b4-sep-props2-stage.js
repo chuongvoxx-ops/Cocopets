@@ -1,4 +1,4 @@
-/* ---------- The Sepulchre of Borrowed Hours in HD (vNEXT HD), PROPS 2 in the game (SEP_PROPS_HD2). Models 373b2 + 373b3, materials and shapes 373b1 ----------
+/* ---------- The Sepulchre of Borrowed Hours in HD (v653 HD), PROPS 2 in the game (SEP_PROPS_HD2). Models 373b2 + 373b3, materials and shapes 373b1 ----------
    WHOSE  the Hall in Two Ages and the Borrowed Stairs (stages 5-6 and 7-9: lights `sepages`, `sepstairs`): props, loot, traps, dressing. The halls and the orrery are Props 1's (373a); only the floor's machines
           (spike plate, spikes, saw, rail, mine, light posts, mouths of darts and flame) are drawn from here in all four lands.
    HOW    a picture a kind, build and land is made once by the art kit, copied off its working page into one of its own and handed to whoever asks for the old one: DunWorld.propSprite (props and loot; so BREAK_FX

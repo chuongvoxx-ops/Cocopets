@@ -1,4 +1,4 @@
-/* ---------- the Sepulchre's crossings (vNEXT HD), part 1b: the rides' models of the Clockless Halls and the Drowsing Orrery (SEP_CROSS_KIT.DEF; the Corner Kennels': 374r-sep-rides1c-models.js). The kit's head says how they are made ----------
+/* ---------- the Sepulchre's crossings (v653 HD), part 1b: the rides' models of the Clockless Halls and the Drowsing Orrery (SEP_CROSS_KIT.DEF; the Corner Kennels': 374r-sep-rides1c-models.js). The kit's head says how they are made ----------
    A wheel is baked in a few turns of one spoke's angle (WF); the play turns the picture by the little that is left, so it runs smoothly and its light stays where it is. ---------- */
 (() => {
   const K = typeof SEP_CROSS_KIT !== 'undefined' ? SEP_CROSS_KIT : null; if (!K) return;

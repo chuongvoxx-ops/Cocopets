@@ -1,4 +1,4 @@
-/* ---------- The Sepulchre of Borrowed Hours in HD (vNEXT HD): the traps of the halls (20s6: pendulum blades, stopped-clock hands, pools of stopped time) and of the orrery (its age-swap slab, falling ruin and heavenly
+/* ---------- The Sepulchre of Borrowed Hours in HD (v653 HD): the traps of the halls (20s6: pendulum blades, stopped-clock hands, pools of stopped time) and of the orrery (its age-swap slab, falling ruin and heavenly
    lance in this land's own stone) ----------
    Under 20s6's own names, feet, boxes and anchors: a round thing on the floor is seen at the angle that gives its depth 0.7 of its width (FL), a slot or a slab from straight above, a blade from the side. A name with `g` is the
    same model giving only its light (light1), laid over additively by 20s6, so every tell stays where and when it was.

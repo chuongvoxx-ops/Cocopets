@@ -1,4 +1,4 @@
-/* ---------- The Sepulchre of Borrowed Hours in HD (vNEXT HD), PROPS 2: the twelve props of the Hall in Two Ages and the Borrowed Stairs as models (materials and shapes: 373b1 SEPP2_KIT; into the game: 373b4) ----------
+/* ---------- The Sepulchre of Borrowed Hours in HD (v653 HD), PROPS 2: the twelve props of the Hall in Two Ages and the Borrowed Stairs as models (materials and shapes: 373b1 SEPP2_KIT; into the game: 373b4) ----------
    SEPP2_DEF[kind] = { n: how many builds (a prop's own v picks one; the Hall's odd ones are its RUIN), h: about how tall (tiles), m(B, v, D): the solid model, b(B, v, D): what is laid over it (dust, light; blended),
      p: how bright what glows is, f1: the light its own lamps throw, glow(v): its light on the ground, lights(v): where 20s4 lays its live light [dx, dy, r, colour, kind] (tiles on the screen from its foot) }.
    Each is the v463 design (20s4) made as a thing: the silver pillar under its gold capital, the sun clock, the bench, the arch of two ages, the urn, the fallen block; the obelisk that hangs in the air, the stub

@@ -1,4 +1,4 @@
-/* ---------- The Sepulchre of Borrowed Hours in HD (vNEXT HD): the Clockless Halls' and the Drowsing Orrery's props, their materials and shapes (373a1); the halls' props (373a2), the orrery's (373a3),
+/* ---------- The Sepulchre of Borrowed Hours in HD (v653 HD): the Clockless Halls' and the Drowsing Orrery's props, their materials and shapes (373a1); the halls' props (373a2), the orrery's (373a3),
    what lies between them, loot and wards (373a4), the traps (373a5), how they get into the game (373a6). The Hall in Two Ages and the Borrowed Stairs are 373b's (materials 1370-1399).
      MATERIALS 1340-1369 (with 373b's one program: kept lean). An item's eight floats: f0 = [mode (0 a picture, 1 its LIGHT alone: laid over it additively by the traps' tells), land 0 halls / 1 orrery, seed, power],
                           f1 = [r, g, b, strength] the light its own lamps throw on it: how much reaches a point is the vertex's free byte (lamps).

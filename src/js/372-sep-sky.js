@@ -1,4 +1,4 @@
-/* ---------- the Sepulchre of Borrowed Hours in HD: the SKY, the void, what hangs under the islands, the bridges, the air (SEP_VOID; vNEXT HD, docs/HD-RIFTS.md) ----------
+/* ---------- the Sepulchre of Borrowed Hours in HD: the SKY, the void, what hangs under the islands, the bridges, the air (SEP_VOID; v653 HD, docs/HD-RIFTS.md) ----------
    Only what is seen. The composition is 20s5's and 20s5b's (endless arches, stopped clocks, straining pendulums, a hall hung upside down, the sleeping moon, dawn and ruin, stairs, the folded city, the dream
    parade), the plumbing is 342's (the Dunes').
      372a SEP_VISTA  the four far worlds (walked through ray by ray into long pictures, once), 372b SEP_FAR what stands and hangs in them (meshes), 372c SEP_UNDER undersides and bridges: all pictures, painted once.
@@ -165,7 +165,7 @@ var SEP_VOID = (() => {
   if (typeof W1.GAP_EXT === 'object' && W1.GAP_EXT) for (const k of ['sepdark', 'orrnight', 'agesky', 'stairvoid']) { const g = W1.GAP_EXT[k]; if (!g || !g.back || g.__hdsky) continue; const b0 = g.back; g.__hdsky = 1; g.back = function (c, o) { try { if (back(c, o)) return; } catch (e) { ST.why = 'back: ' + (e && e.message); if (!ST.said) { ST.said = 1; try { console.error('SEP_VOID', e && e.stack); } catch (q) {} } } return b0.apply(this, arguments); }; }
 
   /* ---- an arena: the view beyond its rim, the masonry that hangs under it. Drawn before the arena's floor (20h skyFx). C: { x, y, R } ---- */
-  /* vNEXT HD (sep-boss3): the Final Sanctuary is a square of 24 in a map of R 17: between its walls and that circle nobody painted, and every light laid there stayed and grew (a white field with a straight edge under the
+  /* v653 HD (sep-boss3): the Final Sanctuary is a square of 24 in a map of R 17: between its walls and that circle nobody painted, and every light laid there stayed and grew (a white field with a straight edge under the
      sealing, white steps south of the wall). There the square covers, and no round rock hangs under it (371 paints its south face) */
   /* the other two likewise (371 ARN): the Tomb Court a square of 14 either way, the Raised Gallery a disc of 16; an old floor (no 371) is the disc of R it always was */
   const SHAPES = [{ sq: 14 }, null, { r: 16.02 }, { sq: 12, bare: true }], shapeOf = (C, s) => { let g = false; try { g = typeof SEP_GROUND !== 'undefined' && !!SEP_GROUND && SEP_GROUND.on(); } catch (e) {} return g && SHAPES[s] || { r: C.R }; };

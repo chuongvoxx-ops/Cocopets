@@ -1,4 +1,4 @@
-/* ---------- the Sepulchre of Borrowed Hours in HD: what STANDS AND HANGS in the far view (SEP_FAR; vNEXT HD) ----------
+/* ---------- the Sepulchre of Borrowed Hours in HD: what STANDS AND HANGS in the far view (SEP_FAR; v653 HD) ----------
    Real meshes, each baked once behind the loading screen into a picture of its own and laid by 372 between the depths of 372a:
      clock (0 blue enamel, 1 old ivory, 2 bronze gone green with its works laid bare, 3 the orrery's moon clock, 4 a dial that runs like wax over an edge of stone), gear, pend (the pendulums), hall (a hall hung upside
      down: 0 a temple, 1 a rotunda), arm (a great orrery's arm with its worlds), bed (a sleeper's bed adrift), slab (pieces of the hall torn out with their columns: 0, 1 the dawn's, 2, 3 the ruin's),

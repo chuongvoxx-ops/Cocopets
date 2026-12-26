@@ -1,4 +1,4 @@
-/* ---------- THRENN THE SECOND EATER on the forest's art kit (vNEXT HD, `sepboss1` 1480-1496; the rules are 20z1-rift-fiend-sepulchre-1's and are not touched) ----------
+/* ---------- THRENN THE SECOND EATER on the forest's art kit (v653 HD, `sepboss1` 1480-1496; the rules are 20z1-rift-fiend-sepulchre-1's and are not touched) ----------
    A centipede fourteen tiles long, cut from the blue-black stone of a royal tomb: twenty-two rings, each under a slab of slate engraved as a sundial, its keel the gnomon, the six greatest edged in old gold;
    dark ribbed joints between them with violet light at the bottom; twenty pairs of jointed stone legs shod in gold that paddle at the air. Its head is a clock: a stone drum, a gold bezel, a ring of crazed
    enamel with raised hours, in the open middle the train turning (four wheels and a balance), three thick hands of blued steel about an amethyst; a glory of stone blades behind it, feelers of bead and ring, two

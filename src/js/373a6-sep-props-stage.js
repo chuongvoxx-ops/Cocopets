@@ -1,4 +1,4 @@
-/* ---------- The Sepulchre of Borrowed Hours in HD (vNEXT HD), PROPS 1 in the game (SEP_PROPS_HD1): the Clockless Halls (stages 0-2) and the Drowsing Orrery (stage 4). Models 373a2..373a5, materials and shapes 373a1 ----------
+/* ---------- The Sepulchre of Borrowed Hours in HD (v653 HD), PROPS 1 in the game (SEP_PROPS_HD1): the Clockless Halls (stages 0-2) and the Drowsing Orrery (stage 4). Models 373a2..373a5, materials and shapes 373a1 ----------
    HOW   a picture a kind, build and land is made once by the art kit behind the loading screen, copied off its working page into one of its own and handed to whoever asks for the old one: DunWorld.propSprite (props, loot;
          so BREAK_FX shatters the new picture), 20s6's cache (`own`: the traps and their layers of light). What was not made there is made one a time in play; meanwhile a soft shadow stands there, never the old art.
          The floor's machines (spike plate, saw, mine, light posts, mouths) are 373b's in all four lands.

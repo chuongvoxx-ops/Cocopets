@@ -1,4 +1,4 @@
-/* ---------- VAUL THE MOURNING REFLECTION IN THE FIGHT (vNEXT HD; the body is 377's, what flies is 377a's, the rules are 20z2-rift-fiend-sepulchre-2's and are not touched) ----------
+/* ---------- VAUL THE MOURNING REFLECTION IN THE FIGHT (v653 HD; the body is 377's, what flies is 377a's, the rules are 20z2-rift-fiend-sepulchre-2's and are not touched) ----------
    20z2 draws through VAUL_GL (20z2a): overlay / drawBoss / drawFx / drawLoom / loomWord. While HD is on they are answered here; else, or should anything fail three times, by 20z2a as before. The clock of his fall
    (M.g3.end) stays 20z2a's.
    RED      what will be struck, in its true shape and time (AF.redArea), what crosses in one red. On it, in light, what the player must READ: a record's dial with its numeral I, II, III and the hand that runs to its

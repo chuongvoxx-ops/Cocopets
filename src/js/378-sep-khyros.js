@@ -1,4 +1,4 @@
-/* ---------- KHYROS THE HOUND BEYOND THE ANGLES on the forest's art kit (vNEXT HD, `sepboss2` 1515-1522 and 1528-1534, the still things of 378a 1523-1527; the rules are 20z3-rift-fiend-sepulchre-3's and are not touched) ----------
+/* ---------- KHYROS THE HOUND BEYOND THE ANGLES on the forest's art kit (v653 HD, `sepboss2` 1515-1522 and 1528-1534, the still things of 378a 1523-1527; the rules are 20z3-rift-fiend-sepulchre-3's and are not touched) ----------
    A seven-metre hound of black star-glass. HEAD: a beast of prey's skull (SK, JK: its lines, station by station) with plates over it: brows, lids, lips, the jaw's muscle, tongue, great horns and ear blades each on a bone
    of their own, driven in solve() by what he is about (watching, stalking, rage, howl, bite, pain, death); lenses with a slit that burns, gums, fangs and shearing teeth of milky glass. BODY: three ranks of plates (great ones
    with one bright edge and one deep night in them, scutes, small ones), each with a ground bevel and a thickness; sinews of dark light in the gaps; twelve ribs lit from behind by six cuts of fire; nine blades that

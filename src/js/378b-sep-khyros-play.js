@@ -1,4 +1,4 @@
-/* ---------- KHYROS IN THE FIGHT (vNEXT HD; the body is 378's, what flies is 378a's, the rules are 20z3-rift-fiend-sepulchre-3's and are not touched) ----------
+/* ---------- KHYROS IN THE FIGHT (v653 HD; the body is 378's, what flies is 378a's, the rules are 20z3-rift-fiend-sepulchre-3's and are not touched) ----------
    20z3 draws through KHY_GL (20z3a): overlay / drawBoss / drawFx / mark / lungeEnd. While HD is on they are answered here; else, or should anything fail three times, by 20z3a as before.
    CORNERS  he is never faded in or out: he comes OUT of an angle and goes INTO one. An angle (378 FOLD) stands in the world; its plane cuts his body, so what is beyond it is not here yet. Four ways, all read from the
             rules' own memory (fade, lunge, place): `in` he springs into one that opens before him; `out` one opens where he will be, he leans out of it and waits, and the run takes him through; `step` he walks out of

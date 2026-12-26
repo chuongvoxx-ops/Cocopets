@@ -1,4 +1,4 @@
-// (vNEXT HD) the guards of Rift 4's gates in the game: waits, wakes, his six moves (a the tell, b c the blow, d the end), a stagger, half his health, his fall.
+// (v653 HD) the guards of Rift 4's gates in the game: waits, wakes, his six moves (a the tell, b c the blow, d the end), a stagger, half his health, his fall.
 //   HTML=test.html OUT=/tmp/x /home/claude/work/slot-side.sh node tests/_sephd-guards-play.js 0       one stage a run: 0 Corvane, 4 Noctapir, 7 Tesserine
 //   DO=wmsf (which parts: waits and wakes, moves, stagger and half, fall), MV=012345 (which moves), DIR=<radians> (where the pet stands from him: 1.4 below, -1.6 above)
 // Writes <who>-*.jpg to OUT and prints: post, health, whether the model and its effects are there, page errors, memory, the median time of a frame's drawing. Ends by itself (exit 1: something failed).

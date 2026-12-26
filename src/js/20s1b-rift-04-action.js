@@ -84,7 +84,7 @@
     function begin(i) { const m = statues[i]; S.cur = i; S.poured = 0; S.mob = []; m.awake = true; m.under = false; SIEGE_AT = m; m.mend = (q, dt) => { if (m.dead) return; m.hp = Math.min(m.maxhp, m.hp + m.mendK * dt); if (Math.random() < dt * 2) X.sparks(m.x + (Math.random() - 0.5) * 1.6, m.y - 1 - Math.random(), GOLD_HI, 2, 2); };
       X.flash(0.3, '#FFE9B0'); X.shake(8, 0.5); X.sfx.hum && X.sfx.hum(); X.banner(`THE ${['FIRST', 'SECOND', 'THIRD'][i]} STATUE WAKES`, `${SIEGE_N[i]} pour in: strike down the masons, smash the statue`, GOLD_HI, 2.8, true, true); }
     function spawnOne() { const i = S.cur, p = edges[Math.floor(Math.random() * edges.length)]; if (!p) return; const r = Math.random(), t = r < 0.45 ? 'tombmason' : r < 0.72 ? 'cornerpup' : r < 0.88 ? 'seceater' : 'mourndisc';
-      const m = X.spawnMon(t, p.x, p.y, { aggro: true, pack: 770 + i, rift: true }); if (t !== 'tombmason') { m.hp = m.maxhp = Math.round(m.maxhp * 0.55); m.xpK = 0.3; } if (S.hdP) S.hdP(p.x, p.y); /* vNEXT HD: the corner of light it steps out of (374c) */ S.mob.push(m); S.poured++; g.total++; }
+      const m = X.spawnMon(t, p.x, p.y, { aggro: true, pack: 770 + i, rift: true }); if (t !== 'tombmason') { m.hp = m.maxhp = Math.round(m.maxhp * 0.55); m.xpK = 0.3; } if (S.hdP) S.hdP(p.x, p.y); /* v653 HD: the corner of light it steps out of (374c) */ S.mob.push(m); S.poured++; g.total++; }
     X.after(1.2, () => { S.intro = false; X.banner('THE THREE STATUES', 'Wake a statue, then break it before its masons mend it', GOLD_HI, 3, true, true); });
     return { S, statues,
       update(dt) { if (S.intro) return;
@@ -101,7 +101,7 @@
       },
       goal() { if (self.done) return 'The way is open'; if (S.intro) return 'The Three Statues'; if (S.cur < 0) return `Statue ${S.broken + 1} of 3 · stand at it to wake it`; const m = statues[S.cur]; return `Statue ${S.cur + 1} · ${Math.ceil(m.hp / m.maxhp * 100)}% · poured in ${S.poured}/${SIEGE_N[S.cur]}`; },
       hint() { if (self.done) return null; if (S.cur < 0) return wake[S.broken]; return null; },
-      drawGround(c) { if (typeof SEP_MECH !== 'undefined' && SEP_MECH && SEP_MECH.siege && SEP_MECH.siege(c, X, S, S.cur < 0 && !self.done ? wake[S.broken] : null, statues)) return;   /* vNEXT HD: the statues in all their states, what falls from them, the plaques, the masons' threads (374c) */
+      drawGround(c) { if (typeof SEP_MECH !== 'undefined' && SEP_MECH && SEP_MECH.siege && SEP_MECH.siege(c, X, S, S.cur < 0 && !self.done ? wake[S.broken] : null, statues)) return;   /* v653 HD: the statues in all their states, what falls from them, the plaques, the masons' threads (374c) */
         if (typeof SEP_PROPS !== 'undefined' && SEP_PROPS.siege(c, X, S, S.cur < 0 && !self.done ? wake[S.broken] : null, statues)) return;   // v463 SE: the ring and the mending threads as light
         const T = X.Tz();
         // a gold ring on the floor before the statue to be woken; mending beams from the masons to the statue
@@ -123,7 +123,7 @@
     g.rollOnly = true; g.dodgeK = 0.32;
     const S = { intro: true, poured: 0, smashed: 0, mob: [], spawnT: 1, pw: [], pwT: 6, giant: 0, fire: 0, trail: [], trailT: 0, combo: 0, comboT: 0, best: 0, fireTick: 0 };
     function spawnOne() { const p = edges[Math.floor(Math.random() * edges.length)]; if (!p || Math.hypot(p.x - me.x, p.y - me.y) < 4) return; const r = Math.random(), t = r < 0.55 ? 'cornerpup' : r < 0.8 ? 'seceater' : 'mourndisc';
-      const m = X.spawnMon(t, p.x, p.y, { aggro: true, pack: 790, rift: true }); m.hp = m.maxhp = Math.round(m.maxhp * 0.5); if (S.hdP) S.hdP(p.x, p.y); /* vNEXT HD (374c) */ S.mob.push(m); S.poured++; g.total++; X.ring(p.x, p.y, 0.2, 1, 0.3, VIOLET_HI, 0.25); }
+      const m = X.spawnMon(t, p.x, p.y, { aggro: true, pack: 790, rift: true }); m.hp = m.maxhp = Math.round(m.maxhp * 0.5); if (S.hdP) S.hdP(p.x, p.y); /* v653 HD (374c) */ S.mob.push(m); S.poured++; g.total++; X.ring(p.x, p.y, 0.2, 1, 0.3, VIOLET_HI, 0.25); }
     function smash(m, how) { if (m.dead) return; X.hitMon(m, m.hp + 10, { roll: true, flat: true, noCrit: true }); if (!m.dead) return; S.smashed++; S.combo++; S.comboT = 1.4; S.best = Math.max(S.best, S.combo);
       X.sparks(m.x, m.y, how === 'fire' ? '#FF9F43' : '#FFFFFF', 8, 6); X.ring(m.x, m.y, 0.2, 1.1, 0.25, how === 'fire' ? '#FF9F43' : GOLD_HI, 0.25); if (S.combo % 10 === 0) { X.text(me.x, me.y - 1.6, `${S.combo} SMASHED!`, GOLD_HI, 18); X.shake(6, 0.2); } }
     function spawnPw() { const kinds = ['giant', 'fire']; const kind = kinds[Math.floor(Math.random() * 2)]; for (let t = 0; t < 20; t++) { const x = 3 + Math.random() * (M.MW - 6), y = 3 + Math.random() * (M.MH - 6); if (X.tileAt(Math.floor(x), Math.floor(y)) !== T_FLOOR || Math.hypot(x - me.x, y - me.y) < 3) continue; S.pw.push({ kind, x, y, t: 0 }); X.ring(x, y, 0.2, 1.4, 0.4, kind === 'fire' ? '#FF9F43' : GOLD_HI, 0.35); return; } }
@@ -151,7 +151,7 @@
         if (S.smashed >= ROLL_N && !self.done) { self.done = true; g.rollOnly = false; g.dodgeK = 1; S.giant = 0; S.fire = 0; X.banner('THE HOUR IS ROLLED AWAY', `${ROLL_N} smashed · best chain ${S.best}`, GOLD_HI, 2.8, true, true); X.sfx.fanfare(); for (const q of S.mob) if (!q.dead) X.killMon(q); }
       },
       goal() { return self.done ? 'The way is open' : S.intro ? 'The Rolling Hour' : `Roll with DODGE · ${S.smashed}/${ROLL_N} smashed${S.combo > 2 ? ` · chain ${S.combo}` : ''}`; },
-      drawGround(c) { if (typeof SEP_MECH !== 'undefined' && SEP_MECH && SEP_MECH.roll && SEP_MECH.roll(c, X, S, label)) return;   /* vNEXT HD: GIANT and FIRE in glass, the corners of light, the blaze (374c) */
+      drawGround(c) { if (typeof SEP_MECH !== 'undefined' && SEP_MECH && SEP_MECH.roll && SEP_MECH.roll(c, X, S, label)) return;   /* v653 HD: GIANT and FIRE in glass, the corners of light, the blaze (374c) */
         if (typeof SEP_PROPS !== 'undefined' && SEP_PROPS.roll(c, X, S, label)) return;   // v463 SE: the painted orbs, their light and the pet's blaze
         const T = X.Tz();
         for (const p of S.pw) { const Xs = X.sx(p.x), Ys = X.sy(p.y) - T * 0.6 - Math.sin(g.t * 4 + p.x) * T * 0.15, col = p.kind === 'fire' ? '#FF9F43' : GOLD_HI, blink = p.t > 11 && Math.floor(g.t * 8) % 2;

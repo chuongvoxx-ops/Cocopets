@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT, docs/HD-RIFTS.md): what Threnn throws about, and what is painted of his moves: SEP1 ----------
+/* ---------- HD (v653, docs/HD-RIFTS.md): what Threnn throws about, and what is painted of his moves: SEP1 ----------
    Built as Sarrukh's kit is (346a, whose live picture, buffers and keeper it uses: DUN1.live / first / laid / fresh / back): solid things are baked once from the art kit (chips of tomb stone, gilt, small wheels,
    splinters of glass, the borrowed seconds' dials), soft ones lie painted on ONE sheet (dust, stains, rings of hours, rays, figures, words) with his own ghost (the body itself, photographed in glass behind the
    loading screen: four headings). A frame only lays pictures; nothing is made in play.

@@ -1,4 +1,4 @@
-/* ---------- TESSERINE, THE FOLDED MANTIS (Rift 4, vNEXT HD): the guard of the Corner Kennels' gate. The rules; the body is 379g's, the contract 30g's ----------
+/* ---------- TESSERINE, THE FOLDED MANTIS (Rift 4, v653 HD): the guard of the Corner Kennels' gate. The rules; the body is 379g's, the contract 30g's ----------
    She is folded out of panes and folds the room as well. All her blows go along straight lines and turn at right angles. A guest of the move runner (AF_BOSS.guest, as Pavonis: 339b).
    Metres and local angles as in 30g (x ahead of her, y to her right; a tile is two metres).
      1 Long Scissors      one arm unfolds, on and on, straight ahead; then both cut outward to her sides          off the line, then not beside her

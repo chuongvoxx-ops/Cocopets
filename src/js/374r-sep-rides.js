@@ -1,4 +1,4 @@
-/* ---------- the Sepulchre's crossings (Rift 4, stages 0, 4, 7; vNEXT HD), part 1: the kit, the materials, the landing stones (SEP_CROSS_KIT). Part 1b, the rides' models: 374r-sep-rides1b-models.js. Part 2, what the game asks: 374r-sep-rides2-play.js ----------
+/* ---------- the Sepulchre's crossings (Rift 4, stages 0, 4, 7; v653 HD), part 1: the kit, the materials, the landing stones (SEP_CROSS_KIT). Part 1b, the rides' models: 374r-sep-rides1b-models.js. Part 2, what the game asks: 374r-sep-rides2-play.js ----------
    Thirteen rides between the islands, made with the forest's art kit (30a2) once, behind the loading screen, and drawn as pictures.
      the Clockless Halls    pend     a great wheel turning in a broken stone clock-ring, its pendulum the swing        hglass   an hourglass whose sand is fired upward through a gold grate
                             cog      brass cogs lying flat in the void as stepping stones                              dial     a clock's face ridden down a stream of ticking time

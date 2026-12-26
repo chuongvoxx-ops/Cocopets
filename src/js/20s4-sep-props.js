@@ -927,16 +927,16 @@ var SEP_PROPS = (() => {
     const lip = bio === 'borrowed' ? '201,176,255' : bio === 'twoages' ? '255,255,255' : '232,207,142';
     if (!isWall(x, y - 1)) { c.fillStyle = `rgba(${lip},.18)`; c.fillRect(X, Y, T + 0.5, Math.max(1, T * 0.06)); }
     if (!isWall(x - 1, y)) { c.fillStyle = `rgba(${lip},.1)`; c.fillRect(X, Y, Math.max(1, T * 0.05), T); } if (!isWall(x + 1, y)) { c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(X + T * 0.94, Y, T * 0.06, T); } }; }
-  function landCliff(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T, lw, B, isGap) { if (typeof SEP_VOID !== 'undefined' && SEP_VOID && SEP_VOID.on()) return;   /* vNEXT HD: (372: what hangs under the islands is modelled, in the far view) */ if (typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle()) return;   /* v521 SP: (Rift 4's islands draw their own cliffs) */ const t = tex('cliff:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landCliff(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T, lw, B, isGap) { if (typeof SEP_VOID !== 'undefined' && SEP_VOID && SEP_VOID.on()) return;   /* v653 HD: (372: what hangs under the islands is modelled, in the far view) */ if (typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle()) return;   /* v521 SP: (Rift 4's islands draw their own cliffs) */ const t = tex('cliff:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const rr = B && B.out ? T * 0.38 : 0, l = isGap && isGap(x - 1, y) ? rr : 0, r = isGap && isGap(x + 1, y) ? rr : 0, sx = md(x, WN) * P, k = P / T;
     c.save(); if (l || r) { c.beginPath(); c.moveTo(X + l, Y - 1); c.lineTo(X + T - r, Y - 1); c.lineTo(X + T - r * 0.6, Y + T * 1.3); c.lineTo(X + l * 0.6, Y + T * 1.3); c.closePath(); c.clip(); }
     c.drawImage(t.cv, sx, 0, P, t.cv.height, X, Y - T * 0.02, T, t.cv.height / k); c.restore(); }; }
-  function landBridge(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T, isGap, tt) { if (typeof SEP_VOID !== 'undefined' && SEP_VOID && SEP_VOID.on() && SEP_VOID.owns(x, y)) return;   /* vNEXT HD: (372: the bridges are models, laid whole) */ const t = tex('bridge:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landBridge(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T, isGap, tt) { if (typeof SEP_VOID !== 'undefined' && SEP_VOID && SEP_VOID.on() && SEP_VOID.owns(x, y)) return;   /* v653 HD: (372: the bridges are models, laid whole) */ const t = tex('bridge:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const gNS = isGap(x, y - 1) || isGap(x, y + 1), gWE = isGap(x - 1, y) || isGap(x + 1, y), TB = typeof T_BRIDGE !== 'undefined' ? T_BRIDGE : -1;
     const run = (dx, dy) => { let n = 0; for (const s of [-1, 1]) for (let k = 1; k <= 6 && tt(x + dx * k * s, y + dy * k * s) === TB; k++) n++; return n; };
     const horiz = gNS && !gWE ? true : gWE && !gNS ? false : run(1, 0) >= run(0, 1);
     c.save(); c.translate(X, Y); if (!horiz) c.transform(0, 1, 1, 0, 0, 0); c.drawImage(t.cv, md(horiz ? x : y, 2) * P, 0, P, P, 0, 0, T + 0.02, T + 0.02); c.restore(); }; }
-  function landBridgeEdge(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T) { if (typeof SEP_VOID !== 'undefined' && SEP_VOID && SEP_VOID.on()) return;   /* vNEXT HD */ const t = tex('bunder:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landBridgeEdge(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T) { if (typeof SEP_VOID !== 'undefined' && SEP_VOID && SEP_VOID.on()) return;   /* v653 HD */ const t = tex('bunder:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     c.drawImage(t.cv, md(x, 2) * P, 0, P, t.cv.height, X, Y - T * 0.02, T + 0.02, t.cv.height * T / P); }; }
 
   /* ======================= the engine's props, the lands, the decals: installed ======================= */
@@ -986,12 +986,12 @@ var SEP_PROPS = (() => {
   hookRelease();
   function warm(P) { if (!BP() || !P || !(P.T > 0)) return []; const S2 = P.S || {}, F = P.F || {}; if (S2.kind === 'boss' || F.fiend) return [];
     const k = P.k || 1, PB = Math.min(CAP, Math.round(P.T * k)); BASE = PB; const bio = BIO_L[F.biome] ? F.biome : 'sepulchre', L = BIO_L[bio], jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
-    const hdG = typeof SEP_GROUND !== 'undefined' && SEP_GROUND && SEP_GROUND.on(), hdV = typeof SEP_VOID !== 'undefined' && !!SEP_VOID;   /* vNEXT HD: (371 paints the floors, walls and drops, 372 the bridges and undersides: the old textures are not made) */
+    const hdG = typeof SEP_GROUND !== 'undefined' && SEP_GROUND && SEP_GROUND.on(), hdV = typeof SEP_VOID !== 'undefined' && !!SEP_VOID;   /* v653 HD: (371 paints the floors, walls and drops, 372 the bridges and undersides: the old textures are not made) */
     for (const n of hdG ? (hdV ? [] : ['cliff', 'bridge', 'bunder']) : ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n + ':' + L, PB)) jobs.push(j);
     if (!hdG && L === 'ages') for (const j of texJobs('floor:agesr', PB)) jobs.push(j);
     if (!hdG) for (const d of DECS_OF[bio]) for (let v = 0; v < 4; v++) job(() => sprite(d, v, Math.round(PB * 1.25), true, L));
     if (!gpuOK()) return jobs;   // (no GPU light: the trials draw their old 2D pieces, so theirs are not painted)
-    if (typeof SEP_MECH !== 'undefined' && SEP_MECH && SEP_MECH.on()) return jobs;   /* vNEXT HD: (374b, 374c: the trials' old pieces are not painted) */
+    if (typeof SEP_MECH !== 'undefined' && SEP_MECH && SEP_MECH.on()) return jobs;   /* v653 HD: (374b, 374c: the trials' old pieces are not painted) */
     const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n)) for (const [nm, v, L2] of list) job(() => sprite(nm, v, PB, true, L2 || L));
     for (const [re, list] of TEX_OF) if (re.test(n)) for (const nm of list) for (const j of texJobs(nm, PB)) jobs.push(j);
     return jobs; }
@@ -1042,7 +1042,7 @@ var SEP_PROPS = (() => {
 
   /* ======================= the light (GPU): props' glows, the trials' queued light, motes ======================= */
   // where each prop's live lights are (tiles from its feet; v 0..1, mirrored for 2..3): [dx, dy, r, colour, kind]
-  function glowsOf(kind, v) { const h1 = HAS_W && window.SEP_PROPS_HD1 && SEP_PROPS_HD1.lights(kind, v); if (h1) return h1; /* vNEXT HD: (the halls' and the orrery's new models carry their own light, 373a6) */ const hd = HAS_W && window.SEP_PROPS_HD2 && SEP_PROPS_HD2.lights(kind, v); if (hd) return hd; /* vNEXT HD: (where the new models' lights are, 373b2) */ const sc = (DEF[kind] && DEF[kind].sc) || 1, o = glows0(kind, v); return sc === 1 ? o : o.map(([dx, dy, r, col, k]) => [dx * sc, dy * sc, r * sc, col, k]); }
+  function glowsOf(kind, v) { const h1 = HAS_W && window.SEP_PROPS_HD1 && SEP_PROPS_HD1.lights(kind, v); if (h1) return h1; /* v653 HD: (the halls' and the orrery's new models carry their own light, 373a6) */ const hd = HAS_W && window.SEP_PROPS_HD2 && SEP_PROPS_HD2.lights(kind, v); if (hd) return hd; /* v653 HD: (where the new models' lights are, 373b2) */ const sc = (DEF[kind] && DEF[kind].sc) || 1, o = glows0(kind, v); return sc === 1 ? o : o.map(([dx, dy, r, col, k]) => [dx * sc, dy * sc, r * sc, col, k]); }
   function glows0(kind, v) { const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
     if (kind === 'hourglass') out.push([0, vv ? -1.34 : -1.3, 0.22, '#FFD890', 'orb']);
     else if (kind === 'fallstone') { const z0 = vv ? 0.36 : 0.95; out.push([0, -(z0 + 0.22), 0.18, GOLD, 'crys'], [0, -0.04, 0.55, '#FFD890', 'pool'], [0, -2.16, 0.1, GOLD, 'dial']); }
@@ -1115,7 +1115,7 @@ var SEP_PROPS = (() => {
       let L = null; try { L = lights(X); } catch (e) { L = null; } if (!L) return C ? Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); tickDoor(dt); }, door: C }) : a; LIVE = L; QL.length = 0; QO.length = 0;
       return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); L.update(dt); tickDoor(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); L.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); L.drawOver(c); }, sepp: L, door: C }); };
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { b = warm(P); } catch (e) {}
-      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate && !(typeof SEP_MECH !== 'undefined' && SEP_MECH && SEP_MECH.on()) /* vNEXT HD: (374's gates) */) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), DOOR_TH[P.F.biome] || 'sephalls') || []; } catch (e) {}
+      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate && !(typeof SEP_MECH !== 'undefined' && SEP_MECH && SEP_MECH.on()) /* v653 HD: (374's gates) */) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), DOOR_TH[P.F.biome] || 'sephalls') || []; } catch (e) {}
       return a.concat(b, d); }; } catch (e) {} }
   hookRift();
   /* ======================= the trials' pieces (their look, not their rules) =======================

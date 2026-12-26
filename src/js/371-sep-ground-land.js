@@ -1,4 +1,4 @@
-/* ---------- HD, the Sepulchre of Borrowed Hours: WHAT the ground is (SEP_LAND; vNEXT HD, docs/HD-RIFTS.md). 371-sep-ground.js is the painter that uses it ----------
+/* ---------- HD, the Sepulchre of Borrowed Hours: WHAT the ground is (SEP_LAND; v653 HD, docs/HD-RIFTS.md). 371-sep-ground.js is the painter that uses it ----------
    A building, not a landscape: every edge is cut, square and stands on the map's own tiles. The four lands (SEC 0 the Clockless Halls, 1 the Drowsing Orrery, 2 the Hall in Two Ages, 3 the Borrowed Stairs):
    PLAN     (371) lays the stones on the map as masons would: every stone's own rectangle in half tiles, the lanes, the medallions, the terraces' steps, where stairs break off. Two small textures a picture:
             uT a tile: what it is (0 floor, 1 wall, 2 void, 3 black sand, 4 a bridge's void, 6 broken stairs) + 16 x flags (1 lane); uC a half tile: its stone's rectangle, step, seed

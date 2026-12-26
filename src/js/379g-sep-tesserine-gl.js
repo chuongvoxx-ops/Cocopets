@@ -1,4 +1,4 @@
-/* ---------- TESSERINE, THE FOLDED MANTIS, in three dimensions (Rift 4, vNEXT HD; the rules are 379f's: this is the body behind AF_B2's draw(S)) ----------
+/* ---------- TESSERINE, THE FOLDED MANTIS, in three dimensions (Rift 4, v653 HD; the rules are 379f's: this is the body behind AF_B2's draw(S)) ----------
    A mantis folded out of glass as others are out of paper: every face of her is a flat pane, black and violet, with a line of cold light in each crease. The hind body is a twisted bellows
    that breathes; the long neck, the arms and the legs are prisms; four kites of panes lie along her back and stand up as blades. The panes of arms and kites are windows: behind each lies
    a small room with a lit door, seen from another corner than the one you stand in, and it turns as she turns. Over the back floats her heart: a box in a box that turns through itself,

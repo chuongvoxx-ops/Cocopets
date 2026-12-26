@@ -653,7 +653,7 @@ var SEP_SKY = (() => {
   let hookArena = () => { try { if (typeof DunFiend === 'undefined' || !DunFiend || typeof DunFiend.create !== 'function') return; for (const id in MINE) wrapDef(id); if (DunFiend.create.__ssky) return;
     const oc = DunFiend.create; const f = function (H) { const fd = oc.apply(this, arguments); try { const id = H && H.F && H.F.fiend && H.F.fiend.id, land = MINE[id]; if (fd && land && typeof fd.drawArena === 'function') { wrapDef(id); fd.__ssky = id;
         const od = fd.drawArena, orl = fd.release, D = FIEND_DEFS[id];
-        fd.drawArena = function (c, W, H2, cam, T, t) { const S = fd.S, mine = !off() && !(D && D.sepSky === false) && !(typeof SEP_VOID !== 'undefined' && SEP_VOID && SEP_VOID.on());   /* vNEXT HD: (372 lays the arena's view: skyFx, skyOwn) */
+        fd.drawArena = function (c, W, H2, cam, T, t) { const S = fd.S, mine = !off() && !(D && D.sepSky === false) && !(typeof SEP_VOID !== 'undefined' && SEP_VOID && SEP_VOID.on());   /* v653 HD: (372 lays the arena's view: skyFx, skyOwn) */
           // (the fight's cached sky is the def's own picture or clear: whenever that changes it is painted again at once, never a
           // clear one left in use by the old path)
           if (S && fd.__clr !== mine) { fd.__clr = mine; S.skyKey = null; }
@@ -679,7 +679,7 @@ var SEP_SKY = (() => {
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__ssky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; } }; for (const k in od) f[k] = od[k]; f.__ssky = 1; DunWorld.dropProps = f; } catch (e) {} }
   hookRelease();
   // the loading screen's jobs: the sky's columns, the ranges and the pieces this land's view shows, at the stage's sharpness
-  function warm(P) { if (typeof SEP_VOID !== 'undefined' && SEP_VOID && SEP_VOID.on()) return [];   /* vNEXT HD: (372 paints its own) */ if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : P.F.fiend && MINE[P.F.fiend.id]; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T * (P.F.fiend ? 0.66 : 1), jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
+  function warm(P) { if (typeof SEP_VOID !== 'undefined' && SEP_VOID && SEP_VOID.on()) return [];   /* v653 HD: (372 paints its own) */ if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : P.F.fiend && MINE[P.F.fiend.id]; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T * (P.F.fiend ? 0.66 : 1), jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     job(() => column(land)); if (L.two) job(() => ruinSky(land)); L.strips.forEach((sp, i) => job(() => strip(land, i, stripP(sp, T, k)))); if (L.stars) job(() => starTile(k));
     // (each piece once, its sharpest first: that painting serves the smaller drawings of it, so none is painted twice)
     const W8 = new Map(), want = (nm, vv, s) => { const ln = DEF[nm].light ? DEF[nm].light(vv) : L.light, P2 = picP(nm, vv, T, k, s), key = nm + '|' + vv + '|' + ln, q = W8.get(key); if (!q || P2 > q[3]) W8.set(key, [nm, vv, ln, P2]); };

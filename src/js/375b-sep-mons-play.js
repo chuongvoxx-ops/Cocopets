@@ -1,4 +1,4 @@
-/* ---------- the Sepulchre of Borrowed Hours' brood in play (vNEXT HD, sep-mons): 375a's models as pictures ----------
+/* ---------- the Sepulchre of Borrowed Hours' brood in play (v653 HD, sep-mons): 375a's models as pictures ----------
    Every picture is painted once on the GPU by the art kit and shared by all bodies of a kind: one a kind, leader (an elite's body too) or not, action, step and
    facing (8, 3, 2 or 1); a body on screen costs a drawImage or three. 20b's drawMon asks m.hdDraw (set here each frame for the bodies in view) before its old sprite (20s7).
    Nothing here moves a body, strikes a blow or changes a time: it reads the rules' own clocks (20s2: an eater's stallT and atkCd; a pup's crouch, lungeT, pla; a disc's mourn.

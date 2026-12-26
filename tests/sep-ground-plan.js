@@ -1,4 +1,4 @@
-// vNEXT HD: the plan of Rift 4's floors (371): node tests/sep-ground-plan.js   (no browser, no picture)
+// v653 HD: the plan of Rift 4's floors (371): node tests/sep-ground-plan.js   (no browser, no picture)
 // every half tile of floor under exactly one stone, no stone over a lane's edge or a step, no wall thicker than a stone, no lane off the floor, nothing drawn as land where the map has none
 const fs = require('fs'), path = require('path'), vm = require('vm'), R = f => fs.readFileSync(path.join(__dirname, '../src/js', f), 'utf8');
 const W = {}; const ctx = { window: W, console, performance, Math, Uint8Array, Int16Array, Int32Array, Float32Array, Map, Set, setTimeout }; ctx.self = ctx; vm.createContext(ctx);

@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT, docs/HD-RIFTS.md "THE WAY A BOSS FIGHT IS BUILT"): what Khyros throws about, and how he is drawn: SEP_KHK ----------
+/* ---------- HD (v653, docs/HD-RIFTS.md "THE WAY A BOSS FIGHT IS BUILT"): what Khyros throws about, and how he is drawn: SEP_KHK ----------
    Nothing here is made while the fight runs. SHEET: one canvas of small painted pictures (lights, rings, rays, cracks in the floor, dust, threads, words), made behind the loading screen; PIC: solid things baked once
    from the kit (splinters, his spearhead, his afterimages, the angles that stand in the corners, the Loom, the plate, the knives of the stolen ring, what the sealing needs), packed on one page. A frame only lays them.
      air()     chips / puff / motes / marks: each a closed form of its birth and t; nothing here decides anything          reds(c, V, L)  the warnings of one moment as ONE red area

@@ -1,4 +1,4 @@
-/* ---------- the Sepulchre's Hour Court and Borrowed Beast (SEP_MECH's second part, vNEXT HD; 374 has the pieces, the materials and the plumbing) ----------
+/* ---------- the Sepulchre's Hour Court and Borrowed Beast (SEP_MECH's second part, v653 HD; 374 has the pieces, the materials and the plumbing) ----------
    Drawn only: 20s1 keeps every rule, place, time and word; its drawGround asks here first (`SEP_MECH.court`, `SEP_MECH.beast`). What stands is given to the engine by depth
    (374 `ents`), so the pet walks before and behind it.
      THE HOUR COURT    throwers: an hourglass of gold in a silver yoke; it turns over once, the second in it swells, and is hurled. Balls: spheres of glass with a second caught inside, its

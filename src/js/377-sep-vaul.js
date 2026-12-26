@@ -1,4 +1,4 @@
-/* ---------- VAUL THE MOURNING REFLECTION on the forest's art kit (vNEXT HD, `sepboss1` 1497-1514; the rules are 20z2-rift-fiend-sepulchre-2's and are not touched) ----------
+/* ---------- VAUL THE MOURNING REFLECTION on the forest's art kit (v653 HD, `sepboss1` 1497-1514; the rules are 20z2-rift-fiend-sepulchre-2's and are not touched) ----------
    A hollow diamond as tall as a house, made as a clockmaker would: four bars of moulded silver (a knife bevel, a band engraved with the hours between two gold wires, a deep mirror cove, a gold bead with cogs
    toward the hollow), mitred under gold mounts that each hold a violet stone, a spire above, a pendant below, crystal tears hanging from the lower bars. The silver is a mirror: the gallery's sky, its pillars and
    its marble slide over it as it turns. In the hollow a mirror stands before a mirror: diamonds within diamonds going down into the dark. Before that dark, in two gold rings, the eye: a clouded moon with an

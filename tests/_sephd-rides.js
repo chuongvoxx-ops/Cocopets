@@ -1,4 +1,4 @@
-// The Sepulchre's crossings in the game (vNEXT HD, 374r): for each kind of ride of the stage its end at rest, with the pet beside it, the charge or the boarding, mid-ride (three moments) and the landing.
+// The Sepulchre's crossings in the game (v653 HD, 374r): for each kind of ride of the stage its end at rest, with the pet beside it, the charge or the boarding, mid-ride (three moments) and the landing.
 //   HTML=test.html OUT=dir node tests/_sephd-rides.js <0|4|7> [kind ...]      0: pend hglass cog dial     4: crescent pillow orrarm comet     7: penrose door fold shard parade      (through slot-side.sh)      LOW=1 fewer effects, OLD=1 the old look
 const { open } = require('./_bw-lib'); const fs = require('fs'), path = require('path'); const OUT = process.env.OUT || '/tmp/seprides', s = +process.argv[2] || 0, want = process.argv.slice(3), OLD = process.env.OLD === '1'; fs.mkdirSync(OUT, { recursive: true });
 const dog = setTimeout(() => { console.log('stopped: 16 minutes are over'); process.exit(3); }, 16 * 60000); dog.unref();   // (it ends by itself in any case)

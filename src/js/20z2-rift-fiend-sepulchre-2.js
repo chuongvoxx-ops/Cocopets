@@ -43,7 +43,7 @@ RiftFiend.define({ id: 'vaul', name: 'Vaul', title: 'The Mourning Reflection', c
     artPoses: [{ name: 'hanging, the spikes wheeling', mem: { hd: 1.4 } }, { name: 'flared to strike', mem: { hd: 1.2, menace: 1, flare: 1, spR: 4.6 } }, { name: 'turned to the pet', mem: { hd: 0.5, spR: 3.2 } }, { name: 'woven: fallen, the eye bared', mem: { hd: 1.4, slump: 1 } }],
     phaseNames: ['The Raised Gallery', 'The Second Age', 'The Mourning', 'The Last Reflection'],
     props: C => { const p = loomFrame(C); return [{ kind: 'loom', x: p[0], y: p[1] }]; },
-    paintGround(c, A) { if (typeof SEP_GROUND !== 'undefined' && SEP_GROUND && SEP_GROUND.arena('vaul', c)) return; /* vNEXT HD (371) */ paintGallery(c, A); },
+    paintGround(c, A) { if (typeof SEP_GROUND !== 'undefined' && SEP_GROUND && SEP_GROUND.arena('vaul', c)) return; /* v653 HD (371) */ paintGallery(c, A); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, t, cam, T); },
     /* ---- the fight ---- */
     init(FX) { const M = FX.mem, m = FX.m, C = FX.C; m.act = 'enter'; m.x = C.x; m.y = C.y - 3; m.noTouch = true;

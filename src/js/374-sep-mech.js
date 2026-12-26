@@ -1,4 +1,4 @@
-/* ---------- the Sepulchre of Borrowed Hours' doors (SEP_MECH, vNEXT HD; docs/HD-RIFTS.md): made with the forest's art kit (30a2) once, drawn as
+/* ---------- the Sepulchre of Borrowed Hours' doors (SEP_MECH, v653 HD; docs/HD-RIFTS.md): made with the forest's art kit (30a2) once, drawn as
    pictures. 374b has the Hour Court and the Borrowed Beast, 374c the Three Statues, the Rolling Hour, the altars and the pet's sleep and frost.
    Nothing here decides anything: places, sizes, times, triggers and words are the old code's; one line in each (20n9d drawDoor0, 20zz9 sealArt, 20n9c,
    20s1, 20s1b, 20s2) asks here first. false (no WebGL2, window.__HD = 0): the old picture; a picture still being painted: nothing for that moment.

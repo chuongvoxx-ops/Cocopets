@@ -1,4 +1,4 @@
-// What HD Vaul costs, whole act by whole act (vNEXT HD, sep-boss2; as _dunhd-boss1-perf.js):  HTML=/abs/test.html [OUT=/tmp/x] [SHOT=1] [GQ=balanced] [ONLY=lash,woven] /home/claude/work/slot-side.sh node tests/_sephd-boss2-perf.js
+// What HD Vaul costs, whole act by whole act (v653 HD, sep-boss2; as _dunhd-boss1-perf.js):  HTML=/abs/test.html [OUT=/tmp/x] [SHOT=1] [GQ=balanced] [ONLY=lash,woven] /home/claude/work/slot-side.sh node tests/_sephd-boss2-perf.js
 //   Every act is played from its wind-up to its end, a drawn frame each 0.08 s of the fight. Told: paint in screens a frame (all; the boss's own files; the worst frame), GL copies a frame (boss's own), and every
 //   thing that must not happen in play, with who asked: a canvas resized, a texture / renderbuffer / framebuffer made, a program linked, a mesh sent, a picture baked. Last: the kit's memory, picture by picture.
 const { open } = require('./_bw-lib'), fs = require('fs'), path = require('path'), R = path.resolve(__dirname, '..');

@@ -1,4 +1,4 @@
-/* ---------- the Sepulchre of Borrowed Hours in HD: the FAR WORLDS (SEP_VISTA; vNEXT HD, docs/HD-RIFTS.md). 372 lays them down ----------
+/* ---------- the Sepulchre of Borrowed Hours in HD: the FAR WORLDS (SEP_VISTA; v653 HD, docs/HD-RIFTS.md). 372 lays them down ----------
    Behind each of the rift's four lands stands ONE place of real depth, seen from a point over the void, all the way round: a small fragment program walks through it ray by ray (solids by their distance, clouds by
    their thickness) into a few long pictures, each a band of distance, so that they can slide over one another. The pictures close on themselves (their x is the angle of looking): they lie end to end with no seam.
    A land compiles only its own world; when its pictures are painted the program goes (done()).

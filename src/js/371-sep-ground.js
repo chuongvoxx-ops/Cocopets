@@ -1,4 +1,4 @@
-/* ---------- HD, the Sepulchre of Borrowed Hours: the ground (SEP_GROUND; vNEXT HD, docs/HD-RIFTS.md) ----------
+/* ---------- HD, the Sepulchre of Borrowed Hours: the ground (SEP_GROUND; v653 HD, docs/HD-RIFTS.md) ----------
    The floors of the ten stages, painted per 8 x 8 tile picture through HD.chunk('sepulchre'): flagstones, lanes of gold, star charts, marble in its two ages, terraces; the walls that stand in the trials, the cornices and
    masonry of every drop, stairs that break off into the void; the floors of the trials and of the three bosses' arenas, with what stands on their rims. Only what is SEEN: what one can walk on is the map's.
    HOW   as the Dunes' (341, the textbook), but a building: plan() lays every stone on the map's own tiles as masons would (rectangles in half tiles), the shaders of 371-sep-ground-land.js (SEP_LAND) cut and polish them.

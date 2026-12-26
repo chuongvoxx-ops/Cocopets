@@ -1,4 +1,4 @@
-/* ---------- SEP_GUARDS: three beasts of the rift's own at the gates of Rift 4, the Sepulchre of Borrowed Hours (vNEXT HD) ----------
+/* ---------- SEP_GUARDS: three beasts of the rift's own at the gates of Rift 4, the Sepulchre of Borrowed Hours (v653 HD) ----------
    The dungeons' lesser bosses, Rift-touched Cocopets, give their places to
        halls     the Clockless Hall       Tock (hourpet)    -> Corvane    the Stopped Sexton, a grave-stork whose feathers are the hands of stopped clocks (379b, 379c)
        orrery    the Drowsing Orrery      Lull (dreampet)   -> Noctapir   the Dream-Eater, a tapir of mended porcelain with moons in orbit round it (379d, 379e)

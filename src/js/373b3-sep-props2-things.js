@@ -1,4 +1,4 @@
-/* ---------- The Sepulchre of Borrowed Hours in HD (vNEXT HD), PROPS 2: loot, traps, the floor's machines, dressing (materials and shapes: 373b1; the twelve props: 373b2; into the game: 373b4) ----------
+/* ---------- The Sepulchre of Borrowed Hours in HD (v653 HD), PROPS 2: loot, traps, the floor's machines, dressing (materials and shapes: 373b1; the twelve props: 373b2; into the game: 373b4) ----------
      SEPP2_DEF[name]      loot (urn = pot, crate, chest, barrel, xbarrel) in the stuffs of the two lands; with `trap: { ... }` (how it is baked): the six traps of 20s6 (a picture and, where its name ends in g, its LIGHT alone,
                           laid over it additively by 20s6's tells), the spike plate, spikes, saw and rail of 20n9f and 20b's mine, light posts and mouths of darts and flame in all four lands of the rift
      SEPP2_SMALL[name]    the dressing of walls' feet and corners (373b4 LAY)        SEPP2_EDGE[name]  the larger pieces that stand against the walls

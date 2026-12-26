@@ -1,4 +1,4 @@
-/* ---------- the Sepulchre of Borrowed Hours in HD: the islands' UNDERSIDES and the BRIDGES (SEP_UNDER; vNEXT HD) ----------
+/* ---------- the Sepulchre of Borrowed Hours in HD: the islands' UNDERSIDES and the BRIDGES (SEP_UNDER; v653 HD) ----------
    Nothing here is rock: under every edge one sees hangs the building the floor was cut out of, block upon block, in 4 x 4 tile pictures laid in the backdrop before the ground (371's lip lies over their top):
    a cornice, a frieze with the land's metal in it, then a crypt's arcade with a lamp in some of its arches, piers between that end in hanging bosses, courses that thin out and break off, and what is left of
    what stood below: ribs of vaults that end in the air, chains with hourglasses and lamps, flights of stairs to nowhere, loose blocks that never finish falling.

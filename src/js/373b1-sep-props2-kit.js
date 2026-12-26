@@ -1,4 +1,4 @@
-/* ---------- The Sepulchre of Borrowed Hours in HD (vNEXT HD), PROPS 2: the Hall in Two Ages (`twoages`) and the Borrowed Stairs (`borrowed`).
+/* ---------- The Sepulchre of Borrowed Hours in HD (v653 HD), PROPS 2: the Hall in Two Ages (`twoages`) and the Borrowed Stairs (`borrowed`).
    373b1 the materials and shapes (SEPP2_KIT), 373b2 the twelve props (SEPP2_DEF), 373b3 loot, traps, saws and spike plates, dressing, 373b4 how they get into the game (SEP_PROPS_HD2).
    Built on the forest's art kit (30a2 AF_ART) with the general helpers of the Belfry's and the Garden's kits (31b3a, 333a).
      MATERIALS 1370-1399 (1340-1369 are Props 1's; both are one program, so every GLSL name here begins with `tw`). An item's eight floats: f0 = [mode (0 a picture, 1 its LIGHT alone: the traps' tells lay

@@ -1,4 +1,4 @@
-/* ---------- HD, the Sepulchre of Borrowed Hours: what stands on the rims of the three arenas (SEP_RIM; vNEXT HD, docs/HD-RIFTS.md) ----------
+/* ---------- HD, the Sepulchre of Borrowed Hours: what stands on the rims of the three arenas (SEP_RIM; v653 HD, docs/HD-RIFTS.md) ----------
    True meshes, each painted ONCE onto the finished floor behind the loading screen with its shade in the ground's own light (371 arenaWhole asks); nothing of them is live in the fight, nothing stands where one can walk.
      threnn   the Tomb Court's four dark corners: a sarcophagus with a gold cross and a stopped dial on its lid, obelisks that hold an hourglass, broken pieces of one
      vaul     the Raised Gallery's low wall: silver pillars with gold capitals, whole on the side of dawn, broken off on the side of ruin; low urns in the south

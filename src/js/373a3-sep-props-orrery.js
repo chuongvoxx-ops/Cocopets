@@ -1,4 +1,4 @@
-/* ---------- The Sepulchre of Borrowed Hours in HD (vNEXT HD): the four props of the Drowsing Orrery (20s2 v525) on the kit of 373a1: orrerybrass, dreambed, moonpillar, candleclock (its moon lantern
+/* ---------- The Sepulchre of Borrowed Hours in HD (v653 HD): the four props of the Drowsing Orrery (20s2 v525) on the kit of 373a1: orrerybrass, dreambed, moonpillar, candleclock (its moon lantern
    is 374c's). 373a2's head says how a model is written. A sleeping astronomer's things: brass and teal stone, silver stars, quilted night,
    aqua moonlight, dream rose. What turns (the orreries' small moons) is drawn over the picture by 373a6 (`orbit`); the beds drift (`live: 'drift'`: their shadow is a picture of its own). ---------- */
 (() => {

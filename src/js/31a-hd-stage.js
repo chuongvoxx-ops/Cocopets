@@ -89,7 +89,7 @@ if (typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.dunes) {
     ranges: c => ['core', 'dunworld', 'dunprops', 'dunmech', 'dunmons'].concat(c.stage === 2 || c.stage === 5 ? 'dunboss1' : c.stage === 8 ? 'dunboss2' : [], typeof DUN_GUARDS !== 'undefined' && DUN_GUARDS ? DUN_GUARDS.ranges(c.stage) : []),
     light: (X, self) => { const S = (self && self.S) || {}, b = S.biome || X.F.biome; return b === 'nightdune' ? 'dunnight' : b === 'mesa' ? 'dunnoon' : 'dundusk'; } });
 }
-/* ---------- the Sepulchre of Borrowed Hours (Rift 4, vNEXT HD): a royal tomb that repeats the same seconds. Its parts are the files 37*: ---------- */
+/* ---------- the Sepulchre of Borrowed Hours (Rift 4, v653 HD): a royal tomb that repeats the same seconds. Its parts are the files 37*: ---------- */
 /* the Clockless Halls: a warm key of old gold in a blue-black tomb, violet in the rims; the Hall in Two Ages: a high white sun on ivory and silver; the Drowsing Orrery: aqua moonlight, dream rose in the rims;
    the Borrowed Stairs: a cold violet key out of the void (20s4 LIGHT, 20s5) */
 HD.light('sephalls', { l: [-0.60, -0.14, 0.79], key: [1.56, 1.30, 0.92], sky: [0.28, 0.32, 0.52], gnd: [0.24, 0.18, 0.12], rim: [1.02, 0.74, 0.38], shade: [0.09, 0.10, 0.22], ink: [0.03, 0.04, 0.08] });

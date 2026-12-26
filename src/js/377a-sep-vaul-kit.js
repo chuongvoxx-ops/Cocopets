@@ -1,4 +1,4 @@
-/* ---------- VAUL: what his fight throws about, and what stands in his gallery (vNEXT HD; after 346a, whose keeper of the one live body it uses): VAULK ----------
+/* ---------- VAUL: what his fight throws about, and what stands in his gallery (v653 HD; after 346a, whose keeper of the one live body it uses): VAULK ----------
    Soft things lie painted on ONE sheet (sheet(): marble dust, violet smoke, lights, rings, cracks in the marble, the recorded marks' dial and numerals, threads, streaks, words), solid ones are baked once from the
    kit (splinters of mirror and of violet glass, chips of marble, the panes of his shield, the standing mirror a record is kept in, the snare plates, the Memory Loom). A frame only lays pictures. Everything thrown is a
    closed form of its birth and t; nothing here decides anything.

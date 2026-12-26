@@ -1,4 +1,4 @@
-/* ---------- The Sepulchre of Borrowed Hours in HD (vNEXT HD): what lies and stands between the props of the halls and the orrery, on the kit of 373a1 (373a2's head says how a model is written) ----------
+/* ---------- The Sepulchre of Borrowed Hours in HD (v653 HD): what lies and stands between the props of the halls and the orrery, on the kit of 373a1 (373a2's head says how a model is written) ----------
      SEPP_SMALL[name]   the dressing of the floor's edges, a land's own (373a6 LAY): candles, cogs, coins, offcuts, sandglass, shroud, mask, watch, spring; orb, cushion, fallen, chart, spyglass
      SEPP_EDGE[name]    larger pieces for wall tiles that border the floor: colonnade, slabs, clockrow, wheels, lightstand, king, bob; globe, telescope, crescents, lenses, curtain, halfring, nest
      SEPP_REM[name]     what stays on the floor where a prop was broken: flat, nobody stumbles over it

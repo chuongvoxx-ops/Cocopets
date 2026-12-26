@@ -1,4 +1,4 @@
-/* ---------- the Sepulchre of Borrowed Hours' brood as modelled creatures (vNEXT HD, sep-mons): the models. How they play is 375b ----------
+/* ---------- the Sepulchre of Borrowed Hours' brood as modelled creatures (v653 HD, sep-mons): the models. How they play is 375b ----------
    The same creatures the rift always had (20s2, 20s1, 20s1b MP; 20s7), each kept by what a player knows it by, made as a jeweller would:
      eater   the second-eater: a floating SILVER HOURGLASS, chased caps with a gear's rim, thick glass, stolen seconds running in it; the DARK SPHERE at its waist is a mouth that opens; four HOOKED FINS
      pup     the corner pup: a lean black HOUND OF WEDGES cut from obsidian, every edge of the cut lit; its long head is split upright by a VIOLET SLIT and opens like shears; a SPIKE of a tail

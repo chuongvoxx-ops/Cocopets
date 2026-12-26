@@ -1,4 +1,4 @@
-/* ---------- the Sepulchre's crossings (vNEXT HD), part 1c: the rides' models of the Corner Kennels, and what the play shows (the cannons' marks, the gauges) (SEP_CROSS_KIT.DEF) ---------- */
+/* ---------- the Sepulchre's crossings (v653 HD), part 1c: the rides' models of the Corner Kennels, and what the play shows (the cannons' marks, the gauges) (SEP_CROSS_KIT.DEF) ---------- */
 (() => {
   const K = typeof SEP_CROSS_KIT !== 'undefined' ? SEP_CROSS_KIT : null; if (!K) return;
   const { A, V, M, PAL, h, rgb, mix, shade, phi, F, over, lit, stand, bead, block, wedge, turn, hoop, poly, wheel, bar, rayT, DEF, SINK } = K, { cl, lerp, sst, rnd, hsh, n3, bez } = A, TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos, abs = Math.abs, pow = Math.pow, max = Math.max, min = Math.min;

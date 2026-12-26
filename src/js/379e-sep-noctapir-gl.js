@@ -1,4 +1,4 @@
-/* ---------- NOCTAPIR, THE DREAM-EATER, in three dimensions (Rift 4, vNEXT HD; the rules are 379d's: this is the body behind AF_B2's draw(S)) ----------
+/* ---------- NOCTAPIR, THE DREAM-EATER, in three dimensions (Rift 4, v653 HD; the rules are 379d's: this is the body behind AF_B2's draw(S)) ----------
    A dream tapir the size of a carriage, made of porcelain. Midnight teal glaze with silver stars let into it, across the back a saddle of pearl white painted with cobalt clouds; it has
    been broken often and mended with rose, and the mended cracks shine. Where a shard is missing one looks into it: there is no inside, there is a night sky. It walks half asleep, heavy lids
    with silver lashes over eyes that hold one star each; a silver crescent on the brow; a soft trunk that drinks dreams. Two rings of brass turn round it, slow, tilted, and five small moons

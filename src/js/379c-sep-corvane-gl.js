@@ -1,4 +1,4 @@
-/* ---------- CORVANE, THE STOPPED SEXTON, in three dimensions (Rift 4, vNEXT HD; the rules are 379b's: this is the body behind AF_B2's draw(S)) ----------
+/* ---------- CORVANE, THE STOPPED SEXTON, in three dimensions (Rift 4, v653 HD; the rules are 379b's: this is the body behind AF_B2's draw(S)) ----------
    A great grave-stork as tall as a tomb gate, hunched in his own wings like an undertaker in his coat. Every long feather is the hand of a stopped clock: slate steel, edged and shafted in
    old gold, some with a spade at the point and some with a ring. On his shoulders lie small enamel dials, each stopped at an hour of its own; a white ruff of down at the neck; a bare silver
    head, pale as a skull, with a heavy horn bill; at the throat a sac of glass in which sand falls and glows. The breast is an open cage of silver ribs and in it hangs a gold pendulum,

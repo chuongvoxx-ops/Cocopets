@@ -1,4 +1,4 @@
-// vNEXT HD: Rift 4's ground as the engine asks for it, in the studio (no game): pictures behind the loading screen, then in play (stand-in, steps), the strips past the map's edge, the three arenas. Prints what broke, the longest step, the bytes.
+// v653 HD: Rift 4's ground as the engine asks for it, in the studio (no game): pictures behind the loading screen, then in play (stand-in, steps), the strips past the map's edge, the three arenas. Prints what broke, the longest step, the bytes.
 //   /home/claude/work/slot-art.sh node tools/forest/art-studio.js out.png tests/_sephd-ground-sheet.js src/js/31a-hd-stage.js src/js/371-sep-ground-land.js src/js/371-sep-ground.js src/js/371b-sep-ground-rims.js      (modules first: pass this file as the sheet)
 window.__SEP_SS = 1.5;
 SHEET = { W: 1500, H: 1500, band: 'sephalls', res: 70, bg: '#141826', draw(c, A, T) {

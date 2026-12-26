@@ -1,4 +1,4 @@
-/* ---------- The Sepulchre of Borrowed Hours in HD (vNEXT HD): the seven props of the Clockless Halls on the kit of 373a1. The same seven as 20s4: boxtomb, hourglass, fallstone, sepurn, stopclock, mourner, dialslab.
+/* ---------- The Sepulchre of Borrowed Hours in HD (v653 HD): the seven props of the Clockless Halls on the kit of 373a1. The same seven as 20s4: boxtomb, hourglass, fallstone, sepurn, stopclock, mourner, dialslab.
      SEPP_DEF[name] = { n (builds), h (about how tall in tiles), m(B, v, D) the model (B.bl: what is laid over it, glass), b(B, v, D) what lies on the ground, blended, p (power), f1 [r, g, b, strength] its lamps' light,
                         glow(v, D) its light on the ground (30a2 bake), light1 (1: a layer of light alone), trap: { pitch, shadow, ink, light }, lights(v) -> [[dx, dy, r, colour, kind]] where 20s4 lays its live light (tiles
                         from the feet, on the screen), live: what 373a6 draws moving over it }

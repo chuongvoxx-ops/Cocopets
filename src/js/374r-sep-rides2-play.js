@@ -1,4 +1,4 @@
-/* ---------- the Sepulchre's crossings (Rift 4, stages 0, 4, 7; SEP_CROSS, vNEXT HD), part 2: what the game asks. The models: 374r-sep-rides.js (kit, stones), 1b, 1c ----------
+/* ---------- the Sepulchre's crossings (Rift 4, stages 0, 4, 7; SEP_CROSS, v653 HD), part 2: what the game asks. The models: 374r-sep-rides.js (kit, stones), 1b, 1c ----------
    The rules are 20zzk3d's (CATH_ISLES: GCY, PM), the old pictures 20zzk3f's (SEP_RIDES): 20zzk3e's painters ask here first (one line in each, beside DUN_RIDES's), false: the old picture.
    Nothing here knows a rule: it only reads the devices (d.a, d.b, d.caps, d.st) and the ride (me.ride).
      end(c, x, y, T, E, d, X)      a ride's end on its island: resting, calling (its lights brighten when the pet comes near), charging

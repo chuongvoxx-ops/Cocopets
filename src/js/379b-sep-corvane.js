@@ -1,4 +1,4 @@
-/* ---------- CORVANE, THE STOPPED SEXTON (Rift 4, vNEXT HD): the guard of the Clockless Hall's gate. The rules; the body is 379c's, the contract 30g's ----------
+/* ---------- CORVANE, THE STOPPED SEXTON (Rift 4, v653 HD): the guard of the Clockless Hall's gate. The rules; the body is 379c's, the contract 30g's ----------
    An undertaker of hours: slow, solemn, then terribly quick. A guest of the move runner (AF_BOSS.guest, as Pavonis: 339b): none of the forest's lists knows him. Metres and local angles
    as in 30g (x ahead of him, y to his right; a tile is two metres).
      1 Pendulum Axe       the bill swings through all that is near, and back through all that is far            far off first, then in under the second swing

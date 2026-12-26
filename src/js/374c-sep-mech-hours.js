@@ -1,4 +1,4 @@
-/* ---------- the Sepulchre's Three Statues and Rolling Hour, its altars, moon lanterns and what sleep, frost and stopped time do to the pet (SEP_MECH's third part, vNEXT HD) ----------
+/* ---------- the Sepulchre's Three Statues and Rolling Hour, its altars, moon lanterns and what sleep, frost and stopped time do to the pet (SEP_MECH's third part, v653 HD) ----------
    Drawn only: 20s1b, 20s2 and 20n9c keep every rule, number and word and ask here first (`siege`, `roll`, `shrine`, `lamp`, `asleep`, `frozen`, `frost`).
      THE THREE STATUES   a hooded figure of marble on a stepped plinth, folds cut deep, an hourglass held high in both hands. Asleep: grey, dust in the folds. Awake: light in the glass, under the
                          hood, in every crack. Each quarter of its strength it loses it loses stone: a shoulder and the hem; the hood's edge, a forearm; its breast and half the hood. Broken: a stump and

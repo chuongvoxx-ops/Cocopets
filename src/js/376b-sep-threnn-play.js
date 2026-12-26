@@ -1,4 +1,4 @@
-/* ---------- THRENN THE SECOND EATER IN THE FIGHT (vNEXT HD; the body is 376's, what flies and what is painted is 376a's, the rules are 20z1-rift-fiend-sepulchre-1's and are not touched) ----------
+/* ---------- THRENN THE SECOND EATER IN THE FIGHT (v653 HD; the body is 376's, what flies and what is painted is 376a's, the rules are 20z1-rift-fiend-sepulchre-1's and are not touched) ----------
    20z1a draws through THRENN_GL: on / fx / drawBoss / overlay / drawFx / preload. While HD is on they are answered here; else, or should anything fail three times, by 20z1a as before. What is the fight's own
    (its update, the clock of its fall) stays 20z1a's. Its warnings are marked here (their shape kept for the strike, the picture ours), so that each shows as the one red every boss has.
    TIME   is what he eats, so it is what one sees go wrong: while a moment is borrowed everything that flies hangs where it is, his train stands, the sand hangs violet in the neck; when his glass cracks the
