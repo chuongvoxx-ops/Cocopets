@@ -591,7 +591,7 @@ const ARIES_BOSS = (() => {
     if (!sg && t > UT.dive && t < UT.hit && Math.random() < dt * 6) X.shake(2 + 6 * sstep(UT.dive, UT.hit, t), 0.06);
     if (cross(UT.hit)) { m.x = J.tx; m.y = J.ty; B.z = 0; B.alpha = 1;
       if (S.inst && !sg) { const big = 1.4; S.inst.fx.push({ kind: 'wrath', x: J.tx, y: J.ty, t: 0, life: UT.len - UT.hit + 2.6, big, k: 3, seed: Math.random() * 50, cine: 1 }); }
-      X.flash(sg ? 0.16 : 0.45, '#FFF0D8'); X.shake(lowFx() ? 16 : 26, 0.9); sfx('crash'); X.light(J.tx, J.ty, 12, 1.2); S.g.hitStop = Math.max(S.g.hitStop || 0, 0.09); heat(2); }
+      X.flash(sg ? 0.16 : 0.45, '#FFF0D8'); X.shake(lowFx() ? 16 : sg ? 17 : 26, 0.9); sfx('crash'); X.light(J.tx, J.ty, 12, 1.2); S.g.hitStop = Math.max(S.g.hitStop || 0, 0.09); heat(2); }
     // the blow: outside a refuge, a crushing share of the pet's health (never lethal from full); in one, nothing
     if (t >= UT.hit && t < UT.hit + TUNE.wrWin && !J.hit && !J.safe && !me.dead) {
       const inR = J.refs.some(r => Math.hypot(me.x - r.x, me.y - r.y) < TUNE.refR + me.r * 0.25);
