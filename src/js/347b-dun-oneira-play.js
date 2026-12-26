@@ -110,7 +110,8 @@ const DUN_ONEIRA_PLAY = (() => {
 
   function init(FX) { if (FX.mem) FX.mem.hdO = null; const r = G0.init.apply(this, arguments); if (HD.on('dunes')) DUN_SARRUKH_PLAY.flecks(FX); return r; }
   Object.assign(O, { preload: (f => P => (on() || !f ? [] : f(P)))(ONEIRA_GL.preload) /* vNEXT: as 346b */, on: () => on() || G0.on(), fx: () => on() || G0.fx(), mark, init, drawBoss, overlay, drawFx, drawStone });
-  function jobs(x) { if (x.stage !== 5) return []; bad = 0; A2.land(1); const J = [() => { AF_ART.ready('dunboss1'); }], st1 = DUN_SARRUKH_PLAY.stepOf(MOD); for (let i = 0; i < 46; i++) J.push(st1); J.push(...A2.sheet(true, 1), ...A2.warm(['clod', 'clod2', 'shard', 'shard2', 'nacre', 'bone', 'crown', 'crest', 'ripple', 'stone']), () => { MOD.build(); AF_ART.ready('dunboss1', true); for (const p of MOD.parts) AF_ART.sendMesh(p.g); }, () => { warmed = { w: 0, h: 0 }; A2.first(warmed, MOD, ITEMS()); }); return J; }
+  const WARM = ['clod', 'clod2', 'shard', 'shard2', 'nacre', 'bone', 'crown', 'crest', 'ripple', 'stone'];
+  function jobs(x) { if (x.stage !== 5) return []; bad = 0; A2.land(1); const J = [() => { AF_ART.ready('dunboss1'); }], st1 = DUN_SARRUKH_PLAY.stepOf(MOD); for (let i = 0; i < 46; i++) J.push(st1); J.push(...A2.sheet(true, 1), ...A2.warm(WARM), () => { MOD.build(); AF_ART.ready('dunboss1', true); for (const p of MOD.parts) AF_ART.sendMesh(p.g); }, () => { warmed = { w: 0, h: 0 }; A2.first(warmed, MOD, ITEMS(), WARM); }); return J; }
   HD.use('dunes', 'oneira', { jobs, leave() { MOD.free(); A2.clear(); warmed = null; } });
   return { on, mine, jobs, get bad() { return bad; } };
 })();
