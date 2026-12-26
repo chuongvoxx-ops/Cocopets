@@ -76,6 +76,6 @@ var LEVI_ICEHD = (() => {
 
   const ALL = [['spire', 4], ['crest', 4], ['pillar', 2], ['lance', 3], ['shard', 3], ['orb', 1], ['tomb', 2], ['floe', 3]], S = { spire, crest, pillar, lance, shard, orb, tomb, floe };
   const list = () => ALL.flatMap(([n, k]) => Array.from({ length: k }, (_, i) => () => S[n](i)));
-  return Object.assign(S, { list, LIGHT, PITCH, gem, face });
+  return Object.assign(S, { list, LIGHT, PITCH, gem, face, SEEN /* vNEXT (35d2) */ });
 })();
 if (typeof window !== 'undefined') window.LEVI_ICEHD = LEVI_ICEHD;
