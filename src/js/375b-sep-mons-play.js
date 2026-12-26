@@ -202,7 +202,7 @@ const SEP_MONS = (() => {
   const fx = (n, x, y, z, s) => { if (on() && FXN[n]) push(n, x, y, z, s); };
 
   /* the loading screen: the kinds that live on this stage or are called to it (and their leaders), the poses a first fight asks for; first what a blow leaves */
-  const CALLED = { 1: ['pup', 'eater', 'disc'], 2: ['ram', 'eye', 'mole'], 3: ['eater'], 5: ['mason', 'pup', 'eater', 'disc'], 6: ['disc', 'eater'], 7: ['pup', 'ice'], 8: ['pup', 'eater', 'disc'], 9: ['pup', 'eater', 'disc'] };
+  const CALLED = { 0: ['pup', 'eater', 'disc'], 4: ['pup', 'eater', 'disc'], 1: ['pup', 'eater', 'disc'], 2: ['ram', 'eye', 'mole'], 3: ['eater'], 5: ['mason', 'pup', 'eater', 'disc'], 6: ['disc', 'eater'], 7: ['pup', 'ice'], 8: ['pup', 'eater', 'disc'], 9: ['pup', 'eater', 'disc'] };
   const FXOF = { eater: ['dial', 'hand', 'count', 'close', 'sliver', 'glint', 'glass'], pup: ['lane', 'dash', 'puff', 'splinters'], disc: ['count', 'veil', 'burst', 'gold'], mason: ['sparks', 'rubble'], ram: ['puff', 'rubble'], eye: ['flash', 'glass'], mole: ['puff', 'heave', 'rubble'], ice: ['chip', 'iceb'] };
   function jobs(ctx, Pq) { if (!on()) return []; const J = [], X = ctx.X, seen = new Set(), all = ((Pq && Pq.mons) || X.mons || []).concat((Pq && Pq.reserve) || X.g.reserve || []), B0 = (few() ? CAP / 2 : CAP) * 0.94, one = (id, lead, act, i, dir) => J.push(() => { if (BYTES > B0) return; const e = pic(id, lead, act, i, dir); AF_ART.finish(e.p); ready(e); WARM++; });
     for (const m of all) if (TY[m.type] && !m.dead) seen.add(TY[m.type] + (leadOf(m) ? 'L' : '')); for (const id of CALLED[ctx.stage] || []) seen.add(id);
