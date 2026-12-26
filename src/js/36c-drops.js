@@ -41,7 +41,7 @@ vec2 dMap(vec3 p){vec2 r=vec2(9.,0.);
  else if(dI<18.5){float y=p.y;dU(r,max(abs(length(p.xz)-(.36+.30*(y+.42)))-.035,abs(y+.22)-.26)*.8,16.);dU(r,dCy(p-vec3(0.,-.62,0.),.07,.18),16.);dU(r,dCy(p-vec3(0.,-.81,0.),.33,.02)-.03,16.);dU(r,length(p-vec3(-.27,.09,.06))-.30,11.);dU(r,length(p-vec3(.28,.09,.04))-.30,12.);dU(r,length(p-vec3(0.,.36,.0))-.31,13.);dU(r,length(p-vec3(0.,.71,.04))-.135,10.);dU(r,dCa(p,vec3(0.,.80,.04),vec3(.12,.95,.0),.022,.022),3.);}
  else if(dI<20.5){dU(r,dGem(p-vec3(0.,.10,0.),dN,1.),7.);}
  else if(dI<21.5){vec3 q=p-vec3(0.,-.26,0.);float d=dE(q,vec3(.78,.48,.60));for(int i=0;i<9;i++){float f=float(i);vec3 n=normalize(vec3(sin(f*2.4),cos(f*1.7)*.8+.1,cos(f*2.4)));d=max(d,dot(q,n)-(.42+.13*fract(f*.618)-.10*abs(n.y)));}dU(r,d,6.);
-  for(int i=0;i<4;i++){float f=float(i);vec3 u=p-vec3(-.34+f*.23,-.12,.12*sin(f*3.));u.xy=dR(u.xy,-.55+f*.36);u.xz=dR(u.xz,f);vec2 v=abs(u.xz);float h=.42+.30*fract(f*.618+.4),x=max(v.x*.866+v.y*.5,v.y)-.155-.03*fract(f*.4);dU(r,max(max(x,u.y-h),(x+.155)*.75+(u.y-h)*.66),dN>1.5?7.:17.);}}
+  for(int i=0;i<4;i++){float f=float(i);vec3 u=p-vec3(-.34+f*.23,-.12,.12*sin(f*3.));u.xy=dR(u.xy,-.55+f*.36);u.xz=dR(u.xz,f);vec2 v=abs(u.xz);float h=.42+.30*fract(f*.618+.4),x=max(v.x*.866+v.y*.5,v.y)-.155-.03*fract(f*.4);dU(r,max(max(x,max(u.y-h,-.05-u.y)),(x+.155)*.75+(u.y-h)*.66),dN>1.5?7.:17.);}}
  else{vec3 q=p;float n=6.,w=6.28318/n,a=mod(atan(q.z,q.x)+w*.5,w)-w*.5,x=length(q.xz)*cos(a);dU(r,max(max(x-.56,x*.86+q.y*.50-.52),x*.80-q.y*.60-.60),18.);for(int i=0;i<3;i++){float f=float(i)*2.0944+.5;vec3 c=vec3(cos(f),0.,sin(f));dU(r,dCa(p,c*.30+vec3(0.,-.84,0.),c*.60+vec3(0.,-.34,0.),.12,.05),6.);}dU(r,dE(p-vec3(0.,-.80,0.),vec3(.46,.13,.42)),6.);}
  return r;}
 vec3 dNo(vec3 p){vec2 e=vec2(.009,-.009);return normalize(e.xyy*dMap(p+e.xyy).x+e.yyx*dMap(p+e.yyx).x+e.yxy*dMap(p+e.yxy).x+e.xxx*dMap(p+e.xxx).x);}
@@ -52,9 +52,9 @@ void m4150x(inout S s){` });
     ro.xz=dR(ro.xz,yw);rd.xz=dR(rd.xz,yw);float t=0.,bd=9.,bt=0.;vec2 h=vec2(9.,0.);for(int i=0;i<64;i++){h=dMap(ro+rd*t);if(h.x<bd){bd=h.x;bt=t;}if(h.x<.0025||t>3.2)break;t+=h.x*.86;}
     float al=sm(.024,.004,bd);if(al<.004){zO2(s,vec3(0.),0.);}else{vec3 p=ro+rd*bt;float m=dMap(p).y;vec3 n=dNo(p),v=-rd;float nv=sat(dot(n,v)),fr=pow(1.-nv,4.);vec3 L=vec3(-.50,.62,.605);
     vec3 nw=n,rw=reflect(rd,n);nw.xz=dR(nw.xz,-yw);rw.xz=dR(rw.xz,-yw);float di=sat(dot(nw,L)*.72+.28),ao=sat(.45+.55*dMap(p+n*.14).x/.14),sk=nw.y*.5+.5;vec3 am=mix(vec3(.20,.13,.09),vec3(.34,.38,.47),sk),c=vec3(0.);float gl=.35,sp=.04;vec3 a=dC;
-    if(m<1.5){vec3 f0=mix(vec3(1.,.52,.055),vec3(1.,.84,.45),fr);c=f0*dEn(rw,.22)*1.45+f0*f0*(di*di*1.05+.16);c*=mix(.34,1.,ao);}
-    else if(m>6.5&&m<7.5||m>17.5){/* a cut stone: into it, once off its back, and out */vec3 q=refract(rd,n,.62),b=p+q*.05;float u=.05;for(int i=0;i<26;i++){float d=-dMap(p+q*u).x;if(d<.004)break;u+=max(d,.01);}b=p+q*u;vec3 nb=-dNo(b),w=reflect(q,nb);w.xz=dR(w.xz,-yw);vec3 cc=dC;if(m<7.5&&dI<3.)cc=vec3(.55,.85,1.);
-      float fc=dot(nb,vec3(.4,.8,-.45))*.5+.5;c=cc*(.10+.55*fc*fc)+mix(cc,vec3(1.),.25)*dEn(w,.12)*.62+cc*cc*.25;c+=dEn(rw,.05)*(.07+.7*fr);c*=mix(.42,1.,sm(.0,.30,nv));if(m>17.5){float co=exp(-dot(p.xy,p.xy)*2.6);c+=cc*(1.1*co)+vec3(1.,.9,.7)*co*co*.9;}}
+    if(m<1.5){vec3 f0=mix(vec3(1.,.60,.085),vec3(1.,.84,.45),fr);c=f0*dEn(rw,.22)*1.45+f0*f0*(di*di*1.05+.16);c*=mix(.34,1.,ao);}
+    else if(m>6.5&&m<7.5||m>17.5){/* a cut stone: into it, once off its back, and out */vec3 q=refract(rd,n,.62),b=p+q*.05;float u=.05;for(int i=0;i<26;i++){float d=-dMap(p+q*u).x;if(d<.004)break;u+=max(d,.01);}b=p+q*u;vec3 nb=-dNo(b),w=reflect(q,nb);w.xz=dR(w.xz,-yw);vec3 cc=dC*mix(vec3(1.),dC/max(max(dC.r,dC.g),dC.b),.75);if(m<7.5&&dI<3.)cc=vec3(.55,.85,1.);
+      float fc=dot(nb,vec3(.4,.8,-.45))*.5+.5;c=cc*(.10+.55*fc*fc)+mix(cc,vec3(1.),.14)*dEn(w,.12)*.62+cc*cc*.25;c+=dEn(rw,.05)*(.07+.7*fr);c*=mix(.42,1.,sm(.0,.30,nv));if(m>17.5){float co=exp(-dot(p.xy,p.xy)*2.6);c+=cc*(1.1*co)+vec3(1.,.9,.7)*co*co*.9;}}
     else if(m>7.5&&m<8.5){/* glass, and a light alive in what it holds */vec3 ce=dI<1.5?vec3(0.,.02,0.):dI<2.5?vec3(0.,-.33,0.):vec3(0.,-.28,0.);vec3 q=refract(rd,n,.80);float k=dot(ce-p,q),d=length(ce-p-q*k);vec3 x=p+q*max(k,0.)-ce;float an=atan(x.y,x.x),sw=.5+.5*sin(an*(dI<1.5?2.:3.)+d*13.-dT*6.28318);
       float su=dI<1.5?.40:dI<2.5?.12:.30,li=sm(su+.02,su-.02,p.y),R=dI<1.5?.55:.5;vec3 hot=mix(dC,vec3(1.),.62);c=dC*(.16+.55*exp(-d*d/(R*R)*3.))+hot*exp(-d*d*(34.-6.*sin(dT*6.28318)))*1.9+dC*sw*exp(-d*4.5)*1.15;c=mix(vec3(.30,.34,.40)*(.35+.5*sk),c,li);c+=mix(dC,vec3(1.),.45)*sm(.035,.0,abs(p.y-su))*.55;
       c+=dC*pow(1.-nv,2.)*.55;c*=mix(.36,1.,sm(.0,.36,nv));c+=dEn(rw,.03)*(.13+.6*fr);}
@@ -62,7 +62,7 @@ void m4150x(inout S s){` });
       else if(m<9.5){a=mix(vec3(.60,.31,.10),vec3(.42,.17,.04),fb(p.xy*6.));gl=.3;}else if(m<10.5){a=vec3(.72,.010,.045);gl=1.;sp=.07;}else if(m<11.5)a=vec3(.95,.27,.52);else if(m<12.5)a=vec3(.44,.32,.88);else if(m<13.5)a=vec3(.93,.80,.60);else if(m<14.5){a=vec3(1.,.42,.03);gl=1.;sp=.08;}else if(m<15.5){a=dC;gl=1.;sp=.08;}else if(m<16.5){a=vec3(.62,.80,.92);gl=1.;sp=.12;}else{a=dC*.8;gl=1.;sp=.45;}
       vec3 ss=(m>3.5&&m<4.5||m>13.5&&m<15.5)?a*sqrt(a)*.42*(1.-nv*.4):vec3(0.);c=a*(am*ao+vec3(2.15,1.92,1.55)*di*di*mix(.65,1.,ao))+ss;c+=dEn(rw,.30-.24*gl)*gl*(sp+.55*fr)*ao;c*=mix(.40,1.,sm(.0,.34,nv));}
     if(dI<.5&&dT>.5){vec2 g=s.q-vec2(-.34,.42);float st=exp(-abs(g.x)*26.)*exp(-abs(g.y)*4.6)+exp(-abs(g.y)*26.)*exp(-abs(g.x)*4.6)+exp(-dot(g,g)*42.);c+=vec3(1.7,1.55,1.15)*st;}
-    zO2(s,c,al);}` });
+    zO2(s,c*(dI<.5?1.42:1.22),al);}` });
 
   /* ======================= the sheet ======================= */
   const CELL = 64, COLS = 10, ROWS = 6, SW = CELL * COLS, SH = CELL * ROWS, FOODS = ['sunberry', 'carrot', 'pumpkin', 'starfruit', 'ambrosia', 'honeycomb', 'feast', 'hearttart', 'sundae'];
@@ -100,11 +100,11 @@ void m4150x(inout S s){` });
   function draw(c, p, X, YF, Y, T, t) {
     if (W1.__DROPS === 0 || dead) return false; if (!ready) { asked = true; return false; }
     let k, ft, w, up, i, still = calm(); const kd = p.kind, ph = p.x * 1.7 + p.y;
-    if (kd === 'coin') { const a = (still ? 0.35 : t * 6 + p.x) / Math.PI * 8; i = Math.floor(a); const n = ((i % 8) + 8) % 8; k = 'coin' + (n === 0 && ((Math.floor(i / 8) % 3) + 3) % 3 === 0 ? 8 : n); ft = 'coin'; w = 0.42; up = 3 + T * 0.02; }
-    else if (kd === 'hp' || kd === 'mp') { i = still ? 0 : Math.floor(t * 5 + ph) & 3; k = kd + i; ft = kd; w = 0.50; up = 4 + (still ? 0 : Math.sin(t * 2.6 + ph) * 1.2); }
-    else if (kd === 'food') { k = 'food:' + p.food; ft = 'food'; w = 0.52; up = 5; }
-    else if (kd === 'gem') { i = still ? 0 : Math.floor(t * 4 + ph) % 3; k = 'gem:' + p.gem + (i < 0 ? i + 3 : i); ft = 'gem:' + p.gem; w = 0.52; up = 6 - (still ? 0 : Math.sin(t * 4) * 2); }
-    else if (kd === 'ore') { k = 'ore:' + p.mat; if (!AT[k]) k = 'ore:iron'; ft = k; w = 0.52; up = 6 - (still ? 0 : Math.sin(t * 4 + p.x) * 2); }
+    if (kd === 'coin') { const a = (still ? 0.35 : t * 6 + p.x) / Math.PI * 8; i = Math.floor(a); const n = ((i % 8) + 8) % 8; k = 'coin' + (n === 0 && ((Math.floor(i / 8) % 3) + 3) % 3 === 0 ? 8 : n); ft = 'coin'; w = 0.46; up = 3 + T * 0.02; }
+    else if (kd === 'hp' || kd === 'mp') { i = still ? 0 : Math.floor(t * 5 + ph) & 3; k = kd + i; ft = kd; w = 0.54; up = 4 + (still ? 0 : Math.sin(t * 2.6 + ph) * 1.2); }
+    else if (kd === 'food') { k = 'food:' + p.food; ft = 'food'; w = 0.56; up = 5; }
+    else if (kd === 'gem') { i = still ? 0 : Math.floor(t * 4 + ph) % 3; k = 'gem:' + p.gem + (i < 0 ? i + 3 : i); ft = 'gem:' + p.gem; w = 0.56; up = 6 - (still ? 0 : Math.sin(t * 4) * 2); }
+    else if (kd === 'ore') { k = 'ore:' + p.mat; if (!AT[k]) k = 'ore:iron'; ft = k; w = 0.56; up = 6 - (still ? 0 : Math.sin(t * 4 + p.x) * 2); }
     const q = k && AT[k], f = ft && FOOT[ft]; if (!q || !f) return false; const s = T * w, fw = T * (kd === 'gem' || kd === 'ore' ? 1.15 : 0.92); ST.drawn++;
     c.drawImage(sheet, f[0], f[1], CELL, CELL / 2, X - fw / 2, YF + 3 - fw / 4, fw, fw / 2); c.drawImage(sheet, q[0], q[1], CELL, CELL, X - s / 2, Y - up - s / 2, s, s); return true; }
   return { draw, jobs, tick, ready: () => ready, get sheet() { return sheet; }, get stats() { return Object.assign({ dead, ready }, ST); }, AT, FOOT, all: () => { asked = true; } };
