@@ -455,7 +455,7 @@ const SAMAEL_GL = (() => {
   const gaitAt = (s, j) => { let i = 0; while (i < GAITS.length - 2 && GAITS[i + 1][0] < s) i++; const a = GAITS[i], b = GAITS[i + 1]; return lerp(a[j], b[j], cl((s - a[0]) / (b[0] - a[0]))); };
   const LANDW = [0.21, 0.71, 0, 0.5], LANDT = [0.5, 1, 0, 0.5], LANDG = [0.5, 0.62, 0, 0.12], fr1 = x => x - Math.floor(x), cyc = (c, k, at) => Math.cos(TAU * k * (c - at));
   /* (stand: where the hooves rest, walk: the middle of their stance at a walk, hip: ahead, reach: how far from under the hip a hoof may bear) */
-  const RIG0 = { u: 1, leg: 9, stand: [[3.65, 2.65], [3.65, -2.65], [-3.94, 1.85], [-3.94, -1.85]], walk: [[3.95, 2.25], [3.95, -2.25], [-4.2, 1.5], [-4.2, -1.5]], hip: [3.65, 3.65, -3.94, -3.94], reach: 5.2 };
+  const RIG0 = { u: 1, leg: 9, stand: [[3.65, 2.65], [3.65, -2.65], [-3.94, 1.85], [-3.94, -1.85]], walk: [[3.95, 2.25], [3.95, -2.25], [-4.2, 1.5], [-4.2, -1.5]], hip: [3.65, 3.65, -3.94, -3.94], reach: [5.6, 5.6, 6.4, 6.4] };
   const angDf = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
   const calm = () => { try { return typeof reduceMotion !== 'undefined' && !!reduceMotion; } catch (e) { return false; } };
   function newM(P, R) { const F = []; for (let i = 0; i < 4; i++) F.push({ bx: 0, by: 0, gx: 0, gy: 0, sw: 0, p: 0, s0x: 0, s0y: 0, h: 0, lift: 0, roll: 0, fold: 0, ext: 0, yw: 0, yw0: 0, ld: 0, wt: 1, done: null });
@@ -488,7 +488,7 @@ const SAMAEL_GL = (() => {
     else if (wasAir > 0.3) { for (let i = 0; i < 4; i++) { const f = F[i]; f.ld = 1; f.wt = 1; M.steps.push({ i, f: i < 2, idle: false, land: true, x: f.gx / R.u, y: f.gy / R.u }); M.n++; } M.vz -= 1.6; }
     else {
       const tell = i => { const f = F[i], S = R.stand[i], x = S[0], y = S[1] + spreadOf(P, R, i); return Math.hypot(f.gx - c * x + s * y, f.gy - s * x - c * y) / leg + Math.max(0, Math.abs(angDf(f.yw, yaw)) - 0.3) * 0.3; };
-      const off = (f, i) => Math.hypot(f.bx - R.hip[i], (f.by - R.walk[i][1]) * 1.3) / R.reach;      /* (how far from under its hip: 1 as far as a leg bears) */
+      const off = (f, i) => Math.hypot(f.bx - R.hip[i], (f.by - R.walk[i][1]) * 1.3) / R.reach[i];      /* (how far from under its hip: 1 as far as a leg bears) */
       const from = b => { M.ph = fr1(land(b) - SW) + 1e-6; M.rest = 0; for (let i = 0; i < 4; i++) { const qa = M.ph - land(i), n = Math.floor(qa); F[i].done = i !== b && qa - n > st + SW * 0.25 ? n : null; } };
       let up = 0, need = 0, worst = -1, over = 0; for (let i = 0; i < 4; i++) { const f = F[i]; if (f.sw) { up++; continue; } if (still(i)) continue; const e = tell(i); if (e > need) { need = e; worst = i; } body(f); over = Math.max(over, off(f, i)); }
       /* the first step out of a stand: the hoof that lags most behind where he is going: a hind one when he walks off (it stands furthest back, and drives), the fore one of its side after it */
