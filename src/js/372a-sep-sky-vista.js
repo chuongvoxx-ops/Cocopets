@@ -46,7 +46,7 @@ void main(){ vec2 u=vec2(vT.x,1.-vT.y); float x=uR.x+u.x*uR.z,y=uR.y+u.y*uR.w; v
   if(uMode<.5)c=vec4(tone(skyC(fract(x/uB.w),y)),1.);
   else if(uMode>1.5)c=orb(u);
   else { float n=uB.z,w=0.; for(float j=0.;j<n;j+=1.)for(float i=0.;i<n;i+=1.){ vec2 d=(vec2(i,j)+.5)/n-.5; vec4 q=scene(fract((x+d.x*uPix.x)/uB.w),y+d.y*uPix.y); c+=vec4(tone(q.rgb)*q.a,q.a); w+=1.; } c/=w; }
-  if(uMode<1.5){ float a=sm(uE.x,uE.x+1.6,y),b=sm(uE.y,uE.y-1.8,y); if(uE.z>.5){ c=mix(vec4(uTop,1.),c,a); if(uE.z<1.5)c=mix(vec4(uDeep,1.),c,b); } else c*=a*b; }
+  if(uMode<1.5){ float a=sm(uE.x,uE.x+1.6,y),b=sm(uE.y,uE.y-(uE.z>.5?1.8:4.),y); if(uE.z>.5){ c=mix(vec4(uTop,1.),c,a); if(uE.z<1.5)c=mix(vec4(uDeep,1.),c,b); } else c*=a*b; }
   o=c; }`;
 
   /* ======================= the Clockless Halls ======================= */
@@ -201,7 +201,7 @@ vec4 scene(float a,float y){ float k=TAU/uB.w,an=a*TAU; vec3 rd=vec3(sin(an),-y*
   float sh=1.; { float s=.3; for(int i=0;i<22;i++){ float q=map(p+n*.10+l*s); sh=min(sh,9.*q/s); if(sh<.02||s>28.)break; s+=clamp(q,.25,3.5); } sh=sat(sh); } float di=sat(dot(n,l))*sh; r=c*(lin(vec3(.92,.88,1.))*di*1.75+lin(vec3(.30,.24,.62))*(.34+.26*n.y)*oc+lin(vec3(.86,.40,.70))*.42*sat(-n.y)*oc); r+=lin(vec3(.85,.80,1.))*pow(sat(dot(n,normalize(l+v))),36.)*sh*(.12+me); r+=lin(vec3(.66,.44,1.))*pow(1.-sat(dot(n,v)),3.)*.42*oc; if(mt==4)r=mix(lin(vec3(1.,.66,.86)),lin(vec3(1.,.93,.86)),sm(-1.,3.,fract(p.y*.1)*3.))*1.25; float hz=1.-exp(-pow(max(t-4.,0.)*.0185,1.20)); hz=mix(hz,1.,.62*sm(4.,13.,abs(y))); float lo=mix(1.,.30,sm(1.5,8.5,y)); return vec4(mix(r*lo*.86,dc*mix(1.1,.8,sm(1.5,8.5,y)),hz),1.); }`;
 
   const WORLD = [HALLS, ORR, AGES, STAIRS];
-  /* what lies over and under the pictures, flat: the colours (display) their edges melt into */ const h3 = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }, FLATH = [['#0B0E1C', '#090B17'], ['#07131E', '#081622'], ['#6D8FC4', '#4E5684'], ['#0E0A1C', '#0C0818']], FLAT = FLATH.map(q => q.map(h3));
+  /* what lies over and under the pictures, flat: the colours (display) their edges melt into */ const h3 = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }, FLATH = [['#0B0E1C', '#090B17'], ['#07131E', '#081622'], ['#6D8FC4', '#443F5E'], ['#0E0A1C', '#0C0818']], FLAT = FLATH.map(q => q.map(h3));
   let PRG = null, PGEN = -1, PSEC = -1, VAO = null;
   function drop() { if (A && A.gl && PGEN === A.gen) { try { if (PRG && PRG.p) { A.gl.deleteProgram(PRG.p); A.gl.deleteShader(PRG.a); A.gl.deleteShader(PRG.b); } if (VAO) A.gl.deleteVertexArray(VAO); } catch (e) {} } PRG = null; VAO = null; PGEN = -1; PSEC = -1; }
   function prog(sec) { if (!A || !A.usable()) return null; const gl = A.gl; if (!PRG || PGEN !== A.gen || PSEC !== sec) { if (PRG) drop(); PRG = A._link(A.VS_Q, HEAD + WORLD[sec] + TAIL, 'sep vista ' + sec); PGEN = A.gen; PSEC = sec; VAO = gl.createVertexArray(); } if (!PRG.u) { if (PRG.bad) return null; if (!A._fin(PRG)) { ST.why = A.S.why; try { console.error('SEP_VISTA ' + ST.why); } catch (e) {} return null; } } return PRG; }
@@ -213,10 +213,10 @@ vec4 scene(float a,float y){ float k=TAU/uB.w,an=a*TAU; vec3 rd=vec3(sin(an),-y*
       gl.drawArrays(gl.TRIANGLES, 0, 3); g.drawImage(cv, 0, 0, w, h, x, y, w, h); yield; } }
     out.y0 = q.y0; out.k = px; ST.ms += now() - t0; return out; }
   const LAYERS = [
-    [{ y0: -11.5, y1: 12.5, near: 56, far: 220, px: 34, end: 1 }, { y0: -12.5, y1: 13.5, near: 35, far: 56, px: 40, end: 0 }, { y0: -12.5, y1: 14, near: 20, far: 35, px: 42, end: 0 }],
-    [{ y0: -9, y1: 11, near: 62, far: 420, px: 34, tex: 1, end: 0 }, { y0: -9, y1: 12, near: 31, far: 62, px: 38, tex: 1, end: 0 }, { y0: -5, y1: 14, near: 7, far: 31, px: 34, tex: 1, end: 0 }],
-    [{ y0: -9, y1: 11, near: 62, far: 420, px: 34, tex: 1, end: 0 }, { y0: -9, y1: 12, near: 31, far: 62, px: 38, tex: 1, end: 0 }, { y0: -5, y1: 14, near: 7, far: 31, px: 34, tex: 1, end: 0 }],
-    [{ y0: -13, y1: 14, near: 0, far: 330, px: 38, end: 1 }, { y0: -12.5, y1: 14, near: 38, far: 74, px: 38, end: 0 }, { y0: -12.5, y1: 14, near: 17, far: 38, px: 40, end: 0 }] ];
+    [{ y0: -11.5, y1: 12.5, near: 56, far: 220, px: 34, end: 1 }, { y0: -12.5, y1: 13.5, near: 35, far: 56, px: 40, end: 0 }, { y0: -12.5, y1: 16, near: 20, far: 35, px: 40, end: 0 }],
+    [{ y0: -9, y1: 11, near: 62, far: 420, px: 34, tex: 1, end: 0 }, { y0: -9, y1: 12, near: 31, far: 62, px: 38, tex: 1, end: 0 }, { y0: -5, y1: 18, near: 7, far: 31, px: 32, tex: 1, end: 0 }],
+    [{ y0: -9, y1: 11, near: 62, far: 420, px: 34, tex: 1, end: 0 }, { y0: -9, y1: 12, near: 31, far: 62, px: 38, tex: 1, end: 0 }, { y0: -5, y1: 18, near: 7, far: 31, px: 32, tex: 1, end: 0 }],
+    [{ y0: -13, y1: 14, near: 0, far: 330, px: 38, end: 1 }, { y0: -12.5, y1: 14, near: 38, far: 74, px: 38, end: 0 }, { y0: -12.5, y1: 16.5, near: 17, far: 38, px: 38, end: 0 }] ];
   const SKYH = 13;
   function layer(sec, i, low, o) { const L = LAYERS[sec][i], s = low ? 0.62 : 1; return paint(sec, 1, Object.assign({ px: Math.round(L.px * s), w: PER, y0: L.y0, y1: L.y1, near: L.near, far: L.far, aa: low ? 1 : 2, cut: 64, hut: 320, tex: L.tex, end: L.end }, o)); }
   function sky(sec, low, o) { return paint(sec, 0, Object.assign({ px: low ? 14 : 24, w: PER, y0: -SKYH, y1: 0.5, cut: 160, end: 2 }, o)); }
