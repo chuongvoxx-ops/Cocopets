@@ -103,6 +103,6 @@ var AUR_UNDER = (() => {
     B.fr(0); yield; return B.done(); }
   /* a bridge's pictures: one, or some along a long one (made over some frames) */
   function* bridgePic(b, sec, px) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of b.P) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } x0 = Math.floor(x0 - b.w - 0.7); y0 = Math.floor(y0 - b.w - 1.1); x1 = Math.ceil(x1 + b.w + 0.7); y1 = Math.ceil(y1 + b.w + 1.6); const m = yield* bridgeMesh(b, sec, x0, y0, cl(px / 70, 0.45, 1)); yield; const out = [], PW = 9; for (let cy = 0; cy < y1 - y0; cy += PW) for (let cx = 0; cx < x1 - x0; cx += PW) { const w = Math.min(PW, x1 - x0 - cx), h = Math.min(PW, y1 - y0 - cy), l = A.live([{ g: m, f: [1, 0, 0, 0, x0, y0 / GY, sec, 0] }], { px, box: [cx, cy, cx + w, cy + h], sky: 1, ss: 2, wait: 1, shadow: 1, gz: -9, light: ON[sec], ink: 0.45 }); if (!l) { ST.why = 'bridge ' + A.S.why; A.freeMesh(m); return false; } let cv = mkc(w * px, h * px); cv.bx = x0 + cx; cv.by = y0 + cy; cv.bw = w; cv.bh = h; cv.getContext('2d').drawImage(l.cv, l.sx, l.sy, l.sw, l.sh, 0, 0, l.sw, l.sh); cv = G.trim(cv); if (cv) out.push(cv); yield; } A.freeMesh(m); ST.bridges++; return out; }
-  return { ST, IC, depths, islePic, spansOf, bridgePic, LIGHTS, GL };
+  return { ST, IC, depths, islePic, spansOf, forget: M => { if (M && M.G) SPN.delete(M.G); }, bridgePic, LIGHTS, GL };
 })();
 if (typeof window !== 'undefined') window.AUR_UNDER = AUR_UNDER;
