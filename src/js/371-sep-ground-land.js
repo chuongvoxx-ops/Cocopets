@@ -359,7 +359,7 @@ void main(){ vec2 s=uO.xy+vec2(gl_FragCoord.x,uO.w-gl_FragCoord.y)*uO.z; float z
 #define DEEP 3.4
   for(int i=0;i<200;i++){ if(H(vec2(s.x,s.y+z))>=z){hit=true;break;} b=z; z-=z<-.30?.022:.013; if(z<-DEEP)break; }
 #else
-#define DEEP .70
+#define DEEP .74
   for(int i=0;i<126;i++){ if(H(vec2(s.x,s.y+z))>=z){hit=true;break;} b=z; z-=z>.30?.022:.013; if(z<-DEEP)break; }
 #endif
  
@@ -368,9 +368,10 @@ void main(){ vec2 s=uO.xy+vec2(gl_FragCoord.x,uO.w-gl_FragCoord.y)*uO.z; float z
   vec2 p=vec2(s.x,s.y+z),u=(p-uR.xy)*uR.zw; float e=uZ.y*1.15; vec4 A=textureLod(u0,u,0.),B=textureLod(u1,u,0.); float top=B.x; { /* on a flank: what stands a little behind its edge */ float t1=H(p-vec2(0.,e*2.)),t2=H(p-vec2(0.,e*4.)); top=max(top,max(t1,t2)); }
   float dp=top-z; bool wall=dp>.030; vec3 n,col; float gl,me,em,oc=1.,air=1.; vec3 V=vec3(0.,.695,.719); float al=1.;
   if(wall){ float base=H(p+vec2(0.,.09)); if(base<-2.)base=-9.; float hh=top,yl=floor(p.y+.5);
-    if(top>.30||base<-2.){ /* true masonry */ float tp=top>.30?uZ.w:0.; if(top>.30)tp=min(uZ.w,top); float zz=z; F f=face(s.x,zz,yl,max(tp,.2)); float d1=.012; F fx=face(s.x+d1,zz,yl,max(tp,.2)),fz=face(s.x,zz+d1,yl,max(tp,.2)); vec2 gr=vec2(fx.r-f.r,fz.r-f.r)/d1; gr=clamp(gr,-1.6,1.6); n=normalize(vec3(-gr.x,1.,-gr.y)); /* (it looks south) */
-      /* its own shadows: the key comes from the upper left; ledges and jambs shade what lies behind them */ float sh=0.; for(int i=1;i<6;i++){ float t=.022*float(i); F q=face(s.x-t*.95,zz+t*1.0,yl,max(tp,.2)); if(zz+t>max(tp,0.)+.01)break; sh=max(sh,sat((q.r-f.r-t*.42)*16.)); }
-      float ao=1.-sat((max(max(fx.r,fz.r),0.)-f.r)*3.); col=f.c; gl=f.g; me=f.m; em=f.e; air=1.-.80*sh; oc=mix(.62,1.,ao)*mix(.55,1.,z<0.?1.:sm(-.02,.30,z)); if(z<0.)oc*=mix(1.,.72,sm(-.12,-.62,z)); }
+    if(top>.30||base<-2.){ /* true masonry */ float tp=top>.30?uZ.w:0.; if(top>.30)tp=min(uZ.w,top); float zz=z; const float d1=.012; float tq=max(tp,.2),rx=0.,rz=0.,sh=0.; F f; /* itself, its two neighbours (how it leans), and five steps toward the key, up and to the left: ledges and jambs shade what lies behind them */
+      for(int i=0;i<8;i++){ float t=i<3?0.:.022*float(i-2); vec2 o=i==1?vec2(d1,0.):i==2?vec2(0.,d1):vec2(-t*.95,t); if(i>2&&zz+t>max(tp,0.)+.01)break; F q=face(s.x+o.x,zz+o.y,yl,tq); if(i==0)f=q; else if(i==1)rx=q.r; else if(i==2)rz=q.r; else sh=max(sh,sat((q.r-f.r-t*.42)*16.)); }
+      vec2 gr=clamp(vec2(rx-f.r,rz-f.r)/d1,-1.6,1.6); n=normalize(vec3(-gr.x,1.,-gr.y)); /* (it looks south) */
+      float ao=1.-sat((max(max(rx,rz),0.)-f.r)*3.); col=f.c; gl=f.g; me=f.m; em=f.e; air=1.-.80*sh; oc=mix(.62,1.,ao)*mix(.55,1.,z<0.?1.:sm(-.02,.30,z)); if(z<0.)oc*=mix(1.,.72,sm(-.12,-.62,z)); }
     else { /* a step, a kerb: its riser */ col=A.rgb*A.rgb; vec4 A2=textureLod(u0,(p-vec2(0.,.065)-uR.xy)*uR.zw,0.); col=A2.rgb*A2.rgb; me=A2.a; gl=textureLod(u1,(p-vec2(0.,.065)-uR.xy)*uR.zw,0.).y; n=normalize(vec3(0.,1.,.25)); em=0.; oc=.62+.3*sat(1.-dp*4.); col*=.80;
 #if SEC==3
       if(dp>.02&&dp<.062&&top>.02&&top<.30)em=.30*sm(.02,.03,dp);
@@ -391,7 +392,7 @@ void main(){ vec2 s=uO.xy+vec2(gl_FragCoord.x,uO.w-gl_FragCoord.y)*uO.z; float z
   if(z<-.5){ float cr=floor((z+9.)/.30),bxx=s.x/.95+.5*mod(cr,2.)+.13*cr,id=h21(vec2(floor(bxx),cr*1.7)); float bx0=floor(bxx),lim=-1.05-2.1*pow(vg(vec2(bx0*.27,3.)),1.2)-.55*id; al=z<lim?0.:1.; c*=mix(1.,.30,sm(-.6,-3.2,z)); }
   else
 #endif
-  if(z<-.20){ float cr=floor((z+9.)/.185),bxx=s.x/.62+.5*mod(cr,2.)+.13*cr,id=h21(vec2(floor(bxx),cr*1.7)); float lim=-.47-.22*id; if(z<lim-.02){ al=sm(-.70,-.52,z)*.0+sm(lim-.10,lim-.02,z)*.0; al=0.; } }
+  if(z<-.37){ float cr=floor((z+9.)/.185),bxx=s.x/.62+.5*mod(cr,2.)+.13*cr,id=h21(vec2(floor(bxx),cr*1.7)),k=vg(vec2(floor(bxx)*.41+floor(p.y+.5)*3.7,5.))+.30*(id-.5); al=k>(z<-.555?.60:.34)?1.:0.; }
   oC=vec4(c,1.)*al; }`;
 
   /* ======================= the meshes of the small things: x east, y south, z up, tiles; the material is the number INST knows: 0 stone, 1 metal, 2 black glass, 3 wax / ivory, 4 the second metal ======================= */
