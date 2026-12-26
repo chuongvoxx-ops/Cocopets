@@ -357,7 +357,7 @@ const SAMAEL_MOVES = (() => {
       if (G) G.springs(a, ab.ax, ab.ay, dt);
       if (!A && !inU) { ab.mv += ((Math.hypot(vx, vy) / 2.0) - ab.mv) * Math.min(1, dt * 4); ab.gal *= 1 - Math.min(1, dt * 6); } ab.mv = cl(ab.mv);
       /* v654: the yaw he is drawn with follows the rules' own (a spring: quick in a power, heavy at a walk); `turn`: how far he still has to come round, for the head to lead; tx, ty, tu: where he is, for his hooves */
-      const run = A && A.kind === 'charge' && ab.yawT != null, vy0 = !inU && G && G.heading ? G.heading(ab, run ? ab.yawT : ab.yaw, dt, A ? 14 : 8) : ab.yaw, left = !inU && ab.yawT != null ? angD(Math.atan2(Math.sin(ab.yawT) / SEF, Math.cos(ab.yawT)), vy0) : 0; if (inU) ab.hy = null;
+      const run = A && A.kind === 'charge' && ab.yawT != null, vy0 = !inU && G && G.heading ? G.heading(ab, run ? ab.yawT : ab.yaw, dt, A ? 14 : 8) : ab.yaw, left = !inU && ab.yawT != null ? angD(Math.atan2(Math.sin(ab.yawT) / SEF, Math.cos(ab.yawT)), vy0) : 0; if (inU) { ab.hy = ab.yaw + (tg.yawOff || 0); ab.hv = 0; }
       a.smP = Object.assign(base, pz, { k: kv, t: a.at || 0, yaw: inU ? ab.yaw + (tg.yawOff || 0) : vy0, turn: left, tx: a.x, ty: a.y, tu: 1 / u2t(a), ph: ab.ph, mv: inU ? 0 : ab.mv, gal: inU ? 0 : ab.gal, feet: pz.feet, asm: tg.asm == null ? 1 : tg.asm, dis: tg.dis || 0, live: pz.live, gaitK: ab.gk || 1 });
     }
     /* ---- the fighter's loop (20g's tick, in its 'fight'). Its time counts only once it is combat-ready (the entrance's roar done) ---- */
