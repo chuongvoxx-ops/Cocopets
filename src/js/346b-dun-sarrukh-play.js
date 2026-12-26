@@ -51,7 +51,7 @@ const DUN_SARRUKH_PLAY = (() => {
   const out = (S, o) => !!(S.bud || S.end) && o.head;
   /* its shadow: soft strokes where the low sun lays the stretches out of the sand */
   function shadow(c, FX, m, H, T) { const S = H.S, A = MOD.F && MOD.F.A; if (!A) return; const P = S.P, k = 1 - 0.8 * (P.sink || 0); for (let i = 1; i < B.NS; i += 4) { const o = (B.SP + i) * 12, w = SK.RAD(i / (B.NS - 1)), z = A[o + 11]; if (z + w * 0.6 < 0) continue; const h = max(0, z), r = (w * 1.75 + 0.25) * (1 + 0.05 * h) * T; A2.shade(c, S.X + (A[o + 9] + 0.22 + 0.62 * h) * T, S.Y + (A[o + 10] * GY + 0.12 + 0.10 * h) * T, r, 0.40 * k * cl((z + w * 0.6) / 0.4) / (1 + 0.06 * h), 0.62); }
-    const o = MOD.info; if (o && o.head) { const h = max(0, o.bud[2]), r = T * (1.6 + 1.7 * (o.k || 0)) * (S.end ? 0.7 : 1); A2.shade(c, S.X + (o.bud[0] + 0.25 + 0.62 * h) * T, S.Y + (o.bud[1] * GY + 0.1 + 0.10 * h) * T, r, 0.42 / (1 + 0.12 * h) * k); } }
+    const o = MOD.info; if (o && o.head) { const h = max(0, o.bud[2]), r = T * (1.5 + 1.3 * (o.k || 0)) * (S.end ? 0.7 : 1); A2.shade(c, S.X + (o.bud[0] + 0.25 + 0.62 * h) * T, S.Y + (o.bud[1] * GY + 0.1 + 0.10 * h) * T, r, 0.42 / (1 + 0.12 * h) * k); } }
 
   /* ================= the news of the fight ================= */
   const view = (FX, T, V) => { V.sx = FX.sx; V.sy = FX.sy; V.T = T; return V; }, VW = {};
@@ -110,9 +110,9 @@ const DUN_SARRUKH_PLAY = (() => {
         if (H.sp != null) { const u = (t - H.sp) / 0.28; if (u >= 0 && u < 1) light(x, y, T * (1.6 + 1.6 * u), AMB, 0.65 * (1 - u)); else H.sp = null; }
         if (H.roarAt != null) { const u = (t - H.roarAt) / 0.85; if (u >= 0 && u < 1) { A2.ring(c, x, y, T * 6.2 * (0.10 + 0.80 * eo(u)), 0.85 * (1 - u)); light(x, y, T * 3.4, CYAN, 0.30 * (1 - u)); } else H.roarAt = null; }
         /* the end nears: light breaks out between the petals */
-        if (E) { const u = cl(E.t / 1.4); A2.rays(c, x, y, T * (2.1 + 2.5 * u), 0.40 + 0.34 * u, floor(E.t * 8)); A2.star(c, x, y, T * (1.8 + 2.0 * u * u), 0.32 + 0.36 * u, t * 0.9); light(x, y, T * (1.9 + 1.6 * u), ROSE, 0.42 * u); } }
+        if (E) { const u = cl(E.t / 1.4); A2.rays(c, x, y, T * (2.1 + 2.5 * u), 0.40 + 0.34 * u, floor(E.t * 8)); A2.star(c, x, y, T * (1.7 + 1.6 * u * u), 0.34 + 0.38 * u, t * 0.9); light(x, y, T * (1.8 + 1.1 * u), ROSE, 0.46 * u); } }
       if (H.res) { const q = H.res, u = (t - q.t0) / 0.9; if (u >= 0 && u < 1) A2.ring(c, FX.sx(q.x), FX.sy(q.y), T * q.r * 1.3 * (0.08 + 0.84 * eo(u)), (1 - u) * 0.9); else H.res = null; }
-      if (H.burst) { const q = H.burst, u = (t - q.t0) / 1.1, x = FX.sx(q.x), y = FX.sy(q.y); if (u >= 0 && u < 1) { A2.rays(c, x, y, T * 4.8, (1 - ss(0.25, 0.9, u)) * (1 - cl(u * 1.2)), 0); A2.ring(c, x, y, T * 6.6 * (0.06 + 0.88 * eo(u)), 1 - u, 1); A2.glowAt(c, x, y, T * 3.5 * (1 - 0.4 * u), 0.8 * pow(1 - u, 4), 3); light(x, y, T * 3.2, ROSE, 0.55 * (1 - u)); } else H.burst = null; }
+      if (H.burst) { const q = H.burst, u = (t - q.t0) / 1.1, x = FX.sx(q.x), y = FX.sy(q.y); if (u >= 0 && u < 1) { A2.rays(c, x, y, T * 4.8, (1 - ss(0.25, 0.9, u)) * (1 - cl(u * 1.2)), 0); A2.ring(c, x, y, T * 5.2 * (0.06 + 0.88 * eo(u)), 1 - u, 1); A2.glowAt(c, x, y, T * 3.5 * (1 - 0.4 * u), 0.8 * pow(1 - u, 4), 3); light(x, y, T * 2.6, ROSE, 0.6 * (1 - u)); } else H.burst = null; }
       /* the spires' notes while it is under the sand */
       if (M.mode === 'under' && !(m.stunT > 0) && m.act !== 'enter' && !E && !m.dead) for (const h of M.spires || []) { const q = h.obj; if (!q || q.dead) continue; const X = FX.sx(q.x), Y = FX.sy(q.y) - T * 3.75; light(X, Y, T * 1.3, CYAN, 0.26 + 0.12 * sin(t * 6 + q.idx)); const cy = PIC && A2.PAINT.note(); for (let i = 0; i < 3; i++) { const u = (t * 0.9 + i / 3 + q.idx * 0.2) % 1, rw = T * (0.28 + 1.0 * u) / 0.78, rh = T * (0.11 + 0.38 * u) / 0.78; c.globalAlpha = 0.95 * sin(PI * u); A2.cel(c, cy, X - rw, Y - u * T * 1.1 - rh, rw * 2, rh * 2); } c.globalAlpha = 1; }
       A2.lights(c); return true;
