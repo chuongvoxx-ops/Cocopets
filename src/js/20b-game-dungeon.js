@@ -3143,7 +3143,7 @@ GAMES.dungeon = {
       if (by0 === 0 && U > 0) x.drawImage(fogC, bx0 * FOGS, 0, sw, 1, sx(bx0) * k, 0, sw / FOGS * T * k, U * k + 1);
       if (by1 === MH - 1 && D < H) x.drawImage(fogC, bx0 * FOGS, FH - 1, sw, 1, sx(bx0) * k, D * k - 1, sw / FOGS * T * k, (H - D) * k + 1); }
     function drawOverlay(c) {
-      const W = api.W, H = api.H, dpr = arc.dpr;
+      const W = api.W, H = api.H, dpr = arc.dpr, SKL = 1 - (AN && AN.skyLit ? AN.skyLit() : 0);   /* vNEXT: (Samael's Wrath opens heavens of its own: a dungeon's dark and its fog do not lie over them, 31s6) */
       const T = Tz(), hurtA = g.hurtV > 0 || (me.hp < ST.hp * 0.25 && !me.dead) ? Math.max(g.hurtV * 0.6, me.hp < ST.hp * 0.25 && !me.dead ? 0.22 + 0.1 * Math.sin(g.t * 6) : 0) : 0;
       // fog on screen?
       let fx0 = 1e9, fx1 = -1, fy0 = 1e9, fy1 = -1;
@@ -3161,7 +3161,7 @@ GAMES.dungeon = {
       const soft = typeof HD !== 'undefined' && HD.on() && !g.roll.a && F.dark <= 0.1 && (typeof window === 'undefined' || window.__FOG_LAYER !== 1);
       if (soft || !(F.dark > 0 && !SKIP.light) && !fogBig) {
         if (fx1 >= 0) { fogSync(); const fm = FOGS > 1 ? 2 : 1, bx0 = Math.max(0, fx0 - fm), by0 = Math.max(0, fy0 - fm), bx1 = Math.min(MW - 1, fx1 + fm), by1 = Math.min(MH - 1, fy1 + fm);   // v467 CF: (the soft fog reaches two tiles past the last fogged one)
-          c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = PB.out && !(F.dark > 0.3) ? 0.94 : 1;
+          c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = (PB.out && !(F.dark > 0.3) ? 0.94 : 1) * SKL;
           /* vNEXT: (HD: only the runs of rows that hold any: between them the fog's picture is clear, so no cut can show) */ if (soft && FOGS > 1) { const z = []; for (let ty = fy0; ty <= fy1; ty++) { let a = 1e9, b = -1; for (let tx = fx0; tx <= fx1; tx++) if (!explored[ty * MW + tx]) { if (tx < a) a = tx; b = tx; } if (b < 0) continue; const o = z[z.length - 1]; if (o && ty - o[3] <= fm * 2 + 1) { o[0] = Math.min(o[0], a); o[2] = Math.max(o[2], b); o[3] = ty; } else z.push([a, ty, b, ty]); }
             for (const o of z) { const a = Math.max(0, o[0] - fm), b = Math.max(0, o[1] - fm), e = Math.min(MW - 1, o[2] + fm), d = Math.min(MH - 1, o[3] + fm); c.drawImage(fogC, a * FOGS, b * FOGS, (e - a + 1) * FOGS, (d - b + 1) * FOGS, sx(a), sy(b), (e - a + 1) * T, (d - b + 1) * T); } }
           else c.drawImage(fogC, bx0 * FOGS, by0 * FOGS, (bx1 - bx0 + 1) * FOGS, (by1 - by0 + 1) * FOGS, sx(bx0), sy(by0), (bx1 - bx0 + 1) * T, (by1 - by0 + 1) * T); fogEdge(c, 1, bx0, by0, bx1, by1, T, W, H); c.restore(); }
@@ -3185,7 +3185,7 @@ GAMES.dungeon = {
       lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = 'source-over'; lx.globalAlpha = 1;
       lx.clearRect(0, 0, cw, ch);
       if (F.dark > 0 && !SKIP.light) {
-        lx.fillStyle = `rgba(${PB.darkRGB || DARK_COL[F.biome] || '4,3,12'},${F.dark})`; lx.fillRect(0, 0, cw, ch);
+        lx.fillStyle = `rgba(${PB.darkRGB || DARK_COL[F.biome] || '4,3,12'},${F.dark * SKL})`; lx.fillRect(0, 0, cw, ch);
         if (RL) lx.setTransform(1, 0, 0, 1, ox * k3, oy * k3);
         lx.globalCompositeOperation = 'destination-out';
         const put = (x, y, r, a) => { const s2 = r * T * k3, X = sx(x) * k3, Y = sy(y) * k3; if (s2 < 1 || X + s2 < 0 || Y + s2 < 0 || X - s2 > cw || Y - s2 > ch) return; const h = holeSprite(s2); lx.globalAlpha = a; lx.drawImage(h.cv, dpr >= 1.5 ? Math.round(X - h.R) : X - h.R, dpr >= 1.5 ? Math.round(Y - h.R) : Y - h.R); };
@@ -3212,7 +3212,7 @@ GAMES.dungeon = {
         if (bx1 >= 0) {
           fogSync();
           { const fm = FOGS > 1 ? 2 : 1; bx0 = Math.max(0, bx0 - fm); by0 = Math.max(0, by0 - fm); bx1 = Math.min(MW - 1, bx1 + fm); by1 = Math.min(MH - 1, by1 + fm); }   // v467 CF
-          lx.imageSmoothingEnabled = true; lx.globalAlpha = PB.out && !(F.dark > 0.3) ? 0.94 : 1;
+          lx.imageSmoothingEnabled = true; lx.globalAlpha = (PB.out && !(F.dark > 0.3) ? 0.94 : 1) * SKL;
           lx.drawImage(fogC, bx0 * FOGS, by0 * FOGS, (bx1 - bx0 + 1) * FOGS, (by1 - by0 + 1) * FOGS, sx(bx0) * k3, sy(by0) * k3, (bx1 - bx0 + 1) * T * k3, (by1 - by0 + 1) * T * k3); fogEdge(lx, k3, bx0, by0, bx1, by1, T, W, H);
           lx.globalAlpha = 1;
         }
