@@ -765,7 +765,8 @@ GAMES.dungeon = {
       if (!F.fiend && PB.gap) { let gap = false; for (let i = 0; i < MW * MH && !gap; i++) gap = G[i] === T_GAP; if (gap) jobs.push(() => { try { c.save(); DunWorld.backdrop(c, PB.gap, api.W, api.H, cam.x, cam.y, Tz(), g.t); c.restore(); } catch (e) {} }); }
       if (!F.fiend) { const T = Tz(), x0 = Math.floor(cam.x - api.W / 2 / T) - 1, x1 = Math.ceil(cam.x + api.W / 2 / T) + 1, y0 = Math.floor(cam.y - api.H / 2 / T) - 2, y1 = Math.ceil(cam.y + api.H / 2 / T) + 2;
         const cx0 = Math.max(0, Math.floor(x0 / CH)) - 1, cx1 = Math.min(Math.floor((MW - 1) / CH), Math.floor(x1 / CH)) + 1, cy0 = Math.max(0, Math.floor(y0 / CH)) - 1, cy1 = Math.min(Math.floor((MH - 1) / CH), Math.floor(y1 / CH)) + 1;
-        for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) jobs.push(() => { if (chunks.size < CHUNK_MAX - 2) try { getChunk(cx, cy, true); } catch (e) {} }); }
+        for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) jobs.push(() => { if (chunks.size < CHUNK_MAX - 2) try { getChunk(cx, cy, true); } catch (e) {} });
+        /* vNEXT: an HD stage whose whole ground fits (31a room): the rest of it here too, nearest first, and none of it in play */ if (hdRoom() >= 999) { const L = []; for (let cy = 0; cy * CH < MH; cy++) for (let cx = 0; cx * CH < MW; cx++) if (cx < cx0 || cx > cx1 || cy < cy0 || cy > cy1) L.push([Math.hypot((cx + 0.5) * CH - cam.x, (cy + 0.5) * CH - cam.y), cx, cy]); L.sort((a, b) => a[0] - b[0]); for (const [, cx, cy] of L) jobs.push(() => { try { getChunk(cx, cy, true); } catch (e) {} }); } }
       try { const Rf = F.rift && RIFT_BY_ID[F.rift.id], S = Rf && (F.rift.gate ? RIFT_GATES[F.rift.id] : Rf.stages[F.rift.stage]), FDd = F.fiend && typeof FIEND_DEFS !== 'undefined' ? FIEND_DEFS[F.fiend.id] : null;
         // (gl is asked only by a hook that needs it: reading it wakes GLM, a WebGL context and its program; __GLM_WARM: 0 never, 1 even on a software rasteriser, for tests)
         const P = { F, M, c, T: TS, k: SK(), Tz, mons, reserve: g.reserve || [], rift: RIFT, S, Rf, monPx: (t, el) => (MON[t] ? MON[t].r * (el ? 1.35 : 1) * TS * SK() : 0),
@@ -2270,13 +2271,15 @@ GAMES.dungeon = {
     const isExp = (x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return inMap(tx, ty) && explored[ty * MW + tx] === 1; };
     const bioAt = (x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return inMap(tx, ty) && M.BI ? BIOME_ORDER[M.BI[ty * MW + tx]] || F.biome : F.biome; };   /* v443 SB: the land a trap stands in (its picture's light) */
     // ground chunks, painted once and reused
-    const chunks = new Map(); let chunkTS = 0, chunkK = 1;
+    const chunks = new Map(); let chunkTS = 0, chunkK = 1; const WHOLE = [0, 0, DunWorld.CH, DunWorld.CH];
     const CH = DunWorld.CH, CHUNK_MAX = 40;   // the view (up to 3 x 5 chunks) and the ring round it (5 x 7) fit with room to spare
     // a full cache lets go of a chunk outside the view and its ring first (the oldest of those), so the ring is never
     // thrown out to make room for itself
     let ringB = null;
     /* FA: the forest keeps fewer (the view's and those he walks toward), told by the forest itself; every other stage CHUNK_MAX as ever */
-    const chunkCap = () => (FR && FR.chunkMax && ringB ? FR.chunkMax(ringB[2] - ringB[0] - 1, ringB[3] - ringB[1] - 1) : ringB && !FD && !(warmB && g.t < warmUntil) ? Math.min(CHUNK_MAX, Math.max(16, (ringB[2] - ringB[0] + 1) * (ringB[3] - ringB[1] + 1) + 5)) /* v641: the view and its ring, five more (memory on a phone); a view about to widen: all */ : CHUNK_MAX);
+    const hdRoom = () => (typeof HD !== 'undefined' && HD.on() && HD.room && !FD && !FR ? HD.room(M, CH * Math.max(1, Math.round(TS * Math.min(arc.dpr || 1, 1.5)))) : 0);   /* vNEXT: (31a room: a stage whose ground is kept whole paints none of it in play) */
+    const chunkCap = () => Math.max(hdRoom() && [...chunks.values()].reduce((n, v) => n + (v.none ? 1 : 0), 0) + hdRoom(), chunkCap0());
+    const chunkCap0 = () => (FR && FR.chunkMax && ringB ? FR.chunkMax(ringB[2] - ringB[0] - 1, ringB[3] - ringB[1] - 1) : ringB && !FD && !(warmB && g.t < warmUntil) ? Math.min(CHUNK_MAX, Math.max(16, (ringB[2] - ringB[0] + 1) * (ringB[3] - ringB[1] + 1) + 5)) /* v641: the view and its ring, five more (memory on a phone); a view about to widen: all */ : CHUNK_MAX);
     /* (v464 RZ-U) a view about to widen (an Anima's ultimate pulling the camera back) can have its floor painted ahead: warmView(z, x, y, secs)
        names the chunks the view at g.zoom x z round (x, y) (default the camera) will show; for secs they are painted one an idle frame
        (after the view's own and its ring's, within the same budget) and kept from being let go before the rest of the cache */
@@ -2407,8 +2410,8 @@ GAMES.dungeon = {
         const k = cx + ',' + cy, had = chunks.has(k), was = had && stale.has(k), cv = getChunk(cx, cy, paints < ((FR && FR.chunkQuick && FR.chunkQuick()) || (typeof HD !== 'undefined' && HD.on() && HD.quick && HD.quick()) /* v639 HD: (its ground hands over a stand-in and paints in steps: never a hole) */ ? 99 : 3) /* FA: the forest hands over what it has and paints in steps of its own */, fresh < 4);
         if (was && !stale.has(k)) fresh++;
         if (!cv || SKIP.chunks) continue;
-        if (!had) paints++;
-        if ((FR && FR.chunk) || hdO /* v642 HD: the sea lies under it too */) { /* FA: laid edge to edge on whole pixels: its water is see-through, and two pictures over one another by half a pixel print a line through a pool */ const m = c.getTransform(), rx = v => (m.b || m.c ? v : (Math.round(v * m.a + m.e) - m.e) / m.a), ry = v => (m.b || m.c ? v : (Math.round(v * m.d + m.f) - m.f) / m.d), X0 = rx(sx(cx * CH)), Y0 = ry(sy(cy * CH)); c.drawImage(cv, X0, Y0, rx(sx((cx + 1) * CH)) - X0, ry(sy((cy + 1) * CH)) - Y0); }
+        if (!had) paints++; if (cv.none) continue;   /* vNEXT: (nothing but the void) */
+        if ((FR && FR.chunk) || hdO /* v642 HD: the sea lies under it too */) { /* FA: laid edge to edge on whole pixels: its water is see-through, and two pictures over one another by half a pixel print a line through a pool */ const m = c.getTransform(), rx = v => (m.b || m.c ? v : (Math.round(v * m.a + m.e) - m.e) / m.a), ry = v => (m.b || m.c ? v : (Math.round(v * m.d + m.f) - m.f) / m.d), a = cv.at || WHOLE, X0 = rx(sx(cx * CH + a[0])), Y0 = ry(sy(cy * CH + a[1])), X1 = rx(sx(cx * CH + a[2])), Y1 = ry(sy(cy * CH + a[3])); if (X1 <= 0 || Y1 <= 0 || X0 >= W && !g.roll.a || Y0 >= H && !g.roll.a) continue; c.drawImage(cv, X0, Y0, X1 - X0, Y1 - Y0); }
         else c.drawImage(cv, sx(cx * CH), sy(cy * CH), CH * T + 0.5, CH * T + 0.5);
       }
       // warm the next ring of chunks a little at a time (while there is room for it, or something farther off to let go)
@@ -3125,6 +3128,8 @@ GAMES.dungeon = {
       return h;
     }
     const vigPaintD = (x, w, h) => { if (PB.grade && !(typeof HD !== 'undefined' && HD.on()) /* v639 HD */) { x.fillStyle = PB.grade; x.fillRect(0, 0, w, h); } const gr = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.hypot(w, h) / 2); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${typeof HD !== 'undefined' && HD.on() ? 0.20 /* v639 HD: (painted ground carries its own light and shade) */ : PB.out && !(F.dark > 0.3) ? 0.28 : 0.5})`); x.fillStyle = gr; x.fillRect(0, 0, w, h); };
+    /* vNEXT: (the land's breath of dark with the pet's light in its middle, and the vignette over it: drawOverlay `soft`) */
+    const vigDark = (x, w, h) => { const R = 6.0 * TS * w / api.W; x.fillStyle = `rgba(${PB.darkRGB || DARK_COL[F.biome] || '4,3,12'},${F.dark})`; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'destination-out'; x.drawImage(lightSprite(), w / 2 - R, h / 2 - R, R * 2, R * 2); x.globalCompositeOperation = 'source-over'; vigPaintD(x, w, h); };
     /* v515 SE (the user: "I can see the edge of the background here, blend it better and make it more seamless"): in an open land
        the sky goes on past the map's edge, so the fog along the edge is carried on out to the screen's edge (its last pixels
        stretched), not cut off at the map's edge. At most four copies, only where the map's edge is on the screen */
@@ -3147,7 +3152,10 @@ GAMES.dungeon = {
       // much of it still in fog takes the half-resolution layer below instead: fog enlarged smoothly over most of the
       // screen costs more than that layer and its copy)
       const fogBig = fx1 >= 0 && !SKIP.fogDirect && (Math.min(MW - 1, fx1 + 1) - Math.max(0, fx0 - 1) + 1) * (Math.min(MH - 1, fy1 + 1) - Math.max(0, fy0 - 1) + 1) * T * T > W * H * 0.2;
-      if (!(F.dark > 0 && !SKIP.light) && !fogBig) {
+      /* vNEXT: an HD ground carries its own shade (F.dark at most 0.07 there): the layer of half the screen's points, written anew and copied every frame for that breath of dark, is not made. The fog's own small picture goes straight onto the
+         screen, and the vignette, with the dark and the pet's light in its middle, is ONE small still picture enlarged (all of it soft). window.__FOG_LAYER = 1: the layer as before */
+      const soft = typeof HD !== 'undefined' && HD.on() && !g.roll.a && F.dark <= 0.1 && (typeof window === 'undefined' || window.__FOG_LAYER !== 1);
+      if (soft || !(F.dark > 0 && !SKIP.light) && !fogBig) {
         if (fx1 >= 0) { fogSync(); const fm = FOGS > 1 ? 2 : 1, bx0 = Math.max(0, fx0 - fm), by0 = Math.max(0, fy0 - fm), bx1 = Math.min(MW - 1, fx1 + fm), by1 = Math.min(MH - 1, fy1 + fm);   // v467 CF: (the soft fog reaches two tiles past the last fogged one)
           c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = PB.out && !(F.dark > 0.3) ? 0.94 : 1;
           c.drawImage(fogC, bx0 * FOGS, by0 * FOGS, (bx1 - bx0 + 1) * FOGS, (by1 - by0 + 1) * FOGS, sx(bx0), sy(by0), (bx1 - bx0 + 1) * T, (by1 - by0 + 1) * T); fogEdge(c, 1, bx0, by0, bx1, by1, T, W, H); c.restore(); }
@@ -3155,8 +3163,9 @@ GAMES.dungeon = {
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
         // (a Super Fiend's arena on a device that has had to give up the fiend's light passes goes without its vignette:
         // a copy of the whole screen every frame for a shadow in its corners)
-        if (!SKIP.overlay && !(F.fiend && fiendLow())) { vigFull = screenPic(vigFull, fw, fh, vigPaint); c.drawImage(vigFull, 0, 0); }
-        if (hurtA > 0) { redFull = screenPic(redFull, fw, fh, edgeGlow(255, 40, 70)); c.globalAlpha = Math.min(1, hurtA); c.drawImage(redFull, 0, 0); }
+        const k4 = soft ? 0.25 : 1, sw4 = Math.round(fw * k4), sh4 = Math.round(fh * k4); if (soft) c.imageSmoothingEnabled = true;
+        if (!SKIP.overlay && !(F.fiend && fiendLow())) { vigFull = screenPic(vigFull, sw4, sh4, soft && F.dark > 0 && !SKIP.light ? vigDark : vigPaint); c.drawImage(vigFull, 0, 0, fw, fh); }
+        if (hurtA > 0) { redFull = screenPic(redFull, sw4, sh4, edgeGlow(255, 40, 70)); c.globalAlpha = Math.min(1, hurtA); c.drawImage(redFull, 0, 0, fw, fh); }
         c.restore(); return;
       }
       if (!lc) { lc = document.createElement('canvas'); lx = lc.getContext('2d'); }
