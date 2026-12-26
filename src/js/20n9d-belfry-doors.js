@@ -307,15 +307,15 @@ var BEL_DOORS = (() => {
     return true; }
   // the light of a door (GPU): its runes, the lock's ring turning, light through an open door, dust and drips
   const BELC = { rune: '#61D9D2', runeHi: '#E8FFFB', ring: '#9FF0EA', lit: '#B8FFD8', litFloor: '#8FE0C0', caustic: '#9FF0EA', mote: '#FFFFFF', smoke: '#6E7A78', drip: '#CFF6FF' };
-  function light(c, Xs, Ys, T, D, kind, G, on, t, lit) { const F = FG(); if (!F) return; const Q = F.begin(c, null), lf = lowFx(), pul = 0.75 + 0.25 * Math.sin(t * 2.4), gz = Ys - (G.ZA + G.RW * 0.52) * T, K = TH || BELC;   // v437 GR: (K: a themed door's light colours)
+  function light(c, Xs, Ys, T, D, kind, G, on, t, lit) { if (window.SOFT_LAY && !(lit > 0.02 || on) && window.SOFT_LAY(c, [Q => light1(Q, Xs, Ys, T, D, kind, G, on, t, lit)])) return; /* vNEXT: (a shut door's runes in HD: soft sprites, no GL picture of its own a frame: 373a6) */ const F = FG(); if (!F) return; light1(F.begin(c, null), Xs, Ys, T, D, kind, G, on, t, lit); F.flush(c); }
+  function light1(Q, Xs, Ys, T, D, kind, G, on, t, lit) { const lf = lowFx(), pul = 0.75 + 0.25 * Math.sin(t * 2.4), gz = Ys - (G.ZA + G.RW * 0.52) * T, K = TH || BELC;   // v437 GR: (K: a themed door's light colours)
     Q.glow(Xs, gz, T * 0.55, K.rune, (0.35 + 0.4 * D.lock + 0.3 * lit) * pul); Q.glow(Xs, gz, T * 0.16, K.runeHi, 0.5 + 0.4 * lit);
     if (kind === 'boss') { const bz = Ys - (G.ZA + G.RW * 1.12 + G.RW * 0.62 * 1.15 + 0.42) * T; Q.glow(Xs, bz, T * 0.9, K.rune, 0.18 * pul + 0.3 * D.lock); }
     if (D.lock > 0 && D.lock < 1 && (kind === 'std' || kind === 'boss')) { const zr = kind === 'boss' ? 1.02 : 0.92, R = (kind === 'boss' ? 0.36 : 0.27) * T; Q.ring(Xs, Ys - zr * T, R * 1.05, K.ring, 0.8 * Math.sin(D.lock * Math.PI), R * 0.12); Q.glow(Xs, Ys - zr * T, R * 1.8, K.rune, 0.4 * Math.sin(D.lock * Math.PI)); }
     if (lit > 0.01) { const cy = Ys - G.ZS * 0.55 * T; Q.glow(Xs, cy, G.ZS * T * 0.9, K.lit, 0.45 * lit * (0.85 + 0.15 * Math.sin(t * 2.5))); Q.glow(Xs, Ys + T * 0.2, T * 2.2, K.litFloor, 0.28 * lit, 0.35); if (!lf) Q.caustic(Xs, Ys + T * 0.35, T * 1.6, K.caustic, 0.3 * lit, 2.3, 0.38);
       if (!lf) for (let i = 0; i < 8; i++) { const u = (t * 0.3 + i / 8) % 1, a = i * 2.4 + u * 2; Q.glow(Xs + Math.cos(a) * G.WO * T * 0.7 * (1 - u), cy + Math.sin(a) * G.ZS * T * 0.4 * (1 - u), T * 0.07, K.mote, u * 0.8 * lit); } }
     for (const p of D.puffs) { const u = p.t / p.life, a = p.a * Math.sin(Math.PI * Math.min(1, u * 1.4)) * (1 - u * 0.4); Q.smoke(Xs + p.x * T, Ys + p.y * T, p.r * T * (1 + u * 1.6), a, p.r * 13, K.smoke, 0.3); }
-    for (const p of D.drips) Q.glow(Xs + p.x * T, Ys + p.y * T, T * 0.05, K.drip, 0.7 * (1 - p.t / p.life));
-    F.flush(c); }
+    for (const p of D.drips) Q.glow(Xs + p.x * T, Ys + p.y * T, T * 0.05, K.drip, 0.7 * (1 - p.t / p.life)); }
   function label(c, s, Xs, Ys, T, col) { c.save(); c.font = `800 ${Math.round(T * 0.42)}px ${typeof arcFont !== 'undefined' ? arcFont : 'sans-serif'}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = col || '#FFFFFF'; c.strokeText(s, Xs, Ys); c.fillText(s, Xs, Ys); c.restore(); }
   /* the whole door at its feet (Xs, Ys): kind std | boss | lift; on: the way is open (the stage done); lit: its light 0..1 */
   function drawDoor(c, Xs, Ys, T, D, on, t, text) { const T0 = TH; TH = D.th || null; try { return drawDoor0(c, Xs, Ys, T, D, on, t, text); } finally { TH = T0; } }   // v437 GR: (drawn in its theme, if it has one)
