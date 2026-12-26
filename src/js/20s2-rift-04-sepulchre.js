@@ -193,7 +193,7 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
     const me = X.me, g = X.g, S = { petT: 0, petAt: null, n: 0 };
     const list = (X.props || []).filter(p => p.kind === 'hourglass' && !p.broken);
     list.forEach(p => { const G = { p, st: 'idle' }; const tx = Math.floor(p.x), ty = Math.floor(p.y);
-      G.obj = H.obj({ x: p.x, y: p.y + 0.75, kind: 'hourglassuse', r: 0.8, h: 0.6, label: () => (G.st === 'idle' ? 'Shatter the hourglass: it stops time around it' : ''), use() { if (G.st !== 'idle') return; G.st = 'count'; S.n++;
+      G.obj = H.obj({ x: p.x, y: p.y + 0.75, kind: 'hourglassuse', r: 0.8, h: 0.6, label: () => (G.st === 'idle' ? 'Shatter the hourglass: it stops time around it' : ''), use() { if (G.st !== 'idle') return; G.st = 'count'; S.n++; p.hgT = g.t; /* vNEXT HD: (its glass cracks while the three seconds run, 373a6) */
           X.banner('THE HOURGLASS CRACKS', 'Three seconds: get out of the circle!', GOLD_HI, 1.8, true); X.sfx.crack ? X.sfx.crack() : X.sfx.crash();
           X.warn({ x: p.x, y: p.y, r: HG_R, life: 3, max: 3, color: GOLD_HI, fn: () => {
             G.st = 'done'; p.broken = true; X.setTile(tx, ty, T_FLOOR); X.retile(); if (typeof BREAK_FX !== 'undefined') BREAK_FX.prop(X, p, { mat: 'glass', shake: 0 });   // v388 D: the hourglass shatters
@@ -291,7 +291,7 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
     for (const rm of rooms) { const q = X.freeSpot(rm.x + rm.w * 0.5, rm.y + rm.h * 0.5, 0.8); if (!q) continue; const L = { x: q.x, y: q.y, cd: 0 };
       L.obj = H.obj({ x: q.x, y: q.y, kind: 'moonlamp', r: 0.8, h: 1.2, label: () => (L.cd > 0 ? `The lantern gathers moonlight · ${Math.ceil(L.cd)}s` : 'Moon lantern: clears your drowsiness'),
         use() { if (L.cd > 0) return; L.cd = 25; S.v = 0; X.ring(L.x, L.y, 0.3, 4.5, 0.6, '#9FE3E0', 0.35); X.text(me.x, me.y - 1.6, 'Wide awake!', '#E8FFFE', 16); if (X.sfx.chime) X.sfx.chime(); else if (X.sfx.fanfare) X.sfx.fanfare(); },
-        draw(c, sx, sy, T) { const k = L.cd > 0 ? 0.35 : 1, tt = S.t; c.save(); c.translate(sx, sy); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 0, T * 0.4, T * 0.13, 0, 0, TAU); c.fill();
+        draw(c, sx, sy, T) { if (typeof SEP_PROPS_HD1 !== 'undefined' && SEP_PROPS_HD1 && SEP_PROPS_HD1.lamp(c, sx, sy, T, L.cd > 0 ? 1 - L.cd / 25 : 1, S.t)) return; /* vNEXT HD: the modelled lantern (373a3) */ const k = L.cd > 0 ? 0.35 : 1, tt = S.t; c.save(); c.translate(sx, sy); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 0, T * 0.4, T * 0.13, 0, 0, TAU); c.fill();
           c.strokeStyle = '#B2965D'; c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -T * 1.2); c.quadraticCurveTo(T * 0.05, -T * 1.45, T * 0.3, -T * 1.42); c.stroke();
           c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55 * k + 0.15 * Math.sin(tt * 2.2); blitSized(c, glowSprite('#9FE3E0'), T * 0.3 - T * 0.9, -T * 1.1 - T * 0.9, T * 1.8, T * 1.8); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
           c.fillStyle = k < 1 ? '#5E8A90' : '#E8FFFE'; c.beginPath(); c.arc(T * 0.3, -T * 1.1, T * 0.2, 0, TAU); c.fill(); c.strokeStyle = '#B2965D'; c.lineWidth = Math.max(1, T * 0.04); c.stroke();

@@ -2428,11 +2428,11 @@ GAMES.dungeon = {
     }
     function drawProp(c, p) {
       const T = Tz(), sk = SK(), sp = DunWorld.propSprite(p.kind, TS, sk, p.v, p.biome), k2 = g.zoom / sk * (sp.q || 1) /* v639 HD: (an HD picture has its own sharpness, 31b3d) */, jx = p.flash > 0 ? Math.sin(g.t * 60) * T * 0.08 : 0;
-      if (!(self.GARP_HD && GARP_HD.prop(c, p, jx)) && !(self.DUNP_HD && DUNP_HD.prop(c, p, jx)) /* v650 HD: the desert's (343d) */ && !(self.PISGATE_HD && PISGATE_HD.prop(c, p, jx)) /* v650 HD: the Gate of Pisces (35e3) */) /* v649 HD: the Garden's trees lean in the wind and fade over a pet behind them (333d) */
+      if (!(self.GARP_HD && GARP_HD.prop(c, p, jx)) && !(self.DUNP_HD && DUNP_HD.prop(c, p, jx)) /* v650 HD: the desert's (343d) */ && !(self.PISGATE_HD && PISGATE_HD.prop(c, p, jx)) /* v650 HD: the Gate of Pisces (35e3) */ && !(self.SEP_PROPS_HD1 && SEP_PROPS_HD1.prop(c, p, jx)) /* vNEXT HD: the Clockless Halls, the Drowsing Orrery (373a6) */) /* v649 HD: the Garden's trees lean in the wind and fade over a pet behind them (333d) */
       c.drawImage(sp.cv, snX(sx(p.x) - sp.ax * k2 + jx), snY(sy(p.y) - sp.ay * k2), sp.cv.width * k2, sp.cv.height * k2);
       if (p.flash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = p.flash * 4; blitSized(c, glowSprite(EL(p.el).color), sx(p.x) - T * 0.8, sy(p.y) - T * 1.1, T * 1.6, T * 1.6); c.restore(); }
     }
-    function potV(p) { return (self.BELP_HD ? BELP_HD.potV(p) : 0) || (self.GARP_HD ? GARP_HD.potV(p) : 0) /* v649 HD: (333d) */ || (self.DUNP_HD ? DUNP_HD.potV(p) : 0) /* v650 HD: (343d) */; }   /* v639 HD: a box's look in an HD rift (31b3d); 0 elsewhere */
+    function potV(p) { return (self.BELP_HD ? BELP_HD.potV(p) : 0) || (self.GARP_HD ? GARP_HD.potV(p) : 0) /* v649 HD: (333d) */ || (self.DUNP_HD ? DUNP_HD.potV(p) : 0) /* v650 HD: (343d) */ || (self.SEP_PROPS_HD1 ? SEP_PROPS_HD1.potV(p) : 0) /* vNEXT HD: (373a6) */; }   /* v639 HD: a box's look in an HD rift (31b3d); 0 elsewhere */
     function drawPot(c, p) {
       const T = Tz(), kind = p.kind === 'pot' && BIOMES[p.biome] && BIOMES[p.biome].out ? 'urn' : p.kind === 'pot' && (p.v % 3 === 0) ? 'crate' : p.kind === 'barrel' ? 'xbarrel' : p.kind;
       const sk = SK(), sp = DunWorld.propSprite(kind, TS, sk, potV(p), p.biome || F.biome), k2 = g.zoom / sk * (sp.q || 1);   /* v639 HD: (several looks, their own sharpness) */

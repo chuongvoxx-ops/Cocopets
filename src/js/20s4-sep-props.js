@@ -1040,7 +1040,7 @@ var SEP_PROPS = (() => {
 
   /* ======================= the light (GPU): props' glows, the trials' queued light, motes ======================= */
   // where each prop's live lights are (tiles from its feet; v 0..1, mirrored for 2..3): [dx, dy, r, colour, kind]
-  function glowsOf(kind, v) { const sc = (DEF[kind] && DEF[kind].sc) || 1, o = glows0(kind, v); return sc === 1 ? o : o.map(([dx, dy, r, col, k]) => [dx * sc, dy * sc, r * sc, col, k]); }
+  function glowsOf(kind, v) { const h1 = HAS_W && window.SEP_PROPS_HD1 && SEP_PROPS_HD1.lights(kind, v); if (h1) return h1; /* vNEXT HD: (the halls' and the orrery's new models carry their own light, 373a6) */ const sc = (DEF[kind] && DEF[kind].sc) || 1, o = glows0(kind, v); return sc === 1 ? o : o.map(([dx, dy, r, col, k]) => [dx * sc, dy * sc, r * sc, col, k]); }
   function glows0(kind, v) { const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
     if (kind === 'hourglass') out.push([0, vv ? -1.34 : -1.3, 0.22, '#FFD890', 'orb']);
     else if (kind === 'fallstone') { const z0 = vv ? 0.36 : 0.95; out.push([0, -(z0 + 0.22), 0.18, GOLD, 'crys'], [0, -0.04, 0.55, '#FFD890', 'pool'], [0, -2.16, 0.1, GOLD, 'dial']); }
