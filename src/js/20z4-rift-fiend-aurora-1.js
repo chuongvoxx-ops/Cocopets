@@ -54,7 +54,7 @@ RiftFiend.define({ id: 'thul', name: 'Thul', title: 'The Rime Cocoon', color: '#
     phaseNames: ['The Sheltered Ice Cave', 'The Windbreak Breaks', 'The Hatching', 'The Hatching'],
     carve(set, C) { PILLARS(C).forEach(p => { for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) set(Math.floor(p.x) + dx, Math.floor(p.y) + dy, T_SOLID); }); },
     props(C) { return PILLARS(C).map((p, i) => ({ kind: 'pillar', i, x: p.x, y: p.y + 1.05, px: p.x, py: p.y })); },
-    paintGround(c, A) { paintFloor(c, A); },
+    paintGround(c, A) { if (typeof AUR_GROUND !== 'undefined' && AUR_GROUND && AUR_GROUND.arena('thul', c)) return; /* vNEXT HD (381) */ paintFloor(c, A); },
     sky(c, W, H, t, cam, T) { paintCave(c, W, H, t, cam, T); },
     overlay(c, FX, t, T) { { const o = AG(); if (o && o.overlay && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v470 AB: the light of its warnings on the ice, on the GPU)
     RIG: { cocoonGeo: (m, M) => cocoonGeo(m, M), legPts: (i, f, a, h, M) => legPts(i, f, a, h, M), waspPose: (m, M) => waspPose(m, M), restFoot: (m, M, i) => restFoot(m, M, i), leePoly: (w, s) => leePoly(w, s), shelters: M => shelters(M), inPoly: (P, x, y) => inPoly(P, x, y), RX, RZ, APEX, FW, HW, AR, WIND, LEGS, K },   // (v473 TW: K, its body's scale)   // (v470 AB: the skeleton the GPU model is posed on)
