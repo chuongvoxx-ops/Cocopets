@@ -62,7 +62,7 @@ void m4150x(inout S s){` });
       else if(m<9.5){a=mix(vec3(.60,.31,.10),vec3(.42,.17,.04),fb(p.xy*6.));gl=.3;}else if(m<10.5){a=vec3(.72,.010,.045);gl=1.;sp=.07;}else if(m<11.5)a=vec3(.95,.27,.52);else if(m<12.5)a=vec3(.44,.32,.88);else if(m<13.5)a=vec3(.93,.80,.60);else if(m<14.5){a=vec3(1.,.42,.03);gl=1.;sp=.08;}else if(m<15.5){a=dC;gl=1.;sp=.08;}else if(m<16.5){a=vec3(.62,.80,.92);gl=1.;sp=.12;}else{a=dC*.8;gl=1.;sp=.45;}
       vec3 ss=(m>3.5&&m<4.5||m>13.5&&m<15.5)?a*sqrt(a)*.42*(1.-nv*.4):vec3(0.);c=a*(am*ao+vec3(2.15,1.92,1.55)*di*di*mix(.65,1.,ao))+ss;c+=dEn(rw,.30-.24*gl)*gl*(sp+.55*fr)*ao;c*=mix(.40,1.,sm(.0,.34,nv));}
     if(dI<.5&&dT>.5){vec2 g=s.q-vec2(-.34,.42);float st=exp(-abs(g.x)*26.)*exp(-abs(g.y)*4.6)+exp(-abs(g.y)*26.)*exp(-abs(g.x)*4.6)+exp(-dot(g,g)*42.);c+=vec3(1.7,1.55,1.15)*st;}
-    zO2(s,c*(dI<.5?1.42:1.22),al);}` });
+    zO2(s,c*(dI<.5?1.42:dI<2.5?1.5:1.22),al);}` });
 
   /* ======================= the sheet ======================= */
   const CELL = 64, COLS = 10, ROWS = 6, SW = CELL * COLS, SH = CELL * ROWS, FOODS = ['sunberry', 'carrot', 'pumpkin', 'starfruit', 'ambrosia', 'honeycomb', 'feast', 'hearttart', 'sundae'];
