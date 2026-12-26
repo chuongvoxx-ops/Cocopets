@@ -454,7 +454,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
   /* behind the loading screen: the sheet, and the canvas it is copied from, at the size a fight needs (cw: the game canvas's width in pixels) */
   function sheet(cw, h) { if (!open() || W1.__AF_SHEET === 0) return false; const w = wide(cw), H = h || 768; sheetSize(w, H); if (!SH.L) SH.L = sheetTex(w, H); if (cv.width < w || cv.height < H) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, H); } return true; }
   const wide = cw => Math.max(1024, cw <= 800 ? up(cw * 2 + 56, 64) : Math.min(4096, up(cw + 24, 64)));
-  const TALL = 1280;   /* (fuller than that: who finds no room is copied the old way, that one frame) */
+  const TALL = 1920;   /* (two full casts of three skills at once want 1500 to 1800 rows; given back after five seconds. Fuller than that: who finds no room is copied the old way, that one frame) */
   function rectAt(w, h) { let q = null; for (const r of SH.rows) if (r.h >= h && r.x + w <= SH.w && (!q || r.h < q.h)) q = r; if (!q) { if (w > SH.w) return null; if (SH.y + h > SH.A.h) { const n = up(SH.y + h, 256); if (n > TALL || !sheetSize(SH.w, n)) return null; } q = { y: SH.y, h, x: 0 }; SH.y += h; SH.rows.push(q); } const r = { x: q.x, y: q.y, w, h: q.h }; q.x += w; return r; }
   /* where everyone goes this frame, from the last one's sizes, the tallest first (so little is empty: the less of it, the less is copied) */
   const PLAN = []; function plan() { PLAN.length = 0; SH.rows.length = 0; SH.y = 0; SH.slots.forEach(s => { s.r = s.pl = null; if ((s.no === SH.f && s.H + 4 <= TALL && s.W + 4 <= SH.w) || (s.sf === SH.f && SH.src)) PLAN.push(s); }); if (!SH.A) return; PLAN.sort((a, b) => b.H - a.H);
