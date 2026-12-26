@@ -12,7 +12,7 @@ var AUR_LAND = (() => {
   /* pal: 0 snow in a hollow, 1 snow, 2 snow in the light | 3 rock dark, 4 rock, 5 its worn edge | 6 ice deep, 7 ice, 8 ice white | 9 its light | 10 hoarfrost | 11 brass dark, 12 brass | 13 trodden snow */
   const SEC = [
     { key: 'ice', light: 'aurglacier', pal: ['#5F7DA6', '#96B0D0', '#E2EEF8', '#0D131F', '#232F42', '#5D7690', '#042040', '#176A94', '#C4ECF6', '#7DF0C4', '#CFE4F2', '#4A3418', '#C99A4E', '#8CA6C6'], l: [-0.80, -0.30, 0.50], amb: 0.62, ex: 1.05, stones: ['#243044', '#31435C', '#1A2232'], flat: ['#7F9CBE', '#1C5A80'] },
-    { key: 'obs', light: 'aurobs', pal: ['#66809E', '#9FB4C8', '#ECF2F7', '#141C28', '#3C5060', '#8CA2B0', '#06243A', '#256F88', '#C8F2EC', '#8CF2C8', '#CBDCE6', '#4A3216', '#E0AC58', '#8CA2B4'], sun: [1.22, 1.40, 1.44], sky: [0.34, 0.46, 0.62], l: [-0.78, -0.30, 0.54], amb: 0.68, ex: 1.08, stones: ['#2C3E4A', '#3C525E', '#22303A'], flat: ['#2C3E4A', '#7E9CA6'] },
+    { key: 'obs', light: 'aurobs', pal: ['#66809E', '#9FB4C8', '#ECF2F7', '#141C28', '#3C5060', '#8CA2B0', '#06243A', '#256F88', '#C8F2EC', '#8CF2C8', '#CBDCE6', '#54401F', '#CDA768', '#8CA2B4'], sun: [1.22, 1.40, 1.44], sky: [0.34, 0.46, 0.62], l: [-0.78, -0.30, 0.54], amb: 0.68, ex: 1.08, stones: ['#2C3E4A', '#3C525E', '#22303A'], flat: ['#2C3E4A', '#7E9CA6'] },
     { key: 'summit', light: 'aursummit', pal: ['#647DA8', '#A6B8CF', '#F0F1F2', '#181B23', '#3A3F4B', '#8E929C', '#0C4468', '#3E92BA', '#EAF6FA', '#FFB35C', '#DDE6EE', '#4A3418', '#C99A4E', '#A4B0C2'], l: [-0.84, -0.26, 0.42], amb: 0.60, ex: 0.92, stones: ['#30343F', '#454A56', '#22252E'], flat: ['#A2AFC2', '#5E93AE'] } ];
 
   /* ======================= 1. the land from above ======================= */
@@ -116,7 +116,7 @@ G loam(vec2 p,L l){ vec2 q=p+uK.x; float b=fs(q*.83+7.),e=vn(q*17.); G g=ice(q,0
 #else
   R r=slab(p,3.6); const float lo=0.;
 #endif
-  L lc=land(r.c); float E=mix(lc.E,l.E,.35),k2=h11(r.k*37.); float waste=sm(.56,.76,fs(r.c*.31+uK.x+15.)+.16*(k2-.5)); bool gone=(k2<.035+.55*waste*waste&&l.tr>.9&&lo<.5&&l.pd>.9)||E<-.02+.22*k2; 
+  L lc=land(r.c); float E=lc.E,k2=h11(r.k*37.); float waste=sm(.56,.76,fs(r.c*.31+uK.x+15.)+.16*(k2-.5)); bool gone=(k2<.035+.55*waste*waste&&l.tr>.9&&lo<.5&&l.pd>.9)||E<-.02+.22*k2; 
 #if ARENA==2
   { float cr=abs(p.x*.30-p.y*.95+3.6+1.1*sin(p.x*.55)+.8*(vg(p*.5)-.5)); gone=k2<.35&&cr<1.0&&length(p)>4.2&&length(p-vec2(11.4,.4))>2.4&&length(p+vec2(11.4,-.4))>2.4; }
 #endif
@@ -164,7 +164,7 @@ void worn(vec2 p,inout G g,L l){
     if(k.w<11.5){ /* a round of old flags, warm: the snow has drawn back from it */ float r=length(v*vec2(1.,1.12)),S=k.z; float ed=r+.16*(vg(p*1.3)-.5); float on=sm(S+.22,S+.02,ed); if(on>0.){ float a=atan(v.y,v.x)/6.28318+.5,ri=r<S*.36?0.:r<S*.70?1.:2.,n=ri<.5?1.:ri<1.5?7.:12.,u=a*n+ri*.37,f=ri<.5?9.:(.5-abs(fract(u)-.5))*6.28318*r/n,d=min(f,ri<.5?S*.36-r:ri<1.5?min(r-S*.36,S*.70-r):r-S*.70),id=h21(vec2(floor(fract(a)*n+ri*.37)+ri*9.,k.y)),hs,gl; d-=.012+.03*sm(.6,.8,vn(p*4.7)); vec3 c=slate(p,id,hs,gl)*(.85+.4*id)*vec3(1.22,1.04,.92); float o=sm(0.,.016,d); c=mix(vec3(.030,.026,.030),c,o); c=mix(c,uP[1]*.9,sm(S-.30,S+.05,ed)*sm(.35,.6,vn(p*5.)));
         g.c=mix(g.c,c,on); g.h=mix(g.h,-.02+.024*sm(0.,.06,d)+hs+.02*(id-.5),on); g.g=mix(g.g,.5,on); g.m*=1.-on; g.i*=1.-step(.5,on); g.w*=1.-on; brass(g,ln(r-S*.52,.022,uO.z)*on*(k.w>10.5?1.:.0),p,.4); g.e*=1.-on; } }
     else if(k.w<12.5){ /* where the wind always blows: the crust is planed away in long scars down to the ice */ float d=abs(v.y+.18*sin(p.x*.7+k.y)+.5*(vg(vec2(p.x*.22,k.y))-.5)); float on=sm(1.25,.55,d)*sm(.2,.9,l.E); float n=fs(vec2(q.x*.22,q.y*1.9)+31.)+.22*(vn(vec2(q.x*1.1,q.y*8.))-.5); float cut=sm(.42,.60,n)*on; if(on>0.){ G o=ice(q,1.); g.h-=on*.030*sm(.30,.45,n); g.c*=1.-.10*on*sm(.36,.44,n)*sm(.50,.44,n); g.c=mix(g.c,o.c,step(.5,cut)); g.h=mix(g.h,o.h-.045,step(.5,cut)); g.g=mix(g.g,o.g,step(.5,cut)); g.m*=1.-step(.5,cut); g.i=max(g.i,step(.5,cut)); g.w=mix(g.w,o.w,step(.5,cut)); g.k*=1.-step(.5,cut); } }
-    else if(k.w<13.5){ /* an ice run: a trough polished by a hundred blocks */ float y=(v.y)/k.z; float d=abs(v.x+.05*sin(p.y*1.7+k.x))+.05*(vn(p*3.1)-.5); if(y>-.02&&y<1.02){ float on=sm(.66,.60,d)*sm(-.02,.03,y)*sm(1.02,.97,y),lip=sm(.86,.70,d)*(1.-on)*sm(-.02,.03,y)*sm(1.02,.97,y); if(on+lip>0.){ G o=ice(p*vec2(1.,.6)+k.x*3.,1.); float st=vn(vec2(p.x*19.,p.y*.55)); o.c=mix(o.c*1.12,uP[8]*.72,.26*st+.20*sm(.45,.62,d)); g.c=mix(g.c,uP[1]*(.9+.2*vn(p*5.)),sm(.1,.5,lip)); g.m=max(g.m,sm(.1,.5,lip)); g.g=mix(g.g,.12,lip); g.i*=1.-step(.3,lip); g.k*=1.-sm(.1,.5,lip); g.h=mix(g.h,.030+.030*lip,sm(.1,.5,lip)); float s=step(.5,on); g.c=mix(g.c,o.c,s); g.h=mix(g.h,-.075+.055*(d/.62)*(d/.62)+.004*st,s); g.g=mix(g.g,.92,s); g.m*=1.-s; g.i=max(g.i,s); g.w=mix(g.w,o.w*.7,s); g.k*=1.-s; } } }
+    else if(k.w<13.5){ /* an ice run: a trough polished by a hundred blocks */ float y=(v.y)/k.z; float d=abs(v.x+.05*sin(p.y*1.7+k.x))+.05*(vn(p*3.1)-.5); if(y>-.02&&y<1.02){ float on=sm(.66,.60,d)*sm(-.02,.03,y)*sm(1.02,.97,y),lip=sm(.94,.68,d+.22*(vn(p*1.7+9.)-.5))*(1.-on)*sm(-.02,.03,y)*sm(1.02,.97,y)*sm(.40,.60,vg(p*vec2(.9,.42)+k.x*3.1)+.12*(vn(p*3.)-.5)); if(on+lip>0.){ G o=ice(p*vec2(1.,.6)+k.x*3.,1.); float st=vn(vec2(p.x*19.,p.y*.55)); o.c=mix(o.c*1.12,uP[8]*.72,.26*st+.20*sm(.45,.62,d)); { G sn=snow(q,0.,.5,.5,0.); g.c=mix(g.c,sn.c,sm(.1,.5,lip)); } g.m=max(g.m,sm(.1,.5,lip)); g.g=mix(g.g,.12,lip); g.i*=1.-step(.3,lip); g.k*=1.-sm(.1,.5,lip); g.h=mix(g.h,.030+.030*lip,sm(.1,.5,lip)); float s=step(.5,on); g.c=mix(g.c,o.c,s); g.h=mix(g.h,-.075+.055*(d/.62)*(d/.62)+.004*st,s); g.g=mix(g.g,.92,s); g.m*=1.-s; g.i=max(g.i,s); g.w=mix(g.w,o.w*.7,s); g.k*=1.-s; } } }
   }
 #endif
 }
@@ -220,7 +220,7 @@ void main(){ vec2 p=uO.xy+gl_FragCoord.xy*uO.z; G g=ground(p); o0=vec4(sqrt(clam
 L land(vec2 p){ vec2 u=(p-uX.xy)*uX.zw+.5/${nx}.; vec4 f=textureLod(uF,u,0.),h=textureLod(uH,u,0.); return L(-f.y,f.x,f.z,h.x,h.y,h.z,h.w); }
 `, `
 /* Thul's Sheltered Ice Cave: a bowl */
-L land(vec2 p){ float r=length(p),dr=0.; for(int s=-1;s<=1;s+=2){ vec2 v=p-vec2(5.*float(s),-2.); float d=length(v),al=v.y; dr+=.10*sm(1.75,1.05,d+.35*(vn(p*1.9)-.5)); if(al>0.){ float w=max(.18,.95-.13*al)*(.75+.5*vn(p*1.3)); dr+=.13*exp(-pow((v.x+.35*sin(al*.9+float(s)))/w,2.))*sm(6.2,1.0,al+1.6*(vn(p*.9+3.)-.5)); } } return L(13.35-r,-3.,-3.,9.,9.,dr,0.); }
+L land(vec2 p){ float r=length(p),dr=0.; for(int s=-1;s<=1;s+=2){ vec2 v=p-vec2(5.*float(s),-2.); float al=v.y+.5*(vn(p*1.7)-.5),x=v.x+.45*sin(v.y*.62+float(s)*1.3)*sm(.5,4.,v.y); /* what the pillar keeps from the wind: a heap at its foot, a tail that thins out down the wind */ float w=(1.25-.16*max(al,0.))*(.62+.76*vn(vec2(p.x*.9,p.y*.8+7.))); dr+=.12*sm(1.55,.95,length(v)+.5*(vn(p*1.3)-.5)); dr+=.15*sm(max(w,.05),max(w,.05)*.25,abs(x))*sm(-.4,.8,al)*sm(6.6,3.2,al); } return L(13.35-r,-3.,-3.,9.,9.,dr,0.); }
 `, `
 /* Nivora's Telescope Platform: a disc */
 L land(vec2 p){ return L(15.75-length(p),-3.,-3.,9.,9.,0.,0.); }
@@ -230,7 +230,7 @@ L land(vec2 p){ vec2 R=vec2(18.,13.); float k=length(p/R),E=k<.05?12.:(1.-k)*k/l
 `];
   const ARENAS = ['\nvoid arena(vec2 p,inout G g,L l){}\n', `
 /* the Sheltered Ice Cave: clear dark ice, thirty paces of it, white with the blows it has had; the wind has drawn the snow into long tails; round it the pressure has heaved the ice into a wall */
-void arena(vec2 p,inout G g,L l){ float r=length(p),a=atan(p.y,p.x),n1=fs(p*.8+9.),n2=vn(p*3.1); if(g.i>.5){ g.w*=.42; g.c*=mix(.62,1.,sm(3.,12.,r+2.*(n1-.5))); /* one great wound in the middle: rays and rings */ float ray=0.; for(int i=0;i<3;i++){ float n=7.+4.*float(i),u=a/6.28318*n+.5*(vg(vec2(r*.55,float(i)*7.))-.5)*2.+float(i)*.37; float w=abs(fract(u)-.5)/n*6.28318*r; ray=max(ray,sm(.030,.004,w)*sm(2.2+3.*h11(floor(u)+float(i)*9.)+2.*float(i),1.,r)*sm(.15,.5,r)); } float ri=sm(.028,.004,abs(r-1.25-.30*(vg(vec2(a*2.,3.))-.5)))+sm(.024,.004,abs(r-2.6-.5*(vg(vec2(a*3.,9.))-.5)))*sm(.4,.6,vn(vec2(a*4.,1.))); g.w=max(g.w,max(ray,ri*.8)); g.h-=.010*max(ray,ri); }
+void arena(vec2 p,inout G g,L l){ float r=length(p),a=atan(p.y,p.x),n1=fs(p*.8+9.),n2=vn(p*3.1); if(g.i>.5){ g.w*=.30; g.c*=mix(.62,1.,sm(3.,12.,r+2.*(n1-.5))); /* one great wound in the middle: rays and rings */ float ray=0.; for(int i=0;i<3;i++){ float n=7.+4.*float(i),u=a/6.28318*n+.5*(vg(vec2(r*.55,float(i)*7.))-.5)*2.+float(i)*.37; float w=abs(fract(u)-.5)/n*6.28318*r; ray=max(ray,sm(.030,.004,w)*sm(2.2+3.*h11(floor(u)+float(i)*9.)+2.*float(i),1.,r)*sm(.15,.5,r)); } float ri=sm(.028,.004,abs(r-1.25-.30*(vg(vec2(a*2.,3.))-.5)))+sm(.024,.004,abs(r-2.6-.5*(vg(vec2(a*3.,9.))-.5)))*sm(.4,.6,vn(vec2(a*4.,1.))); g.w=max(g.w,max(ray,ri*.8)); g.h-=.010*max(ray,ri); }
   float up=sm(12.4,14.1,r+.7*(n1-.5)); heave(g,p,-.30+.80*up*(.62+.8*vg(p*.55+3.)),.95,.52,-.02); }
 `, `
 /* the Telescope Platform: four meridians and a ring of degrees in brass; a dais of three steps; the seats of the two vanes and of their windbreaks; a parapet, half fallen */
@@ -311,7 +311,7 @@ vec3 lights(vec2 q){ vec2 w=q+.9*vec2(vg(q*.21+3.),vg(q*.21+17.)); float x=w.x*.
 vec4 depth_(vec2 p){ float cs=0.,wb=.05*(vn(p*3.7)-.5),jt=vn(p*41.)-.5; for(int i=1;i<23;i++){ float t=float(i)+jt; float d=.0011*t*t+.014*t; float v=W(p+vec2(wb*d*4.+.10*d,-.66*d)).z; cs+=v*exp(-2.4*d); } cs*=.105*(.35+.95*vn(vec2(p.x*7.,p.y*1.6)));
   /* strings of bubbles, each with its own foot */ float bu=0.; for(int k=0;k<2;k++){ float f=k==0?2.7:4.6; vec2 q=vec2(p.x*f,p.y*f*.55+float(k)*4.); vec2 c=vec2(floor(q.x),floor(q.y)); float h=h21(c+float(k)*17.+3.); if(h<(k==0?.88:.86))continue; vec2 o=vec2(c.x+.3+.4*h11(h*91.),0.); float y=fract(q.y)*6.,i=floor(y),r=(.13+.16*h11(h*37.+i))*(1.-i/9.)*(k==0?1.:.8); vec2 e=vec2((q.x-o.x+.10*(h11(i+h*9.)-.5)),(fract(y)-.5)*.303); float l=length(e); bu=max(bu,(sm(r,r*.55,l)*.45+sm(r*.35,0.,length(e+r*.3))*.9)*step(i,4.+3.*h11(h*5.))*(k==0?.6:.42)); }
   /* what lies buried, a pace down: bent by the ice's skin, broken at every crack, in most places only guessed */
-  vec2 q=p+uZ.z,v=q*.5+.34*(vec2(vg(q*.65+3.),vg(q*.65+12.))-.5)+.10*(vec2(vn(q*2.5+3.),vn(q*2.5+12.))-.5); float id=cel(v+3.).z; vec2 at=p+vec2(0.,-.60)+(vec2(h11(id*31.),h11(id*57.))-.5)*.20+.075*(vec2(vn(q*2.1+40.),vn(q*2.1+51.))-.5)+.020*(vec2(vn(q*9.),vn(q*9.+7.))-.5); float cr=sm(.42,.72,vg(q*.36+91.)+.18*(id-.5)),ra=mix(.115,.030,cr),bo=W(at).w*.20; for(int i=0;i<8;i++){ float an=.7854*float(i); bo+=W(at+ra*(i%2==0?1.:.55)*vec2(cos(an),sin(an))).w*.10; } bo*=mix(.46,1.,cr);
+  vec2 q=p+uZ.z,v=q*.5+.34*(vec2(vg(q*.65+3.),vg(q*.65+12.))-.5)+.10*(vec2(vn(q*2.5+3.),vn(q*2.5+12.))-.5); float id=cel(v+3.).z; vec2 at=p+vec2(0.,-.60)+(vec2(h11(id*31.),h11(id*57.))-.5)*.20+.075*(vec2(vn(q*2.1+40.),vn(q*2.1+51.))-.5)+.020*(vec2(vn(q*9.),vn(q*9.+7.))-.5); float cr=sm(.32,.60,vg(q*.36+91.)+.18*(id-.5)),ra=mix(.115,.030,cr),bo=W(at).w*.20; for(int i=0;i<8;i++){ float an=.7854*float(i); bo+=W(at+ra*(i%2==0?1.:.55)*vec2(cos(an),sin(an))).w*.10; } bo*=mix(.62,1.,cr);
   return vec4(cs,bu,bo,fs(p*.42+vec2(70.,33.))); }
 void main(){ vec2 s=uO.xy+vec2(gl_FragCoord.x,uO.w-gl_FragCoord.y)*uO.z; float z=uZ.x,b=z; bool hit=false;
 #if ARENA==3
@@ -363,7 +363,7 @@ void main(){ vec2 s=uO.xy+vec2(gl_FragCoord.x,uO.w-gl_FragCoord.y)*uO.z; float z
 #if SEC==2
   c*=mix(vec3(1.),mix(vec3(.72,.86,1.04),vec3(1.),sm(.45,.95,oc)),so);
 #endif
-  c+=col*aur*sat(n.z*1.3-.2)*mix(.4,1.,oc)*.62;
+  c+=col*aur*sat(n.z*1.3-.2)*mix(.4,1.,oc)*mix(.62,.34,so);
   c+=uP[8]*uP[7]*lit*(.45+.5*pl); /* thin ice lit through */
   /* grains of the crust that throw the light at the eye */ { vec2 gq=(p+uZ.z)*58.; vec2 gi=floor(gq); float gh=h21(gi); if(gh>.9945&&so>.5){ vec2 gf=fract(gq)-.5; float tw=(gh-.9945)/.0055; c+=so*mix(uKey,vec3(1.),.4)*sm(.55,.05,length(gf))*(.25+1.1*tw*tw)*mix(.25,1.,sh)*pl*(1.-under)*(SEC==2?.55:.75); } }
   c+=col*uRim*pow(1.-nv,2.6)*sm(-.1,.7,dot(n,normalize(vec3(.35,-.72,.62))))*.26*oc;
