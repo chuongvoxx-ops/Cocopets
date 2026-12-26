@@ -25,7 +25,7 @@ const AF_CORVANE = (() => {
 
   /* ================= what the surfaces are ================= */
   if (typeof AF_ART !== 'undefined') {
-    const FL = `s.em+=s.f0.w*vec3(.55);if(s.f1.z>.5){float nv=sat(abs(dot(s.n,s.v)));s.em=mix(vec3(.26,.13,.03),vec3(1.5,1.0,.42),pow(1.-nv,1.2))*(.45+.7*fb(s.p*5.+vec3(0.,0.,s.f1.w)));s.a=vec3(0.);s.ro=1.;s.ri=0.;s.me=0.;}`, HURT = `float BR=pow(s.c.g,.4545),hurt=s.f0.y;if(hurt+.004>BR&&BR<.985)s.al=0.;`;
+    const FL = `s.em+=s.f0.w*vec3(.55);if(s.f1.z>.5){float nv=sat(abs(dot(s.n,s.v)));s.em=mix(vec3(.16,.075,.015),vec3(1.05,.62,.20),pow(1.-nv,1.4))*(.45+.7*fb(s.p*5.+vec3(0.,0.,s.f1.w)));s.a=vec3(0.);s.ro=1.;s.ri=0.;s.me=0.;}`, HURT = `float BR=pow(s.c.g,.4545),hurt=s.f0.y;if(hurt+.004>BR&&BR<.985)s.al=0.;`;
     AF_ART.mat(PLUME, { n: 'a feather that is the hand of a clock: slate steel, barbs, a gold edge; uv = (dice + along, across -1..1)', g: `float id=floor(s.q.x),u=fract(s.q.x),v=s.q.y,av=abs(v),h=h11(id*3.7+2.),lt=pow(s.c.r,.4545),a=fb(s.p*4.+id),bb=sin((u*46.+av*13.)*1.6+h*9.)*.5+.5,f=fine(s,16.);
       vec3 c=mix(lin(vec3(.040,.050,.085)),lin(vec3(.155,.185,.275)),sat(a*.9+.35*h-.12+lt*.5));c=mix(c,lin(vec3(.30,.36,.50)),bb*f*.30);c*=1.-.40*sm(.10,.0,av)*.6;c*=mix(.45,1.,sm(.0,.22,u));c=mix(c,lin(vec3(.40,.46,.60)),sm(.55,1.,vn(s.p*vec3(9.,9.,5.)))*.18);
       float w=max(.10,1.1/s.px/.12),gd=sm(1.-w*1.5,1.-w*.7,s.x.x);float tk=step(.62,av)*sm(.10,.03,abs(fract(u*12.)-.5))*step(.25,u)*fine(s,12.);gd=max(gd,tk*.8);vec3 g=mix(lin(vec3(.45,.28,.09)),lin(vec3(1.,.77,.36)),sat(.25+vn(s.p*19.)));c=mix(c,g,gd);
@@ -117,7 +117,7 @@ const AF_CORVANE = (() => {
     t3: { z: 0.22, bp: 0.34, hx: 0.30, hz: -0.75, hp: 0.1, gl: 0.4, cg: 0.8, wg: 0.06, q: 7 }, s3: { z: 0.12, bp: 0.55, hx: 0.62, hz: -1.10, hp: 0.05, gl: 0.7, cg: 0.9, wg: 0.10, q: 16 },
     t4: { bp: -0.10, hx: 0.05, hz: 0.20, hp: 0.6, wg: 0.55, gl: 0.6, cg: 0.8, q: 7 }, s4: { bp: 0.34, hx: 0.42, hz: -1.35, hp: 1.05, wg: 0.80, gl: 0.9, cg: 1.2, pa: 1.2, q: 15 },
     t5: { bp: -0.22, z: -0.04, hx: -0.15, hz: 0.25, hp: -0.7, jw: 0.35, wg: 1, gl: 1.2, cg: 1.4, pa: 1.3, q: 6 }, s5: { z: 0.12, bp: 0.55, hx: 0.62, hz: -1.05, hp: 0.05, gl: 1.1, cg: 1.3, wg: 0.10, q: 18 } };
-  const SEC = [[0.95, 1.05], [1.05, 2.3], [1.3, 1.35], [0.95, 2.0], [1.15, 1.5], [1.6, 3.0]], o3 = [0, 0, 0], d3 = [0, 0, 0], K0 = 1.16, J = Array.from({ length: 4 }, () => [0, 0, 0]), LIE = [0, 0, 0];
+  const SEC = [[0.95, 1.05], [1.05, 2.3], [1.3, 1.35], [0.95, 2.0], [1.15, 1.5], [1.6, 3.0]], o3 = [0, 0, 0], d3 = [0, 0, 0], K0 = 1.27, J = Array.from({ length: 4 }, () => [0, 0, 0]), LIE = [0, 0, 0];
   function solve(S, s, dt, F, sp, snap) {
     const A = F.A, t = S.t, rm = AF_B2.reduce() ? 0.4 : 1, k = S.k, ix = S.ix, u = S.u || 0, tl = k === 'tell' ? ix : -1, st = k === 'strike' ? ix : -1, sd = S.side || 1, P = POSE[tl >= 0 ? 't' + ix : st >= 0 ? 's' + ix : k] || POSE.idle, T = st >= 0 ? u * SEC[ix][1] : 0, br = sin(t * 1.3), hurt = S.hurt || 0;
     let q = P.q, z = P.z || 0, bp = P.bp || 0, hx = P.hx || 0, hz = P.hz || 0, hp = P.hp || 0, jw = P.jw || 0, wg = P.wg || 0, gl = P.gl || 0, cg = P.cg || 0, pa = P.pa == null ? 0.5 : P.pa, hy = 0, hw = 0, up = 0, bw = 0, flung = S.flung || 0, ky = 0.35, flap = 0, still = 0;

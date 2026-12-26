@@ -23,7 +23,7 @@ const SEP_G = (() => {
   const LIVE = {};
   function body(M, c, S, o) { const s = S.st, on = typeof AF_ART !== 'undefined' && AF_ART.sheetOn, L = LIVE[M.id] || (LIVE[M.id] = { slot: NAME, flex: 1, pad: 0.22, px: 0 }); L.pad = o.pad || 0.22;
     if (on && !o.quick && M.info && s.pic != null) { const lie = o.still ? 1 / 24 : 1 / 40; if (S.t - s.pic < lie - 0.004 && S.t >= s.pic) { const l = AF_ART.held(NAME); if (l) { if (M.D.under) M.D.under(c, S, M.info); AF_ART.blit(c, l, S.X, S.Y, S.T, S.alpha); if (M.D.over) M.D.over(c, S, M.info); return true; } } }
-    const m = c.getTransform ? c.getTransform() : null, dev = m ? Math.max(0.3, hyp(m.a, m.b)) : 1, q = on ? glK() * calmStep() : 1; L.px = Math.min(low() ? 52 : 72, S.T * dev, M.box ? 890 / (Math.max(M.box[0], M.box[1]) / M.box[2]) : 1e9) * q; S.live = L; s.pic = S.t; return M.paint(c, S); }
+    const m = c.getTransform ? c.getTransform() : null, dev = m ? Math.max(0.3, hyp(m.a, m.b), hyp(m.c, m.d)) : 1, q = on ? glK() * calmStep() : 1; L.px = Math.min(low() ? 52 : 72, S.T * dev, M.box ? 890 / (Math.max(M.box[0], M.box[1]) / M.box[2]) : 1e9) * q; S.live = L; s.pic = S.t; return M.paint(c, S); }
   /* the buffers of a fight: made once, in the quiet before it */
   let PINNED = null;
   function near(b) { b.own.pinned = 1; if (typeof AF_ART === 'undefined' || !AF_ART.pin || !AF_ART.sheet || !AF_ART.usable()) return; const cv = typeof arcCanvas !== 'undefined' && arcCanvas && arcCanvas.width > 1 ? arcCanvas : null; if (!cv) return; try { const M = AF_B2.MODELS[b.spec.id]; if (M && M.parts) for (const p of M.parts) { p.g.keep = 1; if (AF_ART.sendMesh) AF_ART.sendMesh(p.g); } AF_ART.sheet(cv.width, 768); const w = low() ? 512 : 768; AF_ART.pin({ w, h: w, cw: Math.max(1024, Math.ceil(cv.width / 128) * 128), ch: 768 }); PINNED = b; } catch (e) {} }
@@ -64,9 +64,9 @@ const SEP_G = (() => {
 var SEP_GUARDS = (() => {
   const G = typeof BEL_GUARDS !== 'undefined' ? BEL_GUARDS : null; if (!G || !G.add || !SEP_G) return null;
   const LINES = {
-    halls: { id: 'corvane', nm: { name: 'Corvane the Stopped Sexton', short: 'Corvane', core: '#FFEBC2', cry: ['Tock.', 'Krrr-ock...', 'Dong. Dong.'] }, sub: 'He has buried every hour of this house, and the gate is the last grave he keeps', need: { 3: 3 }, lock: {}, band: 1, life: 0.29, hard: 0.90 },
-    orrery: { id: 'noctapir', nm: { name: 'Noctapir the Dream-Eater', short: 'Noctapir', core: '#FFE0EE', cry: ['Hmmm...', 'Aaah-hmm...', 'Hhhoooo...'] }, sub: 'It sleeps on its feet before the gate, and everything you dream it drinks', need: { 2: 2 }, lock: {}, band: 1, life: 0.265, hard: 0.98 },
-    kennels: { id: 'tesserine', nm: { name: 'Tesserine the Folded Mantis', short: 'Tesserine', core: '#F2F0FF', cry: ['Tk-tk.', 'Shhhk!', 'Krrr-shhhing!'] }, sub: 'Something stands folded in the corner by the gate, and it has more sides than the room', need: {}, lock: {}, band: 1, life: 0.22, hard: 0.80 },
+    halls: { id: 'corvane', nm: { name: 'Corvane the Stopped Sexton', short: 'Corvane', core: '#FFEBC2', cry: ['Tock.', 'Krrr-ock...', 'Dong. Dong.'] }, sub: 'He has buried every hour of this house, and the gate is the last grave he keeps', need: { 3: 3 }, lock: {}, band: 1, life: 0.142, hard: 0.563 },
+    orrery: { id: 'noctapir', nm: { name: 'Noctapir the Dream-Eater', short: 'Noctapir', core: '#FFE0EE', cry: ['Hmmm...', 'Aaah-hmm...', 'Hhhoooo...'] }, sub: 'It sleeps on its feet before the gate, and everything you dream it drinks', need: { 2: 2 }, lock: {}, band: 1, life: 0.121, hard: 0.523 },
+    kennels: { id: 'tesserine', nm: { name: 'Tesserine the Folded Mantis', short: 'Tesserine', core: '#F2F0FF', cry: ['Tk-tk.', 'Shhhk!', 'Krrr-shhhing!'] }, sub: 'Something stands folded in the corner by the gate, and it has more sides than the room', need: { 2: 3 }, lock: {}, band: 1, life: 0.105, hard: 0.488 },
   }, KEY = { 0: 'halls', 4: 'orrery', 7: 'kennels' }, OLD = { hourpet: 'halls', dreampet: 'orrery', kennelpet: 'kennels' };
   G.add(LINES); const KEYS = Object.keys(LINES), nameOf = key => LINES[key].nm;
   const EM = () => { try { return (typeof self !== 'undefined' && self.EVIL_MINI) || null; } catch (e) { return null; } }, SPEC = {};
