@@ -765,7 +765,7 @@ GAMES.dungeon = {
       if (!F.fiend && PB.gap) { let gap = false; for (let i = 0; i < MW * MH && !gap; i++) gap = G[i] === T_GAP; if (gap) jobs.push(() => { try { c.save(); DunWorld.backdrop(c, PB.gap, api.W, api.H, cam.x, cam.y, Tz(), g.t); c.restore(); } catch (e) {} }); }
       if (!F.fiend) { const T = Tz(), x0 = Math.floor(cam.x - api.W / 2 / T) - 1, x1 = Math.ceil(cam.x + api.W / 2 / T) + 1, y0 = Math.floor(cam.y - api.H / 2 / T) - 2, y1 = Math.ceil(cam.y + api.H / 2 / T) + 2;
         const cx0 = Math.max(0, Math.floor(x0 / CH)) - 1, cx1 = Math.min(Math.floor((MW - 1) / CH), Math.floor(x1 / CH)) + 1, cy0 = Math.max(0, Math.floor(y0 / CH)) - 1, cy1 = Math.min(Math.floor((MH - 1) / CH), Math.floor(y1 / CH)) + 1;
-        for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) jobs.push(() => { if (chunks.size < CHUNK_MAX - 2) try { getChunk(cx, cy, true); } catch (e) {} }); }
+        for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) jobs.push(() => { if (typeof HD !== 'undefined' && HD.lays()) return; /* vNEXT HD: (the rift's own part keeps its ground: 381) */ if (chunks.size < CHUNK_MAX - 2) try { getChunk(cx, cy, true); } catch (e) {} }); }
       try { const Rf = F.rift && RIFT_BY_ID[F.rift.id], S = Rf && (F.rift.gate ? RIFT_GATES[F.rift.id] : Rf.stages[F.rift.stage]), FDd = F.fiend && typeof FIEND_DEFS !== 'undefined' ? FIEND_DEFS[F.fiend.id] : null;
         // (gl is asked only by a hook that needs it: reading it wakes GLM, a WebGL context and its program; __GLM_WARM: 0 never, 1 even on a software rasteriser, for tests)
         const P = { F, M, c, T: TS, k: SK(), Tz, mons, reserve: g.reserve || [], rift: RIFT, S, Rf, monPx: (t, el) => (MON[t] ? MON[t].r * (el ? 1.35 : 1) * TS * SK() : 0),
@@ -2334,6 +2334,7 @@ GAMES.dungeon = {
     function prewarm() {
       tileDirty.clear();   // (v447 K: tiles set while the stage was laid out are in the first pictures already)
       if (FD) return;   // v651 HD: (a boss's arena brings its own ground, 20h: these pictures were never shown there and held 15 MB through the fight)
+      if (typeof HD !== 'undefined' && HD.lays()) return;   /* vNEXT HD: (nor where a rift's own part keeps the ground: 381) */
       const T = TS, x0 = Math.floor((cam.x - api.W / 2 / T - 1) / CH), x1 = Math.floor((cam.x + api.W / 2 / T + 1) / CH), y0 = Math.floor((cam.y - api.H / 2 / T - 2) / CH), y1 = Math.floor((cam.y + api.H / 2 / T + 2) / CH);
       for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) getChunk(cx, cy, true);
     }
@@ -2355,7 +2356,7 @@ GAMES.dungeon = {
     const fogMark = (x, y) => { if (!fogBox) fogBox = [x, y, x, y]; else { if (x < fogBox[0]) fogBox[0] = x; if (y < fogBox[1]) fogBox[1] = y; if (x > fogBox[2]) fogBox[2] = x; if (y > fogBox[3]) fogBox[3] = y; } };
     function fogSync() { if (!fogDirty || NOFOG) return; fogDirty = false; const d = fogImg.data;
       if (FOGS === 1) { for (let i = 0; i < MW * MH; i++) if (explored[i]) d[i * 4 + 3] = 0; fogX.putImageData(fogImg, 0, 0); return; }
-      const B = fogBox || [0, 0, MW - 1, MH - 1]; fogBox = null; const cX = x => x < 0 ? 0 : x >= MW ? MW - 1 : x, cY = y => y < 0 ? 0 : y >= MH ? MH - 1 : y, SEEN = typeof HD !== 'undefined' && HD.on('belfry') ? 0.3 : typeof HD !== 'undefined' && (HD.on('dunes') || HD.on('sepulchre') /* v653 HD: (Rift 4's void and sky likewise) */) ? 0.12 : typeof HD !== 'undefined' && HD.on('garden') ? 0.3 /* v650 HD: (the open sky of Rift 2 and 3 likewise: only land not yet seen is hidden) */ : typeof HD !== 'undefined' && HD.on('moon') ? 0 /* v650 HD: (the Gate of Pisces: its frozen sea and sky lie open) */ : 1, raw = (x, y) => { const k = cY(y) * MW + cX(x); return explored[k] ? 0 : G[k] === T_GAP ? SEEN : 1; };   /* v639 HD: (the Belfry's open sea stays readable where nothing was explored; what stands in it stays hidden) */   /* v515 SE: past the map's edge reads as its edge tile (it read as fog: a dark band along the edge, cut off hard where the fog stops, over the open sky) */
+      const B = fogBox || [0, 0, MW - 1, MH - 1]; fogBox = null; const cX = x => x < 0 ? 0 : x >= MW ? MW - 1 : x, cY = y => y < 0 ? 0 : y >= MH ? MH - 1 : y, SEEN = typeof HD !== 'undefined' && HD.on('belfry') ? 0.3 : typeof HD !== 'undefined' && (HD.on('dunes') || HD.on('aurora') /* vNEXT HD */ || HD.on('sepulchre') /* v653 HD: (Rift 4's void and sky likewise) */) ? 0.12 : typeof HD !== 'undefined' && HD.on('garden') ? 0.3 /* v650 HD: (the open sky of Rift 2 and 3 likewise: only land not yet seen is hidden) */ : typeof HD !== 'undefined' && HD.on('moon') ? 0 /* v650 HD: (the Gate of Pisces: its frozen sea and sky lie open) */ : 1, raw = (x, y) => { const k = cY(y) * MW + cX(x); return explored[k] ? 0 : G[k] === T_GAP ? SEEN : 1; };   /* v639 HD: (the Belfry's open sea stays readable where nothing was explored; what stands in it stays hidden) */   /* v515 SE: past the map's edge reads as its edge tile (it read as fog: a dark band along the edge, cut off hard where the fog stops, over the open sky) */
       const x0 = Math.max(0, B[0] - 3), y0 = Math.max(0, B[1] - 3), x1 = Math.min(MW - 1, B[2] + 3), y1 = Math.min(MH - 1, B[3] + 3);
       // two 3 x 3 box passes over the tiles (the first into fogT, the second back into fogA), a margin read round the box
       const at = (A, x, y) => A[cY(y) * MW + cX(x)];
@@ -2402,8 +2403,9 @@ GAMES.dungeon = {
       }
       // ground chunks
       const cx0 = Math.max(0, Math.floor(x0 / CH)), cx1 = Math.min(Math.floor((MW - 1) / CH), Math.floor(x1 / CH)), cy0 = Math.max(0, Math.floor(y0 / CH)), cy1 = Math.min(Math.floor((MH - 1) / CH), Math.floor(y1 / CH));
-      let paints = 0, fresh = 0; ringB = [cx0 - 1, cy0 - 1, cx1 + 1, cy1 + 1];
-      for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+      const hdL = typeof HD !== 'undefined' && HD.on() && HD.lay(c);   /* vNEXT HD: (Rift 5: its ground is whole and kept by 381; no picture of it is made here, none ahead) */
+      let paints = hdL ? 1 : 0, fresh = 0; ringB = [cx0 - 1, cy0 - 1, cx1 + 1, cy1 + 1];
+      for (let cy = hdL ? cy1 + 1 : cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
         const k = cx + ',' + cy, had = chunks.has(k), was = had && stale.has(k), cv = getChunk(cx, cy, paints < ((FR && FR.chunkQuick && FR.chunkQuick()) || (typeof HD !== 'undefined' && HD.on() && HD.quick && HD.quick()) /* v639 HD: (its ground hands over a stand-in and paints in steps: never a hole) */ ? 99 : 3) /* FA: the forest hands over what it has and paints in steps of its own */, fresh < 4);
         if (was && !stale.has(k)) fresh++;
         if (!cv || SKIP.chunks) continue;
