@@ -494,7 +494,7 @@ const WorldMap = (() => {
     const key = JSON.stringify([data.best, data.pets,   /* v480 MG: (no stars: the arcade stages are gone) */ data.seals, data.gates, data.open, data.rlyeh]); if (baked && bakedKey === key) return baked;
     const dpr = window.devicePixelRatio || 1, K = dpr >= 2 ? 2 : 1.4, cv = document.createElement('canvas'); cv.width = Math.round(W * K); cv.height = Math.round(H * K); const c = cv.getContext('2d'); c.scale(K, K); const R = mulberry32(2024);
     // (v381) the ground painted on the GPU when it can be (WorldMapGL), else in 2D as before
-    const GG = gpuGround(data, K, (s, y) => c.drawImage(s, 0, y / K, s.width / K, s.height / K));   /* vNEXT: strip by strip */
+    const GG = gpuGround(data, K, (s, y) => c.drawImage(s, 0, y / K, s.width / K, s.height / K));   /* v651: strip by strip */
     if (!GG) {
     // the sea: deep teal, swells, shallows along every shore
     const sea = c.createLinearGradient(0, 0, W, H); sea.addColorStop(0, '#6FA7A4'); sea.addColorStop(0.5, '#5F9A97'); sea.addColorStop(1, '#4F8C8C'); c.fillStyle = sea; c.fillRect(0, 0, W, H);

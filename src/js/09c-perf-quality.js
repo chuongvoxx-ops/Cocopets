@@ -24,7 +24,7 @@
    once; ~2.5 min (v441 FL: it opens with the film look off, on, and each of its parts alone over the pack of 20 (v442 FM: off, then
    the look laid each way: v440's, A, A softened, B, v441's, and the fringe alone); the busiest phase is
    then repeated with one diagnostic switch each: 1.25 px a point, fewer effects; each put back after); nothing is saved from it (energy given back, the stage left without a result); the results shown with a Copy button. */
-/* ---------- (vNEXT) GQ.ease(): the load governor ----------
+/* ---------- (v651) GQ.ease(): the load governor ----------
    The user (iPhone, Balanced): Sarrukh's fight falls to 10 fps when effects stack up. GQ's Auto needs three seconds of slow frames and works in Auto only; SURGE (below) knows only the painter's layers.
    ease() is one number everybody who paints much may read: 1 while frames are quick; when they are slow it falls within about ten frames to as low as 0.5, and comes back slowly. In every quality mode.
    What reads it: the painter's soft layers (20k6h), the samples of live models (30a2), the earth skills' light and hand (32a, 32b), how many loose pieces are drawn (FXB), the film look's faintest layer (05c).
@@ -65,7 +65,7 @@ const GQ = (() => {
     if (capCh && typeof arc !== 'undefined' && arc.open && arc.mode === 'dungeon' && typeof arcLayout === 'function') arc.relay = true; /* (v633: laid out just before the next drawing, 12-arcade's arcFrame: a canvas sized after it was drawn is empty, and was shown black for a frame) */ }
   /* one drawn arcade frame: its interval (ms since the last drawn one) and the JavaScript time it took; live: the fight is being played */
   function tick(iv, js, live) {
-    if (live && !off()) EASE.feed(iv, js, level() === 3);   /* vNEXT */
+    if (live && !off()) EASE.feed(iv, js, level() === 3);   /* v651 */
     if (off() || !live || hold || mode() !== 'auto') { win.length = 0; busy.length = 0; return; }
     if (settle > 0) { settle--; return; }
     if (!(iv > 0) || iv > 250) return;   // (a hidden tab, a pause, a load: not evidence)
@@ -81,13 +81,13 @@ const GQ = (() => {
     if (A > 0 && room) { if (++good >= upNeed) { good = 0; A--; upAt = performance.now(); apply(); } } else good = 0;
   }
   // paced 30: skip a display frame when the last drawn one was less than ~25 ms ago
-  const pace = (ms, last) => !off() && (level() === 3 || EASE.even /* vNEXT: (only with window.__PACE_BURST) */) && ms - last < 25;
+  const pace = (ms, last) => !off() && (level() === 3 || EASE.even /* v651: (only with window.__PACE_BURST) */) && ms - last < 25;
   /* the Animas' models (02f3..02f6): their pass's resolution in a fight: the quality's factor, and 3/4 under Fewer effects (lowFx: the
      user's own lever for a weak phone); partsK their effect meshes' (already at 0.6 under Fewer effects). Elsewhere (menus) 1 */
   const inFight = () => typeof arc !== 'undefined' && !!arc.game && arc.mode === 'dungeon';
   const animaK = () => (off() || !inFight() ? 1 : GLK[level()] * (typeof st !== 'undefined' && st && st.lowFx ? 0.75 : 1)), partsK = () => (off() || !inFight() ? 1 : GLK[level()]);
-  return { tick, pace, ease: () => (off() ? 1 : EASE.value()) /* vNEXT */, apply, level, mode, animaK, partsK, name: () => (mode() === 'auto' ? 'Auto: ' : '') + NAMES[level()], cap: () => CAP[level()], fgK: () => FGK[level()], glK: () => (off() ? 1 : GLK[level()]),
-    set hold(v) { hold = !!v; }, get hold() { return hold; }, reset() { EASE.reset(); /* vNEXT */ A = 0; win.length = 0; busy.length = 0; bad = good = 0; upNeed = 12; chk = null; noDown = -1e9; apply(); }, get A() { return A; }, set A(v) { A = Math.max(0, Math.min(3, v | 0)); chk = null; apply(); }, NAMES };
+  return { tick, pace, ease: () => (off() ? 1 : EASE.value()) /* v651 */, apply, level, mode, animaK, partsK, name: () => (mode() === 'auto' ? 'Auto: ' : '') + NAMES[level()], cap: () => CAP[level()], fgK: () => FGK[level()], glK: () => (off() ? 1 : GLK[level()]),
+    set hold(v) { hold = !!v; }, get hold() { return hold; }, reset() { EASE.reset(); /* v651 */ A = 0; win.length = 0; busy.length = 0; bad = good = 0; upNeed = 12; chk = null; noDown = -1e9; apply(); }, get A() { return A; }, set A(v) { A = Math.max(0, Math.min(3, v | 0)); chk = null; apply(); }, NAMES };
 })();
 
 const PERF = (() => {
@@ -95,9 +95,9 @@ const PERF = (() => {
   let cp = 0, cpF = 0, cpAcc = 0;   // (GPU layers copied onto the canvas: this frame, the last frame, a running sum for the benchmark)
   /* the arcade's drawn frame: its timestamp and its JavaScript parts (update, drawing, the lens) */
   function frame(ms, upd, draw, post) { const iv = last ? ms - last : 0; last = ms; IV[head] = iv; JS[head * 3] = upd; JS[head * 3 + 1] = draw; JS[head * 3 + 2] = post; head = (head + 1) % N; if (n < N) n++;
-    cpF = cp; cpAcc += cp; cp = 0; if (W.on) { if (st.fps && st.fpsD) watchFrame(iv, upd + draw + post); else watch(false); } /* vNEXT */ if (B) benchFrame(iv, upd, draw, post); return iv; }
+    cpF = cp; cpAcc += cp; cp = 0; if (W.on) { if (st.fps && st.fpsD) watchFrame(iv, upd + draw + post); else watch(false); } /* v651 */ if (B) benchFrame(iv, upd, draw, post); return iv; }
   const copy = () => { cp++; };
-  /* ---- (vNEXT) what a slow moment consists of: only while the detailed readout is on (st.fpsD; the counting itself costs a little then) ----
+  /* ---- (v651) what a slow moment consists of: only while the detailed readout is on (st.fpsD; the counting itself costs a little then) ----
      GL n×s  WebGL canvases copied onto a 2D one this frame, each after new GL work (a wait), and the screens they hold (the whole canvas comes over, not the box drawn)
      2D n×s  2D canvases written and then drawn in the same frame (Safari copies them whole), in screens
      The worst frame of the last ten seconds is kept (a screenshot is always late): its time, its script time, these counts, and which skills were out */
@@ -126,14 +126,14 @@ const PERF = (() => {
       for (const m of D.mons) { if (m.dead) continue; o.foes++; if (a && m.x > a[0] - 1 && m.x < b[0] + 1 && m.y > a[1] - 1 && m.y < b[1] + 2) o.vis++; }
       o.shots = (D.shots ? D.shots.length : 0) + (D.eshots ? D.eshots.length : 0); o.parts = D.parts ? D.parts.length : 0; o.labels = D.texts ? D.texts.length : 0; } catch (e) {}
     return o; }
-  function lines() { watch(!!(typeof st !== 'undefined' && st && st.fps && st.fpsD && typeof arc !== 'undefined' && arc.open && arc.mode === 'dungeon'));   /* vNEXT */
+  function lines() { watch(!!(typeof st !== 'undefined' && st && st.fps && st.fpsD && typeof arc !== 'undefined' && arc.open && arc.mode === 'dungeon'));   /* v651 */
     const s = stats(5000), sc = scene(), cv = typeof arcCanvas !== 'undefined' ? arcCanvas : null, mem = performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(0) + ' MB' : 'n/a';
     return [`med ${s.med.toFixed(1)} · p95 ${s.p95.toFixed(1)} ms · >33ms ${s.o33} · >50ms ${s.o50} (5 s)`,
       `CPU (JS) sim ${s.upd.toFixed(1)} · draw ${s.draw.toFixed(1)} · lens ${s.post.toFixed(1)} ms · GPU n/a`,
       `foes ${sc.foes} (${sc.vis} on screen) · shots ${sc.shots} · parts ${sc.parts} · labels ${sc.labels}`,
       `canvas ${cv ? cv.width + '×' + cv.height : '-'} @${typeof arc !== 'undefined' ? (+arc.dpr).toFixed(2) : '-'} · GL copies ${cpF}/frame`,
       FXB.line(),   /* v440 SQ: the cosmetic budget (used / limit, items thinned) */
-      `quality ${GQ.name()}${typeof st !== 'undefined' && st && st.lowFx ? ' · fewer effects' : ''} · heap ${mem}`].concat(stackLines() /* vNEXT */).join('\n'); }
+      `quality ${GQ.name()}${typeof st !== 'undefined' && st && st.lowFx ? ' · fewer effects' : ''} · heap ${mem}`].concat(stackLines() /* v651 */).join('\n'); }
 
   /* ---- the benchmark ---- */
   let B = null;
@@ -265,7 +265,7 @@ const PERF = (() => {
     sz('glow', () => glowCache); sz('fx', () => fxCache); sz('sized', () => sizedCache); sz('sizedSeen', () => sizedSeen); try { o.sizedMpx = +(sizedPx / 1e6).toFixed(2); } catch (e) {}
     sz('text', () => TEXT_PICS); sz('textFree', () => TEXT_FREE); sz('mcImg', () => MC_IMG); sz('mcCv', () => MC_CV); sz('llImg', () => LL_IMG); sz('llCv', () => LL_CV); sz('petImg', () => petImgCache); sz('shade', () => shadeCache); sz('monPort', () => monPortraits); sz('bossPort', () => bossPortraits); sz('hubGeo', () => hubGeoCache);
     return o; }
-  return { frame, copy, watch, get stack() { return W; } /* vNEXT */, stats, lines, bench, benchTick, mem /* v440 SQ */, get bench_on() { return !!B; }, get on() { return !!B; }, get cpF() { return cpF; }, get cpAcc() { return cpAcc; }, get B() { return B; } };
+  return { frame, copy, watch, get stack() { return W; } /* v651 */, stats, lines, bench, benchTick, mem /* v440 SQ */, get bench_on() { return !!B; }, get on() { return !!B; }, get cpF() { return cpF; }, get cpAcc() { return cpAcc; }, get B() { return B; } };
 })();
 /* ---------- (v440 SQ) FXB: one shared budget for decorative effects ----------
    The fights' cost grows with how much soft, transparent picture is laid over the screen at once: the painter's GPU layers (FGFX:
@@ -326,7 +326,7 @@ const FXB = (() => {
   const own = () => { hs = (Math.imul(hs, 1664525) + 1013904223) >>> 0; return hs / 4294967296; };
   /* the top of a fight's frame (20b draw): W, H the view (css px); the targets for this frame from the last one's demand */
   function begin(W, H) { const was = on; on = !off(); fr = performance.now(); for (let t = 0; t < 3; t++) { if (was) DP[t] = DEM[t]; DEM[t] = 0; } nP = n; cutP = cut; n = 0; cut = 0;   /* (a frame drawn with the budget off measured nothing: the last measure kept) */
-    let L = 9; try { L = window.__FXB_LIMIT > 0 ? window.__FXB_LIMIT : LIM[typeof GQ !== 'undefined' ? GQ.level() : 0]; } catch (e) {} if (SURGE.step) L *= SURGE.step > 1 ? 0.55 : 0.75;   /* v643: fewer small decorations too while a pile is on */ { const e = typeof GQ !== 'undefined' && GQ.ease ? GQ.ease() : 1; if (e < 1) L *= 0.2 + 0.8 * e; } /* vNEXT */ lim = L;
+    let L = 9; try { L = window.__FXB_LIMIT > 0 ? window.__FXB_LIMIT : LIM[typeof GQ !== 'undefined' ? GQ.level() : 0]; } catch (e) {} if (SURGE.step) L *= SURGE.step > 1 ? 0.55 : 0.75;   /* v643: fewer small decorations too while a pile is on */ { const e = typeof GQ !== 'undefined' && GQ.ease ? GQ.ease() : 1; if (e < 1) L *= 0.2 + 0.8 * e; } /* v651 */ lim = L;
     let e = 0; try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX, cv = typeof arcCanvas !== 'undefined' ? arcCanvas : null; if (F && F.stats && cv) { e = (F.stats.cpxF || 0) / Math.max(1, cv.width * cv.height); F.stats.cpxF = 0; } } catch (er) {}
     ess = e; used = ess + DP[0] + DP[1] + DP[2]; area = Math.max(1, W * H); cx = W / 2; cy = H / 2; rd = 1 / Math.max(1, Math.hypot(cx, cy));
     let over = on ? used - lim : 0;
@@ -339,4 +339,4 @@ const FXB = (() => {
   const keep = (o, tier, px2, x, y, a) => keepH(o.__fh != null ? o.__fh : (o.__fh = own()), tier, px2, x, y, a);
   return { begin, keep, keepH, get on() { return on && performance.now() - fr < 500; } /* (only within a fight's frames: a picture drawn elsewhere, a studio, a menu, is never thinned) */, get k() { return K; }, get ess() { return ess; }, line() { return `fx ${used.toFixed(1)}/${+lim.toFixed(1)} scr (layers ${ess.toFixed(1)}) · thinned ${cutP}/${nP}${on && K[0] < 0.999 ? ' · ' + K.map(v => Math.round(v * 100)).join('/') + '%' : ''}${on ? '' : ' · off'}${SURGE.step ? ' · pile ' + Math.round(SURGE.k() * 100) + '%' : ''}`; }, state: () => ({ on, lim, ess, used, n, cut, nP, cutP, k: K.slice(), dem: DP.slice() }) };
 })();
-if (typeof self !== 'undefined') { self.GQ = GQ; self.PERF = PERF; self.FXB = FXB; self.SURGE = SURGE; self.EASE = EASE; /* vNEXT */ /* v440 SQ */ }
+if (typeof self !== 'undefined') { self.GQ = GQ; self.PERF = PERF; self.FXB = FXB; self.SURGE = SURGE; self.EASE = EASE; /* v651 */ /* v440 SQ */ }

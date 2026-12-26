@@ -41,7 +41,7 @@ var LEVI_HD = (() => {
       vents: [scr(N.jv0.o), scr(N.jv1.o)], thr: [scr(N.je0.o), scr(N.je1.o)], turb: [0, 3, 1, 4, 2, 5].map(i => scr(N['jt' + i].o)), wake: [m0, scr(N.head.o), scr(N.v1.o), scr(N.v5.o), scr(N.v11.o), scr(N.hub.o)], spineTop: scr(at(N, 'v1', add(HDLV.rest().v1.o, [0, 0, 1.9]))), hairTips: [1, 4, 7, 9, 11].map(i => scr(N['htip' + i])), mid: scr(N.at([0, 0, 3.2])), belly: scr(N.at([0.5, 0, 1.3])), bb: b, unit: K }; }
   const dev = c => { const m = c.getTransform ? c.getTransform() : null; return m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1; };
 
-  let IDS = 0;   /* vNEXT */
+  let IDS = 0;   /* v651 */
   function draw(c, o) {
     if (!on()) return null; const inst = o.inst || null, P = o.P, q = o.K * (o.scale || 1) / K1, lv = inst || q * dev(c) < 95 ? 1 : 0, gone = (P.spill || 0) > 0.985;
     try {
@@ -50,7 +50,7 @@ var LEVI_HD = (() => {
       const t0 = now(), N = HDLV.pose(P), r = out(o, N, P, q), alpha = o.alpha == null ? 1 : o.alpha;
       if (alpha > 0.004 && !gone && q > 0.5) { const d = dev(c) * (inst && typeof GQ !== 'undefined' ? GQ.animaK() : 1), span = Math.max(r.bb[2] - r.bb[0], r.bb[3] - r.bb[1]) * 1.15 / q, px = Math.max(12, Math.min(q * d, (inst ? 1100 : 1700) / Math.max(1, span)));
         const props = P.props && P.props.length ? P.props.map(p => ({ x: (p.x - o.X) / q, y: (p.y - o.Y) / (q * SE), s: p.s, h: p.h, a: p.a, spin: p.spin })) : null, it = HDLV.items(P, { view: VIEW, lv, N, props });
-        const l = AF_ART.live(it, { px, pitch: PITCH, light: inst ? HDLV.LIGHT1 : HDLV.LIGHT, shadow: 0, ink: 0.55, inkFire: 1, t: (P.t || 0) % 600, sky: inst ? 0 : 1, ss: inst ? 1.6 : 2, wait: !inst, slot: inst && !o.into ? 'levi body ' + (inst.hdId || (inst.hdId = ++IDS)) : null, first: 1, flex: inst ? 1 : 0 /* vNEXT: (30a2, the sheet) */, into: o.into || null /* vNEXT: into a texture of Exodus's own (35d2): one body, laid under the water and over it, no copy */ });
+        const l = AF_ART.live(it, { px, pitch: PITCH, light: inst ? HDLV.LIGHT1 : HDLV.LIGHT, shadow: 0, ink: 0.55, inkFire: 1, t: (P.t || 0) % 600, sky: inst ? 0 : 1, ss: inst ? 1.6 : 2, wait: !inst, slot: inst && !o.into ? 'levi body ' + (inst.hdId || (inst.hdId = ++IDS)) : null, first: 1, flex: inst ? 1 : 0 /* v651: (30a2, the sheet) */, into: o.into || null /* v651: into a texture of Exodus's own (35d2): one body, laid under the water and over it, no copy */ });
         if (!l) { if (inst) stats.fell++; return null; } c.save(); c.imageSmoothingEnabled = true; if (!o.into) AF_ART.blit(c, l, o.X, o.Y, q, alpha); c.restore(); stats.W = l.sw; stats.H = l.sh; r.bb = [o.X - l.ax * q / l.k, o.Y - l.ay * q / l.k, o.X + (l.sw - l.ax) * q / l.k, o.Y + (l.sh - l.ay) * q / l.k]; if (o.into) { o.into.sw = l.sw; o.into.sh = l.sh; o.into.bb = r.bb; o.into.on = 1; } } else if (o.into) o.into.on = 0;
       stats.ms = stats.ms * 0.9 + (now() - t0) * 0.1; stats.n++; if (bad && now() - badAt > 20000) bad = 0; if (inst && !AF_ART.staged) AF_ART.pump(2); return r;
     } catch (e) { fail(e); return null; }

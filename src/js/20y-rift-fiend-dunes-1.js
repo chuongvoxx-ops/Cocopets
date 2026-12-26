@@ -272,7 +272,7 @@ RiftFiend.define({ id: 'sarrukh', name: 'Sarrukh', title: 'The Bloom Serpent', c
       spireWord(c, FX, o, X, Y, T); }
     c.restore(); }
   // (v433 DA) its word while the worm is under (the 2D spire's and the GPU spire's)
-  function spireWord(c, FX, o, X, Y, T) { const M = FX.mem; if (!(M.mode === 'under' && FX.m && !(FX.m.stunT > 0) && FX.m.act !== 'enter')) return; if (S3() && S3().word && S3().word(c, X, Y, T)) return; /* vNEXT: (346b: a picture of it; three texts stroked afresh each frame) */
+  function spireWord(c, FX, o, X, Y, T) { const M = FX.mem; if (!(M.mode === 'under' && FX.m && !(FX.m.stunT > 0) && FX.m.act !== 'enter')) return; if (S3() && S3().word && S3().word(c, X, Y, T)) return; /* v651: (346b: a picture of it; three texts stroked afresh each frame) */
     c.save(); c.font = `800 ${Math.round(T * 0.26)}px ${arcFont}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = '#FFFFFF'; c.strokeText('RESONATE', X, Y - T * 4.5); c.fillText('RESONATE', X, Y - T * 4.5); c.restore(); }
   /* ---- painting: the wake; Astaroth's serpent wherever it is out of the sand; the bud, its heart and the blades ---- */
   /* (v433 DA) the body as drawn this frame (the 2D painter's and the GPU model's): its points out of the sand or under it, with the

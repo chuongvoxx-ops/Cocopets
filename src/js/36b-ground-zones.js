@@ -1,4 +1,4 @@
-/* ---------- The burning ground and every other zone that lies on the floor (GZONES; vNEXT) ----------
+/* ---------- The burning ground and every other zone that lies on the floor (GZONES; v651) ----------
    The user, after v650: "the fire on the ground effects, remake them with the same graphical fidelity as the rest of the assets of rift 3". Everything here is PICTURE only: who is hurt, where, how much and how
    long is 20b's and 20j's as ever, and a zone's picture fills the circle it works in.
    HOW   materials of the art kit (4140-4149) are baked once into a few small pictures of our own: ground stuffs that repeat every 5 tiles (char, the molten light in it, crust over magma, mire, pool, vapour),

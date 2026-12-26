@@ -1,4 +1,4 @@
-// The zones on the floor in the real game (vNEXT, 36b GZONES): HTML=test.html OUT=dir node tests/_zones-hd.js [rift] [stage] [short]   (through slot-side.sh)
+// The zones on the floor in the real game (v651, 36b GZONES): HTML=test.html OUT=dir node tests/_zones-hd.js [rift] [stage] [short]   (through slot-side.sh)
 // Before (window.__GZONES = 0) and now in the same place: 1, 6 and 15 fires, an enemy's among them, a trail, each other zone; a frame's paint in screens of 390 x 844 at the picture's own sharpness, images, copies of WebGL canvases.
 const { open } = require('./_bw-lib'), fs = require('fs'), path = require('path'); const OUT = process.env.OUT || '/tmp/zones', RIFT = process.argv[2] || 'dunes', S = +process.argv[3] || 0, SHORT = process.argv[4] === 'short'; fs.mkdirSync(OUT, { recursive: true });
 (async () => { const T = await open({ lvl: 30, dpr: +process.env.DPR || 1.5, init: `window.__AF_GL = 1; window.__NG_GL = 1; window.__LOAD_CAP = 1500; window.__RIFT = '${RIFT}';` }), { page, start, runG, errors } = T, t0 = Date.now(); page.setDefaultTimeout(900000); const D = (f, a) => page.evaluate(f, a);

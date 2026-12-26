@@ -1,4 +1,4 @@
-/* ---------- What lies and flies about after a fight: coins, health, mana, food, gems, ore (DROPS; vNEXT) ----------
+/* ---------- What lies and flies about after a fight: coins, health, mana, food, gems, ore (DROPS; v651) ----------
    The user, after v650: the drops were flat ovals with a thick line in rooms that are modelled to the last chip. PICTURE only: what drops, how much of it, how near one must be and how it flies is 20b's as ever.
    HOW   one sheet, 640 x 384 (0.98 MB), made once behind the loading screen: every thing is modelled in its own small shader (4150, 4151: true solids, true reflections, glass one can look into), then it is a plain
          picture for the whole visit. In play a drop is one small drawImage, and one more for its shadow and the gleam it throws on the floor. No gradient, no path, no blend mode, no WebGL copy.

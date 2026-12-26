@@ -1,4 +1,4 @@
-/* ---------- the element REACTIONS and what stands on a monster because of them (vNEXT): the models. How they play is 36a2 ----------
+/* ---------- the element REACTIONS and what stands on a monster because of them (v651): the models. How they play is 36a2 ----------
    The user (v650, his phone): "The purple spikes effects, remake them into the new graphic, they're a remnant of the old build." Modelled, lit pieces of the art kit, baked
    once as pictures and shared by all monsters; no live GL. In every dungeon (the rifts, the Tower), on any ground.
      cage      Gravebind: eight fingers of grave crystal and old bone that burst up round a body and close over it; violet light deep in them; they break and fall to dust

@@ -6,7 +6,7 @@
      crest(c, V, x, y, d, s, al, skip, t, kind)    a crest of sand running out in a ring of radius d;   pour(..) sand falling off something high
      light(x, y, r, col, a, sy) / lights(c, W, H)   one list of soft light a frame, never more than 1.4 screens of it
    V = { sx, sy, T }: the engine's own view.
-   vNEXT, WHAT A PHONE CANNOT HAVE IN PLAY (the user: 10 frames when effects stacked up, 33 whenever he came up): nothing here is made while the fight runs. All that is painted lies in ONE sheet (sheet(): dust, stains,
+   v651, WHAT A PHONE CANNOT HAVE IN PLAY (the user: 10 frames when effects stacked up, 33 whenever he came up): nothing here is made while the fight runs. All that is painted lies in ONE sheet (sheet(): dust, stains,
    falling sand, soft lights, rings, rays, the words) made behind the loading screen; every baked piece is `keep`; the live body has its buffers, its canvas and the canvas it is kept in at their largest size from the
    start (pin()), a budget of pixels (the quality's GQ.glK, less while GQ.ease() says the frames are slow), 40 pictures a second and one copy each; in the quick moves (o.quick) each frame its own, laid straight ---------- */
 const DUN1 = (() => {

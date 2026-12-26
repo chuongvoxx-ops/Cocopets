@@ -30,11 +30,11 @@ var EARTH_HD = (() => {
   /* one step for skill k; full: finish what it asks for (a loading screen). true when all of it is there */
   function step(k, full) { const s = queue(k), d = DEF.get(k); if (s.ok) return true; try { if (s.q.length) { const p = s.q.shift()(); if (p && p.n) { s.pics.push(p); if (full) AF_ART.finish(p); } return false; }
       if (!AF_ART.ready(d.range, !!full)) return false; for (const p of s.pics) if (!p.ready) { if (full) AF_ART.finish(p); if (!p.ready) return false; } if (!NTready()) return false; if (d.pens) for (const P of d.pens) if (!P.ready(!!full)) return false; s.ok = true; return true; } catch (e) { stats.fails++; why = String(e && e.message || e); try { console.warn('Earth HD ' + k + ': ' + why); } catch (q) {} ST.set(k, { q: [], pics: [], ok: false, gen: AF_ART.gen, bad: true }); return true; } }
-  const jobs = (keys, X) => { const L = [() => begin(keys, X)]; for (const k0 of keys) { const k = strip(k0); if (!DEF.has(k)) continue; for (let i = 0; i < 60; i++) L.push(() => { if (ST.has(k)) step(k, true); }); L.push(() => { for (let i = 0; i < 400 && ST.has(k) && !step(k, true); i++); }); } L.push(() => { try { if (held) AF_ART.sheet(arcCanvas.width || 600); } catch (e) {} });   /* vNEXT: the sheet made ahead */ return L; };
+  const jobs = (keys, X) => { const L = [() => begin(keys, X)]; for (const k0 of keys) { const k = strip(k0); if (!DEF.has(k)) continue; for (let i = 0; i < 60; i++) L.push(() => { if (ST.has(k)) step(k, true); }); L.push(() => { for (let i = 0; i < 400 && ST.has(k) && !step(k, true); i++); }); } L.push(() => { try { if (held) AF_ART.sheet(arcCanvas.width || 600); } catch (e) {} });   /* v651: the sheet made ahead */ return L; };
   const want = (keys, X) => { begin(keys, X); };
   /* once a drawn frame: whatever is still wanted a few ms at a time, and the kit's own queue where no stage of its own pumps it */
   /* v648: is the phone behind? two frames in a row later than 21 ms, and for 0.7 s after: what moves is then sampled once a pixel instead of 1.44 times (its size and sharpness on the screen stay) */
-  const LT = { p: 0, n: 0, till: 0 }, late = () => (W1.__EARTH_LATE != null ? !!W1.__EARTH_LATE : now() < LT.till || ease() < 0.75 /* vNEXT */);
+  const LT = { p: 0, n: 0, till: 0 }, late = () => (W1.__EARTH_LATE != null ? !!W1.__EARTH_LATE : now() < LT.till || ease() < 0.75 /* v651 */);
   function frame() { if (!held || !flag()) return; const t0 = now(), gap = t0 - LT.p; LT.p = t0; if (gap > 21 && gap < 250) { if (++LT.n > 1) LT.till = t0 + 700; } else LT.n = 0; let busy = 0; ST.forEach((s, k) => { if (!s.ok && !s.bad && now() - t0 < 2) { busy = 1; step(k, false); } }); if ((busy || AF_ART.queued) && !AF_ART.staged) AF_ART.pump(2); }
   function letGo() { if (!held) return; ST.forEach((s, k) => { try { const d = DEF.get(k); if (d.free) d.free(); } catch (e) {} }); ST.clear(); held = false; AF_ART.release(HOLDER); }
   const on = key => { if (!flag() || !AF_ART.gl || AF_ART.gl.isContextLost()) return false; if (key == null) return true; const s = ST.get(key); return !!(s && s.ok && s.gen === AF_ART.gen); };
@@ -92,16 +92,16 @@ void main(){ float r=length(u),an=atan(u.y,u.x); vec2 dr=u/max(r,1e-4); vec4 c=v
   /* v648: ONE COPY FOR ALL. A phone pays for every copy of the GL canvas onto the game's own; three skills at once made six a frame. Between batch(c) and batchEnd(c) (20k1's loop over the
      effects) the pens' flushes are kept and laid together at the end, in one picture; after(fn): what must lie over that light (the far crystals) is drawn then */
   const BT = { c: null, L: [], M: null, F: [] };
-  const ease = () => (typeof GQ !== 'undefined' && GQ.ease ? GQ.ease() : 1);   /* vNEXT */
-  /* vNEXT: name: its place in the kit's sheet (30a2): the light of all layers comes over in the frame's one copy, a frame late */
-  function run(c, L, M, name) { M = M || BT.M || c.getTransform(); const t0 = now(), gl = AF_ART.gl, d = max(0.25, Math.hypot(M.a, M.b)) * (0.4 + 0.6 * ease()) /* vNEXT */, cv0 = c.canvas, straight = Math.abs(M.b) < 1e-4 && Math.abs(M.c) < 1e-4; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of L) { const b = q.A.bb; x0 = min(x0, b[0]); y0 = min(y0, b[1]); x1 = max(x1, b[2]); y1 = max(y1, b[3]); } const done = () => { for (const q of L) q.open(); if (L === BT.L) L.length = 0; };
+  const ease = () => (typeof GQ !== 'undefined' && GQ.ease ? GQ.ease() : 1);   /* v651 */
+  /* v651: name: its place in the kit's sheet (30a2): the light of all layers comes over in the frame's one copy, a frame late */
+  function run(c, L, M, name) { M = M || BT.M || c.getTransform(); const t0 = now(), gl = AF_ART.gl, d = max(0.25, Math.hypot(M.a, M.b)) * (0.4 + 0.6 * ease()) /* v651 */, cv0 = c.canvas, straight = Math.abs(M.b) < 1e-4 && Math.abs(M.c) < 1e-4; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of L) { const b = q.A.bb; x0 = min(x0, b[0]); y0 = min(y0, b[1]); x1 = max(x1, b[2]); y1 = max(y1, b[3]); } const done = () => { for (const q of L) q.open(); if (L === BT.L) L.length = 0; };
     if (straight) { x0 = max(x0, -M.e / M.a); y0 = max(y0, -M.f / M.d); x1 = min(x1, (cv0.width - M.e) / M.a); y1 = min(y1, (cv0.height - M.f) / M.d); x0 = (Math.floor(x0 * M.a + M.e) - M.e) / M.a; y0 = (Math.floor(y0 * M.d + M.f) - M.f) / M.d; } if (!(x1 > x0 + 1 && y1 > y0 + 1)) { done(); return false; }
     const W = min(2048, Math.ceil((x1 - x0) * d)), H = min(2048, Math.ceil((y1 - y0) * d)), w = W / d, h = H / d; if (stats.count) { for (const q of L) stats.sh += q.sh(x0, y0, x1, y1) * d * d; stats.flush++; }
     const paint = () => { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, NT);
     for (const q of L) { const p = q.prog(false), A = q.A; if (!p) continue; gl.useProgram(p.P.p); gl.uniform1i(p.L.N, 5); gl.bindVertexArray(p.vao); gl.bindBuffer(gl.ARRAY_BUFFER, p.vb); gl.bufferData(gl.ARRAY_BUFFER, A.v.subarray(0, A.n * NF), gl.DYNAMIC_DRAW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, A.i.subarray(0, A.m), gl.DYNAMIC_DRAW); gl.uniform4f(p.L.uV, 2 / w, -2 / h, -1 - 2 * x0 / w, 1 + 2 * y0 / h); gl.uniform1f(p.L.T, q.t % 300); gl.drawElements(gl.TRIANGLES, A.m, gl.UNSIGNED_SHORT, 0); }
     gl.bindVertexArray(null); gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0); };
     c.save(); c.setTransform(M); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; AF_ART.lay(c, straight ? name : null, W, H, x0, y0, w, h, paint); c.restore(); stats.ms = stats.ms * 0.9 + (now() - t0) * 0.1; done(); return true; }
-  const batch = (c, tag) => { if (held && ST.size && W1.__EARTH_BATCH !== 0) { BT.c = c; BT.n = 'earth ' + (tag || 'over'); /* vNEXT */ BT.L.length = 0; BT.F.length = 0; } };
+  const batch = (c, tag) => { if (held && ST.size && W1.__EARTH_BATCH !== 0) { BT.c = c; BT.n = 'earth ' + (tag || 'over'); /* v651 */ BT.L.length = 0; BT.F.length = 0; } };
   function batchEnd(c) { if (BT.c !== c) return; BT.c = null; try { if (BT.L.length) run(c, BT.L, null, BT.n); for (const f of BT.F) { c.save(); f(); c.restore(); } } finally { BT.L.length = 0; BT.F.length = 0; BT.M = null; } }
   const after = (c, f) => { if (BT.c === c && BT.L.length) BT.F.push(f); else f(); };
   function pen(name, kinds) {
@@ -128,6 +128,6 @@ void main(){ float r=length(u),an=atan(u.y,u.x); vec2 dr=u/max(r,1e-4); vec4 c=v
     return { K, quad, box, floor, ribbon, flush, open, ready: wait => !!prog(wait), get n() { return A.m / 6; } }; }
 
   const E = { SE, CE, PITCH, FY: SE, TAU, LIGHT, low, late, pic, get px() { return PX; }, cl: AF_ART.cl, lerp: AF_ART.lerp, sst: AF_ART.sst, h: AF_ART.hsh };
-  return { kit: AF_ART, ease /* vNEXT */, skill, want, jobs, letGo, frame, use, on, finish, pic, pen, batch, batchEnd, after, late, E, LIGHT, SE, CE, PITCH, stats, noiseData, has: k => DEF.has(strip(k)), get why() { return why; }, get held() { return held; }, state: () => [...ST].map(([k, s]) => [k, s.ok, s.q ? s.q.length : -1, s.pics.filter(p => p.ready).length + '/' + s.pics.length, !!s.bad]) };
+  return { kit: AF_ART, ease /* v651 */, skill, want, jobs, letGo, frame, use, on, finish, pic, pen, batch, batchEnd, after, late, E, LIGHT, SE, CE, PITCH, stats, noiseData, has: k => DEF.has(strip(k)), get why() { return why; }, get held() { return held; }, state: () => [...ST].map(([k, s]) => [k, s.ok, s.q ? s.q.length : -1, s.pics.filter(p => p.ready).length + '/' + s.pics.length, !!s.bad]) };
 })();
 if (typeof self !== 'undefined') self.EARTH_HD = EARTH_HD;

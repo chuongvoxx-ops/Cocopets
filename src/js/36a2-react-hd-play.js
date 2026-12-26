@@ -1,4 +1,4 @@
-/* ---------- the element reactions in play (vNEXT): 36a's models as pictures ----------
+/* ---------- the element reactions in play (v651): 36a's models as pictures ----------
    Everything is painted once on the GPU by the art kit (held open here for every dungeon, as an Anima holds it) and shared: a body in a cage or in ice costs three drawImages, a
    mark one, no gradient, no live GL. Nothing here hurts, holds or times anything: it reads what the rules set (m.freeze, m.chill, m.rxCage, m.brittle, m.deathfrost, m.mark,
    m.judge, m.prism, m.curse) and the parts they throw (kinds 'spike', 'iciclefall', 'rockfall', 'hand').

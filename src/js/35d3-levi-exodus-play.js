@@ -1,4 +1,4 @@
-/* ---------- vNEXT · EXODUS, the parting of the sea: the stage ----------
+/* ---------- v651 · EXODUS, the parting of the sea: the stage ----------
    20g9 keeps every rule of it (when, where, whom, how hard) and says only: begin, step, draw. Here his film (35d), the sea, the walls and the breakers (35d2) and the water, spray and
    sounds of every moment are put together. All loose things have dice of their own; nothing here is known to the rules.
      I 0 he rears and dives, the floor breaks open under him into black clear ice over a deep of stars   II 1.1 his shadow under it, cracks running after him, the ice bulging

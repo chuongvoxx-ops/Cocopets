@@ -30,7 +30,7 @@ var AnimaArt = { draw(c, id, k, x, y, size, at, o) { const a = o.inst; a.lvOut =
     dais: s => { DARK = 2; boss(s, 'surge', 1, [2.1], lookM); boss(s, 'sweep', 2, [3.0], mid); boss(s, 'vortex', 2, [3.4], lookM); boss(s, 'prison', 1, [2.95], lookM); boss(s, 'breach', 2, [3.1], (c, S) => { const M = S.mv; if (M) { c.x = M.px * 0.6 + 20.5 * 0.4; c.y = M.py * 0.6 + 14.5 * 0.4; } }); boss(s, 'song', 3, [3.0], lookM); boss(s, 'exodus', 4, [3.5, 5.0], lookM); DARK = 1; },
     powers: s => { party(s, 'surge', [0.4, 0.75, 1.45]); party(s, 'surge', [1.2], true); party(s, 'vortex', [1.1, 2.4]); party(s, 'lament', [1.0, 1.55]); },
     prison: s => { party(s, 'prison', [1.15, 1.48, 1.75, 2.6, 3.62]); party(s, 'vortex', [2.0], true); party(s, 'lament', [1.75], true); party(s, 'prison', [2.2], true); },
-    /* vNEXT: the parting of the sea, eight moments a sheet: exodus1 (descent, shadow, breach), exodus2 (parting, closing, shattering), exodusB (at the gate), exodusC (reduced motion) */
+    /* v651: the parting of the sea, eight moments a sheet: exodus1 (descent, shadow, breach), exodus2 (parting, closing, shattering), exodusB (at the gate), exodusC (reduced motion) */
     exodus1: s => party(s, 'ult', [0.40, 0.72, 0.95, 1.50, 1.86, 2.08, 2.40, 2.74], false, 3, [0, -1.0]),
     exodus2: s => party(s, 'ult', [2.95, 3.60, 4.30, 4.72, 4.88, 5.60, 5.76, 6.20], false, 3, [0, -1.0]),
     exodusT: s => party(s, 'ult', (window.__EXT || '2.0,2.2,3.0,3.3,4.0,4.66,5.2,5.7').split(',').map(Number), false, 3, [0, -1.0]),

@@ -738,7 +738,7 @@ var YUG_PROPS = (() => {
   hookRift();
 
   const API = { piece, sprite: (n, v, P, L) => sprite(n, v, P, true, L), tex, texJobs, warm, release, install, glowsOf, OLD, DEF, TDEF, KINDS, HPK, DEBRIS, BURSTS, BOLTS, LIGHT, BIO_L, LN_OF, PIECES_OF, QL, QO, ql, qo, ready, gpuOK,
-    arcs, bolt, burst, queueBolt, hazard, tellFor, lineTell, steamZone, steams: () => !off() && !!LIVEBIO() && gpuOK() /* vNEXT: (36b leaves a Yuggoth vent's steam to it) */,
+    arcs, bolt, burst, queueBolt, hazard, tellFor, lineTell, steamZone, steams: () => !off() && !!LIVEBIO() && gpuOK() /* v651: (36b leaves a Yuggoth vent's steam to it) */,
     kitx: { lump, prism, plate, disc, box, contact, halo, grit, rivets, floorShard, hullM, darkM, chromeM, copperM, glowGlassM, fungusM, fleshM, boneM, rubberM, ashM, hullT, fleshT, glowAdd, INK, lit, E_VIO, E_TEAL, E_AMB, E_PINK, E_FUNG },
     get live() { return LIVE; }, get base() { return BASE; }, set base(v) { if (v > 2) BASE = Math.round(v); },
     get stats() { return Object.assign({ cached: CACHE.size, textures: TEX.size, texKeys: [...TEX.keys()], bolts: BOLTS.length, px: [...CACHE.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0) + [...TEX.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0) }, STATS); } };

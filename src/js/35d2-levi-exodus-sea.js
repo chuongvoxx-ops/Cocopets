@@ -1,4 +1,4 @@
-/* ---------- vNEXT · EXODUS, the parting of the sea: what it is made of (35d is how he moves, 35d3 the stage that plays it) ----------
+/* ---------- v651 · EXODUS, the parting of the sea: what it is made of (35d is how he moves, 35d3 the stage that plays it) ----------
    LEVI_SEA: three small programs in the art kit's context and the frozen breakers as pictures. All of it is drawn BETWEEN the quads of LEVI_PEN (its call()), so a frame of
    Exodus is still two pictures, one under the monsters and one over them, on the kit's sheet, and one live body (30a2 `into`: it is painted once into a texture of this file's).
      sea(S)     the floor broken open: its own ground stays as floes with thick edges round an irregular rim, between them and in the middle clear black ice over a deep with stars in it;

@@ -1,4 +1,4 @@
-/* ---------- vNEXT · EXODUS, the parting of the sea: how LEVIATHAN moves in it (his film: where he is, how he lies in the air, every gesture; no picture here) ----------
+/* ---------- v651 · EXODUS, the parting of the sea: how LEVIATHAN moves in it (his film: where he is, how he lies in the air, every gesture; no picture here) ----------
    The user: "if you were to remake exodus now, it would move better". The rules (20g9 ultStep: its beats, its blows, his place for the rules) are untouched and know nothing of this:
    the film only says where he is SEEN. Everything he does is ONE line through space, drawn once when Exodus begins, and he runs along it like a train: the skull leads, the
    arches of the spine, the tail and the flukes pass through the same places after it (35a P.dir), so weight and follow-through are in the line itself.

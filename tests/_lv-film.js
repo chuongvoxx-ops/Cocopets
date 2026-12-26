@@ -1,4 +1,4 @@
-// (vNEXT) Exodus's film (35d LEVI_FILM), in node, no picture: from any place, height and turn he may be in when it begins: no jump, no spin, no number missing. usage: node tests/_lv-film.js
+// (v651) Exodus's film (35d LEVI_FILM), in node, no picture: from any place, height and turn he may be in when it begins: no jump, no spin, no number missing. usage: node tests/_lv-film.js
 const fs = require('fs'), path = require('path'), F0 = new Function('window', fs.readFileSync(path.join(__dirname, '../src/js/35d-levi-exodus.js'), 'utf8') + ';return LEVI_FILM;')({}); let bad = 0; const worst = {};
 const put = (k, v, at) => { if (!worst[k] || v > worst[k][0]) worst[k] = [+v.toFixed(3), at]; };
 for (const calm of [0, 1]) for (const f of [1, -1]) for (const y0 of [-0.5, 0, 0.35, 0.62, 1.4, -1.4]) for (const [x, y] of [[-1.2, -2.5], [2.2, -1], [0, 0], [-3, 1.5], [3.4, -3.5]]) for (const rise of [0, 1]) { const yaw = f > 0 ? y0 : Math.PI - y0, F = F0.begin({ x, y, z: 1.9, yaw, f, u: 0.4, calm, P: { t: 1, ora: {} }, rise: rise ? { x: 1.5, y: -2, z: 1.9, yaw: 0.35 } : null }), id = JSON.stringify([calm, f, y0, x, y, rise]); let p = null;

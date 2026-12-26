@@ -30,7 +30,7 @@ const DunReact = (() => {
   }
   const TAU = Math.PI * 2, MARK_T = 9, CORE_MAX = 3;
   function create(X) {
-    const RXH = typeof REACT_HD !== 'undefined' ? REACT_HD : null; if (RXH) RXH.attach(X);   /* vNEXT: the reactions' modelled pictures (36a2): each call answers false where they cannot be had, and the old drawing stands */
+    const RXH = typeof REACT_HD !== 'undefined' ? REACT_HD : null; if (RXH) RXH.attach(X);   /* v651: the reactions' modelled pictures (36a2): each call answers false where they cannot be had, and the old drawing stands */
     const me = X.me, g = X.g, mons = X.mons, zones = [], cores = [], S = { cdHeal: 0, cdShield: 0, cdSanct: 0, sanct: null, count: 0, last: '' };
     const atk = () => X.ST().atk;
     const near = (x, y, r, skip) => mons.filter(m => !m.dead && m !== skip && !m.fobj && Math.hypot(m.x - x, m.y - y) < r + m.r);
@@ -83,7 +83,7 @@ const DunReact = (() => {
         case 'Miasma': label(m, R); zone({ kind: 'miasma', x: m.x, y: m.y, r: 1.9, life: 5, tick: 0.5, d: A * 0.5, col: '#7A3AA8', healLeft: X.ST().hp * 0.08 }); break;
         case 'Deathfrost': m.chill = Math.max(m.chill, 4); m.deathfrost = { t: 2.5, d: A * 2.2 }; label(m, R); break;
         case 'Soulshock': label(m, R); dmg(m, A * 1.4, 'dark', { stun: 1.2 }); if (!boss) { m.cd = (m.cd || 0) + 1.2; m.laser = null; } stagger(32); X.ring(m.x, m.y, 0.2, 1.6, 0.3, '#D08AFF', 0.15); break;
-        case 'Gravebind': label(m, R); if (boss) stagger(30); else { m.freeze = Math.max(m.freeze, 2.5); m.rooted = 2.5; } if (RXH && (boss ? RXH.ringOf(m, 'grave', 10, 0.95, 1.6) : RXH.cage(m))) break;   /* vNEXT: a cage of grave crystal and bone (the user: "remake the purple spikes") */ for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; X.part({ kind: 'spike', x: m.x + Math.cos(a) * m.r * 1.3, y: m.y + Math.sin(a) * m.r * 0.8, vx: 0, vy: 0, life: 1.6, max: 1.6, size: 0.8, color: '#3B2F63' }); } break;
+        case 'Gravebind': label(m, R); if (boss) stagger(30); else { m.freeze = Math.max(m.freeze, 2.5); m.rooted = 2.5; } if (RXH && (boss ? RXH.ringOf(m, 'grave', 10, 0.95, 1.6) : RXH.cage(m))) break;   /* v651: a cage of grave crystal and bone (the user: "remake the purple spikes") */ for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; X.part({ kind: 'spike', x: m.x + Math.cos(a) * m.r * 1.3, y: m.y + Math.sin(a) * m.r * 0.8, vx: 0, vy: 0, life: 1.6, max: 1.6, size: 0.8, color: '#3B2F63' }); } break;
         case 'Dreadstorm': label(m, R); zone({ kind: 'vortex', x: m.x, y: m.y, r: 3.2, life: 3, tick: 0.5, d: A * 0.3, col: '#8A6AC8' }); near(m.x, m.y, 3.2, m).forEach(q => mark(q, 'dark')); break;
         case 'Eclipse': { label(m, R); if (cores.length >= CORE_MAX) { const c0 = cores.shift(); burstCore(c0, 'early'); } cores.push({ x: m.x, y: m.y, t: 4, ph: Math.random() * TAU }); X.ring(m.x, m.y, 0.2, 1.4, 0.4, '#FFFFFF', 0.2); break; }
       }
@@ -136,7 +136,7 @@ const DunReact = (() => {
       c.fillStyle = gr; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.restore();
     }
     function drawGround(c) {
-      const T = X.Tz(), t = g.t, GZ = self.GZONES ? GZONES.draw(c, 1, zones, null) : false;   /* vNEXT: magma, mire, sand, miasma, vortex, sanctuary as stuffs of their own (36b) */
+      const T = X.Tz(), t = g.t, GZ = self.GZONES ? GZONES.draw(c, 1, zones, null) : false;   /* v651: magma, mire, sand, miasma, vortex, sanctuary as stuffs of their own (36b) */
       if (RXH) RXH.ground(c);
       for (const z of zones) { if (GZ && z.gzOk) continue; const Xp = X.sx(z.x), Y = X.sy(z.y), r = z.r * T, a = Math.min(1, z.age / 0.3, z.life / 0.6); c.save(); c.globalAlpha = a;
         if (z.kind === 'sanct') { softOval(c, Xp, Y, r, 0.7, [[0, 'rgba(255,233,168,.25)'], [0.2, 'rgba(255,233,168,.25)'], [1, 'rgba(255,233,168,0)']]); c.strokeStyle = 'rgba(255,233,168,.7)'; c.lineWidth = 2; c.setLineDash([6, 6]); c.lineDashOffset = -t * 20; c.beginPath(); c.ellipse(Xp, Y, r, r * 0.7, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
@@ -155,7 +155,7 @@ const DunReact = (() => {
       if (RXH) RXH.fx(c);
       for (const m of mons) { if (m.dead || m.fobj || !m.mark && !(m.stagger > 0) && !(m.judge > 0) && !m.prism && !(m.curse > 0)) continue; const Xp = X.sx(m.x), Y = X.sy(m.y) - (m.z || 0) * T * 4 - m.r * T * (1.5 + (m.hdDraw ? m.hdUp || 0 : 0));
         if (!(RXH && RXH.marks(c, m, Xp, Y, T, t)) && m.mark) { const E = E8[m.mark.el], r = Math.max(5, T * 0.2), a = Math.min(1, m.mark.t / 1.5); c.save(); c.globalAlpha = a; c.translate(Xp, Y - r - 4 + Math.sin(t * 4 + m.x) * 2); c.fillStyle = 'rgba(12,9,26,.7)'; c.beginPath(); c.arc(0, 0, r + 2, 0, TAU); c.fill(); c.fillStyle = E.color; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * 0.5; blitSized(c, glowSprite(E.color), -r * 2.2, -r * 2.2, r * 4.4, r * 4.4); c.restore(); }
-        if (m.stagger > 0 && m.fiend) { const w = 60; c.save(); c.fillStyle = '#C89A4E'; GFX.rr(c, Xp - w / 2 - 1.5, Y - 7.5, w + 3, 9, 4.5); c.fill(); c.fillStyle = '#1A1016'; GFX.rr(c, Xp - w / 2, Y - 6, w, 6, 3); c.fill(); const wk = w * Math.min(1, m.stagger / 100); if (wk > 2) { c.fillStyle = '#E8A93A'; GFX.rr(c, Xp - w / 2, Y - 6, wk, 6, Math.min(3, wk / 2)); c.fill(); c.fillStyle = 'rgba(255,246,206,.75)'; c.fillRect(Xp - w / 2 + 2, Y - 5, Math.max(0, wk - 4), 1.6); } c.restore();   /* vNEXT: a brass bar with a lit edge */ } }
+        if (m.stagger > 0 && m.fiend) { const w = 60; c.save(); c.fillStyle = '#C89A4E'; GFX.rr(c, Xp - w / 2 - 1.5, Y - 7.5, w + 3, 9, 4.5); c.fill(); c.fillStyle = '#1A1016'; GFX.rr(c, Xp - w / 2, Y - 6, w, 6, 3); c.fill(); const wk = w * Math.min(1, m.stagger / 100); if (wk > 2) { c.fillStyle = '#E8A93A'; GFX.rr(c, Xp - w / 2, Y - 6, wk, 6, Math.min(3, wk / 2)); c.fill(); c.fillStyle = 'rgba(255,246,206,.75)'; c.fillRect(Xp - w / 2 + 2, Y - 5, Math.max(0, wk - 4), 1.6); } c.restore();   /* v651: a brass bar with a lit edge */ } }
       for (const c0 of cores) { if (RXH && RXH.core(c, c0, X.sx(c0.x), X.sy(c0.y) - T * 0.8, T, t)) continue; const Xp = X.sx(c0.x), Y = X.sy(c0.y) - T * 0.8, r = T * 0.45 * (1 + 0.1 * Math.sin(t * 8 + c0.ph)), u = 1 - c0.t / 4; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6 + u * 0.4; blitSized(c, glowSprite('#B983F5'), Xp - r * 3, Y - r * 3, r * 6, r * 6); c.globalCompositeOperation = 'source-over'; const gr = c.createRadialGradient(Xp, Y, 0, Xp, Y, r); gr.addColorStop(0, '#000000'); gr.addColorStop(0.7, '#1A0A2E'); gr.addColorStop(1, '#FFFFFF'); c.fillStyle = gr; c.beginPath(); c.arc(Xp, Y, r, 0, TAU); c.fill(); c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.beginPath(); c.arc(Xp, Y, r * 1.3, -Math.PI / 2, -Math.PI / 2 + TAU * u); c.stroke(); c.restore(); }
     }
     return { S, zones, cores, onHit, followUps, onDirectHit, inK, petHurtK, update, drawGround, drawFx, onSwitch() {}, addStagger };

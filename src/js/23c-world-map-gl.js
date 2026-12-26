@@ -96,7 +96,7 @@ void main() {
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0); }`;
   let last = null;
   /* o: { W, H (map units), K (pixels per unit), mask, reg, rel, forest: canvases covering the map, into(strip, y) } -> true, or null
-     vNEXT (the user: "after the boss died it also crashed my browser"): the chart is painted anew when a stage is left (31z let it go), and for a moment that held 230 MB more than the chart itself: the mask four
+     v651 (the user: "after the boss died it also crashed my browser"): the chart is painted anew when a stage is left (31z let it go), and for a moment that held 230 MB more than the chart itself: the mask four
      times over in full colour (its canvas, its texture, two blurs), the whole picture in the GL canvas and again in a copy. Now each source canvas is let go as soon as it is sent, what is one number a pixel is
      sent as one byte, the blurs (3 to 5 px wide) are made at half size, and the picture comes out in eight strips straight into the chart: about 60 MB */
   function terrain(o) {
@@ -112,7 +112,7 @@ void main() {
       const PB = prog(FS_BLUR), PC = prog(FS);
       const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       const mw0 = o.mask.width, mh0 = o.mask.height, tex = (src, w, h, one) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        if (src) { const f = one ? gl.LUMINANCE : gl.RGBA; gl.texImage2D(gl.TEXTURE_2D, 0, f, f, gl.UNSIGNED_BYTE, src); src.width = src.height = 1; /* vNEXT */ }   /* (the picture's top row at t = 0: texture coordinates are map units over the map's size) */ else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); return t; };
+        if (src) { const f = one ? gl.LUMINANCE : gl.RGBA; gl.texImage2D(gl.TEXTURE_2D, 0, f, f, gl.UNSIGNED_BYTE, src); src.width = src.height = 1; /* v651 */ }   /* (the picture's top row at t = 0: texture coordinates are map units over the map's size) */ else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); return t; };
       const fbo = t => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('fbo'); return f; };
       const tMask = tex(o.mask, 0, 0, true), tReg = tex(o.reg), tRel = tex(o.rel), tFor = tex(o.forest);
       // the two blurs of the land's outline: a narrow one at the mask's size, a wide one at an eighth of it
@@ -128,7 +128,7 @@ void main() {
       [['uMask', tMask], ['uBN', tBN], ['uBW', tBW], ['uReg', tReg], ['uRel', tRel], ['uFor', tFor]].forEach(([n, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(gl.getUniformLocation(PC, n), i); });
       gl.uniform2f(gl.getUniformLocation(PC, 'uMap'), o.W, o.H); gl.uniform2f(gl.getUniformLocation(PC, 'uOff'), 0, 0); gl.uniform1f(gl.getUniformLocation(PC, 'uSeed'), 3.7);
       for (let i = 0; i < N; i++) { const y0 = i * SH; gl.viewport(0, y0 + SH - PH, PW, PH);   /* (the whole picture's place, of which this canvas is the strip from y0 down) */ gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); o.into(cv, y0); }
-      for (const t of [tMask, tReg, tRel, tFor, tBN, tBW]) gl.deleteTexture(t); if (gl.isContextLost()) { last = 'context lost'; return null; }   /* vNEXT: (given back by name: a lost context need not let go at once) */
+      for (const t of [tMask, tReg, tRel, tFor, tBN, tBW]) gl.deleteTexture(t); if (gl.isContextLost()) { last = 'context lost'; return null; }   /* v651: (given back by name: a lost context need not let go at once) */
       last = 'ok'; return true;
     } catch (e) { last = String(e && e.message || e).slice(0, 300); try { console.warn('WorldMapGL: ' + last); } catch (e2) {} return null; }
     finally { try { const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {} if (cv) { cv.width = cv.height = 1; } }
