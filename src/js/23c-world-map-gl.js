@@ -95,12 +95,15 @@ void main() {
   col = mix(col, col * vec3(1.04, 1.0, 0.9), 0.35);
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0); }`;
   let last = null;
-  /* o: { W, H (map units), K (pixels per unit), mask, reg, rel, forest: canvases covering the map } -> a canvas or null */
+  /* o: { W, H (map units), K (pixels per unit), mask, reg, rel, forest: canvases covering the map, into(strip, y) } -> true, or null
+     vNEXT (the user: "after the boss died it also crashed my browser"): the chart is painted anew when a stage is left (31z let it go), and for a moment that held 230 MB more than the chart itself: the mask four
+     times over in full colour (its canvas, its texture, two blurs), the whole picture in the GL canvas and again in a copy. Now each source canvas is let go as soon as it is sent, what is one number a pixel is
+     sent as one byte, the blurs (3 to 5 px wide) are made at half size, and the picture comes out in eight strips straight into the chart: about 60 MB */
   function terrain(o) {
     let cv = null, gl = null;
     try {
       const PW = Math.round(o.W * o.K), PH = Math.round(o.H * o.K);
-      cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
+      cv = document.createElement('canvas'); const N = 8, SH = Math.ceil(PH / N); cv.width = PW; cv.height = SH;
       gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, premultipliedAlpha: false });
       if (!gl) { last = 'no WebGL'; return null; }
       const mx = gl.getParameter(gl.MAX_TEXTURE_SIZE); if (PW > mx || PH > mx) { last = 'too big'; return null; }
@@ -108,27 +111,25 @@ void main() {
       const prog = fs => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, 'aP'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
       const PB = prog(FS_BLUR), PC = prog(FS);
       const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      const tex = (src, w, h) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        if (src) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);   /* (the picture's top row at t = 0: texture coordinates are map units over the map's size) */ else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); return t; };
+      const mw0 = o.mask.width, mh0 = o.mask.height, tex = (src, w, h, one) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        if (src) { const f = one ? gl.LUMINANCE : gl.RGBA; gl.texImage2D(gl.TEXTURE_2D, 0, f, f, gl.UNSIGNED_BYTE, src); src.width = src.height = 1; /* vNEXT */ }   /* (the picture's top row at t = 0: texture coordinates are map units over the map's size) */ else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); return t; };
       const fbo = t => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('fbo'); return f; };
-      const tMask = tex(o.mask), tReg = tex(o.reg), tRel = tex(o.rel), tFor = tex(o.forest);
+      const tMask = tex(o.mask, 0, 0, true), tReg = tex(o.reg), tRel = tex(o.rel), tFor = tex(o.forest);
       // the two blurs of the land's outline: a narrow one at the mask's size, a wide one at an eighth of it
       const blur = (src, w, h, stepUnits) => { const a = tex(null, w, h), b = tex(null, w, h), fa = fbo(a), fb = fbo(b); gl.useProgram(PB); gl.uniform1i(gl.getUniformLocation(PB, 'uT'), 0); gl.activeTexture(gl.TEXTURE0); gl.viewport(0, 0, w, h);
         const st = stepUnits / o.W;   // the step in texture units across (map units over the map's width)
         gl.bindFramebuffer(gl.FRAMEBUFFER, fa); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform2f(gl.getUniformLocation(PB, 'uDir'), 1, 0); gl.uniform1f(gl.getUniformLocation(PB, 'uStep'), st); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.bindTexture(gl.TEXTURE_2D, a); gl.uniform2f(gl.getUniformLocation(PB, 'uDir'), 0, 1); gl.uniform1f(gl.getUniformLocation(PB, 'uStep'), stepUnits / o.H); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         gl.deleteFramebuffer(fa); gl.deleteFramebuffer(fb); gl.deleteTexture(a); return b; };
-      const mw = o.mask.width, mh = o.mask.height;
-      const tBN = blur(tMask, mw, mh, 0.55), tBW1 = blur(tMask, Math.ceil(mw / 6), Math.ceil(mh / 6), 4.2), tBW = blur(tBW1, Math.ceil(mw / 6), Math.ceil(mh / 6), 4.2);
+      const mw = mw0, mh = mh0, hf = v => Math.ceil(v / 2);
+      const tBN = blur(tMask, hf(mw), hf(mh), 0.55), tBW1 = blur(tMask, Math.ceil(mw / 6), Math.ceil(mh / 6), 4.2), tBW = blur(tBW1, Math.ceil(mw / 6), Math.ceil(mh / 6), 4.2); gl.deleteTexture(tBW1);
       // the picture, in strips (a phone's GPU may stop a single draw that runs too long)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(PC); gl.viewport(0, 0, PW, PH);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(PC);
       [['uMask', tMask], ['uBN', tBN], ['uBW', tBW], ['uReg', tReg], ['uRel', tRel], ['uFor', tFor]].forEach(([n, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(gl.getUniformLocation(PC, n), i); });
       gl.uniform2f(gl.getUniformLocation(PC, 'uMap'), o.W, o.H); gl.uniform2f(gl.getUniformLocation(PC, 'uOff'), 0, 0); gl.uniform1f(gl.getUniformLocation(PC, 'uSeed'), 3.7);
-      gl.enable(gl.SCISSOR_TEST); const N = 8; for (let i = 0; i < N; i++) { const y0 = Math.floor(PH * i / N), y1 = Math.floor(PH * (i + 1) / N); gl.scissor(0, y0, PW, y1 - y0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.flush(); }
-      gl.disable(gl.SCISSOR_TEST); gl.finish();
-      // a copy in a plain 2D canvas, and the GPU's memory given back
-      const out = document.createElement('canvas'); out.width = PW; out.height = PH; out.getContext('2d').drawImage(cv, 0, 0);
-      last = 'ok'; return out;
+      for (let i = 0; i < N; i++) { const y0 = i * SH; gl.viewport(0, y0 + SH - PH, PW, PH);   /* (the whole picture's place, of which this canvas is the strip from y0 down) */ gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); o.into(cv, y0); }
+      for (const t of [tMask, tReg, tRel, tFor, tBN, tBW]) gl.deleteTexture(t); if (gl.isContextLost()) { last = 'context lost'; return null; }   /* vNEXT: (given back by name: a lost context need not let go at once) */
+      last = 'ok'; return true;
     } catch (e) { last = String(e && e.message || e).slice(0, 300); try { console.warn('WorldMapGL: ' + last); } catch (e2) {} return null; }
     finally { try { const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {} if (cv) { cv.width = cv.height = 1; } }
   }
