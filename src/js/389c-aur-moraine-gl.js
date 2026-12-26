@@ -89,8 +89,8 @@ const AF_MORAINE = (() => {
     G.on(BL + 1, () => { const c = [0.50, -0.66, 1.62]; G.sheet((u, v) => { const s = v * 2 - 1, w = 0.10 + 0.24 * pow(u, 0.8); return [c[0] - 0.05 + s * w + 0.10 * u, c[1] + 0.10 * u * u + 0.05 * s * s, c[2] - 0.34 + 0.72 * u - 0.10 * s * s * u]; }, 7, 5, BONE, { out: [0, -1, 0.3] }); G.wire([[0.46, -0.70, 1.32], [0.50, -0.73, 1.60], [0.55, -0.64, 1.92]], u => 0.045 * (1 - 0.4 * u), BONE, 5); });
     /* the coat of the living side: from the belly up, each tier over the one below; long as a skirt below, short on the back */
     const sk = p => (p[1] > 0.12 ? (p[0] > 0.22 ? SK : p[0] > -0.55 ? SK + 1 : SK + 2) : p[1] < -0.12 ? (p[0] > 0.1 ? SK + 3 : SK + 4) : p[0] > 0.6 ? SK + 5 : SK + 6);
-    tier(G, { u0: 0.10, u1: 0.94, a: 2.25, L: 0.66, W: 0.105, n: 24, s: 1, sk, fr: 0.95, ice: 0.42, off: 0.05 });
-    tier(G, { u0: 0.06, u1: 0.95, a: 1.90, L: 0.72, W: 0.110, n: 25, s: 2, sk, fr: 0.85, ice: 0.35, off: 0.12 });
+    tier(G, { u0: 0.10, u1: 0.94, a: 2.25, L: 0.52, W: 0.105, n: 24, s: 1, sk, fr: 0.95, ice: 0.42, off: 0.05 });
+    tier(G, { u0: 0.06, u1: 0.95, a: 1.90, L: 0.60, W: 0.110, n: 25, s: 2, sk, fr: 0.85, ice: 0.35, off: 0.12 });
     tier(G, { u0: 0.05, u1: 0.96, a: 1.56, L: 0.66, W: 0.108, n: 25, s: 3, sk, fr: 0.55, off: 0.16 });
     tier(G, { u0: 0.05, u1: 0.96, a: 1.25, L: 0.56, W: 0.102, n: 25, s: 4, fr: 0.30, off: 0.18 });
     tier(G, { u0: 0.05, u1: 0.95, a: 0.96, L: 0.46, W: 0.098, n: 24, s: 5, fr: 0.18, off: 0.22 });
@@ -98,7 +98,7 @@ const AF_MORAINE = (() => {
     tier(G, { u0: 0.05, u1: 0.93, a: 0.40, L: 0.32, W: 0.092, n: 20, s: 7, fr: 0.10, off: 0.35, back: -1.1 });
     tier(G, { u0: 0.06, u1: 0.92, a: 0.14, L: 0.28, W: 0.090, n: 18, s: 8, fr: 0.10, off: 0.45, back: -1.6 });
     /* under the ice on the other side a thinner hem hangs out below; the breast and the rump all round */
-    tier(G, { u0: 0.16, u1: 0.92, a: -2.55, L: 0.60, W: 0.105, n: 19, s: 9, sk, fr: 1.0, ice: 0.6, off: 0.06 }); tier(G, { u0: 0.20, u1: 0.90, a: -2.30, L: 0.44, W: 0.10, n: 17, s: 10, sk, fr: 1.0, ice: 0.5, off: 0.16 });
+    tier(G, { u0: 0.16, u1: 0.92, a: -2.55, L: 0.48, W: 0.105, n: 19, s: 9, sk, fr: 1.0, ice: 0.6, off: 0.06 }); tier(G, { u0: 0.20, u1: 0.90, a: -2.30, L: 0.44, W: 0.10, n: 17, s: 10, sk, fr: 1.0, ice: 0.5, off: 0.16 });
     for (const [u, L, s0, k] of [[0.985, 0.62, 31, 0.9], [0.955, 0.70, 41, 0.6], [0.92, 0.66, 51, 0.4]]) for (let i = 0; i < 15; i++) { const a = PI + (i - 7) * 0.24, p = skin(u, a, 0.95); G.on(q => [CH, SK + 5, ss(0.1, 0.8, cl(hypot(q[0] - p[0], q[2] - p[2]) / L)) * 0.9], () => lock(G, p, [0.05, 0.12 * sin(-a), -1], [0.9, -sin(a) * 0.6, 0.1], L * (0.8 + 0.4 * hash(i + s0)), 0.105, 0.3 + 0.5 * hash(i * 3 + s0), k * 0.9)); }
     for (const [u, L, s0] of [[0.035, 0.66, 61], [0.07, 0.62, 71], [0.12, 0.52, 81]]) for (let i = 0; i < 17; i++) { const a = (i - 8) / 8 * 2.3, p = skin(u, a, 0.95), o = norm(u, a); if (a < -0.3 && u > 0.1) continue; G.on(q => [HIP, SK + 6, a * a > 1.2 ? ss(0.1, 0.8, cl(hypot(q[0] - p[0], q[2] - p[2]) / L)) * 0.7 : 0], () => lock(G, p, add([-0.30, 0, -1], mul(o, 0.25)), add(o, [-0.2, 0, 0.1]), L * (0.75 + 0.4 * hash(i + s0)), 0.105, 0.25 + 0.55 * hash(i * 3 + s0), 0.2 + 0.4 * abs(a) / 2.3)); }
     /* the snow on his back and hump, over the wool of the living side, up to the ice */
