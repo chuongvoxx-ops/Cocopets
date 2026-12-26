@@ -89,3 +89,15 @@ if (typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.dunes) {
     ranges: c => ['core', 'dunworld', 'dunprops', 'dunmech', 'dunmons'].concat(c.stage === 2 || c.stage === 5 ? 'dunboss1' : c.stage === 8 ? 'dunboss2' : [], typeof DUN_GUARDS !== 'undefined' && DUN_GUARDS ? DUN_GUARDS.ranges(c.stage) : []),
     light: (X, self) => { const S = (self && self.S) || {}, b = S.biome || X.F.biome; return b === 'nightdune' ? 'dunnight' : b === 'mesa' ? 'dunnoon' : 'dundusk'; } });
 }
+/* ---------- the Sepulchre of Borrowed Hours (Rift 4, vNEXT HD): a royal tomb that repeats the same seconds. Its parts are the files 37*: ---------- */
+/* the Clockless Halls: a warm key of old gold in a blue-black tomb, violet in the rims; the Hall in Two Ages: a high white sun on ivory and silver; the Drowsing Orrery: aqua moonlight, dream rose in the rims;
+   the Borrowed Stairs: a cold violet key out of the void (20s4 LIGHT, 20s5) */
+HD.light('sephalls', { l: [-0.60, -0.14, 0.79], key: [1.56, 1.30, 0.92], sky: [0.28, 0.32, 0.52], gnd: [0.24, 0.18, 0.12], rim: [1.02, 0.74, 0.38], shade: [0.09, 0.10, 0.22], ink: [0.03, 0.04, 0.08] });
+HD.light('sepages', { l: [-0.54, -0.14, 0.83], key: [1.58, 1.46, 1.26], sky: [0.52, 0.60, 0.76], gnd: [0.42, 0.34, 0.22], rim: [0.94, 0.80, 0.56], shade: [0.24, 0.22, 0.34], ink: [0.12, 0.10, 0.12] });
+HD.light('seporrery', { l: [-0.60, -0.14, 0.79], key: [1.18, 1.44, 1.46], sky: [0.26, 0.44, 0.56], gnd: [0.12, 0.26, 0.30], rim: [1.02, 0.60, 0.82], shade: [0.05, 0.15, 0.22], ink: [0.02, 0.06, 0.09] });
+HD.light('sepstairs', { l: [-0.60, -0.14, 0.79], key: [1.22, 1.12, 1.56], sky: [0.36, 0.26, 0.64], gnd: [0.18, 0.10, 0.32], rim: [0.92, 0.60, 1.38], shade: [0.11, 0.06, 0.25], ink: [0.04, 0.02, 0.09] });
+if (typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.sepulchre) {
+  HD.rift('sepulchre', { cap: 24e6, /* stages 0, 4, 7 the dungeons (a guard each), 1 the Hour Court, 2 the Borrowed Beast, 5 the Three Statues, 8 the Rolling Hour, 3 Threnn and 6 Vaul (sepboss1), 9 Khyros (sepboss2) */
+    ranges: c => ['core', 'sepworld', 'sepprops', 'sepmech', 'sepmons'].concat(c.stage === 3 || c.stage === 6 ? 'sepboss1' : c.stage === 9 ? 'sepboss2' : [], typeof SEP_GUARDS !== 'undefined' && SEP_GUARDS ? SEP_GUARDS.ranges(c.stage) : []),
+    light: (X, self) => { const S = (self && self.S) || {}, b = S.biome || X.F.biome; return b === 'borrowed' ? 'sepstairs' : b === 'orrery' ? 'seporrery' : b === 'twoages' ? 'sepages' : 'sephalls'; } });
+}

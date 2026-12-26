@@ -42,11 +42,12 @@ var AF_ART = (() => {
   const S = { programs: 0, compileMs: 0, src: 0, bakes: 0, frames: 0, bakeMs: 0, live: 0, tris: 0, flat: 0, fails: 0, why: '' };
   const RANGES = [[0, 39, 'core'], [40, 89, 'flora'], [90, 119, 'sky'], [120, 159, 'mons'], [160, 199, 'boss1'], [200, 239, 'boss2'], [240, 289, 'props']],
     /* v639 HD: the rifts' own (docs/HD-RIFTS.md): 250 numbers a rift, each range a program of its own, made only when its rift is entered (HD.rift's `ranges`) */
-    RIFT_IDS = 300; for (const [r, at] of [['bel', 300], ['gar', 800] /* v649 HD: Rift 2 */, ['dun', 1050] /* v650 HD: Rift 3 */]) for (const [n, a, b] of [['world', 0, 39], ['props', 40, 99], ['mech', 100, 139], ['mons', 140, 179], ['boss1', 180, 214], ['boss2', 215, 249]]) RANGES.push([at + a, at + b, r + n]);
+    RIFT_IDS = 300; for (const [r, at] of [['bel', 300], ['gar', 800] /* v649 HD: Rift 2 */, ['dun', 1050] /* v650 HD: Rift 3 */, ['sep', 1300] /* vNEXT HD: Rift 4 */]) for (const [n, a, b] of [['world', 0, 39], ['props', 40, 99], ['mech', 100, 139], ['mons', 140, 179], ['boss1', 180, 214], ['boss2', 215, 249]]) RANGES.push([at + a, at + b, r + n]);
   RANGES.push([3600, 3639, 'samael']);   /* v646 HD: the Aries Anima (31s1): made only when he is there */
   RANGES.push([3700, 3739, 'earthgh'], [3740, 3779, 'earthmh'], [3780, 3819, 'earthcc']);   /* v647 HD: the Earth skills God's Hand, Mercury's Hammer, Crystal Coronation (32a..32d, docs/EARTH-HD.md): each made only for a pet that wears it */
   RANGES.push([3820, 3859, 'garpavo']);   /* v649 HD: Pavonis the Stained Star, the Glassless Conservatory's guard (339c): made only for that stage */
   RANGES.push([3980, 4019, 'dunashkar'], [4020, 4059, 'duncymbrel'], [4060, 4099, 'dunmorrow']);   /* v650 HD: the three guards of Rift 3's gates (349b..349d): each made only for its stage */
+  RANGES.push([4200, 4239, 'sepguard1'], [4240, 4279, 'sepguard2'], [4280, 4319, 'sepguard3']);   /* vNEXT HD: the three guards of Rift 4's dungeons (379b..379g): each made only for its stage */
   RANGES.push([4100, 4139, 'react']);   /* v651: the element reactions, spikes, frozen monsters (36a): held in every dungeon */
   RANGES.push([3860, 3899, 'levi'], [3900, 3939, 'levifx'], [3940, 3979, 'pisgate']);   /* v650 HD: Leviathan, the Pisces Anima (35a), his powers' ice (35c), the Gate of Pisces (35e): made only where they are */
   const MAX_BONES = 48;
@@ -237,7 +238,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
 
   /* ======================= the core materials 0..39 (anyone may use them; the vertex colour is the base tint) ======================= */
   const MAT = new Map();
-  function mat(id, o) { if (!(id >= 0 && id < 4200 /* v651 (4100 before): reactions 4100-4139 (36a), ground zones 4140-4179 (36b), Exodus 4180-4199 */) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
+  function mat(id, o) { if (!(id >= 0 && id < 4320 /* vNEXT: Rift 4's guards 4200-4319; v651 (4100 before): reactions 4100-4139 (36a), ground zones 4140-4179 (36b), Exodus 4180-4199 */) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
   const rangeOf = id => { for (const r of RANGES) if (id >= r[0] && id <= r[1]) return r[2]; return 'core'; };
   const progs = {};
   const core = (id, n, g, v) => mat(id, { n, g, v });
