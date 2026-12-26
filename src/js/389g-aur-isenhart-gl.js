@@ -1,4 +1,4 @@
-/* ---------- ISENHART, THE LANTERN HART, in three dimensions (Rift 5, vNEXT HD; the rules are 389f's: this is the body behind AF_B2's draw(S)) ----------
+/* ---------- ISENHART, THE LANTERN HART, in three dimensions (Rift 5, v654 HD; the rules are 389f's: this is the body behind AF_B2's draw(S)) ----------
    A white stag taller than a house. His coat is blown snow: long tufts, dark as a storm at their roots and white at their torn tips, streaming back from the breast, the withers and the haunches.
    Face and legs are dark and quiet, the hooves black ice. Antlers of the same black ice branch like lightning, broken at every joint, and on them hang the lanterns of all who were lost in the storm.
      the coat     locks (lock()), each a sheet that frays at its tip and ripples in the wind (its free byte; the vertex shader of COAT); the long hems hang on bones of their own and swing late

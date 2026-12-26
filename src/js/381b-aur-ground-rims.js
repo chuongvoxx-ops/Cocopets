@@ -1,4 +1,4 @@
-/* ---------- HD, the Pale Aurora: what stands on the rims of the three arenas (AUR_RIM; vNEXT HD, docs/HD-RIFTS.md) ----------
+/* ---------- HD, the Pale Aurora: what stands on the rims of the three arenas (AUR_RIM; v654 HD, docs/HD-RIFTS.md) ----------
    True meshes, each painted ONCE onto the finished floor behind the loading screen with its shade in the ground's own low light (381 arenaWhole asks); nothing of them is live in the fight, nothing stands where one can walk.
      thul     the ice cave's wall: leaning slabs of old glacier ice, banded, snow on their heads; curtains of icicles that have grown down to the floor; blocks fallen from the roof. Open in the north: the mouth
      nivora   the platform's parapet: stumps of the gallery's columns, two legs of an arch, half a brass armillary leaning where it fell

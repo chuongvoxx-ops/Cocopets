@@ -1,4 +1,4 @@
-// What HD Ahuul costs, whole act by whole act (vNEXT, aur-boss3; as _sephd-boss3-perf.js):  HTML=/abs/test.html [OUT=/tmp/ap] [SHOT=1] [GQ=balanced] [ONLY=sweep,breath] /home/claude/work/slot-side.sh node tests/_aurhd-boss3-perf.js
+// What HD Ahuul costs, whole act by whole act (v654, aur-boss3; as _sephd-boss3-perf.js):  HTML=/abs/test.html [OUT=/tmp/ap] [SHOT=1] [GQ=balanced] [ONLY=sweep,breath] /home/claude/work/slot-side.sh node tests/_aurhd-boss3-perf.js
 //   Every act is played from its wind-up to its end, a drawn frame each 0.08 s of the fight. Told: paint in screens a frame (all; his own files), GL copies a frame (all; his own), and every thing that must not happen in play,
 //   with who asked: a canvas resized, a texture / renderbuffer / framebuffer made, a program linked, a mesh sent, a picture baked. Wanted: no line IN PLAY. Last: the kit's memory, picture by picture.
 const { open } = require('./_bw-lib'), fs = require('fs'), path = require('path'), R = path.resolve(__dirname, '..');

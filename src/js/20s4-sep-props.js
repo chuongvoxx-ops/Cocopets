@@ -1061,7 +1061,7 @@ var SEP_PROPS = (() => {
   const gpu = c => { try { if (HAS_W && (window.__DUN_GL === 0 || window.__SEPP_GL === 0)) return null; const NM = HAS_W ? window.NIDHOGG_MOVES : null, F = NM && NM.FGFX; if (!F || !F.usable()) return null; return { F, Q: F.begin(c, null) }; } catch (e) { return null; } };
   const gpuEnd = (c, G) => { if (G) try { G.F.flush(c); } catch (e) {} };
   const gpuOK = () => { try { if (HAS_W && (window.__DUN_GL === 0 || window.__SEPP_GL === 0)) return false; const NM = HAS_W ? window.NIDHOGG_MOVES : null; return !!(NM && NM.FGFX && NM.FGFX.usable()); } catch (e) { return false; } };
-  /* vNEXT: HD: nothing is queued that only the painter can draw: the props' glows and the motes are small soft sprites (373a6 `pen`). They were a GL picture of their own every frame, only for these: a whole copy a phone waits for */
+  /* v654: HD: nothing is queued that only the painter can draw: the props' glows and the motes are small soft sprites (373a6 `pen`). They were a GL picture of their own every frame, only for these: a whole copy a phone waits for */
   const NOFL = { flush() {} }, soft2 = () => (HAS_W && window.SOFT_PEN ? window.SOFT_PEN() : null);
   const QL = [], QO = []; let LIVE = null;
   const ql = (fn, a, b, c2, d, e, f, g2, h, i) => { if (QL.length < 500) QL.push([fn, a, b, c2, d, e, f, g2, h, i]); };

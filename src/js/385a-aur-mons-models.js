@@ -1,4 +1,4 @@
-/* ---------- the Pale Aurora's brood as modelled creatures (vNEXT HD, aur-mons): the models. How they play is 385b ----------
+/* ---------- the Pale Aurora's brood as modelled creatures (v654 HD, aur-mons): the models. How they play is 385b ----------
    The same six creatures the rift always had (20s6, 20s6c; 20s6f), each kept by what a player knows it by, made anew:
      scut    the rime scuttler: a low BEETLE of black plates with the aurora in their polish; old GLACIER ICE has grown over its back like a saddle, clear, with snow on it; six jointed
              legs that sink their claws; a lance of ice on its brow that it looses and grows again; GREEN eyes and green light in its seams

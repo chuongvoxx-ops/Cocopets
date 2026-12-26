@@ -1,4 +1,4 @@
-/* ---------- the Pale Aurora in HD: the SKY, the drop, what hangs under the islands, the bridges, the snow in the air (AUR_VOID; vNEXT HD, docs/HD-RIFTS.md) ----------
+/* ---------- the Pale Aurora in HD: the SKY, the drop, what hangs under the islands, the bridges, the snow in the air (AUR_VOID; v654 HD, docs/HD-RIFTS.md) ----------
    Only what is seen. The composition is 20s6e's (the aurora in the outline of a vast open eye, polar peaks, the sea of cloud under a cold moon, the bones of dragons; the ruined domes; the storm and its amber sun).
    Rift 4's plain walking fell to 45 frames on a phone where the void was on the screen. So from the first line:
      THE WORLD  ONE still picture a stage (382a), PER tiles round, closing on itself, painted behind the loading screen and never written to again. It is only MOVED, and laid only where land and undersides leave the screen

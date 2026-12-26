@@ -1,4 +1,4 @@
-// vNEXT HD: Rift 5's ground, what is cut out of a map and how much memory it takes (node, no browser):   node tests/aur-ground-plan.js [maps.js]
+// v654 HD: Rift 5's ground, what is cut out of a map and how much memory it takes (node, no browser):   node tests/aur-ground-plan.js [maps.js]
 const fs = require('fs'), vm = require('vm'), path = require('path'), root = path.join(__dirname, '..', 'src/js'), ctx = { console, Math, Float32Array, Uint8Array, Int16Array, Int32Array, Uint32Array, Uint16Array, Int8Array, Map, Set, WeakMap, performance };
 vm.createContext(ctx); for (const f of ['30a2-forest-artkit.js', '381-aur-ground-land.js', '381-aur-ground.js']) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f }); const G = vm.runInContext('AUR_GROUND', ctx); let bad = 0; const no = (w, m) => { if (!w) { bad++; console.log('BAD', m); } };
 const MAPS = {}; if (process.argv[2]) { const o = { MAPS: null }; vm.runInNewContext(fs.readFileSync(process.argv[2], 'utf8') + ';this.MAPS=MAPS', o); Object.assign(MAPS, o.MAPS); }

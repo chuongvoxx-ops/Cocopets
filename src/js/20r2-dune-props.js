@@ -876,7 +876,7 @@ var DUNE_PROPS = (() => {
     else if (kind === 'menhir') { if (vv) { out.push([-0.32 * m, -0.75, 0.3, CYAN, 'vein'], [0.45 * m, -0.5, 0.24, CYAN, 'vein']); } else out.push([0.06 * m, -0.7, 0.32, CYAN, 'vein'], [0.04 * m, -1.35, 0.26, CYAN, 'vein']); }
     else if (kind === 'glowshroom') { for (const [x, h, r] of SHROOMS[vv]) out.push([x * m, -h - r * 0.15, r * 1.5, (Math.round(x * 10 + h * 7) & 1) ? '#62E6D0' : GREEN, 'cap']); }
     return out; }
-  /* vNEXT: (HD: the glows and motes as soft sprites, 373a6: these two were a GL picture each, every frame) */ const soft2 = c => (HAS_W && !QL.length && !BURSTS.length && window.SOFT_PEN && window.SOFT_PEN() ? window.SOFT_PEN().begin(c) : null);
+  /* v654: (HD: the glows and motes as soft sprites, 373a6: these two were a GL picture each, every frame) */ const soft2 = c => (HAS_W && !QL.length && !BURSTS.length && window.SOFT_PEN && window.SOFT_PEN() ? window.SOFT_PEN().begin(c) : null);
   const gpu = c => { try { if (HAS_W && (window.__DUN_GL === 0 || window.__DPP_GL === 0)) return null; const NM = HAS_W ? window.NIDHOGG_MOVES : null, F = NM && NM.FGFX; if (!F || !F.usable()) return null; return { F, Q: F.begin(c, null) }; } catch (e) { return null; } };
   const gpuEnd = (c, G) => { if (G) try { G.F.flush(c); } catch (e) {} };
   const gpuOK = () => { try { if (HAS_W && (window.__DUN_GL === 0 || window.__DPP_GL === 0)) return false; const NM = HAS_W ? window.NIDHOGG_MOVES : null; return !!(NM && NM.FGFX && NM.FGFX.usable()); } catch (e) { return false; } };

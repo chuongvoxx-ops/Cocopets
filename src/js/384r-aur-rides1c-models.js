@@ -1,4 +1,4 @@
-/* ---------- the Pale Aurora's crossings (vNEXT HD), part 1c: what hangs (the dragon's spine and tail, the hoop of icicles), what throws (telescope, geyser, skull), the aurora; the marks of the play ---------- */
+/* ---------- the Pale Aurora's crossings (v654 HD), part 1c: what hangs (the dragon's spine and tail, the hoop of icicles), what throws (telescope, geyser, skull), the aurora; the marks of the play ---------- */
 (() => {
   const K = AUR_CROSS_KIT; if (!K) return; const { A, V, P, PM, C, M, ICEC, KY, h, shade, mix, phi, sl, F, LL, mesh, over, bead, bar, plank, rope, lantern, rag, BONE, bigVert, DEF, secN, WL } = K, { cl, lerp, sst, rnd, hsh, n3, bez, spline } = A;
   const TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos, abs = Math.abs, pow = Math.pow, max = Math.max, min = Math.min;

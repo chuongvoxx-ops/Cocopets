@@ -246,7 +246,7 @@ var AUR_SKY = (() => {
      fainter near the middle of the screen, where the pet is; a few motes of light drifting with them. lowFx: one ribbon, fainter,
      no motes. One GPU pass of a few quads; nothing painted per frame. */
   const AURC = { glacier: { k: 517, c: ['#6CF08A', '#8CF07A', '#58F0A0'], m: '#D0FFD8', al: 0.45 }, observatory: { k: 517, c: ['#F48AC8', '#C08CFF', '#FFA0C0'], m: '#FFE0F4', al: 0.45 }, whiteout: { k: 519, c: ['#86C4FF', '#A6D6FF', '#74B6F6'], m: null, al: 0.45 } };   /* v541 IR: each land's own aura (the Summit's laid over its white, solid) */
-  function aura(c, X, land) { if (typeof AUR_VOID !== 'undefined' && AUR_VOID && AUR_VOID.on()) return;   /* vNEXT HD: (382: no pass of light over the land) */ const AC = AURC[land] || AURC.glacier; if (moreOff() || !X || !X.g) return; const F = gpuF(); if (!F) return; const W = X.W(), H = X.H(), T = X.Tz(), t = X.g.t, lf = lowFx(); if (!(T > 0) || !(W > 0)) return;
+  function aura(c, X, land) { if (typeof AUR_VOID !== 'undefined' && AUR_VOID && AUR_VOID.on()) return;   /* v654 HD: (382: no pass of light over the land) */ const AC = AURC[land] || AURC.glacier; if (moreOff() || !X || !X.g) return; const F = gpuF(); if (!F) return; const W = X.W(), H = X.H(), T = X.Tz(), t = X.g.t, lf = lowFx(); if (!(T > 0) || !(W > 0)) return;
     const p = 1.25, cX = (W / 2 - X.sx(0)) / T, cY = (H / 2 - X.sy(0)) / T, CW = W * 1.35, CH = H * 0.5, ox = cX * T * p + t * W * 0.012, oy = cY * T * p; let n = 0;
     let Q = null; try { Q = F.begin(c, null); } catch (e) { return; }
     for (let j = Math.floor((oy - H) / CH); j <= Math.floor((oy + H) / CH); j++) for (let i = Math.floor((ox - W) / CW); i <= Math.floor((ox + W) / CW); i++) { if (hh(i, j, 71) > 0.8 || (lf && n >= 1)) continue;
@@ -320,7 +320,7 @@ var AUR_SKY = (() => {
   function release() { const n = CACHE.size; CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); CACHE.clear(); STATS.released += n; }
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__asky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; } }; for (const k in od) f[k] = od[k]; f.__asky = 1; DunWorld.dropProps = f; } catch (e) {} }
   hookRelease();
-  function warm(P) { if (typeof AUR_VOID !== 'undefined' && AUR_VOID && AUR_VOID.on()) return [];   /* vNEXT HD: (382 paints its own) */ if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : null; if (!land || P.F.fiend) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
+  function warm(P) { if (typeof AUR_VOID !== 'undefined' && AUR_VOID && AUR_VOID.on()) return [];   /* v654 HD: (382 paints its own) */ if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : null; if (!land || P.F.fiend) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     job(() => rangeStrip(land, 'range2', sP(T * k))); job(() => rangeStrip(land, 'range', sP(T * k))); job(() => seaStrip(land, sP(T * k))); if (L.stars) job(() => starTile(land, Math.min(2, k)));
     for (const layer of ['far', 'near']) job(() => farTile(land, layer, Math.min(layer === 'far' ? 18 : 24, pP(T * FAR[layer].z * k))));   /* v536 AU */
     for (const it of L.isles) { job(() => isle(land, it.v, pP(T * k * it.s))); if (it.prop && HAS_W && window.AUR_PROPS) job(() => window.AUR_PROPS.sprite(it.prop, it.pv || 0, Math.round(T * k * it.s * 0.7), L.L)); }
@@ -336,7 +336,7 @@ var AUR_SKY = (() => {
      overlay and a soft light, so it carries the land's detail and light at Rift 03 / 04's grain without changing what it shows */
   const LN = { thul: 'glacier', nivora: 'obs', ahuul: 'white' };
   function wrapGround(id) { try { const D = typeof FIEND_DEFS !== 'undefined' && FIEND_DEFS[id]; if (!D || D.__askyg || typeof D.paintGround !== 'function') return; D.__askyg = 1; const og = D.paintGround;
-      D.paintGround = function (c, A2) { const r = og.apply(this, arguments); if (typeof AUR_GROUND !== 'undefined' && AUR_GROUND && AUR_GROUND.on() || /* vNEXT HD: (381's floor: nothing is laid over it) */ off() || !(HAS_W && window.AUR_PROPS && window.BELPROPS)) return r;
+      D.paintGround = function (c, A2) { const r = og.apply(this, arguments); if (typeof AUR_GROUND !== 'undefined' && AUR_GROUND && AUR_GROUND.on() || /* v654 HD: (381's floor: nothing is laid over it) */ off() || !(HAS_W && window.AUR_PROPS && window.BELPROPS)) return r;
         try { const m = c.getTransform(), P = Math.max(8, Math.min(72, Math.round(Math.hypot(m.a, m.b)))), t = window.AUR_PROPS.tex('floor:' + LN[id], P); if (!t) return r; const R = A2.R;
           const pat = c.createPattern(t.cv, 'repeat'); if (!pat) return r; try { pat.setTransform(new DOMMatrix([1 / t.P, 0, 0, 1 / t.P, 0, 0])); } catch (e) { return r; }
           c.save(); c.beginPath(); c.arc(0, 0, R + 0.2, 0, TAU); c.clip(); c.fillStyle = pat; c.globalCompositeOperation = id === 'ahuul' ? 'multiply' : 'overlay'; c.globalAlpha = id === 'ahuul' ? 0.35 : 0.75; c.fillRect(-R - 1, -R - 1, R * 2 + 2, R * 2 + 2);

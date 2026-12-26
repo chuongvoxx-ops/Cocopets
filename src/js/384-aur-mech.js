@@ -1,4 +1,4 @@
-/* ---------- the Pale Aurora's doors and their seals (AUR_MECH, vNEXT HD; docs/HD-RIFTS.md): made with the forest's art kit (30a2) once, behind the loading screen, drawn as pictures. 384b has the
+/* ---------- the Pale Aurora's doors and their seals (AUR_MECH, v654 HD; docs/HD-RIFTS.md): made with the forest's art kit (30a2) once, behind the loading screen, drawn as pictures. 384b has the
    Windbreak Crossing, 384c the Avalanche Galleries, 384d Whiteout Ascent, the altars and the ice round a frozen pet.
    Nothing here decides anything: places, sizes, times, triggers and words are the old code's; one line in each (20n9d drawDoor0, 20zz9 sealArt, 20n9c, 20s5, 20s6b) asks here first. false (no WebGL2,
    window.__HD = 0, no AURP_KIT): the old picture; a picture still being painted: nothing for that moment.

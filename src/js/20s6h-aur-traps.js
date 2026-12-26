@@ -177,7 +177,7 @@ var AUR_TRAPS = (() => {
   function draw(c, name, glow, Xs, Ys, T, o) { if (!BASE) return false; const s = CACHE.get(keyOf(name, glow, BASE)) || sprite(name, glow, BASE); if (!s) return false; o = o || {}; const f = T / s.P; STATS.draws++;
     c.save(); if (o.add) c.globalCompositeOperation = 'lighter'; if (o.alpha != null) c.globalAlpha *= clamp(o.alpha, 0, 1); c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (o.flip) c.scale(-1, 1); if (o.sx != null || o.sy != null) c.scale(o.sx == null ? 1 : o.sx, o.sy == null ? 1 : o.sy); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); c.restore(); return true; }
   const PICS = [['vent', 0], ['vent', 1], ['thin', 0], ['thin', 1], ['flake', 0], ['flake', 1], ['spk', 0], ['spk', 1], ['yeti', 0], ['yeti', 1], ['gale', 0]];
-  const HD5 = () => { const h = W_().AUR_PROPS_HD2; return h && h.mine() ? h : null; };   /* vNEXT HD: the traps as models and soft pictures, no GPU pass (383b4, 383b5); rules, areas and seconds stay here */
+  const HD5 = () => { const h = W_().AUR_PROPS_HD2; return h && h.mine() ? h : null; };   /* v654 HD: the traps as models and soft pictures, no GPU pass (383b4, 383b5); rules, areas and seconds stay here */
   function warm(P) { if (!P || !(P.T > 0) || off() || HD5()) return []; BASE = Math.round(P.T * (P.k || 1)); return PICS.map(([n, g]) => () => { sprite(n, g, BASE, true); }); }
   function releasePics() { CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STATS.released += CACHE.size; CACHE.clear(); BASE = 0; }
   const picBytes = () => { let b = 0; CACHE.forEach(s => { if (s && s.cv) b += s.cv.width * s.cv.height * 4; }); return b; };
@@ -289,7 +289,7 @@ var AUR_TRAPS = (() => {
   function gpu(c, L) { if (!L.length) return; const F = fgx(); if (F) { try { const Q = F.begin(c, null); for (const f of L) f(Q); F.flush(c); STATS.gpu++; } catch (e) {} } L.length = 0; }
   // the black ice's cracks: how far out they have run (0 .. 1) and how bright
   const crackOf = tp => tp.st === 'warn' ? [ease(tp.t / tp.K.warn), 0.7 + 0.3 * Math.sin(tp.t * 40)] : tp.st === 'burst' ? [1, 1 - tp.t / tp.K.burst * 0.4] : tp.st === 'rest' ? [1, Math.max(0, 0.6 * (1 - tp.t / 1.6))] : [0, 0];
-  function drawGround(F, c) { { const h = HD5(); if (h && h.ground(F, c)) return; } /* vNEXT HD */ const X = F.X, T = X.Tz(), t = X.g.t, lo = lowFx(), L = F.LG;
+  function drawGround(F, c) { { const h = HD5(); if (h && h.ground(F, c)) return; } /* v654 HD */ const X = F.X, T = X.Tz(), t = X.g.t, lo = lowFx(), L = F.LG;
     for (const tp of F.traps) { const Xs = X.sx(tp.x), Ys = X.sy(tp.y); if (!onScr(X, Xs, Ys, T, 4)) continue; const K = tp.K, k = lvl(tp), calm = 0.5 + 0.5 * Math.sin(t * 1.3 + tp.sd), u = tp.st === 'burst' ? tp.t / K.burst : 0;
       if (tp.kind === 'vent') { const shk = tp.st === 'warn' ? Math.sin(t * 50 + tp.sd) * T * 0.012 * k : 0; draw(c, 'vent', 0, Xs + shk, Ys, T); const ga = tp.st === 'warn' ? 0.25 + 0.75 * k : tp.st === 'burst' ? 1 - u * 0.5 : 0.14 + 0.08 * calm; draw(c, 'vent', 1, Xs + shk, Ys, T, { add: true, alpha: ga });
         if (!(lo && tp.st === 'idle')) L.push(Q => { Q.glow(Xs, Ys, T * (0.7 + 0.5 * k), K.col, 0.12 + 0.3 * k, FR); }); }
@@ -303,19 +303,19 @@ var AUR_TRAPS = (() => {
         if (tp.st === 'warn' && !lo) { const gx = X.sx(tp.x + tp.dir * 2.0); L.push(Q => { Q.glow(gx, Ys, T * 1.6 * k, '#BFEFFF', 0.1 * k, 0.4); }); } } }
     gpu(c, L); }
   // the standing things: the idol (its glow by its state) and the sigil's spears
-  function drawStand(F, tp, c) { { const h = HD5(); if (h && h.stand(F, tp, c)) return; } /* vNEXT HD */ const X = F.X, T = X.Tz(), t = X.g.t, K = tp.K, k = lvl(tp), Xs = X.sx(tp.x), Ys = X.sy(tp.y); if (!onScr(X, Xs, Ys, T, 4)) return;
+  function drawStand(F, tp, c) { { const h = HD5(); if (h && h.stand(F, tp, c)) return; } /* v654 HD */ const X = F.X, T = X.Tz(), t = X.g.t, K = tp.K, k = lvl(tp), Xs = X.sx(tp.x), Ys = X.sy(tp.y); if (!onScr(X, Xs, Ys, T, 4)) return;
     if (tp.kind === 'yeti') { const shk = tp.st === 'warn' ? Math.sin(t * 45 + tp.sd) * T * 0.01 * k : 0, fl = tp.dir < 0; draw(c, 'yeti', 0, Xs + shk, Ys, T, { flip: fl, sx: YS, sy: YS }); const ga = tp.st === 'warn' ? 0.25 + 0.75 * k : tp.st === 'burst' ? 1 : tp.st === 'rest' ? 0.6 * (1 - Math.min(1, tp.t / 0.8)) + 0.08 : 0.08 + 0.05 * Math.sin(t * 1.1 + tp.sd); draw(c, 'yeti', 1, Xs + shk, Ys, T, { flip: fl, sx: YS, sy: YS, add: true, alpha: ga }); return; }
     if (tp.kind === 'flake') { if (tp.st !== 'burst') return; const u = tp.t / K.burst, R0 = K.R, lo = lowFx(), sp = [];
       for (let ai = 0; ai < 6; ai++) { const a = ARMA[ai], ex = Math.cos(a), ey = Math.sin(a) * FR; for (let j = 0; j < (lo ? 3 : 4); j++) { const f = 0.25 + 0.72 * j / (lo ? 2 : 3), d0 = f * 0.14, rise = clamp((u - d0) / 0.14, 0, 1), sink = clamp((u - 0.62) / 0.38, 0, 1), h = ease(rise) * (1 - ease(sink)); if (h < 0.02) continue; sp.push([Xs + ex * R0 * f * T, Ys + ey * R0 * f * T, h * (0.75 + 0.35 * hh(ai, j) - 0.25 * f), (hh(j, ai + 3) - 0.5) * 0.35 + ex * 0.18]); } }
       sp.push([Xs, Ys, ease(clamp(u / 0.12, 0, 1)) * (1 - ease(clamp((u - 0.62) / 0.38, 0, 1))) * 1.15, 0]);
       sp.sort((a, b) => a[1] - b[1]); for (const s of sp) { draw(c, 'spk', 0, s[0], s[1], T, { sy: s[2], sx: 0.8 + 0.3 * s[2], rot: s[3] }); draw(c, 'spk', 1, s[0], s[1], T, { sy: s[2], sx: 0.8 + 0.3 * s[2], rot: s[3], add: true, alpha: 0.5 * (1 - u) }); } } }
   // the idols' gales (a picture laid additively, so it reads with or without the GPU)
-  function drawOver2D(F, c) { { const h = HD5(); if (h && h.over(F, c)) return; } /* vNEXT HD */ const X = F.X, T = X.Tz(), t = X.g.t;
+  function drawOver2D(F, c) { { const h = HD5(); if (h && h.over(F, c)) return; } /* v654 HD */ const X = F.X, T = X.Tz(), t = X.g.t;
     for (const tp of F.traps) { if (tp.kind !== 'yeti' || tp.st !== 'burst') continue; const K = tp.K, u = tp.t / K.burst, Xs = X.sx(tp.x + tp.dir * 0.58 * YS), Ys = X.sy(tp.y) - T * 0.98 * YS; if (!onScr(X, Xs, Ys, T, 5)) continue;
       const grow = ease(clamp(u / 0.18, 0, 1)), fade = 1 - ease(clamp((u - 0.75) / 0.25, 0, 1)), fl = tp.dir < 0;
       c.save(); c.translate(Xs, Ys); if (fl) c.scale(-1, 1); c.rotate(0.16); draw(c, 'gale', 0, 0, 0, T, { sx: grow, sy: 0.8 + 0.25 * Math.sin(t * 22), add: true, alpha: 0.85 * fade }); c.restore(); } }
   // the light in the air: laid into the dungeon's shared GPU pass when it runs (lay), else a pass of its own (drawOver)
-  function buildOver(F) { const X = F.X, T = X.Tz(), t = X.g.t, L = F.LL, lo = lowFx(); L.length = 0; if (HD5()) return; /* vNEXT HD: (drawOver2D has laid it all) */
+  function buildOver(F) { const X = F.X, T = X.Tz(), t = X.g.t, L = F.LL, lo = lowFx(); L.length = 0; if (HD5()) return; /* v654 HD: (drawOver2D has laid it all) */
     for (const tp of F.traps) { const K = tp.K, k = lvl(tp), Xs = X.sx(tp.x), Ys = X.sy(tp.y), u = tp.st === 'burst' ? tp.t / K.burst : 0; if (!onScr(X, Xs, Ys, T, 4)) continue;
       if (tp.kind === 'vent') {
         if (tp.st === 'warn') L.push(Q => { const n = lo ? 2 : 4; for (let i = 0; i < n; i++) { const ph = (t * (0.5 + 0.8 * k) + i / n) % 1; Q.smoke(Xs + (hh(i, 3) - 0.5) * T * 0.5, Ys - T * (0.1 + 0.7 * ph), T * (0.35 + 0.3 * ph), 0.25 * k * Math.sin(ph * Math.PI), tp.sd + i, '#DDF6FF', 0.6); } if (!lo) for (let i = 0; i < 4; i++) { const ph = (t * 1.6 + i / 4) % 1; Q.star(Xs + (hh(i, 8) - 0.5) * T * 0.7, Ys - T * ph * 0.6, T * 0.05, k * Math.sin(ph * Math.PI), K.hi); } });

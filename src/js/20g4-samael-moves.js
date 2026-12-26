@@ -337,7 +337,7 @@ const SAMAEL_MOVES = (() => {
     function sparks(x, y, n, sp) { n = Math.round(n * LQ()); for (let i = 0; i < n; i++) { const an = Math.random() * TAU, v = (1.5 + Math.random() * 3) * sp; FX.push({ kind: 'spark', x, y, z: 0.2, vx: Math.cos(an) * v, vy: Math.sin(an) * v * 0.6, vz: 2 + Math.random() * 4, t: 0, life: 0.5 + Math.random() * 0.4, seed: Math.random() * 90 }); } }
     function rocks(x, y, n, sp) { for (let i = 0; i < n; i++) { const an = Math.random() * TAU, v = (1 + Math.random() * 2) * sp; FX.push({ kind: 'rock', x, y, z: 0.2, vx: Math.cos(an) * v, vy: Math.sin(an) * v * 0.6, vz: 4 + Math.random() * 4, t: 0, life: 1.3, s: 0.12 + Math.random() * 0.12, seed: Math.random() * 90 | 0, rot: Math.random() * 6 }); } }
     function spires(x, y, n, R) { for (let i = 0; i < n; i++) { const an = i / n * TAU + Math.random() * 0.4, rr = R * (0.55 + Math.random() * 0.45); FX.push({ kind: 'spire', x: x + Math.cos(an) * rr, y: y + Math.sin(an) * rr * 0.8, t: -i * 0.03, life: 1.8, s: 0.32 + Math.random() * 0.18, yaw: Math.random() * 6, lean: (Math.random() - 0.5) * 0.5, seed: Math.random() * 40 }); } }
-    /* vNEXT: Wrath of the Fallen as the user's sheet has it (31s4 his film, 31s5 what it is made of, 31s6 the stage). While STG is there the stage shows him and everything round him; the rules below go their old
+    /* v654: Wrath of the Fallen as the user's sheet has it (31s4 his film, 31s5 what it is made of, 31s6 the stage). While STG is there the stage shows him and everything round him; the rules below go their old
        way unseen, and lay no records for the old picture. It outlives the ultimate: the ground cools after he is gone */
     let STG = null; const WR = () => (HFX() && typeof SAMAEL_WRATH !== 'undefined' && SAMAEL_WRATH && SAMAEL_WRATH.can() ? SAMAEL_WRATH : null), staged = a => !!(STG && STG.a === a && STG.t < STG.keep);
     /* o: { a (who), x0, y0, tx, ty, f, k, cata, uo, P, M, boss, me }: begun by fin (the party's) or by the boss (20zza2) */
@@ -392,16 +392,16 @@ const SAMAEL_MOVES = (() => {
       ab.cata = 0; ab.over = 0; for (const f of FX) if (f.kind === 'corona' && f.a === a) f.life = f.t + 0.4;
       a.judg = true; a.jA = 1; a.hold = true; ab.vx = ab.vy = 0; ab.mv = 0; ab.yawT = null; ab.yaw = UL.yaw;
       g.cineT = Math.max(g.cineT || 0, UT.hit + 0.8); me.inv = Math.max(me.inv, UT.hit + 1.2);
-      if (stageOn({ a, x0: a.x, y0: a.y, tx: UL.tx, ty: UL.ty, f: dir, k: UL.k, cata, uo: u2t(a), P: a.smP, M: a.smM, seed: UL.seed })) return;   /* vNEXT */
+      if (stageOn({ a, x0: a.x, y0: a.y, tx: UL.tx, ty: UL.ty, f: dir, k: UL.k, cata, uo: u2t(a), P: a.smP, M: a.smM, seed: UL.seed })) return;   /* v654 */
       FX.push({ kind: 'sigil', x: a.x, y: a.y, R: 3.8 + cata, t: 0, life: UT.launch + 0.6, cine: 1, ult: 1 });
       sfx('hum'); X.after(0.6, () => sfx('hum'));
     }
     function stepUL(dt) {
-      const J = UL, a = J.a, t0 = J.t; J.t += dt; const t = J.t, sg = staged(a) /* vNEXT */, cross = x => t0 < x && t >= x, C = CFG.ult, P = pw(a) * (1 + 0.3 * J.cata);
+      const J = UL, a = J.a, t0 = J.t; J.t += dt; const t = J.t, sg = staged(a) /* v654 */, cross = x => t0 < x && t >= x, C = CFG.ult, P = pw(a) * (1 + 0.3 * J.cata);
       if (t < UT.hit + 0.8) { g.cineT = Math.max(0.02, UT.hit + 0.8 - t); me.inv = Math.max(me.inv, 0.4); } else if (t0 < UT.hit + 0.8) g.cineT = 0;
       // the camera: drawn in as the world darkens (the creature turning: its orbit), out as it rises (following it up), wide for the fall, a punch at the impact, home at the end
       const zp = t < UT.p1 ? lerp(1, 0.9, sstep(0, UT.p1, t)) : t < UT.launch ? lerp(0.9, 0.86, sstep(UT.p1, UT.launch, t)) : t < UT.dive ? lerp(0.86, 0.7, sstep(UT.launch, UT.p3, t)) : t < UT.hit ? lerp(0.7, 0.76, sstep(UT.dive, UT.hit, t)) : t < UT.p5 ? lerp(0.68, 0.78, eout(cl((t - UT.hit) / 0.5))) : lerp(0.82, 1, sstep(UT.p5, UT.len, t));
-      if (!sg) { g.zoomP = zp; g.zoomT = t < UT.len - 0.05 ? 0.25 : 0; }   /* vNEXT: (on the stage the camera only pans: a zoom has every floor painted anew) */
+      if (!sg) { g.zoomP = zp; g.zoomT = t < UT.len - 0.05 ? 0.25 : 0; }   /* v654: (on the stage the camera only pans: a zoom has every floor painted anew) */
       if (!sg && t < UT.p1 && Math.random() < dt * 10) X.shake(1 + t * 1.2, 0.08);
       // the Awakening: rock fragments rising round it
       if (!sg && t < UT.p2 && Math.random() < dt * (4 + 6 * t / UT.p2) * LQ()) { const an = Math.random() * TAU, rr = 1.5 + Math.random() * 3; FX.push({ kind: 'float', x: a.x + Math.cos(an) * rr, y: a.y + Math.sin(an) * rr * 0.7, z: 0, vz: 0.6 + Math.random() * 1.2, t: 0, life: 2.2, s: 0.08 + Math.random() * 0.1, seed: Math.random() * 90 | 0, rot: Math.random() * 6, cine: 1 }); }
@@ -429,7 +429,7 @@ const SAMAEL_MOVES = (() => {
       FX.push({ kind: 'wrath', x, y, t: 0, life: UT.len - UT.hit + 2.6, big, k, seed: Math.random() * 50, cine: 1 });
       spires(x, y, Math.round(10 * LQ()), 4.2 * big); rocks(x, y, Math.round(10 * LQ()), 2.2); sparks(x, y, Math.round(24 * LQ()), 3.5);
       if (!gpu()) { X.boom(x, y, 6, '#FF5A3C', '#FFE37A', { n: 40, shake: 0, smoke: 10 }); for (let i = 0; i < 3; i++) X.after(0.35 * (i + 1), () => X.ring(x, y, 0.5, 5 + i * 2.5, 0.6, '#FF5A3C', 0.35)); } }
-    function endUL(done) { if (!UL) return; const a = UL.a; if (!done) stageOff(); /* vNEXT */ if (g.cineT > 0 && UL.t < UT.hit + 0.8) g.cineT = 0; g.zoomP = 1; g.zoomT = 0; a.judg = false; a.hold = false; a.dropZ = 0; a.jA = 1;
+    function endUL(done) { if (!UL) return; const a = UL.a; if (!done) stageOff(); /* v654 */ if (g.cineT > 0 && UL.t < UT.hit + 0.8) g.cineT = 0; g.zoomP = 1; g.zoomT = 0; a.judg = false; a.hold = false; a.dropZ = 0; a.jA = 1;
       if (!UL.hit && UL.t >= UT.launch) { a.x = UL.tx; a.y = UL.ty; }
       if (done) { a.st = 'leave'; a.lv = 0.8; a.alpha = 0; a.waved = true; for (let i = 0; i < Math.round(14 * LQ()); i++) X.part({ kind: 'ember', x: a.x + (Math.random() - 0.5) * 2.5, y: a.y - Math.random() * 3, vx: (Math.random() - 0.5), vy: -1.8, life: 1.0, max: 1.0, size: 4, color: i % 2 ? COL.crim : COL.hot }); }
       UL = null; }
@@ -448,7 +448,7 @@ const SAMAEL_MOVES = (() => {
         if (ab.over > 0) { ab.over -= dt; ab.overTick -= dt; if (ab.overTick <= 0 && a.st === 'fight') { ab.overTick = CFG.over.tick; area(a, a.x, a.y, CFG.over.r, pw(a) * CFG.over.dmg, { dot: true, burn: true, dotC: COL.hot }); }
           if (ab.over <= 0) { ab.over = 0; for (const f of FX) if (f.kind === 'corona' && f.a === a) f.life = f.t + 0.5; } }
         poseOf(a, dtReal); hoofs(a); released = false; }
-      if (UL) { if (!L.includes(UL.a)) endUL(false); else stepUL(dtReal); } else if (STG && !STG.X.boss) stageStep(STG.t + dtReal, dtReal);   /* vNEXT: (the ground cools) */
+      if (UL) { if (!L.includes(UL.a)) endUL(false); else stepUL(dtReal); } else if (STG && !STG.X.boss) stageStep(STG.t + dtReal, dtReal);   /* v654: (the ground cools) */
       for (let i = FX.length - 1; i >= 0; i--) { const f = FX[i]; f.t += f.cine ? dtReal : dt;
         if (f.kind === 'spark' || f.kind === 'rock') { const tt = Math.max(0, dt); f.x += f.vx * tt; f.y += f.vy * tt; f.vz -= 16 * tt; f.z += f.vz * tt; if (f.z < 0) { f.z = 0; f.vz *= -0.25; f.vx *= 0.5; f.vy *= 0.5; } }
         else if (f.kind === 'float') { f.z += f.vz * dtReal; f.vz *= 1 - Math.min(1, dtReal * 0.3); if (UL && UL.t > UT.launch) f.vz += dtReal * 6; }
@@ -502,7 +502,7 @@ const SAMAEL_MOVES = (() => {
       const L = list(); if (!FX.length && !UL && !L.length && !STG) return;
       const on = gpu(), Tz = T();
       if (!on) return;   // (no painter: the powers show themselves with the game's own particles)
-      const HX = HFX(); if (HX) HX.ground(c, envOf(FX)); if (STG) stageDraw(c, false);   /* vNEXT */
+      const HX = HFX(); if (HX) HX.ground(c, envOf(FX)); if (STG) stageDraw(c, false);   /* v654 */
       if (STG && L.every(staged) && !FX.some(f => f.kind === 'sigil')) return;
       const Q = fgOpen(c), parts = [];
       for (const a of L) { if (staged(a)) continue; const r = a.smOut && a.smOut.r, al = (a.alpha == null ? 1 : a.alpha) * (a.judg ? a.jA : 1); if (!r || !(al > 0.02)) continue; const lz = Math.max(0, 1 - (a.dropZ || 0) / 8), gx = sx(a.x), gy = sy(a.y);
@@ -574,7 +574,7 @@ const SAMAEL_MOVES = (() => {
     }
     function drawFx(c) {
       const Tz = T(), on = gpu(); if (!on) return; if (!UL && !FX.length && !list().length && !STG) return;
-      const HX = HFX(); if (HX) { HX.air(c, envOf(FX)); if (STG) stageDraw(c, true); /* vNEXT */ if (!FX.some(f => f.kind === 'portal')) return; }
+      const HX = HFX(); if (HX) { HX.air(c, envOf(FX)); if (STG) stageDraw(c, true); /* v654 */ if (!FX.some(f => f.kind === 'portal')) return; }
       const Q = fgOpen(c), parts = [];
       for (const f of FX) if (!HX || f.kind === 'portal') airOne(Q, f, Tz, parts);
       fgClose(c);
@@ -584,7 +584,7 @@ const SAMAEL_MOVES = (() => {
     function drawFxList(c, L2, ground) { if (!gpu() || !L2 || !L2.length) return; const HX = HFX(); if (HX) { const E = envOf(L2); E.ult = null; if (ground) HX.ground(c, E); else HX.air(c, E); return; } const Tz = T(), Q = fgOpen(c), parts = []; for (const f of L2) (ground ? groundOne : airOne)(Q, f, Tz, parts); fgClose(c); if (parts.length && glOn()) { parts.sort((p, q) => p.z - q.z); GLS().drawParts(c, parts); } }
     /* the ultimate's picture at a scene o (pure): its ground and air layers as if Wrath struck at o.x, o.y o.t s ago */
     let SCN = null; function drawWrath(c, o) { if (!gpu()) return;
-      { const W1 = WR(); if (W1) { if (!SCN || SCN.x !== o.x || SCN.y !== o.y || SCN.seed !== (o.seed || 0)) SCN = { x: o.x, y: o.y, seed: o.seed || 0, X: W1.begin({ x0: o.x, y0: o.y, tx: o.x, ty: o.y, f: 1, k: o.k || 3, cata: o.cata || 0, uo: ANIMA_SIZE[3] * 1.18 * BIG / HT[3], P: GLS().idlePose(3, 0), seed: o.seed || 0, boss: 1 }) }; const E = { c, sx, sy, T: T(), W: X.W ? X.W() : 390, H: X.H ? X.H() : 844, me: null }; W1.step(SCN.X, UT.hit + (o.t || 0), 1 / 60); if (o.ground !== false) W1.ground(E, SCN.X); if (o.sky !== false) W1.air(E, SCN.X); return; } }   /* vNEXT */
+      { const W1 = WR(); if (W1) { if (!SCN || SCN.x !== o.x || SCN.y !== o.y || SCN.seed !== (o.seed || 0)) SCN = { x: o.x, y: o.y, seed: o.seed || 0, X: W1.begin({ x0: o.x, y0: o.y, tx: o.x, ty: o.y, f: 1, k: o.k || 3, cata: o.cata || 0, uo: ANIMA_SIZE[3] * 1.18 * BIG / HT[3], P: GLS().idlePose(3, 0), seed: o.seed || 0, boss: 1 }) }; const E = { c, sx, sy, T: T(), W: X.W ? X.W() : 390, H: X.H ? X.H() : 844, me: null }; W1.step(SCN.X, UT.hit + (o.t || 0), 1 / 60); if (o.ground !== false) W1.ground(E, SCN.X); if (o.sky !== false) W1.air(E, SCN.X); return; } }   /* v654 */
       const f = { kind: 'wrath', x: o.x, y: o.y, t: o.t || 0, life: UT.len - UT.hit + 2.6, big: 1 + 0.2 * ((o.k || 3) - 1) + 0.35 * (o.cata || 0), seed: o.seed || 0 }; const Tz = T(), Q = fgOpen(c), parts = []; if (o.ground !== false) wrathGround(Q, f, Tz, parts); if (o.sky !== false) wrathAir(Q, f, Tz); fgClose(c); }
     /* the light over the body (pure: from its screen points r, its pose P): the Heart of Ruin's star-sigil, the eyes, heat and energy at the
        horn tips, filaments between parted horn segments, plasma jets from the shoulders (Cataclysm, Overdrive), embers from the vents, the
@@ -639,7 +639,7 @@ const SAMAEL_MOVES = (() => {
       if (kind === 'charge') { const t2 = (o && o.m) || m; if (!t2) return false; start(a, 'charge', { m: t2 }); }
       else if (kind === 'perd' || kind === 'impact') start(a, kind, o || (c ? { x: c.x, y: c.y } : m ? { x: m.x, y: m.y } : null)); else start(a, kind, o); return true; }
     return { warm() { const G = GLS(); if (G && !gone) G.warm(WHO); }, tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawUnder, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, drawFxList, drawWrath, bodyLight, slashOf, impactFx, waveFx, pawFx, skidFx /* v444 SL */, CFG,
-      /* vNEXT: the stage: who else draws him leaves him alone while staged(a); the boss begins and steps his own; where the camera looks (a pan, never at a boss's fight: that has its own) */ staged, stage: { on: stageOn, off: stageOff, step: stageStep, get X() { return STG; } }, skyLit: () => (STG && !STG.X.boss ? SAMAEL_WRATH.lit(STG.X) : 0), camFocus: () => (!STG || STG.X.boss || (g.boss && !g.boss.dead) ? null : SAMAEL_WRATH.focus(STG.X, me)),
+      /* v654: the stage: who else draws him leaves him alone while staged(a); the boss begins and steps his own; where the camera looks (a pan, never at a boss's fight: that has its own) */ staged, stage: { on: stageOn, off: stageOff, step: stageStep, get X() { return STG; } }, skyLit: () => (STG && !STG.X.boss ? SAMAEL_WRATH.lit(STG.X) : 0), camFocus: () => (!STG || STG.X.boss || (g.boss && !g.boss.dead) ? null : SAMAEL_WRATH.focus(STG.X, me)),
       get ul() { return UL; }, set ult(v) { extUlt = v; } /* v646 HD: a boss's Wrath { t, a } */, get fx() { return FX; }, get wardOn() { return !!wardOff; } };
   }
   return { create, CFG, UT, BIG, poseFor, easePose, ultPose, pawEv /* v444 SL */ };

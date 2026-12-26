@@ -1,4 +1,4 @@
-/* ---------- COLLIMAR, THE DOME CRAB (Rift 5, vNEXT HD): the guard of the Frozen Stair's gate. The rules; the body is 389e's, the contract 30g's ----------
+/* ---------- COLLIMAR, THE DOME CRAB (Rift 5, v654 HD): the guard of the Frozen Stair's gate. The rules; the body is 389e's, the contract 30g's ----------
    An animal, old and clever, that took a ruin for its shell and has learnt what the things in it are for. A guest of the move runner (AF_BOSS.guest, as Moraine: 389b). Metres and local angles
    as in 30g (x ahead of him, y to his right; a tile is two metres).
      1 The Burning Meridian  he turns the dome, light gathers in the great lens; a point of it draws a line across the floor through where the pet stood, then a second    into one of the four corners between the lines

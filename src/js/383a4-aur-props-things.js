@@ -1,4 +1,4 @@
-/* ---------- The Pale Aurora in HD (vNEXT HD): what lies and stands between the props of the glacier and the ruins, on the kit of 383a1 (383a2's head says how a model is written) ----------
+/* ---------- The Pale Aurora in HD (v654 HD): what lies and stands between the props of the glacier and the ruins, on the kit of 383a1 (383a2's head says how a model is written) ----------
      AURP_SMALL[name]   the dressing of the floor's edges, a land's own (383a6 LAY): tuft, shards, stones, bones, claw, flowers, sprouts, flag; cogs, lens, chart, books, sheets, dividers, orb, offcuts, lamp
      AURP_EDGE[name]    larger pieces for wall tiles that border the floor: crags, fins, falls, ribs, skull, spine, serac, grove, wing; dome, statues, gallery, globe, starwheel, shelves, lenses, scopes
      AURP_REM[name]     what stays on the floor where a prop was broken: flat, nobody stumbles over it

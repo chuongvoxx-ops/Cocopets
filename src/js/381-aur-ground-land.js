@@ -1,4 +1,4 @@
-/* ---------- HD, the Pale Aurora: WHAT the ground is (AUR_LAND; vNEXT HD, docs/HD-RIFTS.md). 381-aur-ground.js is the painter that uses it ----------
+/* ---------- HD, the Pale Aurora: WHAT the ground is (AUR_LAND; v654 HD, docs/HD-RIFTS.md). 381-aur-ground.js is the painter that uses it ----------
    The shaders of the three lands and the three arenas, and the small things that lie in them. SEC 0 the Split Iceberg (thick snow over deep glacier ice), 1 the Observatory Ruins (slate flags, brass, star charts under
    hoarfrost, ice under them), 2 the Whiteout Summit (snow the wind has packed and cut, windows of clear ice).
    GROUND   the land from straight above, three pictures: o0 colour + how much snow; o1 height, gloss, light, -; o2 ice, metal, white cracks, what lies buried

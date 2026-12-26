@@ -1,4 +1,4 @@
-/* ---------- the Pale Aurora's crossings (vNEXT HD), part 1b: the nine rides' models (into AUR_CROSS_KIT.DEF, 384r-aur-rides.js; that file's head has the plan and the conventions) ----------
+/* ---------- the Pale Aurora's crossings (v654 HD), part 1b: the nine rides' models (into AUR_CROSS_KIT.DEF, 384r-aur-rides.js; that file's head has the plan and the conventions) ----------
    DEF[name] = { src: v => (q, phase, frame) => items, o: v => bake options }. PERIODIC pieces (chute, river, curtain) are SL long on the screen whatever way they run; their geometry and pattern come round after a whole piece. ---------- */
 (() => {
   const K = AUR_CROSS_KIT; if (!K) return; const { A, V, P, PM, C, M, ICEC, KY, h, shade, mix, phi, sl, F, LL, mesh, over, bead, bar, plank, rope, lantern, rag, BONE, bigVert, DEF, secN } = K, { cl, lerp, sst, rnd, hsh, n3, bez, spline } = A;

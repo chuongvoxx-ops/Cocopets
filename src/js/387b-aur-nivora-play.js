@@ -1,4 +1,4 @@
-/* ---------- NIVORA THE AURORAWING IN THE FIGHT (vNEXT HD; the body is 387's, what flies and stands is 387a's, the rules are 20z5-rift-fiend-aurora-2's and are not touched) ----------
+/* ---------- NIVORA THE AURORAWING IN THE FIGHT (v654 HD; the body is 387's, what flies and stands is 387a's, the rules are 20z5-rift-fiend-aurora-2's and are not touched) ----------
    20z5 draws through NIVORA_GL (20z5a): init / drawBoss / overlay / drawFx, and its props itself. While HD is on they are answered here; else, or should anything fail three times, by the old ones as before.
    RED      what will be struck, in its true shape and time: soft areas, no outline, what crosses in one red (the rim that will freeze too). On it, in light, what must be READ: feathers that run the way she will fly,
             one for the first lane, two for the second (no numbers); the wind's marks in snow; the rose of the winds where a vane is turned, its twelve ticks, the line its windbreak will rise on

@@ -1,4 +1,4 @@
-/* ---------- MORAINE, THE BURIED TUSK (Rift 5, vNEXT HD): the guard of the Split Iceberg's gate. The rules; the body is 389c's, the contract 30g's ----------
+/* ---------- MORAINE, THE BURIED TUSK (Rift 5, v654 HD): the guard of the Split Iceberg's gate. The rules; the body is 389c's, the contract 30g's ----------
    He died in the ice a very long time ago and the ice went on walking. Slow, enormous, sorrowful: he does not hate the pet, he only wants the gate left shut and the snow left quiet.
    A guest of the move runner (AF_BOSS.guest, as Corvane: 379b). Metres and local angles as in 30g (x ahead of him, y to his right; a tile is two metres). HIS LEFT SIDE IS THE ICE, always.
      1 The Furrow          head down he ploughs a lane through the floor; along both sides the slabs he turned up stand, lean, and topple outward       aside, and then into the furrow

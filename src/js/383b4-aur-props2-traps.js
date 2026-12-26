@@ -1,4 +1,4 @@
-/* ---------- The Pale Aurora in HD (vNEXT HD): the four traps of the Last Shelter (20s6h) and the floor's machines in all three lands of the rift (20n9f, 20b), on the kit of 383b1 ----------
+/* ---------- The Pale Aurora in HD (v654 HD): the four traps of the Last Shelter (20s6h) and the floor's machines in all three lands of the rift (20n9f, 20b), on the kit of 383b1 ----------
      AURP2_TRAP[name]  idol (v 0 looks to the right, 1 to the left; the wind leaves its jaws 0.71 tiles before it and 1.2 up), vent, thin, thinb (its pane in pieces), flake, spk (three spears): the thing; with a g behind the
                        name (idolg, ventg, thing, flakeg) its LIGHT alone, laid over it additively as it kindles (383b6 plays them; places, areas and seconds are 20s6h's)
      AURP2_DEF         plate, pins, rail, blade, sheen; dmine, dpost, dblock (20b's mine, posts of the light fence, mouths of darts .d and flame .f by eighths): black rock and iron on the glacier, slate and brass in the

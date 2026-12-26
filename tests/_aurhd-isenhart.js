@@ -1,4 +1,4 @@
-// (vNEXT HD) Isenhart the Lantern Hart (src/js/389f, 389g) alone, in node: what only he promises. The three guards' common test is tests/_aurhd-guards.js (KEY=shelter for him alone).
+// (v654 HD) Isenhart the Lantern Hart (src/js/389f, 389g) alone, in node: what only he promises. The three guards' common test is tests/_aurhd-guards.js (KEY=shelter for him alone).
 // 1: his gaits: a hoof that bears weight stays where it is (the hoof's own bone followed on the floor), at five headings, in starts, stops and turns, at 60, 30 and uneven frames; four beats in the walk, flight in the
 // gallop, no hoof under the floor. 2: his twelve lanterns: they hang under their tines, swing and come to rest, go out one by one. 3: the white: he is gone while he drifts, and there when he strikes; the lights stay.
 // 4: the rules' seconds are the body's. 5: his picture's box holds him in every move and never asks for more than the pinned buffers (1024 x 896 samples at 72 px a tile).

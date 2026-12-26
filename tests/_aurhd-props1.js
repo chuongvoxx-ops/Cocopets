@@ -1,4 +1,4 @@
-// vNEXT HD: Rift 5's props 1 in the real game: tours of what stands (each kind and build once), then a frost gourd from calm to its burst and after, close round the place.
+// v654 HD: Rift 5's props 1 in the real game: tours of what stands (each kind and build once), then a frost gourd from calm to its burst and after, close round the place.
 //   HTML=test.html OUT=dir [DPR=1.5] [LOW=1] [CALM=1] [ONLY=props|gourd] slot-side.sh node tests/_aurhd-props1.js <stage 0 | 3 | 7 (gourds only)>
 const { open } = require('./_bw-lib'); const fs = require('fs'), path = require('path');
 const E = process.env, OUT = E.OUT || '/tmp/aurp1', want = process.argv.slice(2).map(Number); fs.mkdirSync(OUT, { recursive: true });

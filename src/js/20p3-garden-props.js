@@ -805,7 +805,7 @@ var GARDEN_PROPS = (() => {
   const toughen = props => { for (const p of props || []) if (HPK[p.kind] && !p.gpHp && !p.broken) { p.gpHp = 1; p.hp = Math.max(p.hp || 0, HPK[p.kind]); } };
 
   /* ======================= the light over every stage (GPU) ======================= */
-  /* vNEXT: (HD: as 20r2's) */ const soft2 = (c, fiend) => (HAS_W && !fiend && !BURSTS.length && typeof GAR_VOID !== 'undefined' && GAR_VOID.on() && window.SOFT_PEN && window.SOFT_PEN() ? window.SOFT_PEN().begin(c) : null);
+  /* v654: (HD: as 20r2's) */ const soft2 = (c, fiend) => (HAS_W && !fiend && !BURSTS.length && typeof GAR_VOID !== 'undefined' && GAR_VOID.on() && window.SOFT_PEN && window.SOFT_PEN() ? window.SOFT_PEN().begin(c) : null);
   const gpu = c => { try { if (HAS_W && (window.__GG_GL === 0 || window.__DUN_GL === 0)) return null; const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (!F || !F.usable()) return null; return { F, Q: F.begin(c, null) }; } catch (e) { return null; } };
   const gpuEnd = (c, G) => { if (G) try { G.F.flush(c); } catch (e) {} };
   function lights(X, self) { const S = self.S || {}, fiend = !!(X.F && X.F.fiend); let glows = null, t = 0; const motes = [], LF = lowFx;

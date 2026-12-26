@@ -1,4 +1,4 @@
-/* ---------- HD, the Pale Aurora: the ground (AUR_GROUND; vNEXT HD, docs/HD-RIFTS.md) ----------
+/* ---------- HD, the Pale Aurora: the ground (AUR_GROUND; v654 HD, docs/HD-RIFTS.md) ----------
    Snow, glacier ice and the observatory's flags in the nine stages, the edges over the drop, the banks, what the trials have worn into their floors, the three bosses' arenas. Only what is SEEN: what one can walk on
    is the map's. What the land IS stands in 381-aur-ground-land.js (AUR_LAND); this file is when, where and how it is painted (as 341: shape() makes smooth distances from the tiles, the ground is modelled, every
    pixel's ray walked through it). What stands on the arenas' rims: 381b.

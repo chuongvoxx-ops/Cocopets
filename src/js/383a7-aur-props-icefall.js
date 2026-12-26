@@ -1,4 +1,4 @@
-/* ---------- vNEXT HD: the Split Iceberg's and the Observatory's ice from above (31b11 plays it; the engine's hazard 'icicle', 20b hazardTick) ----------
+/* ---------- v654 HD: the Split Iceberg's and the Observatory's ice from above (31b11 plays it; the engine's hazard 'icicle', 20b hazardTick) ----------
    The same area, the same second, the same blow; what is seen is the glacier's own.
      glacier       A TOOTH OF THE GLACIER   powder sifts down out of the dark, a blue shadow gathers on the snow and hair cracks run out from its middle to the edge of the area; then a tooth of old layered ice, taller than
                    two pets, comes down point first, stands in its own hole for a breath and goes to pieces. What stays a while: a star of blue cracks, a rim of thrown snow.

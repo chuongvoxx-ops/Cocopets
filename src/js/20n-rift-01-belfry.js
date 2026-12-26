@@ -1246,11 +1246,11 @@ if (typeof window !== 'undefined') window.BEL = BEL;
       drawGround(c) { const T = X.Tz(), W = X.W(), Hh = X.H(), t = C.t;
         drawShallow(c, X, C);
         // the water round each column's foot catches the light; caustics on the floor near the falls (GPU)
-        const need = C.waves.length || glows.some(q => (q.kind === 'ring' || q.kind === 'fall') && Math.abs(X.sx(q.p.x) - W / 2) < W / 2 + T * 3 && Math.abs(X.sy(q.p.y) - Hh / 2) < Hh / 2 + T * 3) /* vNEXT: (no pass opened for nothing) */;
+        const need = C.waves.length || glows.some(q => (q.kind === 'ring' || q.kind === 'fall') && Math.abs(X.sx(q.p.x) - W / 2) < W / 2 + T * 3 && Math.abs(X.sy(q.p.y) - Hh / 2) < Hh / 2 + T * 3) /* v654: (no pass opened for nothing) */;
         const G = need ? gpu(c, true) : null; if (G) { for (const q of glows) { if (q.kind !== 'ring' && q.kind !== 'fall') continue; const Xs = X.sx(q.p.x), Ys = X.sy(q.p.y); if (Xs < -T * 3 || Xs > W + T * 3 || Ys < -T * 3 || Ys > Hh + T * 3) continue; G.Q.caustic(Xs, Ys + T * 0.05, T * 1.3, '#9FF0EA', 0.35, q.ph, 0.38); } }
         if (C.waves.length) drawWaves(c, X, C, G); gpuEnd(c, G);
         if (C.layer) C.layer.drawGround(c); },
-      drawOver(c) { const T = X.Tz(), W = X.W(), Hh = X.H(), t = C.t, /* vNEXT: (HD: lamps, polyps and spores alone are soft sprites, no GL picture of their own every frame, 373a6; a fall in view still asks the painter) */ G = !fiend && C.calm <= 0.02 && window.SOFT_PEN && window.SOFT_PEN() && !glows.some(q => q.kind === 'fall' && !q.p.broken && Math.abs(X.sx(q.p.x) - W / 2) < W / 2 + T * 4 && X.sy(q.p.y) > -T * 8 && X.sy(q.p.y) < Hh + T * 6) ? window.SOFT_PEN().begin(c) : gpu(c, true);
+      drawOver(c) { const T = X.Tz(), W = X.W(), Hh = X.H(), t = C.t, /* v654: (HD: lamps, polyps and spores alone are soft sprites, no GL picture of their own every frame, 373a6; a fall in view still asks the painter) */ G = !fiend && C.calm <= 0.02 && window.SOFT_PEN && window.SOFT_PEN() && !glows.some(q => q.kind === 'fall' && !q.p.broken && Math.abs(X.sx(q.p.x) - W / 2) < W / 2 + T * 4 && X.sy(q.p.y) > -T * 8 && X.sy(q.p.y) < Hh + T * 6) ? window.SOFT_PEN().begin(c) : gpu(c, true);
         // the props' live light: lamps, coral polyps, the upward falls (a rising stream, spray at the basin and the crack)
         for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y) + q.dy * T; if (Xs < -T * 4 || Xs > W + T * 4 || Ys < -T * 8 || Ys > Hh + T * 6) continue;
           if (q.kind === 'lamp') { const k = 0.5 + 0.12 * Math.sin(t * 3 + q.ph); if (G) { G.Q.glow(Xs, Ys, q.r * T * 1.6, TURQ, k * 0.7); G.Q.glow(Xs, Ys, q.r * T * 0.5, '#E8FFFB', k); } else glow(c, Xs, Ys, q.r * T * 1.4, TURQ, k * 0.6); }

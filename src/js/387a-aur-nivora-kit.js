@@ -1,4 +1,4 @@
-/* ---------- NIVORA: what her fight throws about, and what stands on her platform (vNEXT HD; after 346a, whose keeper of the one live body it uses): NIVK ----------
+/* ---------- NIVORA: what her fight throws about, and what stands on her platform (v654 HD; after 346a, whose keeper of the one live body it uses): NIVK ----------
    Soft things lie painted on ONE sheet (sheet(): spindrift, green mist, lights, rings, frost on the stone, curtains of aurora, the blade of the gaze, feathers of light, words), solid ones are baked once from the kit
    (splinters of emerald glass and of white crystal, chips of ice and slate, the spear of ice that rides the wind; the great telescope in brass on its drum of slate, in 24 headings; the two wind vanes: post, crank,
    the copper fin in 24 headings, and the skin of ice that locks them). A frame only lays pictures. Everything thrown is a closed form of its birth and t; nothing here decides anything.

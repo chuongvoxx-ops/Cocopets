@@ -1,4 +1,4 @@
-/* ---------- COLLIMAR, THE DOME CRAB, in three dimensions (Rift 5, vNEXT HD; the rules are 389d's: this is the body behind AF_B2's draw(S)) ----------
+/* ---------- COLLIMAR, THE DOME CRAB, in three dimensions (Rift 5, v654 HD; the rules are 389d's: this is the body behind AF_B2's draw(S)) ----------
    A crab as large as a cart that came up out of the ice under the last observatory, found its dome lying open, and moved in. Under the eaves he is all animal: plates of dark slate that overlap
    and chip, soft joints of a sore rose colour, bristles white with rime, two whips that feel the air, mouth plates that never rest. Over him stands the ruin: a dome of copper gone green, half its
    panels lost and the ribs bare, an old star chart painted on its inside, the brass ring it once turned on, a few blocks of the wall still hanging from that ring; snow on it all.

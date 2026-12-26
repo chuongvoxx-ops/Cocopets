@@ -42,7 +42,7 @@ var DUNP_HD = (() => {
      runs up its sides and dances over it; BLOW a column of sand stands up out of it and falls apart */
   function spout(c, h, x, y, T, gt) { if (!on()) return false; const v = Math.floor(hh(Math.floor(h.x * 4), Math.floor(h.y * 4), 77) * 2), s = pics(DEF.spouth, 'spouth', v, false, 'a.'); if (!s) return false; const g = pics(DEF.spoutg, 'spoutg', 0, false, 'a.'), pop = h.pop > 0 ? h.pop : 0, warn = h.st === 'warn' && !pop, u = warn ? cl((h.t % 4.6) - 3.6, 0, 1) : 0, br = 0.5 + 0.5 * Math.sin(gt * 2.1 + (h.ph || 0) * 3);
     lay1(c, s, x, y, T, 1); if (g) { c.globalCompositeOperation = 'lighter'; lay1(c, g, x, y, T, pop ? 0.9 * pop / 0.45 : warn ? (0.30 + 0.65 * u) * (0.75 + 0.25 * Math.sin(gt * (10 + 14 * u))) : 0.05 + 0.05 * br); c.globalCompositeOperation = 'source-over'; }
-    if (self.HAZ_HD && HAZ_HD.takes('sandspout')) return true; /* vNEXT HD: (343h: the strike is painted there, whole) */
+    if (self.HAZ_HD && HAZ_HD.takes('sandspout')) return true; /* v654 HD: (343h: the strike is painted there, whole) */
     if (warn && !calm()) { const w = pics(DEF.spoutc, 'spoutc', Math.floor(gt * 9) % 3, false, 'a.'); lay1(c, w, x, y, T, 0.55 * u, 0.10 + 0.13 * u + 0.03 * Math.sin(gt * 31)); }
     if (pop) { const e = 1 - pop / 0.45, w = pics(DEF.spoutc, 'spoutc', Math.floor(gt * 14) % 3, false, 'a.'), up = 1 - Math.pow(1 - Math.min(1, e / 0.35), 3); lay1(c, w, x, y, T, e < 0.45 ? 1 : 1 - (e - 0.45) / 0.55, 0.15 + 0.95 * up); }
     return true; }

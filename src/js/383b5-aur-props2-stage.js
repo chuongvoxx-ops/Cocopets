@@ -1,4 +1,4 @@
-/* ---------- The Pale Aurora in HD (vNEXT HD), PROPS 2 in the game (AUR_PROPS_HD2). Models 383b2..383b4, materials and shapes 383b1 ----------
+/* ---------- The Pale Aurora in HD (v654 HD), PROPS 2 in the game (AUR_PROPS_HD2). Models 383b2..383b4, materials and shapes 383b1 ----------
    WHOSE  props, loot, remains, dressing of the Whiteout Summit go into the game through Props 1's stage (383a6 `tables`: one way in for all three lands). From here: the four traps of the Last Shelter (20s6h asks ground,
           stand, over) and the floor's machines of all three lands (20n9f asks trap, 20b's drawTrap asks ward).
    HOW    every picture is made by the art kit behind the loading screen (383a6 make) and only laid in play; wind, steam, spray and frost are small soft pictures painted once, pixel by pixel. No GPU pass, no path, no

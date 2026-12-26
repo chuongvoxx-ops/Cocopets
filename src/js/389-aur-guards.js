@@ -1,4 +1,4 @@
-/* ---------- AUR_GUARDS: three beasts of the rift's own at the gates of Rift 5, the Pale Aurora (vNEXT HD) ----------
+/* ---------- AUR_GUARDS: three beasts of the rift's own at the gates of Rift 5, the Pale Aurora (v654 HD) ----------
    The dungeons' lesser bosses, Rift-touched Cocopets, give their places to
        iceberg   the Split Iceberg    Rime (rimepet)       -> Moraine    the Buried Tusk, a woolly colossus half of whom the glacier still holds (389b, 389c)
        stair     the Frozen Stair     Gale (galepet)       -> Collimar   the Dome Crab, a hermit crab in a broken observatory dome (389d, 389e)

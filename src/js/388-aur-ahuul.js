@@ -1,4 +1,4 @@
-/* ---------- AHUUL THE WHITE HORIZON on the forest's art kit (vNEXT HD, `aurboss2` 4535-4552; the still things of 388a 4553-4569; the rules are 20z6-rift-fiend-aurora-3's and are not touched) ----------
+/* ---------- AHUUL THE WHITE HORIZON on the forest's art kit (v654 HD, `aurboss2` 4535-4552; the still things of 388a 4553-4569; the rules are 20z6-rift-fiend-aurora-3's and are not touched) ----------
    A whale of the polar sky, older than the glacier. HEAD: a blunt rostrum with a ridge and two breathing holes, its lip drawn up in an arch from which a baleen of icicles hangs; under it a scoop of a jaw (JAW) and the pleats
    of the throat, which part when he draws in the cold or is laid bare: there is light in them. No eyes: on each side a curving band of nine small green lights in deep sockets, a row of pinpricks beside it.
    HIDE: the night itself, blue-black with a few stars in it, pale rakes and one great healed wound; the belly the white of old ivory; tubercles, barnacles of old ice in colonies. BACK: a mountain ridge: drifts of snow that lie

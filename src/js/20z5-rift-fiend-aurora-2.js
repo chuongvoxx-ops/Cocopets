@@ -45,7 +45,7 @@ RiftFiend.define({ id: 'nivora', name: 'Nivora', title: 'The Aurorawing', color:
     props: C => [{ kind: 'telescope', x: C.x, y: C.y + 0.6 }, { kind: 'vane', i: 0, x: postAt(C, 0)[0], y: postAt(C, 0)[1] }, { kind: 'vane', i: 1, x: postAt(C, 1)[0], y: postAt(C, 1)[1] }],
     // (the telescope's foot is solid stone; the pedestal round it can be walked)
     carve(set, C) { for (let y = -1; y <= 0; y++) for (let x = -1; x <= 0; x++) set(Math.floor(C.x) + x, Math.floor(C.y) + y + 1, T_SOLID); },
-    paintGround(c, A) { if (typeof AUR_GROUND !== 'undefined' && AUR_GROUND && AUR_GROUND.arena('nivora', c)) return; /* vNEXT HD (381) */ paintPlatform(c, A); },
+    paintGround(c, A) { if (typeof AUR_GROUND !== 'undefined' && AUR_GROUND && AUR_GROUND.arena('nivora', c)) return; /* v654 HD (381) */ paintPlatform(c, A); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, t, cam, T); },
     /* ---- the fight ---- */
     RIG: { pose: (FX, m, M) => pose(FX, m, M), wings: (FX, m, M, p) => wings(FX, m, M, p), headWorld: p => headWorld(p), eyeCurve: (M, p) => eyeCurve(M, p), eyeWorld: (FX, m, M) => eyeWorld(FX, m, M), vaneAt, sockAt, ALT, LW, RL, VR, TURN },   // (v470 AB: the skeleton the GPU model is posed on)

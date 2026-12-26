@@ -69,7 +69,7 @@ RiftFiend.define({ id: 'ahuul', name: 'Ahuul', title: 'The White Horizon', color
         if (Math.abs(cx - C.x - SCOPE[0]) < 0.6 && Math.abs(cy - C.y - SCOPE[1]) < 0.6) set(wx, wy, T_SOLID); } },
     props(C) { const out = []; SH.forEach((S, k) => { out.push({ kind: 'shelter', part: 'back', k, nx: C.x + S.x, ny: C.y + S.y, oa: S.oa, x: C.x + S.x, y: C.y + S.y - 2.3 }); out.push({ kind: 'shelter', part: 'front', k, nx: C.x + S.x, ny: C.y + S.y, oa: S.oa, x: C.x + S.x, y: C.y + S.y + 2.6 }); }); out.push({ kind: 'scope', x: C.x + SCOPE[0], y: C.y + SCOPE[1] + 0.3, C }); return out; },
     drawProp(c, FX, p, X, Y, T, t) { if (p.kind === 'shelter') drawShelter(c, FX, p, X, Y, T, t); else if (p.kind === 'scope') drawScope(c, FX, p, X, Y, T, t); },
-    paintGround(c, A) { if (typeof AUR_GROUND !== 'undefined' && AUR_GROUND && AUR_GROUND.arena('ahuul', c)) return; /* vNEXT HD (381) */ paintSummit(c, A); },
+    paintGround(c, A) { if (typeof AUR_GROUND !== 'undefined' && AUR_GROUND && AUR_GROUND.arena('ahuul', c)) return; /* v654 HD (381) */ paintSummit(c, A); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, T); },
     overlay(c, FX, t, T) { { const o = AG(); if (o && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v470 AB: the sweep's half, the wave, the lit shelter and its warnings in light first; the 2D overlay leaves those to it: M.aurGL)
     RIG: { FINP, FLUKE, LF, CF, L, RX, RY, NOOK, PED, nookAt: (C, k) => nookAt(C, k), demoPose: (FX, m) => !!demoSetup(FX, m),   // (v470 AB: what the GPU model is built and posed from)

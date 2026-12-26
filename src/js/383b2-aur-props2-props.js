@@ -1,4 +1,4 @@
-/* ---------- The Pale Aurora in HD (vNEXT HD): what stands on the Whiteout Summit, on the kit of 383b1 (383a2's head says how a model is written; D is the land: always 2 here, but for the floor's machines) ----------
+/* ---------- The Pale Aurora in HD (v654 HD): what stands on the Whiteout Summit, on the kit of 383b1 (383a2's head says how a model is written; D is the land: always 2 here, but for the floor's machines) ----------
      icetree    trees of the summit's ice under the storm's load: a snow ghost, one combed by the wind with its rime to windward, a dead black pine glazed in clear ice with a lantern still alight in it, the great tree of clear ice
      stonearch  shelters of dark stone: a bivouac with a light in it, two leaning stones and their lintel, a wall whose roof came down and a rag of tent over it, a rock the wind bored with a rope of pennants across
      snowhill   a cornice curling over its lee, sastrugi, a drift that took a sledge, one with skis and an axe standing in it

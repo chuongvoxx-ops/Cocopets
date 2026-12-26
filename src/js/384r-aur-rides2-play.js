@@ -1,4 +1,4 @@
-/* ---------- the Pale Aurora's crossings (Rift 5, stages 0, 3, 7; AUR_CROSS, vNEXT HD), part 2: what the game asks. The models: 384r-aur-rides.js (kit, landing places), 1b, 1c ----------
+/* ---------- the Pale Aurora's crossings (Rift 5, stages 0, 3, 7; AUR_CROSS, v654 HD), part 2: what the game asks. The models: 384r-aur-rides.js (kit, landing places), 1b, 1c ----------
    The rules are 20zzk3d's (CATH_ISLES: GCY, PM), the old pictures 20zzk3g's (AUR_RIDES): 20zzk3e's painters ask here first (one line in each, beside SEP_CROSS's), false: the old picture.
    Nothing here knows a rule: it only reads the devices (d.a, d.b, d.caps, d.st) and the ride (me.ride).
      end(c, x, y, T, E, d, X)      a ride's end on its island: resting, calling (its lights brighten when the pet comes near), charging

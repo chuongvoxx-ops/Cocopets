@@ -1,4 +1,4 @@
-// (vNEXT HD) a guard of Rift 5 without a browser: every move's effects, things on the floor, wounds and fall called on a stand-in canvas, in node: does anything throw, is any number drawn not a number?
+// (v654 HD) a guard of Rift 5 without a browser: every move's effects, things on the floor, wounds and fall called on a stand-in canvas, in node: does anything throw, is any number drawn not a number?
 //   node tests/_aurhd-guards-smoke.js moraine|collimar|isenhart
 const fs=require('fs'),R=require('path').resolve(__dirname,'../src/js')+'/';const id=process.argv[2]||'moraine';
 const g30e9=fs.readdirSync(R).filter(f=>/^30e9-/.test(f));

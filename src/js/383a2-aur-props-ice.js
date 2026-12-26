@@ -1,4 +1,4 @@
-/* ---------- The Pale Aurora in HD (vNEXT HD): what stands on the Split Iceberg (and, in other stuffs, on the Observatory: 383a3 goes on with the same names), on the kit of 383a1 ----------
+/* ---------- The Pale Aurora in HD (v654 HD): what stands on the Split Iceberg (and, in other stuffs, on the Observatory: 383a3 goes on with the same names), on the kit of 383a1 ----------
      AURP_DEF[name] = { n variants a land (the game deals v 0..3), h how tall (tiles), m(B, v, D) the mesh (B.bl: the clear things laid over it), b(B, v, D) what lies on the ground under it, D the land: 0 glacier, 1 observatory;
                         f1 / f1o the colour of the light its lamps throw (glacier / observatory), glow(v, D) its light on the ground, lights(v, D) [[x, y (screen tiles), r, colour, kind], ...] that breathe in play, rem what it leaves when broken }
      icetree    trees the glacier grew out of its own ice, hung with hoar feathers: a broad crown, one bent by the wind, a spire hung with ice, one that grew up through a dragon's skull

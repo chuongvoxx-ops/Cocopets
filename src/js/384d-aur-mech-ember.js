@@ -1,4 +1,4 @@
-/* ---------- Whiteout Ascent, the altars, the ice round a frozen pet (AUR_MECH's fourth part, vNEXT HD) ----------
+/* ---------- Whiteout Ascent, the altars, the ice round a frozen pet (AUR_MECH's fourth part, v654 HD) ----------
    Drawn only: 20s5's makeEmber, 20s6b and 20n9c keep every rule, place, time, number and word and ask here first (`niche`, `brazier`, `ascent`, `frozen`, `shrine`).
      THE EMBER       a star no larger than a fist: rays of clear gold about a white heart, turning, sparks rising. Carried, it lights the snow round its bearer; as its warmth runs out it dwindles and gutters.
      THE SHELTERS    three alcoves of dark boulders under a slab, deep in drift, black with old smoke inside; in each a bowl of beaten gold on a stone. Lamps, a hide, a kettle: people have lived here. Their

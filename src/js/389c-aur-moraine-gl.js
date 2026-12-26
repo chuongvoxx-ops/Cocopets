@@ -1,4 +1,4 @@
-/* ---------- MORAINE, THE BURIED TUSK, in three dimensions (Rift 5, vNEXT HD; the rules are 389b's: this is the body behind AF_B2's draw(S)) ----------
+/* ---------- MORAINE, THE BURIED TUSK, in three dimensions (Rift 5, v654 HD; the rules are 389b's: this is the body behind AF_B2's draw(S)) ----------
    A woolly colossus the glacier never let go of. His right half lives: a coat of long dark wool in tiers to the knee, frosted at its hem and hung with icicles, snow on the hump, a small tired eye
    under a heavy brow. His left half is still where he died: from the shoulder to the hip he stands in a block of clear old ice as big as a hut, layered, cracked white inside, snow on its upper face,
    and through it one sees what is left: the bare ribs, the knuckles of the spine, and behind them the green light of the aurora going slowly to and fro where his breath should be.

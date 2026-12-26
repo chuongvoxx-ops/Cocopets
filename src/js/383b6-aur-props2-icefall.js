@@ -1,4 +1,4 @@
-/* ---------- vNEXT HD: the Whiteout Summit's ice from above (31b11 plays it, the engine's hazard 'icicle'; the ground's signs, cracks and pit are 383a7's, in this land's colours) ----------
+/* ---------- v654 HD: the Whiteout Summit's ice from above (31b11 plays it, the engine's hazard 'icicle'; the ground's signs, cracks and pit are 383a7's, in this land's colours) ----------
      A CORNICE LETS GO   powder comes down slantwise on the storm, a blue shadow gathers on the snow, hair cracks run out from its middle to the edge of the area; then a slab of wind-packed snow falls, blue ice in its belly, a
      fringe of icicles under it, as wide as the area; it lies for a breath, goes to pieces, and the lumps sink into the snow. What stays a while: a star of blue cracks, a rim of thrown snow.
    The same area, second and blow. Loose pieces ask few(); reduced motion: the signs show, the slab lies and fades, nothing flies ---------- */

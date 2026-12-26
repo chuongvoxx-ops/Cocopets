@@ -1,4 +1,4 @@
-/* ---------- the Pale Aurora in HD: the FAR WORLDS (AUR_VISTA; vNEXT HD, docs/HD-RIFTS.md). 382 lays them down ----------
+/* ---------- the Pale Aurora in HD: the FAR WORLDS (AUR_VISTA; v654 HD, docs/HD-RIFTS.md). 382 lays them down ----------
    Behind each of the rift's lands stands ONE place, seen from a point high over it, all the way round. A small fragment program walks through it ray by ray into ONE picture that closes on itself (its x is the
    angle of looking: laid end to end there is no seam), painted once behind the loading screen; nothing of it is ever painted again.
      0 glacier   polar night. The aurora hangs over the peaks in two long curtains that part and meet again, and in the gap the night is clear: only at the second look is it an EYE, wider than the screen; its iris

@@ -1,4 +1,5 @@
 # Rift 5 (The Pale Aurora) in HD: handover, 2026-12-27
+**Released as v654 on 2026-12-27 at the user's word, before the list below was done; `main` before it was 61bc8e0b (v653). "What is left" still stands.**
 For whoever goes on with it (Claude Duet or a new session). Branch `rift5-wip`. **Not finished, never played as a whole.** The live game is `main` (v653).
 
 ## What the owner asked for (his words, 2026-12-26)
@@ -7,7 +8,7 @@ And, for every boss: "Whatever you did to make the sarrukh fight so stable, reme
 
 ## Read first, in this order
 1. `docs/HD-RIFTS.md`: the standard, the tools, the rules, THE WAY A BOSS FIGHT IS BUILT (10 points), "The Pale Aurora (Rift 5): the design that stays" with THE TABLE (which file does what) and the three mini bosses, and "A land's room hazard".
-2. The last lines of `docs/NOTES.md` (all marked `vNEXT`).
+2. The last lines of `docs/NOTES.md` (all marked `v654`).
 3. The heads of `src/js/31a-hd-stage.js` and `src/js/30a2-forest-artkit.js`. Rift 4 (`37*`) is the textbook for every part of Rift 5 (`38*`).
 
 ## State of the parts (all joined in this branch; each file passes `node --check`)
@@ -33,7 +34,7 @@ And, for every boss: "Whatever you did to make the sarrukh fight so stable, reme
 2. Finish the open notes above.
 3. Speed, before anything is called done (the owner plays on an iPhone, Safari engine, "Balanced", and wants 55+ frames; Rift 4 fell to 45 while merely walking): `tests/_v654-walk.js` (RIFT=aurora), `tests/_v651-stack.js`, `tests/_v651-mem.js`. Aims: at most 1 copy of a GL canvas a frame walking, 2 on average and 4 at worst in a stacked fight, nothing made, resized or baked in play, 155 MB at most.
 4. Rules must be as before (only the three mini bosses are new): the rules tests compare every blow with an older commit.
-5. `tests/_next-floor.js`, Rifts 1 to 4 once each, then `vNEXT` -> the version number, one line a topic in docs/NOTES.md.
+5. `tests/_next-floor.js`, Rifts 1 to 4 once each, then `v654` -> the version number, one line a topic in docs/NOTES.md.
 
 ## The owner's rules
 - **Nothing goes to `main` without his clear yes**: `main` is live at once (GitHub Pages). Show pictures first, then ask. Always `git fetch` and check that `origin/main` is an ancestor before a push.
@@ -52,4 +53,4 @@ And, for every boss: "Whatever you did to make the sarrukh fight so stable, reme
 - If you work with helpers: one part each, own branch, and one person who joins and looks.
 
 ## Also in this branch: v654 (not released, being tested apart from Rift 5)
-New room hazards for Rifts 3 and 4, a faster Rift 4 (walking and crossings), Samael's new ultimate and stride: tested on its own on 2026-12-27, waiting for the owner's yes. If `main` has moved past v653 when you start, merge `main` in first (keep both sides of docs/NOTES.md; `vNEXT` marks of v654 become `v654`).
+New room hazards for Rifts 3 and 4, a faster Rift 4 (walking and crossings), Samael's new ultimate and stride: tested on its own on 2026-12-27, waiting for the owner's yes. If `main` has moved past v653 when you start, merge `main` in first (keep both sides of docs/NOTES.md; `v654` marks of v654 become `v654`).

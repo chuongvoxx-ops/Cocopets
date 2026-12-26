@@ -1,4 +1,4 @@
-/* ---------- NIVORA THE AURORAWING on the forest's art kit (vNEXT HD, `aurboss1` 4517-4534; the rules are 20z5-rift-fiend-aurora-2's and are not touched) ----------
+/* ---------- NIVORA THE AURORAWING on the forest's art kit (v654 HD, `aurboss1` 4517-4534; the rules are 20z5-rift-fiend-aurora-2's and are not touched) ----------
    The user's own concept (v470d, 20z5a's head), made properly: she hangs upright and faces us. The head a sphere of black-violet glass one looks into (stars at three depths, a slow aurora), split by one
    horizontal slit of green light: a wet eye with threads, a scanning core and a thin pupil, under a lip of cut glass. The body an armoured column of navy plates pointing down, each with a keel, a chased line, edges
    worn to steel, rime in its hollows; a collar of spikes and white crystals; the green V in its setting on the chest and a smaller one beneath; two long tail blades whose points are green glass. Four slim tapered

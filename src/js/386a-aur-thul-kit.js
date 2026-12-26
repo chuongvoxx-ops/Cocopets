@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT, docs/HD-RIFTS.md): what Thul throws about, what is painted of his moves, and the two windbreaks: AUR1 ----------
+/* ---------- HD (v654, docs/HD-RIFTS.md): what Thul throws about, what is painted of his moves, and the two windbreaks: AUR1 ----------
    Built as Threnn's kit is (376a; the live picture and its keeper are 346a's DUN1). Solid things are baked once behind the loading screen: the plates of his own shell (cut from the very mesh he hangs in), hailstones,
    splinters, teeth of ice that run out in a ring, panes of his wings, the pillars in three states of breaking, the four blocks each is made of, falling. Soft ones lie painted on ONE sheet: snow smoke, aurora smoke,
    cracks in ice, hoarfrost, rings, rays, wind, the light of a sheltered place, the words. A frame only lays pictures; nothing is made in play.

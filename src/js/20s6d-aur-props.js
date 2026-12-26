@@ -429,11 +429,11 @@ var AUR_PROPS = (() => {
     c.drawImage(t.cv, md(x, WN) * P, md(y, WN) * P, P, P, X, Y, T + 0.5, T + 0.5);
     if (!isWall(x, y - 1)) { c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(X, Y, T + 0.5, Math.max(1, T * 0.05)); }
     if (!isWall(x - 1, y)) { c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(X, Y, Math.max(1, T * 0.05), T); } if (!isWall(x + 1, y)) { c.fillStyle = 'rgba(20,40,80,.2)'; c.fillRect(X + T * 0.94, Y, T * 0.06, T); } }; }
-  function landCliff(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T, lw, B, isGap) { if (typeof AUR_VOID !== 'undefined' && AUR_VOID && AUR_VOID.on()) return;   /* vNEXT HD: (382: the ice that hangs under the islands is modelled, in the far view) */ const t = tex('cliff:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landCliff(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T, lw, B, isGap) { if (typeof AUR_VOID !== 'undefined' && AUR_VOID && AUR_VOID.on()) return;   /* v654 HD: (382: the ice that hangs under the islands is modelled, in the far view) */ const t = tex('cliff:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const rr = B && B.out ? T * 0.38 : 0, l = isGap && isGap(x - 1, y) ? rr : 0, r = isGap && isGap(x + 1, y) ? rr : 0, sx = md(x, WN) * P, k = P / T;
     c.save(); if (l || r) { c.beginPath(); c.moveTo(X + l, Y - 1); c.lineTo(X + T - r, Y - 1); c.lineTo(X + T - r * 0.6, Y + T * 1.3); c.lineTo(X + l * 0.6, Y + T * 1.3); c.closePath(); c.clip(); }
     c.drawImage(t.cv, sx, 0, P, t.cv.height, X, Y - T * 0.02, T, t.cv.height / k); c.restore(); }; }
-  function landBridge(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T, isGap, tt) { if (typeof AUR_VOID !== 'undefined' && AUR_VOID && AUR_VOID.on() && AUR_VOID.owns(x, y)) return;   /* vNEXT HD: (382: the bridges are models, laid whole) */ const t = tex('bridge:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landBridge(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T, isGap, tt) { if (typeof AUR_VOID !== 'undefined' && AUR_VOID && AUR_VOID.on() && AUR_VOID.owns(x, y)) return;   /* v654 HD: (382: the bridges are models, laid whole) */ const t = tex('bridge:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const gNS = isGap(x, y - 1) || isGap(x, y + 1), gWE = isGap(x - 1, y) || isGap(x + 1, y), TB = typeof T_BRIDGE !== 'undefined' ? T_BRIDGE : -1;
     const run = (dx, dy) => { let n = 0; for (const s of [-1, 1]) for (let k = 1; k <= 6 && tt(x + dx * k * s, y + dy * k * s) === TB; k++) n++; return n; };
     const horiz = gNS && !gWE ? true : gWE && !gNS ? false : run(1, 0) >= run(0, 1);
@@ -442,7 +442,7 @@ var AUR_PROPS = (() => {
     const rim = (open, y0, y1) => { if (!open) return; const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(236,246,252,.88)'); g.addColorStop(0.35, 'rgba(220,238,250,.42)'); g.addColorStop(1, 'rgba(220,238,250,0)'); c.fillStyle = g; c.fillRect(0, Math.min(y0, y1), T + 0.02, Math.abs(y1 - y0)); };
     if (horiz) { rim(isGap(x, y - 1), 0, T * 0.2); rim(isGap(x, y + 1), T, T * 0.8); } else { rim(isGap(x - 1, y), 0, T * 0.2); rim(isGap(x + 1, y), T, T * 0.8); }
     c.restore(); }; }
-  function landBridgeEdge(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T) { if (typeof AUR_VOID !== 'undefined' && AUR_VOID && AUR_VOID.on()) return;   /* vNEXT HD */ const t = tex('bunder:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landBridgeEdge(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T) { if (typeof AUR_VOID !== 'undefined' && AUR_VOID && AUR_VOID.on()) return;   /* v654 HD */ const t = tex('bunder:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     c.drawImage(t.cv, md(x, 2) * P, 0, P, t.cv.height, X, Y - T * 0.02, T + 0.02, t.cv.height * T / P); }; }
 
   /* ======================= the engine's props and the lands: installed ======================= */
@@ -486,9 +486,9 @@ var AUR_PROPS = (() => {
   const PIECES_OF = [];   // [stage name pattern, [[name, v], ...]] (20s6d2 adds the trials' pieces)
   function warm(P) { if (!BP() || !P || !(P.T > 0)) return []; const S2 = P.S || {}, F = P.F || {}; if (S2.kind === 'boss' || F.fiend || !LN_OF[F.biome]) return [];
     const k = P.k || 1, PB = Math.min(CAP, Math.round(P.T * k)), PT = Math.min(TCAP, Math.round(P.T * k)); BASE = PB; TBASE = PT; const L = LN_OF[F.biome], jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
-    for (const n of [...(typeof AUR_GROUND !== 'undefined' && AUR_GROUND && AUR_GROUND.on() ? [] : ['floor', 'bank', 'roof']), ...(typeof AUR_VOID !== 'undefined' && AUR_VOID && AUR_VOID.on() ? [] : ['cliff', 'bridge', 'bunder'])]) /* vNEXT HD: (381 paints the ground, 382 undersides and bridges: the old textures are not made) */ for (const j of texJobs(n + ':' + L, PT)) jobs.push(j);
-    const B = typeof BIOMES !== 'undefined' && BIOMES[F.biome]; if (B && B.props && !(HAS_W && window.AUR_PROPS_HD1 && AUR_PROPS_HD1.on()) /* vNEXT HD: (383a6 has its own of all of them) */) for (const kd of new Set(B.props)) if (DEF[kd]) for (let v = 0; v < 2; v++) job(() => sprite(kd, v, PB, true, L));
-    const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n)) for (const [nm, v] of list) if (nm === 'aurtomato' || !(typeof AUR_MECH !== 'undefined' && AUR_MECH && AUR_MECH.on()) /* vNEXT HD: (384b..d: the trials' old pieces are not painted) */) job(() => sprite(nm, v, PB, true, L));
+    for (const n of [...(typeof AUR_GROUND !== 'undefined' && AUR_GROUND && AUR_GROUND.on() ? [] : ['floor', 'bank', 'roof']), ...(typeof AUR_VOID !== 'undefined' && AUR_VOID && AUR_VOID.on() ? [] : ['cliff', 'bridge', 'bunder'])]) /* v654 HD: (381 paints the ground, 382 undersides and bridges: the old textures are not made) */ for (const j of texJobs(n + ':' + L, PT)) jobs.push(j);
+    const B = typeof BIOMES !== 'undefined' && BIOMES[F.biome]; if (B && B.props && !(HAS_W && window.AUR_PROPS_HD1 && AUR_PROPS_HD1.on()) /* v654 HD: (383a6 has its own of all of them) */) for (const kd of new Set(B.props)) if (DEF[kd]) for (let v = 0; v < 2; v++) job(() => sprite(kd, v, PB, true, L));
+    const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n)) for (const [nm, v] of list) if (nm === 'aurtomato' || !(typeof AUR_MECH !== 'undefined' && AUR_MECH && AUR_MECH.on()) /* v654 HD: (384b..d: the trials' old pieces are not painted) */) job(() => sprite(nm, v, PB, true, L));
     return jobs; }
 
   /* ======================= breaking them =======================
@@ -506,7 +506,7 @@ var AUR_PROPS = (() => {
     icetree: { col: GREEN_HI, dust: '#9FD8FF', n: [['shard', '#BFE4FF', 18], ['spark', '#FFFFFF', 12], ['spore', GREEN_HI, 8], ['smoke', 'rgba(220,240,255,', 4]] } };
   const HPK = {}; for (const k of KINDS) HPK[k] = DEF[k].hp;
   const BURSTS = [];
-  function aurBreak(X, p) { const D = DEBRIS[p.kind]; if (!D || !X || !X.part) return; if (HAS_W && window.AUR_PROPS_HD1 && AUR_PROPS_HD1.broke(X, p)) { STATS.breaks++; return; } /* vNEXT HD: (383a6: its own breath of rime; the pieces are 20b2's in our stuffs) */ STATS.breaks++; const lf = lowFx(), k = lf ? 0.5 : 1, R = Math.random, h = Math.max(0.6, -(DEF[p.kind].box(0)[1]) * 0.45);
+  function aurBreak(X, p) { const D = DEBRIS[p.kind]; if (!D || !X || !X.part) return; if (HAS_W && window.AUR_PROPS_HD1 && AUR_PROPS_HD1.broke(X, p)) { STATS.breaks++; return; } /* v654 HD: (383a6: its own breath of rime; the pieces are 20b2's in our stuffs) */ STATS.breaks++; const lf = lowFx(), k = lf ? 0.5 : 1, R = Math.random, h = Math.max(0.6, -(DEF[p.kind].box(0)[1]) * 0.45);
     for (const [kind, col, n] of D.n) for (let i = 0; i < Math.round(n * k); i++) { const a = R() * TAU, v = 1.5 + R() * 3.5, x = p.x + (R() - 0.5) * 0.8, y = p.y - 0.2 - R() * h;
       if (kind === 'smoke') X.part({ kind: 'smoke', x, y: p.y - 0.3, vx: (R() - 0.5) * 0.8, vy: -0.4 - R() * 0.4, life: 1.1, max: 1.1, size: 0.5 + R() * 0.35, color: col });
       else if (kind === 'spore') X.part({ kind: 'glow', x, y, vx: Math.cos(a) * v * 0.3, vy: -0.6 - R() * 0.8, drag: 1, life: 1.2, max: 1.2, size: 0.1 + R() * 0.08, color: col });
@@ -523,7 +523,7 @@ var AUR_PROPS = (() => {
 
   /* ======================= the light (GPU): props' glows, the trials' queued light, rime motes ======================= */
   // where each prop's live lights are (tiles from its feet; v 0..1, mirrored for 2..3): [dx, dy, r, colour, kind]
-  function glowsOf(kind, v, L) { const h1 = HAS_W && window.AUR_PROPS_HD1 && AUR_PROPS_HD1.lights(kind); if (h1) return h1; /* vNEXT HD: (the new models carry their own light, 383a6) */ const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
+  function glowsOf(kind, v, L) { const h1 = HAS_W && window.AUR_PROPS_HD1 && AUR_PROPS_HD1.lights(kind); if (h1) return h1; /* v654 HD: (the new models carry their own light, 383a6) */ const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
     if (kind === 'icetree') { const tips = DEF.icetree.tips[vv + '|' + L] || []; for (const [x, y] of tips) out.push([x * m, y, 0.12, '#FFFFFF', 'tip']); out.push([0, -2.4, 1.1, L === 'white' ? '#BFE4FF' : GREEN, 'crys']); }
     else if (kind === 'frozenvane') out.push([0, -2.0, 0.07, GREEN_HI, 'eye']);
     else if (kind === 'telescope') { const a = 0.95, dx = Math.sin(a) * (vv ? -1 : 1) * m, dy = -Math.cos(a), ex = dx * 1.72, ey = -1.3 + dy * 1.72; out.push([ex, ey, 0.2, '#9FD8FF', 'lens']); }
@@ -545,7 +545,7 @@ var AUR_PROPS = (() => {
     const onScreen = () => { const T = X.Tz(), W = X.W(), Hh = X.H(); for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y); if (Xs > -T * 4 && Xs < W + T * 4 && Ys > -T * 3 && Ys < Hh + T * 6) return true; } return false; };
     return { X, L,
       update(dt) { t += dt; burstsTick(dt); if (!glows) { collect(); toughen(X.props); } if (QL.length > 400) QL.length = 0; if (QO.length > 400) QO.length = 0;
-        const me = X.me, want = fiend || (HAS_W && window.AUR_PROPS_HD1 && AUR_PROPS_HD1.on()) /* vNEXT HD: (motes and snow in the air are the sky's, 382: no GPU pass for a dozen specks) */ ? 0 : LF() ? 4 : 12;
+        const me = X.me, want = fiend || (HAS_W && window.AUR_PROPS_HD1 && AUR_PROPS_HD1.on()) /* v654 HD: (motes and snow in the air are the sky's, 382: no GPU pass for a dozen specks) */ ? 0 : LF() ? 4 : 12;
         if (motes.length < want && Math.random() < dt * 6) { const W = X.W() / X.Tz(), Hh = X.H() / X.Tz(); motes.push({ x: me.x + (Math.random() - 0.5) * W * 1.1, y: me.y + (Math.random() - 0.6) * Hh * 0.8, vx: 0.15 + Math.random() * 0.3, vy: 0.08 + Math.random() * 0.15, t: 0, life: 3 + Math.random() * 4, s: 0.5 + Math.random() * 0.8, ph: Math.random() * 6, col: MCOL[Math.floor(Math.random() * MCOL.length)] }); }
         for (const e of motes) { e.t += dt; e.x += (e.vx + Math.sin(e.t * 1.3 + e.ph) * 0.15) * dt; e.y += (e.vy + Math.cos(e.t * 0.9 + e.ph) * 0.06) * dt; } for (let i = motes.length - 1; i >= 0; i--) if (motes[i].t > motes[i].life) motes.splice(i, 1); },
       drawGround(c) { if (!QL.length && !(glows && glows.length)) return; if (!QL.length && !onScreen()) return;   // (no GPU pass and no copy when nothing of it is in view)
@@ -584,7 +584,7 @@ var AUR_PROPS = (() => {
       let L = null; try { L = LN_OF[X.F.biome] ? lights(X) : null; } catch (e) { L = null; } if (!L) return C ? Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); tickDoor(dt); }, door: C }) : a; LIVE = L; QL.length = 0; QO.length = 0;
       return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); L.update(dt); tickDoor(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); L.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); L.drawOver(c); }, aurp: L, door: C }); };
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { b = warm(P); } catch (e) {}
-      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate && !(typeof AUR_MECH !== 'undefined' && AUR_MECH && AUR_MECH.on()) /* vNEXT HD: (384's gates) */) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), DOOR_TH[P.F.biome] || 'aurglacier') || []; } catch (e) {}
+      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate && !(typeof AUR_MECH !== 'undefined' && AUR_MECH && AUR_MECH.on()) /* v654 HD: (384's gates) */) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), DOOR_TH[P.F.biome] || 'aurglacier') || []; } catch (e) {}
       return a.concat(b, d); }; } catch (e) {} }
   hookRift();
 

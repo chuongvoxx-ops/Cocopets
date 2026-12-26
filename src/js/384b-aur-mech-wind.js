@@ -1,4 +1,4 @@
-/* ---------- the Windbreak Crossing (AUR_MECH's second part, vNEXT HD) ----------
+/* ---------- the Windbreak Crossing (AUR_MECH's second part, v654 HD) ----------
    Drawn only: 20s5's makeWind keeps every rule, time, number and word and asks here first (`vane`, `crossing`).
      THE VANE        a stone foot, a ring of brass with four grips one turns it by, a mast. On it an arrow of brass whose head carries a small pane of ice: it points to the edge where the windbreak
                      stands (toward us: folded down). Under it a long pennant: red and streaming down the wind while the bridge lies open, green and hanging once it is sheltered.

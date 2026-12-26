@@ -1,4 +1,4 @@
-/* ---------- the Pale Aurora's brood in play (vNEXT HD, aur-mons): 385a's models as pictures ----------
+/* ---------- the Pale Aurora's brood in play (v654 HD, aur-mons): 385a's models as pictures ----------
    Every picture is painted once on the GPU by the art kit and shared by all bodies of a kind: one a kind, leader (an elite's body too) or not, action, step and
    facing (8, 4, 2 or 1); a body on screen costs a drawImage or two. 20b's drawMon asks m.hdDraw (set here each frame for the bodies in view) before its old sprite (20s6f).
    Nothing here moves a body, strikes a blow or changes a time: it reads the rules' own clocks (20s6: a scuttler's braceT, a ray's lane, atkCd; 20s6c: a yeti's hop, throwT,

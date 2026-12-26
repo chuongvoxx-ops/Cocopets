@@ -1,4 +1,4 @@
-/* ---------- The Pale Aurora in HD (vNEXT HD): what stands in the Observatory Ruins, on the kit of 383a1 (383a2's head says how a model is written) ----------
+/* ---------- The Pale Aurora in HD (v654 HD): what stands in the Observatory Ruins, on the kit of 383a1 (383a2's head says how a model is written) ----------
      obsarch    arches of the roofless galleries: whole, with its brass star; broken; a window with a brass meridian in it; one with a lamp that is a small sky
      telescope  the great instruments: a refractor on its pier, an armillary sphere, a mural quadrant, a telescope that fell and still gathers the light
      stonearch  niches: a sage and an orb, shelves frozen shut, a stair to nowhere under a door, a bell

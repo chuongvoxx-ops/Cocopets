@@ -1,4 +1,4 @@
-/* ---------- the Pale Aurora's crossings (Rift 5, stages 0, 3, 7; vNEXT HD), part 1: the kit, the materials, the landing places (AUR_CROSS_KIT). Part 1b, the rides' models: 384r-aur-rides1b-models.js. Part 2, what the game asks: 384r-aur-rides2-play.js ----------
+/* ---------- the Pale Aurora's crossings (Rift 5, stages 0, 3, 7; v654 HD), part 1: the kit, the materials, the landing places (AUR_CROSS_KIT). Part 1b, the rides' models: 384r-aur-rides1b-models.js. Part 2, what the game asks: 384r-aur-rides2-play.js ----------
    Nine rides between the islands, made with the forest's art kit (30a2) once, behind the loading screen, and drawn as pictures.
      ichute   a run of blue glacier ice, held in the ribs of a dragon (in the ruins: in the observatory's brass)      sled     a wooden sledge down a river of powder snow
      icrys    floes of old ice hanging in the air, snow on their backs                                                 drib     a dragon's spine over the gap, its tail to swing on

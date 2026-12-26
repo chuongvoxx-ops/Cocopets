@@ -1,4 +1,4 @@
-/* ---------- THUL THE RIME COCOON IN THE FIGHT (vNEXT HD; the bodies are 386's, what flies and what is painted is 386a's, the rules are 20z4-rift-fiend-aurora-1's and are not touched) ----------
+/* ---------- THUL THE RIME COCOON IN THE FIGHT (v654 HD; the bodies are 386's, what flies and what is painted is 386a's, the rules are 20z4-rift-fiend-aurora-1's and are not touched) ----------
    20z4 draws through THULC_GL: gpu / init / drawBoss / drawHusk / drawCollar / overlay / drawFx / preload; its pillars through its own drawProp (20s6g laid its painted ones over that). While HD is on all of it is
    answered here; else, or should anything fail three times, by the old look, whole. The rest of the fight is only read: M (its memory), FX.S.tele (its warnings).
    WARNINGS   one soft red without an outline: the ring with its gaps, the root's circle, the lane, the tail's cone, the hail's patches, the great hail and the gale, both with the sheltered places left out of the red

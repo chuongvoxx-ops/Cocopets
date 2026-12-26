@@ -1,4 +1,4 @@
-/* ---------- ISENHART, THE LANTERN HART (Rift 5, vNEXT HD): the guard of the Last Shelter's gate. The rules; the body is 389g's, the contract 30g's ----------
+/* ---------- ISENHART, THE LANTERN HART (Rift 5, v654 HD): the guard of the Last Shelter's gate. The rules; the body is 389g's, the contract 30g's ----------
    He does not hunt. He walks in the storm and gathers the lanterns of those it has kept, and there is room on his crown for one more. He is seen last and heard before: what comes first
    out of the white are twelve small lights. A guest of the move runner (AF_BOSS.guest, as Moraine: 389b). Metres and local angles as in 30g (x ahead of him, y to his right; a tile is two metres).
      1 Out of the White     he fades until only his lanterns are seen; they drift off to one side; along the told lane he comes out of it at a gallop,    off the lane, and then on the side the

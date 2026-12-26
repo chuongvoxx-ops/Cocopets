@@ -1,4 +1,4 @@
-// (vNEXT HD) the three guards of Rift 5's gates (src/js/389*.js: Moraine, Collimar, Isenhart), as tests/_sephd-guards.js for Rift 4's. A guard whose rules are not there yet is left out and said so.
+// (v654 HD) the three guards of Rift 5's gates (src/js/389*.js: Moraine, Collimar, Isenhart), as tests/_sephd-guards.js for Rift 4's. A guard whose rules are not there yet is left out and said so.
 // 1: their moves in gate halls through the Belfry's mill (tests/_belhd-guards.js, RIFT=aurora): nobody leaves his hall, a pet that stands is struck, one that walks gets clear. 2: how they are stood at a
 // gate (place, the rift's everyStage), the ground kept open, the goal's words, the old ones back without the kit, the runner's guests. 3: their numbers beside a pack leader's and against a bare level 50
 // pet, out of the game's own floor formula (20-dun-data floorDef), its roster (20s6) and its pet; this rift's own factor (x 2.5 of health and blows) counted in; held to the old three's (health the same, a move 1 to 1.3 of the unit, the sixth 1.5). 4: their voices

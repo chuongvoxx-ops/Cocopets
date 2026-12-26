@@ -1,4 +1,4 @@
-/* ---------- the Pale Aurora in HD: the islands' UNDERSIDES and the BRIDGES OF ICE (AUR_UNDER; vNEXT HD) ----------
+/* ---------- the Pale Aurora in HD: the islands' UNDERSIDES and the BRIDGES OF ICE (AUR_UNDER; v654 HD) ----------
    Under every edge one sees hangs the glacier the land was torn out of, in 6 x 6 tile pictures laid in the backdrop before the ground (381's teeth of ice lie over their top): a lip of driven snow, an old face of
    ice in layers, fluted by melt and wind, and under it the keels: great rounded tongues, ledge on ledge, whose tips end in the air; icicles in rows from every ledge; pieces that hang loose below.
      glacier  deep blue, white cracks in it; ribs and backbones of the dragons that froze there stand out of the face

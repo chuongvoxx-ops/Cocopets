@@ -258,7 +258,7 @@ const AUR_BROOD = (() => {
   const gameDbg = () => { try { const D = typeof arc !== 'undefined' && arc && arc.game && arc.game._dbg; return D || null; } catch (e) { return null; } };
   const gameBio = () => { const D = gameDbg(); try { return D && D.F ? D.F.biome : null; } catch (e) { return null; } };
   const bio = () => CUR_BIO || gameBio() || 'glacier';
-  const HDM = () => typeof AUR_MONS !== 'undefined' && !!AUR_MONS && AUR_MONS.on();   /* vNEXT HD: the brood's new models and what their blows leave (385a, 385b) are painted instead: this layer sleeps */
+  const HDM = () => typeof AUR_MONS !== 'undefined' && !!AUR_MONS && AUR_MONS.on();   /* v654 HD: the brood's new models and what their blows leave (385a, 385b) are painted instead: this layer sleeps */
   function active() { if (HDM()) return false; const t = nowMs(); if (t - ACTT < 250 && ACT != null) return ACT; ACTT = t; const b = CUR_BIO || gameBio(); ACT = (!b || !!LANDS[b]) && glBase(); return ACT; }
   const ST = { baked: 0, ms: 0, prov: 0, over: {}, lazy: 0, fx: { passes: 0, quads: 0, shots: 0, tells: 0, lanes: 0, bursts: 0, shields: 0 }, mini: 0 };
   const BW = { t: -1e9, n: 0, ms: 0 }, PROV = [];
@@ -390,7 +390,7 @@ const AUR_BROOD = (() => {
   try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.aurora; if (Rf) {
     const me0 = Rf.miniEvil; Rf.miniEvil = id => { if (MINI_LOOK[id]) { try { const E = EMI(), d = miniSpec(id, BOSSES.find(b => b.id === id)); if (E && d) return E.evilOf(d); } catch (e) { /* (a random one) */ } } return me0 ? me0(id) : null; };
     for (const S of Rf.stages) { if (S.kind !== 'fight' || !MINI_LOOK[S.mini] || S.__aubArm) continue; S.__aubArm = 1; const ex0 = S.extra;
-      S.extra = (X, self2, H) => { const xm = (ex0 ? ex0(X, self2, H) : null) || {}, E = EMI(); if (!E || !E.arm || !E.layer) return xm; if (typeof AUR_GUARDS !== 'undefined' && AUR_GUARDS && AUR_GUARDS.takes(S.mini)) return xm; /* vNEXT HD: the rift's own beast stands at this gate (389 arms him, after the stage is made); without the kit it says no and the Cocopet stays */
+      S.extra = (X, self2, H) => { const xm = (ex0 ? ex0(X, self2, H) : null) || {}, E = EMI(); if (!E || !E.arm || !E.layer) return xm; if (typeof AUR_GUARDS !== 'undefined' && AUR_GUARDS && AUR_GUARDS.takes(S.mini)) return xm; /* v654 HD: the rift's own beast stands at this gate (389 arms him, after the stage is made); without the kit it says no and the Cocopet stays */
         const m = X.mons.find(q => q && q.boss && q.lesser && !q.dead && q.bk && q.bk.id === S.mini && !q.calMini), d = m && miniSpec(S.mini, m.bk); if (!m || !d) return xm;
         let gm = null; try { E.arm(X, m, Object.assign({}, d, { r: m.evK ? m.r / m.evK : m.r }), { keep: true, home: { x: m.x, y: m.y }, sub: d.sub || MINI_LOOK[S.mini].sub, wakeR: 9.5 }); m.bname = d.name; gm = E.layer(X); ST.mini++; } catch (e) { if (typeof console !== 'undefined') console.warn('AUR_BROOD mini', e); return xm; }
         return Object.assign({}, xm, { update(dt) { if (xm.update) xm.update(dt); gm.update(dt); }, drawGround(c) { if (xm.drawGround) xm.drawGround(c); gm.drawGround(c); }, drawOver(c) { if (xm.drawOver) xm.drawOver(c); gm.drawOver(c); } }); }; } } } catch (e) { /* (no rift) */ }
@@ -399,7 +399,7 @@ const AUR_BROOD = (() => {
   const KEEP = new Set(TYPES);
   const BOSS_TYPES = { thul: ['veilray', 'rimescuttler'], nivora: ['veilray', 'frostlantern', 'rimescuttler'], ahuul: ['rimescuttler', 'yeti', 'veilray', 'icegolem', 'frostlantern'] };
   function preload(Pp) {
-    if (HDM()) return [];   /* vNEXT HD */
+    if (HDM()) return [];   /* v654 HD */
     try { CUR_BIO = Pp && Pp.F && Pp.F.biome || null; ACTT = -1e9; } catch (e) { CUR_BIO = null; }
     if (!active()) return [];
     ensureFaced();
@@ -433,7 +433,7 @@ const AUR_BROOD = (() => {
     LAY.g = null; LAY.tells.length = 0; LAY.lanes.length = 0; LAY.bursts.length = 0; LAY.zones = null; }
   try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(release); } catch (e) { /* (no rift hook) */ }
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__aubRel) { const c0 = GD.create; GD.__aubRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { try { release(); } catch (e) { /* (nothing held) */ } return d0.apply(this, arguments); }; } return api; }; } } catch (e) { /* (no dungeon) */ }
-  return { DRAWN /* vNEXT HD: (385b takes over the tells this layer has tagged) */, DEF, MINI_LOOK, miniSpec, TYPES, LIGHT, PAL, bake, preload, release, mem, active, fxOn, get gpuBuffers() { return gpuBuffers(); },
+  return { DRAWN /* v654 HD: (385b takes over the tells this layer has tagged) */, DEF, MINI_LOOK, miniSpec, TYPES, LIGHT, PAL, bake, preload, release, mem, active, fxOn, get gpuBuffers() { return gpuBuffers(); },
     get stats() { return Object.assign({ prov: PROV.length, models: MODELS.map(G => ({ name: G.name, tris: G.tris, meshMs: +G.meshMs.toFixed(1), passMs: +G.ms.toFixed(2), n: G.n })), released: REL_N, trimmed: TRIMMED, bio: bio(), tells: LAY.tells.length, lanes: LAY.lanes.length, bursts: LAY.bursts.length }, ST); },
     get bio() { return bio(); }, set bio(v) { CUR_BIO = v; ACTT = -1e9; }, env: () => ({ DunArt, MON, BIOMES }) };
 })();

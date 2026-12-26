@@ -570,12 +570,12 @@ const ARIES_BOSS = (() => {
     const UT = UTo(); S.wr = { t: 0, x0: B.x, y0: B.y, tx: AR.cx, ty: AR.cy, dir: AR.cx >= B.x ? 1 : -1, refs: refugesFor(), hit: false, safe: false, seed: Math.random() * 1000, cata: 0.6 };
     S.wr.hx = S.wr.tx - S.wr.dir * 3.2; S.wr.hy = S.wr.ty - 0.6; S.wrDone = true; S.stat.wrath++; S.stat.wrathAt = S.g.t - S.stat.t0; B.vx = B.vy = 0; B.mv = 0;
     say('wrath', 'WRATH OF THE FALLEN', 'Shelter behind the horn monument or on a cooled channel', COL.pale, 3.2); heat(2);
-    const G0 = GLS(); S.wr.sg = !!(S.inst && S.inst.stage && G0 && S.inst.stage.on({ a: B, x0: B.x, y0: B.y, tx: S.wr.tx, ty: S.wr.ty, f: S.wr.dir, k: 3, cata: S.wr.cata, uo: TUNE.size / G0.HEIGHT[3], P: B.smP, M: B.smM, seed: S.wr.seed, boss: 1, me: S.me, keep: 99 }));   /* vNEXT: his Wrath as the user's sheet has it (31s6 through 20g4's stage); every rule, place and moment stays here */
+    const G0 = GLS(); S.wr.sg = !!(S.inst && S.inst.stage && G0 && S.inst.stage.on({ a: B, x0: B.x, y0: B.y, tx: S.wr.tx, ty: S.wr.ty, f: S.wr.dir, k: 3, cata: S.wr.cata, uo: TUNE.size / G0.HEIGHT[3], P: B.smP, M: B.smM, seed: S.wr.seed, boss: 1, me: S.me, keep: 99 }));   /* v654: his Wrath as the user's sheet has it (31s6 through 20g4's stage); every rule, place and moment stays here */
     if (S.inst && !S.wr.sg) S.inst.fx.push({ kind: 'sigil', x: B.x, y: B.y, R: 4.6, t: 0, life: UT.launch + 0.6, cine: 1, ult: 1 });
     sfx('hum'); X.after(0.6, () => { if (S && S.wr) sfx('hum'); }); note(49, 3.5, 'sawtooth', 0.12, 98);
   }
   function wrathTick(dt) {
-    const J = S.wr, B = S.B, m = S.m, me = S.me, X = S.X, UT = UTo(), t0 = J.t; J.t += dt; const t = J.t, sg = J.sg /* vNEXT */, cross = x => t0 < x && t >= x;
+    const J = S.wr, B = S.B, m = S.m, me = S.me, X = S.X, UT = UTo(), t0 = J.t; J.t += dt; const t = J.t, sg = J.sg /* v654 */, cross = x => t0 < x && t >= x;
     if (sg) S.inst.stage.step(t, dt);
     if (!sg && t < UT.p1 && Math.random() < dt * 10) X.shake(1 + t * 1.2, 0.08);
     if (!sg && t < UT.p2 && S.inst && Math.random() < dt * (4 + 6 * t / UT.p2) * LQ()) { const an = Math.random() * TAU, rr = 1.5 + Math.random() * 3; S.inst.fx.push({ kind: 'float', x: B.x + Math.cos(an) * rr, y: B.y + Math.sin(an) * rr * 0.7, z: 0, vz: 0.6 + Math.random() * 1.2, t: 0, life: 2.2, s: 0.08 + Math.random() * 0.1, seed: Math.random() * 90 | 0, rot: Math.random() * 6, cine: 1 }); }
@@ -614,7 +614,7 @@ const ARIES_BOSS = (() => {
   }
   const FALL = () => { const UT = UTo(); return UT.len - UT.p5 + 1.2; };
   function deadTick(dt) {
-    const B = S.B, X = S.X, t0 = S.deadT; S.deadT += dt; const t = S.deadT, cross = x => t0 < x && t >= x, UT = UTo(), I = S.inst ? S.inst.fx : null, sg = !!(S.inst && S.inst.staged && S.inst.staged(B)); if (sg) S.inst.stage.step(UT.p5 + t, dt);   /* vNEXT: he walks out of the crater there */
+    const B = S.B, X = S.X, t0 = S.deadT; S.deadT += dt; const t = S.deadT, cross = x => t0 < x && t >= x, UT = UTo(), I = S.inst ? S.inst.fx : null, sg = !!(S.inst && S.inst.staged && S.inst.staged(B)); if (sg) S.inst.stage.step(UT.p5 + t, dt);   /* v654: he walks out of the crater there */
     if (cross(UT.roar - UT.p5)) { if (I && !sg) I.push({ kind: 'ringw', x: B.x, y: B.y, R: 3.4, t: 0, life: 0.8, seed: 41, cine: 1 }); growl(0.9); X.shake(6, 0.3); }
     if (cross(1.3)) { X.banner('THE FIRST CATACLYSM FALLS', 'Samael bows its horns: the Ram\'s fire answers you', COL.hot, 3.0, true, true); sfx('sparkle'); heat(0.4); }
     if (!sg && t > 1.1 && t < FALL() - 0.4 && Math.random() < dt * 18 * LQ()) X.part({ kind: 'ember', x: B.x + (Math.random() - 0.5) * 3.6, y: B.y - Math.random() * 4, vx: (Math.random() - 0.5) * 0.8, vy: -1.2 - Math.random() * 1.2, life: 1.2, max: 1.2, size: 3.5, color: Math.random() < 0.5 ? COL.ember : COL.hot });
@@ -693,7 +693,7 @@ const ARIES_BOSS = (() => {
     if (dim > 0.005) { const fx = sx(B.x), fy = sy(B.y) - T * 2, gr = c.createRadialGradient(fx, fy, Math.min(W, Hh) * 0.1, fx, fy, Math.max(W, Hh) * 0.8); gr.addColorStop(0, `rgba(14,5,4,${(dim * 0.4).toFixed(3)})`); gr.addColorStop(1, `rgba(6,2,2,${Math.min(0.9, dim * 1.4).toFixed(3)})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); }
     const r = B.smOut && B.smOut.r, al = B.alpha * (1 - (B.smP ? B.smP.dis || 0 : 0)), lz = Math.max(0, 1 - (B.z || 0) / 8);
     if (!on) { if (typeof shadeSprite === 'function') { c.globalAlpha = 0.4 * al * lz; blitSized(c, shadeSprite('#05030A'), sx(B.x) - T * 2.2, sy(B.y) - T * 0.7, T * 4.4, T * 1.4); c.globalAlpha = 1; } drawGround2d(c); return; }
-    const sg = !!(S.inst && S.inst.staged && S.inst.staged(B)); if (!sg) /* vNEXT: (his shadow lies in his own picture there) */ { const Q = fgOpen(c); if (r && al > 0.02 && !(B.z > 0.4)) { Q.sshadow(r.ground[0], r.ground[1], T * 2.1, T * 0.9, 0.45 * al, '#120605'); for (const p of r.feet || []) Q.sshadow(p[0], p[1], T * 0.5, T * 0.24, 0.5 * al, '#0C0404'); } else Q.sshadow(sx(B.x), sy(B.y), T * 2.1 * (0.5 + 0.5 * lz), T * 0.9 * (0.5 + 0.5 * lz), 0.35 * lz * B.alpha, '#120605'); fgClose(c); }
+    const sg = !!(S.inst && S.inst.staged && S.inst.staged(B)); if (!sg) /* v654: (his shadow lies in his own picture there) */ { const Q = fgOpen(c); if (r && al > 0.02 && !(B.z > 0.4)) { Q.sshadow(r.ground[0], r.ground[1], T * 2.1, T * 0.9, 0.45 * al, '#120605'); for (const p of r.feet || []) Q.sshadow(p[0], p[1], T * 0.5, T * 0.24, 0.5 * al, '#0C0404'); } else Q.sshadow(sx(B.x), sy(B.y), T * 2.1 * (0.5 + 0.5 * lz), T * 0.9 * (0.5 + 0.5 * lz), 0.35 * lz * B.alpha, '#120605'); fgClose(c); }
     if (S.inst) S.inst.ult = S.wr && !sg ? { t: S.wr.t, a: B } : null;   /* v646 HD: the Wrath's sky and rings (31s3) */
     if (S.inst) try { S.inst.drawGround(c); } catch (e) {}
     if (S.wr && sg) wrathRed(c, T); { const G = GLS(); if (G && G.under && r && al > 0.02 && !sg) { c.save(); G.under(c, { X: sx(B.x), Y: sy(B.y) - (B.z || 0) * T, K: T * TUNE.size / G.HEIGHT[3], P: B.smP, k: 3, inst: B, alpha: al }); c.restore(); } }   /* v646 HD: his orbits under every tell */
@@ -755,7 +755,7 @@ const ARIES_BOSS = (() => {
       Q.rbeam(X0, Y0, x1, y1, T * (0.08 + 0.06 * k), COL.gold, (0.35 + 0.5 * k) * e, 0.2, 1); Q.rbeam(X0, Y0, x1, y1, T * 0.45, COL.ember, (0.08 + 0.16 * k) * e, 0.2, 1); Q.glow(x1, y1, T * 0.6, COL.hot, 0.25 * k * e); }
     Q.glow(X0, Y0, T * 1.1, COL.hot, (0.2 + 0.3 * k) * e);
   }
-  /* vNEXT: the whole altar is struck, but for the refuges: one soft red over it with those places cut out, as every warning is drawn now */
+  /* v654: the whole altar is struck, but for the refuges: one soft red over it with those places cut out, as every warning is drawn now */
   function wrathRed(c, T) { const J = S.wr, UT = UTo(), t = J.t, on = sstep(0.4, 1.6, t) * (1 - sstep(UT.hit, UT.hit + 0.25, t)); if (on < 0.01) return; const u = sstep(UT.hit - 3.5, UT.hit, t), X0 = sx(AR.cx), Y0 = sy(AR.cy), R1 = typeof TELL_RED !== 'undefined' ? TELL_RED : '#F0303F'; c.save(); c.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, ca = Math.cos(a), sa = Math.sin(a), k = Math.pow(Math.pow(Math.abs(ca), AR.n) + Math.pow(Math.abs(sa), AR.n), -1 / AR.n), x = X0 + ca * k * AR.rx * T, y = Y0 + sa * k * AR.ry * T; if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.closePath(); for (const r of J.refs) { c.moveTo(sx(r.x) + TUNE.refR * T, sy(r.y)); c.arc(sx(r.x), sy(r.y), TUNE.refR * T, 0, TAU); } c.fillStyle = R1; c.globalAlpha = on * (0.17 + 0.15 * u); c.fill('evenodd'); c.restore(); }
   function refugeGround(Q, T) {
     const J = S.wr, UT = UTo(), t = J.t, on = sstep(0.4, 1.6, t) * (1 - sstep(UT.hit + 0.3, UT.hit + 1.2, t)), hot = sstep(UT.hit - 2.0, UT.hit, t); if (on < 0.01) return;
@@ -801,7 +801,7 @@ const ARIES_BOSS = (() => {
   }
   /* the body: its aura, the model (GPU, or the Aries Anima's existing art), the light over it, the bared heart's glint */
   function drawBodyLayer(c) {
-    const B = S.B, T = Tz(), X0 = sx(B.x), Y0 = sy(B.y) - (B.z || 0) * T, size = T * TUNE.size, al = B.alpha; if (!(al > 0.01) || !B.smP || (S.inst && S.inst.staged && S.inst.staged(B)) /* vNEXT */) return;
+    const B = S.B, T = Tz(), X0 = sx(B.x), Y0 = sy(B.y) - (B.z || 0) * T, size = T * TUNE.size, al = B.alpha; if (!(al > 0.01) || !B.smP || (S.inst && S.inst.staged && S.inst.staged(B)) /* v654 */) return;
     const dis = B.smP.dis || 0;
     c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.18 + 0.05 * Math.sin(B.at * 1.6) + (S.cata > 0 ? 0.08 : 0)) * al * (1 - dis); const gs = size * 0.6; blitSized(c, glowSprite(S.cata > 0 ? COL.hot : COL.ember), X0 - gs, Y0 - size * 0.45 - gs, gs * 2, gs * 2); c.restore();
     const fk = Math.cos(B.yaw) >= 0 ? 1 : -1;

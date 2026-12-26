@@ -1,4 +1,4 @@
-/* ---------- THUL THE RIME COCOON on the forest's art kit (vNEXT HD, `aurboss1` 4500-4516; the rules are 20z4-rift-fiend-aurora-1's and are not touched) ----------
+/* ---------- THUL THE RIME COCOON on the forest's art kit (v654 HD, `aurboss1` 4500-4516; the rules are 20z4-rift-fiend-aurora-1's and are not touched) ----------
    THE COCOON: an old, huge chrysalis of silk wound in layers and frozen to milk-blue ice. Ten plates (five sectors, each broken once across along a jagged line), a bone each; along every edge a lip of navy horn, and
    behind the slits between them green light. The plates are true glass over a true inside: a bowl of light and, before it, something folded, head down. The front seam parts low down round one eye, its lids closing
    from the sides. It hangs by three ropes of silk from a knot of roots: three black legs, each segment three strands wound about one another, thorned knuckles under snow, four root-toes that grip and let go.

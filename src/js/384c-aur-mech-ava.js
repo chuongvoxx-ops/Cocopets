@@ -1,4 +1,4 @@
-/* ---------- the Avalanche Galleries (AUR_MECH's third part, vNEXT HD) ----------
+/* ---------- the Avalanche Galleries (AUR_MECH's third part, v654 HD) ----------
    Drawn only: 20s5's makeAvalanche keeps every rule, place, time, number and word and asks here first (`lever`, `gallery`). The ice runs themselves are the ground's (381).
      THE CHUTES      a gate of slate at the head of a run, its number in brass over it, its bed a tongue of ice, a portcullis of brass; behind the bars a block of glacier ice waits, with something old in it.
      THE LEVERS      a drum of brass on a stone, the same number on it; thrown over while its block is under way.

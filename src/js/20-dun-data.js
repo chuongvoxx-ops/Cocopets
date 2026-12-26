@@ -338,7 +338,7 @@ function sizeQ(v) { const s = v < 48 ? 2 : Math.round(v * 0.04); return Math.max
 function blitSized(c, img, x, y, w, h) {
   // (a sprite under 7 units across stays under 20 pixels on any screen: it goes stretched, without asking the canvas anything)
   if (!(w >= 6.5 && h >= 6.5)) { c.drawImage(img, x, y, w, h); return; }
-  if (typeof HD !== 'undefined' && HD.on()) { c.drawImage(img, x, y, w, h); return; }   /* vNEXT: (where the graphics chip draws, a stretched picture costs what a copy does: no pictures made in play for every size a glow breathes through, up to 24 MB of them) */
+  if (typeof HD !== 'undefined' && HD.on()) { c.drawImage(img, x, y, w, h); return; }   /* v654: (where the graphics chip draws, a stretched picture costs what a copy does: no pictures made in play for every size a glow breathes through, up to 24 MB of them) */
   const m = c.getTransform ? c.getTransform() : null;
   if (!m || m.b || m.c || !img || !img.width) { c.drawImage(img, x, y, w, h); return; }
   const W = w * m.a, H = h * m.d;

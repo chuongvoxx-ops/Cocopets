@@ -1,4 +1,4 @@
-/* ---------- The Pale Aurora in HD (vNEXT HD): the Split Iceberg's and the Observatory's props, their materials and shapes (383a1); the glacier's props (383a2), the observatory's (383a3),
+/* ---------- The Pale Aurora in HD (v654 HD): the Split Iceberg's and the Observatory's props, their materials and shapes (383a1); the glacier's props (383a2), the observatory's (383a3),
    what lies between them, loot, remains (383a4), the frost gourds (383a5), how they get into the game (383a6), the fall of glacier ice (383a7). The Whiteout Summit is 383b's (materials 4390-4419).
      MATERIALS 4360-4389 (with 383b's one program: kept lean). An item's eight floats: f0 = [mode (0 a picture, 1 its LIGHT alone, laid over it additively), land 0 glacier / 1 observatory / 2 summit, seed, power],
                           f1 = [r, g, b, strength] the light its own lamps throw on it: how much reaches a point is the vertex's free byte (lamps).

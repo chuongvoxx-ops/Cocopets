@@ -370,7 +370,7 @@ var GARDEN_TRAPS = (() => {
   /* ---------------- drawing ---------------- */
   const lvl = tp => tp.st === 'warn' ? ease(tp.t / tp.K.warn) : tp.st === 'burst' ? 1 : 0;   // (the build-up: calm 0 .. bright 1)
   const onScr = (X, Xs, Ys, T, m) => Xs > -T * m && Xs < X.W() + T * m && Ys > -T * m && Ys < X.H() + T * (m + 2);
-  function gpu(c, L) { if (!L.length || window.SOFT_LAY && window.SOFT_LAY(c, L)) return; /* vNEXT: (HD: quiet light as soft sprites, no GL picture of its own: 373a6) */ const F = fgx(); if (F) { try { const Q = F.begin(c, null); for (const f of L) f(Q); F.flush(c); STATS.gpu++; } catch (e) {} } L.length = 0; }
+  function gpu(c, L) { if (!L.length || window.SOFT_LAY && window.SOFT_LAY(c, L)) return; /* v654: (HD: quiet light as soft sprites, no GL picture of its own: 373a6) */ const F = fgx(); if (F) { try { const Q = F.begin(c, null); for (const f of L) f(Q); F.flush(c); STATS.gpu++; } catch (e) {} } L.length = 0; }
   const SINK = [];
   function drawGround(F, c) { const X = F.X, T = X.Tz(), t = X.g.t, L = F.LG, lo = lowFx();
     for (const tp of F.traps) { const cx = tp.x1 != null ? (tp.x + tp.x1) / 2 : tp.x, cy = tp.y1 != null ? (tp.y + tp.y1) / 2 : tp.y, Xs = X.sx(cx), Ys = X.sy(cy); if (!onScr(X, Xs, Ys, T, 4)) continue;

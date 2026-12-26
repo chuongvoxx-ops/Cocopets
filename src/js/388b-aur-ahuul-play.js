@@ -1,4 +1,4 @@
-/* ---------- AHUUL IN THE FIGHT (vNEXT HD; the body is 388's, the summit's things and what flies are 388a's, the rules are 20z6-rift-fiend-aurora-3's and are not touched) ----------
+/* ---------- AHUUL IN THE FIGHT (v654 HD; the body is 388's, the summit's things and what flies are 388a's, the rules are 20z6-rift-fiend-aurora-3's and are not touched) ----------
    20z6 draws through its own drawProp / drawObj / overlay / drawFx and AHUUL_GL (20z6a). While HD is on they are answered here; else, or should anything fail three times, by the old ones, whole.
    COMING    he is never faded in: the cloud sea beyond the northern rim swells, and he rises out of it, hidden by the summit's edge until he is over it (388 HEAD), frost pouring off him
    SWEEP     the half he means in one soft red that runs down it as the fin will; light in the raised fin's bones; the stroke drives a wave of snow before it and leaves furrows

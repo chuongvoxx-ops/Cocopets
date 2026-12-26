@@ -1,4 +1,4 @@
-/* ---------- The Pale Aurora in HD (vNEXT HD), PROPS 1 in the game (AUR_PROPS_HD1): the Split Iceberg (stages 0-2) and the Observatory Ruins (3-5); the frost gourds in every stage. Models 383a2..383a5, materials and shapes 383a1 ----------
+/* ---------- The Pale Aurora in HD (v654 HD), PROPS 1 in the game (AUR_PROPS_HD1): the Split Iceberg (stages 0-2) and the Observatory Ruins (3-5); the frost gourds in every stage. Models 383a2..383a5, materials and shapes 383a1 ----------
    HOW   a picture a kind, build and land is made once by the art kit behind the loading screen, copied off its working page into one of its own and handed to whoever asks for the old one: DunWorld.propSprite (props, loot; so
          BREAK_FX shatters the new picture). What was not made there is made one a time in play; meanwhile a soft shadow stands there, never the old art. The floor's machines (saws, spikes, light posts, mouths) are 383b's.
    LIVE  nothing but soft sprites laid in with the thing itself (lights that breathe, a glint that wanders over the ice): no GPU pass, no canvas written, nothing allocated a frame. Reduced motion: they hold still.

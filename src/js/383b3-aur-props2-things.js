@@ -1,4 +1,4 @@
-/* ---------- The Pale Aurora in HD (vNEXT HD): what lies and stands between the props of the Whiteout Summit, on the kit of 383b1 ----------
+/* ---------- The Pale Aurora in HD (v654 HD): what lies and stands between the props of the Whiteout Summit, on the kit of 383b1 ----------
      AURP2_SMALL[name]  the dressing of the floor's edges: flag, lamp, axe, skis, kettle, coil, pack, webs (snowshoes), fire (a camp fire long out), cairnlet, tins, cramp (crampons), boot; and Props 1's tuft, shards, stones,
                         flowers, sprouts in this land's stuffs
      AURP2_EDGE[name]   larger pieces for wall tiles that border the floor: tent, sledge, wall, camp, cornice, seracs, crags, ropes, cairns

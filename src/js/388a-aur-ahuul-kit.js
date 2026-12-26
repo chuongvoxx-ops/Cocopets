@@ -1,4 +1,4 @@
-/* ---------- HD (vNEXT, docs/HD-RIFTS.md "THE WAY A BOSS FIGHT IS BUILT"): the summit's things, what flies there, and how the whale is drawn: AUR_AHK ----------
+/* ---------- HD (v654, docs/HD-RIFTS.md "THE WAY A BOSS FIGHT IS BUILT"): the summit's things, what flies there, and how the whale is drawn: AUR_AHK ----------
    Nothing here is made while the fight runs. SHEET: one canvas of small painted pictures (lights, rings, powder, breath, ferns of frost, the wave of the sweep, the warm dome, words), made behind the loading screen; PIC: solid things
    baked once from the kit (the three ice shelters, each in a back and a front half; pedestal, star ember, broken telescope; the anchor in three states, a link of its chain; splinters, clods, crowns of ice, the falling star;
    what the sealing needs), packed on one page. A frame only lays them.

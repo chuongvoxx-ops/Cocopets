@@ -1,4 +1,4 @@
-/* ---------- The Pale Aurora in HD (vNEXT HD): the FROST GOURDS (20s6b's frost tomatoes: every stage of the rift), on the kit of 383a1 ----------
+/* ---------- The Pale Aurora in HD (v654 HD): the FROST GOURDS (20s6b's frost tomatoes: every stage of the rift), on the kit of 383a1 ----------
    A bulb of blue ice drawn thin over cold light, swollen in a husk of rimed sepals on a vine that creeps under the snow. Play is 20s6b's, untouched: near it one sees it swell and flash (two seconds), then it bursts in a ring of frost.
      AURP_DEF.gourd   n 3, the still picture        AURP_DEF.gourdlit   the same, its LIGHT alone (heart, veins, cracks): laid over it additively as it charges
      AURP_REM.gourd   the torn husk that stays until it grows again          AURP_DEF.gspike   ice that stands up in the blast (n 3)

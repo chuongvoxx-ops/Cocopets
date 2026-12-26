@@ -1,4 +1,4 @@
-/* ---------- The Pale Aurora in HD (vNEXT HD): the Whiteout Summit's props, their materials and shapes (383b1), on Props 1's kit (383a1: snow, icicles, carved ice, crags, hoar); the summit's props (383b2), what lies
+/* ---------- The Pale Aurora in HD (v654 HD): the Whiteout Summit's props, their materials and shapes (383b1), on Props 1's kit (383a1: snow, icicles, carved ice, crags, hoar); the summit's props (383b2), what lies
    between them, loot, remains (383b3), the four traps of the storm and the floor's machines of all three lands (383b4), how they get into the game (383b5), the traps in play (383b6), the fall of ice (383b7).
      MATERIALS 4390-4419, in one program with 383a's 4360-4389 (whose shared functions y* they use). An item's eight floats are 383a1's: f0 = [mode (0 a picture, 1 its LIGHT alone, laid over it additively), land, seed, power].
      AURP2_KIT  everything of AURP_KIT, and: clear summit ice, dry walls of dark slabs, cairns, ropes, torn pennants, storm lanterns, skis, axes, packs, sledges, tents.
