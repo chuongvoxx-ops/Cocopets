@@ -11,7 +11,7 @@ var SEP_LAND = (() => {
   const A = AF_ART;
   /* pal: 0 stone dark, 1 stone, 2 worn edge, 3 the second stone, 4 metal dark, 5 metal, 6 dust, 7 joint, 8 its light, 9 coping, 10 stain, 11 mirrored light, 12 face stone, 13 second metal */
   const SEC = [
-    { key: 'halls', light: 'sephalls', pal: ['#151D33', '#2B3A5C', '#7088B8', '#1F2A48', '#6A4C1E', '#EFC878', '#7A7468', '#0A0D16', '#FFD98A', '#475880', '#12141F', '#F2C878', '#465883', '#A9B5C5'], l: [-0.78, -0.30, 0.55], amb: 0.74, ex: 1.35, mir: 2.5, flat: ['#1B1F2E', '#2A2F40'], chips: ['#38445E', '#2B354B', '#4A5876'] },
+    { key: 'halls', light: 'sephalls', pal: ['#131A2D', '#263452', '#6A80AC', '#1C2641', '#5E431C', '#E3BC70', '#4C5264', '#070A12', '#FFD98A', '#475880', '#12141F', '#F2C878', '#465883', '#A9B5C5'], l: [-0.78, -0.30, 0.55], amb: 0.74, ex: 1.35, mir: 2.0, flat: ['#1B1F2E', '#2A2F40'], chips: ['#38445E', '#2B354B', '#4A5876'] },
     { key: 'orrery', light: 'seporrery', pal: ['#0D1E25', '#1C363F', '#5F8791', '#142830', '#51707A', '#D6ECF2', '#6E8C90', '#06141B', '#9FF2EE', '#28454F', '#0A1C26', '#A8E8EA', '#253E47', '#D8A05E'], l: [-0.78, -0.30, 0.55], amb: 0.78, ex: 1.16, mir: 1.25, flat: ['#15303A', '#224C56'], chips: ['#2A5362', '#1F4452', '#3E6C7A'] },
     { key: 'ages', light: 'sepages', pal: ['#A8A094', '#DCD6CA', '#F8F5EE', '#C0BEBC', '#7C612E', '#E9C878', '#B7A184', '#6A5C4A', '#FFE9B4', '#E6E1D7', '#7E6C52', '#FFFFFF', '#CFC8BA', '#C3CEDC'], l: [-0.66, -0.30, 0.69], amb: 0.60, ex: 0.86, mir: 0.9, flat: ['#CFC8BC', '#EAE3D4'], chips: ['#DDD3C0', '#C6BAA4', '#EDE6D8'] },
     { key: 'stairs', light: 'sepstairs', pal: ['#1A1724', '#383349', '#8A82A6', '#262233', '#0B0911', '#C9B0FF', '#6A5C94', '#0A0616', '#A888FF', '#433D55', '#100D17', '#9A8CC8', '#3A3449', '#8C7AC8'], l: [-0.78, -0.30, 0.55], amb: 0.78, ex: 1.22, mir: 1.35, flat: ['#1B1730', '#2D2550'], chips: ['#2E2A3C', '#24202F', '#3A3548'] } ];
@@ -69,9 +69,9 @@ float star(vec2 q,float r,float n,float in_){ float a=atan(q.y,q.x),l=length(q),
 void flagged(vec2 p,inout G g,St t,N n,bool lane,float px){ float j=t.d+.010*(vn(p*17.)-.5)+.006*(vn(p*53.)-.5),chip=sm(.60,.80,vn(p*5.1+t.k*9.))*.045*step(.35,t.k); j-=chip*sm(.12,.0,t.d); float on=sm(.009,.020,j),bev=sm(.009,.050,j); g.s=t.k;
   vec3 a=uP[0],b=uP[1]; if(lane){a=uP[0]*.80;b=mix(uP[3],uP[1],.35);} float tone=.74+.52*t.sd; vec3 c=rockc(p,a,b,uP[2]*.62,t.k)*tone; c=mix(c,c*vec3(1.16,.98,.82),step(.78,t.k)*.6); float big=fs(p*.33+4.);
   float hc=hair(p,t.k)*step(.42,t.k)*on; c*=1.-.62*hc; c=mix(c,uP[2]*.75,(1.-sm(.018,.046,j))*on*(.25+.45*sm(.4,.7,vn(p*3.1)))); /* the worn bevel */
-  float du=sm(.42,.72,fs(p*.62+70.)+.22*(1.-bev)); vec3 dc=mix(uP[6]*.40,uP[6]*.72,vn(p*31.)); c=mix(c,dc,du*(.10+.30*(1.-bev))); vec3 jc=mix(uP[7],dc*.62,sm(.35,.65,fb(p*2.3+9.)));
+  float du=sm(.42,.72,fs(p*.62+70.)+.22*(1.-bev)); vec3 dc=mix(uP[6]*.40,uP[6]*.72,vn(p*31.)); c=mix(c,dc,du*(.10+.30*(1.-bev))); vec3 jc=mix(uP[7],dc*.34,sm(.40,.72,fb(p*2.3+9.)));
   g.c=mix(jc,c,on); g.h=mix(-.052+.016*vn(p*23.),.030*bev-.018+.020*(t.sd-.5)-.012*hc+.003*(vn(p*29.)-.5),on); g.g=mix(.10,mix(.86,.42,sat(du*.6+.35*sm(.55,.8,big)))-.3*hc,on); g.m=0.; g.e=0.; }
-void lanes(vec2 p,inout G g,N n,float px){ float d=min(n.lh,n.lv); if(d>.9)return; float al=n.lh<n.lv?p.x:p.y; inlay(g,ln(d-.115,.030,px),uP[4],uP[5],p,.12); inlay(g,ln(d-.185,.0085,px),uP[4],uP[5],p,.2); /* the minutes, and every fifth */ float q=al*4.,f=abs(fract(q)-.5)/4.,big=step(mod(floor(q),4.),.5); f=(.5-abs(fract(q)-.5))/4.; float md=mod(floor(q+.5),4.)<.5?1.:0.; inlay(g,sm(.013+px*.6,.013-px*.4,f)*step(.185,d)*step(d,mix(.235,.315,md)),uP[4],uP[5],p,.2); g.c*=1.-.22*sm(.115,.0,d); }
+void lanes(vec2 p,inout G g,N n,float px){ float d=min(n.lh,n.lv); if(d>.9)return; float al=n.lh<n.lv?p.x:p.y; inlay(g,ln(d-.115,.030,px),uP[4],uP[5],p,.45); inlay(g,ln(d-.185,.0085,px),uP[4],uP[5],p,.6); /* the minutes, and every fifth */ float q=al*4.,f=abs(fract(q)-.5)/4.,big=step(mod(floor(q),4.),.5); f=(.5-abs(fract(q)-.5))/4.; float md=mod(floor(q+.5),4.)<.5?1.:0.; inlay(g,sm(.013+px*.6,.013-px*.4,f)*step(.185,d)*step(d,mix(.235,.315,md)),uP[4],uP[5],p,.55); g.c*=1.-.22*sm(.115,.0,d); }
 `, `
 /* ---- the Drowsing Orrery: rings of midnight teal laid round the house's middle, and over all of them, never the same twice, a chart of the sky in silver ---- */
 void flagged(vec2 p,inout G g,St t,N n,bool lane,float px){ /* the paving: rings about the nearest hub */ vec2 hb=vec2(0.); float hd=99.; for(int i=0;i<16;i++){ if(uMk[i].w<.5)break; float d=length(p-uMk[i].xy)-uMk[i].z; if(d<hd){hd=d;hb=uMk[i].xy;} } vec2 q=p-hb; float r=length(q),R=r/1.18,ri=floor(R),fr_=fract(R),nn=floor(3.+ri*4.7),an=atan(q.y,q.x)/6.28318+.5,u=an*nn+h11(ri*7.3+hb.x)*1.,i=mod(floor(u),nn),f=fract(u); float dj=min(min(f,1.-f)*6.28318*max(r,.05)/nn,min(fr_,1.-fr_)*1.18); if(ri<.5)dj=min(fr_,1.-fr_)*1.18+step(fr_,.5); float k=h21(vec2(i+ri*3.,ri+hb.y)),k2=h21(vec2(i*7.+1.,ri+hb.x*3.));
@@ -105,7 +105,7 @@ void lanes(vec2 p,inout G g,N n,float px){}
 ` ];
   const MAIN = `
 /* a medallion let into the floor where ways meet: q from its middle, r its radius, kind 1 a clock without hands (Halls), 2 the Hour Court's great dial, 3 the sun of the two ages, 4 the square stair that has no end, 5 the orrery's own rings, 6 a statue's round, 7 the Rolling Hour's ring */
-void medal(vec2 p,inout G g,vec4 m,float px){ vec2 q=p-m.xy; float r=length(q),R=m.z; int k=int(m.w+.5); if(r>R*1.45+.4||k==9)return; G g0=g; bool brk=k==8; if(brk)k=1; float a=atan(q.x,-q.y)/6.28318; vec3 gd=uP[4],gl=uP[5]; float old=.12;
+void medal(vec2 p,inout G g,vec4 m,float px){ vec2 q=p-m.xy; float r=length(q),R=m.z; int k=int(m.w+.5); if(r>R*1.45+.4||k==9)return; G g0=g; bool brk=k==8; if(brk)k=1; float a=atan(q.x,-q.y)/6.28318; vec3 gd=uP[4],gl=uP[5]; float old=SEC==0?.42:.12;
 #if SEC==2
   float ag=ageOf(p); gd=mix(gd,gd*.6,ag); gl=mix(gl,uP[4],ag*.75); old=ag*.8;
 #endif
@@ -213,10 +213,10 @@ void main(){ vec2 p=uO.xy+gl_FragCoord.xy*uO.z; G g=ground(p); o0=vec4(sqrt(clam
   const ARENAS = ['', `
 /* the Tomb Court: the old clock's dial round the walkable ground, four lanes across it, a boss of gold where two cross; beyond the dial the corners lie in shade */
 void arena(vec2 p,inout G g,float px){ float r=length(p),a=atan(p.x,-p.y)/6.28318; if(max(abs(p.x),abs(p.y))>12.995)return; vec2 q=abs(abs(p)-4.5); bool vl=q.x<1.5,hl=q.y<1.5;
-  if(vl||hl){ g.h-=.022; float al=vl?p.y:p.x,ac=vl?abs(p.x)-4.5:abs(p.y)-4.5; if(!(vl&&hl)){ float f=(.5-abs(fract(al)-.5)); f=abs(fract(al+.5)-.5); float md=mod(floor(al+.5),3.)<.5?1.:0.; inlay(g,sm(.028+px*.5,.028-px*.5,f)*step(abs(ac),mix(.09,.20,md)),uP[4],uP[5],p,.2); inlay(g,ln(abs(ac)-1.05,.011,px),uP[4],uP[5],p,.3); } }
-  if(vl&&hl){ vec2 v=abs(p)-4.5; float d=(abs(v.x)+abs(v.y))*.7071; float on=sm(.93,.90,d); vec3 c=rockc(p,uP[3]*.7,uP[3]*1.2,uP[2]*.5,.3); g.c=mix(g.c,c,on); g.h=mix(g.h,.004,on); g.g=mix(g.g,.86,on); g.m*=1.-on; inlay(g,ln(d-.84,.040,px),uP[4],uP[5],p,.05); inlay(g,ln(d-.70,.012,px),uP[4],uP[5],p,.05); float s=star(v,.56,8.,.40); inlay(g,s,uP[4],uP[5],p,.05); inlay(g,ln(length(v)-.62,.010,px),uP[4],uP[5],p,.05); }
+  if(vl||hl){ g.h-=.022; float al=vl?p.y:p.x,ac=vl?abs(p.x)-4.5:abs(p.y)-4.5; if(!(vl&&hl)){ float f=(.5-abs(fract(al)-.5)); f=abs(fract(al+.5)-.5); float md=mod(floor(al+.5),3.)<.5?1.:0.; inlay(g,sm(.028+px*.5,.028-px*.5,f)*step(abs(ac),mix(.09,.20,md)),uP[4],uP[5]*.8,p,.6); } }
+  if(vl&&hl){ vec2 v=abs(p)-4.5; float d=(abs(v.x)+abs(v.y))*.7071; float on=sm(.93,.90,d); vec3 c=rockc(p,uP[3]*.7,uP[3]*1.2,uP[2]*.5,.3); g.c=mix(g.c,c,on); g.h=mix(g.h,.004,on); g.g=mix(g.g,.86,on); g.s=mix(g.s,.5,on); g.m*=1.-on; inlay(g,ln(d-.84,.026,px),uP[4]*.8,uP[5]*.55,p,.7); float s=star(v,.50,8.,.36); inlay(g,s,uP[4]*.8,uP[5]*.55,p,.75); }
   { float R=13.; float dk=sm(12.98,13.1,r); g.c*=1.-.50*dk; g.g*=1.-.4*dk; float band=sm(12.05,12.09,r)*(1.-sm(12.90,12.94,r)); if(band>0.){ float n=60.,u=(a+.5)*n,f=(.5-abs(fract(u)-.5))*6.28318*r/n,s=h21(vec2(floor(u),9.)); float on=sm(.006,.02,min(f,min(r-12.07,12.92-r))); vec3 c=rockc(p,uP[3]*.65,uP[3]*1.2,uP[2]*.5,s)*(.85+.3*s); g.c=mix(g.c,mix(uP[7],c,on),band); g.h=mix(g.h,mix(-.03,.014,on),band); g.g=mix(g.g,.82,band); g.m*=1.-band; }
-    float h60=(.5-abs(fract(a*60.+.5)-.5)); h60=abs(fract(a*60.+.5)-.5)/60.*6.28318*r; float k5=mod(floor(a*60.+.5),5.)==0.?1.:0.,k15=mod(floor(a*60.+.5),15.)==0.?1.:0.; inlay(g,ln(r-12.94,.050,px),uP[4],uP[5],p,.05); inlay(g,ln(r-12.05,.022,px),uP[4],uP[5],p,.1); float w=mix(.022,mix(.075,.125,k15),k5); inlay(g,sm(w+px*.5,w-px*.5,h60)*step(mix(12.66,12.14,k5),r)*step(r,12.86),uP[4],uP[5],p,.1); }
+    float h60=(.5-abs(fract(a*60.+.5)-.5)); h60=abs(fract(a*60.+.5)-.5)/60.*6.28318*r; float k5=mod(floor(a*60.+.5),5.)==0.?1.:0.,k15=mod(floor(a*60.+.5),15.)==0.?1.:0.; inlay(g,ln(r-12.94,.050,px),uP[4],uP[5],p,.45); inlay(g,ln(r-12.05,.022,px),uP[4],uP[5],p,.55); float w=mix(.022,mix(.075,.125,k15),k5); inlay(g,sm(w+px*.5,w-px*.5,h60)*step(mix(12.66,12.14,k5),r)*step(r,12.86),uP[4],uP[5],p,.5); }
 }
 `, `
 /* the Raised Gallery: half dawn, half ruin (ageOf); a rosette, squares, two rings of wedges; the snare plates' silver seats; the Loom's dais; a low wall of square recesses round the whole */
@@ -280,6 +280,13 @@ float pool(vec2 p){ vec2 q=mat2(.80,.60,-.60,.80)*(p+uZ.z); q+=1.1*vec2(vg(q*.31
 }
 /* what the polish mirrors: a vault far up with its own lights, seen by a ray that leaves the floor */
 float lamp(vec2 q,vec2 g,vec2 h,float s,float n){ float r=0.; vec2 c=floor(q/g); for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 a=c+vec2(x,y),o=(a+.5+(h22(a+n)-.5)*.7)*g,d=abs(q-o)-h*(.7+.6*h21(a+n+3.)); float b=h21(a+n+7.); if(b<.30)continue; float e=length(max(d,0.))+min(max(d.x,d.y),0.); r=max(r,sm(s,-s,e)*(.35+.65*b)); } return r; }
+#if SEC==0
+#define FLOORGOLD (wall?.62:.46)
+#elif SEC==1
+#define FLOORGOLD (wall?.70:.62)
+#else
+#define FLOORGOLD .80
+#endif
 vec3 mirror(vec2 p,vec3 r,float ro){ vec2 q=p+uZ.z+r.xy/max(r.z,.2)*3.4; float s=.25+.75*ro;
 #if SEC==0
   float k=lamp(q,vec2(2.9,5.6),vec2(.26,1.15),s,3.)*1.15+lamp(q+7.,vec2(6.1,3.7),vec2(1.7,.10),s*.8,9.)*.45; return uP[11]*(k*.80+.35*k*k*k+.08)+uSky*.20;
@@ -382,8 +389,8 @@ void main(){ vec2 s=uO.xy+vec2(gl_FragCoord.x,uO.w-gl_FragCoord.y)*uO.z; float z
     vec2 d=normalize(uL.xy); float sl=uL.z/length(uL.xy); for(int i=1;i<24;i++){ float t=(.0036*float(i*i)+.006)*(1.+.12*(h21(gl_FragCoord.xy)-.5)); float zr=z+.004+t*sl; if(zr>uZ.x+.02)break; air=min(air,1.-sat((H(p+d*t)-zr)/(.008+.16*t))*(1.-.30*sm(.3,1.8,t))); } }
   float pl=pool(p),ndl=dot(n,uL),lt=min(1.8,sat(ndl)/max(uL.z,.4))*mix(.06,1.,air); if(wall)lt=sat(dot(n,normalize(vec3(-.62,.42,.66))))*1.15*mix(.08,1.,air); vec3 amb=mix(uGnd,uSky,sat(n.z*.5+.5+.15*float(wall)));
   vec3 dif=col*(1.-me*.86); vec3 c=dif*(uKey*lt*pl*.70+amb*uAm*mix(.25,1.,oc)); c*=mix(.70,1.,oc);
-  /* the polish: each slab leans its own way, so that the vault's lights break at the joints */ vec3 nr=n; if(!wall){ vec2 ti=vec2(h11(B.w*91.),h11(B.w*47.+3.))-.5; nr=normalize(vec3(ti*.22,1.)); if(n.z<.90)nr=n; } vec3 R=reflect(-V,nr); float ro=mix(.75,.05,gl),fr=mix(.085+.26*pow(1.-sat(dot(nr,V)),3.),1.,me); if(R.z>0.||wall){ vec3 mc=mirror(p,vec3(R.xy,max(R.z,.25)),ro); vec3 sp=mix(vec3(1.),col*1.25,me); if(me>.5){ /* metal: it is all mirror; long glints run over it */ vec2 g=p+R.xy*1.6; float k=fs(g*vec2(.62,.95)+31.),w=sm(.34,.66,k); mc=mix(uSky*.35+uGnd*.25,uKey*.95,w)+uKey*1.6*sm(.66,.78,k)+mc*.7; } c+=mc*sp*fr*uMi*sm(.12,.70,gl)*mix(.35,1.,oc)*mix(1.,.55,ro)*(me>.5?.80:1.55); }
-  { vec3 h=normalize(uL+V); if(wall)h=normalize(normalize(vec3(-.62,.42,.66))+V); float r2=max(.05,ro*ro*1.4); float sp=min(3.,.25/(r2*r2)*pow(sat(dot(n,h)),2./(r2*r2)-1.9))*(1.-.5*ro); c+=mix(vec3(.05),col,me)*uKey*sp*air*pl*(me>.5?.55:1.); }
+  /* the polish: each slab leans its own way, so that the vault's lights break at the joints */ vec3 nr=n; if(!wall){ vec2 ti=vec2(h11(B.w*91.),h11(B.w*47.+3.))-.5; nr=normalize(vec3(ti*.22,1.)); if(n.z<.90)nr=n; } vec3 R=reflect(-V,nr); float ro=mix(.75,.05,gl),fr=mix(.085+.26*pow(1.-sat(dot(nr,V)),3.),1.,me); if(R.z>0.||wall){ vec3 mc=mirror(p,vec3(R.xy,max(R.z,.25)),ro); vec3 sp=mix(vec3(1.),col*1.25,me); if(me>.5){ /* metal: it is all mirror; long glints run over it */ vec2 g=p+R.xy*1.6; float k=fs(g*vec2(.62,.95)+31.),w=sm(.34,.66,k); mc=mix(uSky*.35+uGnd*.25,uKey*.95,w)+uKey*1.6*sm(.66,.78,k)+mc*.7; } c+=mc*sp*fr*uMi*sm(.12,.70,gl)*mix(.35,1.,oc)*mix(1.,.55,ro)*(me>.5?FLOORGOLD:1.55*(wall?1.:sm(.88,.985,n.z))); }
+  { vec3 h=normalize(uL+V); if(wall)h=normalize(normalize(vec3(-.62,.42,.66))+V); float r2=max(.05,ro*ro*1.4); float sp=min(3.,.25/(r2*r2)*pow(sat(dot(n,h)),2./(r2*r2)-1.9))*(1.-.5*ro); c+=mix(vec3(.05),col,me)*uKey*sp*air*pl*(me>.5?FLOORGOLD*.6:SEC==0?.45*sm(.80,.97,n.z)+.10:1.); }
   c+=col*uRim*pow(1.-sat(dot(n,V)),2.4)*sm(-.1,.7,dot(n,normalize(vec3(.35,-.72,.62))))*.25*oc;
 
 #if SEC==3
