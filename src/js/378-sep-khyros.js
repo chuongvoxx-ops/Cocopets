@@ -253,18 +253,19 @@ const SEP_KHYROS = (() => {
   mat(M.OBS, { n: 'his planes: obsidian cut like a gem and polished, another night inside it, worn silver along the edge; .1 the ground bevel, silver on one side, glass on the other',
     g: `${HEAD}${CUT}float k=fract(s.id);vec3 s0=s.n;${FAC}float gr=vn(s.p*vec3(9.,23.,23.)),sc=vn(s.p*31.);
       if(fire<0.){float g=k>.05?s.x.x*(1.-sm(.10,.5,s.q.y)):0.;s.a=vec3(0.);s.ri=0.;s.ro=1.;s.em=mix(vec3(.0016,.0004,.007)*(.4+id),vec3(.040,.022,.125),g);return;}
-      if(k>.05){float bz=step(.15,s.x.x),lv=mix(mix(.10,1.25,sm(.45,.95,s.x.x)),.10+.90*s.x.x*s.x.x,big),up=1.-sm(.10,.16,s.q.y),dk=sm(.10,.55,s.q.y),chip=sm(.66,.74,vn(s.p*vec3(15.,19.,19.)+3.))*step(.42,vn(s.p*4.+7.));float kl=sat(dot(fn,uL)),nv=sat(dot(s.v,fn));vec3 rr=reflect(-s.v,normalize(mix(fn,s0,.3)));float gl=pow(sat(dot(rr,normalize(vec3(-.42,-.38,.82)))),14.),g2=pow(sat(dot(rr,normalize(vec3(.62,-.30,.72)))),24.);
-        s.n=normalize(mix(s.n,fn,.8));s.a=mix(vec3(.010,.010,.018),vec3(.78,.83,.86)*lv*(.62+.45*gr)*(1.-.75*chip),bz);s.me=.88*bz*(1.-chip);s.ro=mix(.60,.24+.25*sc,bz);s.ri=.0;
-        s.em=mix(vec3(.007,.006,.016)+vec3(.085,.085,.15)*(1.-sm(.0,.055,abs(s.q.y-.085)))*(.35+kl)+vec3(.55,.62,.85)*pow(gl,3.)*.9+vec3(.40,.30,.90)*pow(g2,2.)*.5,lv*(vec3(.19,.21,.235)+vec3(1.3,1.35,1.4)*gl+vec3(.7,.7,.9)*g2)*(1.-.8*chip),bz)+${VI}*.07*men*bz;s.a*=1.-.94*dk;s.em*=1.-.93*dk;s.me*=1.-.6*dk;${END}return;}
+      if(k>.05){float bz=step(.15,s.x.x),lv=mix(mix(.07,1.35,sm(.45,.95,s.x.x)),.08+1.05*s.x.x*s.x.x,big),up=1.-sm(.10,.16,s.q.y),dk=sm(.10,.55,s.q.y),chip=sm(.66,.74,vn(s.p*vec3(15.,19.,19.)+3.))*step(.42,vn(s.p*4.+7.));float kl=sat(dot(fn,uL)),nv=sat(dot(s.v,fn));vec3 rr=reflect(-s.v,normalize(mix(fn,s0,.3)));float gl=pow(sat(dot(rr,normalize(vec3(-.42,-.38,.82)))),14.),g2=pow(sat(dot(rr,normalize(vec3(.62,-.30,.72)))),24.);
+        s.n=normalize(mix(s.n,fn,.8));s.a=mix(vec3(.010,.010,.018),vec3(.78,.83,.86)*lv*(.62+.45*gr)*(1.-.75*chip),bz);s.me=mix(.94,.88*(1.-chip),bz);s.ro=mix(.72,.24+.25*sc,bz);s.ri=.0;
+        s.em=mix(vec3(.007,.006,.016)+vec3(.085,.085,.15)*(1.-sm(.0,.055,abs(s.q.y-.085)))*(.35+kl)+vec3(.55,.62,.85)*pow(gl,3.)*.9+vec3(.40,.30,.90)*pow(g2,2.)*.5,lv*(vec3(.27,.295,.325)+vec3(1.3,1.35,1.4)*gl+vec3(.7,.7,.9)*g2)*(1.-.8*chip),bz)+${VI}*.07*men*bz;s.a*=1.-.94*dk;s.em*=1.-.93*dk;s.me*=1.-.6*dk;${END}return;}
       ${NIGHT}${SHINE}s.n=normalize(mix(s0,fn,.86));float kl=sat(dot(fn,uL)),bk=sat(dot(fn,normalize(vec3(.72,.30,.18))));
-      s.a=mix(vec3(.001,.001,.003),vec3(.006,.006,.012),id);s.ro=.15;s.ri=.0;
+      s.a=mix(vec3(.001,.001,.003),vec3(.006,.006,.012),id);s.ro=.72;s.ri=.0;s.me=.94;
       s.em=sky*mix(.30+.70*id,.92,deep)+st*vec3(.80,.88,1.)*(1.-.5*win)*mix(.62,1.,big)+vec3(.080,.094,.150)*pow(kl,4.)*(.03+.60*step(.60,id)*(id-.45))+vec3(.12,.03,.20)*pow(bk,4.)*.14;
       s.em+=vec3(.40,.45,.62)*win*(.08+.50*id*id)*sm(.25,.75,vn(s.p*2.6+id*5.))+vec3(.60,.62,.90)*lin1*(.10+.45*id)+vec3(.16,.04,.36)*far*.22+vec3(.14,.11,.32)*fre*.45;
+      s.em*=.62*mix(mix(.34,.62,deep),1.,sm(-.05,.60,dot(fn,uL)));
       s.em+=vec3(.26,.045,1.05)*hot*pow(sm(.0,.085,s.q.x),2.)*fire*(.35+.5*pow(.5+.5*sin(s.f1.w*1.55+s.p.x*2.4),2.));
       /* use has left marks: hair scratches, and the edge flaked where he has struck */
       vec2 sq=ON(s.p);float hs=sm(.955,.985,vn(vec2(dot(sq,vec2(.8,.6))*120.,dot(sq,vec2(-.6,.8))*4.)+id*9.))*sm(.45,.7,vn(s.p*3.+2.));s.em+=vec3(.20,.21,.28)*hs*.35*(kl+.2);
       float fk=sm(.66,.70,vn(s.p*vec3(23.,31.,31.)+5.))*(1.-sm(.07,.105,s.q.y));s.em+=vec3(.050,.055,.085)*fk*(.2+kl);s.n=normalize(s.n+fk*.3*(vec3(vn(s.p*30.),vn(s.p*30.+4.),vn(s.p*30.+8.))-.5));
-      float rd=s.q.y,rim=1.-sm(.034,.050,rd+.010*gr);s.a=mix(s.a,vec3(.84,.90,.90)*(.65+.5*gr),rim);s.me=rim*.75;s.ro=mix(s.ro,.24,rim);s.em=mix(s.em,vec3(.26,.29,.31)+vec3(1.2,1.3,1.25)*kl*kl,rim)+vec3(.20,.04,.70)*rim*.35*men;
+      float rd=s.q.y,rim=1.-sm(.034,.050,rd+.010*gr);s.a=mix(s.a,vec3(.84,.90,.90)*(.65+.5*gr),rim);s.me=mix(.94,.75,rim);s.ro=mix(s.ro,.24,rim);s.em=mix(s.em,vec3(.33,.36,.385)+vec3(1.2,1.3,1.25)*kl*kl,rim)+vec3(.20,.04,.70)*rim*.35*men;
       /* wounds: the light of the other side comes through in cracks */
       if(hurt>.08||dead>0.){float cw=abs(fb(s.p*2.7+s.c.r*9.)-.5),h=max(hurt,dead),cm=sm(.80-.45*h,.92-.45*h,vn(s.p*1.3+s.c.b*20.));float ln=1.-sm(.004,.020,cw);s.em+=mix(${VI},${VH},.5)*ln*cm*(.7+.5*sin(s.f1.w*2.+s.p.x*3.))*1.3+${VI}*.18*cm*(1.-sm(.0,.10,cw));}${END}` });
   mat(M.CORE, { n: 'what is under it all: the dark between his planes, a far violet in it',
