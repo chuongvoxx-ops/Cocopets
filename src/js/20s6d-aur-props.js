@@ -487,7 +487,7 @@ var AUR_PROPS = (() => {
   function warm(P) { if (!BP() || !P || !(P.T > 0)) return []; const S2 = P.S || {}, F = P.F || {}; if (S2.kind === 'boss' || F.fiend || !LN_OF[F.biome]) return [];
     const k = P.k || 1, PB = Math.min(CAP, Math.round(P.T * k)), PT = Math.min(TCAP, Math.round(P.T * k)); BASE = PB; TBASE = PT; const L = LN_OF[F.biome], jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     for (const n of ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n + ':' + L, PT)) jobs.push(j);
-    const B = typeof BIOMES !== 'undefined' && BIOMES[F.biome]; if (B && B.props) for (const kd of new Set(B.props)) if (DEF[kd]) for (let v = 0; v < 2; v++) job(() => sprite(kd, v, PB, true, L));
+    const B = typeof BIOMES !== 'undefined' && BIOMES[F.biome]; if (B && B.props && !(HAS_W && window.AUR_PROPS_HD1 && AUR_PROPS_HD1.on()) /* vNEXT HD: (383a6 has its own of all of them) */) for (const kd of new Set(B.props)) if (DEF[kd]) for (let v = 0; v < 2; v++) job(() => sprite(kd, v, PB, true, L));
     const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n)) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L));
     return jobs; }
 
@@ -506,7 +506,7 @@ var AUR_PROPS = (() => {
     icetree: { col: GREEN_HI, dust: '#9FD8FF', n: [['shard', '#BFE4FF', 18], ['spark', '#FFFFFF', 12], ['spore', GREEN_HI, 8], ['smoke', 'rgba(220,240,255,', 4]] } };
   const HPK = {}; for (const k of KINDS) HPK[k] = DEF[k].hp;
   const BURSTS = [];
-  function aurBreak(X, p) { const D = DEBRIS[p.kind]; if (!D || !X || !X.part) return; STATS.breaks++; const lf = lowFx(), k = lf ? 0.5 : 1, R = Math.random, h = Math.max(0.6, -(DEF[p.kind].box(0)[1]) * 0.45);
+  function aurBreak(X, p) { const D = DEBRIS[p.kind]; if (!D || !X || !X.part) return; if (HAS_W && window.AUR_PROPS_HD1 && AUR_PROPS_HD1.broke(X, p)) { STATS.breaks++; return; } /* vNEXT HD: (383a6: its own breath of rime; the pieces are 20b2's in our stuffs) */ STATS.breaks++; const lf = lowFx(), k = lf ? 0.5 : 1, R = Math.random, h = Math.max(0.6, -(DEF[p.kind].box(0)[1]) * 0.45);
     for (const [kind, col, n] of D.n) for (let i = 0; i < Math.round(n * k); i++) { const a = R() * TAU, v = 1.5 + R() * 3.5, x = p.x + (R() - 0.5) * 0.8, y = p.y - 0.2 - R() * h;
       if (kind === 'smoke') X.part({ kind: 'smoke', x, y: p.y - 0.3, vx: (R() - 0.5) * 0.8, vy: -0.4 - R() * 0.4, life: 1.1, max: 1.1, size: 0.5 + R() * 0.35, color: col });
       else if (kind === 'spore') X.part({ kind: 'glow', x, y, vx: Math.cos(a) * v * 0.3, vy: -0.6 - R() * 0.8, drag: 1, life: 1.2, max: 1.2, size: 0.1 + R() * 0.08, color: col });
@@ -523,7 +523,7 @@ var AUR_PROPS = (() => {
 
   /* ======================= the light (GPU): props' glows, the trials' queued light, rime motes ======================= */
   // where each prop's live lights are (tiles from its feet; v 0..1, mirrored for 2..3): [dx, dy, r, colour, kind]
-  function glowsOf(kind, v, L) { const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
+  function glowsOf(kind, v, L) { const h1 = HAS_W && window.AUR_PROPS_HD1 && AUR_PROPS_HD1.lights(kind); if (h1) return h1; /* vNEXT HD: (the new models carry their own light, 383a6) */ const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
     if (kind === 'icetree') { const tips = DEF.icetree.tips[vv + '|' + L] || []; for (const [x, y] of tips) out.push([x * m, y, 0.12, '#FFFFFF', 'tip']); out.push([0, -2.4, 1.1, L === 'white' ? '#BFE4FF' : GREEN, 'crys']); }
     else if (kind === 'frozenvane') out.push([0, -2.0, 0.07, GREEN_HI, 'eye']);
     else if (kind === 'telescope') { const a = 0.95, dx = Math.sin(a) * (vv ? -1 : 1) * m, dy = -Math.cos(a), ex = dx * 1.72, ey = -1.3 + dy * 1.72; out.push([ex, ey, 0.2, '#9FD8FF', 'lens']); }
@@ -545,7 +545,7 @@ var AUR_PROPS = (() => {
     const onScreen = () => { const T = X.Tz(), W = X.W(), Hh = X.H(); for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y); if (Xs > -T * 4 && Xs < W + T * 4 && Ys > -T * 3 && Ys < Hh + T * 6) return true; } return false; };
     return { X, L,
       update(dt) { t += dt; burstsTick(dt); if (!glows) { collect(); toughen(X.props); } if (QL.length > 400) QL.length = 0; if (QO.length > 400) QO.length = 0;
-        const me = X.me, want = fiend ? 0 : LF() ? 4 : 12;
+        const me = X.me, want = fiend || (HAS_W && window.AUR_PROPS_HD1 && AUR_PROPS_HD1.on()) /* vNEXT HD: (motes and snow in the air are the sky's, 382: no GPU pass for a dozen specks) */ ? 0 : LF() ? 4 : 12;
         if (motes.length < want && Math.random() < dt * 6) { const W = X.W() / X.Tz(), Hh = X.H() / X.Tz(); motes.push({ x: me.x + (Math.random() - 0.5) * W * 1.1, y: me.y + (Math.random() - 0.6) * Hh * 0.8, vx: 0.15 + Math.random() * 0.3, vy: 0.08 + Math.random() * 0.15, t: 0, life: 3 + Math.random() * 4, s: 0.5 + Math.random() * 0.8, ph: Math.random() * 6, col: MCOL[Math.floor(Math.random() * MCOL.length)] }); }
         for (const e of motes) { e.t += dt; e.x += (e.vx + Math.sin(e.t * 1.3 + e.ph) * 0.15) * dt; e.y += (e.vy + Math.cos(e.t * 0.9 + e.ph) * 0.06) * dt; } for (let i = motes.length - 1; i >= 0; i--) if (motes[i].t > motes[i].life) motes.splice(i, 1); },
       drawGround(c) { if (!QL.length && !(glows && glows.length)) return; if (!QL.length && !onScreen()) return;   // (no GPU pass and no copy when nothing of it is in view)
