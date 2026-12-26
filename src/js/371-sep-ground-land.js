@@ -332,7 +332,7 @@ F face(float x,float z,float yl,float top){ F f; f.g=.35; f.m=0.; f.e=0.; float 
     else if(d<.255){ r=.045*sin((d-.215)/.04*3.14); f.c=ed; f.g=.5; }
     
 #if ARENA==3
-    else if(d>.66){ /* the slab's own depth: great courses, buttresses that run down, blind arches between them with the void's light in some */ BLOCK(.30,.95); float q=x/3.+.5,cx=floor(q),fx=(fract(q)-.5)*3.,id=h21(vec2(cx,31.)); if(abs(abs(fx)-1.5)<.24){ float b=.24-abs(abs(fx)-1.5); r+=.14*sm(.0,.03,b); f.c=mix(f.c,ed*(.7+.4*n),.5); if(b>.09&&b<.115){ f.c=uP[8]*.6; f.e=.45*sm(.35,.65,vg(vec2(x*.7,z*.8))); } } else { float w=.78,y=d-1.45; float a=y>0.?abs(fx)-w:length(vec2(fx,y*1.2))-w; if(a<.10){ float in_=sm(.01,-.01,a); r=mix(.07,-.16,in_); f.c=mix(ed,uP[7]*1.2+uP[8]*.03,in_); if(id>.55&&in_>.5){ /* stairs that go up inside it */ float s2=floor((fx+w)/.17),h2=1.45+.55-(s2+1.)*.125*(id>.78?1.:-1.)-(id>.78?0.:1.2); if(d>h2){ f.c=mix(uP[1],uP[9],.4)*(.7+.4*n2); r=-.04; if(d<h2+.03){ f.c=uP[8]*.5; f.e=.35; } } } } } }
+    else if(d>.66){ /* the slab's own depth: great courses, buttresses that run down, blind arches between them with the void's light in some */ BLOCK(.30,.95); float q=x/3.+.5,cx=floor(q),fx=(fract(q)-.5)*3.,id=h21(vec2(cx,31.)); if(abs(abs(fx)-1.5)<.24){ float b=.24-abs(abs(fx)-1.5); r+=.14*sm(.0,.03,b); f.c=mix(f.c,ed*(.7+.4*n),.5); if(b>.09&&b<.115){ f.c=uP[8]*.6; f.e=.45*sm(.35,.65,vg(vec2(x*.7,z*.8))); } } else { float w=.78,y=d-1.45; float a=y>0.?abs(fx)-w:length(vec2(fx,y*1.2))-w; if(a<.10){ float in_=sm(.01,-.01,a); r=mix(.07,-.16,in_); f.c=mix(ed,uP[7]*1.2+uP[8]*.03,in_); if(id>.55&&in_>.5){ /* stairs that go up inside it */ float s2=floor((fx+w)/.17),h2=1.45+.55-(s2+1.)*.125*(id>.78?1.:-1.)-(id>.78?0.:1.2); if(d>h2&&d<h2+.21){ f.c=mix(uP[1],uP[9],.4)*(.7+.4*n2); r=-.04; if(d<h2+.03){ f.c=uP[8]*.5; f.e=.35; } } } } } }
 #endif
     else { BLOCK(.185,.62); r-=.01; /* every so often a buttress, and between two of them a niche or an hour cut in the stone */ float cx=floor(x/2.+.25),fx=fract(x/2.+.25)*2.-1.,id=h21(vec2(cx,floor(yl)+3.)); if(abs(abs(fx)-.96)<.13){ float b=.13-abs(abs(fx)-.96); r+=.085*sm(.0,.02,b); f.c=mix(f.c,ed*(.75+.35*n),.55); }
       else if(id<.42){ vec2 q=vec2(fx,d-.47); float w=.17,arch=q.y>0.?abs(q.x)-w:length(q*vec2(1.,1.15))-w; float hh=max(arch,q.y-.20); if(hh<.045){ float in_=sm(.006,-.006,hh); r=mix(.050,-.10,in_); f.c=mix(ed,uP[7]*.9+uP[8]*.02,in_); f.g=.4;
@@ -360,6 +360,14 @@ F face(float x,float z,float yl,float top){ F f; f.g=.35; f.m=0.; f.e=0.; float 
           else if(id<.86){ /* a sunk panel with an hour in it */ float b=max(abs(fx)-.40,max(.22-z,z-(top-.36))); if(b<.03){ float in_=sm(.004,-.004,b); r=mix(.045,-.01,in_); f.c=mix(mix(gd,ed,.25),st*.86,in_); f.m=(1.-in_)*.8; vec2 q2=vec2(fx,z-(top*.5-.07)); float nh=1.+floor(id*50.); nh=1.+mod(nh,3.); float bar=9.; for(float i=0.;i<nh;i++)bar=min(bar,bx(q2,vec2((i-(nh-1.)*.5)*.11,0.),vec2(.018,.12))); bar=min(bar,bx(vec2(q2.x,abs(q2.y)),vec2(0.,.135),vec2(nh*.055+.02,.012))); if(bar<0.&&in_>.5){ f.c=gd; f.m=.9; f.g=.6; r=-.028; } } } } } }
     f.c*=mix(1.,.80,sm(.30,.0,z)); }
   f.r=r; return f; }
+#if ARENA==3
+/* how the sanctuary's slab ends below: how much is there at x, d under the edge. The arches stand open on the void (their dark thins out downward, a flight of steps hangs in some); every pier goes down to a depth of its own,
+   then loses block after block, the last ones chipped and alone; all of it goes faint in the dark */
+float ruin3(float x,float d){ float q=x/3.+.5,cx=floor(q),fx=(fract(q)-.5)*3.,w=.78,y=d-1.45,a=y>0.?abs(fx)-w:length(vec2(fx,y*1.2))-w,id=h21(vec2(cx,31.)),haze=1.-sm(1.9,3.3,d);
+  if(a<0.){ float in_=(1.-sm(.95,1.75,d))*.92; if(id>.55){ float s2=floor((fx+w)/.17),h2=1.45+.55-(s2+1.)*.125*(id>.78?1.:-1.)-(id>.78?0.:1.2),gone=step(h21(vec2(s2,cx+5.)),.5*sm(1.35,1.9,h2)); if(d>h2&&d<h2+.21-.10*vn(vec2(x*9.,cx))&&gone<.5)in_=max(in_,1.-sm(1.5,2.1,d)); } return in_*haze; }
+  float cr=floor((9.-d)/.30),bxx=x/.95+.5*mod(cr,2.)+.13*cr,sb=bxx*2.,b=h21(vec2(floor(sb)*1.3+2.,cr*1.7)),dc=9.-(cr+.5)*.30,L=1.22+1.05*h11(floor(x/3.)*1.7+2.)+.42*(h11(floor(sb)*2.3+5.)-.5); float t=(dc-L)/1.45; if(t<0.)return haze; if(b<t*.95+.12)return 0.;
+  /* what is left there is chipped: its corners first */ float ex=(.5-abs(fract(sb)-.5))*.475,ez=min(9.-d-cr*.30,(cr+1.)*.30-9.+d); float e=min(ex,ez)+.6*max(0.,min(ex+ez-.10,0.)); return sm(.0,.012,e-.07*sat(.3+t)*vn(vec2(x*8.,d*8.+cr)))*haze*mix(1.,.72,sat(t)); }
+#endif
 void main(){ vec2 s=uO.xy+vec2(gl_FragCoord.x,uO.w-gl_FragCoord.y)*uO.z; float z=uZ.x,b=z; bool hit=false;
   
 #if ARENA==3
@@ -396,11 +404,14 @@ void main(){ vec2 s=uO.xy+vec2(gl_FragCoord.x,uO.w-gl_FragCoord.y)*uO.z; float z
 #if SEC==3
   c=mix(vec3(dot(c,vec3(.34,.50,.16))),c,.70); /* a grey stone in a violet light: only what shines is violet through and through */
 #endif
+#if ARENA==3
+  if(!wall){ /* the sanctuary's flags lie back, dark and cool, so that the hound, the reds and the pet stand out; the silver ring keeps its light */ float r=length(p),si=sm(.21,.16,abs(r-5.5)); c*=mix(mix(vec3(.57,.61,.72),vec3(.50,.54,.64),sm(5.3,5.7,r)),vec3(1.),si); }
+#endif
   c+=uP[8]*em*1.35+col*em*.8; { vec3 gs=vec3(0.); for(int i=0;i<16;i++){ if(float(i)>=uGn)break; vec4 q=uGl[i]; vec2 d=q.xy-p; float r=length(d); if(r>q.z)continue; float f=1.-r/q.z; vec3 l=normalize(vec3(d,.22)); gs+=uP[11]*f*f*q.w*(.35+.85*sat(dot(n,l))); } c+=(col*1.5+.006)*gs*mix(.4,1.,oc); }
   c=c*(1.+c*.10)/(1.+c*.42); c=pow(clamp(c,0.,1.),vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.40);
   /* where the masonry breaks off below: whole blocks are missing, in steps, and what is left goes dark */ 
 #if ARENA==3
-  if(z<-.5){ float cr=floor((z+9.)/.30),bxx=s.x/.95+.5*mod(cr,2.)+.13*cr,id=h21(vec2(floor(bxx),cr*1.7)); float bx0=floor(bxx),lim=-1.05-2.1*pow(vg(vec2(bx0*.27,3.)),1.2)-.55*id; al=cr*.30-9.+.15<lim?0.:1.; c*=mix(1.,.30,sm(-.6,-3.2,z)); }
+  if(z<-.37){ al=ruin3(s.x,-z); c*=mix(1.,.34,sm(.8,3.0,-z)); }
   else
 #endif
   if(z<-.49){ float cr=floor((z+9.)/.185),bxx=s.x/.62+.5*mod(cr,2.)+.13*cr,id=h21(vec2(floor(bxx),cr*1.7)),k=vg(vec2(floor(bxx)*.41+floor(p.y+.5)*3.7,5.))+.30*(id-.5); al=z>-.675&&k>.46?1.:0.; }
