@@ -93,8 +93,8 @@ const SEP_KHYROS_PLAY = (() => {
         if ((Lm.st === 'rec' || Lm.st === 'echo') && Lm.path.length > 1) { const Q = Lm.path, n = Q.length, st = max(1, Math.ceil(n / 14)); let a = Q[0]; for (let i = st; i < n + st - 1; i += st) { const b = Q[min(n - 1, i)]; A2.beam(c, V.sx(a[1]), V.sy(a[2]), V.sx(b[1]), V.sy(b[2]), T * 0.20, 0.85, 2); a = b; } }
         if ((Lm.st === 'echo' || held) && !Lm.echo.dead) { const x = V.sx(Lm.echo.x), y = V.sy(Lm.echo.y); light(x, y - T * 0.5, T * 1.5, 2, 0.5); A2.ring(c, x, y, T * 0.62, 0.8, 2, 0.6); } }
       RL.length = 0; for (const s of FX.S.tele) if (s.khd && !s.done) RL.push(s); A2.reds(c, V, RL); for (const s of RL) tell(c, V, s, t, T);
-      /* the marks of the past: a ring with as many arrowheads over it as its place in the order */
-      for (const k of M.marks) { if (k.hitDone) continue; const X = V.sx(k.x), Y = V.sy(k.y), v = k.inside ? 3 : 0, p = 0.5 + 0.5 * sin(t * 6 + k.n); A2.ring(c, X, Y, T * (1.0 + 0.06 * p), 0.9, v, 0.72); light(X, Y, T * 1.3, v, 0.30 + 0.12 * p, 0.7); A2.plus(c, 0.95, () => { for (let i = 0; i < k.n; i++) cel(c, 'glint', X + (i - (k.n - 1) / 2) * T * 0.42 - T * 0.34, Y - T * 1.75 - T * 0.34, T * 0.68, T * 0.68); }); }
+      /* the marks of the past: a ring with as many stars over it as its place in the order */
+      for (const k of M.marks) { if (k.hitDone) continue; const X = V.sx(k.x), Y = V.sy(k.y), v = k.inside ? 3 : 0, p = 0.5 + 0.5 * sin(t * 6 + k.n); A2.ring(c, X, Y, T * (1.0 + 0.06 * p), 0.9, v, 0.72); light(X, Y, T * 1.3, v, 0.30 + 0.12 * p, 0.7); A2.plus(c, 0.95, () => { for (let i = 0; i < k.n; i++) cel(c, 'glint', X + (i - (k.n - 1) / 2) * T * 0.50 - T * 0.75, Y - T * 1.75 - T * 0.75, T * 1.5, T * 1.5); }); }
       for (const f of h.fx) groundFx(c, V, f, t - f.t0, T); A2.lights(c); return true;
     } catch (e) { oops('ground', e); return true; } }
   function tell(c, V, s, t, T) { const u = cl(s.age / s.t), X = V.sx(s.x), Y = V.sy(s.y);
