@@ -1649,14 +1649,17 @@ GAMES.dungeon = {
         for (let i = 0; i < n; i++) {
           const x = me.x + (Math.random() - 0.5) * 3.5, y = me.y + (Math.random() - 0.5) * 3.5;
           if (!walkAt(Math.floor(x), Math.floor(y))) continue;
+          let hd = null;   /* vNEXT HD: (the land's own picture of it, 31b11: what falls, strikes and stays is painted there) */
           warnZone({ x, y, r: 1.05, life: 1.0, max: 1.0, color: col, hz: kind, fn: () => {
             if (hyp(me.x - x, me.y - y) < 1.05 + me.r) hurtPet(dmg, null);
             for (const m of mons) if (!m.dead && !m.boss && hyp(m.x - x, m.y - y) < 1.05 + m.r) hitMon(m, dmg * 2, { el: 'spark', src: 'hazard' });
-            if (kind === 'holy') { part({ kind: 'pillar', x, y, vx: 0, vy: 0, life: 0.45, max: 0.45, size: 1.05, color: '#FFF3B0' }); sparks(x, y, '#FFE37A', 10, 5); light(x, y, 2.5, 0.3); api.sfx.sparkle(); }
+            if (hd && HAZ_HD.hit(hd)) light(x, y, 2.5, 0.3);
+            else if (kind === 'holy') { part({ kind: 'pillar', x, y, vx: 0, vy: 0, life: 0.45, max: 0.45, size: 1.05, color: '#FFF3B0' }); sparks(x, y, '#FFE37A', 10, 5); light(x, y, 2.5, 0.3); api.sfx.sparkle(); }
             else if (kind === 'hands') { part({ kind: 'hand', x, y, vx: 0, vy: 0, life: 0.6, max: 0.6, size: 1, color: '#3B2F63' }); sparks(x, y, '#B07CF0', 10, 4); api.sfx.thud(); }
             else { boom(x, y, 1.05, kind === 'icicle' ? '#BFEFFF' : '#B7836B', '#FFFFFF', { n: 10, shake: 4, smoke: 3 }); for (let j = 0; j < 6; j++) { const aa = Math.random() * 6.283; part({ kind: 'shard', x, y, vx: Math.cos(aa) * 4, vy: Math.sin(aa) * 4 - 2, g: 9, life: 0.6, max: 0.6, size: 5, rot: aa, vr: 9, color: kind === 'icicle' ? '#DDF6FF' : kind === 'stalactite' ? '#7A7590' : '#8C7B6B' }); } api.sfx.crash(); }
           } });
-          if (kind !== 'holy' && kind !== 'hands') part({ kind: kind === 'icicle' ? 'iciclefall' : 'rockfall', x, y, vx: 0, vy: 0, life: 1.0, max: 1.0, size: 0.5, color: kind === 'stalactite' ? '#7A7590' : '#8C7B6B' });
+          if (self.HAZ_HD) hd = HAZ_HD.warn(kind, zones[zones.length - 1]);
+          if (!hd && kind !== 'holy' && kind !== 'hands') part({ kind: kind === 'icicle' ? 'iciclefall' : 'rockfall', x, y, vx: 0, vy: 0, life: 1.0, max: 1.0, size: 0.5, color: kind === 'stalactite' ? '#7A7590' : '#8C7B6B' });
         }
         return;
       }
@@ -1666,13 +1669,14 @@ GAMES.dungeon = {
       const per = fam === 'spikes' ? 3.0 : fam === 'gas' ? 5.2 : 4.6, warn = fam === 'spikes' ? 0.7 : 1.0;
       const st2 = (h.t % per) >= per - warn ? 'warn' : 'idle';
       if (st2 === 'warn' && h.st !== 'warn') {
-        const r = fam === 'spikes' ? 0.62 : fam === 'gas' ? 1.35 : 1.25, dmg = 12 * F.dmgMul, x = h.x, y = h.y, col = HZ_COL[h.kind] || (fam === 'gas' ? '#9BE07A' : '#FF4D6D');
+        const r = fam === 'spikes' ? 0.62 : fam === 'gas' ? 1.35 : 1.25, dmg = 12 * F.dmgMul, x = h.x, y = h.y, col = HZ_COL[h.kind] || (fam === 'gas' ? '#9BE07A' : '#FF4D6D'); let hd = null;
         warnZone({ x, y, r, life: warn, max: warn, color: col, hz: h.kind, drawn: fam === 'spikes' ? spikeTell : (self.YUG_PROPS && YUG_PROPS.tellFor(h)) || undefined /* v472 YE: a Yuggoth steam vent's grate kindles instead (20u6d) */ /* v443 SB: the painted plate's glow is its tell (20n9f): no circle */, fn: () => {
           if (fam === 'spikes') { if (hyp(me.x - x, me.y - y) < r + me.r * 0.5) hurtPet(dmg, null); for (const m of mons) if (!m.dead && !m.boss && m.mv === 0 && hyp(m.x - x, m.y - y) < r) hitMon(m, dmg * 2, { src: 'hazard' }); api.sfx.crack(); }
           else if (fam === 'gas') { zones.push({ kind: 'poison', x, y, r, life: 2.4, max: 2.4, dps: dmg * 0.9, tick: 0.2, own: 'enemy', hurtsMons: true, col: h.kind === 'steamvent' ? '#E8F0F8' : h.kind === 'pollen' ? '#FFE37A' : null }); api.sfx.bubble(); }
-          else { if (hyp(me.x - x, me.y - y) < r + me.r) hurtPet(dmg, null); for (const m of mons) if (!m.dead && !m.boss && hyp(m.x - x, m.y - y) < r + m.r) hitMon(m, dmg * 2, { el: 'fire', burn: h.kind === 'geyser', src: 'hazard' }); const c1 = h.kind === 'sandspout' ? '#D9B36B' : '#FF7A3D', c2 = h.kind === 'sandspout' ? '#FFF0C2' : '#FFE37A'; boom(x, y, r, c1, c2, { n: 16, shake: 4, smoke: 3 }); for (let j = 0; j < 14; j++) part({ kind: 'ember', x: x + (Math.random() - 0.5) * 0.6, y, vx: (Math.random() - 0.5) * 1.5, vy: -4 - Math.random() * 6, life: 0.7, max: 0.7, size: 6 + Math.random() * 6, color: Math.random() < 0.5 ? c1 : c2 }); if (h.kind === 'geyser') zones.push({ kind: 'efire', x, y, r: r * 0.8, life: 1.6, max: 1.6, dps: dmg * 0.6, tick: 0.2, own: 'enemy' }); api.sfx.crash(); }
+          else { if (hyp(me.x - x, me.y - y) < r + me.r) hurtPet(dmg, null); for (const m of mons) if (!m.dead && !m.boss && hyp(m.x - x, m.y - y) < r + m.r) hitMon(m, dmg * 2, { el: 'fire', burn: h.kind === 'geyser', src: 'hazard' }); if (hd && HAZ_HD.hit(hd)) { light(x, y, r * 2.4, 0.4); shake(4, 0.22); h.pop = 0.45; return; } /* vNEXT HD */ const c1 = h.kind === 'sandspout' ? '#D9B36B' : '#FF7A3D', c2 = h.kind === 'sandspout' ? '#FFF0C2' : '#FFE37A'; boom(x, y, r, c1, c2, { n: 16, shake: 4, smoke: 3 }); for (let j = 0; j < 14; j++) part({ kind: 'ember', x: x + (Math.random() - 0.5) * 0.6, y, vx: (Math.random() - 0.5) * 1.5, vy: -4 - Math.random() * 6, life: 0.7, max: 0.7, size: 6 + Math.random() * 6, color: Math.random() < 0.5 ? c1 : c2 }); if (h.kind === 'geyser') zones.push({ kind: 'efire', x, y, r: r * 0.8, life: 1.6, max: 1.6, dps: dmg * 0.6, tick: 0.2, own: 'enemy' }); api.sfx.crash(); }
           h.pop = 0.45;
         } });
+        if (self.HAZ_HD && fam === 'geyser') hd = HAZ_HD.warn(h.kind, zones[zones.length - 1]);   /* vNEXT HD: (31b11) */
       }
       h.st = st2;
     }
