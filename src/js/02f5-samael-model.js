@@ -441,63 +441,94 @@ const SAMAEL_GL = (() => {
     for (let i = 0; i < 4; i++) { const o = i * 4, kx = 14 + i * 4, dmp = 2.6; S[o + 1] += (-ax * 0.03 - S[o] * kx - S[o + 1] * dmp) * dt; S[o] += S[o + 1] * dt; S[o + 3] += (-ay * 0.03 - S[o + 2] * kx - S[o + 3] * dmp) * dt; S[o + 2] += S[o + 3] * dt; S[o] = Math.max(-0.6, Math.min(0.6, S[o])); S[o + 2] = Math.max(-0.6, Math.min(0.6, S[o + 2])); }
     return S;
   }
-  /* ---- the motion an instance keeps (inst.smM; as Belial's): planted feet that keep their place on the floor while the body travels and
-     turns over them, swings to a landing half a stance ahead, settle steps at a standstill (one or a diagonal pair at a time), all four
-     feet held tucked while airborne (P.air) and set down together on landing (four steps flagged land: the effects' four-hoof strike);
-     the body's inertia (a vertical spring kicked by each landing, a fore-aft spring from the walk's acceleration: the lurch of a stop,
-     a lateral one from the turn), the turn's rate, the tail's lagging chain. M.steps: the feet landed this frame { i, f, idle, land } ---- */
-  const ISD = 0.36;
-  const homeOf = (i, P) => { const L = LEGS[i]; return [L.x * XS, L.s * (L.fy + (P.spread || 0) * (L.f ? 1 : 0.85))]; };
+  /* ---- v654: THE STRIDE. The motion an instance keeps (inst.smM): one gait for every speed, driven by the way he really goes, not by a clock.
+     P.tx, P.ty (where he stands, tiles) and P.tu (his units a tile) say how far the floor has gone by under him; a hoof that bears weight is a point of the floor and stays
+     there (the floor is seen from above, SE: what goes up the screen counts as much as what goes across it). GAITS: by his speed (lengths of his leg a second) the length
+     of a full stride and the share of it a hoof stands: the step grows first, the cadence after. Lateral sequence (hind, fore of the same side, other hind, other fore), the
+     beats closing up into a trot when he runs, a gallop only where P.gal asks for one (the charge). Each hoof in the air heads for the place where, half a stance later,
+     its leg will be upright: so turns, sideways steps and the last step before he stands come out of the same rule.
+     R: whose legs (RIG0 the old body's, in its own units; HDSM.RIG the new one's). M.F[i]: bx, by (the hoof, ahead / to the side of him), lift, roll (+ up on the toe,
+     - heel first), fold (the lower leg trailing), ext (reaching), yw (the way it points), ld (just landed: the joint gives), wt (weight on it), sw.
+     M.B: the body over them (z and roll and yaw of shoulders and hips apart, the nod of neck and head), M.sx sy sz its slow springs, M.tail the tail's chain.
+     M.steps: the hooves landed this frame { i, f, idle, land, x, y (tiles from him) } ---- */
+  const GAITS = [[0, 0.70, 0.70], [0.5, 1.00, 0.68], [1, 1.30, 0.655], [1.8, 1.62, 0.61], [2.5, 1.95, 0.53], [3.3, 2.35, 0.45], [4.5, 2.9, 0.36], [6.5, 3.6, 0.29], [10, 4.5, 0.23], [17, 6.2, 0.17]];
+  const gaitAt = (s, j) => { let i = 0; while (i < GAITS.length - 2 && GAITS[i + 1][0] < s) i++; const a = GAITS[i], b = GAITS[i + 1]; return lerp(a[j], b[j], cl((s - a[0]) / (b[0] - a[0]))); };
+  const LANDW = [0.21, 0.71, 0, 0.5], LANDT = [0.5, 1, 0, 0.5], LANDG = [0.5, 0.62, 0, 0.12], fr1 = x => x - Math.floor(x), cyc = (c, k, at) => Math.cos(TAU * k * (c - at));
+  /* (stand: where the hooves rest, walk: the middle of their stance at a walk, hip: ahead, reach: how far from under the hip a hoof may bear) */
+  const RIG0 = { u: 1, leg: 9, stand: [[3.65, 2.65], [3.65, -2.65], [-3.94, 1.85], [-3.94, -1.85]], walk: [[3.95, 2.25], [3.95, -2.25], [-4.2, 1.5], [-4.2, -1.5]], hip: [3.65, 3.65, -3.94, -3.94], reach: 5.2 };
   const angDf = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-  function newM(P) { const yaw = P.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw), F = [];
-    for (let i = 0; i < 4; i++) { const h = homeOf(i, P); F.push({ gx: c * h[0] - s * h[1], gy: s * h[0] + c * h[1], sw: 0, w0: 0, p: 0, dir: 1, s0x: h[0], s0y: h[1], tx: h[0], ty: h[1], bx: h[0], by: h[1], lift: 0, l0: 0, pitch: 0, ld: 0, cyc: Math.floor((P.ph || 0) / TAU + legOff(LEGS[i], P.gal)), H: 0 }); }
-    return { t: P.t || 0, yaw, ph: P.ph || 0, mv: cl(P.mv || 0), h: 0, yr: 0, acc: 0, sx: 0, vx: 0, sy: 0, vy: 0, sz: 0, vz: 0, air: 0, F, tail: new Float32Array(13), tailP: new Float32Array(13), steps: [], n: 0, mA: 0 }; }
-  function motion(inst, P) {
-    if (!inst || !P) return null; const t = P.t || 0; let M = inst.smM; const dt = M ? t - M.t : 0;
-    if (!M || dt < -1e-3 || dt > 0.6) { M = inst.smM = newM(P); return M; }
-    M.h = 0; if (dt < 1e-5) return M;
-    M.steps.length = 0; const h = Math.min(dt, 0.05); M.h = h; M.t = t;
-    const yaw = P.yaw || 0, ph = P.ph || 0, mv = cl(P.mv || 0), gk = P.gaitK || 1, gal = cl(P.gal || 0), SW = swingOf(gal), c = Math.cos(yaw), s = Math.sin(yaw), dph = ph - M.ph, walking = Math.abs(dph) / TAU / dt > 0.3, dir = dph >= 0 ? 1 : -1;
-    M.yr += (angDf(yaw, M.yaw) / dt - M.yr) * Math.min(1, h * 7); M.acc += ((mv - M.mv) / dt - M.acc) * Math.min(1, h * 9); M.yaw = yaw; M.ph = ph; M.mv = mv;
-    const mvp = Math.max(0.3, mv), tr = dph / TAU * STRIDE * gk * mvp, mx = c * tr, my = s * tr, Dd = STRIDE * gk * mvp * (1 - SW), toB = (x, y) => [c * x + s * y, -s * x + c * y];
-    const rear = cl(P.rear || 0), fe = P.feet, air = cl(P.air || 0), wasAir = M.air; M.air = air;
-    if (air > 0.3) { for (let i = 0; i < 4; i++) { const f = M.F[i], hm = homeOf(i, P); f.gx = c * hm[0] - s * hm[1]; f.gy = s * hm[0] + c * hm[1]; f.bx = hm[0]; f.by = hm[1]; f.sw = 0; f.lift = 0; f.pitch = 0; f.cyc = Math.floor(ph / TAU + legOff(LEGS[i], gal)); } }
-    else if (wasAir > 0.3) { for (let i = 0; i < 4; i++) { const f = M.F[i]; f.ld = 1; M.steps.push({ i, f: !!LEGS[i].f, idle: false, land: true }); M.n++; } M.vz -= 1.6; }
+  const calm = () => { try { return typeof reduceMotion !== 'undefined' && !!reduceMotion; } catch (e) { return false; } };
+  function newM(P, R) { const F = []; for (let i = 0; i < 4; i++) F.push({ bx: 0, by: 0, gx: 0, gy: 0, sw: 0, p: 0, s0x: 0, s0y: 0, h: 0, lift: 0, roll: 0, fold: 0, ext: 0, yw: 0, yw0: 0, ld: 0, wt: 1, done: null });
+    const M = { R, U: R.u, t: P.t || 0, tx: null, ty: 0, yaw: P.yaw || 0, h: 0, yr: 0, vX: 0, vY: 0, ac: 0, ph: 0, f: 0, on: 0, rest: 0, go: 0, sp: 0, tw: 0, gl: 0, gw: 0, sx: 0, vx: 0, sy: 0, vy: 0, sz: 0, vz: 0, air: 0, F, tail: new Float32Array(15), tailP: new Float32Array(15), steps: [], n: 0, mA: 0,
+      B: { zf: 0, zh: 0, rf: 0, rh: 0, yf: 0, yh: 0, sf: 0, sh: 0, nod: 0, head: 0, drop: 0, flex: 0, lead: 0 } }; plant(M, P); if (P.tx != null) { M.tx = P.tx; M.ty = P.ty; } return M; }
+  /* where a hoof would stand: at rest, or in the middle of its stance at a walk (g 0..1), in front of a body turned by yaw */
+  const spreadOf = (P, R, i) => (P.spread || 0) * R.u * (i < 2 ? 1 : 0.85) * (i % 2 ? -1 : 1);
+  function plant(M, P) { const c = Math.cos(M.yaw), s = Math.sin(M.yaw); for (let i = 0; i < 4; i++) { const f = M.F[i], x = M.R.stand[i][0], y = M.R.stand[i][1] + spreadOf(P, M.R, i); f.bx = x; f.by = y; f.gx = c * x - s * y; f.gy = s * x + c * y; f.sw = 0; f.lift = f.roll = f.fold = f.ext = 0; f.yw = M.yaw; f.wt = 1; } }
+  function motion(inst, P, R) {
+    if (!inst || !P) return null; R = R || RIG0; const t = P.t || 0; let M = inst.smM; const dt = M ? t - M.t : 0;
+    if (!M || M.R !== R || dt < -1e-3 || dt > 0.6) { M = inst.smM = newM(P, R); return M; }
+    /* the way he went since the last picture: the floor (and every hoof on it) goes by the other way */
+    let dX = 0, dY = 0; if (P.tx != null) { if (M.tx != null) { dX = (P.tx - M.tx) * P.tu * R.u; dY = (P.ty - M.ty) * P.tu * R.u / SE; } M.tx = P.tx; M.ty = P.ty; } else M.tx = null;
+    const leg = R.leg, far = Math.hypot(dX, dY), air = cl(P.air || 0), F = M.F; for (const f of F) { f.gx -= dX; f.gy -= dY; if (f.sw) { f.s0x -= dX; f.s0y -= dY; } }
+    M.h = 0; const yaw = P.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw), body = f => { f.bx = c * f.gx + s * f.gy; f.by = -s * f.gx + c * f.gy; };
+    if (far > leg * 2.2) { M.yaw = yaw; plant(M, P); dX = dY = M.vX = M.vY = 0; }   // (set down elsewhere: no step leads there)
+    if (dt < 1e-5) { for (const f of F) body(f); return M; }
+    M.steps.length = 0; const h = Math.min(dt, 0.05), hg = Math.min(dt, 0.12), ez = r => Math.min(1, h * r); M.h = h; M.t = t;
+    const ovx = M.vX * c + M.vY * s; { const q = Math.min(1, dt * 11); M.vX += (dX / dt - M.vX) * q; M.vY += (dY / dt - M.vY) * q; } M.ac += (Math.max(-7, Math.min(7, (M.vX * c + M.vY * s - ovx) / dt / leg)) - M.ac) * ez(9);
+    M.yr += (angDf(yaw, M.yaw) / dt - M.yr) * ez(10); M.yaw = yaw; const yr = Math.max(-4, Math.min(4, M.yr));
+    const sp = Math.hypot(M.vX, M.vY) / leg, turn = Math.abs(yr) * 0.45, drive = Math.hypot(sp, turn), wheel = sstep(2.8, 6, Math.abs(M.yr)), rear = cl(P.rear || 0), fe = P.feet, wasAir = M.air; M.sp = sp; M.air = air;
+    /* which gait */
+    const run = (P.gal || 0) > 0.6 && sp > 0.6; if (run && !M.gl) { M.gl = 1; M.on = 1; M.ph = 0.06; for (const f of F) f.done = null; } else if (M.gl && !run && ((P.gal || 0) < 0.3 || sp < 1.2)) { M.gl = 0; for (const f of F) f.done = null; }
+    M.tw += Math.max(-1.6 * h, Math.min(1.6 * h, sstep(2.6, 3.5, sp) - M.tw)); M.gw += (M.gl - M.gw) * ez(9);
+    const st = gaitAt(drive, 2), SW = 1 - st, lam = gaitAt(drive, 1), cad = Math.max(drive / lam, 0.74 + 0.25 * cl(turn) + 1.5 * wheel), land = i => (M.gl ? LANDG[i] : lerp(LANDW[i], LANDT[i], M.tw)), go = sstep(0.12, 0.8, sp), T = 1 / cad;
+    const still = i => (i < 2 && rear > 0.05) || (fe && fe[i] && Math.abs(fe[i][0]) + Math.abs(fe[i][2]) > 0.01);
+    /* where hoof i should come down, seen from him now: rem seconds until then, half a stance ahead of where it will be upright */
+    const hs = T * st * 0.5, aim = (i, rem) => { const a = yaw + Math.max(-0.8, Math.min(0.8, yr * (rem + hs * 0.8))), ca = Math.cos(a), sa = Math.sin(a), W = R.walk[i], S = R.stand[i], x = lerp(S[0], W[0], go), y = lerp(S[1], W[1], go) + spreadOf(P, R, i), k = Math.min(1, leg * 0.56 / Math.max(1e-6, Math.hypot(M.vX, M.vY) * hs)); return [ca * x - sa * y + M.vX * (rem + hs * k), sa * x + ca * y + M.vY * (rem + hs * k), a]; };
+    if (air > 0.3) { for (let i = 0; i < 4; i++) { const f = F[i], x = R.stand[i][0], y = R.stand[i][1]; f.gx = c * x - s * y; f.gy = s * x + c * y; f.sw = 0; f.lift = f.roll = f.fold = f.ext = 0; f.yw = yaw; f.wt = 0; f.done = null; } M.on = 0; }
+    else if (wasAir > 0.3) { for (let i = 0; i < 4; i++) { const f = F[i]; f.ld = 1; f.wt = 1; M.steps.push({ i, f: i < 2, idle: false, land: true, x: f.gx / R.u, y: f.gy / R.u }); M.n++; } M.vz -= 1.6; }
     else {
-      let nIdle = 0, idleP = 1; for (const f of M.F) if (f.sw === 2) { nIdle++; idleP = Math.min(idleP, f.p); }
-      for (let i = 0; i < 4; i++) {
-        const L = LEGS[i], f = M.F[i], hm = homeOf(i, P); let q = ph / TAU + legOff(L, gal); const cyc = Math.floor(q); q -= cyc; const inW = q >= 1 - SW, w = inW ? (q - (1 - SW)) / SW : 0, Hs = (0.6 + 0.3 * L.f) * Math.min(1, mv * 1.6 + 0.25) * (1 + 0.35 * (gk - 1));
-        f.ld = Math.max(0, f.ld - h / 0.25);
-        const land = (x, y, idle) => { const gx = c * x - s * y, gy = s * x + c * y; f.gx = gx; f.gy = gy; f.sw = 0; f.lift = 0; f.pitch = 0; f.ld = 1; f.cyc = cyc; f.bx = x; f.by = y;
-          const kick = (L.f ? 0.58 : 0.4) * (idle ? 0.5 : 0.55 + 0.45 * mv) * (1 + 0.3 * (gk - 1)); M.vz -= kick; M.steps.push({ i, f: !!L.f, idle: !!idle }); M.n++; };
-        if (f.sw === 0) { f.gx -= mx; f.gy -= my; const b = toB(f.gx, f.gy); f.bx = b[0]; f.by = b[1];
-          if (walking && inW) { f.sw = 1; f.dir = dir; f.w0 = dir > 0 ? w : 1 - w; f.s0x = f.bx; f.s0y = f.by; }
-          else if (walking && dir > 0 && cyc !== f.cyc && !inW) land(hm[0] + Dd / 2, hm[1], false);
-          else if (!walking) f.cyc = cyc; }
-        if (f.sw === 1) {
-          if (!walking) { f.sw = 2; f.p = 0; f.dur = 0.28; f.l0 = f.lift; f.s0x = f.bx; f.s0y = f.by; nIdle++; idleP = 0; }
-          else if (!inW) land(hm[0] + f.dir * Dd / 2, hm[1], false);
-          else { const pr = cl(((f.dir > 0 ? w : 1 - w) - f.w0) / Math.max(0.05, 1 - f.w0)); f.tx = hm[0] + f.dir * Dd / 2; f.ty = hm[1]; f.bx = lerp(f.s0x, f.tx, swF(pr)); f.by = lerp(f.s0y, f.ty, swF(pr)); f.lift = swL(pr) * Hs; f.pitch = swP(pr) * f.dir; f.H = Hs; }
-        }
-        if (f.sw === 2) { f.p = Math.min(1, f.p + h / (f.dur || ISD)); const pr = f.p, Hi = 0.32 + 0.14 * L.f; f.bx = lerp(f.s0x, hm[0], swF(pr)); f.by = lerp(f.s0y, hm[1], swF(pr)); f.lift = Math.max(swL(pr) * Hi, f.l0 * (1 - sstep(0, 0.6, pr))); f.pitch = swP(pr) * 0.6;
-          if (pr >= 1) land(hm[0], hm[1], true); }
-      }
-      if (!walking) {
-        let best = -1, be = 0; for (let i = 0; i < 4; i++) { const f = M.F[i], L = LEGS[i]; if (f.sw !== 0) continue; const hm = homeOf(i, P), e = Math.hypot(f.bx - hm[0], f.by - hm[1]);
-          if (e > 4) { f.gx = c * hm[0] - s * hm[1]; f.gy = s * hm[0] + c * hm[1]; f.bx = hm[0]; f.by = hm[1]; continue; }
-          if ((L.f && rear > 0.05) || (fe && fe[i] && (Math.abs(fe[i][0]) + Math.abs(fe[i][2])) > 0.01)) continue;
-          const mate = M.F[3 - i]; if (nIdle >= 2 || (nIdle === 1 && !(mate.sw === 2 || idleP > 0.55))) continue;
-          if (e > 0.24 + (nIdle ? 0.1 : 0) && e > be) { be = e; best = i; } }
-        if (best >= 0) { const f = M.F[best]; f.sw = 2; f.p = 0; f.dur = ISD * (be > 0.9 ? 1 : 0.85); f.l0 = 0; f.s0x = f.bx; f.s0y = f.by; }
-      }
+      const tell = i => { const f = F[i], S = R.stand[i], x = S[0], y = S[1] + spreadOf(P, R, i); return Math.hypot(f.gx - c * x + s * y, f.gy - s * x - c * y) / leg + Math.max(0, Math.abs(angDf(f.yw, yaw)) - 0.3) * 0.3; };
+      const off = (f, i) => Math.hypot(f.bx - R.hip[i], (f.by - R.walk[i][1]) * 1.3) / R.reach;      /* (how far from under its hip: 1 as far as a leg bears) */
+      const from = b => { M.ph = fr1(land(b) - SW) + 1e-6; M.rest = 0; for (let i = 0; i < 4; i++) { const qa = M.ph - land(i), n = Math.floor(qa); F[i].done = i !== b && qa - n > st + SW * 0.25 ? n : null; } };
+      let up = 0, need = 0, worst = -1, over = 0; for (let i = 0; i < 4; i++) { const f = F[i]; if (f.sw) { up++; continue; } if (still(i)) continue; const e = tell(i); if (e > need) { need = e; worst = i; } body(f); over = Math.max(over, off(f, i)); }
+      /* the first step out of a stand: the hoof that lags most behind where he is going: a hind one when he walks off (it stands furthest back, and drives), the fore one of its side after it */
+      if (!M.on && (drive > 0.11 || need > 0.085)) { M.on = 1; let b = worst, be = -1; if (drive > 0.11) for (let i = 0; i < 4; i++) { if (still(i)) continue; const g = aim(i, SW * T), f = F[i], e = Math.hypot(g[0] - f.gx, g[1] - f.gy) * (i < 2 ? 1 : 1.9); if (e > be) { be = e; b = i; } } if (b >= 0) from(b); }
+      else if (M.on && !up && drive < 0.3 && need > 0.055 && (M.rest += h) > 0.05) from(worst);   // (coming to a stand: the hooves still out of place come in one after the other, without waiting for their turn)
+      if (up) M.rest = 0;
+      if (M.on && drive < 0.08 && !up && need < 0.06) M.on = 0;
+      if (M.on) M.ph += hg * cad * (1 + 1.2 * cl((over - 0.85) / 0.4)); M.f = cad;
+      for (let i = 0; i < 4; i++) { const f = F[i], qa = M.ph - land(i), n = Math.floor(qa), q = qa - n; f.ld = Math.max(0, f.ld - h / 0.28); let roll = 0, fold = 0, ext = 0, wt = 1; const am = 0.30 + 0.70 * sstep(0.1, 0.9, sp);
+        if (!f.sw && M.on && !still(i) && ((q >= st && f.done !== n) || (up < (wheel > 0.3 ? 3 : 2) && (off(f, i) > 1.22 || Math.abs(angDf(f.yw, yaw)) > 0.62)))) { const g = aim(i, SW * T), e = Math.hypot(g[0] - f.gx, g[1] - f.gy) / leg; if (e > 0.055 || drive > 0.3 || Math.abs(angDf(f.yw, g[2])) > 0.35) { f.sw = 1; f.p = 0; f.s0x = f.gx; f.s0y = f.gy; f.yw0 = f.yw; f.r0 = Math.max(0, f.roll); f.e = e; f.n = q >= st ? n : n - 1; f.h = 0; } f.done = q >= st ? n : n - 1; if (f.sw) up++; }
+        if (f.sw) { f.p = Math.min(1, f.p + hg * cad / SW * (f.done === n && q >= st ? Math.max(0.6, Math.min(2.2, (1 - f.p) / Math.max(0.03, (1 - q) / SW))) : 1)); const p = f.p, g = aim(i, (1 - p) * SW * T), e = p * p * (3 - 2 * p) * 0.75 + 0.25 * (p * p * p * (p * (6 * p - 15) + 10)), big = 0.34 + 0.66 * sstep(0.08, 0.75, Math.max(f.e, Math.hypot(g[0] - f.s0x, g[1] - f.s0y) / leg)), fr = i < 2;
+          f.gx = lerp(f.s0x, g[0], e); f.gy = lerp(f.s0y, g[1], e); f.yw = f.yw0 + angDf(g[2], f.yw0) * sstep(0.1, 0.85, p); f.h = big;
+          f.lift = leg * (fr ? 0.150 : 0.105) * big * Math.pow(Math.sin(Math.PI * Math.pow(p, 0.76)), 1.15) * (1 + 0.5 * M.gw + 0.25 * M.tw); wt = 0;
+          const b2 = big * am / 0.9; roll = p < 0.24 ? lerp(f.r0, b2 * (fr ? 1.05 : 0.85), sstep(-0.05, 0.24, p)) : b2 * lerp(fr ? 1.05 : 0.85, -0.24, sstep(0.24, 0.84, p)); fold = b2 * Math.pow(Math.sin(Math.PI * Math.pow(cl(p / 0.9), 0.74)), 1.3); ext = am * sstep(0.62, 0.9, p);
+          if (p >= 1) { f.sw = 0; f.lift = 0; f.ld = 1; wt = 1; f.done = f.n; M.vz -= (fr ? 0.34 : 0.22) * (0.35 + 0.65 * big) * (1 + 0.8 * M.gw); M.steps.push({ i, f: fr, idle: drive < 0.35, big, x: f.gx / R.u, y: f.gy / R.u }); M.n++; } }
+        else { f.lift = 0; if (M.on && drive > 0.2 && f.done !== n) { const u = q / st; if (q < st) { roll = 0.55 * am * sstep(0.70, 1, u); wt = 1 - 0.6 * sstep(0.8, 1, u); } }
+          roll -= 0.24 * am * f.h * cl(1 - (1 - f.ld) * 3.2); ext = am * f.h * cl(1 - (1 - f.ld) * 1.6); }
+        const r = ez(38); f.roll += (roll - f.roll) * r; f.fold += (fold - f.fold) * r; f.ext += (ext - f.ext) * r; f.wt += (wt - f.wt) * ez(16); }
     }
-    const spr = (x, v, k, z, F) => v + (-k * x - 2 * z * Math.sqrt(k) * v + F) * h;
+    for (const f of F) body(f);
+    /* the body over its legs: shoulders and hips each rise over a standing leg and sink between two; the side whose leg is in the air drops, the weight goes over to the other; the
+       pelvis and the breast turn after their legs, a quarter of a stride apart: the spine's slow S. All small, all of it out of the same phase */
+    { const B = M.B, m = calm() ? 0.4 : 1, w = M.ph, am = M.on ? sstep(0.05, 1.1, drive) : 0, tw = M.tw, gw = M.gw, wk = (1 - gw) * am, u = leg, ms = i => land(i) + (1 + st) / 2, E = (k, v, r) => { B[k] += (v - B[k]) * ez(r || 15); };
+      const tz = -0.030 * tw * cyc(w, 2, st * 0.5), gz = -0.045 * gw * am * cyc(w, 2, 0.16), gp = -0.085 * gw * am * cyc(w, 1, 0.30), cw = 1 - 0.55 * tw;
+      E('zf', u * (wk * ((1 - tw) * -0.024 * cyc(w, 2, land(0) + 0.05) + tz) * lerp(m, 1, 0.5) + gz - gp * 0.5)); E('zh', u * (wk * ((1 - tw) * -0.018 * cyc(w, 2, land(2) + 0.05) + tz) * lerp(m, 1, 0.5) + gz + gp * 0.5));
+      E('rf', -0.050 * wk * m * cw * cyc(w, 1, ms(0))); E('rh', -0.075 * wk * m * cw * cyc(w, 1, ms(2))); E('sf', -u * 0.026 * wk * cw * cyc(w, 1, ms(0))); E('sh', -u * 0.030 * wk * cw * cyc(w, 1, ms(2)));
+      E('yf', -0.070 * wk * m * cyc(w, 1, land(0)) + Math.max(-0.12, Math.min(0.12, yr * 0.05))); E('yh', -0.120 * wk * m * cyc(w, 1, land(2)) - Math.max(-0.20, Math.min(0.20, yr * 0.09)), 9);
+      E('nod', m * (wk * (1 - 0.5 * tw) * 0.085 * cyc(w, 2, land(0) + 0.10) - gw * am * 0.16 * cyc(w, 1, 0.34))); E('head', m * (wk * (1 - 0.5 * tw) * 0.070 * cyc(w, 2, land(0) + 0.24) - gw * am * 0.10 * cyc(w, 1, 0.42)));
+      E('drop', u * (0.052 * sstep(0.15, 1.5, sp) + 0.02 * gw + 0.012 * sstep(0.2, 1.2, turn)), 5); E('flex', gw * am * 0.17 * cyc(w, 1, 0.95), 14); E('lead', Math.max(-0.62, Math.min(0.62, (P.turn || 0) * 0.55)), 7.5); M.go += (am - M.go) * ez(5); }
+    const spr = (x, v, k, z, f) => v + (-k * x - 2 * z * Math.sqrt(k) * v + f) * h;
     M.vz = spr(M.sz, M.vz, 120, 0.45, 0); M.sz += M.vz * h;
-    M.vx = spr(M.sx, M.vx, 30, 0.34, -M.acc * 1.2); M.sx += M.vx * h;
-    M.vy = spr(M.sy, M.vy, 26, 0.42, mv * M.yr * 0.8); M.sy += M.vy * h;
+    M.vx = spr(M.sx, M.vx, 30, 0.34, -M.ac * 1.1); M.sx += M.vx * h;
+    M.vy = spr(M.sy, M.vy, 26, 0.42, Math.min(1, sp) * yr * 0.8); M.sy += M.vy * h;
     M.sz = Math.max(-0.5, Math.min(0.3, M.sz)); M.sx = Math.max(-0.7, Math.min(0.7, M.sx)); M.sy = Math.max(-0.6, Math.min(0.6, M.sy));
     return M;
   }
+  /* the way he is drawn to face: rules turn him at an even pace and at once; the eye sees a heavy body gather a turn and let it run out. S: { hy, hv } kept by whoever moves him; yaw on the floor -> yaw on
+     the screen (the floor is not foreshortened, he is: SE), followed by a spring of stiffness w. Returns the drawn yaw */
+  function heading(S, yaw, dt, w) { const y = Math.atan2(Math.sin(yaw) / SE, Math.cos(yaw)); if (S.hy == null) { S.hy = y; S.hv = 0; return y; } dt = Math.min(0.1, Math.max(0, dt || 0)); const d = -angDf(y, S.hy), e = Math.exp(-w * dt), j = (S.hv + w * d) * dt; S.hy = y + (d + j) * e; S.hv = (S.hv - j * w) * e; if (S.hy > Math.PI) S.hy -= TAU; else if (S.hy < -Math.PI) S.hy += TAU; return S.hy; }
+  const homeOf = (i, P) => { const L = LEGS[i]; return [L.x * XS, L.s * (L.fy + (P.spread || 0) * (L.f ? 1 : 0.85))]; };
   /* two-bone IK in the leg's plane: hip H, joint J; the knee bends toward kd (+1 forward, -1 back) */
   function ik(H, A, L1, L2, kd) { let d = sub(A, H); const dl = Math.min(L1 + L2 - 0.002, Math.max(0.4, len(d))); d = mul(norm(d), dl); const a = Math.acos(cl((L1 * L1 + dl * dl - L2 * L2) / (2 * L1 * dl))), dn = norm(d), side = norm(cross(dn, [0, 1, 0])), K = add(H, add(mul(dn, Math.cos(a) * L1), mul(side, kd * Math.sin(a) * L1)));
     return { K, A: add(H, d) }; }
@@ -762,7 +793,7 @@ const SAMAEL_GL = (() => {
     } catch (e) { fail(e); return false; }
   }
   if (typeof window !== 'undefined') setTimeout(() => { try { if (!HDX()) warm0(); } catch (e) {} }, 1700);   // (prepared at load, in idle time)
-  return { usable, warm, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v646 HD: for a loading screen */, under(c, o) { const h = HDX(); return !!h && h.under(c, o); }, get hd() { return !!HDX(); }, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, gait, footfalls, springs, motion, profile, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, XS, CORE, BODYC, NHF, HK,
+  return { usable, warm, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v646 HD: for a loading screen */, under(c, o) { const h = HDX(); return !!h && h.under(c, o); }, get hd() { return !!HDX(); }, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, gait, footfalls, springs, motion, heading, profile, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, XS, CORE, BODYC, NHF, HK,
     swingOf, legOff, ready: () => !!(D && D.ready), get up() { return !!(D && D.up); }, get nv() { return D ? D.nv : 0; }, get off() { return NOGL; } };
 })();
 if (typeof self !== 'undefined') self.SAMAEL_GL = SAMAEL_GL;
