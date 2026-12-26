@@ -65,7 +65,7 @@
     ],
     ahead() { const g = GL(); if (!g) return; for (let v = 0; v < 3; v++) g.loose(v); g.wall(); A(); },
     leave() { G0.letGo('tesserine'); },
-    fx: k => FX(k),
+    fx: k => FX(k), spawn(b) { b.own.spare = G0.spare(); },
     frame(b, dt) { G0.tick(b); G0.wounds(b, dt, 1.2, 0.6, 9); },
     draw(c, b, V) { const m = b.m, G = G0.pose(b, V), p = V.pose, cs = b.R && b.R.c, g = GL(); let fo = 0; if (cs && cs.ix === 2) { const ta = cs.t - cs.M.w; fo = ta < 0 ? 0.25 * ss(-0.35, 0, ta) : ta < FOLD[3] ? 0.25 + 0.75 * ss(FOLD[0], FOLD[1], ta) : 1 - ss(FOLD[3], FOLD[4], ta); } G.fo = fo; b.own.fo = fo;
       const L = b.own.gl && b.own.gl.L; if (L && L.length && g) G0.drawBits(c, L, V, m, false, g.loose); m.ownShade = true; const T = V.T, sx = max(0.02, cos(fo * PI / 2)); let ok = true; if (sx < 0.06) { /* only the line of light is left of her (FX draws it) */ } else { if (fo > 0.01) { c.save(); c.translate(V.X, 0); c.scale(sx, 1); c.translate(-V.X, 0); } ok = !!(g && G0.body(g, c, G, { pad: 0.45, quick: p.k === 'strike' || p.k === 'tell' && p.ix === 0, still: p.k === 'idle' && !b.aggro })); if (fo > 0.01) c.restore(); }

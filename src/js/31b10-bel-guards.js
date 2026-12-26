@@ -194,7 +194,7 @@ var BEL_GUARDS = (() => {
     if (b.F) b.F.update(dt); view(b);
   }
   /* its last picture, for the fall (20zz9 drawFall: the black fire leaves it, the shell breaks) */
-  function lastLook(b, F) { try { const X = b.X, T = X.Tz(), w = Math.round(9 * T * b.k), h = Math.round(8 * T * b.k), sc = Math.min(1.5, W1.devicePixelRatio || 1), o = document.createElement('canvas'); o.width = Math.ceil(w * sc); o.height = Math.ceil(h * sc); const c = o.getContext('2d'); c.scale(sc, sc); const x = w / 2, y = h * 0.6; b.m.dead = false; b.m.flash = 0; b.pose.k = 'exposed'; b.pose.u = 0; b.spec.draw(c, b, { X: x, Y: y, T: T * b.k, t: X.g.t, pose: b.pose }); b.m.dead = true;
+  function lastLook(b, F) { try { const X = b.X, T = X.Tz(), w = Math.round(9 * T * b.k), h = Math.round(8 * T * b.k), sp = b.own.spare /* vNEXT HD: (a canvas of 9 to 8 made behind the loading screen, 379: a fall makes none) */, sc = sp ? sp.width / w : Math.min(1.5, W1.devicePixelRatio || 1), o = sp || document.createElement('canvas'); if (!sp) { o.width = Math.ceil(w * sc); o.height = Math.ceil(h * sc); } b.own.spare = null; const c = o.getContext('2d'); c.scale(sc, sc); const x = w / 2, y = h * 0.6; b.m.dead = false; b.m.flash = 0; b.pose.k = 'exposed'; b.pose.u = 0; b.spec.draw(c, b, { X: x, Y: y, T: T * b.k, t: X.g.t, pose: b.pose }); b.m.dead = true;
       F.cv = o; F.sc = sc; F.sz = F.cw = w; F.ch = h; F.h = m0(b) * 2.5; F.oy = y + 0.75 * F.h * T / 2.5; } catch (e) { say('fall', e); } }
   const m0 = b => b.spec.r * b.k;
 

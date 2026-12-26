@@ -61,7 +61,7 @@
     ],
     ahead() { const g = GL(); if (!g) return; for (let v = 0; v < 3; v++) { g.planted(v); g.lying(v); g.flying(v); } g.lying(3); g.ghost(); A(); },
     leave() { G0.letGo('corvane'); },
-    fx: k => FX(k), spawn(b) { b.own.spare = null; },
+    fx: k => FX(k), spawn(b) { b.own.spare = G0.spare(); },
     frame(b, dt) { G0.tick(b); G0.wounds(b, dt, 1.6, 0.42); },
     draw(c, b, V) { const m = b.m, G = G0.pose(b, V), p = V.pose, cs = b.R && b.R.c, g = GL(); let fl = 0; if (cs && cs.ix === 1 && cs.ph > 0) { const ta = cs.t - cs.M.w; for (let i = 0; i < ROWS; i++) if (ta > 0.12 * i && ta < FALL + STEP * i + 0.7) fl |= 1 << (i % 2 ? 7 + (i >> 1) * 2 : (i >> 1) * 2); } G.flung = fl;
       const L = b.own.gl && b.own.gl.L; if (L && L.length && g) G0.drawBits(c, L, V, m, false, g.flying); m.ownShade = true; if (!(g && G0.body(g, c, G, { pad: 0.3, quick: p.k === 'strike', still: p.k === 'idle' && !b.aggro }))) { m.ownShade = false; const Z = AF_BOSS.art; c.save(); c.translate(V.X, V.Y); c.scale(V.T, V.T); Z.ell(c, 0, -1.3, 0.7, 1.1, '#2A3448', '#10141E', 0.06); Z.ell(c, cos(m.a) * 0.6, -2.0 + sin(m.a) * 0.3, 0.32, 0.28, '#E2E6EE', '#10141E', 0.05); Z.poly(c, [[cos(m.a) * 0.8, -2.1 + sin(m.a) * 0.4], [cos(m.a) * 2.1, -1.5 + sin(m.a) * 1.2], [cos(m.a) * 0.8, -1.8 + sin(m.a) * 0.4]], '#D8B074', '#10141E', 0.04); c.restore(); }

@@ -33,7 +33,9 @@ const SEP_G = (() => {
 
   /* ---- a guard's own sheet of small pictures: name -> [x, y, w, h] on one canvas ---- */
   const ART = {}; function art(id, W, H, cells) { if (ART[id]) return ART[id]; if (typeof document === 'undefined') return null; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'), R = {}; let X0 = 2, Y0 = 2, row = 0; for (const [n, w, h, fn] of cells) { if (X0 + w + 2 > W) { X0 = 2; Y0 += row + 4; row = 0; } x.save(); x.beginPath(); x.rect(X0, Y0, w, h); x.clip(); x.translate(X0, Y0); fn(x, w, h); x.restore(); R[n] = [X0, Y0, w, h]; X0 += w + 4; row = Math.max(row, h); } if (Y0 + row > H) try { console.warn('SEP_G.art ' + id + ': ' + (Y0 + row) + ' > ' + H); } catch (e) {} return (ART[id] = { cv, R }); }
-  function letGo(id) { const A = ART[id]; if (A) { A.cv.width = A.cv.height = 1; delete ART[id]; } far(); }
+  /* the canvas of his last picture (31b10 lastLook: nine tiles by eight), made while the stage loads */
+  let SPARE = null; const spare = () => { if (typeof document === 'undefined') return null; if (!SPARE || SPARE.width < 9) SPARE = document.createElement('canvas'); SPARE.width = low() ? 432 : 648; SPARE.height = low() ? 384 : 576; return SPARE; };
+  function letGo(id) { if (SPARE) { SPARE.width = SPARE.height = 1; SPARE = null; } const A = ART[id]; if (A) { A.cv.width = A.cv.height = 1; delete ART[id]; } far(); }
   /* one piece laid: its middle at (x, y) unless ax, ay say where in it (0..1); everything in pixels */
   function put(c, A, n, x, y, w, h, rot, a, add, ax, ay) { const r = A && A.R[n]; if (!r || !(a >= 0.01)) return; c.save(); c.globalAlpha *= a > 1 ? 1 : a; if (add) c.globalCompositeOperation = 'lighter'; c.translate(x, y); if (rot) c.rotate(rot); c.drawImage(A.cv, r[0], r[1], r[2], r[3], -w * (ax == null ? 0.5 : ax), -h * (ay == null ? 0.5 : ay), w, h); c.restore(); }
   /* ---- the painters of the common pieces: col = [hot, mid, deep] as 'r,g,b' ---- */
@@ -58,7 +60,7 @@ const SEP_G = (() => {
   function drawBits(c, L, V, m, air, pic) { for (const p of L) { if (!!p.lie === air) continue; const T = V.T, x = V.X + (p.x - m.x) * T, y = V.Y + (p.y - m.y) * T - p.z * 0.695 * T, q = pic(p.v); if (!q) continue; c.save(); c.translate(x, y); c.rotate(p.a); AF_ART.draw(c, q, 0, 0, p.s * T, Math.floor(p.f) & 7, Math.min(1, (p.life - p.t) * 2)); c.restore(); } }
   /* wounds shed pieces: at a stagger, and as he goes under a half and a quarter of his health */
   function wounds(b, dt, z, s, g) { const o = b.own, m = b.m, k = b.pose.k, f = m.hp / (m.maxhp || 1), W = o.gl || (o.gl = { L: [], k: '', f: 1 }); if (k !== W.k) { if (k === 'stagger' || k === 'stun') toss(W.L, m.x, m.y, z, 6, 1.6, 3, s); W.k = k; } if ((W.f > 0.5 && f <= 0.5) || (W.f > 0.25 && f <= 0.25)) toss(W.L, m.x, m.y, z, 12, 2.2, 3.6, s); W.f = f; flyBits(W.L, dt, g); return W; }
-  return Object.assign({}, DUN_G, { NAME, ease, pose, bit, toss, flyBits, drawBits, wounds, low, body, near, far, tick, art, letGo, put, P, fan, few: n => Math.max(1, Math.round(n * (low() ? 0.45 : Math.max(0.5, ease())))) });
+  return Object.assign({}, DUN_G, { NAME, ease, spare, pose, bit, toss, flyBits, drawBits, wounds, low, body, near, far, tick, art, letGo, put, P, fan, few: n => Math.max(1, Math.round(n * (low() ? 0.45 : Math.max(0.5, ease())))) });
 })();
 
 var SEP_GUARDS = (() => {
@@ -94,6 +96,8 @@ var SEP_GUARDS = (() => {
   if (Rf && !Rf.__guards) { Rf.__guards = 1; const e0 = Rf.everyStage; Rf.everyStage = function (X, self, H) { let a = {}; try { a = (e0 && e0.apply(this, arguments)) || {}; } catch (e) { a = {}; try { console.error('sepulchre everyStage', e); } catch (q) {} } const S = self.S || {}; if (S.kind !== 'fight' || !X.F.rift || X.F.rift.gate) return a;
     let L = null; try { L = place(X, self, H); } catch (e) { try { console.error('SEP_GUARDS', e); } catch (q) {} } if (!L) return a;
     return Object.assign({}, a, { guard: L, update(dt) { if (a.update) a.update(dt); L.update(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); L.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); L.drawOver(c); } }); }; }
-  return { LINES, KEY, KEYS, OLD, place, ranges: stage => G.ranges(stage, KEY) };
+  /* 20s7 asks before it arms the old lesser boss as a giant Cocopet: is the gate the new beast's? */
+  const takes = mini => { const E = EM(); return !!(OLD[mini] && E && E.arm && E.layer && G.dress(OLD[mini])); };
+  return { LINES, KEY, KEYS, OLD, place, takes, ranges: stage => G.ranges(stage, KEY) };
 })();
 if (typeof window !== 'undefined') window.SEP_GUARDS = SEP_GUARDS;

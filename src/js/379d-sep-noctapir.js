@@ -64,7 +64,7 @@
     ],
     ahead() { const g = GL(); if (!g) return; for (let v = 0; v < 3; v++) g.moon(v); for (let v = 0; v < 2; v++) g.shard(v); g.hole(); A(); },
     leave() { G0.letGo('noctapir'); },
-    fx: k => FX(k),
+    fx: k => FX(k), spawn(b) { b.own.spare = G0.spare(); },
     frame(b, dt) { G0.tick(b); G0.wounds(b, dt, 1.0, 0.8); },
     draw(c, b, V) { const m = b.m, G = G0.pose(b, V), p = V.pose, cs = b.R && b.R.c, g = GL(), sh = v => g.shard(v % 2); let aw = 0; if (cs && cs.ph > 0) { const ta = cs.t - cs.M.w; if (cs.ix === 0 && ta < MID[1] + 0.15) aw = (ta > 0.05 && ta < LOOP[1] ? 6 : 0) | (ta > MID[0] - 0.15 ? 1 : 0); if (cs.ix === 4 && ta < ORB[1][3] + 0.1) aw = 31; } G.away = aw;
       const L = b.own.gl && b.own.gl.L; if (L && L.length && g) G0.drawBits(c, L, V, m, false, sh); m.ownShade = true; if (!(g && G0.body(g, c, G, { pad: 0.3, quick: p.k === 'strike' && p.ix !== 5, still: p.k === 'idle' && !b.aggro }))) { m.ownShade = false; const Z = AF_BOSS.art, a = m.a; c.save(); c.translate(V.X, V.Y); c.scale(V.T, V.T); Z.ell(c, 0, -0.8, 1.2, 0.85, '#17505C', '#08202A', 0.06); Z.ell(c, -cos(a) * 0.25, -0.95 - sin(a) * 0.2, 0.85, 0.7, '#E9EFF3', '#08202A', 0.04); Z.ell(c, cos(a) * 1.1, -0.9 + sin(a) * 0.7, 0.45, 0.4, '#1C5E6A', '#08202A', 0.05); for (let i = 0; i < 4; i++) Z.ell(c, cos(V.t * 0.6 + i * 1.6) * 1.8, -0.9 + sin(V.t * 0.6 + i * 1.6) * 0.8, 0.13, 0.13, '#FFF2CF', '#08202A', 0.03); c.restore(); }
