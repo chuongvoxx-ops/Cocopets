@@ -144,6 +144,10 @@ var SEP_PROPS_HD1 = (() => {
      Each of these was a GL picture of its own every frame it was in view, for a handful of glows: a whole copy a phone waits for */
   const PQ = Object.assign({}, Q, { glow: (x, y, r, col, a, sy) => stamp(QC, spot(col), x, y, r, r * (sy || 1), a * 0.6), beam: (x0, y0, x1, y1, w, col, a) => Q.rbeam(x0, y0, x1, y1, w, col, a) });
   function pen(c, fn) { const o = c.globalCompositeOperation; QC = c; c.globalCompositeOperation = 'lighter'; try { fn(PQ); } finally { c.globalCompositeOperation = o; QC = null; } }
+  /* begin(c) -> what a painter's caller holds, { Q, F: { flush } } ; soft(c, L): a list of fn(Q) laid as sprites, those that ask for what only the painter can draw (smoke, sprays, tongues ..) left in L: true when none is */
+  pen.begin = c => { const o = c.globalCompositeOperation; QC = c; c.globalCompositeOperation = 'lighter'; return { Q: PQ, F: { flush() { c.globalCompositeOperation = o; QC = null; } } }; };
+  let hard = false; const PQ0 = Object.assign({}, PQ); for (const k of ['smoke', 'ewave', 'ripple', 'caustic']) delete PQ0[k]; const NIL = () => {}, ASK = new Proxy({}, { get: (o, k) => (PQ0[k] ? NIL : () => { hard = true; }) });
+  if (typeof window !== 'undefined') window.SOFT_LAY = (c, L) => { const pn = window.SOFT_PEN(); if (!pn) return !L.length; const rest = []; pn(c, P => { for (const f of L) { hard = false; try { f(ASK); } catch (e) { hard = true; } if (hard) rest.push(f); else f(P); } }); L.length = 0; for (const f of rest) L.push(f); return !L.length; };
   if (typeof window !== 'undefined') window.SOFT_PEN = () => { try { return HD.on() && window.__SOFT_PEN !== 0 ? pen : null; } catch (e) { return null; } };
   return { on, prop, get, own, q2d, pen, potV, lights, breaks: () => (on() ? BRK : null), edges: (x, y) => edges(x, y), lay: (x, y) => lay(x, y), make, get stats() { return Object.assign({ pics: PIC.size, bytes: BYTES, wait: QUE.length, sec: SEC }, ST); } };
 })();

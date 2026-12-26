@@ -3158,7 +3158,9 @@ GAMES.dungeon = {
       if (soft || !(F.dark > 0 && !SKIP.light) && !fogBig) {
         if (fx1 >= 0) { fogSync(); const fm = FOGS > 1 ? 2 : 1, bx0 = Math.max(0, fx0 - fm), by0 = Math.max(0, fy0 - fm), bx1 = Math.min(MW - 1, fx1 + fm), by1 = Math.min(MH - 1, fy1 + fm);   // v467 CF: (the soft fog reaches two tiles past the last fogged one)
           c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = PB.out && !(F.dark > 0.3) ? 0.94 : 1;
-          c.drawImage(fogC, bx0 * FOGS, by0 * FOGS, (bx1 - bx0 + 1) * FOGS, (by1 - by0 + 1) * FOGS, sx(bx0), sy(by0), (bx1 - bx0 + 1) * T, (by1 - by0 + 1) * T); fogEdge(c, 1, bx0, by0, bx1, by1, T, W, H); c.restore(); }
+          /* vNEXT: (HD: only the runs of rows that hold any: between them the fog's picture is clear, so no cut can show) */ if (soft && FOGS > 1) { const z = []; for (let ty = fy0; ty <= fy1; ty++) { let a = 1e9, b = -1; for (let tx = fx0; tx <= fx1; tx++) if (!explored[ty * MW + tx]) { if (tx < a) a = tx; b = tx; } if (b < 0) continue; const o = z[z.length - 1]; if (o && ty - o[3] <= fm * 2 + 1) { o[0] = Math.min(o[0], a); o[2] = Math.max(o[2], b); o[3] = ty; } else z.push([a, ty, b, ty]); }
+            for (const o of z) { const a = Math.max(0, o[0] - fm), b = Math.max(0, o[1] - fm), e = Math.min(MW - 1, o[2] + fm), d = Math.min(MH - 1, o[3] + fm); c.drawImage(fogC, a * FOGS, b * FOGS, (e - a + 1) * FOGS, (d - b + 1) * FOGS, sx(a), sy(b), (e - a + 1) * T, (d - b + 1) * T); } }
+          else c.drawImage(fogC, bx0 * FOGS, by0 * FOGS, (bx1 - bx0 + 1) * FOGS, (by1 - by0 + 1) * FOGS, sx(bx0), sy(by0), (bx1 - bx0 + 1) * T, (by1 - by0 + 1) * T); fogEdge(c, 1, bx0, by0, bx1, by1, T, W, H); c.restore(); }
         const fw = Math.round(W * dpr), fh = Math.round(H * dpr);
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
         // (a Super Fiend's arena on a device that has had to give up the fiend's light passes goes without its vignette:
