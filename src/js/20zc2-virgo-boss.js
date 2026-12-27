@@ -356,11 +356,13 @@ const VIRGO_BOSS = (() => {
     try { if (S.cine) { S.cine = false; if (g.cineT > 0) g.cineT = 0; } g.zoomP = 1; } catch (e) {}
     try { const R = S.X && S.X.rift, list = R && R.objs; if (list) for (const o of S.objs) { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); } for (const o of S.objs) o.draw = null; S.objs.length = 0; } catch (e) {}
     try { if (m) { m.ownBar = null; m.goalFn = null; m.guardFn = null; } } catch (e) {}
-    try { const G = GLR(); if (G && G.free) G.free(); } catch (e) {}
+    try { const G = GLR(); if (G && G.free) G.release('gate'); /* v665 HD: (the new body too) */ } catch (e) {}
   }
   function stop() { if (!S) return; const s = S; try { cleanup(); } catch (e) {} try { const g = s.g, m = s.m; if (m && !m.dead) m.dead = true; if (g && g.boss === m) g.boss = null; } catch (e) {} S = null; }
   const active = () => !!(S && S.mode !== 'over');
-  function warm() { try { const G = GLR(); if (G && glOn()) G.warm(); } catch (e) {} try { const N = NMv(); if (N && N.FGFX) N.FGFX.usable(); } catch (e) {} }
+  /* v665 HD: Gabriel's new body in short jobs behind the gate's loading screen (the first asks for it now: a slow phone runs out of time before the last) */
+  function preload() { const G = GLR(); if (!G || !glOn() || !G.hd) return [() => warm()]; const L = G.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); L[0](); return L.slice(1).concat(() => warm()); }
+  function warm() { try { const G = GLR(); if (G && glOn()) { if (G.hd) G.warm('gate'); G.warm(); } } catch (e) {} try { const N = NMv(); if (N && N.FGFX) N.FGFX.usable(); } catch (e) {} }
 
   /* ================= the camera: the pet always on screen, Gabriel framed; wider for Eden Reborn ================= */
   function camOf() {
@@ -624,6 +626,6 @@ const VIRGO_BOSS = (() => {
         else if (h.kind === 'blade') { for (let k = 0; k <= 16; k++) { bez(h, k / 16, TMP); if (Math.hypot(x - TMP.x, y - TMP.y) < h.r + pr + 0.3) return true; } } }
       return false; },
   };
-  return { begin, update, stop, active, attach, warm, floor: null, drawGround() {}, drawOver() {}, cam, goal, hideHud, onBossDeath, TUNE, test, preload: null };
+  return { begin, update, stop, active, attach, warm, floor: null, drawGround() {}, drawOver() {}, cam, goal, hideHud, onBossDeath, TUNE, test, preload };
 })();
 if (typeof window !== 'undefined') window.VIRGO_BOSS = VIRGO_BOSS;

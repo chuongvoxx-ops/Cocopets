@@ -782,7 +782,7 @@ const GABRIEL_GL = (() => {
     o = o || {}; if (!usable()) return false;
     const ip = o.inst && o.inst.gbS; let S = ip;
     if (!S) { const key = 'k' + k; S = STILLS[key] || (STILLS[key] = idle(k === 3 ? 7 : k === 2 ? 4 : 1, 0)); S.t = t || 0; S.face = FACE0 + (o.flip ? -0.3 : 0); }
-    const hd = HDX(); if (hd && !ip) { if (o.yaw != null) S.face = FACE0 + Math.max(-0.5, Math.min(0.5, o.yaw - 0.42)); S.wing = 1; } const h1 = hd && hd.draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile }); /* v665 HD */ if (!h1 && !usable0()) return false;
+    const hd = HDX(); if (hd && !ip) { if (o.yaw != null) S.face = FACE0 + Math.max(-0.5, Math.min(0.5, o.yaw - 0.42)); S.wing = 1; } const h1 = hd && hd.draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, lift: ip ? 0 : [0, 0.62, 0.84, 1][k] || 1, ws: ip ? undefined : [0, 0.62, 0.69, 0.75][k] || 0.75 }); /* v665 HD: (on the menus' cards the wings are held high) */ if (!h1 && !usable0()) return false;
     const r = h1 || pass(c, S, x, y, size, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, full: !ip, bloom: ip ? 0.33 : 1 }, null);   // (in the fight a third of the bloom)
     if (o.inst && ip) o.inst.gbOut = r;
     if (r && !r.hd && !ip && o.light !== false && size >= 60) lights(c, r, S, o.alpha == null ? 1 : o.alpha);
