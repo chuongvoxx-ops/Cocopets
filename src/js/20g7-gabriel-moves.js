@@ -41,6 +41,7 @@ const GABRIEL_MOVES = (() => {
   };
   const COL = { pink: '#FF6FB5', rose: '#FF9BD2', blush: '#FFD3EA', mag: '#FF2E9A', gold: '#FFC86B', pearl: '#FFF4FA', white: '#FFFFFF' };
   const lowFx = () => !!(typeof st !== 'undefined' && st && st.lowFx);
+  let NTH = 0;   // v665 HD
   const GLG = () => (typeof GABRIEL_GL !== 'undefined' ? GABRIEL_GL : null);
   /* ---- the painter's pictures (pure: Q an open FGFX batch, screen px; kinds 690..699 in 20k6h, their documentation here; 690, 692, 696,
      698, 699 laid over, the rest added light):
@@ -80,6 +81,7 @@ const GABRIEL_MOVES = (() => {
     const sfx = n => { try { if (X.sfx && X.sfx[n]) X.sfx[n](); } catch (e) {} };
     const FX = [], MARK = new Set();
     let RS = ((Math.random() * 2147483645) | 0) + 1; const rnd = () => (RS = RS * 16807 % 2147483647) / 2147483647;
+    const WHO = 'fight' + (++NTH); let gone = false; setTimeout(() => { try { const G = GLG(); if (G && !gone) G.warm(WHO); } catch (e) {} }, 300);   /* v665 HD: the name this fight holds the new body under (GABRIEL_GL.warm / release) */
     let released = true, wardOff = null, inc = 0, sanc = null, shield = null, field = null;
     const pwr = a => H.P(a) * CFG.formK[kOf(a) - 1];   // (a floor for the first forms: Gabriel's fight next to the other Zodiac Animas')
     const kOf = a => max(1, min(3, a.k | 0)), LQ = () => (lowFx() ? 0.5 : 1);
@@ -601,7 +603,7 @@ const GABRIEL_MOVES = (() => {
     function cleanup() { for (const m of MARK) { m.gbJ = 0; m.gbJT = 0; } MARK.clear(); me.gbGrace = 0; me.gbGraceT = 0; dropShield(); if (sanc) sanc.on = false; sanc = null; field = null; if (wardOff) { try { wardOff(); } catch (e) {} wardOff = null; } freeGL(); }
     function freeGL() { const G = GLG(); if (G) try { G.free(); } catch (e) {} if (SPEAR && typeof GLM !== 'undefined' && !(G && G.own)) try { GLM.free(SPEAR); } catch (e) {} SPEAR = null; }
     function stop() { for (const a of S.list) if (a.id === 'virgo') { interrupt(a); a.hold = false; a.judg = false; a.jA = 1; }
-      if (UL) try { UL.stop(); } catch (e) {} FX.length = 0; cleanup(); released = true; }
+      if (UL) try { UL.stop(); } catch (e) {} FX.length = 0; cleanup(); released = true; gone = true; try { const G = GLG(); if (G) G.release(WHO); } catch (e) {} }
     /* allies strike marked monsters a little harder (20g's outK) */
     const outK = m => 1 + CFG.mark.k * marksOf(m);
 

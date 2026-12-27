@@ -312,13 +312,18 @@ const GABRIEL_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0; const OWN = new Set();
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Gabriel GL: ' + String(e && e.message || e)); } catch (e2) {} };
   const flag = k => { try { return typeof window !== 'undefined' ? window[k] : null; } catch (e) { return null; } };
-  function usable() {
+  /* v665 HD: the new body (31u2, GABRIEL_HD) stands before this one wherever it can be drawn; null: this model, as ever */
+  const HDX = () => { const h = typeof GABRIEL_HD !== 'undefined' ? GABRIEL_HD : null; return h && h.on() ? h : null; };
+  function usable() { return !!HDX() || usable0(); }
+  function usable0() {
     if (NOGL || (RETRY && nowMs() < RETRY) || flag('__GB_GL') === 0 || typeof GLM === 'undefined' || !GLM.ok()) return false;
     return !(GLM.soft && !(flag('__GB_GL') === 1 || flag('__NG_GL') === 1));
   }
   let IDLE = 0;
-  function warm() {
-    if (!usable()) return false; const a = data(true), b = data(false); if ((a.up && b.up) || IDLE) return true; IDLE = 1;
+  /* (a name: wanted by a fight; no name: the old meshes) */
+  function warm(who) { const h = who ? HDX() : null; if (h && h.warm(who)) return true; return warm0(); }
+  function warm0() {
+    if (!usable0()) return false; const a = data(true), b = data(false); if ((a.up && b.up) || IDLE) return true; IDLE = 1;
     const go = () => { const run = ms => { try { const lo = !a.up; if (!step(ms, lo)) return go(); upload(lo); if (!(a.up && b.up)) return go(); } catch (e) { fail(e); } IDLE = 0; };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(dl => run(dl.didTimeout ? 3 : max(1, min(8, dl.timeRemaining() - 1))), { timeout: 200 }); else setTimeout(() => run(3), 30); };
     go(); return true;
@@ -327,8 +332,9 @@ const GABRIEL_GL = (() => {
   function upload(lo) { const d = data(lo); if (d.up || !d.ready || !GLM.ok()) return; const items = [];
     eachOf(d.M, mesh => { for (const fx of [0, 1]) items.push({ mesh, R0: new Float32Array([0.001, 0, 0]), R1: new Float32Array([0, 0.001, 0]), R2: new Float32Array([0, 0, 0.001]), T: new Float32Array(3), alpha: 1, glow: 0, kind: 0, wear: 0, fx }); });
     GLM.render(4, 4, { px: [1, 0, 0], py: [0, 1, 0], pd: [0, 0, 1], cl: [1, 0, 1, 0], v: [0, 0, 1], lk: [0, 0, 1], ls: [0, 0, 1], lr: [1, 0, 0], up: [0, 0, 1], low: lowFx(), t: 0 }, items); d.up = true; }
-  function ensure(lo) { if (!usable()) return false; const d = data(lo); if (!d.ready) { try { step(1e9, lo); } catch (e) { fail(e); return false; } } return d.ready; }
-  function release() { let n = 0; const fr = m => { if (m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }; for (const d of [D, DL]) { if (!d || !d.M) continue; eachOf(d.M, fr); d.up = false; } OWN.forEach(fr); return n; }
+  function ensure(lo) { if (!usable0()) return false; const d = data(lo); if (!d.ready) { try { step(1e9, lo); } catch (e) { fail(e); return false; } } return d.ready; }
+  function release(who) { if (who && typeof GABRIEL_HD !== 'undefined' && GABRIEL_HD) GABRIEL_HD.release(who); return release0(); }
+  function release0() { let n = 0; const fr = m => { if (m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }; for (const d of [D, DL]) { if (!d || !d.M) continue; eachOf(d.M, fr); d.up = false; } OWN.forEach(fr); return n; }
   const gpuCount = () => { let n = 0; for (const d of [D, DL]) if (d && d.M) eachOf(d.M, m => { if (m.gl) n++; }); OWN.forEach(m => { if (m.gl) n++; }); return n; };
 
   /* ================= the pose ================= */
@@ -768,17 +774,18 @@ const GABRIEL_GL = (() => {
   function solve(x, y, size, S, opts) { try { return solve0(S, x, y, size, opts || {}, NOPUT, null, !!(opts && opts.lod)); } catch (e) { return null; } }
   /* v665 HD: every part's place, handed to put(name, ix, R, T, scale, op) as the pass above gets them, and the anchors: the new body (31u1) is posed from these */
   const parts = (S, x, y, size, opts, put) => solve0(S, x, y, size, opts || {}, put, null, false);
-  function draw(c, x, y, size, S, opts) { if (!S || !usable()) return null; return pass(c, S, x, y, size, opts || {}, null); }
-  function drawSpectral(c, x, y, size, S, opts) { if (!S || !usable()) return null; const S2 = S._sp || (S._sp = {}); for (const k2 in S) if (k2 !== '_gb' && k2 !== '_sp') S2[k2] = S[k2]; if (S.legsFold == null) S2.legsFold = 1; return pass(c, S2, x, y, size, opts || {}, true); }
+  function draw(c, x, y, size, S, opts) { if (!S || !usable()) return null; { const h = HDX(), r = h ? h.draw(c, x, y, size, S, opts || {}) : null; if (r) return r; } /* v665 HD */ if (!usable0()) return null; return pass(c, S, x, y, size, opts || {}, null); }
+  function drawSpectral(c, x, y, size, S, opts) { if (!S || !usable0()) return null; const S2 = S._sp || (S._sp = {}); for (const k2 in S) if (k2 !== '_gb' && k2 !== '_sp') S2[k2] = S[k2]; if (S.legsFold == null) S2.legsFold = 1; return pass(c, S2, x, y, size, opts || {}, true); }
   const anchors = S => (S && S._gb && S._gb.out) || null;
   const STILLS = {};
   function drawAnima(c, k, x, y, size, t, o) {
     o = o || {}; if (!usable()) return false;
     const ip = o.inst && o.inst.gbS; let S = ip;
     if (!S) { const key = 'k' + k; S = STILLS[key] || (STILLS[key] = idle(k === 3 ? 7 : k === 2 ? 4 : 1, 0)); S.t = t || 0; S.face = FACE0 + (o.flip ? -0.3 : 0); }
-    const r = pass(c, S, x, y, size, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, full: !ip, bloom: ip ? 0.33 : 1 }, null);   // (in the fight a third of the bloom)
+    const hd = HDX(); if (hd && !ip) { if (o.yaw != null) S.face = FACE0 + Math.max(-0.5, Math.min(0.5, o.yaw - 0.42)); S.wing = 1; } const h1 = hd && hd.draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile }); /* v665 HD */ if (!h1 && !usable0()) return false;
+    const r = h1 || pass(c, S, x, y, size, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, full: !ip, bloom: ip ? 0.33 : 1 }, null);   // (in the fight a third of the bloom)
     if (o.inst && ip) o.inst.gbOut = r;
-    if (r && !ip && o.light !== false && size >= 60) lights(c, r, S, o.alpha == null ? 1 : o.alpha);
+    if (r && !r.hd && !ip && o.light !== false && size >= 60) lights(c, r, S, o.alpha == null ? 1 : o.alpha);
     return !!r;
   }
   /* the model's own glows on the shared GPU painter: the halo's light, the heart's pulse, the eyes, the mask's slit */
@@ -802,7 +809,7 @@ const GABRIEL_GL = (() => {
   /* effect meshes in screen space (one GLM pass) */
   const SV = [0, 0, 1], SUP = [0, -1, 0], SLK = norm([-0.45, -0.7, 0.55]), SLS = norm([-0.2, -0.85, 0.5]), SLR = norm([0.65, 0.45, -0.2]), PX2 = [1, 0, 0], PY2 = [0, 1, 0], PD2 = [0, 0, 1], CAM = [1, 0, 0, 0, SE, -CE, 0, CE, SE];
   function drawParts(c, list, o) {
-    if (NOGL || !list || !list.length || !usable()) return false; o = o || {}; if (!ensure(true) && !data(false).ready) return false; const d = o.full && data(false).ready ? data(false) : data(true).ready ? data(true) : data(false);
+    if (NOGL || !list || !list.length || !usable0()) return false; o = o || {}; if (!ensure(true) && !data(false).ready) return false; const d = o.full && data(false).ready ? data(false) : data(true).ready ? data(true) : data(false);
     try { ITEMS.length = 0; TRANS.length = 0; NP = 0; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const M = d.M;
       const box = (x, y, r) => { x0 = min(x0, x - r); y0 = min(y0, y - r); x1 = max(x1, x + r); y1 = max(y1, y + r); };
       const putP = (mesh, R, T, e, kind) => { if (!mesh) return; const g = item(), al = e.a == null ? 1 : e.a; for (let i = 0; i < 3; i++) { g.R0[i] = R[i * 3] * 0.01; g.R1[i] = R[i * 3 + 1] * 0.01; g.R2[i] = R[i * 3 + 2] * 0.01; g.T[i] = T[i] * 0.01; }
@@ -822,8 +829,8 @@ const GABRIEL_GL = (() => {
     } catch (e) { fail(e); return false; }
   }
   const own = m => { if (m) OWN.add(m); return m; };
-  if (typeof window !== 'undefined') setTimeout(() => { try { warm(); } catch (e) {} }, 2600);   // (prepared at load, in idle time)
-  return { hq, ok: usable, usable, warm, ensure, step, ready: () => !!(D && D.ready) || !!(DL && DL.ready), LODPX, draw, solve, parts, anchors, drawSpectral, drawParts, drawAnima, lights, free: release, release, gpuCount, own, idle, idlePose: idle,
+  if (typeof window !== 'undefined') setTimeout(() => { try { if (!HDX()) warm0(); } catch (e) {} }, 2600);   // (prepared at load, in idle time)
+  return { hq, ok: usable, usable, get hd() { return !!HDX(); }, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v665 HD: for a loading screen */, warm, ensure, step, ready: () => !!(D && D.ready) || !!(DL && DL.ready), LODPX, draw, solve, parts, anchors, drawSpectral, drawParts, drawAnima, lights, free: release, release, gpuCount, own, idle, idlePose: idle,
     H: { heart2, heartGem, rail, plate, sweep, bring, hrt }, HEIGHT, FACE0, YAWLIM, MT, WS, STATS, RES, get nv() { return D ? D.nv : 0; }, get nt() { return D ? D.nt : 0; }, get ntL() { return DL ? DL.nt : 0; }, get off() { return NOGL; }, meshes: lo => { const d = lo ? DL : D; return (d && d.M) || null; } };
 })();
 if (typeof self !== 'undefined') self.GABRIEL_GL = GABRIEL_GL;
