@@ -328,14 +328,19 @@ const ASMODEUS_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Asmodeus GL: ' + String(e && e.message || e)); } catch (e2) {} };
   const flag = k => { try { return typeof window !== 'undefined' ? window[k] : null; } catch (e) { return null; } };
-  function usable() {
+  /* v667 HD: the new body (31w2, ASMODEUS_HD) stands before this one wherever it can be drawn; null: this model, as ever */
+  const HDX = () => { const h = typeof ASMODEUS_HD !== 'undefined' ? ASMODEUS_HD : null; return h && h.on() ? h : null; };
+  function usable() { return !!HDX() || usable0(); }
+  function usable0() {
     if (NOGL || (RETRY && nowMs() < RETRY) || flag('__AS_GL') === 0 || typeof GLM === 'undefined' || !GLM.ok()) return false;
     if (GLM.soft && !(flag('__AS_GL') === 1 || flag('__NG_GL') === 1)) return false;
     return true;
   }
   let IDLE = 0;
-  function warm() {
-    if (!usable()) return false; const d = data(); if (d.up || IDLE) return true; IDLE = 1;
+  /* (a name: wanted by a fight; no name: the old meshes) */
+  function warm(who) { const h = who ? HDX() : null; if (h && h.warm(who)) return true; return warm0(); }
+  function warm0() {
+    if (!usable0()) return false; const d = data(); if (d.up || IDLE) return true; IDLE = 1;
     const go = () => { const run = ms => { try { if (!step(ms)) return go(); if (!d.up) upload(); } catch (e) { fail(e); } IDLE = 0; };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(dl => run(dl.didTimeout ? 3 : Math.max(1, Math.min(8, dl.timeRemaining() - 1))), { timeout: 200 }); else setTimeout(() => run(3), 30); };
     go(); return true;
@@ -344,8 +349,9 @@ const ASMODEUS_GL = (() => {
   function upload() { const d = data(); if (d.up || !d.ready || !GLM.ok()) return; const items = [];
     eachOf(D.M, mesh => items.push({ mesh, R0: new Float32Array([0.001, 0, 0]), R1: new Float32Array([0, 0.001, 0]), R2: new Float32Array([0, 0, 0.001]), T: new Float32Array(3), alpha: 1, glow: 0, kind: 0, wear: 99 }));
     GLM.render(4, 4, { px: [1, 0, 0], py: [0, 1, 0], pd: [0, 0, 1], cl: [1, 0, 1, 0], v: [0, 0, 1], lk: [0, 0, 1], ls: [0, 0, 1], lr: [1, 0, 0], up: [0, 0, 1], low: lowFx(), t: 0 }, items); d.up = true; }
-  function ensure() { if (!usable()) return false; const d = data(); if (!d.ready) { try { step(1e9); } catch (e) { fail(e); return false; } } return d.ready; }
-  function release() { if (!D || !D.M) return 0; let n = 0; eachOf(D.M, m => { if (m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }); D.up = false; return n; }
+  function ensure() { if (!usable0()) return false; const d = data(); if (!d.ready) { try { step(1e9); } catch (e) { fail(e); return false; } } return d.ready; }
+  function release(who) { if (who && typeof ASMODEUS_HD !== 'undefined' && ASMODEUS_HD) ASMODEUS_HD.release(who); return release0(); }
+  function release0() { if (!D || !D.M) return 0; let n = 0; eachOf(D.M, m => { if (m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }); D.up = false; return n; }
   const gpuCount = () => { let n = 0; if (D && D.M) eachOf(D.M, m => { if (m.gl) n++; }); return n; };
 
   /* ================= the pose ================= */
@@ -406,18 +412,21 @@ const ASMODEUS_GL = (() => {
   const swL = w => (w < 0.4 ? Math.sin(Math.PI / 2 * w / 0.4) : Math.pow(Math.cos(Math.PI / 2 * (w - 0.4) / 0.6), 1.4));
   function footfalls(ph0, ph1, run) { const out = []; if (!(ph1 > ph0)) return out; for (let i = 0; i < 6; i++) { const o = legOff(LEGS[i], run), a = ph0 / TAU + o, b = ph1 / TAU + o; if (Math.floor(b) > Math.floor(a)) out.push({ i, f: LEGS[i].f }); } return out; }
   const homeOf = (i, P) => { const L = LEGS[i], k = 1 + (P.spread || 0) * 0.14 - (P.crouch || 0) * 0.05, a = L.s * L.fa; return [Math.cos(a) * L.R * k, Math.sin(a) * L.R * k]; };
+  const homeOf0 = homeOf;
   const angDf = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
   /* ---- the motion an instance keeps (inst.asM): planted feet that hold their place on the floor while the body travels and turns over
      them, swings to a landing half a stance ahead (each leg on its tripod's beat), settle steps at a standstill (one at a time, or a
      tripod's two together); the body's inertia (a vertical spring kicked by each landing, a fore-aft one from the walk's acceleration, a
      lateral one from the turn), the turn's rate, the tails' filtered directions. M.steps: the feet landed this frame { i, f, idle } ---- */
   const ISD = 0.3;
-  function newM(P) { const yaw = P.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw), F = [];
+  function newM(P, homeOf) { const yaw = P.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw), F = [];
     for (let i = 0; i < 6; i++) { const h = homeOf(i, P); F.push({ gx: c * h[0] - s * h[1], gy: s * h[0] + c * h[1], sw: 0, w0: 0, p: 0, dir: 1, s0x: h[0], s0y: h[1], tx: h[0], ty: h[1], bx: h[0], by: h[1], lift: 0, l0: 0, ld: 0, cyc: Math.floor((P.ph || 0) / TAU + legOff(LEGS[i], P.run)) }); }
     return { t: P.t || 0, yaw, ph: P.ph || 0, mv: cl(P.mv || 0), h: 0, yr: 0, acc: 0, sx: 0, vx: 0, sy: 0, vy: 0, sz: 0, vz: 0, F, tl: null, steps: [], n: 0, cA: 0, hA: 0, dr: new Float32Array(16) }; }
-  function motion(inst, P) {
+  /* (v667: home, another body's own feet: the HD model (31w1) stands wider; the beat, the stride and the steps told stay these) */
+  function motion(inst, P, home) {
+    const homeOf = home || homeOf0;
     if (!inst || !P) return null; const t = P.t || 0; let M = inst.asM; const dt = M ? t - M.t : 0;
-    if (!M || dt < -1e-3 || dt > 0.6) { M = inst.asM = newM(P); return M; }
+    if (!M || dt < -1e-3 || dt > 0.6) { M = inst.asM = newM(P, homeOf); return M; }
     M.h = 0; if (dt < 1e-5) return M;
     M.steps.length = 0; const h = Math.min(dt, 0.05); M.h = h; M.t = t;
     const yaw = P.yaw || 0, ph = P.ph || 0, mv = cl(P.mv || 0), gk = P.gaitK || 1, run = cl(P.run || 0), SW = swingOf(run), c = Math.cos(yaw), s = Math.sin(yaw), dph = ph - M.ph, walking = Math.abs(dph) / TAU / dt > 0.25, dir = dph >= 0 ? 1 : -1;
@@ -558,6 +567,7 @@ const ASMODEUS_GL = (() => {
   /* o: X, Y (the floor point under its middle, on screen), K (px a model unit), P (a pose), k (form), alpha, inst (the motion), low, shell
      (drawn as its spectral crystal replica). Returns its screen points or null */
   function draw(c, o) {
+    { const h = HDX(), r = h ? h.draw(c, o) : null; if (r) return r; if (h && !data().ready && !ensure()) return null; } /* v667 HD */
     const d = data(); if (!d.ready || NOGL) return null;
     /* (v446 AL) o.cache (an object the caller keeps) with o.ckey: a still figure (a boss's decoy shell: the same pose, size and turn every
        frame) is drawn once into a 2D canvas of its own and laid from it while o.ckey holds (no model pass, no GL copy); moved with o.X, o.Y */
@@ -741,12 +751,12 @@ const ASMODEUS_GL = (() => {
   }
   /* AnimaArt's route: the Anima at (x, y) (its feet), size px tall, at time t; o.asP (a pose from the fight) or the form's idle */
   function drawAnima(c, k, x, y, size, t, o) {
-    o = o || {}; if (!ensure()) return false;
-    const ip = o.inst && o.inst.asP, P = o.asP || ip || idlePose(k, t), fk = o.fk != null ? o.fk : o.flip ? -1 : 1; if (!o.asP && !ip) P.yaw = fk < 0 ? Math.PI - 0.5 : 0.5;
+    o = o || {}; const hd = HDX(); if (!hd && !ensure()) return false;
+    const ip = o.inst && o.inst.asP, P = o.asP || ip || idlePose(k, t), fk = o.fk != null ? o.fk : o.flip ? -1 : 1; if (!o.asP && !ip) P.yaw = hd ? (fk < 0 ? Math.PI - 1.12 : 1.12) /* v667 HD: a still looks at us, as on the sheet */ : fk < 0 ? Math.PI - 0.5 : 0.5;
     const K = size / HEIGHT[k];
     const r = draw(c, { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha, inst: o.inst });
     if (o.out) o.out.r = r; if (o.inst && ip) o.inst.asOut = { r };
-    if (r && !ip && !o.asP && o.light !== false && size >= 60) coreLight(c, r, P, o.alpha == null ? 1 : o.alpha);
+    if (r && !r.hd && !ip && !o.asP && o.light !== false && size >= 60) coreLight(c, r, P, o.alpha == null ? 1 : o.alpha);
     return !!r || (P.asm != null && P.asm < 0.999 && !NOGL);   // (nothing assembled yet is still this model: never the old art in its place)
   }
   /* the Crucible's light on the shared GPU painter (FGFX 325), for stills and menus */
@@ -788,10 +798,10 @@ const ASMODEUS_GL = (() => {
       const cvs = GLM.render(W, H, S, ITEMS); if (!cvs) return false; c.save(); c.globalAlpha = o.alpha == null ? 1 : o.alpha; c.drawImage(cvs, 0, 0, W, H, x0, y0, bw, bh); c.restore(); return true;
     } catch (e) { fail(e); return false; }
   }
-  if (typeof window !== 'undefined') setTimeout(() => { try { warm(); } catch (e) {} }, 1900);   // (prepared at load, in idle time)
+  if (typeof window !== 'undefined') setTimeout(() => { try { if (!HDX()) warm0(); } catch (e) {} }, 1900);   // (prepared at load, in idle time)
   /* a point of the model's space (the floor at z 0) in the tails' own (the upper body is drawn US larger about the waist): for aiming a strike */
   const toTail = p => [p[0] / US, p[1] / US, WAIST - 0.2 + (p[2] - WAIST + 0.2) / US];
-  return { toTail, US, usable, warm, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, footfalls, motion, tailChain, profile, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, HUB, CORE, ROOT, NSEG, BLL, FAN, TRIPOD,
+  return { toTail, US, get hd() { return !!HDX(); }, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v667 HD: for a loading screen */, usable, warm, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, footfalls, motion, tailChain, profile, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, HUB, CORE, ROOT, NSEG, BLL, FAN, TRIPOD,
     swingOf, legOff, homeOf, ready: () => !!(D && D.ready), get up() { return !!(D && D.up); }, get nv() { return D ? D.nv : 0; }, get off() { return NOGL; }, meshes: () => (D && D.M) || null /* v446 AL: for the tests */ };
 })();
 if (typeof self !== 'undefined') self.ASMODEUS_GL = ASMODEUS_GL;

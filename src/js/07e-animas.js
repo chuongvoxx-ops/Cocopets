@@ -60,6 +60,7 @@ function renderAnimas() {
   if (id === 'pisces' && (!k || canAscend(id)) && typeof LEVI_HD !== 'undefined' && LEVI_HD) LEVI_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'pisces'));   // v650 HD: the same for Leviathan (35b)
   if (id === 'gemini' && (!k || canAscend(id)) && typeof RAZIEL_HD !== 'undefined' && RAZIEL_HD) RAZIEL_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'gemini'));   // v664 HD: and for Raziel (31t2)
   if (id === 'virgo' && (!k || canAscend(id)) && typeof GABRIEL_HD !== 'undefined' && GABRIEL_HD) GABRIEL_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'virgo'));   // v666 HD: and for Gabriel (31u2)
+  if (id === 'scorpio' && (!k || canAscend(id)) && typeof ASMODEUS_HD !== 'undefined' && ASMODEUS_HD) ASMODEUS_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'scorpio'));   // v667 HD: and for Asmodeus (31w2)
   const realm = A.realm === 'heaven' ? 'Descended from the heavens' : 'Risen from the primordial void';
   const forms = [1, 2, 3].map(n => `<div class="an-form${n === k ? ' cur' : ''}${n > k ? ' dim' : ''}${hid ? ' hid' : ''}"><img alt="" src="${AnimaPortrait.portrait(id, n, 104, 132, { model: 1, zoom: id === 'aries' && typeof SAMAEL_GL !== 'undefined' && SAMAEL_GL.hd ? 1.3 : 1 })}"><small>${n > k ? `${ICON.lock || ''}` : ''}${hid ? '???' : esc(A.forms[n - 1])}</small></div>`).join('');
   const C = ascendCost(id);
