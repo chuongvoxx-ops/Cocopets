@@ -88,6 +88,15 @@ const RAZIEL_ULT = (() => {
     const snd = k => { try { if (X.sfx && X.sfx[k]) X.sfx[k](); } catch (e) {} };
     const sx = x => X.sx(x), sy = y => X.sy(y);
     let UL = null;
+    /* v664 HD: The Book of Two Heavens as the user's sheet has it (31t5 the film, 31t6 what it is made of, 31t7 the stage). While STG is there the stage shows him and everything round him and the camera only
+       pans; every rule below goes its old way. It outlives the ultimate: the ground cools after he is gone. Without it (no WebGL2, lowFx) the older drawing below is what is seen */
+    let STG = null; const BK = () => { try { return typeof RAZIEL_FX !== 'undefined' && RAZIEL_FX && RAZIEL_FX.on() && typeof RAZIEL_BOOK !== 'undefined' && RAZIEL_BOOK && RAZIEL_BOOK.can() ? RAZIEL_BOOK : null; } catch (e) { return null; } }, staged = a => !!(STG && STG.a === a && STG.t < UT.len + 0.05);
+    function stageOff() { if (STG) { try { RAZIEL_BOOK.free(STG.X); } catch (e) {} STG = null; } }
+    const stageBad = (n, e) => { try { console.warn('Raziel book ' + n + ': ' + (e && e.stack || e)); } catch (q) {} stageOff(); };
+    function stageOn(J) { stageOff(); const B = BK(), a = J.a; if (!B) return false; try { STG = { a, t: 0, X: B.begin({ x0: a.x, y0: a.y, tx: J.tx, ty: J.ty, side: J.fs, k: J.k, size: H.sizeT ? H.sizeT(a) : 3.66, S: a.rzS, yaw: a.rzOut && a.rzOut.yaw, seed: J.seed, calm: typeof reduceMotion !== 'undefined' && !!reduceMotion, sfx: snd, shake: (p, t) => X.shake(p, t), flash: (p, c) => X.flash(p, c), light: (x, y, r, t) => { if (X.light) X.light(x, y, r, t); } }) }; return true; } catch (e) { stageBad('begin', e); return false; } }
+    function stageStep(t, dt, st) { if (!STG) return; if (!BK()) { stageOff(); return; } STG.t = t; try { RAZIEL_BOOK.step(STG.X, t, dt, st); } catch (e) { stageBad('step', e); return; } if (t >= STG.X.end) stageOff(); }
+    const stageEnv = c => ({ c, sx, sy, T: T(), W: X.W ? X.W() : 390, H: X.H ? X.H() : 844, me });
+    function stageDraw(c, air) { if (STG) try { RAZIEL_BOOK[air ? 'air' : 'ground'](stageEnv(c), STG.X); } catch (e) { stageBad('draw', e); } return !!STG; }
     /* preallocated: the four streams' world impact points, the burst pool, fragments, ice clusters, the scene's screen geometry */
     const STR = [0, 1, 2, 3].map(i => ({ i, fire: i % 2 === 0, spec: i < 2, x: 0, y: 0, sx0: 0, sy0: 0, dx: 0, dy: 0, on: 0 }));
     const BUR = []; for (let i = 0; i < 10; i++) BUR.push({ t0: -9, x: 0, y: 0, big: 1, seed: i * 7.3 });
@@ -125,7 +134,7 @@ const RAZIEL_ULT = (() => {
       for (let i = 0; i < FRAG.length; i++) { const f = FRAG[i]; f.an = (i / FRAG.length) * TAU + Math.random() * 0.4; f.v = 3.5 + Math.random() * 3.5; f.up = 2.5 + Math.random() * 3; f.spin = (Math.random() - 0.5) * 9; f.s = 0.35 + Math.random() * 0.35; f.gold = i % 2 === 0; }
       for (let i = 0; i < ICE.length; i++) { const f = ICE[i], an = (i / ICE.length - 0.5) * 2.4 + (fs > 0 ? Math.PI : 0), rr = 2.2 + (i % 3) * 1.7 + Math.random() * 0.8; f.x = tx + Math.cos(an) * rr; f.y = ty + Math.sin(an) * rr * 0.8; f.s = 0.55 + Math.random() * 0.45 + (i % 3) * 0.12; f.seed = Math.random() * 40; f.t0 = UT.hit + 0.04 * i; }
       g.cineT = Math.max(g.cineT || 0, UT.hit + 0.6); me.inv = Math.max(me.inv || 0, UT.hit + 1.0);
-      snd('hum'); X.after && X.after(0.5, () => snd('hum'));
+      snd('hum'); X.after && X.after(0.5, () => snd('hum')); stageOn(UL);   /* v664 HD */
       return true;
     }
     const active = () => !!UL;
@@ -175,42 +184,43 @@ const RAZIEL_ULT = (() => {
       if (bb && W > 0 && bb[2] > bb[0] && g.zoomP > 0) { const L0 = A0.wingTipL, R0 = A0.wingTipR, span = Math.max(bb[2] - bb[0], L0 && R0 ? Math.abs(R0.x - L0.x) * 1.1 : 0); z = Math.max(0.5, Math.min(0.66, 0.92 * W * g.zoomP / span)); }
       if (UL) z = Math.min(z, UL.need); X.warmView(z / Math.max(0.3, g.zoomP || 1), null, null, 2.5); }
     function update(dt, dtReal) {
-      warmFloor(dtReal || dt || 0);
-      if (!UL) return;
+      if (!STG && !(BK() && H.sizeT)) warmFloor(dtReal || dt || 0);   /* v664 HD: (on the stage nothing is seen from further off) */
+      if (!UL) { if (STG) stageStep(STG.t + dtReal, dtReal, null);   /* v664 HD: (the ground cools) */ return; }
       const J = UL, a = J.a;
       if (me.dead || (H.S && H.S.list && !H.S.list.includes(a))) { end(false); return; }
-      const t0 = J.t; J.t += dtReal; const t = J.t, cross = x => t0 < x && t >= x;
+      const t0 = J.t; J.t += dtReal; const t = J.t, sg = staged(a) /* v664 HD */, calm = sg && STG.X.calm, cross = x => t0 < x && t >= x;
       a.judg = true; a.hold = true; a.vx = a.vy = 0; a.jA = 1;
       if (t < UT.hit + 0.6) { g.cineT = Math.max(0.02, UT.hit + 0.6 - t); me.inv = Math.max(me.inv || 0, 0.4); } else if (t0 < UT.hit + 0.6) g.cineT = 0;
       // the camera: pulled back to frame it, wider for the two heavens, widest for the two celestial bodies, a punch at the impact, home at the end
       const zp = t < UT.p1 ? lerp(1, 0.84, sstep(0, UT.p1, t)) : t < UT.p4 ? lerp(0.84, 0.78, sstep(UT.p1, UT.p2, t)) : t < UT.hit ? lerp(0.78, 0.7, sstep(UT.p4, UT.swell, t)) : t < UT.p6 + 0.8 ? lerp(0.66, 0.76, eout(cl((t - UT.hit) / 0.6))) : lerp(0.76, 1, sstep(UT.p6 + 0.8, UT.len - 0.2, t));
       /* the framing follows the model's own drawn extent (anchors' bb: wings, crowns, spikes), never fixed offsets: it pulls back further when
          the spread wings would not fit 92% of the screen's width (J.need, measured in geo), down to 0.5; the return home is the timeline's */
-      g.zoomP = t < UT.p6 + 0.8 ? Math.min(zp, J.need) : Math.min(zp, lerp(J.need, 1, sstep(UT.p6 + 0.8, UT.len - 0.2, t))); g.zoomT = t < UT.len - 0.05 ? 0.25 : 0;
+      if (!sg) { g.zoomP = t < UT.p6 + 0.8 ? Math.min(zp, J.need) : Math.min(zp, lerp(J.need, 1, sstep(UT.p6 + 0.8, UT.len - 0.2, t))); g.zoomT = t < UT.len - 0.05 ? 0.25 : 0; }   /* v664 HD: (a zoom has every floor painted anew) */
       streamPts(J, t);
       const S = poseOf(a); if (S) pose(J, S, t);
       // phase events
-      if (t < UT.p1 && Math.random() < dtReal * 8) X.shake(1 + t, 0.08);
-      if (cross(UT.roar)) { X.shake(12, 0.6); snd('crash'); J.ev.roar = 1; if (!gpu()) X.ring(a.x, a.y, 0.4, 5, 0.6, COL.fire, 0.3); }
+      if (t < UT.p1 && Math.random() < dtReal * 8 && !calm) X.shake(1 + t, 0.08);
+      if (cross(UT.roar)) { if (!calm) X.shake(12, 0.6); snd('crash'); J.ev.roar = 1; if (!gpu()) X.ring(a.x, a.y, 0.4, 5, 0.6, COL.fire, 0.3); }
       if (cross(UT.p1)) { snd('whoosh'); }
-      if (cross(UT.p2 - 0.2)) { snd('hum'); X.shake(6, 0.4); }
-      if (cross(UT.p3)) { snd('whoosh'); snd('crash'); X.shake(10, 0.5); }
+      if (cross(UT.p2 - 0.2) && !sg) { snd('hum'); X.shake(6, 0.4); }
+      if (cross(UT.p3)) { snd('whoosh'); snd('crash'); if (!calm) X.shake(10, 0.5); }
       // Judgement: damage ticks along the four visible streams, bursts where fire meets ice
       if (t >= J.nextTick && t < UT.p4 + 0.05) { J.nextTick += CFG.tick; J.ticks++; tickStreams(J); }
       if (t > UT.p3 + 0.4 && t < UT.p4 - 0.1) { J.burstT -= dtReal; if (J.burstT <= 0) { const d1 = Math.hypot(STR[0].x - STR[3].x, STR[0].y - STR[3].y), d2 = Math.hypot(STR[1].x - STR[2].x, STR[1].y - STR[2].y), use = d1 < d2 ? 0 : 1, dd = Math.min(d1, d2);
         if (dd < 2.4 || J.nb < Math.floor((t - UT.p3) / 0.7)) { const p = use ? STR[1] : STR[0], q = use ? STR[2] : STR[3]; burstAt(J, (p.x + q.x) / 2, (p.y + q.y) / 2, 1, t); J.burstT = CFG.burstGap; } } }
-      if (Math.random() < dtReal * 5 && t > UT.p3 && t < UT.p4) X.shake(2.5, 0.08);
+      if (Math.random() < dtReal * 5 && t > UT.p3 && t < UT.p4 && !calm) X.shake(2.5, 0.08);
       // the Book: the hush, the collision, the breaths, the pillar, the eruption
-      if (cross(UT.rise)) snd('hum');
+      if (cross(UT.rise) && !sg) snd('hum');
       if (cross(UT.mute)) { try { const F = SFX(); if (F && F.duck) F.duck(0.04, UT.coll - UT.mute + 0.15); } catch (e) {} J.ev.mute = 1; }
-      if (t > UT.swell && t < UT.coll && Math.random() < dtReal * 10) X.shake(1.5 + 4 * sstep(UT.swell, UT.coll, t), 0.06);
-      if (cross(UT.coll)) { X.flash(0.35, '#FFFFFF'); X.shake(16, 0.5); snd('crash'); g.hitStop = Math.max(g.hitStop || 0, 0.06); }
+      if (t > UT.swell && t < UT.coll && Math.random() < dtReal * 10 && !calm && !(sg && t > UT.mute)) X.shake(1.5 + 4 * sstep(UT.swell, UT.coll, t), 0.06);   /* v664 HD: (the hush is still) */
+      if (cross(UT.coll)) { if (!sg) X.flash(0.35, '#FFFFFF'); else if (!calm) X.flash(0.16, '#FFFFFF'); if (!calm) X.shake(16, 0.5); snd('crash'); g.hitStop = Math.max(g.hitStop || 0, 0.06); }
       if (cross(UT.breath)) snd('whoosh');
       if (cross(UT.hit)) mainHit(J);
       if (cross(UT.d1)) det(J, 0); if (cross(UT.d2)) det(J, 1); if (cross(UT.d3)) det(J, 2);
       if (cross(UT.wave)) lastWave(J);
-      if (cross(UT.roar2)) { X.shake(8, 0.4); snd('hum'); }
+      if (cross(UT.roar2)) { if (!sg) X.shake(8, 0.4); snd('hum'); }
       if (cross(UT.white)) { snd('sparkle'); }
+      if (sg) stageStep(t, dtReal, STR);   /* v664 HD */
       if (t >= UT.len) end(true);
     }
     function inCapsule(m, x0, y0, x1, y1, w) { const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1, u = cl(((m.x - x0) * dx + (m.y - y0) * dy) / L2), px = x0 + dx * u - m.x, py = y0 + dy * u - m.y; return px * px + py * py < (w + m.r) * (w + m.r); }
@@ -225,21 +235,21 @@ const RAZIEL_ULT = (() => {
         for (const m of L) { if (!inCapsule(m, x0, y0, s.x, s.y, w)) continue; const o = J.ticks % 4 === 0 || V1() ? TICK_T : TICK_Q; if (s.fire) fireHit(a, m, d, o); else iceHit(a, m, d, o); }   // (its number shown once a second: each new number is a new label picture)
       }
     }
-    function burstAt(J, x, y, big, t) { const b = BUR[J.nb % BUR.length]; J.nb++; b.t0 = t; b.x = x; b.y = y; b.big = big; const a = J.a, P = pw(a);
+    function burstAt(J, x, y, big, t) { const b = BUR[J.nb % BUR.length]; J.nb++; b.t0 = t; b.x = x; b.y = y; b.big = big; const a = J.a, P = pw(a); if (STG) RAZIEL_BOOK.burst(STG.X, x, y, big);
       for (const m of H.living()) { if (Math.hypot(m.x - x, m.y - y) > CFG.burstR * big + m.r) continue; fireHit(a, m, P * CFG.burst * 0.5, { noShock: true }); iceHit(a, m, P * CFG.burst * 0.5, { noShock: true }); shock(a, m, x, y, 1); }
-      X.shake(5 * big, 0.25); if (Math.random() < 0.6) snd('thud'); if (!gpu()) { X.ring(x, y, 0.3, 1.8 * big, 0.4, COL.cyan, 0.2); X.ring(x, y, 0.3, 1.4 * big, 0.35, COL.fire, 0.2); } }
+      if (!(STG && STG.X.calm)) X.shake(5 * big, 0.25); if (Math.random() < 0.6) snd('thud'); if (!gpu()) { X.ring(x, y, 0.3, 1.8 * big, 0.4, COL.cyan, 0.2); X.ring(x, y, 0.3, 1.4 * big, 0.35, COL.fire, 0.2); } }
     function mainHit(J) { const a = J.a, P = pw(a), C = CFG.ult, R = C.r[J.k - 1]; let n = 0;
       for (const m of H.living()) { const d = Math.hypot(m.x - J.tx, m.y - J.ty); if (d > R + m.r) continue; const core = d < C.core + m.r, k = C.k1 * (1 - 0.45 * cl(d / R)) + (core ? C.kc : 0);
         fireHit(a, m, P * k * 0.5, { big: true, noCrit: true, noShock: true, kb: core ? C.kb : C.kb * 0.6 }); iceHit(a, m, P * k * 0.5, { big: true, noCrit: true, noShock: true, freeze: C.freeze }); if (core) shock(a, m, J.tx, J.ty, C.ks); n++; }
-      J.n1 = n; X.flash(0.28, '#FFF4E8'); X.shake(28, 0.9); snd('crash'); X.after && X.after(0.2, () => snd('fanfare')); X.light && X.light(J.tx, J.ty, 12, 1.2); g.hitStop = Math.max(g.hitStop || 0, 0.09);
+      J.n1 = n; if (!STG) X.flash(0.28, '#FFF4E8'); if (!STG) X.shake(28, 0.9); else if (!STG.X.calm) X.shake(19, 0.8);   /* v664 HD: (its white is the stage's own) */ snd('crash'); X.after && X.after(0.2, () => snd('fanfare')); X.light && X.light(J.tx, J.ty, 12, 1.2); g.hitStop = Math.max(g.hitStop || 0, 0.09);
       if (!gpu()) { X.boom(J.tx, J.ty, 5, '#FF6A1A', '#FFE7B0', { n: 40, shake: 0, smoke: 8 }); X.ring(J.tx, J.ty, 0.5, R, 0.8, COL.cyan, 0.4); X.ring(J.tx, J.ty, 0.5, R * 0.8, 0.7, COL.fire, 0.4); } }
     function det(J, i) { const an = J.seed + i * 2.1, rr = 2.6, x = J.tx + Math.cos(an) * rr, y = J.ty + Math.sin(an) * rr * 0.75, a = J.a, P = pw(a);
       for (const m of H.living()) { if (Math.hypot(m.x - x, m.y - y) > CFG.ult.dR + m.r) continue; (i % 2 ? iceHit : fireHit)(a, m, P * CFG.ult.kd, { noShock: true }); }   // (no per-monster Thermal Shock here: the detonation is one; the main impact's shock has just landed)
-      const b = BUR[J.nb % BUR.length]; J.nb++; b.t0 = J.t; b.x = x; b.y = y; b.big = 1.4; X.shake(12, 0.35); snd(i === 1 ? 'crash' : 'thud'); }
+      const b = BUR[J.nb % BUR.length]; J.nb++; b.t0 = J.t; b.x = x; b.y = y; b.big = 1.4; if (STG) RAZIEL_BOOK.burst(STG.X, x, y, 1.4); if (!(STG && STG.X.calm)) X.shake(12, 0.35); snd(i === 1 ? 'crash' : 'thud'); }
     function lastWave(J) { const a = J.a, P = pw(a), R = CFG.ult.r[J.k - 1] * 1.15;
       for (const m of H.living()) { const d = Math.hypot(m.x - J.tx, m.y - J.ty); if (d > R + m.r) continue; fireHit(a, m, P * CFG.ult.kw * 0.5, { noShock: true, kb: 4 }); iceHit(a, m, P * CFG.ult.kw * 0.5, { noShock: true }); }
-      X.flash(0.22, '#E8F4FF'); X.shake(18, 0.5); snd('crash'); }
-    function end(done) { if (!UL) return; const J = UL, a = J.a; UL = null;
+      if (!STG) X.flash(0.22, '#E8F4FF'); if (!(STG && STG.X.calm)) X.shake(STG ? 12 : 18, 0.5); snd('crash'); }
+    function end(done) { if (!done) stageOff(); /* v664 HD */ if (!UL) return; const J = UL, a = J.a; UL = null;
       if (g.cineT > 0 && J.t < UT.hit + 0.6) g.cineT = 0; g.zoomP = 1; g.zoomT = 0;
       a.judg = false; a.hold = false; a.rzuOn = false; a.jA = 1;
       const S = poseOf(a); if (S) { S.aimL = S.aimR = null; S.coreOut = 0; S.crownOut = 0; }
@@ -281,6 +291,7 @@ const RAZIEL_ULT = (() => {
 
     /* the ground layer: the floor dimmed and the sky split over it, then one painter pass: the divided field, rings and the floor of the blast */
     function drawGround(c) {
+      if (stageDraw(c, false)) return;   /* v664 HD */
       if (!UL) return; geo(c); const J = UL, t = J.t, Tz = G.Tz, fs = J.fs, low = tier() < 1;
       const dim = 0.55 * sstep(0, 1.2, t) * (1 - sstep(UT.hit, UT.hit + 0.5, t)) + 0.3 * sstep(UT.hit, UT.hit + 0.5, t) * (1 - sstep(UT.p6 + 0.5, UT.len, t));
       if (dim > 0.004) { c.save(); c.globalAlpha = dim; c.fillStyle = COL.dark; const D0 = 40 * Tz, x0 = Math.max(G.ax - D0, -24), y0 = Math.max(G.ay - D0, -24), x1 = Math.min(G.ax + D0, G.W + 24), y1 = Math.min(G.ay + D0, G.H + 24); if (x1 > x0 && y1 > y0) c.fillRect(x0, y0, x1 - x0, y1 - y0);   /* (v465 RZ-U: a world square 80 tiles across round Raziel: one fill, no gradient, panning with the field) */ c.restore(); }
@@ -426,6 +437,7 @@ const RAZIEL_ULT = (() => {
     const FAKE_M = { x: 0, y: 0, dx: 0, dy: 1 };
     function fakeMouths() { if (!G.sL || G.sL === FAKE_L) { FAKE_L.x = G.pF.x; FAKE_L.y = G.pF.y + G.pF.r * 0.3; G.sL = FAKE_L; } if (!G.sR || G.sR === FAKE_R) { FAKE_R.x = G.pI.x; FAKE_R.y = G.pI.y + G.pI.r * 0.3; G.sR = FAKE_R; } }
     function drawFx(c) {
+      if (stageDraw(c, true)) return;   /* v664 HD */
       if (!UL) return; geo(c); const t = UL.t, low = tier() < 1;   // (v465 RZ-U: always re-measured here, after the model is drawn: its anchors are this frame's, with this frame's camera and shake; the ground layer's, before the model, were the last frame's)
       if (!gpu()) return;
       const spec = spectralOn(t) && glOn();
@@ -441,12 +453,12 @@ const RAZIEL_ULT = (() => {
     }
     /* screen space: only a brief vignette at the impact (v465 RZ-U) */
     function drawCine(c, W, Hh) {
-      if (!UL) return; const t = UL.t, v = 0.45 * bump(t, UT.hit - 0.12, UT.hit, UT.hit + 0.15, UT.hit + 0.6);   // (v465 RZ-U: the only screen-space layer left: a brief darkening of the edges at the impact; everything else is in the world)
+      if (!UL || STG) return; const t = UL.t, v = 0.45 * bump(t, UT.hit - 0.12, UT.hit, UT.hit + 0.15, UT.hit + 0.6);   // (v465 RZ-U: the only screen-space layer left: a brief darkening of the edges at the impact; everything else is in the world)
       if (v > 0.01) { const P = vigPic(); if (P) { c.save(); c.globalAlpha = v; c.drawImage(P, 0, 0, W, Hh); c.restore(); } }
     }
     /* prewarm: the picture caches and the painter's program before the summon needs them */
     function warm() { skyPic(); vigPic(); try { const N = NMv(); if (N && N.FGFX) N.FGFX.usable(); } catch (e) {} }
-    return { start, update, drawGround, drawFx, drawCine, active, stop, warm, T: UT, CFG, get ul() { return UL; }, get geo() { return G; } /* v465 RZ-U: the scene's screen places this frame (tests) */, get streams() { return STR; } };
+    return { staged, skyLit: () => (STG ? RAZIEL_BOOK.lit(STG.X) : 0), camFocus: () => (!STG || (g.boss && !g.boss.dead) ? null : RAZIEL_BOOK.focus(STG.X, me)), get stage() { return STG; } /* v664 HD */, start, update, drawGround, drawFx, drawCine, active, stop, warm, T: UT, CFG, get ul() { return UL; }, get geo() { return G; } /* v465 RZ-U: the scene's screen places this frame (tests) */, get streams() { return STR; } };
   }
   return { create, UT, CFG };
 })();

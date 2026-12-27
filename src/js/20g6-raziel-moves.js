@@ -119,7 +119,7 @@ const RAZIEL_MOVES = (() => {
     /* ---- the ultimate (RZ-U's module) plugs in here (scratchpad hooks.md) ---- */
     let UL = null;
     const H2 = Object.assign({}, H, {
-      pose: a => stOf(a) && a.rzS, anchors: a => a.rzOut || null, kOf,
+      pose: a => stOf(a) && a.rzS, anchors: a => a.rzOut || null, kOf, sizeT: a => sizeT(a) /* v664 HD */,
       fire: (a, m, d, o) => fireHit(a, m, d, o), ice: (a, m, d, o) => iceHit(a, m, d, o),
       shock: (a, m, x, y, k) => thermalShock(a, m, k, true),
       onDone: a => { if (a.rz) { a.rz.act = null; } },
@@ -617,7 +617,7 @@ const RAZIEL_MOVES = (() => {
         if (a.st !== 'enter' && (a.st !== 'fight' || me.dead) && !ulOn() && !FIN && ab.alt > 0) moveTo(a, dtReal, a.x, a.y, CFG.move.run, 0, null);   // (v465 RZ-A: its time up, or the pet down: it lands)
         poseOf(a, dtReal);
         // the anchors: the model's own when it draws; without the GPU the same springs solved here
-        const G = GLR(); if (G && G.solve && !glOn()) { const r = G.solve(sx(a.x), sy(a.y), T() * sizeT(a), a.rzS, { tile: T() }); if (r) a.rzOut = r; }
+        const G = GLR(); if (G && G.solve && (!glOn() || EH.staged(a) /* v664 HD: (his stage shows him, 31t7: where his mouths are for the rules is solved here) */)) { const r = G.solve(sx(a.x), sy(a.y), T() * sizeT(a), a.rzS, { tile: T() }); if (r) a.rzOut = r; }
         footfalls(a);
         released = false; }
       if (UL) { try { UL.update(dt, dtReal); } catch (e) { try { console.warn('Raziel ult: ' + (e && e.message)); } catch (e2) {} UL = null; } }
@@ -680,7 +680,8 @@ const RAZIEL_MOVES = (() => {
     /* v664 HD: with the new body the same records are drawn by RAZIEL_FX (31t4); without it by the painter below */
     const HFX = () => (typeof RAZIEL_FX !== 'undefined' && RAZIEL_FX && RAZIEL_FX.on() ? RAZIEL_FX : null), EH = { list: FX, bodies: [], sx, sy, T: 40, t: 0, H0: -1, s0: 1, H: -1, heads, kOf, buffOn, sizeT, side: luxSide, staged: a => !!(UL && UL.staged && UL.staged(a)) };
     function hdDraw(c, air) { const F = HFX(); if (!F) return false; const L = list(); if (!FX.length && !L.length) return true; EH.bodies = L; EH.T = T(); EH.t = g.t; if (L.length) { EH.s0 = luxSide(L[0]); EH.H0 = EH.s0 > 0 ? -2 : -1; } try { F[air ? 'air' : 'ground'](c, EH); } catch (e) { try { console.warn('Raziel effects: ' + (e && e.stack || e)); } catch (q) {} } return true; }
-    function drawGround(c) {
+    let laid = false; function drawUnder(c) { if (!HFX()) return; drawGround(c); laid = true; }   /* v664 HD: what lies on the floor lies under every warning, as Samael's (20g drawUnder) */
+    function drawGround(c) { if (laid) { laid = false; return; }
       if (hdDraw(c, false)) { if (UL) try { UL.drawGround(c); } catch (e) {} return; }
       const L = list(); if (!FX.length && !L.length && !ulOn()) return;
       const Tz = T(); if (gpu()) {
@@ -818,7 +819,7 @@ const RAZIEL_MOVES = (() => {
     }
     // (a power on demand, aimed as the mind would aim it: for showcases and tests)
     function cast(a, kind, o) { stOf(a); a.rz.ready = true; a.rz.first = true; if (a.rz.act) endAct(a); if (!H.near(a.x, a.y, 11).length && kind !== 'circuit') return false; start(a, kind, o); return true; }
-    return { warm() { const G = GLR(); if (G && !gone) G.warm(WHO); } /* v664 HD */, tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, thermalShock, fireHit, iceHit, setMode, evalMode, CFG,
+    return { warm() { const G = GLR(); if (G && !gone) G.warm(WHO); } /* v664 HD */, drawUnder, staged: a => EH.staged(a), skyLit: () => (UL && UL.skyLit ? UL.skyLit() : 0), camFocus: () => { try { return UL && UL.camFocus ? UL.camFocus() : null; } catch (e) { return null; } } /* v664 HD */, tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, thermalShock, fireHit, iceHit, setMode, evalMode, CFG,
       get ul() { return UL; }, get fin2() { return FIN; }, get fx() { return FX; }, get marks() { return MARK; }, get pend() { return PEND; }, seed: v => { RS = (Math.abs(v | 0) % 2147483646) + 1; } };
   }
   return { create, CFG, BIG, FXP, EVO };
