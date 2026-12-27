@@ -750,7 +750,7 @@ const GABRIEL_MOVES = (() => {
     }
     function drawBodyFx(c, a) { if (!HFX()) bodyLight(c, a); }
     function drawFx(c) {
-      if (hdDraw(c, true)) { if (UL) try { if (gpu()) { PARTS.length = 0; PPN = 0; const Q = fgOpen(c); UL.drawFx(c, Q, PARTS); fgClose(c); const G = GLG(); if (PARTS.length && glOn() && G.drawParts) { PARTS.sort((p, q) => p.z - q.z); c.save(); try { G.drawParts(c, PARTS); } catch (e) {} c.restore(); } UL.drawSpec(c); } else UL.drawFx(c); } catch (e) {} return; }
+      if (hdDraw(c, true)) { if (UL) try { if (UL.staging && UL.staging()) UL.drawFx(c, null, null); else if (gpu()) { PARTS.length = 0; PPN = 0; const Q = fgOpen(c); UL.drawFx(c, Q, PARTS); fgClose(c); const G = GLG(); if (PARTS.length && glOn() && G.drawParts) { PARTS.sort((p, q) => p.z - q.z); c.save(); try { G.drawParts(c, PARTS); } catch (e) {} c.restore(); } UL.drawSpec(c); } else UL.drawFx(c); } catch (e) {} return; }
       const Tz = T(), L = list();
       if (gpu() && (FX.length || L.length || MARK.size || sanc || ulOn())) { PARTS.length = 0; PPN = 0; const Q = fgOpen(c), parts = PARTS;
         domeAir(Q, Tz, parts);

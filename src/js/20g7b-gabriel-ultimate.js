@@ -50,21 +50,22 @@ const GABRIEL_ULT = (() => {
       layout(UL.seed); try { const G = GLG(); if (G && G.idle) Object.assign(SPS, G.idle(7, 0), { wing: 1, wingShape: 'ult' }); } catch (e) {}
       g.cineT = max(g.cineT || 0, UT.p6); me.inv = max(me.inv || 0, UT.p6 + 0.5); sfx('hum'); X.after && X.after(0.4, () => sfx('sparkle'));
       if (X.warmView) try { X.warmView(CFG.zoom / max(0.3, g.zoomP || 1), null, null, 2.5); } catch (e) {}
-      return true;
+      stageOn(UL);   /* v665 HD */ return true;
     }
     const active = () => !!UL;
     const pw = J => H.P(J.a) * CFG.formK[J.k - 1];
-    function hitAll(J, R, k, core, o) { let n = 0; for (const m of H.living()) { const d = hypot(m.x - J.cx, m.y - J.cy); if (d > R + m.r) continue; H.light(J.a, m, pw(J) * (k * (1 - 0.45 * cl(d / R)) + (d < core ? k * 0.4 : 0)), o); n++; } return n; }
+    function hitAll(J, R, k, core, o) { let n = 0; for (const m of H.living()) { const d = hypot(m.x - J.cx, m.y - J.cy); if (d > R + m.r) continue; H.light(J.a, m, pw(J) * (k * (1 - 0.45 * cl(d / R)) + (d < core ? k * 0.4 : 0)), o); if (core) stageHit(m, 1.2); n++; } return n; }
     function update(dt, dtReal) {
-      warmT -= dtReal; if (warmT <= 0 && UL && X.warmView) { warmT = 1; try { X.warmView(CFG.zoom / max(0.3, g.zoomP || 1), null, null, 2.5); } catch (e) {} }
-      if (!UL) return; const J = UL, a = J.a;
+      warmT -= dtReal; if (warmT <= 0 && UL && !STG && X.warmView) { warmT = 1; try { X.warmView(CFG.zoom / max(0.3, g.zoomP || 1), null, null, 2.5); } catch (e) {} }
+      if (!UL) { if (STG) stageStep(STG.t + dtReal, dtReal); /* v665 HD: (the water and the roses go) */ return; } const J = UL, a = J.a;
       if (me.dead || !H.S.list.includes(a)) { end(false); return; }
       const t0 = J.t; J.t += dtReal; const t = J.t, cross = x => t0 < x && t >= x;
       a.judg = true; a.hold = true; a.jA = 1; a.vx = a.vy = 0;
       if (t < UT.p6) { g.cineT = max(0.02, UT.p6 - t); me.inv = max(me.inv || 0, 0.4); } else if (t0 < UT.p6) g.cineT = 0;
       // the camera: back to frame the risen Oracle and the lotus, widest for the paradise and the bloom, a punch at the opening, home
       const zp = t < UT.p3 ? lerp(1, 0.84, sstep(0, UT.p3, t)) : t < UT.p6 ? lerp(0.84, CFG.zoom, sstep(UT.p3, UT.p4 + 1, t)) - 0.04 * bump(t, UT.open - 0.05, UT.open, UT.open + 0.1, UT.open + 0.6) : lerp(CFG.zoom, 1, sstep(UT.p6 + 0.6, UT.len - 0.2, t));
-      g.zoomP = zp; g.zoomT = t < UT.len - 0.05 ? 0.25 : 0;
+      if (STG) stageStep(t, dtReal);   /* v665 HD */
+      g.zoomP = STG ? 1 : zp; g.zoomT = t < UT.len - 0.05 ? 0.25 : 0;
       // the heart's place: over C, above the risen Oracle; it rises before it compresses
       const ab = a.gb, hT = H.sizeT(a); J.zO = (ab ? ab.alt : 0.6) + hT * 1.18; HP.x = J.cx; HP.y = J.cy + 0.05; HP.z = J.zO + 0.2 + 1.6 * sstep(UT.rise, UT.comp, t) - 1.0 * sstep(UT.p6, UT.p6 + 1.2, t);
       flight(J, a, dtReal, t); pose(J, a, t); petals(J, a, t);
@@ -76,7 +77,7 @@ const GABRIEL_ULT = (() => {
       if (cross(UT.p3)) sfx('whoosh');
       if (cross(UT.p4)) { sfx('hum'); X.shake(5, 0.6); }
       if (cross(UT.wave)) wave(J);
-      if (cross(UT.det)) { let n = 0; for (const m of H.living()) { if (hypot(m.x - J.cx, m.y - J.cy) > CFG.R + m.r) continue; const s = H.consume(m); if (s) { const d = pw(J) * CFG.mark * s; H.light(a, m, m.boss ? min(d, m.maxhp * CFG.markBoss * s) : d, { big: true, noCrit: true }); n++; } } J.n = n; if (n) { X.shake(9, 0.3); sfx('crash'); } }
+      if (cross(UT.det)) { let n = 0; for (const m of H.living()) { if (hypot(m.x - J.cx, m.y - J.cy) > CFG.R + m.r) continue; const s = H.consume(m); if (s) { const d = pw(J) * CFG.mark * s; H.light(a, m, m.boss ? min(d, m.maxhp * CFG.markBoss * s) : d, { big: true, noCrit: true }); stageHit(m, 1); n++; } } J.n = n; if (n) { X.shake(9, 0.3); sfx('crash'); } }
       if (cross(UT.comp)) { try { const F = X.sfx; if (F && F.duck) F.duck(0.03, UT.open - UT.comp + 0.1); } catch (e) {} X.shake(4, 0.3); }
       if (cross(UT.open)) { hitAll(J, CFG.R, CFG.fin, CFG.core, { big: true, noCrit: true, kb: 5 }); X.flash(0.12, '#FFF0F8'); X.shake(26, 0.9); g.hitStop = max(g.hitStop || 0, 0.08); sfx('crash'); X.after && X.after(0.18, () => sfx('fanfare')); X.light && X.light(J.cx, J.cy, 12, 1.2);
         if (!gpu()) { X.boom(J.cx, J.cy, 5, '#FF6FB5', '#FFF0F8', { n: 40, shake: 0, smoke: 0 }); X.ring(J.cx, J.cy, 0.5, CFG.R, 0.8, '#FFB3DA', 0.4); } }
@@ -93,6 +94,14 @@ const GABRIEL_ULT = (() => {
       const R = H.restoreAll ? H.restoreAll(CFG.revive, CFG.heal) : []; let n = 0; for (const r of R) if (r.rev) { n++; REV.push({ i: r.i, t: 0 }); }
       if (n) { X.text(me.x, me.y - 1.8, n > 1 ? n + ' revived!' : 'Revived!', '#FFF4FA', 15); sfx('chirp'); }
       X.flash(0.15, '#FFE6F4'); sfx('sparkle'); }
+    /* ---------- v665 HD: the stage (31u7): what is SEEN of it when the phone can draw it. It gets the moment and the place, never gives a rule anything; without it the old pictures below stand ---------- */
+    let STG = null; const BK = () => { try { return typeof GABRIEL_FX !== 'undefined' && GABRIEL_FX && GABRIEL_FX.on() && typeof GABRIEL_EDEN !== 'undefined' && GABRIEL_EDEN && GABRIEL_EDEN.can() ? GABRIEL_EDEN : null; } catch (e) { return null; } }, staged = a => !!(STG && STG.a === a && STG.t < UT.len + 0.05);
+    function stageOff() { if (STG) { try { GABRIEL_EDEN.free(STG.X); } catch (e) {} if (STG.a && STG.a.gbS) STG.a.gbS._staged = false; STG = null; } }
+    const stageBad = (n, e) => { try { console.warn('Gabriel Eden ' + n + ': ' + (e && e.stack || e)); } catch (q) {} stageOff(); };
+    function stageOn(J) { stageOff(); const G = BK(), a = J.a; if (!G) return false; try { STG = { a, t: 0, X: G.begin({ x: J.cx, y: J.cy, k: J.k, S: a.gbS, seed: J.seed, calm: typeof reduceMotion !== 'undefined' && !!reduceMotion, sfx, shake: (p, t) => X.shake(p, t), flash: (p, c) => X.flash(p, c), light: (x, y, r, t) => { if (X.light) X.light(x, y, r, t); } }) }; if (a.gbS) a.gbS._staged = true; return true; } catch (e) { stageBad('begin', e); return false; } }
+    function stageStep(t, dt) { if (!STG) return; if (!BK()) { stageOff(); return; } STG.t = t; try { GABRIEL_EDEN.step(STG.X, t, dt); } catch (e) { stageBad('step', e); return; } if (t >= STG.X.end) stageOff(); }
+    const stageEnv = c => ({ c, sx, sy, T: T(), W: X.W ? X.W() : 390, H: X.H ? X.H() : 844, me }), stageHit = (m, big) => { if (STG) try { GABRIEL_EDEN.burst(STG.X, m.x, m.y, big); } catch (e) {} };
+    function stageDraw(c, air) { if (STG) try { GABRIEL_EDEN[air ? 'air' : 'ground'](stageEnv(c), STG.X); } catch (e) { stageBad('draw', e); } return !!STG; }
     const REV = [];   // (the revived: their cards in the party strip, rising in pink light with a heart)
     /* it rises, circles gently beneath the lotus (a small orbit, banking), settles, and sinks a little as it dissolves */
     function flight(J, a, dt, t) { const ab = a.gb; if (!ab) return; const hT = H.sizeT(a) * 0.55, orb = bump(t, UT.p3, UT.p3 + 0.8, UT.p6, UT.p6 + 0.8), an = (t - UT.p3) * 0.9;
@@ -120,17 +129,17 @@ const GABRIEL_ULT = (() => {
         const th = i / 12 * TAU + 0.25 * sin(t * 0.4) + t * 0.12, inw = bump(t, UT.p5, UT.p5 + 0.6, UT.comp, UT.open), wide = bump(t, UT.open, UT.open + 0.15, UT.p6, UT.p6 + 0.4), R = 1.7 + 0.35 * sstep(UT.p3, UT.p3 + 1.5, t) - 0.7 * inw + 1.4 * wide;
         p.mode = 'spring'; p.tx = HP.x + cos(th) * R; p.ty = HP.y - 0.05; p.tz = HP.z + sin(th) * R * 0.95; p.oT = sstep(UT.p3 + 0.4, UT.p3 + 1.6, t); p.gT = 1 + inw + 1.5 * wide; p.sT = lerp(1, 2.3, sstep(UT.p3 + 0.4, UT.p3 + 1.8, t)) * (1 - 0.25 * inw);
         const c = cos(th), s = sin(th), q = 1 - 2 * inw; p.d[0] = c * q; p.d[1] = -0.25 * inw; p.d[2] = s * q; p.rT = 0; } }
-    function end(done) { if (!UL) return; const J = UL, a = J.a; UL = null; if (g.cineT > 0 && J.t < UT.p6) g.cineT = 0; g.zoomP = 1; g.zoomT = 0;
+    function end(done) { if (!done) stageOff(); /* v665 HD */ if (!UL) return; const J = UL, a = J.a; UL = null; if (g.cineT > 0 && J.t < UT.p6) g.cineT = 0; g.zoomP = 1; g.zoomT = 0;
       a.judg = false; a.hold = false; a.jA = 1; const S = H.pose(a); if (S) { S.orRise = 0; S.restraintsOpen = 0; S.heartOpen = 0; S.heartSplit = 0; S.crownOpen = 0; }
       if (done) { a.st = 'leave'; a.lv = 0.8; a.alpha = 0; a.waved = true; } }
     function stop() { end(false); }
     /* the camera (20b camPick): drawn up over Gabriel so the risen Oracle, the lotus and the heart high over the field stay in view */
     const CAM = { x: 0, y: 0, k: 0 };
-    function cam() { const J = UL; if (!J) return null; const k = 0.85 * bump(J.t, 0.2, 1.8, UT.p6 + 0.6, UT.len - 0.3); if (k < 0.01) return null; CAM.x = J.cx; CAM.y = J.cy - 2.4 * sstep(0.2, UT.p3, J.t); CAM.k = k; return CAM; }
+    function cam() { if (STG && me) { try { const f = GABRIEL_EDEN.focus(STG.X, me); if (f) return f; } catch (e) { stageBad('focus', e); } return null; } /* v665 HD */ const J = UL; if (!J) return null; const k = 0.85 * bump(J.t, 0.2, 1.8, UT.p6 + 0.6, UT.len - 0.3); if (k < 0.01) return null; CAM.x = J.cx; CAM.y = J.cy - 2.4 * sstep(0.2, UT.p3, J.t); CAM.k = k; return CAM; }
 
     /* ================= drawing (world-anchored: C is J.cx, J.cy) ================= */
     const WS = [0, 0], W = (x, y, z) => { WS[0] = sx(x); WS[1] = sy(y) - (z || 0) * T(); return WS; }, pp = H.pp;
-    function drawGround(c, Q0) { const J = UL; if (!J || !gpu()) return; const t = J.t, Tz = T(), Q = Q0 || fgOpen(c), X0 = sx(J.cx), Y0 = sy(J.cy), lq = low() ? 0.5 : 1;
+    function drawGround(c, Q0) { if (stageDraw(c, false)) return; /* v665 HD */ const J = UL; if (!J || !gpu()) return; const t = J.t, Tz = T(), Q = Q0 || fgOpen(c), X0 = sx(J.cx), Y0 = sy(J.cy), lq = low() ? 0.5 : 1;
       const dawn = sstep(0.4, UT.p2, t) * (1 - sstep(UT.p6 + 0.4, UT.len - 0.4, t)), eden = sstep(UT.p4, UT.p4 + 1.4, t) * (1 - sstep(UT.p6, UT.p6 + 1.4, t)), grow = sstep(UT.p4, UT.p5 - 0.2, t);
       Q.glow(X0, Y0, Tz * 7, COL.pink, 0.22 * dawn, FSY); FXP.seal(Q, X0, Y0, Tz * 3.4, sstep(0, 1.2, t), t * 0.3, 0.7 * dawn * (1 - eden * 0.5));
       if (eden > 0.01) { FXP.ground(Q, X0, Y0, Tz * 9.5, grow, eden, J.seed % 50);
@@ -143,7 +152,7 @@ const GABRIEL_ULT = (() => {
       for (const [t1, R, w] of [[UT.wave, CFG.R, 0.08], [UT.open, CFG.R * 1.1, 0.12], [UT.open + 0.3, CFG.R * 0.6, 0.07], [UT.last, CFG.R * 1.2, 0.05]]) { const u = (t - t1) / 1.3; if (u > 0 && u < 1) FXP.wave(Q, X0, Y0, R * Tz, eout(u), sstep(0.3, 0.9, u), 0.65 * (1 - sstep(0.55, 1, u)), w); }
       const bl = bump(t, UT.open, UT.open + 0.4, UT.p6 + 0.5, UT.p6 + 1.3); if (bl > 0.01) for (let i = 0; i < 10 * lq; i++) { const an = i / 10 * TAU, d = Tz * (2 + 1.2 * (i % 2)); FXP.flower(Q, X0 + cos(an) * d, Y0 + sin(an) * d * FSY, Tz * 0.6, bl, 1, bl, i * 7); }
       if (!Q0) fgClose(c); }
-    function drawFx(c, Q0, P0) { const J = UL; if (!J) return; const t = J.t, a = J.a, Tz = T(), r = H.anchors(a), lq = low() ? 0.5 : 1, G = GLG();
+    function drawFx(c, Q0, P0) { if (stageDraw(c, true)) return; /* v665 HD */ const J = UL; if (!J) return; const t = J.t, a = J.a, Tz = T(), r = H.anchors(a), lq = low() ? 0.5 : 1, G = GLG();
       const eden = sstep(UT.p4, UT.p4 + 1.4, t) * (1 - sstep(UT.p6, UT.p6 + 1.4, t)), [hx, hy] = W(HP.x, HP.y, HP.z), heart = r && r.heart, parts = P0 || H.ppReset();
       const big = sstep(UT.p3 + 0.5, UT.p4 - 0.4, t) * (1 - sstep(UT.comp - 0.35, UT.comp, t)) + bump(t, UT.open - 0.02, UT.open + 0.1, UT.p6, UT.p6 + 1.3) * 1.15, comp = bump(t, UT.comp - 0.35, UT.comp, UT.open - 0.05, UT.open + 0.05), beat = 1 + 0.08 * sin(t * 7) + 0.15 * bump(t, UT.p5, UT.p5 + 0.2, UT.wave - 0.2, UT.wave + 0.1) * sin(t * 16);
       if (gpu()) { const Q = Q0 || fgOpen(c);
@@ -182,12 +191,12 @@ const GABRIEL_ULT = (() => {
       if (!P0) drawSpec(c);
     }
     /* the enormous spectral white phoenix, rising over the bloom (after the parts) */
-    function drawSpec(c) { const J = UL; if (!J) return; const t = J.t, Tz = T(), G = GLG();
+    function drawSpec(c) { const J = UL; if (!J || STG) return; const t = J.t, Tz = T(), G = GLG();
       const sp = bump(t, UT.open + 0.05, UT.open + 0.4, UT.p6 + 0.3, UT.p6 + 1.1); if (sp > 0.01 && glOn() && G && G.drawSpectral) { SPS.t = t; SPS.cry = bump(t, UT.open + 0.1, UT.open + 0.3, UT.p6, UT.p6 + 0.6); SPS.beakOpen = SPS.cry; SPO.alpha = 0.22 * sp; SPO.fade = sstep(UT.p6 + 0.2, UT.p6 + 1.1, t);
         try { G.drawSpectral(c, sx(J.cx), sy(J.cy) - Tz * (1.5 + 1.5 * sp), Tz * 8.5, SPS, SPO); } catch (e) {} }
     }
     /* screen space: the pink-white dawn over the field (I-V), the hush before the opening, the white bloom of it */
-    function drawCine(c, Wd, Hh) { const J = UL; if (!J) return; const t = J.t, dawn = sstep(0.4, UT.p2, t) * (1 - sstep(UT.p6, UT.len - 0.3, t)), hush = bump(t, UT.comp - 0.3, UT.comp, UT.open - 0.02, UT.open), wh = bump(t, UT.open - 0.02, UT.open, UT.open + 0.05, UT.open + 0.5);
+    function drawCine(c, Wd, Hh) { const J = UL; if (!J) return; const t = J.t, sg = STG ? 0 : 1 /* v665 HD: (the stage has its own light) */, dawn = sg * sstep(0.4, UT.p2, t) * (1 - sstep(UT.p6, UT.len - 0.3, t)), hush = sg * bump(t, UT.comp - 0.3, UT.comp, UT.open - 0.02, UT.open), wh = sg * bump(t, UT.open - 0.02, UT.open, UT.open + 0.05, UT.open + 0.5);
       c.save(); if (dawn > 0.01) { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,190,222,${0.13 * dawn})`; c.fillRect(0, 0, Wd, Hh); c.globalCompositeOperation = 'source-over';
         const gr = c.createRadialGradient(Wd / 2, Hh * 0.42, min(Wd, Hh) * 0.25, Wd / 2, Hh * 0.42, max(Wd, Hh) * 0.75); gr.addColorStop(0, 'rgba(60,10,40,0)'); gr.addColorStop(1, `rgba(70,16,50,${0.16 * dawn})`); c.fillStyle = gr; c.fillRect(0, 0, Wd, Hh); }
       if (hush > 0.01) { c.fillStyle = `rgba(20,6,16,${0.35 * hush})`; c.fillRect(0, 0, Wd, Hh); }
@@ -197,7 +206,7 @@ const GABRIEL_ULT = (() => {
       if (wh > 0.01) { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,236,246,${0.06 * wh})`; c.fillRect(0, 0, Wd, Hh); }
       c.restore(); }
     function warm() { gpu(); }
-    return { start, update, drawGround, drawFx, drawSpec, drawCine, active, stop, warm, cam, UT, CFG, get ul() { return UL; } };
+    return { staged, staging: () => !!STG, skyLit: () => (STG ? 1 : 0), start, update, drawGround, drawFx, drawSpec, drawCine, active, stop, warm, cam, UT, CFG, get ul() { return UL; } };
   }
   return { create, UT, CFG };
 })();
