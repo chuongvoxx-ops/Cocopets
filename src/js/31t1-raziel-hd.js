@@ -401,10 +401,13 @@ var HDRZ = (() => {
   function deferred(G) { const M = G.M, Q = [], grid = G.grid, at = G.at, hold = G.hold, colr = G.col; let T = [], H = [0, 0, 0], C = [[0, 0, 0]]; G.at = (...a) => { T = a; at(...a); return G; }; G.hold = (...a) => { H = a; hold(...a); return G; }; G.col = (...a) => { C = a; colr(...a); return G; };
     G.grid = (...a) => { const t = T, h = H, c = C, set = () => { at(...t); hold(...h); colr(...c); }; const big = (max(1, a[1] | 0) + 1) * (max(1, a[2] | 0) + 1) > 150; Q.push(big ? () => { set(); return sliced(M, a, set); } : () => { set(); grid(...a); }); return G; };
     return { Q, back() { at(...T); hold(...H); colr(...C); } }; }
-  const jobs = [null, null]; function* making(lv) { rest(); yield; for (const p of PARTS) { if (p.mesh[lv]) continue; const Me = B.mesher(1), G = HDB1.pen(Me); G.lv = lv; const D = deferred(G), it = p.build(G, p.ix, rest()); for (;;) { const e = it.next().done; while (D.Q.length) { const g = D.Q.shift()(); if (g && g.next) while (!g.next().done) { D.back(); yield; } D.back(); yield; } if (e) break; yield; } G.at(); G.hold(0);
+  const SHADE = 0.86; const jobs = [null, null]; function* making(lv) { rest(); yield; for (const p of PARTS) { if (p.mesh[lv]) continue; const Me = B.mesher(1), G = HDB1.pen(Me); G.lv = lv; const D = deferred(G), it = p.build(G, p.ix, rest()); for (;;) { const e = it.next().done; while (D.Q.length) { const g = D.Q.shift()(); if (g && g.next) while (!g.next().done) { D.back(); yield; } D.back(); yield; } if (e) break; yield; } G.at(); G.hold(0);
       /* triangles of no area go */
       { const A = Me.A, I = Me.I; let w = 0; for (let i = 0; i < I.length; i += 3) { if (i % 9000 === 8997) yield; const a = I[i] * 14, b = I[i + 1] * 14, c = I[i + 2] * 14, same = (x, y) => abs(A[x] - A[y]) + abs(A[x + 1] - A[y + 1]) + abs(A[x + 2] - A[y + 2]) < 1e-7; if (same(a, b) || same(b, c) || same(a, c)) continue; I[w++] = I[i]; I[w++] = I[i + 1]; I[w++] = I[i + 2]; } I.length = w; } yield;
-      p.mesh[lv] = yield* Me.done(); yield; } }
+      /* his fight's shadow: the large triangles come first (each kind in its own order still), and the shadow maps draw those alone. A map of 1024 does not show a bead */
+      let shn = 0; if (lv && !p.blend && !p.add) { const A = Me.A, I = Me.I, N = I.length / 3, S2 = new Float32Array(N); let sum = 0; for (let i = 0; i < N; i++) { if (i % 3000 === 2999) yield; const a = I[i * 3] * 14, b = I[i * 3 + 1] * 14, c = I[i * 3 + 2] * 14, ux = A[b] - A[a], uy = A[b + 1] - A[a + 1], uz = A[b + 2] - A[a + 2], vx = A[c] - A[a], vy = A[c + 1] - A[a + 1], vz = A[c + 2] - A[a + 2]; sum += S2[i] = hyp(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); }
+        const Z = S2.slice().sort(); let k = N, got = 0; yield; while (k > 0 && got < sum * SHADE) got += Z[--k]; const th = Z[k], big = [], small = []; for (let i = 0; i < N; i++) { if (i % 6000 === 5999) yield; (S2[i] >= th ? big : small).push(I[i * 3], I[i * 3 + 1], I[i * 3 + 2]); } shn = big.length; for (let i = 0; i < shn; i++) I[i] = big[i]; for (let i = 0; i < small.length; i++) I[shn + i] = small[i]; yield; }
+      p.mesh[lv] = yield* Me.done(); if (shn) p.mesh[lv].shn = shn; yield; } }
   const made = lv => PARTS.every(p => p.mesh[lv || 0]);
   const STAT = { most: 0, n: 0, ms: 0 };
   /* so many ms of the making of a level; true: it is whole */
@@ -465,7 +468,7 @@ vec3 dent(vec3 n,vec3 T,vec3 B,vec2 g,float k){return normalize(n-(T*(g.x-.5)+B*
 vec3 cap(vec3 c,float m){float x=max(c.r,max(c.g,c.b));return x>m?c*((m+(x-m)*.22)/x):c;}
 vec3 fold(vec3 n,vec3 B,float y,float k){return normalize(n+B*clamp(y*14.,-1.,1.)*k);}
 `;
-  AF_ART.dress('raziel', { n: 6, size: 512, tex: SHEET, lib: OWN, relief: true });
+  AF_ART.dress('raziel', { n: 6, size: 384, tex: SHEET, lib: OWN, relief: true });
   const SIDE = `float ic=s.c.z>.5?sm(.07,-.07,s.p.y):step(.5,s.c.x);float h0=s.c.y;vec3 la=vec3(-sin(s.f1.x),cos(s.f1.x),0.);float nv=sat(dot(s.n,s.v)),chg=mix(s.f0.z,s.f0.w,ic)*.62,cor=mix(s.f0.x,s.f0.y,ic),ao=s.x.w*s.x.w;vec3 HOT=mix(vec3(2.5,.40,.035),vec3(.055,.40,2.4),ic),WHT=mix(vec3(3.4,1.75,.45),vec3(1.0,2.4,3.8),ic),RT=mix(vec3(.060,.024,.026),vec3(.026,.024,.080),ic),CRN=mix(vec3(.640,.555,.520),vec3(.430,.475,.680),ic);`;
   /* the world his gold and glaze mirror: a lilac night, two soft windows, a wall of fire on his fire side and a wall of ice on the other */
   const ENV = `vec3 rr=reflect(-s.v,s.n);float up=rr.z,sd0=dot(rr,la);vec3 E=mix(vec3(.018,.012,.028),vec3(.15,.14,.27),sm(-.2,.95,up));float fv=1.-.72*abs(dot(la,s.v));E+=(vec3(1.3,.36,.06)*sm(.30,1.,sd0)+vec3(.08,.36,1.3)*sm(.30,1.,-sd0))*.58*fv;float wd=dot(rr,normalize(vec3(-.50,.42,.76))),st0=dot(rr,vec3(.643,.766,0.));vec3 W=vec3(1.15,1.1,1.22)*(sm(.74,.93,wd)*((1.-sm(.045,.085,abs(st0)))*2.6+(1.-sm(.016,.045,abs(st0-.20)))*1.4)+sm(.60,.98,wd)*.16);float fre=pow(1.-nv,4.);`;
