@@ -312,7 +312,7 @@ const GABRIEL_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0; const OWN = new Set();
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Gabriel GL: ' + String(e && e.message || e)); } catch (e2) {} };
   const flag = k => { try { return typeof window !== 'undefined' ? window[k] : null; } catch (e) { return null; } };
-  /* v665 HD: the new body (31u2, GABRIEL_HD) stands before this one wherever it can be drawn; null: this model, as ever */
+  /* v666 HD: the new body (31u2, GABRIEL_HD) stands before this one wherever it can be drawn; null: this model, as ever */
   const HDX = () => { const h = typeof GABRIEL_HD !== 'undefined' ? GABRIEL_HD : null; return h && h.on() ? h : null; };
   function usable() { return !!HDX() || usable0(); }
   function usable0() {
@@ -772,9 +772,9 @@ const GABRIEL_GL = (() => {
   }
   const NOPUT = () => null;
   function solve(x, y, size, S, opts) { try { return solve0(S, x, y, size, opts || {}, NOPUT, null, !!(opts && opts.lod)); } catch (e) { return null; } }
-  /* v665 HD: every part's place, handed to put(name, ix, R, T, scale, op) as the pass above gets them, and the anchors: the new body (31u1) is posed from these */
+  /* v666 HD: every part's place, handed to put(name, ix, R, T, scale, op) as the pass above gets them, and the anchors: the new body (31u1) is posed from these */
   const parts = (S, x, y, size, opts, put) => solve0(S, x, y, size, opts || {}, put, null, false);
-  function draw(c, x, y, size, S, opts) { if (!S || !usable()) return null; { const h = HDX(), r = h ? h.draw(c, x, y, size, S, opts || {}) : null; if (r) return r; } /* v665 HD */ if (!usable0()) return null; return pass(c, S, x, y, size, opts || {}, null); }
+  function draw(c, x, y, size, S, opts) { if (!S || !usable()) return null; { const h = HDX(), r = h ? h.draw(c, x, y, size, S, opts || {}) : null; if (r) return r; } /* v666 HD */ if (!usable0()) return null; return pass(c, S, x, y, size, opts || {}, null); }
   function drawSpectral(c, x, y, size, S, opts) { if (!S || !usable0()) return null; const S2 = S._sp || (S._sp = {}); for (const k2 in S) if (k2 !== '_gb' && k2 !== '_sp') S2[k2] = S[k2]; if (S.legsFold == null) S2.legsFold = 1; return pass(c, S2, x, y, size, opts || {}, true); }
   const anchors = S => (S && S._gb && S._gb.out) || null;
   const STILLS = {};
@@ -782,7 +782,7 @@ const GABRIEL_GL = (() => {
     o = o || {}; if (!usable()) return false;
     const ip = o.inst && o.inst.gbS; let S = ip;
     if (!S) { const key = 'k' + k; S = STILLS[key] || (STILLS[key] = idle(k === 3 ? 7 : k === 2 ? 4 : 1, 0)); S.t = t || 0; S.face = FACE0 + (o.flip ? -0.3 : 0); }
-    const hd = HDX(); if (hd && !ip) { if (o.yaw != null) S.face = FACE0 + Math.max(-0.5, Math.min(0.5, o.yaw - 0.42)); S.wing = 1; } const h1 = hd && hd.draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, lift: ip ? 0 : [0, 0.62, 0.84, 1][k] || 1, ws: ip ? undefined : [0, 0.62, 0.69, 0.75][k] || 0.75 }); /* v665 HD: (on the menus' cards the wings are held high) */ if (!h1 && !usable0()) return false;
+    const hd = HDX(); if (hd && !ip) { if (o.yaw != null) S.face = FACE0 + Math.max(-0.5, Math.min(0.5, o.yaw - 0.42)); S.wing = 1; } const h1 = hd && hd.draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, lift: ip ? 0 : [0, 0.62, 0.84, 1][k] || 1, ws: ip ? undefined : [0, 0.62, 0.69, 0.75][k] || 0.75 }); /* v666 HD: (on the menus' cards the wings are held high) */ if (!h1 && !usable0()) return false;
     const r = h1 || pass(c, S, x, y, size, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, full: !ip, bloom: ip ? 0.33 : 1 }, null);   // (in the fight a third of the bloom)
     if (o.inst && ip) o.inst.gbOut = r;
     if (r && !r.hd && !ip && o.light !== false && size >= 60) lights(c, r, S, o.alpha == null ? 1 : o.alpha);
@@ -790,7 +790,7 @@ const GABRIEL_GL = (() => {
   }
   /* the model's own glows on the shared GPU painter: the halo's light, the heart's pulse, the eyes, the mask's slit */
   function lights(c, r, S, al) {
-    if (r && r.hd) return true;   /* v665 HD: (the new body carries its own light: these only hazed it) */
+    if (r && r.hd) return true;   /* v666 HD: (the new body carries its own light: these only hazed it) */
     try { const N = typeof self !== 'undefined' && self.NIDHOGG_MOVES, F = N && N.FGFX; if (!F || !F.usable() || !r || !r.heart) return false; al = al == null ? 1 : al;
       const hp = S && S.heartPulse != null ? cl(S.heartPulse) : 0.5, u = r.unit || 1, lo = lowFx(), tt = nowMs() / 1000;
       F.flush(c); const Q = F.begin(c, null);
@@ -831,7 +831,7 @@ const GABRIEL_GL = (() => {
   }
   const own = m => { if (m) OWN.add(m); return m; };
   if (typeof window !== 'undefined') setTimeout(() => { try { if (!HDX()) warm0(); } catch (e) {} }, 2600);   // (prepared at load, in idle time)
-  return { hq, ok: usable, usable, get hd() { return !!HDX(); }, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v665 HD: for a loading screen */, warm, ensure, step, ready: () => !!(D && D.ready) || !!(DL && DL.ready), LODPX, draw, solve, parts, anchors, drawSpectral, drawParts, drawAnima, lights, free: release, release, gpuCount, own, idle, idlePose: idle,
+  return { hq, ok: usable, usable, get hd() { return !!HDX(); }, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v666 HD: for a loading screen */, warm, ensure, step, ready: () => !!(D && D.ready) || !!(DL && DL.ready), LODPX, draw, solve, parts, anchors, drawSpectral, drawParts, drawAnima, lights, free: release, release, gpuCount, own, idle, idlePose: idle,
     H: { heart2, heartGem, rail, plate, sweep, bring, hrt }, HEIGHT, FACE0, YAWLIM, MT, WS, STATS, RES, get nv() { return D ? D.nv : 0; }, get nt() { return D ? D.nt : 0; }, get ntL() { return DL ? DL.nt : 0; }, get off() { return NOGL; }, meshes: lo => { const d = lo ? DL : D; return (d && d.M) || null; } };
 })();
 if (typeof self !== 'undefined') self.GABRIEL_GL = GABRIEL_GL;

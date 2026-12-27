@@ -2916,22 +2916,23 @@ GAMES.dungeon = {
       }
     }
     const gzE = { sx, sy, T: 1, W: 1, H: 1, t: 0, g };   /* v651: (36b's view of the frame) */
-    function drawZones(c, enemyPass) {
-      const T = Tz(); if (!enemyPass) { gzE.T = T; gzE.W = api.W; gzE.H = api.H; gzE.t = g.t; gzE.g = g; } const GZ = !enemyPass && self.GZONES ? GZONES.draw(c, 0, zones, gzE) : false;   /* v651: burning ground, poison, the vortex as real stuffs, one field however many overlap (36b): what it takes is passed by below */
+    function paintTell(c, z, T) { const X = sx(z.x), Y = sy(z.y), u = z.max ? clamp(1 - z.life / z.max, 0, 1) : 0;   /* v665 LY: (a function of its own: over an Anima's floor) */
+      if (z.own === 'pet') return;   // (the pet's own attacks show no target marker: warnings are for dodging, and nobody dodges their own blow)
+      if (z.drawn && z.drawn()) return;   // v404 EM: its maker paints it (glow on the GPU: the evil Cocopets' tells, 20zz9)
+      const col = TELL_RED, pulse = 0.25 + 0.2 * Math.sin(g.t * 20);   // v621 FH: every attack tell red, at 0.6 of its old opacity (12b)
+      c.save(); c.globalAlpha = (z.own === 'enemy' ? 0.4 : 0.6) * TELL_K;
+      if (z.shape === 'line') { c.translate(X, Y); c.rotate(z.a); c.fillStyle = hexA(col, 0.14 + u * 0.22); c.fillRect(0, -z.w * T / 2, z.len * T, z.w * T); c.strokeStyle = hexA(col, 0.6 + pulse); c.lineWidth = 2; c.setLineDash([8, 6]); c.strokeRect(0, -z.w * T / 2, z.len * T, z.w * T); c.setLineDash([]); c.fillStyle = hexA(col, 0.38); c.fillRect(0, -z.w * T / 2, z.len * T * u, z.w * T); for (let i = 1; i < 4; i++) { const ax = ((i / 4 + g.t * 0.8) % 1) * z.len * T; c.fillStyle = hexA('#FFFFFF', 0.35); c.beginPath(); c.moveTo(ax + 6, 0); c.lineTo(ax - 4, -z.w * T * 0.25); c.lineTo(ax - 4, z.w * T * 0.25); c.fill(); } }
+      else if (z.shape === 'cone') { c.translate(X, Y); c.rotate(z.a); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, z.len * T, -z.spread, z.spread); c.closePath(); c.fillStyle = hexA(col, 0.15 + u * 0.28); c.fill(); c.strokeStyle = hexA(col, 0.75); c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, z.len * T * u, -z.spread, z.spread); c.closePath(); c.fillStyle = hexA(col, 0.25); c.fill(); }
+      else { c.beginPath(); c.arc(X, Y, z.r * T, 0, 6.283); c.fillStyle = hexA(col, 0.12 + u * 0.18); c.fill(); c.strokeStyle = hexA(col, 0.6 + pulse); c.lineWidth = 2.5; c.stroke(); c.beginPath(); c.arc(X, Y, z.r * T * u, 0, 6.283); c.fillStyle = hexA(col, 0.28); c.fill(); if (z.r > 1.6) { c.strokeStyle = hexA(col, 0.4); c.lineWidth = 1.5; c.beginPath(); c.arc(X, Y, z.r * T * 0.6, g.t * 3, g.t * 3 + 1.5); c.stroke(); c.beginPath(); c.arc(X, Y, z.r * T * 0.6, g.t * 3 + 3.14, g.t * 3 + 4.64); c.stroke(); } }
+      c.restore(); }
+    function drawZones(c, enemyPass, part) {   /* v665 LY: part: 1 all but the warnings, 2 the warnings alone */
+      const T = Tz(); if (part === 2) { for (const z of zones) if (z.kind === 'warn') paintTell(c, z, T); return; } if (!enemyPass) { gzE.T = T; gzE.W = api.W; gzE.H = api.H; gzE.t = g.t; gzE.g = g; } const GZ = !enemyPass && self.GZONES ? GZONES.draw(c, 0, zones, gzE) : false;   /* v651: burning ground, poison, the vortex as real stuffs, one field however many overlap (36b): what it takes is passed by below */
       if (enemyPass && self.GZONES) GZONES.late(c);   /* v651: the fire's light on whoever stands about */
       const zq = !enemyPass && zones.some(z => (z.kind === 'fire' || z.kind === 'vortex') && !(GZ && z.gzOk)) ? dqBegin(c) : null;   // (v354: burning ground and the rift on the GPU)
       for (const z of zones) {
         const X = sx(z.x), Y = sy(z.y), u = z.max ? clamp(1 - z.life / z.max, 0, 1) : 0;
         if (z.kind === 'warn') {
-          if (enemyPass) continue;   // every warning is painted on the ground, under the pets and monsters, and kept faint
-          if (z.own === 'pet') continue;   // (the pet's own attacks show no target marker: warnings are for dodging, and nobody dodges their own blow)
-          if (z.drawn && z.drawn()) continue;   // v404 EM: its maker paints it (glow on the GPU: the evil Cocopets' tells, 20zz9)
-          const col = TELL_RED, pulse = 0.25 + 0.2 * Math.sin(g.t * 20);   // v621 FH: every attack tell red, at 0.6 of its old opacity (12b)
-          c.save(); c.globalAlpha = (z.own === 'enemy' ? 0.4 : 0.6) * TELL_K;
-          if (z.shape === 'line') { c.translate(X, Y); c.rotate(z.a); c.fillStyle = hexA(col, 0.14 + u * 0.22); c.fillRect(0, -z.w * T / 2, z.len * T, z.w * T); c.strokeStyle = hexA(col, 0.6 + pulse); c.lineWidth = 2; c.setLineDash([8, 6]); c.strokeRect(0, -z.w * T / 2, z.len * T, z.w * T); c.setLineDash([]); c.fillStyle = hexA(col, 0.38); c.fillRect(0, -z.w * T / 2, z.len * T * u, z.w * T); for (let i = 1; i < 4; i++) { const ax = ((i / 4 + g.t * 0.8) % 1) * z.len * T; c.fillStyle = hexA('#FFFFFF', 0.35); c.beginPath(); c.moveTo(ax + 6, 0); c.lineTo(ax - 4, -z.w * T * 0.25); c.lineTo(ax - 4, z.w * T * 0.25); c.fill(); } }
-          else if (z.shape === 'cone') { c.translate(X, Y); c.rotate(z.a); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, z.len * T, -z.spread, z.spread); c.closePath(); c.fillStyle = hexA(col, 0.15 + u * 0.28); c.fill(); c.strokeStyle = hexA(col, 0.75); c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, z.len * T * u, -z.spread, z.spread); c.closePath(); c.fillStyle = hexA(col, 0.25); c.fill(); }
-          else { c.beginPath(); c.arc(X, Y, z.r * T, 0, 6.283); c.fillStyle = hexA(col, 0.12 + u * 0.18); c.fill(); c.strokeStyle = hexA(col, 0.6 + pulse); c.lineWidth = 2.5; c.stroke(); c.beginPath(); c.arc(X, Y, z.r * T * u, 0, 6.283); c.fillStyle = hexA(col, 0.28); c.fill(); if (z.r > 1.6) { c.strokeStyle = hexA(col, 0.4); c.lineWidth = 1.5; c.beginPath(); c.arc(X, Y, z.r * T * 0.6, g.t * 3, g.t * 3 + 1.5); c.stroke(); c.beginPath(); c.arc(X, Y, z.r * T * 0.6, g.t * 3 + 3.14, g.t * 3 + 4.64); c.stroke(); } }
-          c.restore();
+          if (!enemyPass && part !== 1) paintTell(c, z, T);   // every warning is painted on the ground, under the pets and monsters, and kept faint
           continue;
         }
         if (enemyPass) {
@@ -3356,7 +3357,7 @@ GAMES.dungeon = {
           c.restore(); HUD_OBJ.x = px0; HUD_OBJ.y = py0; HUD_OBJ.w = pw; HUD_OBJ.h = ph; HUD_OBJ.W = W; HUD_OBJ.H = H; HUD_OBJ.on = true; HUD_OBJ.t = typeof performance !== 'undefined' ? performance.now() : 0;
         } else HUD_OBJ.on = false; }
       const bossUp = g.boss && !g.boss.dead, sleeping = bossUp && g.boss.act === 'sleep';
-      if ((!bossUp || sleeping) && left.length && (sleeping || left.length <= 8) && !left.some(m => !m.boss && Math.abs(sx(m.x) - W / 2) < W / 2 && Math.abs(sy(m.y) - H / 2) < H / 2)) {
+      if (!(AN && AN.skyLit && AN.skyLit() > 0.25) /* v665: (not across an Anima's heavens) */ && (!bossUp || sleeping) && left.length && (sleeping || left.length <= 8) && !left.some(m => !m.boss && Math.abs(sx(m.x) - W / 2) < W / 2 && Math.abs(sy(m.y) - H / 2) < H / 2)) {
         const t = sleeping ? g.boss : g.gremlin && !g.gremlin.dead ? g.gremlin : nearestMon(me.x, me.y, 99); if (t) { const a = Math.atan2(t.y - me.y, t.x - me.x), rr = Math.min(W, H) * 0.36; c.save(); c.translate(W / 2 + Math.cos(a) * rr, H / 2 + Math.sin(a) * rr); c.rotate(a); c.globalAlpha = 0.65 + 0.3 * Math.sin(g.t * 6); c.fillStyle = t.boss ? '#FF5C5C' : t.type === 'gremlin' ? '#9BD15E' : '#FF7A8A'; c.beginPath(); c.moveTo(14, 0); c.lineTo(-8, -10); c.lineTo(-3, 0); c.lineTo(-8, 10); c.closePath(); c.fill(); c.restore(); c.globalAlpha = 1; }
       }
       if (FD) FD.drawHud(c, W);
@@ -3469,6 +3470,18 @@ GAMES.dungeon = {
     }
     // (a test can time the frame's pieces: with g.prof set, each piece is flushed and its time added there)
     function profPieces(c) { const P = g.prof, fl = g.profNoFlush ? () => {} : () => c.getImageData(0, 0, 1, 1); fl(); let t0 = performance.now(); return k => { fl(); const t = performance.now(); P[k] = (P[k] || 0) + t - t0; t0 = t; }; }
+    /* v665 LY (the user, of an Anima's attacks: "sometimes their attacks are behind environmental layers, fix that"): what stands in the land (props, trees, pots, shrines, doors) is seen through (0.26) while an Anima or
+       what it lays on the floor is behind it, as it already is while the pet is, and gone while a staged ultimate's heavens cover the place. How large a thing is seen is measured once, from its own pictures as they are drawn */
+    const VEIL = (() => { const M = new WeakMap(), K = new Map(); let now = 0, dt = 0;
+      const spy = (c, o, e) => { const T = Tz(), B = o.b = [1e9, 1e9, -1e9, -1e9], ox = e.x === +e.x ? sx(e.x) : sx(0), oy = e.y === +e.y ? sy(e.y) : sy(0), f0 = c.drawImage; o.own = Object.prototype.hasOwnProperty.call(c, 'drawImage') ? f0 : null;
+        c.drawImage = function (im, a, b, w, h, x, y, w2, h2) { try { if (c.globalAlpha > 0.3 && c.globalCompositeOperation === 'source-over') { const m = c.getTransform(), nine = x !== undefined, X0 = nine ? x : a, Y0 = nine ? y : b, W0 = nine ? w2 : w === undefined ? im.width : w, H0 = nine ? h2 : h === undefined ? im.height : h;
+          for (let i = 0; i < 4; i++) { const px = X0 + (i & 1 ? W0 : 0), py = Y0 + (i & 2 ? H0 : 0), qx = ((m.a * px + m.c * py + m.e - snE) / snK - ox) / T, qy = ((m.b * px + m.d * py + m.f - snF) / snK - oy) / T; if (qx < B[0]) B[0] = qx; if (qy < B[1]) B[1] = qy; if (qx > B[2]) B[2] = qx; if (qy > B[3]) B[3] = qy; } } } catch (er) {} return arguments.length === 3 ? f0.call(c, im, a, b) : arguments.length === 5 ? f0.call(c, im, a, b, w, h) : f0.apply(c, arguments); }; };
+      let rk = 0; return { begin(LY) { dt = clamp(g.t - now, 0, 0.1) || (g.t === now ? 0.016 : 0); now = g.t; rk += ((LY.all > 0.02 && me.inv > 0.35 ? LY.all : 0) - rk) * Math.min(1, dt * 9); }, /* how far what hangs over the land (a trap on its rope) is gone: only as long as the pet cannot be hurt */ over: LY => (LY ? rk : 0),
+        of(c, kind, e, LY) { if (!e || typeof e !== 'object' || !(kind === 1 || kind === 2 || kind === 3 || kind === 7 || (kind === 11 && !e.hdOwn && !/trap/i.test(e.kind || '')))) return null;
+          let o = M.get(e); if (!o) { const id = kind === 11 && e.x === +e.x ? `${e.kind || ''}|${e.x.toFixed(2)}|${(+e.y).toFixed(2)}` : null; /* (some parts make their things anew each frame) */ o = id && K.get(id); if (!o) { o = { a: 1, b: null, spied: false }; if (id) { if (K.size > 500) K.clear(); K.set(id, o); } } M.set(e, o); }
+          let to = 1; if (LY.all > 0.02) to = 1 - LY.all; else if (o.b) { const x = e.x === +e.x ? e.x : 0, y = e.y === +e.y ? e.y : 0, b = o.b; let h = b[3] - b[1]; if (h > 0.55) { const x0 = x + b[0] * 0.8, x1 = x + b[2] * 0.8, y0 = y + b[1] * 0.92, y1 = y + Math.min(b[3], 0.15); for (const q of LY.boxes) if (y > q[4] && x1 > q[0] && x0 < q[2] && y1 > q[1] && y0 < q[3]) { to = 0.26; break; } } }
+          o.a += (to - o.a) * Math.min(1, dt * (LY.all > 0.02 ? 14 : 9)); if (Math.abs(to - o.a) < 0.012) o.a = to; if (!o.spied) { o.spied = true; o.spy = true; spy(c, o, e); } return o; },
+        end(c, e, o) { if (!o.spy) return; o.spy = false; if (o.own) c.drawImage = o.own; else delete c.drawImage; o.own = null; if (o.b[2] < o.b[0]) o.b = [-0.6, -1.4, 0.6, 0.1]; } }; })();
     function draw(c) {
       if (typeof EARTH_HD !== 'undefined' && EARTH_HD) EARTH_HD.frame();   /* v647 HD */
       const W = api.W, H = api.H, PF = g.prof ? profPieces(c) : null;
@@ -3480,8 +3493,10 @@ GAMES.dungeon = {
       drawWorld(c); if (FR && FR.lay) FR.lay(c); /* FA: light and mist lying on the forest's ground, under every warning */ if (PF) PF('world');
       if (ELEM) ELEM.draw(c, 'floor');   /* v450 MD: an elemental move's own floor (Moby Dick's ocean), under every warning, trap and pickup */
       // fog over the unexplored
-      drawZones(c, false);
-      if (AN && AN.drawUnder) AN.drawUnder(c);   /* v646 HD: an Anima's fire, sky and rings on the floor, under every warning */
+      const LY = AN && AN.layers ? AN.layers() : null;   /* v665 LY: an Anima is there: the land's own ground (hedges, rims, undergrowth) first, then what the Anima lays on the floor, then every warning */
+      if (LY) { VEIL.begin(LY); if (RIFT && RIFT.land) RIFT.land(c); }
+      drawZones(c, false, LY ? 1 : 0);
+      if (AN && AN.drawUnder) AN.drawUnder(c); if (LY) drawZones(c, false, 2);   /* v646 HD: an Anima's fire, sky and rings on the floor, under every warning */
       if (FD) FD.drawGround(c);
       if (RX) RX.drawGround(c); if (RES) RES.drawGround(c);
       if (typeof BREAK_FX !== 'undefined') BREAK_FX.drawGround(c);   // v388 D: rubble, settled pieces, shadows
@@ -3530,6 +3545,7 @@ GAMES.dungeon = {
       const rollOn = rollActive();   /* v571 R13: surfaces of other orientations (Rift 13's ceilings and walls): each thing drawn upright on its own surface */
       for (const [, kind, e] of ents) {
         let rw = false; if (rollOn) { const ex = kind === 5 ? me.x : e.x, ey = kind === 5 ? me.y : e.y; if (ex != null) { const ang = kind === 5 ? petSurf() : surfAng(ex, ey);   /* (v578) the world is already turned by -roll: a thing on surface θ turns by θ, so it stands upright once the camera has rolled onto its surface */ if (Math.abs(ang) > 1e-3) { rw = true; const X = sx(ex), Y = sy(ey); c.save(); c.translate(X, Y); c.rotate(ang); c.translate(-X, -Y); } } }
+        const see = LY && VEIL.of(c, kind, e, LY); if (see) { if (see.a < 0.015) { if (rw) c.restore(); continue; } if (see.a < 1) { c.save(); c.globalAlpha *= see.a; } }   /* v665 LY: scenery in front of an Anima or of what it does is seen through */
         if (kind === 1) drawProp(c, e);
         else if (kind === 2) drawPot(c, e);
         else if (kind === 3) drawShrine(c, e);
@@ -3543,10 +3559,11 @@ GAMES.dungeon = {
         else if (kind === 12) { c.save(); e.drawEnt(c, e); c.restore(); }
         else if (kind === 13) { c.save(); try { WEAP.drawEnt(c, e); } catch (err) {} c.restore(); }
         else { c.save(); c.globalAlpha = 0.6; blitSized(c, glowSprite(e.color), sx(e.x) - TS * 0.8, sy(e.y) - TS * 1.2, TS * 1.6, TS * 1.6); const br = Math.sin(g.t * 2.4 + e.s) * 0.025; api.pet(c, sx(e.x), sy(e.y) + TS * 0.18, TS * 0.9 * SIZE, petSnapF ? { flip: me.face < 0, snap: petSnapF, sx: 1 + br, sy: 1 - br } : { flip: me.face < 0, face: 'happy' }); c.restore(); }
+        if (see && see.a < 1) c.restore(); if (see) VEIL.end(c, e, see);
         if (rw) c.restore();
       }
       petSnapF = null;
-      if (self.RELICS) RELICS.over(c, sx, sy, Tz(), g.t);   /* v398 PR: the shrines' and power stones' light in one GPU pass, their bursts */
+      if (self.RELICS && !(LY && LY.all > 0.9)) RELICS.over(c, sx, sy, Tz(), g.t);   /* v398 PR: the shrines' and power stones' light in one GPU pass, their bursts */
       if (g.exitIn) drawPetSwallowed(c);   /* (v388 E) over whatever stands at the door (a stage's own door art, beside its exit), going dark in it */
       if (typeof BREAK_FX !== 'undefined') BREAK_FX.drawWorld(c);   // v388 D: a breaking object's pre-crack and its flying pieces
       if (PF) PF('ents');
@@ -3554,13 +3571,15 @@ GAMES.dungeon = {
       if (FD) FD.drawFx(c);
       if (RX) RX.drawFx(c); if (STAR) { dqBegin(c); try { STAR.draw(c); } finally { dqEnd(c); } } if (ELEM) ELEM.draw(c); if (g.swOut || me.swIn) drawSwap(c);   /* (v354: the star moves' own drawing may add to the GPU pass: X.gq()) */
       // wall torches and candle flames
-      for (const t of M.lights) { if (Math.abs(t.x - cam.x) > 14 || Math.abs(t.y - cam.y) > 18 || !isExp(t.x, t.y + 1)) continue; const X = sx(t.x), Y = sy(t.y - (t.kind === 'torch' ? 0.1 : 0)), T = Tz(), f = Math.sin(g.t * 9 + t.ph) * 0.15; if (t.kind === 'torch') { c.fillStyle = '#5A4632'; c.fillRect(X - T * 0.05, Y, T * 0.1, T * 0.28); c.fillStyle = '#FF9F43'; c.beginPath(); c.ellipse(X, Y - T * 0.06, T * 0.1, T * (0.17 + f * 0.1), 0, 0, 6.283); c.fill(); c.fillStyle = '#FFE37A'; c.beginPath(); c.ellipse(X, Y - T * 0.02, T * 0.05, T * 0.09, 0, 0, 6.283); c.fill(); } else if (t.kind === 'neon') { c.fillStyle = '#1C2438'; c.fillRect(X - T * 0.3, Y - T * 0.02, T * 0.6, T * 0.12); c.fillStyle = `rgba(77,240,255,${0.75 + 0.25 * Math.sin(g.t * 6 + t.ph)})`; c.fillRect(X - T * 0.25, Y + T * 0.01, T * 0.5, T * 0.06); } else if (t.kind === 'brazier' || t.kind === 'candles') { const fy = Y - T * (t.kind === 'brazier' ? 0.62 : 0.98); [-1, 0, 1].forEach(i => { if (t.kind === 'brazier' && i) return; const fx = X + i * T * 0.3; c.fillStyle = '#FF9F43'; c.beginPath(); c.ellipse(fx, fy - T * 0.12, T * (t.kind === 'brazier' ? 0.22 : 0.06), T * ((t.kind === 'brazier' ? 0.3 : 0.1) + f * 0.08), 0, 0, 6.283); c.fill(); c.fillStyle = '#FFE37A'; c.beginPath(); c.ellipse(fx, fy - T * 0.06, T * (t.kind === 'brazier' ? 0.1 : 0.03), T * (t.kind === 'brazier' ? 0.15 : 0.05), 0, 0, 6.283); c.fill(); }); } }
+      const LK = LY && LY.all > 0.02 ? 1 - LY.all : 1; if (LK < 1) { c.save(); c.globalAlpha = LK; }   /* v665 LY */
+      if (LK > 0.02) for (const t of M.lights) { if (Math.abs(t.x - cam.x) > 14 || Math.abs(t.y - cam.y) > 18 || !isExp(t.x, t.y + 1)) continue; const X = sx(t.x), Y = sy(t.y - (t.kind === 'torch' ? 0.1 : 0)), T = Tz(), f = Math.sin(g.t * 9 + t.ph) * 0.15; if (t.kind === 'torch') { c.fillStyle = '#5A4632'; c.fillRect(X - T * 0.05, Y, T * 0.1, T * 0.28); c.fillStyle = '#FF9F43'; c.beginPath(); c.ellipse(X, Y - T * 0.06, T * 0.1, T * (0.17 + f * 0.1), 0, 0, 6.283); c.fill(); c.fillStyle = '#FFE37A'; c.beginPath(); c.ellipse(X, Y - T * 0.02, T * 0.05, T * 0.09, 0, 0, 6.283); c.fill(); } else if (t.kind === 'neon') { c.fillStyle = '#1C2438'; c.fillRect(X - T * 0.3, Y - T * 0.02, T * 0.6, T * 0.12); c.fillStyle = `rgba(77,240,255,${0.75 + 0.25 * Math.sin(g.t * 6 + t.ph)})`; c.fillRect(X - T * 0.25, Y + T * 0.01, T * 0.5, T * 0.06); } else if (t.kind === 'brazier' || t.kind === 'candles') { const fy = Y - T * (t.kind === 'brazier' ? 0.62 : 0.98); [-1, 0, 1].forEach(i => { if (t.kind === 'brazier' && i) return; const fx = X + i * T * 0.3; c.fillStyle = '#FF9F43'; c.beginPath(); c.ellipse(fx, fy - T * 0.12, T * (t.kind === 'brazier' ? 0.22 : 0.06), T * ((t.kind === 'brazier' ? 0.3 : 0.1) + f * 0.08), 0, 0, 6.283); c.fill(); c.fillStyle = '#FFE37A'; c.beginPath(); c.ellipse(fx, fy - T * 0.06, T * (t.kind === 'brazier' ? 0.1 : 0.03), T * (t.kind === 'brazier' ? 0.15 : 0.05), 0, 0, 6.283); c.fill(); }); } }
+      if (LK < 1) c.restore();
       if (PF) PF('powers');
       drawOverlay(c); if (PF) PF('overlay');
       if (ELEM) ELEM.draw(c, 'sky');   /* v451 TM: an elemental move's own light in the sky, over the darkness and the fog (Tiamat, a dragon of lightning), under the monsters' shots and rings */
       c.save(); c.globalCompositeOperation = 'lighter';
       for (const m of mons) { if (m.dead || m.boss || hyp(m.x - me.x, m.y - me.y) < 6 || !isExp(m.x, m.y) || !(F.dark > 0.3)) continue; const X = sx(m.x), Y = sy(m.y) - m.r * TS * 0.15; c.fillStyle = '#FF5C5C'; c.globalAlpha = 0.85; c.beginPath(); c.arc(X - m.r * TS * 0.32, Y, 2.4, 0, 6.283); c.arc(X + m.r * TS * 0.32, Y, 2.4, 0, 6.283); c.fill(); c.globalAlpha = 1; }
-      for (const t of M.lights) { if (Math.abs(t.x - cam.x) > 14 || Math.abs(t.y - cam.y) > 18 || !isExp(t.x, t.y + 1)) continue; const s = TS * (t.kind === 'torch' ? 0.55 : 0.75) * (1 + 0.1 * Math.sin(g.t * 13 + t.ph)); c.globalAlpha = 0.55; blitSized(c, glowSprite(t.color || '#FF9F43'), sx(t.x) - s, sy(t.y - (t.kind === 'torch' ? 0.2 : 0.7)) - s, s * 2, s * 2); }
+      for (const t of M.lights) { if (Math.abs(t.x - cam.x) > 14 || Math.abs(t.y - cam.y) > 18 || !isExp(t.x, t.y + 1)) continue; const s = TS * (t.kind === 'torch' ? 0.55 : 0.75) * (1 + 0.1 * Math.sin(g.t * 13 + t.ph)); c.globalAlpha = 0.55 * LK; blitSized(c, glowSprite(t.color || '#FF9F43'), sx(t.x) - s, sy(t.y - (t.kind === 'torch' ? 0.2 : 0.7)) - s, s * 2, s * 2); }
       c.globalAlpha = 1;
       if (PF) PF('glows');
       dqBegin(c);
@@ -3645,7 +3664,7 @@ GAMES.dungeon = {
       if (rolled) c.restore();
       if (typeof AF_ART !== 'undefined' && AF_ART && AF_ART.tock) AF_ART.tock();   /* v651 */
       if (!(RIFT && RIFT.hideHud && RIFT.hideHud())) drawHUD(c); if (PF) PF('hud');   /* (v388 R: the sealing plays without the HUD) */
-      if (RIFT) RIFT.drawOver(c);
+      { const k = 1 - VEIL.over(LY); if (k < 1) { c.save(); c.globalAlpha = k; } if (RIFT && k > 0.02) RIFT.drawOver(c); if (k < 1) c.restore(); }   /* v665 LY: (what hangs over the land hangs behind an Anima's heavens too: the pet cannot be hurt under them) */
       drawBanners(c); if (PF) PF('banners');
     }
     prewarm();

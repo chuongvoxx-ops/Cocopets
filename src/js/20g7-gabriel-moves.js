@@ -41,7 +41,7 @@ const GABRIEL_MOVES = (() => {
   };
   const COL = { pink: '#FF6FB5', rose: '#FF9BD2', blush: '#FFD3EA', mag: '#FF2E9A', gold: '#FFC86B', pearl: '#FFF4FA', white: '#FFFFFF' };
   const lowFx = () => !!(typeof st !== 'undefined' && st && st.lowFx);
-  let NTH = 0;   // v665 HD
+  let NTH = 0;   // v666 HD
   const GLG = () => (typeof GABRIEL_GL !== 'undefined' ? GABRIEL_GL : null);
   /* ---- the painter's pictures (pure: Q an open FGFX batch, screen px; kinds 690..699 in 20k6h, their documentation here; 690, 692, 696,
      698, 699 laid over, the rest added light):
@@ -81,7 +81,7 @@ const GABRIEL_MOVES = (() => {
     const sfx = n => { try { if (X.sfx && X.sfx[n]) X.sfx[n](); } catch (e) {} };
     const FX = [], MARK = new Set();
     let RS = ((Math.random() * 2147483645) | 0) + 1; const rnd = () => (RS = RS * 16807 % 2147483647) / 2147483647;
-    const WHO = 'fight' + (++NTH); let gone = false; setTimeout(() => { try { const G = GLG(); if (G && !gone) G.warm(WHO); } catch (e) {} }, 300);   /* v665 HD: the name this fight holds the new body under (GABRIEL_GL.warm / release) */
+    const WHO = 'fight' + (++NTH); let gone = false; setTimeout(() => { try { const G = GLG(); if (G && !gone) G.warm(WHO); } catch (e) {} }, 300);   /* v666 HD: the name this fight holds the new body under (GABRIEL_GL.warm / release) */
     let released = true, wardOff = null, inc = 0, sanc = null, shield = null, field = null;
     const pwr = a => H.P(a) * CFG.formK[kOf(a) - 1];   // (a floor for the first forms: Gabriel's fight next to the other Zodiac Animas')
     const kOf = a => max(1, min(3, a.k | 0)), LQ = () => (lowFx() ? 0.5 : 1);
@@ -661,12 +661,12 @@ const GABRIEL_MOVES = (() => {
       else if (f.kind === 'conv') { FXP.wave(Q, X0, Y0, Tz * CFG.harv.convR * 1.2, eout(u), sstep(0.3, 0.8, u), 1.2 * (1 - u), 0.1); }
       void parts;
     }
-    /* v665 HD: with the new body the same records are drawn by GABRIEL_FX (31u4); without it by the painter here */
+    /* v666 HD: with the new body the same records are drawn by GABRIEL_FX (31u4); without it by the painter here */
     const HFX = () => { try { return typeof GABRIEL_FX !== 'undefined' && GABRIEL_FX && GABRIEL_FX.on() ? GABRIEL_FX : null; } catch (e) { return null; } }, GR2 = [0, 0], EH = { list: FX, bodies: [], sx, sy, T: 40, t: 0, me, sanc: null, field: null, fieldR: CFG.bloom.fieldR, grace: GR2, kOf, sizeT, staged: a => !!(UL && UL.staged && UL.staged(a)),
       marks: f => { for (const m of MARK) { const n = marksOf(m); if (n && !m.dead) f(sx(m.x), sy(m.y), m.r, n, cl(m.gbJT - g.t)); } } };
     function hdDraw(c, air) { const F = HFX(); if (!F) return false; const L = list(); if (!FX.length && !L.length && !sanc && !field && !MARK.size && !graceN()) return true; EH.bodies = L; EH.T = T(); EH.t = g.t; EH.sanc = sanc && sanc.on ? sanc : null; EH.field = field; GR2[0] = me.dead ? 0 : graceN(); GR2[1] = GR2[0] ? cl(me.gbGraceT - g.t) : 0;
       try { F[air ? 'air' : 'ground'](c, EH); } catch (e) { try { console.warn('Gabriel effects: ' + (e && e.stack || e)); } catch (q) {} } return true; }
-    let laid = false; function drawUnder(c) { if (!HFX()) return; drawGround(c); laid = true; }   /* v665 HD: what lies on the floor lies under every warning (20g drawUnder) */
+    let laid = false; function drawUnder(c) { if (!HFX()) return; drawGround(c); laid = true; }   /* v666 HD: what lies on the floor lies under every warning (20g drawUnder) */
     function drawGround(c) { if (laid) { laid = false; return; }
       if (hdDraw(c, false)) { if (UL) try { UL.drawGround(c, null); } catch (e) {} return; }
       const L = list(); if (!FX.length && !L.length && !sanc && !field && !ulOn()) return;
@@ -780,7 +780,12 @@ const GABRIEL_MOVES = (() => {
     }
     // (a power on demand, aimed as the mind would aim it: for showcases and tests)
     function cast(a, kind, o) { const ab = stOf(a); ab.ready = true; if (ab.act) interrupt(a); if (!H.near(a.x, a.y, 11).length && (kind === 'harv' || kind === 'thr')) return false; start(a, kind, o); return true; }
-    return { warm() { const G = GLG(); if (G && !gone) G.warm(WHO); } /* v665 HD */, drawUnder, staged: a => EH.staged(a), skyLit: () => (UL && UL.skyLit ? UL.skyLit() : 0), tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, addMark, takeMarks, addGrace, cleanse, light, CFG, spear: () => spearMesh(), restoreAll: (rv, hf) => restoreAll(rv, hf), camFocus: () => { try { return UL && UL.cam ? UL.cam() : null; } catch (e) { return null; } },
+    /* v666 LY: what of Gabriel's lies on the floor now, for 20g layers(): add(x, y, how far to each side, how far up the screen), in tiles */
+    const UPG = { seal: [2.7, 1.8], lilies: [2.0, 1.3], pulse: [2.4, 1.8], hwave: [3.7, 2.4], det: [4.6, 3.4], conv: [3.4, 2.6], shards: [1.7, 2.0], gust: [1.9, 1.2], pur: [1.6, 2.2], burst: [1.2, 1.2] };
+    function floor(add) { if (!HFX()) return; for (const f of FX) { const q = UPG[f.kind]; if (!q || f.x == null || f.t < 0 || f.t > f.life * 0.92) continue; add(f.x, f.y, q[0], q[1]); }
+      if (sanc && sanc.on) add(sanc.x, sanc.y, sanc.R, sanc.R * 1.35); if (field) add(field.x, field.y, CFG.bloom.fieldR, CFG.bloom.fieldR * 0.6);
+      for (const a of list()) { const A = a.gb && a.gb.act; if (!A) continue; if (A.kind === 'bloom') add(me.x, me.y, 2.0, 3.0); else if (A.kind === 'thr' && A.sp) { for (const s of A.sp) if (s.st >= 1 && s.st <= 2) add(s.x, s.y, 2.4, 3.2); } else if (A.kind === 'harv' && A.cx != null) add(A.cx, A.cy, 2.0, 2.2); } }
+    return { floor, covers: () => (UL && UL.covers ? UL.covers() : 0), warm() { const G = GLG(); if (G && !gone) G.warm(WHO); } /* v666 HD */, drawUnder, staged: a => EH.staged(a), skyLit: () => (UL && UL.skyLit ? UL.skyLit() : 0), tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, addMark, takeMarks, addGrace, cleanse, light, CFG, spear: () => spearMesh(), restoreAll: (rv, hf) => restoreAll(rv, hf), camFocus: () => { try { return UL && UL.cam ? UL.cam() : null; } catch (e) { return null; } },
       get ul() { return UL; }, get fx() { return FX; }, get marks() { return MARK; }, get sanc() { return sanc; }, get shield() { return shield; }, get field() { return field; }, get inc() { return inc; }, seed: v => { RS = (abs(v | 0) % 2147483646) + 1; } };
   }
   return { create, CFG, BIG, FXP, EVO, HX, HY, COL };

@@ -125,7 +125,8 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
         L.acc += dt; if (L.acc >= SLOW_S) { const sdt = L.acc; L.acc = 0; each('slow', sdt); own(L, sdt); }
         if (L.fade) fadeTick(L, dt);
       },
-      drawGround(c) { each('drawGround', c); },
+      /* v665 LY: the land's own ground first (the crowns, the plants, the decks) while an Anima is there: under what it lays on the floor */ land(c) { for (let i = 0; i < names.length; i++) if (names[i] === 'world' && list[i].drawGround) { safe(names[i], 'drawGround', c); L.landed = true; } return !!L.landed; },
+      drawGround(c) { if (!L.landed) { each('drawGround', c); return; } L.landed = false; for (let i = 0; i < names.length; i++) if (names[i] !== 'world' && list[i].drawGround) safe(names[i], 'drawGround', c); },
       ents() { let out = null; for (let i = 0; i < names.length; i++) if (list[i].ents) { const e = safe(names[i], 'ents'); if (e && e.length) out = out ? out.concat(e) : e; } return out || NONE; },
       drawObj(c, o) { try { if (o && o.draw) o.draw(c); } catch (e) { warn('drawObj', e); } },
       drawOver(c) { each('drawOver', c); each('drawHud', c); if (L.fade) fadeDraw(L, c); },

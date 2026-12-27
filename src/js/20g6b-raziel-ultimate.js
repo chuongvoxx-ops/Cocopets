@@ -90,10 +90,11 @@ const RAZIEL_ULT = (() => {
     let UL = null;
     /* v664 HD: The Book of Two Heavens as the user's sheet has it (31t5 the film, 31t6 what it is made of, 31t7 the stage). While STG is there the stage shows him and everything round him and the camera only
        pans; every rule below goes its old way. It outlives the ultimate: the ground cools after he is gone. Without it (no WebGL2, lowFx) the older drawing below is what is seen */
+    /* v665: a boss that sleeps somewhere on the map (every dungeon floor has one) is no boss's fight: only one that is awake and near has the camera */ const bossOn = () => !!(g.boss && !g.boss.dead && g.boss.act !== 'sleep' && Math.hypot(g.boss.x - me.x, g.boss.y - me.y) < 16);
     let STG = null; const BK = () => { try { return typeof RAZIEL_FX !== 'undefined' && RAZIEL_FX && RAZIEL_FX.on() && typeof RAZIEL_BOOK !== 'undefined' && RAZIEL_BOOK && RAZIEL_BOOK.can() ? RAZIEL_BOOK : null; } catch (e) { return null; } }, staged = a => !!(STG && STG.a === a && STG.t < UT.len + 0.05);
     function stageOff() { if (STG) { try { RAZIEL_BOOK.free(STG.X); } catch (e) {} STG = null; } }
     const stageBad = (n, e) => { try { console.warn('Raziel book ' + n + ': ' + (e && e.stack || e)); } catch (q) {} stageOff(); };
-    function stageOn(J) { stageOff(); const B = BK(), a = J.a; if (!B) return false; try { STG = { a, t: 0, X: B.begin({ x0: a.x, y0: a.y, tx: J.tx, ty: J.ty, side: J.fs, k: J.k, size: H.sizeT ? H.sizeT(a) : 3.66, S: a.rzS, yaw: a.rzOut && a.rzOut.yaw, seed: J.seed, calm: typeof reduceMotion !== 'undefined' && !!reduceMotion, sfx: snd, shake: (p, t) => X.shake(p, t), flash: (p, c) => X.flash(p, c), light: (x, y, r, t) => { if (X.light) X.light(x, y, r, t); } }) }; return true; } catch (e) { stageBad('begin', e); return false; } }
+    function stageOn(J) { stageOff(); const B = BK(), a = J.a; if (!B) return false; try { STG = { a, t: 0, X: B.begin({ me, boss: bossOn(), x0: a.x, y0: a.y, tx: J.tx, ty: J.ty, side: J.fs, k: J.k, size: H.sizeT ? H.sizeT(a) : 3.66, S: a.rzS, yaw: a.rzOut && a.rzOut.yaw, seed: J.seed, calm: typeof reduceMotion !== 'undefined' && !!reduceMotion, sfx: snd, shake: (p, t) => X.shake(p, t), flash: (p, c) => X.flash(p, c), light: (x, y, r, t) => { if (X.light) X.light(x, y, r, t); } }) }; return true; } catch (e) { stageBad('begin', e); return false; } }
     function stageStep(t, dt, st) { if (!STG) return; if (!BK()) { stageOff(); return; } STG.t = t; try { RAZIEL_BOOK.step(STG.X, t, dt, st); } catch (e) { stageBad('step', e); return; } if (t >= STG.X.end) stageOff(); }
     const stageEnv = c => ({ c, sx, sy, T: T(), W: X.W ? X.W() : 390, H: X.H ? X.H() : 844, me });
     function stageDraw(c, air) { if (STG) try { RAZIEL_BOOK[air ? 'air' : 'ground'](stageEnv(c), STG.X); } catch (e) { stageBad('draw', e); } return !!STG; }
@@ -458,7 +459,8 @@ const RAZIEL_ULT = (() => {
     }
     /* prewarm: the picture caches and the painter's program before the summon needs them */
     function warm() { skyPic(); vigPic(); try { const N = NMv(); if (N && N.FGFX) N.FGFX.usable(); } catch (e) {} }
-    return { staged, skyLit: () => (STG ? RAZIEL_BOOK.lit(STG.X) : 0), camFocus: () => (!STG || (g.boss && !g.boss.dead) ? null : RAZIEL_BOOK.focus(STG.X, me)), get stage() { return STG; } /* v664 HD */, start, update, drawGround, drawFx, drawCine, active, stop, warm, T: UT, CFG, get ul() { return UL; }, get geo() { return G; } /* v465 RZ-U: the scene's screen places this frame (tests) */, get streams() { return STR; } };
+    /* v665 LY: how far his heavens cover what stands in the place (20g layers): they come back as the heavens close */ const covers = () => { if (!STG) return 0; const u = Math.max(0, Math.min(1, (STG.t - UT.hit - 2.1) / 1.4)); return RAZIEL_BOOK.lit(STG.X) / 0.92 * (1 - u * u * (3 - 2 * u)); };
+    return { staged, covers, skyLit: () => (STG ? RAZIEL_BOOK.lit(STG.X) : 0), camFocus: () => (!STG || bossOn() ? null : RAZIEL_BOOK.focus(STG.X, me)), get stage() { return STG; } /* v664 HD */, start, update, drawGround, drawFx, drawCine, active, stop, warm, T: UT, CFG, get ul() { return UL; }, get geo() { return G; } /* v465 RZ-U: the scene's screen places this frame (tests) */, get streams() { return STR; } };
   }
   return { create, UT, CFG };
 })();

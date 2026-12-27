@@ -955,7 +955,9 @@ const CATH_ISLES = (() => {
       else if (me.ride) me.ride = null;
       if (!S.ride && me.plOwn) { me.plOwn = 0; me.hopLean = 0; me.hopSq = 0; }   // v619 PL: (the lean and the squash are the play's only while it rides)
     }
-    function drawGround(c) { const A = api.art; if (A) { if (A.ground) try { A.ground(c, X); } catch (e) {} return; } drawGround2D(c, X, S); }
+    let laid = false;   /* v665 LY: (the rides' own ground, painted early while an Anima is there: 20m land) */
+    function drawGround(c) { if (laid) { laid = false; return; } const A = api.art; if (A) { if (A.ground) try { A.ground(c, X); } catch (e) {} return; } drawGround2D(c, X, S); }
+    S.early = c => { if (laid) return; drawGround(c); laid = true; };
     function drawOver(c) { const A = api.art; if (A) { if (A.over) try { A.over(c, X); } catch (e) {} return; } drawOver2D(c, X, S); }
     for (const d of I.devs) if (PLN[d.pg]) plTune(d);   // v619 PL
     return { update, drawGround, drawOver, S };
@@ -988,6 +990,7 @@ const CATH_ISLES = (() => {
     /* the live state of stage 6 (null elsewhere or once it is left): { X, M, I, devs, ride, lastIsle, left, route, walkTo, isleAt };
        cur(X) answers only for that game */
     cur(X) { const S = CUR; if (!S) return null; if (X && X.M && X.M !== S.M) return null; if (!X) { const now = typeof performance !== 'undefined' ? performance.now() : Date.now(); if (now - S.seen > 1500 || S.X.g.over) return null; } return S; },
+    land(c, X) { const S = CUR; if (S && S.early && X && X.M === S.M) S.early(c); },   /* v665 LY */
     /* tests: put the pet on an end and start that ride at once */
     go(id, side) { const S = CUR; if (!S) return false; const d = S.devs[id]; if (!d || d.kind === 'bridge') return false; side = side === 'b' ? 'b' : 'a'; const me = S.X.me, e = d[side]; me.x = e.x; me.y = e.y; e.arm = true;
       if (d.kind === 'zip') { d.st.mode = 'park'; d.st.u = side === 'a' ? 0 : 1; }
