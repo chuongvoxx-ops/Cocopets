@@ -757,7 +757,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     const WR = AW && typeof armReady === 'function' && armReady(AW) && (fS === f || ES) ? AW : null;
     if (AW && !WR && o.bake) return false;
     // (the plain layers meanwhile only if they are made already: a pet seen before it put the wrap on; none are made for it now)
-    const E = WR && ES ? ES : entry(f, ppu, o.lite, o.frame, !!(AW && fS !== f)); if (!E) return false;
+    const E = WR && ES ? ES : entry(f, ppu, o.lite, o.frame, !!(AW && fS !== f)) || ES /* v663 (its outfit's picture still loading: the pet without it) */; if (!E) return false;
     // (once the wrap is on, the pet's own layers are made too while the cache has room: taking it off shows the pet at once)
     if (WR && ES && CACHE.size < 8 && !(typeof PETPAINT !== 'undefined' && PETPAINT.on()) /* v662 (painted ones wait until it is taken off: 02b4g keeps them) */) entry(f, ppu, o.lite, o.frame);
     P = P || {}; const C = E.C, L = E.L, t = P.t || 0;
@@ -949,22 +949,24 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     return true;
   }
   // (whether draw would draw this pet now, its layers made: a caller that draws a Legendary's lights itself otherwise)
+  /* v663 (under a wraparound outfit a pet is drawn from its copy without its own gold plate, and only that one is painted: asking after the plain one alone never came true, and the small portraits
+     stayed empty: the user) */ const SK = new WeakMap(), keysOf = f => { const K = [f.__glk || JSON.stringify(f)]; const a = typeof armOfForm === 'function' ? armOfForm(f) : null; if (a && a.wrap) { const f2 = arm30Strip(f); if (f2 !== f) { let k = SK.get(f2); if (!k) SK.set(f2, k = f2.__glk || JSON.stringify(f2)); K.push(k); } } return K; };
   const will = (f, lite, frame) => { if (!f || !gl || window.__noPetGL || COST.slow || (f.x && f.x.gold && !legendOK)) return false;
-    const fk = f.__glk || JSON.stringify(f), fr = frame || ''; for (const E2 of CACHE.values()) if (E2.ready && E2.fk === fk && E2.lite === !!lite && E2.frame === fr && !E2.slowLast) return true; return false; };
+    const fks = keysOf(f), fr = frame || ''; for (const E2 of CACHE.values()) if (E2.ready && fks.includes(E2.fk) && E2.lite === !!lite && E2.frame === fr && !E2.slowLast) return true; return false; };
   // (the frame a pet's picture is drawn in, in its units, once its layers are made: [x, y, w, h])
   const box = (f, lite, frame) => { if (!f || !gl) return null; const fk = f.__glk || JSON.stringify(f), fr = frame || ''; for (const E2 of CACHE.values()) if (E2.ready && E2.fk === fk && E2.lite === !!lite && E2.frame === fr) return E2.fb; return null; };
   // v471 EV: (whether a face of this pet has its own picture made yet: until then draw stands the normal face in; the giant evil
   // Cocopets' baked poses (20zz9) wait for it rather than baking the stand-in)
-  const faceReady = (f, fc, lite) => { if (!f || !gl) return false; const fk = f.__glk || JSON.stringify(f), key = faceKey(fc); for (const E2 of CACHE.values()) if (E2.ready && E2.fk === fk && E2.lite === !!lite && E2.feats && E2.feats.get(key)) return true; return false; };
+  const faceReady = (f, fc, lite) => { if (!f || !gl) return false; const fks = keysOf(f), key = faceKey(fc); for (const E2 of CACHE.values()) if (E2.ready && fks.includes(E2.fk) && E2.lite === !!lite && E2.feats && E2.feats.get(key)) return true; return false; };
   // v471 EV: (a pet's layers let go now (their textures given back): the giant evil Cocopets, once their poses are baked; only made
   // layers, so a build in flight is never cut off; drawn again later, it is simply made again)
   const drop = (f, fr, lite) => { if (!f) return 0; const fk = f.__glk || JSON.stringify(f); let n = 0; for (const [k2, E2] of [...CACHE.entries()]) if (E2.fk === fk && E2.ready && (fr === undefined || (E2.frame === (fr || '') && E2.lite === !!lite))) {   /* v477i PP (fr, lite: only that drawing of it) */ dispose(E2); CACHE.delete(k2); n++; } return n; };
   /* v662 is its painting on the way (the caller shows no older drawing meanwhile)? Not when it failed or takes too long */
-  const pending = (f, lite) => { if (!f || !gl || window.__noPetGL || COST.slow || (f.x && f.x.gold && !legendOK) || typeof PETPAINT === 'undefined' || !PETPAINT.on()) return false; const fks = [f.__glk || JSON.stringify(f)]; if (typeof arm30Strip === 'function') { const f2 = arm30Strip(f); if (f2 !== f) fks.push(f2.__glk || JSON.stringify(f2)); }
-    let any = false; const now = performance.now(); for (const E of CACHE.values()) if (fks.includes(E.fk)) { if (E.ready) { if (E.slowLast) return false; any = true; } else if (!E.failed && now - E.born < 20000) any = true; } return any; };
+  const pending = (f, lite) => { if (!f || !gl || window.__noPetGL || COST.slow || (f.x && f.x.gold && !legendOK) || typeof PETPAINT === 'undefined' || !PETPAINT.on()) return false; const fks = keysOf(f), now = performance.now(); let any = false; for (const E of CACHE.values()) if (fks.includes(E.fk)) { if (E.ready) { if (E.slowLast) return false; } else if (!E.failed && now - E.born < 20000) any = true; } return any; };
+  /* asked for, not drawn */ const want = (f, ppu) => { try { const c = SCR || (SCR = document.createElement('canvas').getContext('2d')); return draw(c, f, ppu, { t: 0 }, { lite: true, probe: true }); } catch (e) { return false; } }; let SCR = null;
   /* a pet made ready to be drawn at d pixels a unit, with these faces: true once it is, false after ms */
   async function prep(f, d, faces, ms, say) { if (!init()) return false; const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'), t0 = performance.now(), k = d / 1.06; for (const face of ['normal'].concat(faces || [])) { let ok = false; while (performance.now() - t0 < ms) { try { ok = draw(g, f, k, { t: 0, face }, { lite: true, probe: true }) && (face === 'normal' || faceReady(f, face, true) || faceReady(typeof arm30Strip === 'function' ? arm30Strip(f) : f, face, true)); } catch (e) { return false; } if (ok) break; if (say) say(); await new Promise(r => setTimeout(r, 30)); } if (!ok) return false; } return true; }
-  return { pending, prep, dens: ppu => DENS.find(v => v >= ppu * 1.05) || DENS[DENS.length - 1], armStats: ARMS /* v591 AR */, arm30Stats: A30S /* v596 AW */, warmArm /* v601 */, warmHg /* v603 */, hgStats: HGS /* v593 HG */, rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
+  return { pending, prep, want, dens: ppu => DENS.find(v => v >= ppu * 1.05) || DENS[DENS.length - 1], armStats: ARMS /* v591 AR */, arm30Stats: A30S /* v596 AW */, warmArm /* v601 */, warmHg /* v603 */, hgStats: HGS /* v593 HG */, rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
 })();
 /* v658: a whole pet as one small picture, painted as it is in the room: for the lists, the party's icons and the Switch button, which show
    its drawing until this is ready. One at a time, after the pets on screen; f: its form, vb: the picture's frame, w: pixels across, face; keep: its layers stay */

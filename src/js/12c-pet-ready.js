@@ -15,7 +15,8 @@ const PetReady = (() => {
     /* (the lists' pictures, side by side: a few milliseconds each) */ const all = [st].concat(st.others); let i = 0; const thumbs = Promise.all(all.map(p => thumbKept(p).catch(() => 0)));
     for (const p of L) { say(i / L.length); const f = formOf(p); let u = 0; try { await PetGL.prep(f, townD(f), i ? ['blink'] : ['blink', 'happy'], Math.max(500, LIMIT - (performance.now() - t0)), () => { u += (0.9 - u) * 0.02; say((i + u) / L.length); }); } catch (e) {} i++; }
     await Promise.race([thumbs, new Promise(r => setTimeout(r, 1500))]); say(1); watch(); }
-  /* a stage's party: with the faces a fight shows */ async function stage(L) { if (!can()) return; const t0 = performance.now(); for (const p of L) { const f = formOf(p); wear(f); await PetGL.prep(f, townD(f), ['attack', 'hurt', 'happy'], Math.max(400, 12000 - (performance.now() - t0))); } }
+  /* a stage's party: with the faces a fight shows */ async function stage(L) { if (!can()) return; const t0 = performance.now(); for (const p of L) { const f = formOf(p); wear(f); await PetGL.prep(f, townD(f), ['attack', 'hurt', 'happy'], Math.max(400, 12000 - (performance.now() - t0))); }
+    /* (and their small portraits) */ await Promise.race([Promise.all(L.map(p => petIconReady(formOf(p)))), new Promise(r => setTimeout(r, 4000))]); }
   /* a list picture already on the phone is put at hand; one that is not is left to stock() */
   async function thumbKept(p) { const k = petThumbKey(p); if (PTH.done.has(k)) return; const v = await PETSTORE.get('T|' + PETSTORE.hash(k)); if (typeof v === 'string') petThumbSet(k, v); }
   function watch() { if (running) return; running = true; const t = () => { touched = performance.now(); }; for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchmove']) window.addEventListener(e, t, { passive: true, capture: true }); touched = performance.now(); stock(); }
