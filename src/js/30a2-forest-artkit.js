@@ -242,7 +242,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
      edge itself catches light. uG: reach (samples), dark, light, how soon a difference of depth counts. What burns gives way (it is no surface). */
   const FS_REL = FS_RES.replace('uniform vec3 uInk;', 'uniform vec3 uInk; uniform vec4 uG;').replace('\n  o=c; }', `
   if(uG.x>0.&&c.a>.3){ vec2 nn=(floor(u/t)+.5)*t; float d=dz(nn); if(d>=0.){ float hol=0.,cre=0.; for(int k=0;k<2;k++){ float r=uG.x*(k==0?1.:3.2),g=uG.w*(k==0?1.:.42); for(int i=0;i<4;i++){ float a=(float(i)+float(k)*.5)*.7853982; vec2 v=vec2(cos(a),sin(a))*t*r; float e1=dz(clamp(nn+v,m0,m1)),e2=dz(clamp(nn-v,m0,m1)); float a1=e1<0.?-1.:clamp((d-e1)*g,-1.,1.),a2=e2<0.?-1.:clamp((d-e2)*g,-1.,1.),s=a1+a2; hol+=max(s,0.); cre+=max(-s,0.); } }
-    float br=max(c.r,max(c.g,c.b)),hot=smoothstep(.55,.95,br)*smoothstep(.10,.45,br-min(c.r,min(c.g,c.b))),dk=uG.y*smoothstep(.03,.62,hol*.125)*(1.-.75*hot),lt=uG.z*smoothstep(.12,.85,cre*.125)*(1.-hot); c.rgb*=1.-dk; c.rgb=min(c.rgb+(c.rgb*1.1+vec3(.05,.045,.06)*c.a)*lt,vec3(c.a)); } }
+    float br=max(c.r,max(c.g,c.b)),hot=smoothstep(.50,.85,br)*smoothstep(.16,.42,br-min(c.r,min(c.g,c.b))),dk=uG.y*smoothstep(.03,.62,hol*.125)*(1.-hot),lt=uG.z*smoothstep(.12,.85,cre*.125)*(1.-hot); c.rgb*=1.-dk; c.rgb=min(c.rgb+(c.rgb*1.1+vec3(.05,.045,.06)*c.a)*lt,vec3(c.a)); } }
   o=c; }`);
 
   /* ======================= the core materials 0..39 (anyone may use them; the vertex colour is the base tint) ======================= */
