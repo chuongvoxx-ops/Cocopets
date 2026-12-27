@@ -450,14 +450,19 @@ const RAZIEL_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Raziel GL: ' + String(e && e.message || e)); } catch (e2) {} };
   const flag = k => { try { return typeof window !== 'undefined' ? window[k] : null; } catch (e) { return null; } };
-  function usable() {
+  /* v664 HD: the new body (31t2, RAZIEL_HD) stands before this one wherever it can be drawn; null: this model, as ever */
+  const HDX = () => { const h = typeof RAZIEL_HD !== 'undefined' ? RAZIEL_HD : null; return h && h.on() ? h : null; };
+  function usable() { return !!HDX() || usable0(); }
+  function usable0() {
     if (NOGL || (RETRY && nowMs() < RETRY) || flag('__RZ_GL') === 0 || typeof GLM === 'undefined' || !GLM.ok()) return false;
     if (GLM.soft && !(flag('__RZ_GL') === 1 || flag('__NG_GL') === 1)) return false;
     return true;
   }
   let IDLE = 0;
-  function warm() {   // (both sets, the game's first: a summon on a phone needs only it)
-    if (!usable()) return false; const a = data(true), b = data(false); if ((a.up && b.up) || IDLE) return true; IDLE = 1;
+  /* (a name: he is wanted, by a fight; no name: the old meshes, for the props of the Gemini gate too, drawParts) */
+  function warm(who) { const h = who ? HDX() : null; if (h && h.warm(who)) return true; return warm0(); }
+  function warm0() {   // (both sets, the game's first: a summon on a phone needs only it)
+    if (!usable0()) return false; const a = data(true), b = data(false); if ((a.up && b.up) || IDLE) return true; IDLE = 1;
     const go = () => { const run = ms => { try { const lo = !a.up; if (!step(ms, lo)) return go(); upload(lo); if (!(a.up && b.up)) return go(); } catch (e) { fail(e); } IDLE = 0; };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(dl => run(dl.didTimeout ? 3 : Math.max(1, Math.min(8, dl.timeRemaining() - 1))), { timeout: 200 }); else setTimeout(() => run(3), 30); };
     go(); return true;
@@ -466,8 +471,9 @@ const RAZIEL_GL = (() => {
   function upload(lo) { const d = data(lo); if (d.up || !d.ready || !GLM.ok()) return; const items = [];
     eachOf(d.M, mesh => items.push({ mesh, R0: new Float32Array([0.001, 0, 0]), R1: new Float32Array([0, 0.001, 0]), R2: new Float32Array([0, 0, 0.001]), T: new Float32Array(3), alpha: 1, glow: 0, kind: 0, wear: 0 }));
     GLM.render(4, 4, { px: [1, 0, 0], py: [0, 1, 0], pd: [0, 0, 1], cl: [1, 0, 1, 0], v: [0, 0, 1], lk: [0, 0, 1], ls: [0, 0, 1], lr: [1, 0, 0], up: [0, 0, 1], low: lowFx(), t: 0 }, items); d.up = true; }
-  function ensure(lo) { if (!usable()) return false; const d = data(lo); if (!d.ready) { try { step(1e9, lo); } catch (e) { fail(e); return false; } } return d.ready; }
-  function release() { let n = 0; for (const d of [D, DL]) { if (!d || !d.M) continue; eachOf(d.M, m => { if (m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }); d.up = false; } return n; }
+  function ensure(lo) { if (!usable0()) return false; const d = data(lo); if (!d.ready) { try { step(1e9, lo); } catch (e) { fail(e); return false; } } return d.ready; }
+  function release(who) { if (who && typeof RAZIEL_HD !== 'undefined' && RAZIEL_HD) RAZIEL_HD.release(who); return release0(); }
+  function release0() { let n = 0; for (const d of [D, DL]) { if (!d || !d.M) continue; eachOf(d.M, m => { if (m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }); d.up = false; } return n; }
   const gpuCount = () => { let n = 0; for (const d of [D, DL]) if (d && d.M) eachOf(d.M, m => { if (m.gl) n++; }); return n; };
 
   /* ================= the pose: S (the moves' state) smoothed into the model's own ================= */
@@ -811,7 +817,7 @@ const RAZIEL_GL = (() => {
   const NOPUT = () => null;
   /* the anchors without the GPU (the same springs: call this or draw, once a frame) */
   function solve(x, y, size, S, opts) { try { return solve0(S, x, y, size, opts || {}, NOPUT, null, !!(opts && opts.lod)); } catch (e) { return null; } }
-  function draw(c, x, y, size, S, opts) { if (!S || !usable()) return null; opts = opts || {}; if (opts.vw == null && opts.fit !== false) { const vb = visBox(c); if (vb) opts = Object.assign({}, opts, { vw: vb[2] - vb[0] - 4 }); } const r = pass(c, S, x, y, size, opts, null); if (r && opts && opts.shadow !== false) {} return r; }
+  function draw(c, x, y, size, S, opts) { if (!S || !usable()) return null; opts = opts || {}; { const h = HDX(), r = h ? h.draw(c, x, y, size, S, opts) : null; if (r) return r; } /* v664 HD */ if (opts.vw == null && opts.fit !== false) { const vb = visBox(c); if (vb) opts = Object.assign({}, opts, { vw: vb[2] - vb[0] - 4 }); } const r = pass(c, S, x, y, size, opts, null); if (r && opts && opts.shadow !== false) {} return r; }
   function drawSpectral(c, x, y, size, S, side, opts) { if (!S || !usable()) return null; const S2 = S._sp || (S._sp = {}); for (const k2 in S) if (k2 !== '_rz' && k2 !== '_sp') S2[k2] = S[k2]; return pass(c, S2, x, y, size, opts, side === 'R' ? 'R' : 'L'); }
   const anchors = S => (S && S._rz && S._rz.out) || null;
   /* AnimaArt's route: the Anima at (x, y) (its feet), size px tall, at time t; o.inst.rzS (the moves' pose) or the form's idle */
@@ -820,9 +826,9 @@ const RAZIEL_GL = (() => {
     o = o || {}; if (!usable()) return false;
     const ip = o.inst && o.inst.rzS; let S = ip;
     if (!S) { const key = 'k' + k + (o.flip ? 'f' : ''); S = STILLS[key] || (STILLS[key] = idle(k === 3 ? 7 : k === 2 ? 4 : 1, 0)); S.t = t || 0; S.evo = k === 3 ? 7 : k === 2 ? 4 : 1; S.face = FACE0 + (o.flip ? -0.9 : 0) + (o.yaw != null ? Math.max(-0.5, Math.min(0.5, o.yaw - 0.42)) : 0); S.wing = 0.85; }
-    const vb = visBox(c), r = pass(c, S, x, y, size, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, full: !ip, vw: vb ? vb[2] - vb[0] - 4 : null }, null);
+    const vb = visBox(c), hd = HDX(); if (hd && !ip) { S.jawL = 0.42; S.jawR = 0.30; } const r = (hd && hd.draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, vw: vb ? vb[2] - vb[0] - 4 : null })) /* v664 HD */ || pass(c, S, x, y, size, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, full: !ip, vw: vb ? vb[2] - vb[0] - 4 : null }, null);
     if (o.inst && ip) o.inst.rzOut = r;
-    if (r && !ip && o.light !== false && size >= 60) lights(c, r, S, o.alpha == null ? 1 : o.alpha);
+    if (r && !r.hd && !ip && o.light !== false && size >= 60) lights(c, r, S, o.alpha == null ? 1 : o.alpha);
     return !!r;
   }
   /* the cores' and eyes' light on the shared GPU painter (stills, menus; the moves may call it too) */
@@ -872,8 +878,8 @@ const RAZIEL_GL = (() => {
       const cvs = GLM.render(W, H, Sv, ITEMS); if (!cvs) return false; c.save(); c.globalAlpha = o.alpha == null ? 1 : o.alpha; c.drawImage(cvs, 0, 0, W, H, x0, y0, bw, bh); c.restore(); return true;
     } catch (e) { fail(e); return false; }
   }
-  if (typeof window !== 'undefined') setTimeout(() => { try { warm(); } catch (e) {} }, 2100);   // (prepared at load, in idle time)
-  return { hq, ok: usable, usable, warm, ensure, step, ready: () => !!(D && D.ready) || !!(DL && DL.ready), LODPX, draw, solve, parts: (S, x, y, size, o, put) => solve0(S, x, y, size, o || {}, put, null, false) /* v664 HD: where every part stands, for his new body (31t1) */, anchors, drawSpectral, drawParts, drawAnima, lights, free: release, release, gpuCount, idle, idlePose: idle,
+  if (typeof window !== 'undefined') setTimeout(() => { try { if (!HDX()) warm0(); } catch (e) {} }, 2100);   // (prepared at load, in idle time)
+  return { hq, ok: usable, usable, get hd() { return !!HDX(); }, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v664 HD: for a loading screen */, warm, ensure, step, ready: () => !!(D && D.ready) || !!(DL && DL.ready), LODPX, draw, solve, parts: (S, x, y, size, o, put) => solve0(S, x, y, size, o || {}, put, null, false) /* v664 HD: where every part stands, for his new body (31t1) */, anchors, drawSpectral, drawParts, drawAnima, lights, free: release, release, gpuCount, idle, idlePose: idle,
     H: { plate, strip, sweep, latheZ, latheX, gem, bring, f1, f2, fa, ik, visBox, hold, bz, bzd, axisR, frameZ, colsR, mm, mv, rx, ry, rz, scl3 } /* v475 GM: the mesh and pose helpers shared with GABRIEL_GL (02f8) */,
     HEIGHT, FACE0, YAWLIM, STRIDE, LEGS, CORE, CRAD, NROOT, HREST, WROOT, MT, WS, STATS, RES, get up() { return !!(D && D.up); }, get nv() { return D ? D.nv : 0; }, get nt() { return D ? D.nt : 0; }, get off() { return NOGL; }, meshes: lo => { const d = lo ? DL : D; return (d && d.M) || null; } };
 })();

@@ -95,7 +95,9 @@ const RAZIEL_MOVES = (() => {
     steam(Q, x, y, r, a, seed) { if (r > 1) Q.smoke(x, y, r, a, seed || 0, COL.steam, 0.15); },
   };
 
+  let NTH = 0;
   function create(H) {
+    const WHO = 'fight' + (++NTH); let gone = false;   /* v664 HD: the name this fight holds his new body under (RAZIEL_GL.warm / release) */
     const X = H.X, me = H.me, g = H.g, T = H.T, ST = H.ST, S = H.S;
     const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
     const gpu = () => { try { const N = NMv(); return !!(N && N.FGFX && N.FGFX.usable()); } catch (e) { return false; } };
@@ -635,7 +637,7 @@ const RAZIEL_MOVES = (() => {
     function footfalls(a) { const o = a.rzOut, ab = a.rz; if (!o || !o.feet || !o.steps || !o.steps.length || o === ab.stepsOf) return; ab.stepsOf = o; const Tz = T();
       for (const i of o.steps) { const f = o.feet[i]; if (!f) continue; const wx = a.x + (f.x - sx(a.x)) / Tz, wy = a.y + (f.y - sy(a.y)) / Tz; FX.push({ kind: f.side === 'R' ? 'footI' : 'footF', x: wx, y: wy, t: 0, life: 1.1, seed: Math.random() * 40 }); } }
     function stop() { for (const a of S.list) if (a.id === 'gemini') { interrupt(a); a.hold = false; a.judg = false; a.jA = 1; a.dropZ = 0; }
-      if (UL) try { UL.stop(); } catch (e) {} FIN = null; FX.length = 0; PEND.length = 0; clearMarks(); const G = GLR(); if (G) try { G.free(); } catch (e) {} released = true; }
+      if (UL) try { UL.stop(); } catch (e) {} FIN = null; FX.length = 0; PEND.length = 0; clearMarks(); const G = GLR(); if (G) try { G.release(WHO); } catch (e) {} gone = true; released = true; }
     /* how Raziel tilts the fight (20g's outK, every allied blow): the Thermal Shock's defence break, the Revelation Circuit's allied offence */
     const outK = m => { let k = 1; if (m && m.rzDefT > g.t) k *= 1 + (m.boss ? CFG.shock.defBoss : CFG.shock.def); for (const a of S.list) if (a.id === 'gemini' && buffOn(a)) { k *= 1 + CFG.circuit.ally[a.rz.buffK - 1]; break; } return k; };
 
@@ -811,7 +813,7 @@ const RAZIEL_MOVES = (() => {
     }
     // (a power on demand, aimed as the mind would aim it: for showcases and tests)
     function cast(a, kind, o) { stOf(a); a.rz.ready = true; a.rz.first = true; if (a.rz.act) endAct(a); if (!H.near(a.x, a.y, 11).length && kind !== 'circuit') return false; start(a, kind, o); return true; }
-    return { tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, thermalShock, fireHit, iceHit, setMode, evalMode, CFG,
+    return { warm() { const G = GLR(); if (G && !gone) G.warm(WHO); } /* v664 HD */, tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, thermalShock, fireHit, iceHit, setMode, evalMode, CFG,
       get ul() { return UL; }, get fin2() { return FIN; }, get fx() { return FX; }, get marks() { return MARK; }, get pend() { return PEND; }, seed: v => { RS = (Math.abs(v | 0) % 2147483646) + 1; } };
   }
   return { create, CFG, BIG, FXP, EVO };

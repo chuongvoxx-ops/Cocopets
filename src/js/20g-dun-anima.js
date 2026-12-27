@@ -81,7 +81,7 @@ const DunAnima = (() => {
     if (AS && typeof ASMODEUS_GL !== 'undefined') setTimeout(() => { try { ASMODEUS_GL.warm(); const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // v436 AS
     // v464 RZ-A: Raziel, The Twin Revelation, fights through its own module (20g6): Dual Alignment, Thermal Shock, four powers, The Book of Two Heavens (20g6b); its model is prepared now
     const RZ = typeof RAZIEL_MOVES !== 'undefined' && (kit.main.id === 'gemini' || (kit.res && kit.res.id === 'gemini')) ? RAZIEL_MOVES.create({ X, me, g, S, T, ST, P, near, living, hit, emote: (a, k) => emote(a, k) }) : null;
-    if (RZ && typeof RAZIEL_GL !== 'undefined') setTimeout(() => { try { RAZIEL_GL.warm(); const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // v464 RZ-A
+    if (RZ && typeof RAZIEL_GL !== 'undefined') setTimeout(() => { try { RZ.warm(); /* v664 HD: (he is asked for under this fight's own name) */ const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // v464 RZ-A
     // v475 GA: Gabriel, The Sacred Oracle, fights through its own module (20g7): Grace Threads, four powers, Eden Reborn (20g7b); its model is prepared now
     const GB = typeof GABRIEL_MOVES !== 'undefined' && (kit.main.id === 'virgo' || (kit.res && kit.res.id === 'virgo')) ? GABRIEL_MOVES.create({ X, me, g, S, T, ST, P, near, living, hit, emote: (a, k) => emote(a, k) }) : null;
     if (GB && typeof GABRIEL_GL !== 'undefined') setTimeout(() => { try { GABRIEL_GL.warm(); const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // v475 GA

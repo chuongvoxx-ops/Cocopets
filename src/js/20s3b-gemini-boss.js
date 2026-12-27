@@ -179,7 +179,7 @@ const GEMINI_BOSS = (() => {
       S.objs.push(H.obj({ x: m.x, y: m.y, dy: 1e5, kind: 'gbSky', r: 0, label: '', draw: c => safeDraw(c, drawSkyLayer) }));
     }
     S.cine = false; sfx('hum'); note(55, 3.0, 'sine', 0.22); note(82.4, 3.0, 'sine', 0.12, null, 0.4);
-    try { if (G && glOn()) G.warm(); } catch (e) {}
+    warm();   /* v664 HD */
     clearPet();
     return m;
   }
@@ -595,11 +595,13 @@ const GEMINI_BOSS = (() => {
     try { if (S.cine) { S.cine = false; if (g.cineT > 0) g.cineT = 0; } g.zoomP = 1; } catch (e) {}
     try { const R = S.X && S.X.rift, list = R && R.objs; if (list) for (const o of S.objs) { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); } for (const o of S.objs) o.draw = null; S.objs.length = 0; } catch (e) {}
     try { if (m) { m.ownBar = null; m.goalFn = null; m.guardFn = null; m.stunT = 0; } } catch (e) {}
-    try { const G = GLR(); if (G && G.free) G.free(); } catch (e) {}
+    try { const G = GLR(); if (G && G.free) G.release('gate'); /* v664 HD: (his new body too) */ } catch (e) {}
   }
   function stop() { if (!S) return; const s = S; try { cleanup(); } catch (e) {} try { const g = s.g, m = s.m; if (m && !m.dead) m.dead = true; if (g && g.boss === m) g.boss = null; } catch (e) {} S = null; }
   const active = () => !!(S && S.mode !== 'over');
-  function warm() { try { const G = GLR(); if (G && glOn()) G.warm(); } catch (e) {} try { const N = NMv(); if (N && N.FGFX) N.FGFX.usable(); } catch (e) {} }
+  /* v664 HD: his new body in short jobs behind the gate's loading screen (the first asks for him now: a slow phone runs out of time before the last) */
+  function preload() { const G = GLR(); if (!G || !glOn() || !G.hd) return [() => warm()]; const L = G.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); L[0](); return L.slice(1).concat(() => warm()); }
+  function warm() { try { const G = GLR(); if (G && glOn()) { if (G.hd) G.warm('gate'); G.warm(); } } catch (e) {} try { const N = NMv(); if (N && N.FGFX) N.FGFX.usable(); } catch (e) {} }
 
   /* ================= the passive parts the pet strikes (the engine's fobj: hit like a monster, never moving, drawn here) ================= */
   function part(kind, x, y, r, hp, o) {
@@ -911,6 +913,6 @@ const GEMINI_BOSS = (() => {
         if (h.kind === 'line' && h.a1 != null && h.t < h.tell + h.act) { const d = Math.hypot(x - h.x, y - h.y), a = Math.atan2(y - h.y, x - h.x), lo = Math.min(h.a0, h.a1) - 0.2, hi = Math.max(h.a0, h.a1) + 0.2, mid = (lo + hi) / 2; if (d < h.len + 0.8 && Math.abs(angD(a, mid)) < (hi - lo) / 2) return true; continue; }
         const g0 = Object.assign({}, h); if (h.kind === 'disc') g0.r = h.r + 0.35; if (h.kind === 'line') g0.w = h.w + 0.7; if (petIn(g0, x, y)) return true; } return false; },
   };
-  return { begin, update, stop, active, attach, warm, floor: floorTile, drawGround() {}, drawOver() {}, cam, goal, hideHud, onBossDeath, TUNE, MECH, test };
+  return { begin, update, stop, active, attach, warm, preload, floor: floorTile, drawGround() {}, drawOver() {}, cam, goal, hideHud, onBossDeath, TUNE, MECH, test };
 })();
 if (typeof window !== 'undefined') window.GEMINI_BOSS = GEMINI_BOSS;
