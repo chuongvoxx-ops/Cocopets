@@ -424,7 +424,9 @@ var HDRZ = (() => {
   function let_(who) { if (!WHO.delete(who)) return false; if (!WHO.size) free(); else for (const lv of [0, 1]) if (![...WHO.values()].includes(lv)) { jobs[lv] = null; for (const p of PARTS) { if (p.mesh[lv]) AF_ART.freeMesh(p.mesh[lv]); p.mesh[lv] = null; } } AF_ART.release('raziel:' + who); return true; }
   function free() { for (const p of PARTS) { for (const m of p.mesh) if (m) AF_ART.freeMesh(m); p.mesh = [null, null]; } jobs[0] = jobs[1] = null; }
   const LIGHT = { l: [-0.60, 0.22, 0.77], key: [1.74, 1.58, 1.60], sky: [0.120, 0.105, 0.245], gnd: [0.040, 0.022, 0.050], rim: [0.60, 0.55, 0.95], shade: [0.12, 0.09, 0.22], ink: [0.03, 0.015, 0.04] }, RELIEF = [0.016, 0.62, 0.55, 24];
-  return { spirit, read, pose, rest, items, palette, step, made, PARTS, LIGHT, RELIEF, CORE, CR, HS, NN, NT, FT, STAT, tris: lv => PARTS.reduce((n, p) => n + (p.mesh[lv || 0] ? p.mesh[lv || 0].tris : 0), 0), bytes: () => PARTS.reduce((n, p) => n + p.mesh.reduce((q, m) => q + (m ? m.v.byteLength + m.i.byteLength : 0), 0), 0), want, tick, let: let_, free, get wanted() { return [...WHO.keys()]; } };
+  /* v665 HD: the workshop alone, for whoever is made the same way (31u1, Gabriel) */
+  const kit = { smith, sliced, deferred, spr, bz, M9, col, clen, angD, RA, R9 };
+  return { kit, spirit, read, pose, rest, items, palette, step, made, PARTS, LIGHT, RELIEF, CORE, CR, HS, NN, NT, FT, STAT, tris: lv => PARTS.reduce((n, p) => n + (p.mesh[lv || 0] ? p.mesh[lv || 0].tris : 0), 0), bytes: () => PARTS.reduce((n, p) => n + p.mesh.reduce((q, m) => q + (m ? m.v.byteLength + m.i.byteLength : 0), 0), 0), want, tick, let: let_, free, get wanted() { return [...WHO.keys()]; } };
 })();
 if (typeof window !== 'undefined') window.HDRZ = HDRZ;
 

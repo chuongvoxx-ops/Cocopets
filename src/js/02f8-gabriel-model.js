@@ -766,6 +766,8 @@ const GABRIEL_GL = (() => {
   }
   const NOPUT = () => null;
   function solve(x, y, size, S, opts) { try { return solve0(S, x, y, size, opts || {}, NOPUT, null, !!(opts && opts.lod)); } catch (e) { return null; } }
+  /* v665 HD: every part's place, handed to put(name, ix, R, T, scale, op) as the pass above gets them, and the anchors: the new body (31u1) is posed from these */
+  const parts = (S, x, y, size, opts, put) => solve0(S, x, y, size, opts || {}, put, null, false);
   function draw(c, x, y, size, S, opts) { if (!S || !usable()) return null; return pass(c, S, x, y, size, opts || {}, null); }
   function drawSpectral(c, x, y, size, S, opts) { if (!S || !usable()) return null; const S2 = S._sp || (S._sp = {}); for (const k2 in S) if (k2 !== '_gb' && k2 !== '_sp') S2[k2] = S[k2]; if (S.legsFold == null) S2.legsFold = 1; return pass(c, S2, x, y, size, opts || {}, true); }
   const anchors = S => (S && S._gb && S._gb.out) || null;
@@ -821,7 +823,7 @@ const GABRIEL_GL = (() => {
   }
   const own = m => { if (m) OWN.add(m); return m; };
   if (typeof window !== 'undefined') setTimeout(() => { try { warm(); } catch (e) {} }, 2600);   // (prepared at load, in idle time)
-  return { hq, ok: usable, usable, warm, ensure, step, ready: () => !!(D && D.ready) || !!(DL && DL.ready), LODPX, draw, solve, anchors, drawSpectral, drawParts, drawAnima, lights, free: release, release, gpuCount, own, idle, idlePose: idle,
+  return { hq, ok: usable, usable, warm, ensure, step, ready: () => !!(D && D.ready) || !!(DL && DL.ready), LODPX, draw, solve, parts, anchors, drawSpectral, drawParts, drawAnima, lights, free: release, release, gpuCount, own, idle, idlePose: idle,
     H: { heart2, heartGem, rail, plate, sweep, bring, hrt }, HEIGHT, FACE0, YAWLIM, MT, WS, STATS, RES, get nv() { return D ? D.nv : 0; }, get nt() { return D ? D.nt : 0; }, get ntL() { return DL ? DL.nt : 0; }, get off() { return NOGL; }, meshes: lo => { const d = lo ? DL : D; return (d && d.M) || null; } };
 })();
 if (typeof self !== 'undefined') self.GABRIEL_GL = GABRIEL_GL;

@@ -44,6 +44,7 @@ var AF_ART = (() => {
     /* v639 HD: the rifts' own (docs/HD-RIFTS.md): 250 numbers a rift, each range a program of its own, made only when its rift is entered (HD.rift's `ranges`) */
     RIFT_IDS = 300; for (const [r, at] of [['bel', 300], ['gar', 800] /* v649 HD: Rift 2 */, ['dun', 1050] /* v650 HD: Rift 3 */, ['sep', 1300] /* v653 HD: Rift 4 */]) for (const [n, a, b] of [['world', 0, 39], ['props', 40, 99], ['mech', 100, 139], ['mons', 140, 179], ['boss1', 180, 214], ['boss2', 215, 249]]) RANGES.push([at + a, at + b, r + n]);
   RANGES.push([3600, 3639, 'samael']);   /* v646 HD: the Aries Anima (31s1): made only when he is there */
+  RANGES.push([3520, 3559, 'gabrielfx'], [3560, 3599, 'gabriel']);   /* v665 HD: the Virgo Anima (31u1) and the light of the powers (31u4) */
   RANGES.push([3640, 3679, 'raziel']);   /* v664 HD: the Gemini Anima (31t1) and his effects (31t3) */
   RANGES.push([3700, 3739, 'earthgh'], [3740, 3779, 'earthmh'], [3780, 3819, 'earthcc']);   /* v647 HD: the Earth skills God's Hand, Mercury's Hammer, Crystal Coronation (32a..32d, docs/EARTH-HD.md): each made only for a pet that wears it */
   RANGES.push([3820, 3859, 'garpavo']);   /* v649 HD: Pavonis the Stained Star, the Glassless Conservatory's guard (339c): made only for that stage */
