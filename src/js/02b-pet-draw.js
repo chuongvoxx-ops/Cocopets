@@ -56,18 +56,19 @@ function stoneSVG(P, c) {
 function petGeom(f) {
   const b = f.body;
   const lt = f.legs && f.legs.t, lmax = (typeof LEG_LEN !== 'undefined' && LEG_LEN[(LEG_ALIAS[lt] || lt)] || [0, 6])[1], yb = -Math.min(lmax, (f.legs && f.legs.len) || 0) - 9;
-  const h = b.h, bw = b.w, hw = bw * b.headW;
+  const SH = (typeof BODY_SHAPES !== 'undefined' && BODY_SHAPES[b.sh]) || null;   /* v661 (its shape: 02-pet-art) */
+  const h = b.h, bw = b.w, hw = bw * b.headW * (SH && SH.hw || 1), tw = bw * (SH && SH.tw || 1);
   // babies are one round blob; grown-ups get a head on a torso with a neck between them
   const blob = b.waist < 0.06;
-  const hb = blob ? 0.5 : 0.42 - (b.waist - 0.06) * 0.3, fh = blob ? 0.5 : 1 - hb, ft = blob ? 0.5 : hb;
-  const nUp = 1.7 + 1.1 * b.top, nDn = 2.1 + 1.4 * b.flat;
+  const hb = blob ? 0.5 : (SH && SH.hs || 0.42) - (b.waist - 0.06) * 0.3, fh = blob ? 0.5 : 1 - hb, ft = blob ? 0.5 : hb;
+  const nUp = SH && SH.up || 1.7 + 1.1 * b.top, nDn = SH && SH.dn || 2.1 + 1.4 * b.flat, mm = SH && SH.m || (() => 1);
   const se = (u, n) => { const a = Math.abs(u); return a >= 1 ? 0 : Math.pow(1 - Math.pow(a, n), 1 / n); };
   const sstep = (a, c, x) => { const t = clamp((x - a) / (c - a), 0, 1); return t * t * (3 - 2 * t); };
   const halfW = blob
-    ? fr => { const u = (fr - 0.5) / 0.5; return bw * lerp(1, b.headW, sstep(0.35, 0.95, fr)) * se(u, u > 0 ? nUp : nDn); }
+    ? fr => { const u = (fr - 0.5) / 0.5; return bw * mm(fr) * lerp(1, SH && SH.m ? 1 + (b.headW - 1) * 0.5 : b.headW, sstep(0.35, 0.95, fr)) * se(u, u > 0 ? nUp : nDn); }
     : fr => {
       const u = (fr - fh) / hb, v = (fr - ft) / hb;
-      const H = hw * se(u, u > 0 ? nUp : 2.1), T = bw * se(v, v < 0 ? nDn : 2.1);
+      const H = hw * se(u, u > 0 ? nUp : 2.1), T = tw * se(v, v < 0 ? nDn : 2.1);
       return Math.pow(Math.pow(H, 8) + Math.pow(T, 8), 1 / 8);
     };
   const Y = fr => yb - h * fr;
@@ -75,6 +76,7 @@ function petGeom(f) {
   for (let i = 0; i <= N; i++) { const fr = (1 + Math.cos(Math.PI * i / N)) / 2; right.push([halfW(fr), Y(fr)]); }
   const poly = right.slice();
   for (let i = N - 1; i >= 1; i--) poly.push([-right[i][0], right[i][1]]);
+  if (SH && SH.out) { const g0 = { Y, yb, h, bw }; for (let i = 0; i < poly.length; i++) poly[i] = SH.out(poly[i][0], poly[i][1], g0); }   /* v661 */
   // smooth path from every second point
   const sub = poly.filter((p, i) => i % 2 === 0);
   const n = sub.length;
@@ -85,7 +87,7 @@ function petGeom(f) {
   }
   path += 'Z';
   const fF = blob ? 0.57 : fh - 0.03, faceY = Y(fF), faceHW = halfW(fF);
-  const k = clamp(faceHW / 46, 0.72, 1.3);
+  const k = clamp(SH ? Math.min(faceHW / 46, h / 80) : faceHW / 46, 0.72, 1.3);   /* v661 (a low body's face is no bigger than its height has room for: under a hat, over the armour) */
   const neckF = blob ? fF - 0.2 : 0.5;
   const g = { f, poly, path, yb, h, bw, hw, fh, ft, hb, Y, halfW, k, faceY, faceHW, fF, neckF, blob, top: Y(1), N };
   g.headC = [0, blob ? Y(0.55) : Y(fh)];

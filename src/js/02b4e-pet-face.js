@@ -77,8 +77,9 @@ const PETFACE = (() => {
   function philtrum(c, L) { if (L < 1.2 || L > 11) return; const f = Qd([0, 0], [0.12, L * 0.5], [0, L]); c.fillStyle = 'rgba(255,255,255,.28)'; fillB(c, brush(t => { const p = f(t); return [p[0] + 0.55, p[1]]; }, 0.7, 0.2, 12)); c.fillStyle = rgba(INK2, 0.85); fillB(c, brush(f, 0.95, 0.55, 12)); }
   /* all of it: f its form, g its face's places; kind: the mouth shown */
   function draw(c, f, g, kind, px) { const k = g.k, at = (y, fn) => { c.save(); c.translate(0, y); c.scale(k, k); c.__px = px * k; fn(); c.restore(); }; const bk = f.mouth === 'beak';
+    if (f.__sky) at(g.my, () => { soft(c, 0, 0.6, 11, 6.5, '#EFE2FF', 0.42); if (f.nose && f.nose !== 'none') soft(c, 0, (g.ny - g.my) / k, 6, 5, '#EFE2FF', 0.34); });   /* (a breath of light behind it, or it is lost in the night) */
     const has = f.nose && f.nose !== 'none', mid = kind === 'smile' && ['cat', 'blep', 'fangs'].includes(f.mouth); if (!bk && f.nose !== 'muzzle' && kind === 'smile') at(g.my, () => { /* (the cheeks of the lip: a breath of light either side, a breath of shade under the chin) */ soft(c, -4.2, -1.6, 4.6, 3.2, '#FFFFFF', 0.22); soft(c, 4.2, -1.6, 4.6, 3.2, '#FFFFFF', 0.22); soft(c, 0, 6.4, 5.5, 2, '#3A1626', 0.13); });
     if (has && mid && f.nose !== 'snout') at(g.ny, () => philtrum(c, (g.my - g.ny) / k - 0.4)); else if (f.nose === 'muzzle' && !bk) at(g.ny, () => philtrum(c, (g.my - g.ny) / k + (kind === 'smile' ? 2.4 : 0)));
     if (bk) at(g.my - 3 * k, () => beak(c, kind === 'open' || kind === 'o' || kind === 'shout')); else at(g.my, () => mouth(c, kind, f.mouth)); if (has) at(g.ny, () => nose(c, f.nose, f.pal)); }
-  return { draw, muzzle };
+  return { draw, muzzle, kit: { brush, fillB, lg, rg, soft, Qd } };
 })();

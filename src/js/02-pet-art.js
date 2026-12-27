@@ -197,6 +197,31 @@ function makePal(R) {
 
 /* ---------- hatching: a brand new baby ---------- */
 const wid = (R, list) => wpick(R, list.filter(o => o.w > 0)).id;
+/* v661 the shapes a body can have (the user: "more variety in head and body shapes and sizes overall"). A pet that has none (every pet
+   from before) keeps the body it had. h, b: how tall, how wide; m(fr): how wide it is at each height (0 its foot, 1 its crown), tw, hw, hs:
+   the same for a pet with a neck (its trunk, its head, the head's share of it); up, dn: how square its crown and its foot; out: what is done
+   to the finished outline */
+const BODY_SHAPES = (() => { const S = (a, c, x) => { const t = Math.max(0, Math.min(1, (x - a) / (c - a))); return t * t * (3 - 2 * t); }, L = (a, b, t) => a + (b - a) * t, bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
+  const radial = fn => (x, y, g) => { const cy = g.Y(0.5), dx = x / g.bw, dy = (y - cy) / (g.h / 2), a = Math.atan2(dy, dx), q = fn(a); return [x * q, cy + (y - cy) * q]; };
+  return {
+    loaf: { wt: 16 },   /* (the shape every pet had) */
+    ball: { name: 'Round as a ball', r: 0, wt: 9, h: [74, 84], b: [44, 49], up: 2, dn: 2 },
+    pear: { name: 'Pear body', r: 0, wt: 10, h: [80, 92], b: [43, 49], m: f => L(1.14, 0.80, S(0.18, 0.82, f)), tw: 1.13, hw: 0.82 },
+    egg: { name: 'Big-browed body', r: 0, wt: 9, h: [80, 92], b: [42, 48], m: f => L(0.76, 1.08, S(0.06, 0.60, f)), tw: 0.82, hw: 1.08, hs: 0.46 },
+    gumdrop: { name: 'Gumdrop body', r: 0, wt: 10, h: [76, 90], b: [44, 50], m: f => 1.16 - 0.52 * S(0.22, 1, f), up: 2.1, dn: 3.6, tw: 1.16, hw: 0.80 },
+    mallow: { name: 'Marshmallow body', r: 1, wt: 9, h: [82, 94], b: [42, 46], m: f => 1.05 - 0.12 * bump(f, 0.52, 0.20), up: 3.6, dn: 3.6 },
+    peanut: { name: 'Peanut body', r: 1, wt: 8, h: [90, 102], b: [40, 45], m: f => 1.05 - 0.27 * bump(f, 0.36, 0.12), tw: 1.04, hw: 1.02 },
+    bell: { name: 'Bell body', r: 1, wt: 7, h: [78, 92], b: [43, 48], m: f => 0.86 + 0.34 * S(0.36, 0.03, f), dn: 3.4, tw: 1.15, hw: 0.88 },
+    tall: { name: 'Tall and slim', r: 0, wt: 8, h: [100, 108], b: [33, 37], up: 2.4, dn: 2.6 },
+    dumpling: { name: 'Dumpling body', r: 0, wt: 9, h: [66, 72], b: [49, 51], up: 2.2, dn: 3.0 },
+    block: { name: 'Square loaf', r: 1, wt: 7, h: [72, 90], b: [40, 48], up: 4.6, dn: 4.6 },
+    onion: { name: 'Onion body', r: 1, wt: 6, h: [84, 96], b: [42, 47], m: f => 0.94 + 0.20 * bump(f, 0.36, 0.24) - 0.40 * S(0.66, 1, f), up: 1.8, tw: 1.10, hw: 0.86 },
+    drop: { name: 'Swirl-tip body', r: 2, wt: 4, h: [92, 104], b: [43, 48], m: f => 1.06 - 0.56 * S(0.62, 0.98, f), up: 1.5, dn: 2.4, tw: 1.08, hw: 0.94, out: (x, y, g) => { const f = (g.yb - y) / g.h, t = S(0.84, 1.0, f); return [x + g.bw * 0.20 * t * t, y + g.h * 0.012 * t]; } },
+    heart: { name: 'Heart body', r: 2, wt: 4, h: [78, 88], b: [45, 50], m: f => L(0.66, 1.10, S(0.0, 0.58, f)), up: 2.9, dn: 2.0, tw: 0.86, hw: 1.10, out: (x, y, g) => [x, y + g.h * 0.115 * Math.exp(-((x / (g.bw * 0.26)) ** 2)) * S(0.72, 0.97, (g.yb - y) / g.h)] },
+    puff: { name: 'Cloud-puff body', r: 2, wt: 4, h: [76, 88], b: [45, 50], up: 2.1, dn: 2.3, out: radial(a => 0.985 + 0.055 * Math.abs(Math.sin((a + 1.5708) * 4.5))) },
+    star: { name: 'Star body', r: 3, wt: 2, h: [88, 96], b: [47, 51], up: 2.05, dn: 2.05, out: radial(a => 1.0 + 0.125 * Math.cos(5 * (a + 1.5708)) + 0.02 * Math.cos(10 * (a + 1.5708))) } }; })();
+/* a newborn's shape, from its seed alone (its own dice: every other trait of a seed stays what it was) */
+function shapeForm(f) { const R = mulberry32(((f.seed || 1) ^ 0x5A17B0D) >>> 0), b = f.body, ids = Object.keys(BODY_SHAPES); b.headW = r1(clamp(b.headW + (R() - 0.5) * 0.30, 0.78, 1.18)); f.grow = r1(clamp(f.grow * (0.93 + R() * 0.17), 0.9, 1.14)); let t = R() * ids.reduce((a, k) => a + BODY_SHAPES[k].wt, 0); const id = ids.find(k => (t -= BODY_SHAPES[k].wt) < 0) || ids[0], S = BODY_SHAPES[id]; b.sh = id; if (id === 'loaf') { b.h = r1(clamp(b.h + (R() - 0.5) * 14, 66, 98)); b.w = r1(clamp(b.w + (R() - 0.5) * 8, 35, 52)); return f; } b.h = r1(S.h[0] + R() * (S.h[1] - S.h[0])); b.w = r1(S.b[0] + R() * (S.b[1] - S.b[0])); return f; }
 function makeForm(R) {
   const pal = makePal(R);
   const eyesT = wid(R, EYES);
@@ -219,7 +244,7 @@ function makeForm(R) {
     x: {},
   };
   if (form.mouth === 'beak' && form.nose !== 'none') form.nose = 'none';
-  return form;
+  return shapeForm(form);   /* v661 */
 }
 function makeGenome(R) {
   R = R || Math.random;
@@ -254,8 +279,8 @@ function evolveForm(prev, R, stage) {
 
   // grows up: taller, a defined head and chest, longer limbs, smaller-looking eyes
   const dh = stage >= 5 ? 0.5 + R() * 2 : 2 + R() * 6;
-  b.h = r1(clamp(b.h + dh, 68, 106));
-  b.w = r1(clamp(b.w + R() * 6 - 2.5, 34, 54));
+  { const S = BODY_SHAPES[b.sh]; b.h = r1(clamp(b.h + dh * (b.sh === 'dumpling' ? 0.3 : 1), S && S.h && S.h[0] < 68 ? S.h[0] : 68, S && S.h && S.h[1] > 104 ? 110 : 106)); }   /* v661 (a dumpling stays low) */
+  b.w = r1(clamp(b.w + R() * 6 - 2.5, b.sh === 'tall' ? 32 : 34, b.sh === 'tall' ? 41 : b.sh === 'dumpling' ? 51 : 54));
   if (stage === 3) b.waist = r1(clamp(b.waist + 0.08 + R() * 0.09, 0, 0.45));
   else if (stage > 3) b.waist = r1(clamp(b.waist + 0.02 + R() * 0.06, 0, 0.45));
   b.headW = r1(clamp(b.headW + R() * 0.14 - 0.07, 0.78, 1.16));
@@ -459,6 +484,7 @@ function traitParts(f) {
   const p = f.pal;
   out.push({ label: p.name + ' coat', r: p.r || 0 });
   const add = (cat, id, skip) => { if (id !== skip) out.push({ label: tname(cat, id), r: trar(cat, id) }); };
+  if (BODY_SHAPES[f.body.sh] && BODY_SHAPES[f.body.sh].name) out.push({ label: BODY_SHAPES[f.body.sh].name, r: BODY_SHAPES[f.body.sh].r });   /* v661 */
   add('fur', f.body.fur, 'smooth'); add('pattern', f.pattern, 'plain'); add('eyes', f.eyes.t); add('ears', f.ears.t);
   add('mouth', f.mouth); add('nose', f.nose, 'none'); add('cheeks', f.cheeks, 'blush');
   add('arms', f.arms.t, 'none'); add('legs', f.legs.t, 'nub'); add('tail', f.tail.t);
@@ -640,7 +666,7 @@ function cleanForm(f) {
   const sg = Math.round(num(f.stage, 1, 7, 1));
   const out = {
     v: 3, seed: Math.floor(num(f.seed, 1, 2e9, 1)), stage: sg, grow: num(f.grow, 0.85, sg >= 5 ? GROW_CAP_LATE : GROW_CAP, 1),
-    body: { h: num(b.h, 60, 110, 82), w: num(b.w, 30, 56, 44), headW: num(b.headW, 0.7, 1.2, 1), top: num(b.top, 0, 1, 0.6), flat: num(b.flat, 0, 1, 0.5), waist: num(b.waist, 0, 0.5, 0), fur: id('fur', b.fur, 'smooth'), belly: id('belly', b.belly, 'oval') },
+    body: { h: num(b.h, 60, 110, 82), w: num(b.w, 30, 56, 44), headW: num(b.headW, 0.7, 1.2, 1), top: num(b.top, 0, 1, 0.6), flat: num(b.flat, 0, 1, 0.5), waist: num(b.waist, 0, 0.5, 0), fur: id('fur', b.fur, 'smooth'), belly: id('belly', b.belly, 'oval') },   /* (v661: its shape, below) */
     pal, pattern: id('pattern', f.pattern, 'plain'),
     eyes: { t: id('eyes', e.t, 'round'), size: num(e.size, 0.6, 1.5, 1), gap: num(e.gap, 0.24, 0.46, 0.34), iris2: HEX.test(e.iris2) ? e.iris2 : '#4FA8F0' },
     mouth: id('mouth', f.mouth, 'smile'), nose: id('nose', f.nose, 'none'), cheeks: id('cheeks', f.cheeks, 'blush'),
@@ -651,7 +677,7 @@ function cleanForm(f) {
     x: {},
   };
   const oneOf = (v, list) => list.includes(v) ? v : null;
-  const ox = out.x;
+  const ox = out.x; if (typeof b.sh === 'string' && Object.prototype.hasOwnProperty.call(BODY_SHAPES, b.sh)) out.body.sh = b.sh;
   if (oneOf(X.gem, ['head', 'chest'])) ox.gem = X.gem;
   if (oneOf(X.top, ['tuft', 'sprout', 'curl'])) ox.top = X.top;
   if (X.bud) ox.bud = true;

@@ -20,6 +20,7 @@ function fuseStage(A, B, P, stage) {
   f.seed = P.seed + stage; f.stage = stage;
   const m = P.bodyMix;
   ['h', 'w', 'headW', 'top', 'flat', 'waist'].forEach(k => { f.body[k] = r1(A.body[k] * (1 - m) + B.body[k] * m); });
+  { const sh = P.seed & 1 ? B.body.sh : A.body.sh; if (sh) f.body.sh = sh; else delete f.body.sh; }   /* v661 (its shape comes from one of the two) */
   f.body.fur = P.fur ? B.body.fur : A.body.fur;
   f.body.belly = P.bellyT ? B.body.belly : A.body.belly;
   f.grow = r1((A.grow + B.grow) / 2);
