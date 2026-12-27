@@ -1,16 +1,12 @@
 /* ---------- HD (v665) · EDEN REBORN: what is modelled for it (31u5 how it moves, 31u3 the light, 31u7 the stage) ----------
-     apart(N, o)     the Oracle free of the phoenix: her own bones (31u1) grown round her hips, wings of light on her back, the halo behind her head, ribbons at her hips; for GABRIEL_HD.draw's `pre`
+     part(name)      the bones of one part of the body (31u1): the stage grows the Oracle's as she leaves the heart
      the GARDEN      after the sheet's fourth picture: a gate of pearl and gold under a heart, arcades of two storeys, falls of water, a cherry tree, banks of roses. It is painted ONCE, while the
                      loading screen is up or in idle moments, into GABRIEL_PEN.TB (ten units wide, ten high, clear where the sky shows through); its shapes are let go again at once
      make(wait), ready(), drop()    with the pen and the body, as 31t6's ---------- */
 var GABRIEL_LEAVES = (() => {
   if (typeof HDGB === 'undefined' || !HDGB || typeof GABRIEL_PEN === 'undefined' || !GABRIEL_PEN) return null;
-  const { sin, cos, min, max, abs, hypot, PI, pow } = Math, TAU = PI * 2, A0 = AF_ART, V3 = A0.V3, P = GABRIEL_PEN, { add, sub, mul } = AF_BM, { mv } = HDB1, RL = ['R', 'L'], OU = HDGB.OU, mix = (a, b, u) => a + (b - a) * u, hh = (i, s) => A0.hsh(i, 57, s), ss = (a, b, x) => { const u = max(0, min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  const { sin, cos, min, max, abs, hypot, PI, pow } = Math, TAU = PI * 2, A0 = AF_ART, V3 = A0.V3, P = GABRIEL_PEN, { add, sub, mul } = AF_BM, { mv } = HDB1, mix = (a, b, u) => a + (b - a) * u, hh = (i, s) => A0.hsh(i, 57, s), ss = (a, b, x) => { const u = max(0, min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   const part = n => HDGB.PARTS.find(p => p.name === n).bones;
-  function apart(N, o) { const p0 = N.opl.o, s0 = N.opl.s, M = N.opl.R, at = p => add(o.c, mul(mv(M, p), o.k * OU * s0)), grow = (names, from, to, k) => { for (const b of names) { const n = N[b]; N[b] = { R: n.R, o: add(to, mul(sub(n.o, from), k)), s: (n.s == null ? 1 : n.s) * k, L: n.L }; } }, h = N.h0.o; grow(part('oracle'), p0, o.c, o.k);
-    for (const l of RL) { const g = l === 'R' ? 1 : -1, w = N['ws' + l].o; grow(part('wing' + l), w, at([-0.42, g * 0.40, 1.15]), max(0.001, o.kw)); grow(part('rib' + l), N['r' + l + '0'].o, at([-0.30, g * 0.42, -0.30]), max(0.001, o.kr)); }
-    if (o.neck) for (const b of part('oracle')) if (/^(ohd|ocr|h[ABC])/.test(b)) N[b] = { R: N[b].R, o: add(N[b].o, mul(mv(M, [0, 0, -o.neck]), o.k * OU * s0)), s: N[b].s, L: N[b].L };
-    grow(part('halo'), h, at([-0.55, 0, 2.55]), max(0.001, o.kh) / (N.h0.s || 1)); return N; }
 
   /* ================= what the garden is made of ================= colour x: how far it has gone into the light of the distance, y: rose in it */
   A0.mat(3526, { n: 'marble of pearl, lit from the gate; gold drawn along its edges (edge > .9)', g: `float hz=s.c.x,b=fb(s.p*2.3),v=1.-sm(.0,.05,abs(fb(s.p*vec3(1.3,1.3,.7)+5.)-.5)),nv=sat(dot(s.n,s.v));float lt=sat(dot(s.n,normalize(vec3(-.45,.50,.74)))*.62+.38);vec3 toG=normalize(vec3(-s.p.x*.6,-1.,3.6-s.p.z));float gl=sat(dot(s.n,toG)*.5+.5);vec3 c=mix(vec3(.30,.15,.30),vec3(1.06,.97,1.02),sm(.10,.92,lt*(.80+.4*b)));c=mix(c,c*vec3(1.05,.70,.86),s.c.y+.35*v);c+=vec3(1.0,.42,.74)*gl*.20*(1.-lt*.5)+vec3(1.1,.9,1.)*pow(1.-nv,3.)*.25;c*=mix(.42,1.,s.x.w);c=mix(c,vec3(1.35,.80,.42)*(.30+.95*lt+.5*pow(sat(dot(reflect(-s.v,s.n),normalize(vec3(-.5,.42,.74)))),14.)),sm(.80,.95,s.x.x));c=mix(c,mix(vec3(.98,.72,.92),vec3(1.12,.98,1.06),sat(s.p.z*.12)),hz);s.em=c*.92;s.a=vec3(.06,.04,.05);s.ro=.5;s.ri=.35;` });
@@ -61,6 +57,6 @@ var GABRIEL_LEAVES = (() => {
   function plan() { const S = ALL().map(f => () => { f().keep = 1; }); S.push(() => { const L = scene(), T = P.TB, px = 1020 / 10.02, l = A0.live(L, { px, pitch: 7, light: HDGB.LIGHT, shadow: 0, ink: 0.35, inkFire: 1, ss: 2, wait: true, box: [-5, -10, 5, 0.04], into: T, t: 0, most: 4.2e6 }); if (!l) { why = 'garden ' + A0.S.why; jobs = null; gen = A0.gen; return; } T.sw = l.sw; T.sh = l.sh; T.k = l.k; T.ax = l.ax; T.ay = l.ay; T.made = 1; }); S.push(() => { for (const f of ALL()) A0.freeMesh(f()); if (P.pieces) for (const f of P.pieces.rose) A0.freeMesh(f()); gen = A0.gen; }); return S; }
   function make(wait) { if (!P.step(wait)) return false; if (!P.ready()) return true; if (!HDGB.near(wait ? 24 : 2)) return false; if (gen === A0.gen) return true; if (!jobs) jobs = plan(); const t0 = performance.now(); do { const f = jobs.shift(); f(); } while (jobs && jobs.length && (wait || performance.now() - t0 < 2)); if (jobs && !jobs.length) jobs = null; return !jobs; }
   function drop() { HDGB.far(); jobs = null; gen = -1; P.TB.made = 0; }
-  return { apart, make, ready, drop, get why() { return why; }, scene, tris: () => ALL().map(f => f().tris) };
+  return { part, make, ready, drop, get why() { return why; }, scene, tris: () => ALL().map(f => f().tris) };
 })();
 if (typeof window !== 'undefined') { window.GABRIEL_LEAVES = GABRIEL_LEAVES; window.GABRIEL_MAKE = GABRIEL_LEAVES; }
