@@ -1,0 +1,60 @@
+/* ---------- HD (v667) · ABADDON: the new body (31v1, HDAB) behind the old model's own door (02f3, ABADDON_GL), as 31u2 is behind GABRIEL_GL ----------
+   Everything that shows Abaddon asks ABADDON_GL (AnimaArt, 20g2's fight, the Cancer gate's boss, menus, cards, the Ascension); ABADDON_GL asks ABADDON_HD first
+   and draws the old model when that says no: no WebGL2 or a software rasteriser (unless window.__AF_GL = 1), fewer effects, window.__HD = 0, a lost context, a
+   model not made yet. The words are 31t2's: on, ready(lv), warm(who), release(who), jobs(who), draw(c, o), soon, keep, whole. ---------- */
+var ABADDON_HD = (() => {
+  if (typeof HDAB === 'undefined' || !HDAB) return null;
+  const { cl, add, sub, mul, mix } = AF_BM, { mv, rotZ } = HDB1, W1 = typeof window !== 'undefined' ? window : {}, EL = 0.62, PITCH = EL * 180 / Math.PI, VIEW = [0, Math.cos(EL), Math.sin(EL)], OLD = HDAB.OLD;
+  const now = () => performance.now(), low = () => { try { return !!(typeof st !== 'undefined' && st && st.lowFx); } catch (e) { return false; } };
+  let bad = 0, badAt = 0, menuT = 0, ticking = 0; const seen = { menu: 0, card: 0, page: 0, seen: 0 }, PIC = ['menu', 'card', 'page'], fought = () => HDAB.wanted.some(w => !PIC.includes(w)), stats = { ms: 0, n: 0, W: 0, H: 0, fell: 0 };
+  const fail = e => { bad++; badAt = now(); try { console.warn('Abaddon HD: ' + String(e && e.stack || e)); } catch (q) {} };
+  let can = null; const able = () => { if (AF_ART.gl) return AF_ART.usable(); if (can == null) { can = AF_ART.hold('abaddon:ask', {}); AF_ART.release('abaddon:ask'); } return can; };
+  const on = () => W1.__HD !== 0 && !low() && bad < 3 && able(), ready = lv => HDAB.made(lv) && AF_ART.ready('abaddon', false);
+  /* for a fight, after the body: what the powers and The Ninth Tide are made of (31v3, 31v6), in slices too, let go with it */
+  const WRK = () => [typeof ABADDON_PEN !== 'undefined' ? ABADDON_PEN : null, typeof ABADDON_MAKE !== 'undefined' ? ABADDON_MAKE : null].filter(Boolean), extra = wait => !fought() || WRK().every(q => q.make(wait));
+  /* made in the browser's idle moments, a few ms each, until whoever wants them has them (a page that never idles still gives him a share: a menu more than a fight) */
+  function run() { if (ticking) return; ticking = 1; const go = () => { const f = ms => { ticking = 0; try { if (!HDAB.wanted.length || (HDAB.tick(ms) && extra(false))) return; } catch (e) { fail(e); return; } if (bad < 3) { ticking = 1; go(); } }; if (typeof requestIdleCallback === 'function') requestIdleCallback(d => { const fight = fought(); f(d.didTimeout ? (fight ? 4 : 9) : Math.max(1, Math.min(fight ? 6 : 12, d.timeRemaining() - 1))); }, { timeout: fought() ? 60 : 20 }); else setTimeout(() => f(fought() ? 3 : 8), 24); }; go(); }
+  function warm(who) { if (!on()) return false; try { if (!HDAB.want(who || 'party', 1)) return false; run(); return true; } catch (e) { fail(e); return false; } }
+  const jobs = who => { const L = [() => warm(who)], t = f => () => { if (HDAB.wanted.length) try { f(); } catch (e) { fail(e); } }; for (let i = 0; i < 26; i++) L.push(t(() => HDAB.step(20, 1))); L.push(t(() => HDAB.step(1e9, 1)), t(() => AF_ART.ready('abaddon', true)), t(() => { for (let i = 0; i < 24 && !HDAB.tick(2); i++); })); for (let i = 0; i < 14; i++) L.push(t(() => { const t0 = now(); while (now() - t0 < 24 && !extra(true)); })); L.push(t(() => { for (let i = 0; i < 400 && !extra(true); i++); })); return L; };
+  const release = who => { try { const w = who || 'party'; if (HDAB.wanted.includes(w) && !HDAB.wanted.some(v => v !== w && !PIC.includes(v))) for (const q of WRK()) q.drop(); return HDAB.let(w); } catch (e) { return false; } };
+  function passing(who) { seen[who] = now(); if (!HDAB.wanted.includes(who) && !HDAB.want(who, who === 'menu' ? 0 : 1)) return false; if (!menuT) menuT = setInterval(() => { let n = 0; for (const k in seen) if (HDAB.wanted.includes(k)) { if (now() - seen[k] > 5000) release(k); else n++; } if (!n) { clearInterval(menuT); menuT = 0; } }, 1500); return true; }
+  function menu(lv) { if (lv === 0 && ready(1) && fought()) return true; const have = ready(1) || ready(0); passing('card'); if (!lv) passing('menu'); run(); return have; }
+  function soon(who, f) { if (!on()) { setTimeout(f, 0); return false; } passing(who); run(); const t0 = now(), iv = setInterval(() => { seen[who] = now(); if (ready(1) || !on() || now() - t0 > 60000) { clearInterval(iv); f(); } else run(); }, 50); return true; }
+  let kept = 0; function keep(f) { if (!on() || kept) return; passing('page'); run(); kept = setInterval(() => { let y = false; try { y = !!f(); } catch (e) {} if (y && on()) { if (!HDAB.wanted.includes('page')) { passing('page'); run(); } seen.page = now(); } else { clearInterval(kept); kept = 0; } }, 400); }
+  function whole() { if (!on() || ready(1)) return; try { passing('card'); HDAB.step(1e9, 1); AF_ART.ready('abaddon', true); } catch (e) { fail(e); } }
+
+  /* the body's reach round each bone, for the frame it is drawn in and its effects are laid round */
+  const REACH = [['body', 1.0], ['hd', 0.6], ['fr', 1.1], ['h0', 1.42], ['h2', 1.75], ['c0R', 1.6], ['c0L', 1.6], ['s2', 0.9], ['rb4R', 0.7], ['rb4L', 0.7], ['ra4R', 0.6], ['ra4L', 0.6], ['m2R', 0.9], ['m2L', 0.9]], V = (dx, py, x) => [x || 0, dx / 150, (1400 - py) / 150];
+  const EDGE = [[V(372, 730, 0.6), 'c0'], [V(560, 742, 0.42), 'c1'], [V(508, 850, 0.55), 'c1'], [V(494, 950, 0.9), 'c2'], [V(470, 1046, 1.25), 'c2'], [V(430, 1140, 1.6), 'c2'], [V(388, 1218, 1.86), 'c2'], [V(357, 1270, 2.02), 'c2']], BACK = [V(654, 664, 0.2), V(690, 850, 0.4), V(610, 1080, 1.0)], HORN = [[V(146, -4, -1.1), 'w0'], [V(612, 512, -0.95), 'w1']];
+  /* the places the powers are drawn from (the old model's words: screen points; `scr` and `at` for more) */
+  function out(Z, X, Y, q, yaw, el) { const N = Z.N, SE = Math.sin(el), CE = Math.cos(el), Rz = rotZ(yaw), R0 = HDAB.rest(), scr = p => { const w = mv(Rz, p); return [X + w[0] * q, Y + (w[1] * SE - w[2] * CE) * q]; }, at = (b, p) => { const n = N[b]; return add(n.o, mul(mv(n.R, sub(p, R0[b].o)), n.s)); };
+    const r = { hd: true, scr, at, q, N, Z, unit: q / OLD }; let b = [1e9, 1e9, -1e9, -1e9]; const put = (p, d) => { const s = scr(p), e = d * q; b = [Math.min(b[0], s[0] - e), Math.min(b[1], s[1] - e), Math.max(b[2], s[0] + e), Math.max(b[3], s[1] + e)]; }; for (const [n, d] of REACH) put(N[n].o, d * N[n].s);
+    r.heart = scr(N.ob.o); r.heart3 = N.ob.o; r.heartR = 0.667 * N.ob.s * q; r.eye = scr(at('hd', V(0, 250, 0.7))); r.eyes = [1, -1].map(g => scr(at('hd', V(g * 42, 249, 0.42)))); r.head = scr(N.hd.o); r.halo = scr(N.h0.o); r.halo3 = N.h0.o; r.top = scr(at('sp', V(0, 0, 0.06))); r.pelvis = scr(N.s0.o); r.spineTip = scr(at('s2', V(0, 1190, 0.03))); r.tip3 = at('s2', V(0, 1190, 0.03)); r.gear = scr(N.gr.o); put(at('sp', V(0, -60, 0.06)), 0.05);
+    { const C = Z.C, ce = N.sb.o; r.shell = C > 0.3 ? scr(ce) : scr(at('body', [0.05, 0, 4.9])); r.shell3 = C > 0.3 ? ce : at('body', [0.05, 0, 4.9]); r.shellR = HDAB.SR * mix(0.75, 1, C) * q; r.C = C; if (C > 0.02) put(ce, HDAB.SR * 1.18 * Math.max(0.4, C)); }
+    r.wingTips = []; r.tenTips = []; for (const [l, g] of [['R', 1], ['L', -1]]) { const y = p => [p[0], p[1] * g, p[2]], P3 = EDGE.map(([p, n]) => at(n + l, y(p))), cw = { p3: P3, edge: P3.map(scr), base: scr(N['c0' + l].o), elbow: scr(N['f1' + l].o), back3: BACK.map((p, i) => at((i ? 'c2' : 'c1') + l, y(p))) }; cw.tip = cw.edge[7]; cw.tip3 = P3[7]; cw.hook = cw.edge[0]; r[l === 'R' ? 'clawL' : 'clawR'] = cw; for (const p of P3) put(p, 0.12); for (const p of cw.back3) put(p, 0.2);      /* (his right claw is the left one of the picture) */
+      for (const [p, n] of HORN) { const h = at(n + l, y(p)); r.wingTips.push(scr(h)); put(h, 0.10); } for (const k of ['a', 'b', 'd']) { const e = HDAB.RB[k].C(1), h = at('r' + k + '4' + l, y(e)); r.tenTips.push(scr(h)); put(h, 0.12); } }
+    r.bb = b; return r; }
+  const dev = c => { const m = c.getTransform ? c.getTransform() : null; return m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1; };
+  /* the light in the body, out of the old words: f0 the heart, a charge, the seams, the moon; f1 the eyes, the shell, the coming and the going */
+  function light(P, r, o) { const t = P.t || 0, k = P.k || 3, dk = cl(P.dark || 0), h = P.heart == null ? 0.8 : P.heart, ch = Math.max(cl(P.glow || 0) * 0.9, 0.45 * cl(P.seam || 0), 0.30 * cl((((P.arm || [])[0] || {}).edge || 0)), 0.30 * cl((((P.arm || [])[1] || {}).edge || 0))), base = [0, 0.72, 0.88, 1][k];
+    return { f0: [(0.35 + 0.65 * Math.min(2, h)) * base * (1 - 0.88 * dk) + 0.06 * Math.sin(t * 2.1), ch, base + 0.35 * cl(P.ringGlow || 0) + 0.6 * cl(P.seam || 0), o.moon || 0], f1: [0, (P.eye == null ? 1 : P.eye) * (1 - 0.5 * dk), r.C, o.dis || 0] }; }
+
+  let IDS = 0;
+  /* o: 02f3 draw()'s (X, Y, K: px an old unit, P, k, alpha, inst), and for the stage: el, yaw, f0, f1, moon, dis, lit, only, skip, more(N, r), pre(Z), box, px, into, noDraw, noLean -> the places (out), or null: not mine to draw */
+  function draw(c, o) {
+    if (!on()) return null; const P = o.P || ABADDON_GL.idlePose(o.k || 3, o.t || 0), k = P.k || o.k || 3, q = o.K * OLD * (o.scale || 1), inst = o.inst || null, live = !!inst || !!o.live, lv = live || q * dev(c) < 95 ? 1 : 0;
+    try {
+      if (live) { if (!HDAB.wanted.some(w => w !== 'menu' && w !== 'card')) passing('seen'); if (!ready(1)) { run(); HDAB.tick(6); if (!ready(1) && !(HDAB.made(0) && AF_ART.ready('abaddon', false))) { stats.fell++; return null; } } }
+      else if (!ready(lv) && !menu(lv)) return null; { const n = live ? 'seen' : lv ? 'card' : 'menu'; if (HDAB.wanted.includes(n)) seen[n] = now(); else if (!live && !fought()) passing(n); }
+      const t0 = now(), el = o.el == null ? EL : o.el, yaw = o.yaw != null ? o.yaw : Math.PI / 2 + (P.yaw || 0), Z = HDAB.read(P, { inst, still: !live, el, yaw, k, lean: o.lean, vx: inst ? inst.vx || 0 : 0, vy: inst ? inst.vy || 0 : 0 }); if (o.pre) o.pre(Z);
+      const r = out(Z, o.X, o.Y, q, yaw, el), alpha = o.alpha == null ? 1 : o.alpha, L = light(P, r, o);
+      if (!o.noDraw && alpha > 0.004 && q > 0.5) { const d = dev(c) * (live && typeof GQ !== 'undefined' ? GQ.animaK() : 1), span = Math.max(r.bb[2] - r.bb[0], r.bb[3] - r.bb[1]) * 1.12 / q, px = o.px ? Math.min(q * d, o.px) : Math.max(10, Math.min(q * d, (live ? 1200 : 1800) / Math.max(1, span)));
+        let it = HDAB.items(Z, { lv, yaw, view: o.el == null ? VIEW : [0, Math.cos(el), Math.sin(el)], f0: o.f0 || L.f0, f1: o.f1 || L.f1, skip: o.skip, only: o.only }); if (o.more) it = (typeof o.more === 'function' ? o.more(Z, r) : o.more).concat(it); if (!it.length) { if (o.into) o.into.on = 0; return r; }
+        const l = AF_ART.live(it, { px, pitch: el * 180 / Math.PI, light: o.lit || HDAB.LIGHT, shadow: 0, ink: 0.6, inkFire: 1, t: (P.t || 0) % 600, sky: live ? 0 : 1, ss: live ? 1.6 : 2, relief: HDAB.RELIEF, most: live ? 0 : 2.4e6, wait: !live, box: o.box || null, slot: inst && !o.into ? 'abaddon ' + (inst._habId || (inst._habId = ++IDS)) : null, first: 1, flex: live ? 1 : 0, into: o.into || null });
+        if (!l) { if (live) stats.fell++; return null; } const bb = [o.X - l.ax * q / l.k, o.Y - l.ay * q / l.k, o.X + (l.sw - l.ax) * q / l.k, o.Y + (l.sh - l.ay) * q / l.k]; if (o.into) { const t = o.into; t.sw = l.sw; t.sh = l.sh; t.bb = bb; t.on = 1; } else { c.save(); c.imageSmoothingEnabled = true; AF_ART.blit(c, l, o.X, o.Y, q, alpha); c.restore(); } if (!o.box) r.bb = bb; stats.W = l.sw; stats.H = l.sh; } else if (o.into) o.into.on = 0;
+      stats.ms = stats.ms * 0.9 + (now() - t0) * 0.1; stats.n++; if (bad && now() - badAt > 20000) bad = 0; if (live && !AF_ART.staged) AF_ART.pump(2); return r;
+    } catch (e) { fail(e); return null; }
+  }
+  return { get gl() { return AF_ART.gl; } /* (tests: to lose it) */, kit: () => AF_ART.mem(), on, ready, warm, soon, keep, whole, jobs, release, draw, light, run, stats, PITCH, VIEW, get fails() { return bad; }, reset() { bad = 0; } };
+})();
+if (typeof window !== 'undefined') window.ABADDON_HD = ABADDON_HD;

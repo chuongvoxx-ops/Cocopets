@@ -126,7 +126,7 @@ const CANCER_BOSS = (() => {
     S.cine = true; g.cineT = Math.max(g.cineT || 0, 0.1);
     if (inst) inst.fx.push({ kind: 'seal', a: B, x: B.x, y: B.y, t: 0, life: 2.6 });
     sfx('hum'); X.light(B.x, B.y, 5, 1.2); X.shake(4, 0.6);
-    if (glOn()) try { ABADDON_GL.warm(); } catch (e) { /* (no GPU: its cel model) */ }
+    if (glOn()) try { if (ABADDON_GL.hd) ABADDON_GL.warm('gate'); /* v667 HD */ ABADDON_GL.warm(); } catch (e) { /* (no GPU: its cel model) */ }
     return m;
   }
   const sfx = (k, ...a) => { const s = S && S.X.sfx; if (s && s[k]) try { s[k](...a); } catch (e) { /* no sound */ } };
@@ -423,6 +423,7 @@ const CANCER_BOSS = (() => {
     try { unhook(); } catch (e) {}
     try { if (S.inst) S.inst.stop(); } catch (e) {} S.inst = null;
     try { if (m) { m.ownBar = null; m.goalFn = null; } } catch (e) {}
+    try { if (typeof ABADDON_GL !== 'undefined') ABADDON_GL.release('gate'); /* v667 HD */ } catch (e) {}
   }
   function stop() { if (!S) return; const s = S; try { cleanup(); } catch (e) {} try { if (s.api && s.api.destroy === s.dw) s.api.destroy = s.d0; s.api = s.d0 = s.dw = null; } catch (e) {} try { const g = s.g, m = s.m; if (m && !m.dead) { m.dead = true; } if (g && g.boss === m) g.boss = null; } catch (e) {} S = null; }
   const active = () => !!(S && S.mode !== 'over');
