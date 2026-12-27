@@ -790,6 +790,7 @@ const GABRIEL_GL = (() => {
   }
   /* the model's own glows on the shared GPU painter: the halo's light, the heart's pulse, the eyes, the mask's slit */
   function lights(c, r, S, al) {
+    if (r && r.hd) return true;   /* v665 HD: (the new body carries its own light: these only hazed it) */
     try { const N = typeof self !== 'undefined' && self.NIDHOGG_MOVES, F = N && N.FGFX; if (!F || !F.usable() || !r || !r.heart) return false; al = al == null ? 1 : al;
       const hp = S && S.heartPulse != null ? cl(S.heartPulse) : 0.5, u = r.unit || 1, lo = lowFx(), tt = nowMs() / 1000;
       F.flush(c); const Q = F.begin(c, null);
