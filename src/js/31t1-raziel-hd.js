@@ -402,9 +402,9 @@ if (typeof window !== 'undefined') window.HDRZ = HDRZ;
 /* ---------- what he is made of (3640..3679). The vertex colour carries: x 0 fire, 1 ice; y a heat of its own; z 1: the side is read from where it stands (the trunk).
    f0: Lux's core, Umbra's core, his charge, hers; f1: the heading, the eyes and the seams, the plates risen, dissolve (> 0) or being put together (< 0) ---------- */
 if (HDRZ) {
-  const SIDE = `float ic=s.c.z>.5?sm(.07,-.07,s.p.y):step(.5,s.c.x);float h0=s.c.y;vec3 la=vec3(-sin(s.f1.x),cos(s.f1.x),0.);float nv=sat(dot(s.n,s.v)),chg=mix(s.f0.z,s.f0.w,ic),cor=mix(s.f0.x,s.f0.y,ic);vec3 HOT=mix(vec3(2.5,.40,.035),vec3(.055,.40,2.4),ic),WHT=mix(vec3(3.4,1.75,.45),vec3(1.0,2.4,3.8),ic),RT=mix(vec3(.170,.078,.078),vec3(.082,.072,.205),ic),CRN=mix(vec3(.780,.700,.640),vec3(.585,.640,.820),ic);`;
+  const SIDE = `float ic=s.c.z>.5?sm(.07,-.07,s.p.y):step(.5,s.c.x);float h0=s.c.y;vec3 la=vec3(-sin(s.f1.x),cos(s.f1.x),0.);float nv=sat(dot(s.n,s.v)),chg=mix(s.f0.z,s.f0.w,ic),cor=mix(s.f0.x,s.f0.y,ic);vec3 HOT=mix(vec3(2.5,.40,.035),vec3(.055,.40,2.4),ic),WHT=mix(vec3(3.4,1.75,.45),vec3(1.0,2.4,3.8),ic),RT=mix(vec3(.128,.050,.048),vec3(.056,.050,.172),ic),CRN=mix(vec3(.800,.680,.590),vec3(.545,.615,.850),ic);`;
   /* the world his gold and glaze mirror: a lilac night, two soft windows, a wall of fire on his fire side and a wall of ice on the other */
-  const ENV = `vec3 rr=reflect(-s.v,s.n);float up=rr.z,sd0=dot(rr,la);vec3 E=mix(vec3(.030,.022,.045),vec3(.17,.16,.30),sm(-.2,.95,up));E+=vec3(1.3,.36,.06)*sm(.25,.95,sd0)*.75+vec3(.08,.36,1.3)*sm(.25,.95,-sd0)*.75;float wd=dot(rr,normalize(vec3(-.50,.42,.76))),st0=dot(rr,vec3(.643,.766,0.));vec3 W=vec3(1.15,1.1,1.22)*(sm(.70,.92,wd)*((1.-sm(.045,.085,abs(st0)))*2.2+(1.-sm(.016,.045,abs(st0-.20)))*1.2)+sm(.55,.97,wd)*.22);float fre=pow(1.-nv,4.);`;
+  const ENV = `vec3 rr=reflect(-s.v,s.n);float up=rr.z,sd0=dot(rr,la);vec3 E=mix(vec3(.030,.022,.045),vec3(.17,.16,.30),sm(-.2,.95,up));E+=vec3(1.3,.36,.06)*sm(.25,.95,sd0)*.75+vec3(.08,.36,1.3)*sm(.25,.95,-sd0)*.75;float wd=dot(rr,normalize(vec3(-.50,.42,.76))),st0=dot(rr,vec3(.643,.766,0.));vec3 W=vec3(1.15,1.1,1.22)*(sm(.70,.92,wd)*((1.-sm(.045,.085,abs(st0)))*2.2+(1.-sm(.016,.045,abs(st0-.20)))*1.2)+sm(.55,.97,wd)*.13);float fre=pow(1.-nv,4.);`;
   const TWO = `vec3 two=(vec3(1.7,.32,.035)*sm(.05,.95,dot(s.n,la))+vec3(.045,.30,1.7)*sm(.05,.95,-dot(s.n,la)))*(.12+.88*pow(1.-nv,1.8));`;
   const AU = `float wr=sat(.30+.75*b0+.35*sm(.6,1.,nv)-.25*(1.-s.x.w));float pt0=sm(.42,.68,fb(p*7.+11.));vec3 AF=mix(vec3(.24,.068,.014),mix(vec3(1.50,.74,.20),vec3(1.32,.86,.38),ic),wr*(1.-.45*pt0));vec3 au=(E*2.3+W*2.7+vec3(.24,.21,.20)*(.35+.65*sat(s.n.z+.35)))*AF*(.30+.70*s.x.w)+two*AF*.8+AF*fre*.22;`;
   /* what stands near the reactors is lit by them */
@@ -428,14 +428,14 @@ if (HDRZ) {
     else if(k>.25){float uu=fract(s.q.x),j=floor(s.q.x);u=s.x.y;cb=mix(RT,CRN*.96,pow(sat(.02+1.0*u+.3*(a-.5)),1.2))*mix(1.,.62,sm(.55,1.,ay));cb*=1.+(vn(vec2(s.q.y*26.+a*2.,u*1.5+j))-.5)*.26;
       float wv=exp(-pow((s.q.x/12.-chg*1.3+.06)*5.,2.))*step(.01,chg);hot=exp(-ay*mix(7.,4.2,chg))*(.10+.52*sm(.15,.95,u)*(1.-.6*sm(.9,1.,u)))*(.45+.55*vn(vec2(s.q.x*3.-s.t*.8,ay*5.)))+exp(-ay*34.)*.50;hot+=sm(.50,.18,u)*sm(.80,.05,ay)*.42;hot*=(.55+.50*cor)*(1.+3.0*wv+1.2*chg);}
     else {cb=mix(vec3(0.),vec3(1.),1.);${PEARL.replace('vec3 cb=', 'cb=')}hot=s.c.z>.5?0.:h0*.35*sm(.75,.98,ay)*(1.-gd);}
-    s.a=mix(cb,vec3(.30,.18,.07),gd);s.me=gd*.85;s.ro=mix(.36+.10*a,.34,gd);s.ri=mix(.85,.4,gd);
-    s.em=mix((E*.24+W*.42)*(.3+.7*s.x.w)*(.45+.55*fre)+E*fre*.60+two*cb*.95,au,gd)+cg*mix(cb*.85,vec3(1.1,.8,.5),gd)+HOT*hot*mix(1.,.45,gd)+WHT*hot*hot*.35*(1.-gd);}`,
+    cb*=mix(.42,1.,s.x.w);s.a=mix(cb,vec3(.30,.18,.07),gd);s.me=gd*.85;s.ro=mix(.36+.10*a,.34,gd);s.ri=mix(.85,.4,gd);
+    s.em=mix((E*.24+W*.36)*(.3+.7*s.x.w)*(.45+.55*fre)+E*fre*.62+two*(cb*1.15+.05),au,gd)+cg*mix(cb*.85,vec3(1.1,.8,.5),gd)+HOT*hot*mix(1.,.45,gd)+WHT*hot*hot*.35*(1.-gd);}`,
     `P+=aN.xyz*f1.z*.030*x.y*x.y;`);
-  M(3641, 'a blade of the mane, of the back, of the tail: glaze at its root; heat (colour y): its point gold and fire, or clear ice', `float e=s.x.x,u=s.x.y;vec3 p=s.p;${SIDE}${GLAZE}float gd=sm(.50,.66,e),fl=vn(vec2(s.q.x*.55-s.t*1.1*(1.-ic),s.q.y*2.2+a*2.)),rb=(.5+.5*sin(u*62.+ay*ay*5.))*sm(.55,.05,u);float tp=sat(sm(.30,1.02,u+.22*(fl-.5)+.10*ay)*h0*1.15),gv=rg(vec2(s.q.x*.22+a,s.q.y*1.5));
+  M(3641, 'a blade of the mane, of the back, of the tail: glaze at its root; heat (colour y): its point gold and fire, or clear ice', `float e=s.x.x,u=s.x.y;vec3 p=s.p;${SIDE}${GLAZE}float gd=sm(.50,.66,e),fl=vn(vec2(s.q.x*.55-s.t*1.1*(1.-ic),s.q.y*2.2+a*2.)),rb=(.5+.5*sin(u*62.+ay*ay*5.))*sm(.55,.05,u);float tp=sat(sm(.10,.86,u+.24*(fl-.5)+.10*ay)*h0*1.45),gv=rg(vec2(s.q.x*.22+a,s.q.y*1.5));
     s.n=bmp(s,((gr-.5)*.0010+gv*.0035+rb*.0016)*(1.-gd));nv=sat(dot(s.n,s.v));${ENV}${TWO}${AU}
     vec3 cb=mix(RT*1.3,CRN,sat(.12+1.0*u*(1.-tp)+.35*(a-.5)));cb*=1.+(gr-.5)*.30;cb*=mix(.80,1.,sm(.2,.6,gv))*(1.-.22*rb);cb*=mix(1.,.62,sm(.4,1.,ay));
     vec3 vc=cel(vec2(s.q.x*.55+a,s.q.y*1.7+3.));float vn1=(1.-sm(.02,.11,vc.y-vc.x))*sm(.25,.75,u);
-    vec3 fi=ramp(vec3(.62,.13,.03),vec3(1.9,.52,.07),vec3(3.3,1.75,.45),sat(tp*.85+.35*(fl-.4)+.2*vn1)),ci=mix(ramp(vec3(.05,.10,.42),vec3(.13,.46,1.25),vec3(.75,1.75,2.7),sat(tp*.7+.45*(fl-.45)+.15*vc.z)),vec3(1.7,2.7,3.4),vn1*.75);
+    vec3 fi=ramp(vec3(.62,.13,.03),vec3(1.9,.52,.07),vec3(3.3,1.75,.45),sat(tp*.62+.38*(fl-.4)+.2*vn1)),ci=mix(ramp(vec3(.05,.10,.42),vec3(.13,.46,1.25),vec3(.60,1.55,2.7),sat(tp*.58+.45*(fl-.45)+.15*vc.z)),vec3(1.7,2.7,3.4),vn1*.75);
     s.a=mix(cb,vec3(.10,.05,.03),max(gd,tp));s.me=gd*.8;s.ro=mix(mix(.38,.16,tp*ic),.34,gd);s.ri=.8;
     vec3 bd=(E*.24+W*.40)*(.45+.6*fre)+two*cb*1.0;vec3 gl=mix(fi,ci,ic)*(.40+.75*tp)*(1.+.9*chg+.35*(s.f1.y-1.))+(E*.6+W*.7)*ic*(.4+fre);
     vec3 eg=mix(au,mix(vec3(2.6,1.05,.20),vec3(.75,1.7,2.9),ic)*(.55+.6*tp),sat(tp*1.2+.25*h0));s.em=mix(mix(bd,gl,tp),eg,gd);s.em+=HOT*sm(.35,0.,u)*.10*h0;`,
