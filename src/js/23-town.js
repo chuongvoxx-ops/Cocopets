@@ -24,6 +24,7 @@ const WV = { x: 0, y: 0, s: 0.62, filter: 'all', sel: null, init: false };
 function worldData() { const best = st.dun.best || 0, RS = riftState(), open = {}; for (const r of RIFT_PLAN) open[r.id] = riftOpen(r.id) ? 1 : 0; return { best, pets: 1 + st.others.length, seals: RS.seals, gates: RS.gates, open, rlyeh: RS.rlyeh ? 1 : 0 }; }
 function renderWorld() {
   if (!mapOpen || !st) return;
+  { const w = typeof HD !== 'undefined' && HD.rest ? HD.rest() : 0; if (w > 0) { clearTimeout(renderWorld.t); mapInner.innerHTML = ''; renderWorld.t = setTimeout(() => { if (mapOpen && mapTab === 'world') renderWorld(); }, w + 20); return; } }   /* v656 */
   $('#mapEnergy b').textContent = Math.round(st.energy) + '%';
   const data = worldData(), cv = WorldMap.bake(data), P = WorldMap.PLACES, best = data.best;
   const spot = (cls, wm, id, x, y, inner, aria) => `<button class="wm-spot ${cls}" type="button" data-wm="${wm}"${id ? ` data-id="${id}"` : ''} style="left:${x}px;top:${y}px" aria-label="${esc(aria)}">${inner}</button>`;

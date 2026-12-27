@@ -44,7 +44,7 @@ async function makeRig(f, extra) {
   const tight = async (content, bb, defs) => {
     const first = await img(content, bb, defs); if (!first) return null;
     const W = first.img.naturalWidth, H = first.img.naturalHeight, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const g = cv.getContext('2d'); g.drawImage(first.img, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(first.img, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data;
     let x0 = W, y0 = H, x1 = -1, y1 = -1;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 4) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     cv.width = cv.height = 0;
@@ -55,7 +55,7 @@ async function makeRig(f, extra) {
   try {
     // (the boxes are measured one after another, in the hidden copy; the pictures are then all made at once)
     const L = R0.leg ? R0.leg.wings : [], jobs = [[R0.back, R0], [R0.front, R0], [Rh.front, Rh], [Rd.front, Rd], [R0.foot, R0], [R0.arm, R0], [R0.wing, R0]].concat(L.map(w => [w.g, R0])).concat([[Rb.front, Rb], [R0.paul, R0], [Ra.front, Ra]]).map(([ct, R]) => ct ? [ct, bboxOf(ct, R.defs), R.defs] : null);
-    const got = await Promise.all(jobs.map(j => j && j[1] ? tight(j[0], j[1], j[2]) : null));
+    const got = []; for (let i = 0; i < jobs.length; i += 3) got.push(...await Promise.all(jobs.slice(i, i + 3).map(j => j && j[1] ? tight(j[0], j[1], j[2]) : null)));   /* v656: three at a time */
     const out = { back: got[0], front: { normal: got[1], happy: got[2], hurt: got[3], blink: got[7 + L.length], attack: got[9 + L.length] /* v608 AA */ }, foot: got[4], footPv: R0.footPv, arm: got[5], armPv: R0.armPv, paul: got[8 + L.length], paulPv: R0.paulPv, footOver: !!R0.footOver /* v478d PP */, armSc: R0.sc || 1 /* v492 PH */, wing: got[6], wingPv: R0.wingPv, legW: null, flap: null };
     if (R0.leg) { out.legW = L.map((w, i) => Object.assign(got[7 + i] || {}, { pv: w.pv, lag: w.lag, k: w.k, th: 180 + w.mid })); out.flap = R0.leg.flap; out.beat = R0.leg.beat || [1, 1, 1]; }
     return out;
@@ -578,6 +578,7 @@ async function launchArc(W, S, w, s, mode, title, sub) {
   Object.keys(arc.keys).forEach(k => { arc.keys[k] = false; });
   arcEl.hidden = false; arcEl.dataset.world = W.key; document.body.classList.add('in-arcade');
   arcPanel.hidden = true; arcReady.hidden = true; $$('.rift-match', arcEl).forEach(e => e.remove());
+  try { if (mode === 'dungeon' && typeof MEM !== 'undefined') MEM.letGo(); } catch (e) {}   /* v656: the town and the chart (up to 126 MB) go before the team's pictures are made, not after: an iPhone that came from the lobby closed the page here */
   $('#arcName').textContent = title;
   $('#arcGoal').textContent = sub;
   $('#arcProg').parentNode.hidden = true;
@@ -588,7 +589,7 @@ async function launchArc(W, S, w, s, mode, title, sub) {
   arc.sprites = await loadSprites(); StageLoad.set(0.25, 'Loading your pets');
   if (mode === 'dungeon') { try { arc.sprites.rig = await loadRig(); } catch (e) { arc.sprites.rig = null; } } StageLoad.set(0.38, 'Loading your team');
   arc.partySprites = null;
-  if (mode === 'dungeon' && S.party && S.party.length > 1) arc.partySprites = await Promise.all(S.party.map(async m => { if (m.p === st && arc.sprites) return arc.sprites; const sp = await loadSprites(formOf(m.p)); try { sp.rig = await loadRig(formOf(m.p)); } catch (e) { sp.rig = null; } return sp; }));   /* (v374: every member's rig made behind the loading screen, not after the floor starts) */   // (the others' parts are made while the floor is played: until then a switched-in pet is drawn whole)
+  if (mode === 'dungeon' && S.party && S.party.length > 1) { const L = []; for (const m of S.party) { if (m.p === st && arc.sprites) { L.push(arc.sprites); continue; } const sp = await loadSprites(formOf(m.p)); try { sp.rig = await loadRig(formOf(m.p)); } catch (e) { sp.rig = null; } L.push(sp); } arc.partySprites = L; } /* v656: one after another (all three at once: 62 MB of working pictures) */   /* (v374: every member's rig made behind the loading screen, not after the floor starts) */   // (the others' parts are made while the floor is played: until then a switched-in pet is drawn whole)
   if (!arc.open) { StageLoad.hide(true); return; }
   StageLoad.set(0.48, 'Building the stage'); await new Promise(r => requestAnimationFrame(() => r()));
   arc.api = makeApi(S);

@@ -62,14 +62,16 @@ const StageLoad = (() => {
         for (const sl of Object.keys(K)) { const a = K[sl]; if (!a || !a.e8 || sl === 'ult') continue; const E = typeof ELEM_IMPL !== 'undefined' && ELEM_IMPL[a.e8], key = String(a.key || '').slice(3), I = E && E.strong && E.strong[key]; if (I && I.warm) try { I.warm({ evo: a.evo || 1, T }); } catch (e) {} } } } catch (e) {}
     await frame();
     // one whole frame of the stage, drawn behind the picture: its floor and the pictures of what is on it cached
+    const hd = typeof HD !== 'undefined' && HD.mark ? HD : null; /* v656: how far it is, for the note (31a) */ if (hd) { hd.mark('first picture'); const q = hd.told(); if (q && el) { let s = el.querySelector('.sl-told'); if (!s) { s = document.createElement('small'); s.className = 'sl-told'; s.style.cssText = 'display:block;opacity:.6;font-size:11px;margin-top:4px'; lbl.after(s); } s.textContent = q; } }
     set(0.82, 'Building the stage');
     try { if (game && game.draw && ctx) { ctx.save(); game.draw(ctx); ctx.restore(); } } catch (e) {}
     await frame();
     // (v374) every party pet drawn as the fight draws it, every monster on the floor in every frame: the game's own list of
     // jobs, a few ms a frame, all of it unless the whole screen would pass CAP s
     try { const jobs = game && game.preloadJobs ? game.preloadJobs(ctx) : []; let j = 0; set(0.84, 'Getting your team ready');
-      while (j < jobs.length && now() - t0 < capOf()) { const f0 = performance.now(); while (j < jobs.length && performance.now() - f0 < 10) { try { jobs[j](); } catch (e) {} j++; } set(0.84 + 0.12 * j / jobs.length); await frame(); } } catch (e) {}
+      while (j < jobs.length && now() - t0 < capOf()) { const f0 = performance.now(); if (hd) hd.mark(`${j} of ${jobs.length} ${jobs[j].part || 'team'}`); while (j < jobs.length && performance.now() - f0 < 10) { if (!hd || !hd.skip(j, jobs.length)) try { jobs[j](); } catch (e) {} j++; } set(0.84 + 0.12 * j / jobs.length); await frame(); } } catch (e) {}
     // the first frames of the stage, drawn behind the picture (what was just made, now used once)
+    if (hd) hd.mark('first frames');
     try { if (game && game.draw && ctx) for (let k = 0; k < 3; k++) { ctx.save(); game.draw(ctx); ctx.restore(); await frame(); } } catch (e) {}
     // idle time for the bakes started above, and the picture shown at least MIN s
     const my = token; let u = 0.86; while (now() - t0 < MIN && my === token) { u = Math.min(0.98, u + 0.02); set(u, 'Almost ready'); await frame(); }

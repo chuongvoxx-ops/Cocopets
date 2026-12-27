@@ -525,6 +525,7 @@ input[type="text"]{flex:1;min-width:0;height:44px;padding:0 12px;border:2.5px so
 .mc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
 .mc-row .btn svg{width:18px;height:18px}
 body.in-map .hud,body.in-map .dock,body.in-arcade .hud,body.in-arcade .dock{visibility:hidden}
+/* v656: what lies behind a stage is not kept painted */ body.in-arcade .map-view,body.in-arcade .hub-wrap{visibility:hidden}
 
 /* ===== v3: arcade ===== */
 .arcade{position:fixed;inset:0;z-index:32;background:#141029;color:#FFFDF8;touch-action:none;-webkit-user-select:none;user-select:none}

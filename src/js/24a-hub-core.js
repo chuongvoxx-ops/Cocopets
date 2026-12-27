@@ -758,6 +758,7 @@ function hubMapTap(sx, sy) {
 /* ---------- the frame, driven from the game loop while the town is showing ---------- */
 function hubFrame(dt) {
   if (!hub || !hubOn) return;
+  if (typeof HD !== 'undefined' && HD.rest && HD.rest() > 0) return;   /* v656: a big stage was just left: its memory first (31a), then the town's ground */
   const t0 = performance.now();
   if (hubWrap.hidden) hubWrap.hidden = false;
   if (hub.W !== Math.round(hubWrap.clientWidth) && hubWrap.clientWidth) hubLayout();
