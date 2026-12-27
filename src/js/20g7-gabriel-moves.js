@@ -661,7 +661,14 @@ const GABRIEL_MOVES = (() => {
       else if (f.kind === 'conv') { FXP.wave(Q, X0, Y0, Tz * CFG.harv.convR * 1.2, eout(u), sstep(0.3, 0.8, u), 1.2 * (1 - u), 0.1); }
       void parts;
     }
-    function drawGround(c) {
+    /* v665 HD: with the new body the same records are drawn by GABRIEL_FX (31u4); without it by the painter here */
+    const HFX = () => { try { return typeof GABRIEL_FX !== 'undefined' && GABRIEL_FX && GABRIEL_FX.on() ? GABRIEL_FX : null; } catch (e) { return null; } }, GR2 = [0, 0], EH = { list: FX, bodies: [], sx, sy, T: 40, t: 0, me, sanc: null, field: null, fieldR: CFG.bloom.fieldR, grace: GR2, kOf, sizeT, staged: a => !!(UL && UL.staged && UL.staged(a)),
+      marks: f => { for (const m of MARK) { const n = marksOf(m); if (n && !m.dead) f(sx(m.x), sy(m.y), m.r, n, cl(m.gbJT - g.t)); } } };
+    function hdDraw(c, air) { const F = HFX(); if (!F) return false; const L = list(); if (!FX.length && !L.length && !sanc && !field && !MARK.size && !graceN()) return true; EH.bodies = L; EH.T = T(); EH.t = g.t; EH.sanc = sanc && sanc.on ? sanc : null; EH.field = field; GR2[0] = me.dead ? 0 : graceN(); GR2[1] = GR2[0] ? cl(me.gbGraceT - g.t) : 0;
+      try { F[air ? 'air' : 'ground'](c, EH); } catch (e) { try { console.warn('Gabriel effects: ' + (e && e.stack || e)); } catch (q) {} } return true; }
+    let laid = false; function drawUnder(c) { if (!HFX()) return; drawGround(c); laid = true; }   /* v665 HD: what lies on the floor lies under every warning (20g drawUnder) */
+    function drawGround(c) { if (laid) { laid = false; return; }
+      if (hdDraw(c, false)) { if (UL) try { UL.drawGround(c, null); } catch (e) {} return; }
       const L = list(); if (!FX.length && !L.length && !sanc && !field && !ulOn()) return;
       const Tz = T(); if (gpu()) { PARTS.length = 0; PPN = 0; const Q = fgOpen(c), parts = PARTS;
         for (const a of L) { const al = (a.alpha == null ? 1 : a.alpha) * (a.judg ? a.jA : 1); if (!(al > 0.02)) continue; const ab = a.gb, fl = ab ? cl(ab.alt / (sizeT(a) * 0.55)) : 0, gx = sx(a.x), gy = sy(a.y), r = sizeT(a) * Tz * 0.5;
@@ -741,8 +748,9 @@ const GABRIEL_MOVES = (() => {
       if (Sx.orStruggle > 0.2 && r.heart) Q.glow(r.heart.x, r.heart.y, r.heart.r * 2.2 * (1 + 0.2 * sin(g.t * 13)), COL.mag, 0.3 * Sx.orStruggle * al);
       fgClose(c);
     }
-    function drawBodyFx(c, a) { bodyLight(c, a); }
+    function drawBodyFx(c, a) { if (!HFX()) bodyLight(c, a); }
     function drawFx(c) {
+      if (hdDraw(c, true)) { if (UL) try { if (gpu()) { PARTS.length = 0; PPN = 0; const Q = fgOpen(c); UL.drawFx(c, Q, PARTS); fgClose(c); const G = GLG(); if (PARTS.length && glOn() && G.drawParts) { PARTS.sort((p, q) => p.z - q.z); c.save(); try { G.drawParts(c, PARTS); } catch (e) {} c.restore(); } UL.drawSpec(c); } else UL.drawFx(c); } catch (e) {} return; }
       const Tz = T(), L = list();
       if (gpu() && (FX.length || L.length || MARK.size || sanc || ulOn())) { PARTS.length = 0; PPN = 0; const Q = fgOpen(c), parts = PARTS;
         domeAir(Q, Tz, parts);
@@ -772,7 +780,7 @@ const GABRIEL_MOVES = (() => {
     }
     // (a power on demand, aimed as the mind would aim it: for showcases and tests)
     function cast(a, kind, o) { const ab = stOf(a); ab.ready = true; if (ab.act) interrupt(a); if (!H.near(a.x, a.y, 11).length && (kind === 'harv' || kind === 'thr')) return false; start(a, kind, o); return true; }
-    return { tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, addMark, takeMarks, addGrace, cleanse, light, CFG, spear: () => spearMesh(), restoreAll: (rv, hf) => restoreAll(rv, hf), camFocus: () => { try { return UL && UL.cam ? UL.cam() : null; } catch (e) { return null; } },
+    return { warm() { const G = GLG(); if (G && !gone) G.warm(WHO); } /* v665 HD */, drawUnder, staged: a => EH.staged(a), skyLit: () => (UL && UL.skyLit ? UL.skyLit() : 0), tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, addMark, takeMarks, addGrace, cleanse, light, CFG, spear: () => spearMesh(), restoreAll: (rv, hf) => restoreAll(rv, hf), camFocus: () => { try { return UL && UL.cam ? UL.cam() : null; } catch (e) { return null; } },
       get ul() { return UL; }, get fx() { return FX; }, get marks() { return MARK; }, get sanc() { return sanc; }, get shield() { return shield; }, get field() { return field; }, get inc() { return inc; }, seed: v => { RS = (abs(v | 0) % 2147483646) + 1; } };
   }
   return { create, CFG, BIG, FXP, EVO, HX, HY, COL };
