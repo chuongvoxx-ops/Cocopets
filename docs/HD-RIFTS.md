@@ -182,6 +182,17 @@ The user, 2026-12-27: "Samael's ult looks incredible. From now on when you build
 7. **Fallbacks**: fewer effects, `__HD = 0` and no WebGL2 keep the older pictures; `calm` (reduced motion) has half the stones, no shaking, no flash.
 8. **Check by looking**: the studio for single moments and strips (`tests/_sm-wrath-stage.js`), then the real game with a party and as the boss, and the cost (`tests/_sm-wrath-game.js party|boss|cost`: Samael 1.35 waits for the GPU a frame, 3 at the worst; 5.4 screens painted at the most). OPEN EVERY PICTURE: his body was once missing all through it and no test noticed. Show the user the moments before release.
 
+## HOW AN ANIMA'S ATTACKS ARE LAYERED (v665; the rule for every Anima from now on)
+The order of one frame (20b `draw`): the land's own ground, the Animas' floor, every warning, the things that stand, bodies, light over them, the HUD. Nothing of the land may lie over an Anima's attack.
+1. **What lies on the floor goes in `drawUnder(c)`** of your moves (domains, craters, seals, soft shadows, the staged ground). Never in the layer over the bodies: it would grey the monsters and hide warnings. Red warnings are painted over it by 20b (`paintTell`): never paint a floor later than that.
+2. **Say where it lies**: `floor(add)` calls `add(x, y, how far to each side, how far up the screen)` in tiles for each thing on the floor now. `AN.layers()` (20g) gathers it with the bodies; hedges, trees, pillars and rocks that overlap are seen through (`VEIL`, 0.26). Without `floor` your lava lies behind a hedge.
+3. **A staged ultimate has `covers()`**, 0..1: how far its heavens lie over the place. The scenery goes and comes back WITH the heavens (not before: a tree over the stars). Also `skyLit()` for the dark and the fog.
+4. **A new land's ground must be able to go first**: its flat parts in an HD.rift are named in `LANDS` (31a) or drawn by `land(c)`; a picture of the ground painted in `drawGround` alone lies over every Anima.
+5. A boss's own pieces are never faded (`hdOwn`, set by 31a for what is not land), nor a trap that can hurt.
+6. **The camera** yields only to a boss that is awake and near (`bossOn()`, 16 tiles), never to `mons.find(m => m.boss)`: the boss of a stage exists from its first second. The Anima comes to the pet as the stage opens (seen only, the rules keep their places).
+7. In 20b every name is shared by one huge function: a second `function warnZone` silently replaces the first. Search the name before you use it.
+8. Look at it in the garden (hedges), the dunes (pads, a hanging rope), a boss's hall and the forest, with the buttons on, at a phone's size, once with the pet far from the Anima.
+
 ## A DUNGEON ONE WALKS THROUGH (v654; the same lesson as the boss fight, `tests/_v654-walk.js <stage>` measures it)
 1. Walking may paint nothing: the ground of the stage cut to its land and kept whole (`HD.chunk(.., { box })`), the undersides, bridges and the far world behind the loading screen.
 2. The far world is two still pictures that close on themselves and are only moved; what lives in it is a few small sprites at 20 a second (372, 342 `worldMake`).

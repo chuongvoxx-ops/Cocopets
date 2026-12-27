@@ -29,6 +29,11 @@ var HD = (() => {
   const lite = () => { try { return W1.__HD_LITE != null ? +W1.__HD_LITE : (CTX && LITES[CTX.id + '|' + CTX.stage]) || 0; } catch (e) { return 0; } }, note = k => { NOTE = k ? 1 : 0; put(LK, k || null); };
   if (W1.addEventListener) W1.addEventListener('pagehide', () => { if (NOTE) note(null); });
   const res = X => { const T = X.TS ? X.TS() : 47; return T * Math.max(1, Math.round(T * Math.min(X.SK ? X.SK() : 1, 1.5))) / T * (low() ? 0.6 : lite() > 1 ? 0.55 : lite() ? 0.75 : 1); };
+  /* v665 LY (the user: "sometimes their attacks are behind environmental layers"): the parts that are LAND: what they paint in the ground pass (hedges, rims, borders, bridges, undergrowth) is ground, however late in the pass
+     it was painted. While an Anima is there 20b has it painted first (land(c)), under the Anima's fire and ice; the warnings, the monsters' and the machines' own ground (every other part) stay where they were, over it */
+  const LANDS = new Set(['ground', 'void', 'sky', 'sea', 'props', 'props1', 'props2']); let LAID = null;
+  const eachOf = (f, land, c) => { if (!CTX) return; for (const p of parts(CTX.id)) if (p[f] && LANDS.has(p.name) === land) { try { p[f](c, CTX); } catch (e) { say(p.name + '.' + f, e); } } };
+  function land(c) { if (!CTX || !gpu() || LAID) return false; LAID = CTX; AF_ART.setRes(res(CTX.X)); AF_ART.pump(3); eachOf('under', true, c); eachOf('ground', true, c); return true; }
   function end() { const was = CTX; if (!was) return; note(was.id + '|' + was.stage + '#left'); { const my = ++LEFT; setTimeout(() => { if (my === LEFT && NOTE) note(null); }, 9000); } /* v656: (the way out counts too: nothing gets lighter by it, only told) */ each('leave'); GONE = Date.now(); CTX = null; if (have) AF_ART.leave(); }
   function begin(id, X, self, H) {
     end(); const R = RIFTS.get(id); if (!R || !have || W1.__HD === 0 || !X || !X.F) return null; if (R.when && !R.when(X, self)) return null; /* v650 HD: (a rift of which only some stages are drawn this way yet: Rift 8's gate, 35e3) */ const S = (self && self.S) || {};
@@ -43,7 +48,7 @@ var HD = (() => {
     Rf.everyStage = function (X, self, H) { const a = (es && es.apply(this, arguments)) || {}, c = begin(id, X, self, H); if (!c) return a; const mine = () => CTX === c;
       return Object.assign({}, a, {
         update(dt) { if (a.update) a.update(dt); if (mine()) each('update', dt); },
-        drawGround(cv) { if (mine()) { AF_ART.setRes(res(X)); AF_ART.pump(3); each('under', cv); } if (a.drawGround) a.drawGround(cv); if (mine()) each('ground', cv); },
+        drawGround(cv) { const early = LAID === c; LAID = null; /* v665 LY */ if (mine()) { if (early) eachOf('under', false, cv); else { AF_ART.setRes(res(X)); AF_ART.pump(3); each('under', cv); } } if (a.drawGround) a.drawGround(cv); if (mine()) { if (early) eachOf('ground', false, cv); else each('ground', cv); } },
         drawOver(cv) { if (a.drawOver) a.drawOver(cv); if (mine()) each('over', cv); } }); };
     Rf.preload = function (P) { let L = []; const R0 = RIFTS.get(id), solo = CTX && CTX.id === id && R0 && R0.solo; /* v650 HD: (solo: nothing of the old look is made at all) */ try { L = (!solo && pl && pl.apply(this, arguments)) || []; } catch (e) {} if (!CTX || CTX.id !== id) return L; AF_ART.setRes(res(CTX.X)); /* (the stage was made before the screen was laid out) */ const J = []; for (const p of (parts(id)).slice().sort((a, b) => (b.early ? 1 : 0) - (a.early ? 1 : 0)) /* v650 HD: (a part with `early`: what must be whole before anything else, a guard's body: on a slow device the loading screen ends at its cap with the last of the list undone) */) if (p.jobs) { try { for (const j of p.jobs(CTX, P) || []) { j.part = p.name; J.push(j); } } catch (e) { say(p.name + '.jobs', e); } }
       return J.concat(L, [() => { AF_ART.jobs().forEach(j => { try { j(); } catch (e) {} }); }]); }; }
@@ -63,7 +68,8 @@ var HD = (() => {
     /* (20e chunk asks) */
     paint(c, M, cx, cy, T, k) { if (!CTX || !gpu()) return false; const f = CHUNK.get(CTX.id); if (!f) return false; c.save(); let ok = false; try { ok = f(c, M, cx, cy, T, k, CTX) === true; } catch (e) { say('chunk', e); } c.restore(); return ok; },
     /* (20m ents asks) a part's ents(out, ctx): out.push([foot's y, { x, y, draw(c, Xs, Ys, T) }]) */
-    ents(out) { if (CTX && gpu()) each('ents', out); },
+    ents(out) { if (CTX && gpu()) for (const p of parts(CTX.id)) if (p.ents) { const n = out.length; try { p.ents(out, CTX); } catch (e) { say(p.name + '.ents', e); } if (!LANDS.has(p.name)) for (let i = n; i < out.length; i++) if (out[i][1]) out[i][1].hdOwn = 1; /* v665 LY: (a boss's own pieces: never laid back) */ } },
+    land /* v665 LY */,
     pic: (key, src, o) => AF_ART.bake('hd:' + key, src, o),
     draw(c, pic, wx, wy, frame, alpha) { const X = CTX && CTX.X; return !!X && AF_ART.draw(c, pic, X.sx(wx), X.sy(wy), X.Tz(), frame || 0, alpha); },
   };
