@@ -572,8 +572,7 @@ function hubDrawPet(c, p, e, me, X, Y, k, t) {
   if (me) { c.font = `800 ${Math.round(12 * k)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = 'rgba(255,255,255,.9)'; GFX.rr(c, X - 30 * k, top - 24 * k, 60 * k, 18 * k, 9 * k); c.fill(); c.fillStyle = '#2B2433'; c.fillText(p.name, X, top - 11 * k); }
 }
 function hubDrawPetStandIn(c, X, Y, h, face, sx, sy) {
-  c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(X, Y + 2, h * 0.33, h * 0.13, 0, 0, 6.283); c.fill();
-  c.save(); c.translate(X, Y); c.scale((face < 0 ? -1 : 1) * sx, sy); c.fillStyle = '#FFB0C8'; c.strokeStyle = '#2B2433'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(0, -h / 2, h * 0.4, h / 2, 0, 0, 6.283); c.fill(); c.stroke(); c.restore();
+  c.save(); c.translate(X, Y); petWaiting(c, h, null); c.restore();   /* v662 (it was a pink bean) */
 }
 function hubGatherEntities() {
   const E = hubStatics().slice();
@@ -758,6 +757,7 @@ function hubMapTap(sx, sy) {
 /* ---------- the frame, driven from the game loop while the town is showing ---------- */
 function hubFrame(dt) {
   if (!hub || !hubOn) return;
+  if (typeof PetReady !== 'undefined' && PetReady.busy) return;   /* v662 (behind the opening screen: the pets are painted first) */
   if (typeof HD !== 'undefined' && HD.rest && HD.rest() > 0) return;   /* v656: a big stage was just left: its memory first (31a), then the town's ground */
   const t0 = performance.now();
   if (hubWrap.hidden) hubWrap.hidden = false;

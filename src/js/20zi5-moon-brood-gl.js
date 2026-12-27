@@ -518,7 +518,7 @@ const MOON_BROOD = (() => {
   const MINI_LOOK = {
     craterpet: { name: 'Crater the Moon-Grey', short: 'Crater', el: 'crystal', seed: 8123, sub: 'A Rift-touched Cocopet stalks the Mare of Ash', hint: { fur: 'stone', horns: 'ram', tail: 'crystal', armor: true },
       palette: { tint: '#7A7E90', tintK: 0.78, pal: { sec: MOON_HI, cheek: '#4A4E62' }, col: MOON_HI, glow: MOONSTONE, core: '#FFFFFF' } },
-    gravpet: { name: 'Gravity the Hollow Pull', short: 'Gravity', el: 'crystal', seed: 8249, sub: 'A Rift-touched Cocopet bends the Hollow Shafts', hint: { fur: 'starry', horns: 'crystal', wings: 'crystal', armor: true },
+    gravpet: { name: 'Gravity the Hollow Pull', short: 'Gravity', el: 'crystal', seed: 8249, sub: 'A Rift-touched Cocopet bends the Hollow Shafts', hint: { fur: 'curly', horns: 'crystal', wings: 'crystal', armor: true },
       palette: { tint: '#2E2A5A', tintK: 0.84, pal: { sec: MOONSTONE, cheek: '#1E1A40' }, col: MOONSTONE, glow: '#7F9FD2', core: '#E2EEFF' } },
     tidepet: { name: 'Undertow the Inner Tide', short: 'Undertow', el: 'water', seed: 8371, sub: 'A Rift-touched Cocopet rises from the castle pools', hint: { fur: 'scaly', tail: 'fish', ears: 'fin', armor: true },
       palette: { tint: '#1E3A48', tintK: 0.8, pal: { sec: TIDE_HI, cheek: '#123040' }, col: TIDE_HI, glow: '#3A9AAA', core: '#E8FBFF' } } };

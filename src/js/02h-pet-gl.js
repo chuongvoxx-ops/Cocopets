@@ -345,7 +345,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     if (oe) { const ring = (oe.getAttribute('data-orbit') || '').split(' ').map(Number), ones = Array.from(oe.children).filter(n => n.tagName === 'g');
       if (ones.length && ring.length === 3) { const one = ones[0].cloneNode(true); one.removeAttribute('transform'); orb = new XMLSerializer().serializeToString(one).replace(/ xmlns="[^"]*"/g, ''); orbit = { cy: ring[1], r: ring[2], n: ones.length }; } }
     const acy = +((auraGlow.match(/cy="([-\d.]+)"/) || [])[1] || (y3.top * 0.55));
-    return { P: r.P, twk: painted(E) && f.body && (f.body.fur === 'crystal' || f.body.fur === 'starry') && r.P && typeof PETART !== 'undefined' ? PETART.places(f, r.P.g, 9).map(q => q.map((v, i) => i < 3 ? v * (r.sc || 1) : v)) : null, /* v661 (where it twinkles) */ footUnder: !!(painted(E) && f.legs && f.legs.t === 'tentacle'), vb: r.vb, sc: r.sc || 1 /* v591 AR (the armour's anchor, 03b2) */, defs: r.defs, base, dirt: dirt.replace(/opacity="[\d.]+"/, 'opacity="1"'), back, backPost, auraGlow, auraRing, acy, halo, orb, orbit, tail: y3.tail, tp: y3.tp, yb: y3.yb, bw: y3.bw, top: y3.top,
+    return { P: r.P, twk: painted(E) && f.body && f.body.fur === 'crystal' && r.P && typeof PETART !== 'undefined' ? PETART.places(f, r.P.g, 9).map(q => q.map((v, i) => i < 3 ? v * (r.sc || 1) : v)) : null, /* v661 (where it twinkles) */ footUnder: !!(painted(E) && f.legs && f.legs.t === 'tentacle'), vb: r.vb, sc: r.sc || 1 /* v591 AR (the armour's anchor, 03b2) */, defs: r.defs, base, dirt: dirt.replace(/opacity="[\d.]+"/, 'opacity="1"'), back, backPost, auraGlow, auraRing, acy, halo, orb, orbit, tail: y3.tail, tp: y3.tp, yb: y3.yb, bw: y3.bw, top: y3.top,
       arm: r.arm, armPv: r.armPv, paul: r.paul, paulPv: r.paulPv, foot: r.foot, footPv: r.footPv, wing: r.wing || null, wingPv: r.wingPv || null, feat: y3.feat, leg: legParts(SPL, f.x && f.x.leg && f.x.leg.c, elColour(f), f), hqFace: E.hq ? hqFace(f, r.sc || 1) : null, footSole: E.hq ? r.footSole : null, tentFeet: !!((E.hq || (typeof petArt === 'function' && petArt())) && f.legs && f.legs.t === 'tentacle') /* v478d PP: painted too */, armJr: r.armPv && !painted(E) /* v658 (painted: no hard line there to hide) */ ? ARM_JOINT_R * petGeom(f).k * (r.sc || 1) : 0 /* v477e PP */, hqCrown: !!(E.hq && f.x && f.x.halo === 'crown'), hqGems: E.hq && typeof hqGems === 'function' ? hqGems(f, r.sc || 1) : null };   // v477b PP (footSole, hqGems)
   }
   // v477 PP: (the face's oval, in the picture's units: the hq one's fur keeps off it)
@@ -423,7 +423,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
         parts.laRotG = `<g filter="url(#pglB)">${LG.aura.rot}</g>`; parts.laRingG = `<g filter="url(#pglB)">${LG.aura.ring}${LG.aura.still}</g>`; }
     }
     /* v658: the painted layers first, each on the GPU as soon as it is done (a mirrored one is the same picture turned over); what is not painted (auras, lights, dirt, its own gold plates) is drawn as before */
-    const PL = {}; let featP = null; if (painted(E) && C.P) { const done = q => { for (const k in PL) if (PL[k] && PL[k].t) gl && gl.deleteTexture(PL[k].t); if (featP && gl) gl.deleteTexture(featP.t); }; try { await PETPAINT.make(formOfE(E), C.P, d, C.sc, async (k, q) => { if (!q) { PL[k] = 0; return; } const two = { arm: 'armR', foot: 'footR', wing: 'wingR' }[k] || (/^lw\d/.test(k) ? 'lwR' + k.slice(2) : ''); let m = null; if (two) { m = document.createElement('canvas'); m.width = q.cv.width; m.height = q.cv.height; const x = m.getContext('2d'); x.setTransform(-1, 0, 0, 1, m.width, 0); x.drawImage(q.cv, 0, 0); } const t = tex(q); if (k === 'feat') featP = t; else PL[k] = t; if (two) PL[two] = tex({ cv: m, box: [-q.box[0] - q.box[2], q.box[1], q.box[2], q.box[3]] }); }, () => E.gen === gen && gl && !E.dead); } catch (e) { if (E.gen !== gen || !gl || E.dead) { done(); throw e; } } }
+    const PL = {}; let featP = null; if (painted(E) && C.P) { const done = q => { for (const k in PL) if (PL[k] && PL[k].t) gl && gl.deleteTexture(PL[k].t); if (featP && gl) gl.deleteTexture(featP.t); }; try { await PETPAINT.make(formOfE(E), C.P, d, C.sc, async (k, q) => { if (!q) { PL[k] = 0; return; } const two = { arm: 'armR', foot: 'footR', wing: 'wingR' }[k] || (/^lw\d/.test(k) ? 'lwR' + k.slice(2) : ''); let m = null; if (two) { m = document.createElement('canvas'); m.width = q.cv.width; m.height = q.cv.height; const x = m.getContext('2d'); x.setTransform(-1, 0, 0, 1, m.width, 0); x.drawImage(q.cv, 0, 0); } const t = tex(q); if (k === 'feat') featP = t; else PL[k] = t; if (two) PL[two] = tex({ cv: m, box: [-q.box[0] - q.box[2], q.box[1], q.box[2], q.box[3]] }); }, () => E.gen === gen && gl && !E.dead, undefined, undefined, (E.lite ? 'l' : 'p') + E.frame); } catch (e) { if (E.gen !== gen || !gl || E.dead) { done(); throw e; } } }
     if (PL.backPost !== undefined && !('back' in PL)) PL.back = 0; if (PL.base) { for (const k in PL) if (k in parts) delete parts[k]; }
     const keys = Object.keys(parts), got = await Promise.all(keys.map(k => /^l[wa]/.test(k) ? raster(C.vb, defs, parts[k], d, true) : R(parts[k])));
     let MG = null; if (mag) try { MG = LG.aura ? await PETMAGIC.aura(Object.assign({ d }, LG.aura)) : {}; if (LG.lights) { MG.light = await PETMAGIC.paint(25, 96, LG.lights.col, null, null, []); MG.core = await PETMAGIC.orb(LG.lights.col, Math.min(256, Math.round(34 * d * 2.4))); } } catch (e) { MG = null; }
@@ -443,7 +443,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     const pf = C.leg ? 1.3 : 1.12, mx = Math.max(Math.abs(x0), Math.abs(x1)) * pf + 10, h0 = y1 - y0; E.fb = [-mx, y0 - h0 * (pf - 1) - 10, mx * 2, h0 * (pf + 0.12) + 16];   // (a Legendary's wings swing further)
     E.C = C; E.L = L; E.feats = new Map(); E.featWant = new Set();
     // v477 PP: (the hq one's coat colours: where its fur grows)
-    if (E.hq) { E.mat = { woolly: 1, smooth: 2, sleek: 2, slime: 3, scaly: 4, feather: 5, crystal: 6, stone: 6, magma: 6, moss: 6, starry: 6 }[E.form.body && E.form.body.fur] || 0;   // v477f PP
+    if (E.hq) { E.mat = { woolly: 1, smooth: 2, sleek: 2, slime: 3, scaly: 4, feather: 5, crystal: 6, stone: 6, magma: 6, moss: 6, curly: 1 }[E.form.body && E.form.body.fur] || 0;   // v477f PP
       const p = E.form.pal || {}, rgb = h => /^#[0-9a-fA-F]{6}$/.test(h || '') ? [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255] : [9, 9, 9]; E.coat = new Float32Array([p.base, p.dk, p.lt, p.belly, p.sec].flatMap(rgb)); }
     E.feats.set(faceKey('normal'), featP || tex(await raster(C.vb, C.defs, C.feat, d))); C.P = null;
     E.ready = true;
@@ -452,7 +452,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
   function featFor(E, fc) {
     const key = faceKey(fc), hit = E.feats.get(key); if (hit !== undefined) return hit;
     if (!E.featWant.has(key)) { E.featWant.add(key);
-      Promise.resolve().then(async () => { const F = faceOf(fc); petSVG(formOfE(E), opts(E, F)); const r = petSVG.rig; if (r && r.P && painted(E) && !E.C.feat0) { let got = null; try { await PETPAINT.make(formOfE(E), r.P, E.d, r.sc || 1, async (k, q) => { got = q; }, () => !E.dead && !!gl, 'face', F.eyes || 'normal'); } catch (e) { got = null; } if (got) return got; } return r && r.y3 ? raster(r.vb, r.defs, r.y3.feat, E.d) : null; })
+      Promise.resolve().then(async () => { const F = faceOf(fc); petSVG(formOfE(E), opts(E, F)); const r = petSVG.rig; if (r && r.P && painted(E) && !E.C.feat0) { let got = null; try { await PETPAINT.make(formOfE(E), r.P, E.d, r.sc || 1, async (k, q) => { got = q; }, () => !E.dead && !!gl, 'face', F.eyes || 'normal', (E.lite ? 'l' : 'p') + E.frame + JSON.stringify(F)); } catch (e) { got = null; } if (got) return got; } return r && r.y3 ? raster(r.vb, r.defs, r.y3.feat, E.d) : null; })
         .then(R => { if (E.dead) { if (R) R.cv.width = R.cv.height = 0; return; } E.feats.set(key, tex(R)); }).catch(() => E.feats.set(key, null)); }
     return null;
   }
@@ -683,6 +683,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
   function dispose(E) { E.dead = true; if (!gl) return; const del = L => { if (L && L.t) gl.deleteTexture(L.t); if (L && L.h) gl.deleteTexture(L.h); };   // v477 PP (L.h: a height)
     if (E.L) Object.values(E.L).forEach(del); if (E.feats) E.feats.forEach(del); E.L = null; E.feats = null; }
   // (a pet: its form's layers at about the sharpness it is drawn at; the least used are let go past a few)
+  /* v662 (the party's, drawn within the last minute or so, go last) */ const mine = E => typeof PetReady !== 'undefined' && PetReady.own(E.fk) && performance.now() - E.used < 90000 ? 1 : 0;
   function entry(f, ppu, lite, frame, peek) {   // (v602 peek: only a copy already made, none asked for)
     if (!f || !init()) return null;
     if (f.x && f.x.gold && !legendOK) return null;   // (PetGL.legends(false): a Legendary keeps its own drawing)
@@ -694,11 +695,11 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     if (!E) {
       // (a sharper copy of the same pet, ready already, is used rather than waiting for this one)
       for (const [, E2] of CACHE) if (E2.ready && E2.fk === fk && E2.lite === !!lite && E2.frame === fr && E2.d >= d && !E2.hq === !hq) { E2.used = t; return E2; }
-      E = { form: f, fk, d, lite: !!lite, frame: fr, gen, ready: false, used: t, hq }; CACHE.set(key, E);
+      E = { form: f, fk, d, lite: !!lite, frame: fr, gen, ready: false, used: t, born: t, hq }; CACHE.set(key, E);
       build(E).catch(() => { E.failed = true; });
       // v602: (past 8, the made ones least recently drawn go first; one still being made is let go only once it has not been asked
       // for in a second: many pets on screen at once (a town, a team of wrapped pets) cut every build short before, and none was ever made)
-      if (CACHE.size > 8) { const old = [...CACHE.entries()].filter(([, e]) => e !== E && (e.ready || e.failed || t - e.used > 1000)).sort((a, b) => (a[1].ready ? 0 : 1) - (b[1].ready ? 0 : 1) || a[1].used - b[1].used); while (CACHE.size > 8 && old.length) { const [k3, e3] = old.shift(); dispose(e3); CACHE.delete(k3); } }
+      if (CACHE.size > 8) { const old = [...CACHE.entries()].filter(([, e]) => e !== E && (e.ready || e.failed || t - e.used > 1000)).sort((a, b) => (mine(a[1]) - mine(b[1])) || (a[1].ready ? 0 : 1) - (b[1].ready ? 0 : 1) || a[1].used - b[1].used); while (CACHE.size > 8 && old.length) { const [k3, e3] = old.shift(); dispose(e3); CACHE.delete(k3); } }
     }
     E.used = t;
     if (!E.ready) {
@@ -758,8 +759,9 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     // (the plain layers meanwhile only if they are made already: a pet seen before it put the wrap on; none are made for it now)
     const E = WR && ES ? ES : entry(f, ppu, o.lite, o.frame, !!(AW && fS !== f)); if (!E) return false;
     // (once the wrap is on, the pet's own layers are made too while the cache has room: taking it off shows the pet at once)
-    if (WR && ES && CACHE.size < 8) entry(f, ppu, o.lite, o.frame);
+    if (WR && ES && CACHE.size < 8 && !(typeof PETPAINT !== 'undefined' && PETPAINT.on()) /* v662 (painted ones wait until it is taken off: 02b4g keeps them) */) entry(f, ppu, o.lite, o.frame);
     P = P || {}; const C = E.C, L = E.L, t = P.t || 0;
+    if (o.probe) { if (P.face && P.face !== 'normal') featFor(E, P.face); return true; }   /* v662 (prep: only whether it could be drawn) */
     if (WR) { A30Q.yaw = clamp(P.yaw || 0, -0.62, 0.62); A30Q.aL = A30Q.aR = A30Q.oxL = A30Q.oyL = A30Q.oxR = A30Q.oyR = 0; A30Q.nwL = A30Q.nwR = 1; A30Q.hideL = ARM30_HIDE.left; A30Q.hideR = ARM30_HIDE.right; A30Q.hideC = ARM30_HIDE.chest;
       // v602: (the body's own motion the wrap follows: the clock, each foot's lift and place, a jump's height, the walk's squash)
       A30Q.t = t; A30Q.air = Math.max(0, P.air || 0); A30Q.sq = P.sq || 0; A30Q.fL = Math.max(0, -((P.footL || [0, 0])[1] || 0)); A30Q.fR = Math.max(0, -((P.footR || [0, 0])[1] || 0)); A30Q.fxL = A30Q.fxR = null; }
@@ -811,7 +813,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     if (HQ) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, base.h || base.t); const hs = base.hs || [0, 0], ts = base.ts || [0.01, 0.01], F2 = C.hqFace || [0, 0, 1, 1];
       gl.uniform2f(U.uHSB, hs[0], hs[1]); gl.uniform2f(U.uTSB, ts[0], ts[1]); gl.uniform4f(U.uBz, base.box[0], base.box[1], base.box[2], base.box[3]); gl.uniform2f(U.uFlowB, 0, (C.top || -80) - 12);
       gl.uniform4f(U.uFace, F2[0], F2[1], F2[2], F2[3]); gl.uniform1f(U.uPx, W / fw); gl.uniform1f(U.uMir, o.mirror ? -1 : 1); gl.uniform3fv(U.uCoat, E.coat); gl.uniform1f(U.uTime, t); gl.uniform1f(U.uMat, E.mat || 0);
-      const sxx = (P.sx || 1) * nar, up0 = Math.max(0, P.hop || 0), shd = (cx, rx, ry, a) => lay({ t: base.t, box: [cx - rx, 0.6 - ry, rx * 2, ry * 2] }, { free: true, hq: HQS, alpha: a });
+      const sxx = (P.sx || 1) * nar, up0 = Math.max(0, P.hop || 0), gnd = 1 - Math.min(1, Math.max(0, P.lift || 0) / 9) /* v662 (in the air its feet darken nothing) */, shd = (cx, rx, ry, a) => lay({ t: base.t, box: [cx - rx, 0.6 - ry, rx * 2, ry * 2] }, { free: true, hq: HQS, alpha: a * gnd });
       shd(0, bw * 0.78 * sxx, 5.5, 0.3 * Math.max(0.3, 1 - up0 / 24));
       if (L.foot && C.footPv) { const lx = -C.footPv[0], zF = 0.32 * bw; [[1, P.footL || [0, 0]], [-1, P.footR || [0, 0]]].forEach(([sd, ft]) => { const x = -sd * lx, xs = (x * cw + zF * sw + ft[0]) * sxx, u = Math.min(0.65, (up0 + Math.max(0, -ft[1])) / 16);
         shd(xs, 15 * (1 - u * 0.5) * sxx, 4.2 * (1 - u * 0.4), 0.55 * (1 - u));
@@ -915,7 +917,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     if (P.faceWarm && P.faceWarm !== P.face) featFor(E, P.faceWarm);   // v608 AA (a face the caller will want soon, made ahead: the attack face before the first shot)
     const fe = featFor(E, P.face || 'normal') || E.feats.get(faceKey('normal')), lk = P.look || [0, 0];
     gl.uniform1f(U.uYaw, yaw * 0.62); lay(fe, { fine: true, wrap: bw * 1.08, mask: true, A: place(0, 0, 1, 0, 0, lk[1] * 3), hq: HQF }); gl.uniform1f(U.uYaw, yaw);   // v477 PP (hq: HQF)
-    /* v661: glints on a crystal pet, stars in a starry one, each flaring up in its own time (one small picture, added on) */ if (L.twk && C.twk) { gl.blendFunc(gl.ONE, gl.ONE); C.twk.forEach(([gx, gy, gs, ph], i) => { const wr2 = bw * 1.08, an = Math.asin(clamp(gx / wr2, -0.99, 0.99)) + yaw * 0.62; if (Math.abs(an) > 1.45) return; const tw = Math.pow(Math.max(0, Math.sin(t * (0.9 + ph * 0.9) + i * 2.4 + ph * 6)), 6), rr = gs * (1.6 + 3.2 * tw); if (tw > 0.02) lay({ t: L.twk.t, box: [wr2 * Math.sin(an) - rr, gy - rr, rr * 2, rr * 2] }, { alpha: Math.min(1, tw * 1.1) }); }); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
+    /* v661: glints on a crystal pet, each flaring up in its own time (one small picture, added on) */ if (L.twk && C.twk) { gl.blendFunc(gl.ONE, gl.ONE); C.twk.forEach(([gx, gy, gs, ph], i) => { const wr2 = bw * 1.08, an = Math.asin(clamp(gx / wr2, -0.99, 0.99)) + yaw * 0.62; if (Math.abs(an) > 1.45) return; const tw = Math.pow(Math.max(0, Math.sin(t * (0.9 + ph * 0.9) + i * 2.4 + ph * 6)), 6), rr = gs * (1.6 + 3.2 * tw); if (tw > 0.02) lay({ t: L.twk.t, box: [wr2 * Math.sin(an) - rr, gy - rr, rr * 2, rr * 2] }, { alpha: Math.min(1, tw * 1.1) }); }); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
     // v591 AR: the armour it wears (03b2: o.arm, a definition or null/false for none; otherwise the one its pet wears)
     // v596 AW: a wraparound outfit (03b2b: its fit from the pet's own form), or a test piece as before
     if (!WR && AD && !AD.wrap) armLay(AD, armAnchor(E.form, C.sc), P, yaw, t, fx, fy, fw, fh, nar);
@@ -957,12 +959,17 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
   // v471 EV: (a pet's layers let go now (their textures given back): the giant evil Cocopets, once their poses are baked; only made
   // layers, so a build in flight is never cut off; drawn again later, it is simply made again)
   const drop = (f, fr, lite) => { if (!f) return 0; const fk = f.__glk || JSON.stringify(f); let n = 0; for (const [k2, E2] of [...CACHE.entries()]) if (E2.fk === fk && E2.ready && (fr === undefined || (E2.frame === (fr || '') && E2.lite === !!lite))) {   /* v477i PP (fr, lite: only that drawing of it) */ dispose(E2); CACHE.delete(k2); n++; } return n; };
-  return { armStats: ARMS /* v591 AR */, arm30Stats: A30S /* v596 AW */, warmArm /* v601 */, warmHg /* v603 */, hgStats: HGS /* v593 HG */, rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
+  /* v662 is its painting on the way (the caller shows no older drawing meanwhile)? Not when it failed or takes too long */
+  const pending = (f, lite) => { if (!f || !gl || window.__noPetGL || COST.slow || (f.x && f.x.gold && !legendOK) || typeof PETPAINT === 'undefined' || !PETPAINT.on()) return false; const fks = [f.__glk || JSON.stringify(f)]; if (typeof arm30Strip === 'function') { const f2 = arm30Strip(f); if (f2 !== f) fks.push(f2.__glk || JSON.stringify(f2)); }
+    let any = false; const now = performance.now(); for (const E of CACHE.values()) if (fks.includes(E.fk)) { if (E.ready) { if (E.slowLast) return false; any = true; } else if (!E.failed && now - E.born < 20000) any = true; } return any; };
+  /* a pet made ready to be drawn at d pixels a unit, with these faces: true once it is, false after ms */
+  async function prep(f, d, faces, ms, say) { if (!init()) return false; const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'), t0 = performance.now(), k = d / 1.06; for (const face of ['normal'].concat(faces || [])) { let ok = false; while (performance.now() - t0 < ms) { try { ok = draw(g, f, k, { t: 0, face }, { lite: true, probe: true }) && (face === 'normal' || faceReady(f, face, true) || faceReady(typeof arm30Strip === 'function' ? arm30Strip(f) : f, face, true)); } catch (e) { return false; } if (ok) break; if (say) say(); await new Promise(r => setTimeout(r, 30)); } if (!ok) return false; } return true; }
+  return { pending, prep, dens: ppu => DENS.find(v => v >= ppu * 1.05) || DENS[DENS.length - 1], armStats: ARMS /* v591 AR */, arm30Stats: A30S /* v596 AW */, warmArm /* v601 */, warmHg /* v603 */, hgStats: HGS /* v593 HG */, rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
 })();
 /* v658: a whole pet as one small picture, painted as it is in the room: for the lists, the party's icons and the Switch button, which show
    its drawing until this is ready. One at a time, after the pets on screen; f: its form, vb: the picture's frame, w: pixels across, face; keep: its layers stay */
 const PETPIC = { q: [], on: false };
 function petPaintPic(f, vb, w, face, keep) { return typeof PETPAINT === 'undefined' || !PETPAINT.on() || window.__noPetGL ? Promise.resolve(null) : new Promise(res => { PETPIC.q.push({ f, vb, w, face, keep, res }); if (!PETPIC.on) { PETPIC.on = true; setTimeout(petPicNext, 30); } }); }
-async function petPicNext() { const j = PETPIC.q.shift(); if (!j) { PETPIC.on = false; return; } let out = null; try { const h = Math.max(1, Math.round(j.w * j.vb[3] / j.vb[2])), c = document.createElement('canvas'); c.width = j.w; c.height = h; const g = c.getContext('2d'), k = j.w / j.vb[2], t0 = performance.now(), P = { t: 0, face: j.face || 'normal' };
+async function petPicNext() { if (typeof PetReady !== 'undefined' && PetReady.busy) { setTimeout(petPicNext, 80); return; } const j = PETPIC.q.shift(); if (!j) { PETPIC.on = false; return; } let out = null; try { const h = Math.max(1, Math.round(j.w * j.vb[3] / j.vb[2])), c = document.createElement('canvas'); c.width = j.w; c.height = h; const g = c.getContext('2d'), k = j.w / j.vb[2], t0 = performance.now(), P = { t: 0, face: j.face || 'normal' };
     while (performance.now() - t0 < 15000) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, j.w, h); g.setTransform(k, 0, 0, k, -j.vb[0] * k, -j.vb[1] * k); let ok = false; try { ok = PetGL.draw(g, j.f, 1, P, { lite: true, bake: true }); } catch (e) { break; } if (ok && P.face !== 'normal' && !PetGL.faceReady(j.f, P.face, true)) ok = false; if (ok) { out = c; break; } await new Promise(r => setTimeout(r, 40)); }
     if (!out) c.width = c.height = 0; if (!j.keep && !PETPIC.q.some(q => q.f === j.f)) { let own = false; try { own = curForm() === j.f || (st.party || []).some(u => { const p = st.others.find(o => o.uid === u); return p && formOf(p) === j.f; }); } catch (e) {} if (!own) PetGL.drop(j.f, '', true); } } catch (e) {} j.res(out); setTimeout(petPicNext, 0); }

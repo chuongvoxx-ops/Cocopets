@@ -572,7 +572,7 @@ const COL_BROOD = (() => {
       palette: { tint: '#C2C2CA', tintK: 0.9, pal: { sec: '#8A8A96', cheek: '#6E6E78' }, col: '#E2E2EA', glow: '#FFFFFF', core: '#FFFFFF' } },
     refractpet: { name: 'Refract the Splintered', short: 'Refract', el: 'crystal', seed: 9623, sub: 'A Rift-touched Cocopet splits the light of the Prism Reefs', hint: { fur: 'crystal', horns: 'crystal', wings: 'crystal', tail: 'crystal', armor: true },
       palette: { tint: '#8ED6EA', tintK: 0.78, pal: { sec: '#B07CFF', cheek: '#2A5A6A' }, col: '#C8EEF4', glow: '#4FB8FF', core: '#F2FFFF' } },
-    chromapet: { name: 'Chroma the Unnamed', short: 'Chroma', el: 'dark', seed: 9757, sub: 'A Rift-touched Cocopet blooms in the Deep of the Fallen Colour', hint: { fur: 'starry', horns: 'devil', wings: 'bat', tail: 'spade', armor: true },
+    chromapet: { name: 'Chroma the Unnamed', short: 'Chroma', el: 'dark', seed: 9757, sub: 'A Rift-touched Cocopet blooms in the Deep of the Fallen Colour', hint: { fur: 'curly', horns: 'devil', wings: 'bat', tail: 'spade', armor: true },
       palette: { tint: '#2A1E4A', tintK: 0.86, pal: { sec: UNSEEN, cheek: '#1A1430' }, col: UNSEEN, glow: UNSEEN2, core: STAR } } };
   const EMI = () => { try { return (typeof self !== 'undefined' && self.EVIL_MINI) || null; } catch (e) { return null; } };
   const SPECS = {};

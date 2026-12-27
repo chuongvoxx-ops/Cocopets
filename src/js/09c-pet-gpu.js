@@ -3,7 +3,9 @@
    its form and options under its id). When it lands in the page it is drawn once through PetGL into a canvas the size
    it shows at (sharp for the screen), in its own frame and face, and the canvas takes its place: the picture stays in
    the page, hidden, so whatever looks for it still finds it, and the canvas wears its class, so its animation (a bob, a
-   squash) runs as before. Until the GPU's drawing is ready the picture shows: never a blank frame.
+   squash) runs as before. Until the GPU's drawing is ready nothing shows (v662, the user: the old model shown for a second or two "looks
+   really unprofessional"; it was the picture): html.pgl hides every picture that waits; one that cannot be painted, or not within 20 s, gets the
+   class pgl-old and shows as it was. What was painted once is kept on the phone (02b4g) and read back at once.
    The drawings are kept (by pet, face and size, a few million pixels in all), so a page drawn again shows them at once.
    They are made one at a time, those on screen first, a frame apart (the GPU's layers of a pet are made a step at a
    time too, 02h), and a pet that is not the one in the room has its layers let go once its pictures are made: a grid of
@@ -18,10 +20,11 @@ function petPicReg(id, f, o) {
   return ` data-pgl="${id}"`;
 }
 const PetPics = (() => {
-  const GONE = {}, MIN = 48, BUDGET = 3.5e6, BMP = new Map(), PEND = new Map(), WAIT = new Set();
+  const GONE = {}, MIN = 20, BUDGET = 1.6e6 /* v662 (3.5e6: they are read back from the phone in a moment now) */, BMP = new Map(), PEND = new Map(), WAIT = new Set();
   let used = 0, busy = false, fails = 0, obs = null, aobs = null, tick = null;
   const on = () => typeof PetGL !== 'undefined' && !window.__noPetGL && !(typeof st !== 'undefined' && st && st.lowFx) && fails < 4 && PetGL.available();
   const fkOf = f => f.__glk || JSON.stringify(f);
+  const old = svg => svg.classList.add('pgl-old'), flag = () => { const v = on(); document.documentElement.classList.toggle('pgl', v); return v; };
   const curKey = () => { try { return typeof curForm === 'function' && st ? fkOf(curForm()) : ''; } catch (e) { return ''; } };
   // what it shows: its frame, its face (the page may change it), its size in device pixels (to 8 px)
   function spec(svg) {
@@ -35,7 +38,7 @@ const PetPics = (() => {
     const dpr = Math.min(3, window.devicePixelRatio || 1); let q = dpr; const big = Math.max(w, h) * q; if (big > 960) q *= 960 / big;   // v478d PP (was 640: a big picture at DPR 3 drawn a little soft)
     const cw = Math.max(8, Math.round(w * q / 8) * 8), ch = Math.max(8, Math.round(h * q / 8) * 8), o = R.o;
     const eyes = svg.getAttribute('data-eyes') || o.eyes || 'normal', mouth = svg.getAttribute('data-mouth') || o.mouth || 'smile';
-    const face = eyes === 'normal' && mouth === 'smile' ? 'normal' : { eyes, mouth }, frame = o.frame === 'fit' ? '' : 'room', lite = !!o.lite;
+    const face = eyes === 'normal' && mouth === 'smile' ? 'normal' : { eyes, mouth }, frame = o.frame === 'fit' ? '' : 'room', lite = !!o.lite || (frame === '' && typeof PETPAINT !== 'undefined' && PETPAINT.on()) /* v662 (painted, it is the same picture as the town's and the Tower's: one painting for all of them) */;
     const hq = typeof petHQ === 'function' && petHQ(R.f) ? 1 : 0, fk = fkOf(R.f);
     // v591 AR: the armour its pet wears is part of the drawing (waited for until the atlas has loaded)
     const am = typeof armOfForm === 'function' ? armOfForm(R.f) : null; if (am && !armReady(am)) { armWant(am); return { wait: true }; }   // (v596 AW: a wrap waits for its family's texture)
@@ -45,7 +48,7 @@ const PetPics = (() => {
   }
   // the canvas in the picture's place (or its drawing changed: a new face)
   function show(svg, S, bmp) {
-    let cv = svg.__pglCv;
+    let cv = svg.__pglCv; const late = !cv && svg.__pglT && performance.now() - svg.__pglT > 90;
     if (!cv || !cv.isConnected) {
       cv = document.createElement('canvas'); cv.setAttribute('class', svg.getAttribute('class') || 'pet-svg'); cv.setAttribute('aria-hidden', 'true');
       const cs = getComputedStyle(svg), par = svg.parentElement, pw = par ? par.clientWidth - (parseFloat(getComputedStyle(par).paddingLeft) || 0) - (parseFloat(getComputedStyle(par).paddingRight) || 0) : 0;
@@ -53,7 +56,7 @@ const PetPics = (() => {
       st2.display = cs.display === 'inline' ? 'inline-block' : cs.display; st2.verticalAlign = cs.verticalAlign; st2.margin = cs.margin;
       if (cs.position !== 'static') { st2.position = cs.position; st2.left = cs.left; st2.top = cs.top; st2.right = cs.right; st2.bottom = cs.bottom; }
       if (full) { st2.width = '100%'; st2.height = 'auto'; } else { st2.width = S.w + 'px'; st2.height = S.h + 'px'; }
-      svg.style.display = 'none'; svg.after(cv); svg.__pglCv = cv;
+      svg.style.display = 'none'; svg.after(cv); svg.__pglCv = cv; if (late && cv.animate) try { cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, easing: 'ease-out' }); } catch (e) {}
       if (aobs) aobs.observe(svg, { attributes: true, attributeFilter: ['data-eyes', 'data-mouth'] });
     }
     if (cv.width !== bmp.width || cv.height !== bmp.height) { cv.width = bmp.width; cv.height = bmp.height; }
@@ -66,28 +69,30 @@ const PetPics = (() => {
   }
   // a picture landing in the page: its drawing at once if made, or asked for
   function consider(svg) {
-    if (!on()) return;
-    const S = spec(svg); if (!S) return; if (S.wait) { if (S.small) svg.__pglSmall = (svg.__pglSmall || 0) + 1; if ((svg.__pglWait = (svg.__pglWait || 0) + 1) < 150) { WAIT.add(svg); arm(); } return; }
+    if (!flag()) return; if (!svg.__pglT) { svg.__pglT = performance.now(); setTimeout(() => { if (!(svg.__pglCv && svg.__pglCv.isConnected)) old(svg); }, 20000); }
+    const S = spec(svg); if (!S) { old(svg); return; } if (S.wait) { if (S.small) svg.__pglSmall = (svg.__pglSmall || 0) + 1; if ((svg.__pglWait = (svg.__pglWait || 0) + 1) < 150) { WAIT.add(svg); arm(); } return; }
     if (svg.__pglKey === S.key) return;
     const hit = BMP.get(S.key); if (hit) { BMP.delete(S.key); BMP.set(S.key, hit); show(svg, S, hit); return; }
-    let J = PEND.get(S.key); if (!J) { J = { S, svgs: new Set() }; PEND.set(S.key, J); }
-    J.svgs.add(svg); pump();
+    let J = PEND.get(S.key); if (J) { J.svgs.add(svg); pump(); return; }
+    J = { S, svgs: new Set([svg]), look: true }; PEND.set(S.key, J); const id = 'P|' + PETSTORE.hash(S.key);
+    PETSTORE.get(id).then(b => b ? PETSTORE.unpng(b) : null).catch(() => null).then(bmp => { J.look = false; if (bmp && PEND.get(S.key) === J) { PEND.delete(S.key); keep(S.key, bmp); for (const s of J.svgs) if (s.isConnected) show(s, S, bmp); } else pump(); });
   }
   const onScreen = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth; };
   async function pump() {
     if (busy) return; busy = true;
     try {
       while (PEND.size && on()) {
+        if (typeof PetReady !== 'undefined' && PetReady.busy) { await new Promise(r => setTimeout(r, 60)); continue; }   /* (the party first) */
         // (the pictures on screen first; those no longer in the page let go)
         let pick = null;
-        for (const [k, J] of PEND) { for (const s of J.svgs) if (!s.isConnected) J.svgs.delete(s); if (!J.svgs.size) { PEND.delete(k); continue; }
+        for (const [k, J] of PEND) { if (J.look) continue; for (const s of J.svgs) if (!s.isConnected) J.svgs.delete(s); if (!J.svgs.size) { PEND.delete(k); continue; }
           if (!pick || ([...J.svgs].some(onScreen) && !pick.vis)) { pick = J; pick.vis = [...J.svgs].some(onScreen); if (pick.vis) break; } }
         if (!pick) break;
         const bmp = await bake(pick.S, pick);
         PEND.delete(pick.S.key);
-        if (bmp && bmp !== GONE) { fails = 0; keep(pick.S.key, bmp); for (const s of pick.svgs) if (s.isConnected) show(s, pick.S, bmp); } else if (!bmp) fails++;   // (GONE: its pictures left the page: not a failure)
+        if (bmp && bmp !== GONE) { fails = 0; PETSTORE.png(bmp).then(b => { if (b) PETSTORE.put('P|' + PETSTORE.hash(pick.S.key), b, b.byteLength); }); keep(pick.S.key, bmp); for (const s of pick.svgs) if (s.isConnected) show(s, pick.S, bmp); } else if (!bmp) { fails++; pick.svgs.forEach(old); flag(); }   // (GONE: its pictures left the page: not a failure)
         // (a pet that is not the room's: its GPU layers let go once nothing else waits for it)
-        const S = pick.S; if (S.frame === '' && S.fk !== curKey() && ![...PEND.values()].some(J => J.S.fk === S.fk)) { try { PetGL.drop(S.f, '', S.lite); if (typeof arm30Strip === 'function') { const f2 = arm30Strip(S.f); if (f2 !== S.f) PetGL.drop(f2, '', S.lite); } /* v602 (and its copy drawn under a wrap) */ } catch (e) {} }
+        const S = pick.S; if (S.frame === '' && S.fk !== curKey() && !(typeof PetReady !== 'undefined' && PetReady.own(S.fk)) && ![...PEND.values()].some(J => J.S.fk === S.fk)) { try { PetGL.drop(S.f, '', S.lite); if (typeof arm30Strip === 'function') { const f2 = arm30Strip(S.f); if (f2 !== S.f) PetGL.drop(f2, '', S.lite); } /* v602 (and its copy drawn under a wrap) */ } catch (e) {} }
         await new Promise(r => requestAnimationFrame(() => r()));
       }
     } finally { busy = false; }
@@ -112,7 +117,7 @@ const PetPics = (() => {
   function arm() { if (tick) return; tick = setInterval(() => { for (const s of WAIT) { WAIT.delete(s); if (s.isConnected) consider(s); } if (!WAIT.size) { clearInterval(tick); tick = null; } }, 400); }
   function scan(root) { if (root.matches && root.matches('svg[data-pgl]')) consider(root); else if (root.querySelectorAll) root.querySelectorAll('svg[data-pgl]').forEach(consider); }
   function start() {
-    if (obs || typeof MutationObserver === 'undefined' || !document.body) return;
+    if (obs || typeof MutationObserver === 'undefined' || !document.body) return; flag();
     obs = new MutationObserver(ms => { if (!on()) return; for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) scan(n); });
     obs.observe(document.body, { childList: true, subtree: true });
     aobs = new MutationObserver(ms => { for (const m of ms) { const svg = m.target; if (svg.__pglCv && svg.__pglCv.isConnected) consider(svg); } });

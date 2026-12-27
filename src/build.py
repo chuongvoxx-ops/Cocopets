@@ -12,7 +12,7 @@ def rd(p):
     with open(os.path.join(HERE, p), encoding='utf-8') as f:
         return f.read()
 
-HOOK = ("window.__pp = { get BODY_SHAPES() { return BODY_SHAPES; }, get GLM() { return typeof GLM !== 'undefined' ? GLM : null; }, get PetGL() { return typeof PetGL !== 'undefined' ? PetGL : null; }, get st() { return st; }, get reduceMotion() { return reduceMotion; }, set reduceMotion(v) { reduceMotion = !!v; }, arc, beginPlay, closeArcade, togglePause, openMap, closeMap, arcFinish, GAMES, "
+HOOK = ("window.__pp = { get PETPAINT() { return PETPAINT; }, get PETSTORE() { return PETSTORE; }, get PetReady() { return PetReady; }, get PTH() { return PTH; }, get PetPics() { return PetPics; }, get BODY_SHAPES() { return BODY_SHAPES; }, get GLM() { return typeof GLM !== 'undefined' ? GLM : null; }, get PetGL() { return typeof PetGL !== 'undefined' ? PetGL : null; }, get st() { return st; }, get reduceMotion() { return reduceMotion; }, set reduceMotion(v) { reduceMotion = !!v; }, arc, beginPlay, closeArcade, togglePause, openMap, closeMap, arcFinish, GAMES, "
         "gem: { gemDrops, bankGems, gemRoll, gemNeeded, gemEvoHint, gemSourceText, GEM_DROP, bossStarChance }, "  # v480 MG: (startStage, WORLDS gone with the mini-games)
         "get mapOpen() { return mapOpen; }, GFX, shadeC, DunArt, DunWorld, get RiftEvil() { return typeof RiftEvil !== 'undefined' ? RiftEvil : null; }, DunAI, DunBoss, genFloor, floorDef, switchPet, "
         "AnimaArt, AnimaPortrait, ANIMAS, ANIMA_ORDER, DunFiend, FiendBeast, FiendToon, FIENDS, FIEND_DEFS, fiendFor, resonanceOf, animaKitFor, openRunTeam, pairResonance, animaSecond, ascendCinematic, RESONANCE_STAGE, openEggShop, startAdopt, BIOMES, BIOME_ORDER, HIGH_MON, HIGH_ACT_ORDER, TOWER_TOP, MON, BOSSES, POWERS, STAGES, petSVG, makeGenome, newPetFields, evolveLine, cleanForm, fuseChild, openFusion, openCrystalShop, fusePets, buyCrystals, buyFusionStone, fusePick, fuseRoll, openCard, closeSheet, openDev, fuseUpChance, fuseAll, sameKindGroups, pityLeft, PITY_N, get sheetKind() { return sheetKind; }, get fuseSel() { return fuseSel; }, packPet, unpackPet, mulberry32, evolveForm, legRange, legLayout, legScale, petRigHTML, startRift, startGate, riftDef, RIFTS, RIFT_BY_ID, RIFT_PLAN, riftState, RIFT_GATES, renderRift, riftOpen, gateOpen, dunFloorOpen, towerCap, ELEM_LIST, ELEM_MOVES, espikeName, ESPIKE, FK, TK, IK, makeGenome, abilityElement, e8Of, hex2hsl, DunWorld, PROP_EXT: window.PROP_EXT, BIOMES, innateAbility, petAbility, formOf, petElement, elemParse, elemAbility, elemLock, elemId, ELEM_IMPL, deckFits, rollFloorRules, DUN_CURSES, DUN_BOONS_M, DUN_BANES_M, DUN_BOONS_P, KEY_KINDS, loadRig, makeRig, loadSprites, petRaster, petSnap, legendStage, magicCircleSVG, makeLeg, legWing, petGeom, arm30Anchor, drawPetFull /* v596 AW */, ARM30_2D /* v608 AA (tests) */, drawPetSprite, drawPetRig, glowSprite, beamSprite, dun: { startDungeon, setMapTab, renderDungeon, openCards, openGiftShop, "
@@ -71,7 +71,7 @@ def build(test, web=False, lite=None):
         if f == '05b-music.js' and not web:
             parts.append('/* ===== no songs in this build ===== */\nconst MUSIC_DATA = {};\n')
         parts.append('/* ===== %s ===== */\n' % f)
-        parts.append(rd('js/' + f))
+        parts.append(paint_v(rd('js/' + f), js) if f == '02b4g-pet-store.js' else rd('js/' + f))
         parts.append('\n')
     if test:
         parts.append('/* ===== test hook ===== */\n' + HOOK + '\n\n')
@@ -80,6 +80,16 @@ def build(test, web=False, lite=None):
     if not test:
         assert '__pp' not in html, 'test hook leaked into production build'
     return html
+
+def paint_v(src, js):
+    """(v662) the mark a pet's kept paintings carry: made from the painter's own files, so paintings an older painter made are never shown"""
+    import hashlib
+    h = hashlib.sha1()
+    for f in js:
+        if f == '02-pet-art.js' or f.startswith('02b'):
+            h.update(rd('js/' + f).encode('utf-8'))
+    assert src.count("'__PAINT_V__'") == 1
+    return src.replace("'__PAINT_V__'", "'" + h.hexdigest()[:10] + "'")
 
 def minify(html):
     """(v375) the Claude build's script with its comments and spacing taken out (esbuild, when this machine has it; names and

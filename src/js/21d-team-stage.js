@@ -274,7 +274,7 @@ function tsFit() {
   const upU = E.up / S.bodyTop + wingUp + flt + 0.04, wU = E.hw * 2 / S.bodyTop;
   let h = Math.min((fy - top - 34) / upU, W * (wingUp ? 0.86 : 0.66) / wU, H * 0.42);
   h = Math.max(60, h);
-  TS.h = h; TS.fy = fy;
+  TS.h = h; TS.fy = fy; if (typeof PetReady !== 'undefined') PetReady.teamH = h;
   A.range = Math.max(0, Math.min(W * 0.24, W / 2 - wU * h / 2 - 6));
   A.x = clamp(A.x, -A.range, A.range);
 }

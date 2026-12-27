@@ -1765,3 +1765,9 @@ body.in-hub .hint{display:none}
 .boot-wait .sl-bar i{animation:boot-bar 2.4s ease-in-out infinite}
 @keyframes boot-bar{0%{transform:scaleX(.06)}60%{transform:scaleX(.7)}100%{transform:scaleX(.92)}}
 @media (prefers-reduced-motion:reduce){.boot-wait .sl-bar i{animation:none;transform:scaleX(.5)}}
+
+/* v662 (a pet's picture waits for its painting unseen: 09c-pet-gpu.js; a list's fades in) */
+html.pgl svg[data-pgl]:not(.pgl-old) { opacity: 0 !important; }
+img[data-pthk] { animation: pthIn .17s ease-out; }
+img[data-pth]:not([src]) { visibility: hidden; }
+@keyframes pthIn { from { opacity: 0; } to { opacity: 1; } }

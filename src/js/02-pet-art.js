@@ -80,7 +80,7 @@ const TAILS = [
   G('spade', 'Devil tail', 2, 2), G('club', 'Spiked club', 2, 0), G('pebble', 'Pebble tail', 2, 2), G('sting', 'Stinger', 2, 0), G('bow', 'Bow tail', 1, 3), G('cloud', 'Cloud tail', 2, 2),
 ];
 const FURS = [G('smooth', 'Smooth', 0, 44), G('fluffy', 'Fluffy fur', 0, 22), G('woolly', 'Woolly fur', 1, 7), G('shaggy', 'Shaggy fur', 1, 5), G('sleek', 'Sleek coat', 0, 8), G('scaly', 'Scales', 2, 4), G('slime', 'Jelly body', 2, 3), G('spiky', 'Spiky fur', 2, 0),
-  G('crystal', 'Crystallised skin', 3, 0), G('stone', 'Stone skin', 2, 1), G('feather', 'Feathered', 2, 2), G('magma', 'Magma skin', 3, 0), G('moss', 'Mossy coat', 1, 2), G('starry', 'Starry skin', 3, 0)];
+  G('crystal', 'Crystallised skin', 3, 0), G('stone', 'Stone skin', 2, 1), G('feather', 'Feathered', 2, 2), G('magma', 'Magma skin', 3, 0), G('moss', 'Mossy coat', 1, 2), G('curly', 'Curly fur', 2, 4) /* v662 (it stands where the starry skin stood: the user took that out) */];
 const PATTERNS = [
   G('plain', 'Plain', 0, 24), G('spots', 'Spotted', 0, 14), G('stripes', 'Striped', 0, 11), G('socks', 'Socks', 0, 9), G('cap', 'Capped', 1, 8),
   G('mask', 'Masked', 1, 6), G('patch', 'Eye patch', 1, 6), G('freckled', 'Speckled', 0, 5), G('split', 'Two-tone', 2, 3), G('saddle', 'Saddle marks', 1, 4),
@@ -100,7 +100,7 @@ const NEXT = {
   arms: { none: ['none', 'nub', 'nub', 'flipper'], nub: ['paw', 'mitten', 'nub', 'flipper', 'leaf'], paw: ['paw', 'claw', 'long', 'mitten', 'ribbon', 'stone'], mitten: ['mitten', 'paw', 'claw'], flipper: ['flipper', 'wingarm', 'pincer'], tentacle: ['tentacle'], claw: ['claw', 'long', 'crystal', 'spike', 'flame'], wingarm: ['wingarm'], long: ['long', 'claw', 'spike'], crystal: ['crystal'], spike: ['spike', 'crystal'], stone: ['stone', 'spike'], pincer: ['pincer', 'claw'], ribbon: ['ribbon'], leaf: ['leaf', 'paw'], flame: ['flame'] },
   legs: { nub: ['nub', 'paw', 'stump', 'webbed', 'paw'], paw: ['paw', 'boots', 'hoof', 'stump', 'talon', 'ribbon'], stump: ['stump', 'hoof', 'boots', 'stone'], webbed: ['webbed', 'paw', 'talon'], long: ['paw', 'stump'], bird: ['webbed'], hoof: ['hoof', 'spiked'], boots: ['boots', 'paw', 'spiked'], tentacle: ['tentacle'], float: ['float', 'cloud'], stone: ['stone', 'crystal'], crystal: ['crystal'], talon: ['talon'], ribbon: ['ribbon'], cloud: ['cloud'], spiked: ['spiked'] },
   tail: { none: ['none', 'nub', 'puff'], nub: ['nub', 'puff', 'cat', 'curly'], puff: ['puff', 'fluffy', 'fox'], cat: ['cat', 'lion', 'devil', 'fox'], fluffy: ['fluffy', 'fox', 'feather'], curly: ['curly', 'cat', 'devil'], lion: ['lion', 'flame', 'star'], fish: ['fish', 'ribbon', 'feather'], lizard: ['lizard', 'flame', 'crystal', 'club', 'sting'], leaf: ['leaf', 'ribbon'], devil: ['devil', 'flame', 'bolt', 'spade'], fox: ['fox'], flame: ['flame'], feather: ['feather'], ribbon: ['ribbon', 'bow'], crystal: ['crystal'], star: ['star'], bolt: ['bolt'], spade: ['spade'], club: ['club'], pebble: ['pebble', 'club', 'crystal'], sting: ['sting'], bow: ['bow', 'ribbon'], cloud: ['cloud', 'star'] },
-  fur: { smooth: ['smooth', 'fluffy', 'sleek', 'scaly', 'stone'], fluffy: ['fluffy', 'shaggy', 'woolly', 'feather'], woolly: ['woolly', 'shaggy', 'moss'], shaggy: ['shaggy', 'spiky', 'fluffy'], sleek: ['sleek', 'scaly', 'starry'], scaly: ['scaly', 'spiky', 'crystal', 'magma'], slime: ['slime', 'sleek', 'crystal'], spiky: ['spiky', 'crystal'], crystal: ['crystal'], stone: ['stone', 'crystal', 'magma'], feather: ['feather'], magma: ['magma'], moss: ['moss'], starry: ['starry'] },
+  fur: { smooth: ['smooth', 'fluffy', 'sleek', 'scaly', 'stone'], fluffy: ['fluffy', 'shaggy', 'woolly', 'feather', 'curly'], woolly: ['woolly', 'shaggy', 'moss', 'curly'], shaggy: ['shaggy', 'spiky', 'fluffy'], sleek: ['sleek', 'scaly'], scaly: ['scaly', 'spiky', 'crystal', 'magma'], slime: ['slime', 'sleek', 'crystal'], spiky: ['spiky', 'crystal'], crystal: ['crystal'], stone: ['stone', 'crystal', 'magma'], feather: ['feather'], magma: ['magma'], moss: ['moss'], curly: ['curly'] },
   pattern: { plain: ['plain', 'spots', 'stripes', 'cap', 'saddle'], spots: ['spots', 'freckled', 'patch', 'rosette', 'hearts'], stripes: ['stripes', 'tiger'], socks: ['socks', 'cap'], cap: ['cap', 'mask', 'split'], mask: ['mask', 'tiger'], patch: ['patch', 'spots'], freckled: ['freckled', 'spots'], split: ['split', 'diamond'], tiger: ['tiger', 'diamond'], diamond: ['diamond'], saddle: ['saddle', 'stripes', 'bands'], hearts: ['hearts', 'stars'], stars: ['stars'], zigzag: ['zigzag', 'tiger'], rosette: ['rosette'], swirl: ['swirl'], bands: ['bands', 'zigzag'] },
 };
 /* legs stay short and round at every stage, like a pocket monster's; the old long and bird legs became paws and webbed feet */
@@ -253,7 +253,7 @@ function makeGenome(R) {
 }
 
 /* ---------- evolving: every part may develop in a random direction ---------- */
-const FUR_WORD = { smooth: 'smooth', fluffy: 'fluffy', woolly: 'woolly', shaggy: 'shaggy', sleek: 'sleek and shiny', scaly: 'into scales', slime: 'to jelly', spiky: 'spiky', crystal: 'to crystal', stone: 'to stone', feather: 'to feathers', magma: 'to glowing magma', moss: 'mossy', starry: 'starry' };
+const FUR_WORD = { smooth: 'smooth', fluffy: 'fluffy', woolly: 'woolly', shaggy: 'shaggy', sleek: 'sleek and shiny', scaly: 'into scales', slime: 'to jelly', spiky: 'spiky', crystal: 'to crystal', stone: 'to stone', feather: 'to feathers', magma: 'to glowing magma', moss: 'mossy', curly: 'into curls' };
 const EYE_MUT = { triple: 'Opened a third eye!', cyclops: 'Its eyes merged into one big eye!', quad: 'Grew four eyes!', compound: 'Got shimmering bug eyes!' };
 const MOUTH_WORD = { fang: 'Grew a tiny fang', fangs: 'Grew fangs', tusks: 'Grew tusks', grin: 'A big toothy grin', zigzag: 'A jagged monster mouth', tongue: 'Sticks its tongue out now', blep: 'Learned to blep', beak: 'Grew a beak', cat: 'A cat smile', smile: 'A sweet smile', smirk: 'A sly smirk', o: 'A little o mouth', buck: 'Buck teeth' };
 const ARM_WORD = { nub: 'Grew stubby arms', paw: 'Grew little paws', mitten: 'Hands became round mittens', claw: 'Grew sharp claws', flipper: 'Grew flippers', wingarm: 'Arms turned into little wings', tentacle: 'Grew tentacle arms', long: 'Arms grew long', crystal: 'Fists turned to crystal', spike: 'Spikes grew on its arms', stone: 'Fists turned to stone', pincer: 'Grew pincers', ribbon: 'Arms wrapped in ribbons', leaf: 'Hands sprouted leaves', flame: 'Fists burst into flame' };
@@ -384,7 +384,7 @@ function evolveForm(prev, R, stage) {
     if (et === 'bloom' || et === 'shroom') bias.petal *= 4;
     if (et === 'shell' || et === 'fin') bias.bubble *= 4;
     if (et === 'antenna' || et === 'feather') bias.moth *= 3;
-    if (tt === 'star' || f.body.fur === 'starry') bias.star *= 5;
+    if (tt === 'star') bias.star *= 5;
     if (et === 'leaf' || et === 'bloom' || tt === 'leaf') bias.leaf *= 4;
     if (et === 'flame' || tt === 'flame') bias.flame *= 4;
     if (et === 'crystal' || tt === 'crystal' || (X.horns && X.horns.t === 'crystal')) bias.crystal *= 4;
@@ -658,6 +658,7 @@ function cleanPal(p) {
 }
 function cleanForm(f) {
   if (!f || typeof f !== 'object' || f.v !== 3) return null;
+  if (f.body && f.body.fur === 'starry') f = Object.assign({}, f, { body: Object.assign({}, f.body, { fur: 'curly' }) });   /* v662 */
   const num = (v, lo, hi, d) => (typeof v === 'number' && isFinite(v)) ? clamp(v, lo, hi) : d;
   const id = (cat, v, d) => CAT[cat].some(o => o.id === v) ? v : d;
   const pal = cleanPal(f.pal);

@@ -134,7 +134,7 @@ function rayHit(poly, cx, cy, ang) {
 }
 /* fur turns the smooth outline into tufts, wool or spikes */
 function furPath(g, fur, R) {
-  const spec = { fluffy: [28, 3.4], woolly: [44, 2.3], shaggy: [22, 5], spiky: [18, 6.5], crystal: [15, 3.4], stone: [13, 3.2], feather: [24, 3], moss: [36, 2.4] }[fur];
+  const spec = { fluffy: [28, 3.4], woolly: [44, 2.3], curly: [30, 3.6], shaggy: [22, 5], spiky: [18, 6.5], crystal: [15, 3.4], stone: [13, 3.2], feather: [24, 3], moss: [36, 2.4] }[fur];
   if (!spec) return g.path;
   const poly = g.poly, n = poly.length, cum = [0];
   for (let i = 1; i <= n; i++) { const a = poly[i - 1], c = poly[i % n]; cum.push(cum[i - 1] + Math.hypot(c[0] - a[0], c[1] - a[1])); }
@@ -618,10 +618,9 @@ function skinSVG(t, g, f, R, crys) {
       let m = ''; [[0, g.top + 6 * k, 22], [-g.bw * 0.85, g.Y(0.55), 14], [g.bw * 0.9, g.Y(0.35), 12], [-g.bw * 0.5, g.Y(0.12), 10]].forEach(([x, y, r]) => { m += `<path d="${blob(x, y, r * k)}" fill="#6FB062"/><path d="${blob(x - 2 * k, y - 2 * k, r * 0.62 * k)}" fill="#8ACB72"/>`; for (let i = 0; i < 4; i++) m += `<circle cx="${r1(x + (R() - 0.5) * r * 1.4 * k)}" cy="${r1(y + (R() - 0.5) * r * 0.9 * k)}" r="${r1(1.4 * k)}" fill="#C6E8A0"/>`; });
       return m;
     }
-    case 'starry': {
-      let st = ''; for (let i = 0; i < 18; i++) st += `<circle cx="${r1(rx())}" cy="${r1(ry())}" r="${r1((0.6 + R() * 1.1) * k)}" fill="#FFFFFF" opacity="${r1(0.55 + R() * 0.4)}"/>`;
-      for (let i = 0; i < 5; i++) st += `<path d="${starPath(rx() * 0.85, ry(), (2.6 + R() * 2.6) * k)}" fill="#FFF4C8" opacity=".9"/>`;
-      return `<rect x="-160" y="-320" width="320" height="380" fill="#3A2F6B" opacity=".18"/>` + st;
+    case 'curly': {   /* v662 (little coils; the painter, 02b4b, makes ringlets of it) */
+      let d = ''; for (let i = 0; i < 26; i++) { const x = rx() * 0.92, y = ry(), q = (3 + R() * 2.4) * k, s2 = R() < 0.5 ? -1 : 1; d += `M${pt(x - q * s2, y)}Q${pt(x - q * s2, y - q)} ${pt(x, y - q)}Q${pt(x + q * s2, y - q)} ${pt(x + q * s2, y)}Q${pt(x + q * s2, y + q * 0.7)} ${pt(x, y + q * 0.7)}Q${pt(x - q * 0.45 * s2, y + q * 0.7)} ${pt(x - q * 0.4 * s2, y)}`; }
+      return `<path d="${d}" fill="none" stroke="${P.dk}" stroke-width="${r1(1.7 * k)}" stroke-linecap="round" opacity=".42"/>`;
     }
   }
   return '';
@@ -1566,7 +1565,7 @@ function petImage(f, o) {
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   });
   petImgCache.set(key, pr);
-  /* v658: (its painted picture takes the drawing's place when it is ready: whoever holds the picture shows it from then on) */ if (typeof petPaintPic === 'function' && !o.noPaint) pr.then(S => petPaintPic(f, vb, 420, { eyes: o.eyes || 'normal', mouth: o.mouth || 'smile' }, true).then(c => { if (!c || !S.img) return; c.naturalWidth = c.width; c.naturalHeight = c.height; if (S.img.removeAttribute) S.img.removeAttribute('src'); S.img = c; S.ras = null; }));
+  if (!o.noPaint) pr.then(S => { S.paint = () => { S.paint = null; if (typeof petPaintPic === 'function') petPaintPic(f, vb, 420, { eyes: o.eyes || 'normal', mouth: o.mouth || 'smile' }, true).then(c => { if (!c || !S.img) return; c.naturalWidth = c.width; c.naturalHeight = c.height; if (S.img.removeAttribute) S.img.removeAttribute('src'); S.img = c; S.ras = null; }); }; });   /* v658: (its painted picture takes the drawing's place; v662: only where this flat picture is really shown, drawPetSprite: three of 420 px a pet were made for nothing) */
   return pr;
 }
 

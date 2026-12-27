@@ -70,6 +70,7 @@ const StageLoad = (() => {
     // jobs, a few ms a frame, all of it unless the whole screen would pass CAP s
     try { const jobs = game && game.preloadJobs ? game.preloadJobs(ctx) : []; let j = 0; set(0.84, 'Getting your team ready');
       while (j < jobs.length && now() - t0 < capOf()) { const f0 = performance.now(); if (hd) hd.mark(`${j} of ${jobs.length} ${jobs[j].part || 'team'}`); while (j < jobs.length && performance.now() - f0 < 10) { if (!hd || !hd.skip(j, jobs.length)) try { jobs[j](); } catch (e) {} j++; } set(0.84 + 0.12 * j / jobs.length); await frame(); } } catch (e) {}
+    try { if (typeof PetReady !== 'undefined') await PetReady.stage(((S && S.party) || []).map(m => m.p).filter(Boolean)); } catch (e) {}   /* v662: the whole party on the GPU before the picture goes */
     // the first frames of the stage, drawn behind the picture (what was just made, now used once)
     if (hd) hd.mark('first frames');
     try { if (game && game.draw && ctx) for (let k = 0; k < 3; k++) { ctx.save(); game.draw(ctx); ctx.restore(); await frame(); } } catch (e) {}
@@ -113,7 +114,7 @@ const BootLoad = (() => {
   async function run() { if (done) { bootDone(); return; } done = true;
     try { if (navigator.webdriver && !window.__BOOT_LOAD) { bootDone(); return; } } catch (e) {}
     if (typeof st === 'undefined' || !st) { bootDone(); return; }
-    overlay(); const t0 = now(); set(0.03, 'Loading');
+    overlay(); PetReady.busy = true; const t0 = now(); set(0.03, 'Loading');
     try {
       // the stage pictures
       await Promise.all(StageLoad.POOL.map(k => LOAD_PICS.load(k)));
@@ -121,6 +122,7 @@ const BootLoad = (() => {
       // the party's sprites and rigs
       const party = typeof partyPets === 'function' ? partyPets() : [st];
       for (const p of party) { try { const f = formOf(p); await loadSprites(f); await loadRig(f); } catch (e) {} }
+      try { await PetReady.party(u => set(0.15 + 0.20 * u, 'Painting your pets')); } finally { PetReady.busy = false; }   /* v662 */
       set(0.35, 'Preparing effects'); await frame();
       // the GPU painters
       try { const NM = self.NIDHOGG_MOVES, F = NM && NM.FGFX; if (F && F.usable()) { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const c = cv.getContext('2d'), Q = F.begin(c, null);
@@ -142,6 +144,6 @@ const BootLoad = (() => {
       try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]); } catch (e) {}
       while (now() - t0 < MIN) { await frame(); }
     } catch (e) {}
-    set(1, 'Ready'); await frame(); el.classList.add('out'); setTimeout(() => { if (el === bootEl) el.hidden = true; else el.remove(); }, 450); }
+    PetReady.busy = false; set(1, 'Ready'); await frame(); el.classList.add('out'); setTimeout(() => { if (el === bootEl) el.hidden = true; else el.remove(); }, 450); }
   return { run, get el() { return el; } };
 })();

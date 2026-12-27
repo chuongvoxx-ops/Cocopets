@@ -172,10 +172,11 @@ function drawPetRig(c, RG, S, h, o) {
     // v608 AA: a normal attack's pose (ATK_POSE: pose.atkW of the way from the swing above to pose.atkL / atkR; none while hanging from a grip)
     const aw = P.atkW > 0 && !(P.hang > 0.001) ? Math.min(1, P.atkW) : 0, armA = sd => { const a0 = arm(sd); return aw ? a0 + ((sd > 0 ? P.atkL : P.atkR) - a0) * aw : a0; };
     const GP = { t: P.t || 0, yaw: P.yaw ? P.yaw : Y.y, face: o.face || 'normal', faceWarm: P.faceWarm /* v608 AA: a face made ahead */, footL: fs(1), footR: fs(-1), armL: armA(1), armR: armA(-1), wing: Math.sin(P.wingPh || 0) * (P.wingAmp || 8) + (P.wingFl || 0), wingAs: P.wingAs || 0 /* v610 AB: + the left wing, - the right */, tail: Math.sin((P.t || 0) * 2.4 + ph) * (mv ? 12 : 6),
-      legPh: P.wingPh || 0, legAmp: P.wingAmp || 8, air: (o.air || 0) / k, sq: o.sq || 0 /* v602: a worn wrap follows the jump and the squash */ };
+      legPh: P.wingPh || 0, legAmp: P.wingAmp || 8, air: (o.air || 0) / k, lift: (o.lift || 0) / k, sq: o.sq || 0 /* v602: a worn wrap follows the jump and the squash */ };
     if (HG) { const fa = PET_HANG.foot(HG, 1), fb = PET_HANG.foot(HG, -1); GP.yaw = 0; GP.footL = [GP.footL[0] + fa[0], GP.footL[1] + fa[1]]; GP.footR = [GP.footR[0] + fb[0], GP.footR[1] + fb[1]]; GP.hangTop = -(HG.gy + HG.pr + 10);   /* v492 PH */
       if (HG.armed) { GP.armL = lerp(GP.armL, HG.gl.deg, HG.w); GP.armR = lerp(GP.armR, HG.gl.deg, HG.w); GP.armStr = { hv: HG.G.hv, cut: HG.G.cut, ext: HG.gl.ext * HG.w }; } }
     if (PetGL.draw(c, S.form, k, GP, { lite: true, lights: !!o.glLights, aurora: o.aurora || 0, mirror: !!o.flip, live: true /* v478e: drawn every frame */, arm: o.arm /* v591 AR */, hg: o.hg /* v593 HG */ })) { if (HG && !HG.armed) PET_HANG.paws(c, HG, k, S.form, true); return; }   /* v492 PH (the paws on the bar) */
+    if (PetGL.pending(S.form)) { petWaiting(c, h, S); return; }   /* v662 */
   }
   // wings: a Legendary's pairs beat as they do in the room (rise and close, sweep down and open; each a moment after
   // the main one); an ordinary pet's wings flutter
@@ -290,8 +291,8 @@ function drawRigYaw(c, RG, Y3, k, ppu, P, o, yaw, U) {
    swings its arms and beats its wings with the pet for the price of a plain picture (one canvas, kept and reused).
    h: the pet's height on the target canvas, ppx: the target's device pixels per unit */
 const PET_SNAP = { cv: null, g: null, box: null, dirty: null };
-function petSnap(h, o, ppx) {
-  const S = arc.sprites, s = S && S.normal, N = PET_SNAP;
+function petSnap(h, o, ppx, S0, N0) {
+  const S = S0 || arc.sprites, s = S && S.normal, N = N0 || PET_SNAP;
   if (!(S && S.rig && S.rig.front && S.rig.front.normal && s && s.vb)) return null;
   // (a canvas with room round the whole picture for an arm raised overhead and the wings at the top of their beat; only
   // what is painted in it each frame is cleared and copied out, so a copy costs what the plain picture did)
@@ -305,22 +306,67 @@ function petSnap(h, o, ppx) {
     g = N.g = cv.getContext('2d');
     // (every picture laid down here widens the box of what was painted)
     const di = CanvasRenderingContext2D.prototype.drawImage;
-    g.drawImage = function (im, a1, a2, a3, a4) {
-      if (N.box && arguments.length === 5) { const m = this.getTransform(), B = N.box;
+    g.drawImage = function (im, a1, a2, a3, a4) { const A0 = Array.from(arguments);   /* (kept: a plain function's arguments follow its names) */
+      if (N.box && (arguments.length === 5 || arguments.length === 9)) { const m = this.getTransform(), B = N.box; if (arguments.length === 9) { a1 = arguments[5]; a2 = arguments[6]; a3 = arguments[7]; a4 = arguments[8]; }   /* v662 (the GPU's pet is laid down with nine: every copy of it came out empty, and the flat drawing stood in) */
         for (let i = 0; i < 4; i++) { const px = a1 + (i & 1 ? a3 : 0), py = a2 + (i & 2 ? a4 : 0), X = m.a * px + m.c * py + m.e, Y = m.b * px + m.d * py + m.f;
           if (X < B[0]) B[0] = X; if (Y < B[1]) B[1] = Y; if (X > B[2]) B[2] = X; if (Y > B[3]) B[3] = Y; } }
-      return di.apply(this, arguments); };
+      return di.apply(this, A0); };
   }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   if (N.dirty) { const d = N.dirty; g.clearRect(d[0], d[1], d[2] - d[0], d[3] - d[1]); } else g.clearRect(0, 0, cv.width, cv.height);
   g.setTransform(ppx, 0, 0, ppx, -x0 * ppx, -y0 * ppx);
   N.box = [1e9, 1e9, -1e9, -1e9];
-  drawPetRig(g, S.rig, S, h, o);
+  SNAPPING++; try { drawPetRig(g, S.rig, S, h, o); } finally { SNAPPING--; }
   const B = N.box; N.box = null;
   if (!(B[2] > B[0])) { N.dirty = null; return null; }
   const sx = Math.max(0, Math.floor(B[0]) - 1), sy = Math.max(0, Math.floor(B[1]) - 1), ex = Math.min(cv.width, Math.ceil(B[2]) + 1), ey = Math.min(cv.height, Math.ceil(B[3]) + 1);
   N.dirty = [sx, sy, ex, ey];
   return { cv, sx, sy, sw: ex - sx, sh: ey - sy, x0: x0 + sx / ppx, y0: y0 + sy / ppx, w: (ex - sx) / ppx, h: (ey - sy) / ppx, ph: h };
+}
+/* v662 a pet whose painting is still on its way: a soft light stands where it will stand, never its older drawing (the user: the old one shown for a second or two "looks really unprofessional") */
+function petWaiting(c, h, S) { if (SNAPPING) return; const f = S && S.form, t = performance.now() / 1000; let col = '#CFE2FF'; try { col = E8[e8Of(abilityElement(f.pal))].color; } catch (e) {} const r = h * (0.62 + 0.05 * Math.sin(t * 5)); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= 0.42 + 0.14 * Math.sin(t * 5); c.drawImage(glowSprite(col), -r, -h * 0.5 - r, r * 2, r * 2); c.globalAlpha *= 0.8; c.drawImage(glowSprite('#FFFFFF'), -r * 0.4, -h * 0.5 - r * 0.4, r * 0.8, r * 0.8); c.restore(); }
+let SNAPPING = 0;
+/* v662 a still of the painted pet, standing (the user: "when they spin the old model and texture still shows up"): the copies a dodge
+   leaves behind, a pet on a button and every other plain picture come from it, no longer from the flat drawing of before. One small canvas
+   for each pet and use, made again when it is a moment old (so it wears what the pet wears) */
+const PET_STILL = new WeakMap();
+function petStill(S, h, ppx, use, age, o) {
+  if (!(S && S.form && S.rig && S.rig.front && S.rig.front.normal)) return null;
+  let M = PET_STILL.get(S); if (!M) PET_STILL.set(S, M = {});
+  if (use !== 'shade') use += Math.round(Math.log2(Math.max(8, h * ppx)));   /* (the row of small icons and the Switch button ask for two sizes: each its own) */
+  const now = performance.now(), q = M[use] || (M[use] = { N: { cv: null, g: null, box: null, dirty: null }, t: -1e9, r: null, px: 0, n: 0 }), px = h * ppx;
+  if (q.r && now - q.t < age * (q.n < 4 ? 0.5 : 1) && q.px > px * 0.75 && q.px < px * 1.5) return q.r;
+  q.t = now; q.px = px; q.n++;
+  try { q.r = petSnap(h, Object.assign({ face: 'normal', sprites: S }, o, { pose: { walk: 0, moving: false, t: (PGL_YAW.get(S) || { t: 0.6 }).t, cast: 0, wingPh: 0.4, wingAmp: 8 }, aurora: 0 }), ppx, S, q.N); } catch (e) { q.r = null; }
+  return q.r;
+}
+/* v662 the shadow a pet casts (the user: "the shadow is too sharp, create better shadows casted by the Cocopets"): its own outline, wings and
+   ears and all, laid on the ground away from the light (up on the left), crisp where it stands and softer the further it falls; under
+   it the round dark of what touches the ground. Lifted (a jump, a Celestial's float) it goes wider, softer and paler. The blurred outline is
+   made once from a still and only laid down each frame */
+const PET_SHADE = new WeakMap(), SHADE_PX = 120;
+function petShade(S, o) {
+  const now = performance.now(); let q = PET_SHADE.get(S); if (!q) PET_SHADE.set(S, q = { t: -1e9, n: 0, cv: null });
+  if (now - q.t < (q.n < 5 ? 1500 : 9000)) return q.cv ? q : null;
+  q.t = now; q.n++;
+  const N = petStill(S, SHADE_PX, 1, 'shade', 0, o); if (!N) return q.cv ? q : null;
+  const pad = 30, W = Math.ceil(N.w) + pad * 2, H = Math.ceil(N.h) + pad * 2; if (W * H > 4e5) return null;
+  if (!q.cv) { q.cv = document.createElement('canvas'); q.tmp = document.createElement('canvas'); }
+  const far = 4000, lay = (cv, bl) => { cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.shadowColor = '#000'; g.shadowBlur = bl; g.shadowOffsetX = far; g.drawImage(N.cv, N.sx, N.sy, N.sw, N.sh, pad - far, pad, N.w, N.h); g.shadowColor = 'transparent'; g.shadowOffsetX = 0; return g; };
+  const foot = pad - N.y0, g = lay(q.cv, 26), t = lay(q.tmp, 11);   /* (the near blur, kept low down; the far one above it) */
+  const cut = (c, a, b) => { c.globalCompositeOperation = 'destination-in'; const G = c.createLinearGradient(0, foot - SHADE_PX * 0.62, 0, foot); G.addColorStop(0, `rgba(0,0,0,${a})`); G.addColorStop(1, `rgba(0,0,0,${b})`); c.fillStyle = G; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; };
+  cut(t, 0, 1); cut(g, 0.8, 0); g.globalCompositeOperation = 'lighter'; g.drawImage(q.tmp, 0, 0); g.globalCompositeOperation = 'source-over'; q.tmp.width = q.tmp.height = 0;
+  q.x0 = N.x0 - pad; q.y0 = N.y0 - pad; q.w = W; q.h = H; { const M = PET_STILL.get(S); if (M && M.shade) { const n = M.shade.N; if (n.cv) n.cv.width = n.cv.height = 0; delete M.shade; } }   /* (the still goes at once) */ return q;
+}
+let SHADE_DOT = null;
+function petShadow(c, X, Y, h, o, lift) {   /* lift: 0 on the ground .. 1 high above it */
+  if (!SHADE_DOT) { const d = SHADE_DOT = document.createElement('canvas'); d.width = d.height = 96; const g = d.getContext('2d'), G = g.createRadialGradient(48, 48, 0, 48, 48, 48); for (let i = 0; i <= 12; i++) { const u = i / 12; G.addColorStop(u, `rgba(8,6,22,${(Math.pow(1 - u * u, 2)).toFixed(3)})`); } g.fillStyle = G; g.fillRect(0, 0, 96, 96); }
+  const S = o.sprites || arc.sprites, F = (S && S.form) || null, bw = F && F.body ? F.body.w / ((F.legs && F.legs.len || 0) + 9 + F.body.h) * h : h * 0.5, a0 = c.globalAlpha;
+  const Q = o.shade === false ? null : petShade(S, { arm: o.arm, hg: o.hg });
+  if (Q) { const k = h / SHADE_PX, sp = Math.cos(o.rot || 0), w = 1 + lift * 0.10; c.save(); c.globalAlpha = a0 * (0.56 - 0.20 * lift) * (0.55 + 0.45 * Math.abs(sp));
+    /* (a point as high as y falls y * .34 to the right and y * .26 up the ground) */ c.transform(w, 0, -0.34, 0.26, X + h * lift * 0.10, Y - h * lift * 0.03); if (o.rot) { c.translate(0, -h * 0.5); c.rotate(o.rot); c.translate(0, h * 0.5); } c.scale((o.flip ? -1 : 1) * k * (o.sx || 1), k); c.drawImage(Q.cv, Q.x0, Q.y0, Q.w, Q.h); c.restore(); }
+  const r = bw * (1.18 + lift * 0.35), core = bw * 0.74; c.save(); c.globalAlpha = a0 * (0.46 - 0.24 * lift); c.drawImage(SHADE_DOT, X - r, Y - r * 0.33, r * 2, r * 0.66);
+  if (lift < 0.95) { c.globalAlpha = a0 * 0.42 * (1 - lift); c.drawImage(SHADE_DOT, X - core, Y - core * 0.22, core * 2, core * 0.44); } c.restore();
 }
 /* draw the pet with its feet at (x, y) and its body h pixels tall (o.sprites: whose pictures; the arcade's own without) */
 function drawPetSprite(c, x, y, h, o) {
@@ -331,9 +377,12 @@ function drawPetSprite(c, x, y, h, o) {
   if (o.rot) { c.translate(0, -h * 0.5); c.rotate(o.rot); c.translate(0, h * 0.5); }
   c.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1);
   if (o.alpha != null) c.globalAlpha = o.alpha;
+  if (!o.snap && !(o.rig && S && S.rig) && !o.flat && S && S.form && typeof PetGL !== 'undefined' && PetGL.will(S.form, true)) { const m = c.getTransform(), N = petStill(S, h, Math.max(0.5, Math.hypot(m.a, m.b) / Math.abs(o.sx || 1)), o.ghost ? 'ghost' : 'icon', o.ghost ? 450 : 3000, null); if (N) o = Object.assign({}, o, { snap: N, stone: null }); else if (o.ghost) { c.restore(); return; } }
+  else if (!o.snap && !o.flat && !(o.rig && S && S.rig) && S && S.form && typeof PetGL !== 'undefined' && PetGL.pending(S.form)) { petWaiting(c, h, S); c.restore(); return; }   /* v662 */
   if (o.snap) { const N = o.snap, q = h / N.ph; c.drawImage(N.cv, N.sx, N.sy, N.sw, N.sh, N.x0 * q, N.y0 * q, N.w * q, N.h * q); if (o.stone && typeof PET_CALCITE !== 'undefined') PET_CALCITE.lay(c, N, q, o.stone); }   /* v627 CP: Calcification's stone, cut to this picture's outline (20zt2c) */
   else if (o.rig && S.rig && S.rig.front && S.rig.front.normal) drawPetRig(c, S.rig, S, h, o);
   else if (s && s.img) {
+    if (s.paint) s.paint();
     const [vx, vy, vw, vh] = s.vb, k = h / S.bodyTop, m = c.getTransform(), R = petRaster(s, k * Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d), 0.5));
     c.drawImage(R ? R.cv : s.img, vx * k, vy * k, vw * k, vh * k);
   } else {
@@ -392,7 +441,7 @@ function drawPetFull(c, X, Ybase, h, o) {
       c.rotate(-t * 6.283 / 16 * sp2 - pp * pp * 5); c.drawImage(B, -R2, -R2, R2 * 2, R2 * 2); c.restore(); }
   }
   // a soft contact shadow that lifts with jumps, and the pet's element glowing faintly on the ground beneath it
-  if (o.shadow !== false) { const lift = Math.min(1, (z + fl) / (T * 1.2)), sr = unit * 0.34 * (1 - lift * 0.35); const sg = c.createRadialGradient(X, Ybase, 0, X, Ybase, sr * 1.4); sg.addColorStop(0, `rgba(0,0,0,${0.42 - lift * 0.2})`); sg.addColorStop(0.7, `rgba(0,0,0,${0.22 - lift * 0.12})`); sg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = sg; c.beginPath(); c.ellipse(X, Ybase, sr * 1.4, sr * 0.5, 0, 0, 6.283); c.fill(); }
+  if (o.shadow !== false) petShadow(c, X, Ybase, h, o, Math.min(1, Math.max(0, z + fl) / (T * 1.2)));   /* v662 (it was a hard-edged oval) */
   const EC = o.el && typeof E8 !== 'undefined' && E8[o.el] ? E8[o.el].color : null;
   if (EC && o.glow !== false) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.14 + 0.05 * Math.sin(t * 3); blitSized(c, glowSprite(EC), X - unit * 0.9, Ybase - unit * 0.4, unit * 1.8, unit * 0.8); c.restore(); }
   const moving = !!o.moving, walk = o.walk || 0, bob = moving ? Math.abs(Math.sin(walk)) * T * 0.06 : 0, Y = Ybase - z - bob - fl;
@@ -412,7 +461,7 @@ function drawPetFull(c, X, Ybase, h, o) {
   lights(false);
   const pose = o.pose || { walk, moving, t, cast: o.cast || 0, ult: !!o.ult, wingPh: o.wingPh || 0, wingAmp: o.wingAmp != null ? o.wingAmp : moving ? 14 : fl ? 11 : 8, wingSmooth: !!o.wingSmooth };
   if (pose.hang > 0.001) { pose.hangSy = Math.abs(sy) || 1; pose.hangSx = Math.abs(sx) || 1; }   // v492 PH (PET_HANG: the grip in the pet's own units)
-  drawPetSprite(c, X, Y, h, { sprites: S, flip: !!o.flip, face: o.face || 'normal', sx, sy, rot: o.rot || 0, rig: o.rig !== false, pose, snap: o.snap, stone: o.snap ? o.stone : null /* v627 CP */, alpha: o.alpha, glLights: glL, aurora: o.aurora || 0, arm: o.arm /* v591 AR */, hg: o.hg /* v593 HG */, air: z /* v602 (a jump's height, px) */, sq });
+  drawPetSprite(c, X, Y, h, { sprites: S, flip: !!o.flip, face: o.face || 'normal', sx, sy, rot: o.rot || 0, rig: o.rig !== false, pose, snap: o.snap, stone: o.snap ? o.stone : null /* v627 CP */, alpha: o.alpha, glLights: glL, aurora: o.aurora || 0, arm: o.arm /* v591 AR */, hg: o.hg /* v593 HG */, air: z /* v602 (a jump's height, px) */, lift: z + fl, sq });
   lights(true);
 }
 
