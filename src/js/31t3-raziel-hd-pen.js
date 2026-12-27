@@ -115,7 +115,7 @@ void main(){ float r=length(u),an=atan(u.y,u.x); vec2 dr=u/max(r,1e-4); vec4 c=v
     /* a piece of the atlas: Q0 how bright, Q1 how much of the picture's light (1 white), Q2 light from the hue on its rim, Q3 under this v it melts into the ground */
     piece: `vec4 t=texture(F,u); if(t.a<.004){o=vec4(0.);return;} vec3 cl=t.rgb*Q.x; float e=0.; if(Q.z>.01){ float a1=texture(F,u+vec2(0.,.006)).a; e=sat(t.a-a1); } cl=mix(cl,hu(H,.95)*t.a,Q.y)+hu(H,.62)*(e*1.2+.10*t.a)*Q.z; float ft=Q.w>-1.?sm(Q.w,Q.w+.030,u.y):1.; c=vec4(cl,t.a)*ft;`,
     /* what was painted into TA (H 0) or TB (H 1): Q0 white 0..1, Q1 dark 0..1, Q2 light added, Q3 how fire and ice shine through it */
-    tex: `vec2 lim=H<.5?uB.xy:uB.zw; if(u.x<0.||u.y<0.||u.x>lim.x||u.y>lim.y){o=vec4(0.);return;} vec4 t=H<.5?texture(A,u):texture(B,u); vec3 cl=mix(t.rgb,vec3(1.,.985,1.)*t.a,Q.x)*(1.-Q.y)*(1.+Q.z); c=vec4(cl,t.a); if(H>.5)c.a*=mix(1.,.78,Q.w);`,
+    tex: `vec2 lim=H<.5?uB.xy:uB.zw; if(u.x<0.||u.y<0.||u.x>lim.x||u.y>lim.y){o=vec4(0.);return;} vec4 t=H<.5?texture(A,u):texture(B,u); if(H<.5){ /* he stands in the light of both heavens: warm on the one side, cold on the other, the shadows deeper */ float lm=dot(t.rgb,vec3(.3,.55,.15)); vec3 g=max(mix(vec3(lm),t.rgb,1.34),0.); g*=mix(vec3(1.10,.90,.78),vec3(.80,.94,1.14),sm(.40,.60,u.x/lim.x))*mix(.66,1.10,sm(.05,.75,lm/max(t.a,.02))); t.rgb=min(g,vec3(t.a)); } vec3 cl=mix(t.rgb,vec3(1.,.985,1.)*t.a,Q.x)*(1.-Q.y)*(1.+Q.z); c=vec4(cl,t.a); if(H>.5)c.a*=mix(1.,.78,Q.w);`,
   };
   const NAMES = Object.keys(KINDS), K = {}; NAMES.forEach((n, i) => (K[n] = i));
   const FS = HEAD + NAMES.map((n, i) => (i ? 'else ' : '') + 'if(k<' + i + '.5){ ' + KINDS[n] + ' }\n').join('') + ` if(uE.w>.01)c*=pet(); o=c*al; }`;
