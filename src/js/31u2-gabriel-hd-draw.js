@@ -39,7 +39,7 @@ var GABRIEL_HD = (() => {
   const dev = c => { const m = c.getTransform ? c.getTransform() : null; return m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1; };
   /* the light in the body: f0 the heart, a charge, the petals and the wheel, the bloom of Eden; f1 the eyes, the Oracle, the coming and the going */
   function light(S, r) { const gb = S._gb || {}, t = S.t || 0, k = r.k, hp = S.heartPulse == null ? 0.3 : cl(S.heartPulse), gl = cl(S.glow || 0), hg = cl(S.haloGlow || 0), og = S.orGlow == null ? 0 : cl(S.orGlow), rise = cl(Array.isArray(gb.rise) ? gb.rise[0] : gb.rise || 0), en = S.enter == null ? 1 : cl(S.enter), dis = cl(S.dissolve || 0), base = [0, 0.72, 0.88, 1][k];
-    return { f0: [base + 0.35 * hp + 0.6 * cl(S.heartGlow || 0) + 0.10 * Math.sin(t * 2.1), Math.max(gl, 0.6 * cl(S.charge || 0)), base * 0.95 + 0.8 * hg + 0.08 * Math.sin(t * 1.3), [0, 0, 0.25, 0.6][k] + 0.4 * gl], f1: [0, 1 + 0.6 * gl + 0.4 * cl(S.cry || 0), 0.95 + 0.5 * og + 0.9 * rise, dis > 0 ? dis : en < 1 ? 1 - ss(0.12, 0.92, en) : 0] }; }
+    return { f0: [base + 0.35 * hp + 0.6 * cl(S.heartGlow || 0) + 0.10 * Math.sin(t * 2.1), Math.max(gl, 0.6 * cl(S.charge || 0)), base * 0.95 + 0.4 * hg + 0.08 * Math.sin(t * 1.3), [0, 0, 0.25, 0.6][k] + 0.4 * gl], f1: [0, 1 + 0.6 * gl + 0.4 * cl(S.cry || 0), 0.95 + 0.3 * og + 0.9 * rise, dis > 0 ? dis : en < 1 ? 1 - ss(0.12, 0.92, en) : 0] }; }
 
   let IDS = 0;
   function draw(c, X, Y, size, S, o) {
