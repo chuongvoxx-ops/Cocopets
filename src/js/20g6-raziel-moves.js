@@ -677,7 +677,11 @@ const RAZIEL_MOVES = (() => {
       else if (f.kind === 'gust') { const R = Tz * (f.big ? 2.6 : 1.8), k2 = 1 - u; FXP.fireRing(Q, X0 - R * 0.15, Y0, R, eout(u) * 0.9, 0.7 * k2, f.seed, FSY); FXP.frostRing(Q, X0 + R * 0.15, Y0, R * 1.05, eout(u) * 0.9, 0.7 * k2, f.seed + 2, FSY); }   // (v465 RZ-A: a lift-off's, a landing's or a swoop's downdraft)
       else if (f.kind === 'pulse') { const R = CFG.circuit.pulseR * Tz; FXP.fireRing(Q, X0, Y0, R, eout(u) * 0.9, 1 - u, f.seed, FSY); FXP.frostRing(Q, X0, Y0, R * 1.1, eout(u) * 0.9, 1 - u, f.seed + 2, FSY); }
     }
+    /* v664 HD: with the new body the same records are drawn by RAZIEL_FX (31t4); without it by the painter below */
+    const HFX = () => (typeof RAZIEL_FX !== 'undefined' && RAZIEL_FX && RAZIEL_FX.on() ? RAZIEL_FX : null), EH = { list: FX, bodies: [], sx, sy, T: 40, t: 0, H0: -1, s0: 1, H: -1, heads, kOf, buffOn, sizeT, side: luxSide, staged: a => !!(UL && UL.staged && UL.staged(a)) };
+    function hdDraw(c, air) { const F = HFX(); if (!F) return false; const L = list(); if (!FX.length && !L.length) return true; EH.bodies = L; EH.T = T(); EH.t = g.t; if (L.length) { EH.s0 = luxSide(L[0]); EH.H0 = EH.s0 > 0 ? -2 : -1; } try { F[air ? 'air' : 'ground'](c, EH); } catch (e) { try { console.warn('Raziel effects: ' + (e && e.stack || e)); } catch (q) {} } return true; }
     function drawGround(c) {
+      if (hdDraw(c, false)) { if (UL) try { UL.drawGround(c); } catch (e) {} return; }
       const L = list(); if (!FX.length && !L.length && !ulOn()) return;
       const Tz = T(); if (gpu()) {
         const Q = fgOpen(c), parts = [];
@@ -782,8 +786,9 @@ const RAZIEL_MOVES = (() => {
         if (r.headR) { FXP.snow(Q, r.headR.x, r.headR.y, u * 4, 0, 0.7 * fin * al, 6, 0.8, 0.9); Q.glow(r.headR.x, r.headR.y, u * 3, '#BFEFFF', 0.25 * fin * al); } }
       fgClose(c);
     }
-    function drawBodyFx(c, a) { bodyLight(c, a); }
+    function drawBodyFx(c, a) { if (!HFX()) bodyLight(c, a); }
     function drawFx(c) {
+      if (hdDraw(c, true)) { if (UL) try { UL.drawFx(c); } catch (e) {} return; }
       const Tz = T(), on = gpu(), L = list();
       if (on && (FX.length || L.length)) {
         const Q = fgOpen(c), parts = [];

@@ -17,8 +17,8 @@ var RAZIEL_HD = (() => {
   const fail = e => { bad++; badAt = now(); try { console.warn('Raziel HD: ' + String(e && e.stack || e)); } catch (q) {} };
   let can = null; const able = () => { if (AF_ART.gl) return AF_ART.usable(); if (can == null) { can = AF_ART.hold('raziel:ask', {}); AF_ART.release('raziel:ask'); } return can; };
   const on = () => W1.__HD !== 0 && !low() && bad < 3 && able(), ready = lv => HDRZ.made(lv) && AF_ART.ready('raziel', false);
-  /* for a fight, after him: what his powers and The Book of Two Heavens are made of (31t3, 31t5), in slices too, let go with him */
-  const WRK = () => [typeof RAZIEL_FX !== 'undefined' ? RAZIEL_FX : null, typeof RAZIEL_BOOK !== 'undefined' ? RAZIEL_BOOK : null].filter(Boolean), extra = wait => !fought() || WRK().every(q => q.make(wait));
+  /* for a fight, after him: what his powers and The Book of Two Heavens are made of (31t3, 31t6), in slices too, let go with him */
+  const WRK = () => [typeof RAZIEL_PEN !== 'undefined' ? RAZIEL_PEN : null, typeof RAZIEL_BOOK !== 'undefined' ? RAZIEL_BOOK : null].filter(Boolean), extra = wait => !fought() || WRK().every(q => q.make(wait));
   /* made in the browser's idle moments, a few ms each, until whoever wants him has him (a page that never idles still gives him a share: a menu more than a fight) */
   function run() { if (ticking) return; ticking = 1; const go = () => { const f = ms => { ticking = 0; try { if (!HDRZ.wanted.length || (HDRZ.tick(ms) && extra(false))) return; } catch (e) { fail(e); return; } if (bad < 3) { ticking = 1; go(); } }; if (typeof requestIdleCallback === 'function') requestIdleCallback(d => { const fight = fought(); f(d.didTimeout ? (fight ? 4 : 9) : Math.max(1, Math.min(fight ? 6 : 12, d.timeRemaining() - 1))); }, { timeout: fought() ? 60 : 20 }); else setTimeout(() => f(fought() ? 3 : 8), 24); }; go(); }
   function warm(who) { if (!on()) return false; try { if (!HDRZ.want(who || 'party', 1)) return false; run(); return true; } catch (e) { fail(e); return false; } }
