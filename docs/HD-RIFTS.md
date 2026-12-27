@@ -142,6 +142,14 @@ The Pisces Anima remade as Samael was (31s1-31s3): new body, new ice, the same m
 | Powers' ice | 35c-levi-hd-fx.js (`levifx` 3900-3939): the four powers, Exodus, the boss's own moves and orbs |
 | Gate | 35e-pisces-gate-hd.js (`pisgate` 3940-3979: materials, the marble land), 35e1 (frozen sea, ruins, aurora, snow), 35e2 (props, moon gate, bridge, fish, marks, pool, tideling), 35e3 (`PISGATE_HD`: the place in the game; 20zj asks it) |
 
+## Raziel (v664)
+The Gemini Anima made anew from the user's concept sheet (it stays out of the repo): new body, new fire and frost, a new ultimate; the same moves, numbers and timings (`tests/_rz-rules.js`, `STAGE=1` with the stage on). The user: "ignore the current model and create a new model yourself base on the concept art". Only where his paws stand and where his breath begins is still read from the old solver (02f7), because the rules use it; without WebGL2, with `lowFx` or `__HD = 0` the old body and the old ultimate are seen.
+| Part | Files |
+|---|---|
+| Body | 31t1-raziel-hd.js (`HDRZ`, materials `raziel` 3640-3679; two meshes a part: 150k triangles in menus, 33k in fights), 31t2-raziel-hd-draw.js (`RAZIEL_HD`, behind RAZIEL_GL as 31s2 behind SAMAEL_GL) |
+| Light | 31t3-raziel-hd-pen.js (`RAZIEL_PEN`: one program, a hue from fire to ice on every quad, pieces of ice, molten stone and gold as pictures, two textures for the ultimate), 31t4-raziel-hd-fx.js (`RAZIEL_FX`: 20g6's records drawn: the four powers, his coming, Thermal Shock, footfalls) |
+| The Book of Two Heavens | 31t5-raziel-book-film.js (`RAZIEL_FILM`: how he and the two dragons of the element move; no picture), 31t6-raziel-book-make.js (`RAZIEL_LEAVES`: the round floor, the great rings, the dragons painted from his own heads and necks), 31t7-raziel-book-play.js (`RAZIEL_BOOK`: the stage; 20g6b keeps every rule and only begins and steps it) |
+
 ## What the phone taught (v651, Sarrukh with three skills stacked: 13 frames a second on an iPhone where a crowd of 40 runs at 60)
 * It is not the pixels laid, it is the WAITS: every copy of a WebGL canvas onto the 2D one that follows new GL work stops the page until the GPU is done, and hands over the whole canvas, not the box you draw. Eight a frame were 76 ms. So: `slot` for every live body, `AF_ART.lay` with a name for every pen, no drawing on `AF_ART.canvas` in play. Aim: two waits a frame in all (the kit's sheet, the painter).
 * A canvas that is larger than what is on it costs its whole size with each copy. A 2D canvas written and then drawn in the same frame is copied whole too.
