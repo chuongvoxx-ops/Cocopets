@@ -48,9 +48,9 @@ async function makeRig(f, extra) {
     let x0 = W, y0 = H, x1 = -1, y1 = -1;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 4) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     cv.width = cv.height = 0;
-    if (x1 < 0) return null;
+    if (x1 < 0) { first.img.removeAttribute('src'); return null; }
     const ux = bb[2] / W, uy = bb[3] / H, nb = [bb[0] + (x0 - 2) * ux, bb[1] + (y0 - 2) * uy, (x1 - x0 + 5) * ux, (y1 - y0 + 5) * uy];
-    return (nb[2] < bb[2] * 0.98 || nb[3] < bb[3] * 0.98) ? img(content, nb, defs) : first;
+    return (nb[2] < bb[2] * 0.98 || nb[3] < bb[3] * 0.98) ? (first.img.removeAttribute('src') /* v657 */, img(content, nb, defs)) : first;
   };
   try {
     // (the boxes are measured one after another, in the hidden copy; the pictures are then all made at once)

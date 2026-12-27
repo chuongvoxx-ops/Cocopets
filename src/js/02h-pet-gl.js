@@ -373,27 +373,25 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
   function raster(vb0, defs, content, d, wide) {
     // (over the picture's frame and well round it: wings, a mane or a halo reach past the frame, and the picture lets them)
     const vb = wide ? [vb0[0] - vb0[2] * 1.4, vb0[1] - vb0[3] * 0.9, vb0[2] * 3.8, vb0[3] * 2.5] : [vb0[0] - vb0[2] * 0.5, vb0[1] - vb0[3] * 0.45, vb0[2] * 2, vb0[3] * 1.6];   // (wide: a Legendary's wings and aura reach far out and down)
-    return new Promise(res => {
-      if (!content) { res(null); return; }
-      // v600: one density for both sides, held to 2048 px on the longer side, and the picture stretched to exactly its frame (preserveAspectRatio none):
-      // each side clamped on its own let a big frame (a Celestial Legendary's wing fan, in the menus' and the Tower's 'fit' frame) be fitted
-      // inside a squarer canvas, so the body came out squashed and lifted against the units its box claimed (and against its armour)
-      const d2 = Math.min(d, 2048 / Math.max(1e-6, vb[2]), 2048 / Math.max(1e-6, vb[3])), W = Math.max(1, Math.min(2048, Math.round(vb[2] * d2))), H = Math.max(1, Math.min(2048, Math.round(vb[3] * d2))), im = new Image();
-      im.onload = () => {
-        try {
-          const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0, W, H);
-          const px = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
-          for (let y = 0; y < H; y++) { const row = y * W * 4; for (let x = 0; x < W; x++) if (px[row + x * 4 + 3] > 1) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
-          if (x1 < 0) { c.width = c.height = 0; res(null); return; }
-          x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(W - 1, x1 + 2); y1 = Math.min(H - 1, y1 + 2);
-          const w = x1 - x0 + 1, h = y1 - y0 + 1, o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, w, h); c.width = c.height = 0;
-          const ux = vb[2] / W, uy = vb[3] / H; res({ cv: o, box: [vb[0] + x0 * ux, vb[1] + y0 * uy, w * ux, h * uy] });
-        } catch (e) { res(null); }
-      };
-      im.onerror = () => res(null);
-      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="${NS}" viewBox="${vb.join(' ')}" width="${W}" height="${H}" preserveAspectRatio="none"><defs>${defs}</defs>${content}</svg>`);
-    });
+    if (!content) return Promise.resolve(null);
+    return inTurn(async () => {
+      const d2 = Math.min(d, 2048 / Math.max(1e-6, vb[2]), 2048 / Math.max(1e-6, vb[3])), W = Math.max(1, Math.min(2048, Math.round(vb[2] * d2))), H = Math.max(1, Math.min(2048, Math.round(vb[3] * d2))), ux = vb[2] / W, uy = vb[3] / H;
+      /* v657: a part fills a tenth of its frame: where it is, is looked up in a small copy, and only that piece is drawn large */
+      let cx = 0, cy = 0, cw = W, ch = H; const k = 256 / Math.max(W, H);
+      if (W * H > 2.4e5 && k < 0.7) { const w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k)), q = await look(vb, w, h, defs, content, 0); if (q === false) return null; if (q) { const b = q.b; q.c.width = q.c.height = 0; if (!b) return null; const kx = W / w, ky = H / h; cx = Math.max(0, Math.floor((b[0] - 3) * kx)); cy = Math.max(0, Math.floor((b[1] - 3) * ky)); cw = Math.min(W, Math.ceil((b[2] + 4) * kx)) - cx; ch = Math.min(H, Math.ceil((b[3] + 4) * ky)) - cy; } }
+      const q = await look([vb[0] + cx * ux, vb[1] + cy * uy, cw * ux, ch * uy], cw, ch, defs, content, 1); if (!q) return null; const c = q.c; if (!q.b) { c.width = c.height = 0; return null; }
+      const x0 = Math.max(0, q.b[0] - 2), y0 = Math.max(0, q.b[1] - 2), x1 = Math.min(cw - 1, q.b[2] + 2), y1 = Math.min(ch - 1, q.b[3] + 2), w = x1 - x0 + 1, h = y1 - y0 + 1, o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d', { willReadFrequently: true }).drawImage(c, x0, y0, w, h, 0, 0, w, h); c.width = c.height = 0;
+      return { cv: o, box: [vb[0] + (cx + x0) * ux, vb[1] + (cy + y0) * uy, w * ux, h * uy] }; });
   }
+  /* v657: two pictures at a time, whatever asks (a pet's forty parts were drawn all at once: 200 to 440 MB for a moment; the user's iPhone closed the page as the Team page opened after a stage) */
+  let turns = 0; const waits = [];
+  async function inTurn(f) { if (turns >= 2) await new Promise(r => waits.push(r)); else turns++; try { return await f(); } catch (e) { return null; } finally { const n = waits.shift(); if (n) n(); else turns--; } }
+  /* an svg drawn on a canvas of W x H, and the box of what is seen (alpha over th). false: it could not be read */
+  function look(vb, W, H, defs, content, th) { return new Promise(res => { const im = new Image(), bye = () => { im.onload = im.onerror = null; im.removeAttribute('src'); };   /* (its decoded picture goes at once, not when the browser feels like it) */
+    im.onload = () => { try { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H); bye(); const px = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for (let y = 0; y < H; y++) { const row = y * W * 4; for (let x = 0; x < W; x++) if (px[row + x * 4 + 3] > th) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } res({ c, b: x1 < 0 ? null : [x0, y0, x1, y1] }); } catch (e) { bye(); res(false); } };
+    im.onerror = () => { bye(); res(false); };
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="${NS}" viewBox="${vb.join(' ')}" width="${W}" height="${H}" preserveAspectRatio="none"><defs>${defs}</defs>${content}</svg>`); }); }
   function tex(R) {
     if (!R || !gl) return null;
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, R.cv);

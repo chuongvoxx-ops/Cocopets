@@ -1187,7 +1187,7 @@ body.in-map .toast{z-index:40}
 .dun-box .pk-pet.cur{background:#5A4A8C;box-shadow:0 0 0 2px #FFE37A}
 .pk-pet.on{box-shadow:0 0 0 2px #6CC15A}
 .pk-pet[aria-disabled="true"]{opacity:.4}
-.pk-art{width:40px;height:40px;display:block}.pk-art svg{width:100%;height:100%;display:block}
+.pk-art{width:40px;height:40px;display:block}.pk-art svg{width:100%;height:100%;display:block}.pk-art img{width:170%;height:170%;margin:-35%;max-width:none;display:block;pointer-events:none}
 .pk-el{position:absolute;right:4px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--ec);border:1.5px solid #2B2433}
 .pk-stars{font-size:8px;letter-spacing:0;line-height:1}
 .pk-pet b{font-size:9.5px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
