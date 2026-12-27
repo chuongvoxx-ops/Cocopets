@@ -384,10 +384,10 @@ function drawPetFull(c, X, Ybase, h, o) {
     const RG2 = legRingOf(LGc, PF), sp2 = ringSpin(RG2.style, RG2.el), R2 = h * 1.25 * pz, m0 = c.getTransform(), px = R2 * 2 * Math.hypot(m0.a, m0.b), A = magicCircleCanvas(LGc.c, 'outer', px, RG2.style, RG2.el), B = magicCircleCanvas(LGc.c, 'inner', px, RG2.style, RG2.el);
     // (its soft glow first, each layer blurred and a little larger, added onto the ground and breathing with it)
     const GA = magicCircleGlow(LGc.c, 'outer', px, RG2.style, RG2.el), GB = magicCircleGlow(LGc.c, 'inner', px, RG2.style, RG2.el), G2 = R2 * 1.3;
-    if (GA && GB) { c.save(); c.translate(X, Ybase); c.scale(1, 0.34); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, cv2 * (0.15 + 0.85 * CK.fk + 0.9 * pp));   /* v478f: a strong flicker (was 0.5..1) */
+    if (GA && GB && GA.width && GB.width) { c.save(); c.translate(X, Ybase); c.scale(1, 0.34); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, cv2 * (0.15 + 0.85 * CK.fk + 0.9 * pp));   /* v478f: a strong flicker (was 0.5..1) */
       c.save(); c.rotate(t * 6.283 / 28 * sp2 + pp * pp * 4); c.drawImage(GA, -G2, -G2, G2 * 2, G2 * 2); c.restore();
       c.rotate(-t * 6.283 / 16 * sp2 - pp * pp * 5); c.drawImage(GB, -G2, -G2, G2 * 2, G2 * 2); c.restore(); }
-    if (A && B) { c.save(); c.translate(X, Ybase); c.scale(1, 0.34); c.globalAlpha = cv2 * (0.3 + 0.7 * CK.fk);   /* v478f: a strong flicker (was 0.72..1) */
+    if (A && B && A.width && B.width) { c.save(); c.translate(X, Ybase); c.scale(1, 0.34); c.globalAlpha = cv2 * (0.3 + 0.7 * CK.fk);   /* v478f: a strong flicker (was 0.72..1) */
       c.save(); c.rotate(t * 6.283 / 28 * sp2 + pp * pp * 4); c.drawImage(A, -R2, -R2, R2 * 2, R2 * 2); c.restore();
       c.rotate(-t * 6.283 / 16 * sp2 - pp * pp * 5); c.drawImage(B, -R2, -R2, R2 * 2, R2 * 2); c.restore(); }
   }

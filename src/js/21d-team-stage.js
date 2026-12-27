@@ -260,7 +260,7 @@ function tsFrame(now) {
   const dt = Math.min(0.25, Math.max(0, (now - TS.last) / 1000)); TS.last = now;
   const t0 = performance.now();
   try { const n = Math.max(1, Math.ceil(dt / (1 / 30))); for (let i = 0; i < n; i++) { TS.t += dt / n; tsUpdate(dt / n); } const t1 = performance.now(); tsBgFrame(TS.t); const t2 = performance.now(); tsDraw(dt); const t3 = performance.now();
-    TS.parts.push([t1 - t0, t2 - t1, t3 - t2]); if (TS.parts.length > 240) TS.parts.shift(); } catch (e) { console.error(e); if (globalThis.__errbox) __errbox('The Team stage failed: ' + (e && e.message)); return; }
+    TS.parts.push([t1 - t0, t2 - t1, t3 - t2]); if (TS.parts.length > 240) TS.parts.shift(); } catch (e) { console.error(e); /* v660: one bad frame does not end it: only a third in ten seconds does */ TS.bad = (TS.bad || []).filter(q => now - q < 10000); TS.bad.push(now); if (TS.bad.length < 3) { TS.raf = requestAnimationFrame(tsFrame); return; } if (globalThis.__errbox) __errbox('The Team stage failed: ' + (e && e.message)); return; }
   const ms = performance.now() - t0; TS.perfLog.push(ms); if (TS.perfLog.length > 240) TS.perfLog.shift();
   TS.raf = requestAnimationFrame(tsFrame);
 }
