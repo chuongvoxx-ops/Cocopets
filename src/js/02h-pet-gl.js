@@ -84,15 +84,19 @@ void main() { float u = aP.x, v = aP.y * 2.0 - 1.0;
   gl_Position = vec4((p.x - uView.x) * uView.z, -(p.y - uView.y) * uView.w, 0.0, 1.0); }`;
   const FSA = `precision mediump float;
 uniform vec3 uC0, uC1, uC2; uniform vec3 uAT; uniform float uThr; varying vec2 vUV;
+float hh1(float n) { return fract(sin(mod(n, 97.0) * 12.989) * 437.585); } float vn1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hh1(i), hh1(i + 1.0), f); }
 void main() { float u = vUV.x, v = vUV.y, T = uAT.x, S = uAT.y;
   // (a curtain: broad, with a brighter line down it; a thread: narrow, its light blurred soft across with no sharp edge)
   float across = exp(-v * v * mix(1.8, 1.3, uThr)), thread = exp(-v * v * mix(14.0, 4.5, uThr)) * mix(0.45, 0.35, uThr);
   float ends = smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.5, 0.97, u));
-  float rays = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(v * 8.0 + sin(u * 6.0 + T * 1.1 + S) * 2.4 + T * 0.7), 1.6);
+  // v658: (a curtain hangs in folds: fine shafts of light standing side by side along it, wandering slowly, each its own length)
+  float fx = v * 5.0 + sin(u * 5.0 + T * 1.1 + S) * 1.3, r1 = vn1(fx * 1.9 + S * 7.0 + T * 0.35), r2 = vn1(fx * 5.3 - S * 3.0 - T * 0.5), r3 = vn1(fx * 13.0 + S);
+  float rays = (0.10 + 0.95 * r1 * r1 + 0.75 * r2 * r2 * r2 + 0.45 * r3 * r3 * r3) * smoothstep(1.02, 0.55, u + 0.45 * (1.0 - r2)); rays = mix(rays, 0.75, uThr);
   float climb = 0.65 + 0.35 * sin(u * 10.0 - T * 2.2 + S * 3.0);
-  float a = (across * rays * climb + thread) * ends * uAT.z;
+  float hem = exp(-pow((u - 0.10 - 0.05 * r1) * 13.0, 2.0)) * (1.0 - uThr) * (0.35 + 0.9 * r2);
+  float a = (across * (rays * climb * 1.35 + hem * 0.7) + thread) * ends * uAT.z;
   float m = 0.5 + 0.5 * sin(u * 3.6 + T * 0.6 + S), n = clamp(thread * 1.4 + 0.3 * sin(u * 5.0 - T * 0.9 + S * 2.0), 0.0, 1.0);
-  vec3 col = mix(mix(uC0, uC1, m), uC2, n * 0.7);
+  vec3 col = mix(mix(uC0, uC1, clamp(m * 0.6 + 0.4 * (1.0 - u), 0.0, 1.0)), uC2, clamp(n * 0.7 + hem * 0.5, 0.0, 1.0));
   gl_FragColor = vec4(col * a, a * 0.8); }`;
   let PA = null, UA = {}, aPA = -1, PR = null;
   function init() {
@@ -325,9 +329,10 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
   const faceKey = fc => { const F = faceOf(fc); return (F.eyes || 'normal') + '|' + (F.mouth || 'smile') + '|' + (F.brows || '') + '|' + (F.cheeks || ''); };
   // (frame: 'fit', the picture framed to the pet as the Tower draws it; 'room', in the room's own frame as the room's picture is)
   const opts = (E, F) => Object.assign({ static: true, frame: E.frame === 'room' ? undefined : 'fit', lite: E.lite, rig: true, rig3: true, dirt: 1 }, E.hq ? { hq: true } : null, F);   // v477 PP (E.hq: drawn the better way)
+  /* v658: (painted: PETPAINT, 02b4c. A jelly pet is drawn with a coat of fur then) */ const painted = E => !E.hq && !E.noPaint && typeof PETPAINT !== 'undefined' && PETPAINT.on(), formOfE = E => painted(E) ? E.pf || (E.pf = PETPAINT.formFor(E.form)) : E.form;
   // the layers as SVG, from the pet's normal face
   function cut(E) {
-    const f = E.form; petSVG(f, opts(E, FACES.normal)); const r = petSVG.rig, y3 = r && r.y3, SPL = petSVG.split;
+    const f = formOfE(E); petSVG(f, opts(E, FACES.normal)); const r = petSVG.rig, y3 = r && r.y3, SPL = petSVG.split;
     if (!y3) return null;
     // what lies behind the body, split where the tail lies: behind the tail (a mane, the aura), in front of it (ears, horns)
     let bPre = y3.back || '', bPost = '';
@@ -340,8 +345,8 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     if (oe) { const ring = (oe.getAttribute('data-orbit') || '').split(' ').map(Number), ones = Array.from(oe.children).filter(n => n.tagName === 'g');
       if (ones.length && ring.length === 3) { const one = ones[0].cloneNode(true); one.removeAttribute('transform'); orb = new XMLSerializer().serializeToString(one).replace(/ xmlns="[^"]*"/g, ''); orbit = { cy: ring[1], r: ring[2], n: ones.length }; } }
     const acy = +((auraGlow.match(/cy="([-\d.]+)"/) || [])[1] || (y3.top * 0.55));
-    return { vb: r.vb, sc: r.sc || 1 /* v591 AR (the armour's anchor, 03b2) */, defs: r.defs, base, dirt: dirt.replace(/opacity="[\d.]+"/, 'opacity="1"'), back, backPost, auraGlow, auraRing, acy, halo, orb, orbit, tail: y3.tail, tp: y3.tp, yb: y3.yb, bw: y3.bw, top: y3.top,
-      arm: r.arm, armPv: r.armPv, paul: r.paul, paulPv: r.paulPv, foot: r.foot, footPv: r.footPv, wing: r.wing || null, wingPv: r.wingPv || null, feat: y3.feat, leg: legParts(SPL, f.x && f.x.leg && f.x.leg.c, elColour(f), f), hqFace: E.hq ? hqFace(f, r.sc || 1) : null, footSole: E.hq ? r.footSole : null, tentFeet: !!((E.hq || (typeof petArt === 'function' && petArt())) && f.legs && f.legs.t === 'tentacle') /* v478d PP: painted too */, armJr: r.armPv ? ARM_JOINT_R * petGeom(f).k * (r.sc || 1) : 0 /* v477e PP */, hqCrown: !!(E.hq && f.x && f.x.halo === 'crown'), hqGems: E.hq && typeof hqGems === 'function' ? hqGems(f, r.sc || 1) : null };   // v477b PP (footSole, hqGems)
+    return { P: r.P, footUnder: !!(painted(E) && f.legs && f.legs.t === 'tentacle'), vb: r.vb, sc: r.sc || 1 /* v591 AR (the armour's anchor, 03b2) */, defs: r.defs, base, dirt: dirt.replace(/opacity="[\d.]+"/, 'opacity="1"'), back, backPost, auraGlow, auraRing, acy, halo, orb, orbit, tail: y3.tail, tp: y3.tp, yb: y3.yb, bw: y3.bw, top: y3.top,
+      arm: r.arm, armPv: r.armPv, paul: r.paul, paulPv: r.paulPv, foot: r.foot, footPv: r.footPv, wing: r.wing || null, wingPv: r.wingPv || null, feat: y3.feat, leg: legParts(SPL, f.x && f.x.leg && f.x.leg.c, elColour(f), f), hqFace: E.hq ? hqFace(f, r.sc || 1) : null, footSole: E.hq ? r.footSole : null, tentFeet: !!((E.hq || (typeof petArt === 'function' && petArt())) && f.legs && f.legs.t === 'tentacle') /* v478d PP: painted too */, armJr: r.armPv && !painted(E) /* v658 (painted: no hard line there to hide) */ ? ARM_JOINT_R * petGeom(f).k * (r.sc || 1) : 0 /* v477e PP */, hqCrown: !!(E.hq && f.x && f.x.halo === 'crown'), hqGems: E.hq && typeof hqGems === 'function' ? hqGems(f, r.sc || 1) : null };   // v477b PP (footSole, hqGems)
   }
   // v477 PP: (the face's oval, in the picture's units: the hq one's fur keeps off it)
   function hqFace(f, sc) { const g = petGeom(f), x = g.gap + g.er * 1.7, y0 = g.ey - g.er * 1.8, y1 = g.my + 8 * g.k; return [0, (y0 + y1) / 2 * sc, x * sc, (y1 - y0) / 2 * sc]; }
@@ -360,11 +365,11 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     const SP = SPL.SP, sc = SPL.sc || 1, sh3 = elShades(elc || col || '#FFD447'), ink = r => (r || '').replace(/var\(--pet-line\)/g, '#2B2433'), S = r => `<g transform="scale(${+sc.toFixed(4)})">${ink(r)}</g>`, out = { sc, aurora: sh3 };
     if (SP.wings && SP.wings.length) { out.wings = SP.wings.map(w => ({ svg: S(`<g transform="translate(${w.x0} ${w.y0}) rotate(${w.rot})">${w.g}</g>`), pv: [w.x0 * sc, w.y0 * sc], lag: w.lag || 0, k: w.k == null ? 1 : w.k, th: 180 + (w.mid || 0) }));
       out.flap = SP.flap || [8, 8]; out.beat = SP.beat || [1, 1, 1]; }
-    const A = SP.aura; if (A) out.aura = { cy: A.cy * sc, rot: S(A.rot), still: S(A.still), glow: S(A.glow), glowDef: ink(A.glowDef), ring: S(A.ring) };
+    const A = SP.aura; if (A) out.aura = { cy: A.cy * sc, col: col || '#FFD447', Rr: A.Rr * sc, R1: A.R1 * sc, sg: (f && f.stage) || 1, rot: S(A.rot), still: S(A.still), glow: S(A.glow), glowDef: ink(A.glowDef), ring: S(A.ring) };
     // (a plain drawing, the Tower's, leaves its lights out: they are drawn here all the same when the caller asks)
     const Lt = SP.lights || (f && f.x && f.x.lights && typeof legLightGeo === 'function' ? Object.assign({ n: f.x.lights >= 4 ? 4 : 2 }, legLightGeo(f)) : null); if (Lt) { const c = col || '#FFE7A0', wc = typeof mixHex === 'function' ? mixHex(c, '#FFFFFF', 0.55) : '#FFFFFF';
       // (each light a soft glow with no edge: a white-hot heart melting through its colour into nothing)
-      out.lights = { cy: Lt.cy, Rr: Lt.Rr, n: Lt.n, soft: { def: `<radialGradient id="pglL"><stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/><stop offset=".1" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset=".22" stop-color="${wc}" stop-opacity=".75"/><stop offset=".42" stop-color="${c}" stop-opacity=".34"/><stop offset=".68" stop-color="${c}" stop-opacity=".1"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`, one: '<circle r="16" fill="url(#pglL)"/>' },
+      out.lights = { col: c, cy: Lt.cy, Rr: Lt.Rr, n: Lt.n, soft: { def: `<radialGradient id="pglL"><stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/><stop offset=".1" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset=".22" stop-color="${wc}" stop-opacity=".75"/><stop offset=".42" stop-color="${c}" stop-opacity=".34"/><stop offset=".68" stop-color="${c}" stop-opacity=".1"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`, one: '<circle r="16" fill="url(#pglL)"/>' },
         // (and a solid heart: a bright bead with a rim of its colour, its edge only just softened)
         core: { def: `<radialGradient id="pglC"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#FFFFFF"/><stop offset=".78" stop-color="${wc}"/><stop offset=".92" stop-color="${c}" stop-opacity=".9"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`, one: '<circle r="5.2" fill="url(#pglC)"/>' } }; }
     return out;
@@ -408,17 +413,21 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     const d = E.d, defs = C.defs + halfClip(-1) + halfClip(1) + '<filter id="pglB" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>', R = s => raster(C.vb, defs, s, d);
     const parts = { base: C.base, dirt: C.dirt, back: C.back, backPost: C.backPost, auraGlow: C.auraGlow, auraRing: C.auraRing, halo: C.halo, orb: C.orb, tail: C.tail, arm: C.arm, armR: mirror(C.arm),
       paul: C.paul, paulR: mirror(C.paul), foot: C.foot, footR: mirror(C.foot), wing: C.wing, wingR: mirror(C.wing) };
-    const LG = C.leg;
+    const LG = C.leg, mag = LG && typeof PETMAGIC !== 'undefined' && painted(E) && PETMAGIC.on() ? { col: LG.aura ? LG.aura.col : LG.lights && LG.lights.col } : null;   /* v658 (02b4d: its aura and lights painted) */
     if (E.hq && C.footSole) { parts.footSole = C.footSole; parts.footSoleR = mirror(C.footSole); }   // v477b PP (the foot from below, as it steps)
     if (LG) {
       if (LG.wings) LG.wings.forEach((w, i) => { parts['lw' + i] = w.svg; parts['lwR' + i] = mirror(w.svg);
  });
-      if (LG.aura) { parts.laRot = LG.aura.rot; parts.laStill = LG.aura.still; parts.laRing = LG.aura.ring;
+      if (LG.aura && !mag) { parts.laRot = LG.aura.rot; parts.laStill = LG.aura.still; parts.laRing = LG.aura.ring;
         // (and a soft glow of each, the same picture blurred, laid under it so the crown of rays seems to shine)
         parts.laRotG = `<g filter="url(#pglB)">${LG.aura.rot}</g>`; parts.laRingG = `<g filter="url(#pglB)">${LG.aura.ring}${LG.aura.still}</g>`; }
     }
+    /* v658: the painted layers first, each on the GPU as soon as it is done (a mirrored one is the same picture turned over); what is not painted (auras, lights, dirt, its own gold plates) is drawn as before */
+    const PL = {}; let featP = null; if (painted(E) && C.P) { const done = q => { for (const k in PL) if (PL[k] && PL[k].t) gl && gl.deleteTexture(PL[k].t); if (featP && gl) gl.deleteTexture(featP.t); }; try { await PETPAINT.make(formOfE(E), C.P, d, C.sc, async (k, q) => { if (!q) { PL[k] = 0; return; } const two = { arm: 'armR', foot: 'footR', wing: 'wingR' }[k] || (/^lw\d/.test(k) ? 'lwR' + k.slice(2) : ''); let m = null; if (two) { m = document.createElement('canvas'); m.width = q.cv.width; m.height = q.cv.height; const x = m.getContext('2d'); x.setTransform(-1, 0, 0, 1, m.width, 0); x.drawImage(q.cv, 0, 0); } const t = tex(q); if (k === 'feat') featP = t; else PL[k] = t; if (two) PL[two] = tex({ cv: m, box: [-q.box[0] - q.box[2], q.box[1], q.box[2], q.box[3]] }); }, () => E.gen === gen && gl && !E.dead); } catch (e) { if (E.gen !== gen || !gl || E.dead) { done(); throw e; } } }
+    if (PL.backPost !== undefined && !('back' in PL)) PL.back = 0; if (PL.base) { for (const k in PL) if (k in parts) delete parts[k]; }
     const keys = Object.keys(parts), got = await Promise.all(keys.map(k => /^l[wa]/.test(k) ? raster(C.vb, defs, parts[k], d, true) : R(parts[k])));
-    const lgx = LG ? await Promise.all([LG.aura ? raster(C.vb, C.defs + LG.aura.glowDef, LG.aura.glow, d, true) : null, LG.lights ? raster([-16, -16, 32, 32], LG.lights.soft.def, LG.lights.soft.one, d * 2) : null, LG.lights ? raster([-8, -8, 16, 16], LG.lights.core.def, LG.lights.core.one, d * 4) : null]) : [null, null, null];
+    let MG = null; if (mag) try { MG = LG.aura ? await PETMAGIC.aura(Object.assign({ d }, LG.aura)) : {}; if (LG.lights) { MG.light = await PETMAGIC.paint(25, 96, LG.lights.col, null, null, []); MG.core = await PETMAGIC.orb(LG.lights.col, Math.min(256, Math.round(34 * d * 2.4))); } } catch (e) { MG = null; }
+    const lgx = MG ? [null, null, null] : LG ? await Promise.all([LG.aura ? raster(C.vb, C.defs + LG.aura.glowDef, LG.aura.glow, d, true) : null, LG.lights ? raster([-16, -16, 32, 32], LG.lights.soft.def, LG.lights.soft.one, d * 2) : null, LG.lights ? raster([-8, -8, 16, 16], LG.lights.core.def, LG.lights.core.one, d * 4) : null]) : [null, null, null];
     if (E.gen !== gen || !gl) throw new Error('stale');
     // v477 PP: (the hq one: a height for each layer that is lit, before its picture goes to the GPU; how each is painted)
     // v477i PP: (one height a turn, a task apart: the heights of a whole pet at once held a phone's frame for 100 ms and more)
@@ -426,7 +435,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     if (HQL) for (let i = 0; i < keys.length; i++) { const k = keys[i]; if (!HQL[k]) { hts.push(null); continue; }
       if (hts.some(Boolean)) { await new Promise(r => setTimeout(r, 0)); if (E.gen !== gen || !gl || E.dead) { hts.forEach(h => { if (h && gl) gl.deleteTexture(h.t); }); throw new Error('stale'); } }
       hts.push(hqHeight(got[i], k === 'base' ? 96 : /^lw/.test(k) ? 80 : 64)); }
-    const L = {}; keys.forEach((k, i) => { L[k] = tex(got[i]); if (HQL && L[k] && HQL[k]) { L[k].hq = HQL[k]; if (hts[i]) { L[k].h = hts[i].t; L[k].hs = hts[i].hs; L[k].ts = hts[i].ts; L[k].hpx = hts[i].px; } else L[k].hq = null; } }); L.laGlow = tex(lgx[0]); L.light = tex(lgx[1]); L.lightCore = tex(lgx[2]);
+    const L = {}; keys.forEach((k, i) => { L[k] = tex(got[i]); if (HQL && L[k] && HQL[k]) { L[k].hq = HQL[k]; if (hts[i]) { L[k].h = hts[i].t; L[k].hs = hts[i].hs; L[k].ts = hts[i].ts; L[k].hpx = hts[i].px; } else L[k].hq = null; } }); for (const k in PL) if (PL[k]) L[k] = PL[k]; L.laGlow = tex(lgx[0]); L.light = tex(lgx[1]); L.lightCore = tex(lgx[2]); if (MG) { for (const k of ['laRot', 'laRing', 'laStill', 'laGlow']) if (MG[k]) L[k] = tex(MG[k]); if (MG.light) { L.light = tex({ cv: MG.light, box: [-16, -16, 32, 32] }); L.lightCore = tex({ cv: MG.core, box: [-17, -17, 34, 34] }); } }
     if (!L.base) throw new Error('no body');
     // the frame each picture of it is made in: round everything it has, with room for a raised arm, a wing's beat, a turn
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; Object.values(L).forEach(l => { if (!l) return; const b = l.box; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[0] + b[2]); y1 = Math.max(y1, b[1] + b[3]); });
@@ -435,14 +444,14 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     // v477 PP: (the hq one's coat colours: where its fur grows)
     if (E.hq) { E.mat = { woolly: 1, smooth: 2, sleek: 2, slime: 3, scaly: 4, feather: 5, crystal: 6, stone: 6, magma: 6, moss: 6, starry: 6 }[E.form.body && E.form.body.fur] || 0;   // v477f PP
       const p = E.form.pal || {}, rgb = h => /^#[0-9a-fA-F]{6}$/.test(h || '') ? [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255] : [9, 9, 9]; E.coat = new Float32Array([p.base, p.dk, p.lt, p.belly, p.sec].flatMap(rgb)); }
-    E.feats.set(faceKey('normal'), tex(await raster(C.vb, C.defs, C.feat, d)));
+    E.feats.set(faceKey('normal'), featP || tex(await raster(C.vb, C.defs, C.feat, d))); C.P = null;
     E.ready = true;
   }
   // a face not drawn yet is made in the background; until then the normal one stands in
   function featFor(E, fc) {
     const key = faceKey(fc), hit = E.feats.get(key); if (hit !== undefined) return hit;
     if (!E.featWant.has(key)) { E.featWant.add(key);
-      Promise.resolve().then(() => { petSVG(E.form, opts(E, faceOf(fc))); const r = petSVG.rig; return r && r.y3 ? raster(r.vb, r.defs, r.y3.feat, E.d) : null; })
+      Promise.resolve().then(async () => { const F = faceOf(fc); petSVG(formOfE(E), opts(E, F)); const r = petSVG.rig; if (r && r.P && painted(E) && !E.C.feat0) { let got = null; try { await PETPAINT.make(formOfE(E), r.P, E.d, r.sc || 1, async (k, q) => { got = q; }, () => !E.dead && !!gl, 'face', F.eyes || 'normal'); } catch (e) { got = null; } if (got) return got; } return r && r.y3 ? raster(r.vb, r.defs, r.y3.feat, E.d) : null; })
         .then(R => { if (E.dead) { if (R) R.cv.width = R.cv.height = 0; return; } E.feats.set(key, tex(R)); }).catch(() => E.feats.set(key, null)); }
     return null;
   }
@@ -873,6 +882,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
       const ws = [[1, L.wing, wx], [-1, L.wingR, -wx]]; if (sw > 0) ws.reverse();
       ws.forEach(([sd, tx, px]) => lay(tx, { fine: true, A: place(px, wy, card2, 0, (px * cw + zW * sw) - px, 0), bend: [px, wy, sd * (fl + sd * (P.wingAs || 0) * D), 70] })); }   // (v610 AB: wingAs, one side flared)
     if (L.tail && C.tp) { const [tx, ty] = C.tp, zT = -0.85 * bw, ax = tx * cw + zT * sw * 0.8; lay(L.tail, { fine: true, A: place(tx, ty, 1, 0, ax - tx, 0), bend: [tx, ty, (P.tail || 0) * D, 40] }); }
+    const haloA = C.hqCrown ? {} : { A: place(0, 0, 1, 0.03 * Math.sin(t * 1.3), 0, -Math.sin(t * 1.9) * 2), glow: 0.15 + 0.15 * Math.max(0, Math.sin(t * 3.1)) }; if (L.haloB) lay(L.haloB, haloA);   /* v658 (the halo's far side) */
     lay(L.backPost, { fine: true, A: backA, bend: earBend });
     // arms and shoulder plates: behind the body's outline (the drawing already sets them out from its side), at its sides
     // whatever the turn (the outline does not turn); a raised arm swings out clear of the body; the far side first
@@ -887,6 +897,14 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
       if (pv) sides.forEach(([sd, a2, , tx]) => { if (!tx || (WR && !(sd > 0 ? A30Q.hideL : A30Q.hideR))) return; const q = sh(sd, a2); /* v596 AW (a gold guard under its cap is left out) */ lay(tx, { A: place(sd * pv[0], pv[1], q.nw, -sd * a2 * 0.18, q.out, q.up * 0.6) }); });
     }
     lights(false);
+    const feet = () => { if (L.foot && C.footPv) { const lx = -C.footPv[0], zF = 0.32 * bw, fs = [[1, P.footL || [0, 0]], [-1, P.footR || [0, 0]]]; if (sw > 0) fs.reverse();
+      fs.forEach(([sd, ft]) => { const x = -sd * lx, xs = x * cw + zF * sw, fA = place(0, 0, 1, 0, xs - x + ft[0], ft[1]);
+        // v477f PP: (the hq one's tentacle feet sway gently)
+        if (WR) { if (sd > 0) A30Q.fxL = xs + ft[0]; else A30Q.fxR = xs + ft[0]; }   // v602 (where each foot is: the hem lifts over it)
+        lay(sd < 0 ? L.footR : L.foot, C.tentFeet ? { A: fA, fine: true, bend: [x, -9, (Math.sin(t * 2.1 + sd * 1.3) * 0.16 + ft[1] * 0.02) * sd, 16] } : { A: fA });
+        // v477b PP: (the hq one: its sole and beans showing as it lifts)
+        const so = HQ && (sd < 0 ? L.footSoleR : L.footSole), up = clamp(-ft[1] / 4.5, 0, 1); if (so && up > 0.02) lay(so, { A: fA, alpha: up * 0.95 }); }); } };
+    if (C.footUnder) feet();   /* v658 (an octopus's arms come out from under it) */
     // the body; what faces front slides round it with the turn and keeps inside its outline; the dirt on it
     lay(base, AJ.length === 2 ? { fine: true, jr2: C.armJr * 0.8, j2: [AJ[0][3][0], AJ[0][3][1], AJ[1][3][0], AJ[1][3][1]] } : { fine: true });
     if (L.dirt && P.dirt > 0.01) lay(L.dirt, { fine: true, alpha: Math.min(1, P.dirt) });
@@ -901,13 +919,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     if (!WR && AD && !AD.wrap) armLay(AD, armAnchor(E.form, C.sc), P, yaw, t, fx, fy, fw, fh, nar);
     if (HD) hgLay(HD, HA, P, yaw, t, fx, fy, fw, fh, nar);   // v593 HG (on the head, over the face and the armour)
     // the feet on the floor, forward of the middle; the far one first
-    if (L.foot && C.footPv) { const lx = -C.footPv[0], zF = 0.32 * bw, fs = [[1, P.footL || [0, 0]], [-1, P.footR || [0, 0]]]; if (sw > 0) fs.reverse();
-      fs.forEach(([sd, ft]) => { const x = -sd * lx, xs = x * cw + zF * sw, fA = place(0, 0, 1, 0, xs - x + ft[0], ft[1]);
-        // v477f PP: (the hq one's tentacle feet sway gently)
-        if (WR) { if (sd > 0) A30Q.fxL = xs + ft[0]; else A30Q.fxR = xs + ft[0]; }   // v602 (where each foot is: the hem lifts over it)
-        lay(sd < 0 ? L.footR : L.foot, C.tentFeet ? { A: fA, fine: true, bend: [x, -9, (Math.sin(t * 2.1 + sd * 1.3) * 0.16 + ft[1] * 0.02) * sd, 16] } : { A: fA });
-        // v477b PP: (the hq one: its sole and beans showing as it lifts)
-        const so = HQ && (sd < 0 ? L.footSoleR : L.footSole), up = clamp(-ft[1] / 4.5, 0, 1); if (so && up > 0.02) lay(so, { A: fA, alpha: up * 0.95 }); }); }
+    if (!C.footUnder) feet();
     // v597: the wraparound outfit after the feet, so its hem laps over their tops (the user: it covers a little of the feet)
     if (WR) arm30Lay(WR, arm30Anchor(f, C.sc), P, sw, fx, fy, fw, fh, nar, f);
     // v477b PP: the hq one's gems twinkling (they slide round with the face)
@@ -945,3 +957,10 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
   const drop = (f, fr, lite) => { if (!f) return 0; const fk = f.__glk || JSON.stringify(f); let n = 0; for (const [k2, E2] of [...CACHE.entries()]) if (E2.fk === fk && E2.ready && (fr === undefined || (E2.frame === (fr || '') && E2.lite === !!lite))) {   /* v477i PP (fr, lite: only that drawing of it) */ dispose(E2); CACHE.delete(k2); n++; } return n; };
   return { armStats: ARMS /* v591 AR */, arm30Stats: A30S /* v596 AW */, warmArm /* v601 */, warmHg /* v603 */, hgStats: HGS /* v593 HG */, rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
 })();
+/* v658: a whole pet as one small picture, painted as it is in the room: for the lists, the party's icons and the Switch button, which show
+   its drawing until this is ready. One at a time, after the pets on screen; f: its form, vb: the picture's frame, w: pixels across, face; keep: its layers stay */
+const PETPIC = { q: [], on: false };
+function petPaintPic(f, vb, w, face, keep) { return typeof PETPAINT === 'undefined' || !PETPAINT.on() || window.__noPetGL ? Promise.resolve(null) : new Promise(res => { PETPIC.q.push({ f, vb, w, face, keep, res }); if (!PETPIC.on) { PETPIC.on = true; setTimeout(petPicNext, 30); } }); }
+async function petPicNext() { const j = PETPIC.q.shift(); if (!j) { PETPIC.on = false; return; } let out = null; try { const h = Math.max(1, Math.round(j.w * j.vb[3] / j.vb[2])), c = document.createElement('canvas'); c.width = j.w; c.height = h; const g = c.getContext('2d'), k = j.w / j.vb[2], t0 = performance.now(), P = { t: 0, face: j.face || 'normal' };
+    while (performance.now() - t0 < 15000) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, j.w, h); g.setTransform(k, 0, 0, k, -j.vb[0] * k, -j.vb[1] * k); let ok = false; try { ok = PetGL.draw(g, j.f, 1, P, { lite: true, bake: true }); } catch (e) { break; } if (ok && P.face !== 'normal' && !PetGL.faceReady(j.f, P.face, true)) ok = false; if (ok) { out = c; break; } await new Promise(r => setTimeout(r, 40)); }
+    if (!out) c.width = c.height = 0; if (!j.keep && !PETPIC.q.some(q => q.f === j.f)) { let own = false; try { own = curForm() === j.f || (st.party || []).some(u => { const p = st.others.find(o => o.uid === u); return p && formOf(p) === j.f; }); } catch (e) {} if (!own) PetGL.drop(j.f, '', true); } } catch (e) {} j.res(out); setTimeout(petPicNext, 0); }

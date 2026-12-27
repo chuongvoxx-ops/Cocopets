@@ -1120,6 +1120,7 @@ const MC_GLOW = new Map();
 const magicCircleGlowSVG = (col, layer, style, el) => magicCircleSVG(col, layer, style, el).replace(/viewBox="([^"]+)"/, (m, v) => { const [x, y, w, h] = v.split(/[\s,]+/).map(Number); return `viewBox="${x - w * 0.15} ${y - h * 0.15} ${w * 1.3} ${h * 1.3}"`; })
   .replace(/(<svg[^>]*>)/, '$1<defs><filter id="mcgB" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="7"/></filter></defs><g filter="url(#mcgB)">').replace(/<\/svg>\s*$/, '</g></svg>');
 function magicCircleGlow(col, layer, px, style, el) {
+  if (typeof PETMAGIC !== 'undefined' && PETMAGIC.on()) { const g = PETMAGIC.glow(col, layer, 0, style, el); if (g) return g; }   /* v658 (painted: 02b4d) */
   const q = Math.min(700, Math.max(32, Math.round(Math.pow(1.12, Math.round(Math.log(Math.max(32, px * 0.5)) / Math.log(1.12)))))), k = col + layer + (style || '') + (el || '') + '|' + q;
   let E = MC_GLOW.get(k);
   if (!E) {
@@ -1132,6 +1133,7 @@ function magicCircleGlow(col, layer, px, style, el) {
   return E.cv;
 }
 function magicCircleCanvas(col, layer, px, style, el) {
+  if (typeof PETMAGIC !== 'undefined') { const c = PETMAGIC.circle(col, layer, Math.max(64, Math.round(Math.pow(1.35, Math.round(Math.log(Math.max(64, px)) / Math.log(1.35))))), style, el); if (c) return c; }   /* v658 (painted: 02b4d; its drawing until then. Wide steps of size: it grows as it springs in, and is not painted anew for that) */
   const ik = col + layer + (style || '') + (el || ''); let im = MC_IMG.get(ik);
   if (!im) { im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(magicCircleSVG(col, layer, style, el).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" ')); MC_IMG.set(ik, im); }
   if (!im.complete || !im.naturalWidth) return null;
@@ -1146,7 +1148,9 @@ function magicCircleCanvas(col, layer, px, style, el) {
 /* a Legendary's light for a canvas (the Tower): one picture for each colour and size, a few kept; where its lights
    circle in the pet's own units (cy, Rr), from its shape, worked out once for each form */
 const LL_IMG = new Map(), LL_CV = new Map(), LL_GEO = new WeakMap();
+const LL_ORB = new Map();
 function legLightCanvas(col, px) {
+  if (typeof PETMAGIC !== 'undefined' && PETMAGIC.on()) { let E = LL_ORB.get(col); if (!E) { if (LL_ORB.size > 12) LL_ORB.clear(); LL_ORB.set(col, E = { cv: null }); PETMAGIC.orb(col, 128).then(c => { E.cv = c; }, () => {}); } if (E.cv) return E.cv; }   /* v658 */
   let im = LL_IMG.get(col);
   if (!im) { const one = `<defs><radialGradient id="g"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset=".4" stop-color="${mixHex(col, '#FFFFFF', 0.3)}" stop-opacity=".7"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient></defs><circle r="15" fill="url(#g)"/><circle r="6" fill="${col}"/><circle r="6" fill="none" stroke="#FFFFFF" stroke-width="1.6" opacity=".9"/><circle cx="-1.2" cy="-1.2" r="2.6" fill="#FFFFFF"/>`;
     im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="-16 -16 32 32">${one}</svg>`); LL_IMG.set(col, im); }
@@ -1221,6 +1225,7 @@ function petSVG(f, o) {
   const rig = !!o.rig, RG = rig ? {} : null;
   const split = !!(LG && (o.split || rig) && (!o.lite || rig)), SP = split ?  { aura: null, wings: [], lights: null, flap: null } : null;
 
+  const PQ = o.rig3 ? [] : null, PP = (n, t, q) => { if (PQ && q) PQ.push({ n, t, s: q }); };   /* v658 (each part on its own, for the painter: 02b4c) */
   let back = '', armMask = '';   // v477e PP (armMask)
   if (X.aura && !o.lite) {
     const cy = g.Y(0.55), Rr = Math.max(g.bw, g.h * 0.5) + 20;
@@ -1235,8 +1240,10 @@ function petSVG(f, o) {
       back += `<circle class="p-aura" cx="0" cy="${r1(cy)}" r="${r1(Rr)}" fill="url(#${id}a)"/>`;
       back += `<circle class="p-aura-ring" ${ringE}`;
     }
+    const bA = back.length;
     if (X.aura === 'stars') for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.4; back += `<path d="${starPath5(Math.cos(a) * (Rr - 6), cy + Math.sin(a) * (Rr - 6), 3.2)}" fill="#FFE37A"/>`; }
     if (X.aura === 'flame') for (let i = 0; i < 5; i++) { const a = Math.PI + (i - 2) * 0.5; back += `<g opacity=".8">${flameShape(Math.cos(a) * (Rr - 8), cy + Math.sin(a) * (Rr - 8) * 0.9 + 8, 0.5 + (i % 2) * 0.18)}</g>`; }
+    PP('aux', X.aura, back.slice(bA));
   }
   if (X.mane === 'lion') back += lionManeSVG(g, f);
   if (X.wings && LG) {
@@ -1315,9 +1322,10 @@ function petSVG(f, o) {
       const [x, y] = rayHit(g.poly, 0, c0, a), sz = (i === 1 ? 1 : 0.8) * k;
       L += `<g transform="translate(${pt(x + Math.sin(a * Math.PI / 180) * 3, y + Math.cos(a * Math.PI / 180) * 3)}) rotate(${r1(-a)})"><path d="M${pt(-6 * sz, 4)}L0 ${r1(-15 * sz)}L${pt(6 * sz, 4)}Z" fill="${pal.sec}" ${OL2}/></g>`;
     });
-    back += L + `<g transform="scale(-1 1)">${L}</g>`;
+    back += L + `<g transform="scale(-1 1)">${L}</g>`; PP('spikes', 'spike', L + `<g transform="scale(-1 1)">${L}</g>`);
   }
   if (X.crest) {
+    const bC = back.length;
     const c = X.crest;
     [-34, -17, 0, 17, 34].forEach((a, i) => {
       const [x, y] = rayHit(g.poly, 0, g.headC[1], a);
@@ -1328,7 +1336,7 @@ function petSVG(f, o) {
       else shape = `<path d="M${pt(-6 * sz, 4)}L0 ${r1(-16 * sz)}L${pt(6 * sz, 4)}Z" fill="${pal.sec}" ${OL2}/>`;
       back += `<g transform="translate(${pt(x, y)}) rotate(${r1(-a)})">${shape}</g>`;
       grow(x, y - 20 * sz);
-    });
+    }); PP('crest', c.t, back.slice(bC));
   }
   if (f.ears.t !== 'none') {
     const E = f.ears, P = EAR_PLACE[E.t] || [40, 0, 3];
@@ -1338,13 +1346,14 @@ function petSVG(f, o) {
     const rot = E.t === 'lop' || E.t === 'hound' ? 0 : -(P[0] * 0.55 + P[1]);
     const inner = `<g transform="translate(${pt(ax, ay)}) rotate(${r1(rot)})">${earShape(E.t, s, F, f, crys)}</g>`;
     back += `<g class="p-ear p-ear-l" data-pivot="${pt(ax, ay)}">${inner}</g><g transform="scale(-1 1)"><g class="p-ear p-ear-r" data-pivot="${pt(ax, ay)}">${inner}</g></g>`;
+    PP('ear', E.t, back.slice(back.lastIndexOf('<g class="p-ear p-ear-l"')));
     const ra = rot * Math.PI / 180, H = (EAR_H[E.t] || 20) * s;
     grow(ax + Math.sin(ra) * H - 8 * s, ay - Math.cos(ra) * H);
   }
   if (X.bud) {
     const [x0, y0] = rayHit(g.poly, 0, g.headC[1], 24);
     const L = `<g transform="translate(${pt(x0 + 1, y0 + 2)}) rotate(-14)"><path d="M${pt(-5 * k, 4)}L0 ${r1(-9 * k)}L${pt(5 * k, 4)}Z" fill="#FFF3D9" ${OL2}/></g>`;
-    back += L + `<g transform="scale(-1 1)">${L}</g>`;
+    back += L + `<g transform="scale(-1 1)">${L}</g>`; PP('horn', 'bud', L + `<g transform="scale(-1 1)">${L}</g>`);
   }
   if (X.horns2 && X.horns) {
     const H2 = X.horns2, s = (H2.size || 0.75) * k;
@@ -1354,7 +1363,7 @@ function petSVG(f, o) {
     const a = ang * Math.PI / 180, x = x0 + Math.sin(a) * 3 * k, y = y0 + Math.cos(a) * 3 * k;
     const rot = -(ang * 0.6 + P[1]) - 8;
     const L = `<g transform="translate(${pt(x, y)}) rotate(${r1(rot)})">${hornShape(H2.t, s, crys)}</g>`;
-    back += L + `<g transform="scale(-1 1)">${L}</g>`;
+    back += L + `<g transform="scale(-1 1)">${L}</g>`; PP('horn', H2.t, L + `<g transform="scale(-1 1)">${L}</g>`);
     const ra = rot * Math.PI / 180, H = (HORN_H[H2.t] || 24) * s;
     grow(x + Math.sin(ra) * H - 10 * s, y - Math.cos(ra) * H);
   }
@@ -1362,7 +1371,7 @@ function petSVG(f, o) {
     const Hn = X.horns, s = (Hn.size || 1) * k;
     if (Hn.t === 'uni') {
       const [x, y] = rayHit(g.poly, 0, g.headC[1], 0);
-      back += `<g transform="translate(${pt(x, y + 4 * k)})">${hornShape('uni', s, crys)}</g>`;
+      back += `<g transform="translate(${pt(x, y + 4 * k)})">${hornShape('uni', s, crys)}</g>`; PP('horn', 'uni', `<g transform="translate(${pt(x, y + 4 * k)})">${hornShape('uni', s, crys)}</g>`);
       grow(0, y - 36 * s);
     } else {
       const P = HORN_PLACE[Hn.t] || [24, 4];
@@ -1370,12 +1379,12 @@ function petSVG(f, o) {
       const a = P[0] * Math.PI / 180, x = x0 + Math.sin(a) * 3 * k, y = y0 + Math.cos(a) * 3 * k;
       const rot = -(P[0] * 0.6 + P[1]);
       const L = `<g transform="translate(${pt(x, y)}) rotate(${r1(rot)})">${hornShape(Hn.t, s, crys)}</g>`;
-      back += L + `<g transform="scale(-1 1)">${L}</g>`;
+      back += L + `<g transform="scale(-1 1)">${L}</g>`; PP('horn', Hn.t, L + `<g transform="scale(-1 1)">${L}</g>`);
       const ra = rot * Math.PI / 180, H = (HORN_H[Hn.t] || 24) * s;
       grow(x + Math.sin(ra) * H - (Hn.t === 'bull' || Hn.t === 'ram' ? 24 * s : 8 * s), y - Math.cos(ra) * H);
     }
   }
-  if (X.top) { back += topSVG(X.top, g, F); grow(10, g.top - 17); }
+  if (X.top) { back += topSVG(X.top, g, F); PP('top', X.top, topSVG(X.top, g, F)); grow(10, g.top - 17); }
   const footC = f.pattern === 'socks' ? pal.sec : pal.dk;
   // v478d PP: (painted: a soft shade along the underside of each foot; the coat's ankle where a foot comes out from under the body)
   if (PAINT) HQ_CEL = [mixHex(pal.dk, '#2B2433', 0.25), 0.24, 2.2, 0]; g.hqFootCover = '';
@@ -1416,6 +1425,7 @@ function petSVG(f, o) {
   if (f.body.fur === 'sleek') front += `<path d="M${pt(-g.hw * 0.72, g.Y(0.62))}Q${pt(-g.hw * 0.8, g.Y(0.4))} ${pt(-g.bw * 0.66, g.Y(0.22))}" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".5"/>`;
   if (f.body.fur === 'slime') front += [-0.5, 0.12, 0.58].map(a => { const x = a * g.bw; return `<path d="M${pt(x - 4, g.yb - 2)}Q${pt(x - 4, g.yb + 8)} ${pt(x, g.yb + 9)}Q${pt(x + 4, g.yb + 8)} ${pt(x + 4, g.yb - 2)}Z" fill="${F}" ${OL2}/>`; }).join('');
   const y3F1 = front.length;
+  let y3Fc = 0, y3G = [];   /* v658 (where the face starts; its jewels) */
   /* v598: the ruff is no longer drawn on any pet (the user) */
   // v477d PP: (with a chest gem, the gem is set in the plate)
   const chestGem = gemKey && X.gem && !(X.gem === 'head' && !LG && f.eyes.t !== 'triple' && f.eyes.t !== 'quad') ? GEMS[gemKey].color : null;
@@ -1436,7 +1446,8 @@ function petSVG(f, o) {
   if (X.pauldrons) { const hv = X.armor ? 1 : 0, po = plateOut(g, f, hv);
     const PS = ART ? hqPauldronSVG : pauldronSVG;   // v477d PP
     if (rig) { RG.paul = PS(g, crys, id, hv, po, true, LG); RG.paulPv = [g.ax - po, g.ay]; } else back += PS(g, crys, id, hv, po, false, LG); }
-  front += faceSVG(f, g, o.flat ? o : Object.assign({}, o, { irisG: id + 'ir' }, o.hq ? { hqId: id } : null));   // v477 PP (hqId)
+  y3Fc = front.length; front += faceSVG(f, g, o.flat ? o : Object.assign({}, o, { irisG: id + 'ir' }, o.hq ? { hqId: id } : null));   // v477 PP (hqId)
+  y3G.push(front.length);
   // a Legendary wears a jewel of its light on its brow (its stage's gem moves to its chest)
   if (LG && ART) front += hqGemSVG(LG.c, 0, g.ey - g.er * 1.15 - 9 * k, k * 1.15, true);   // v477d PP (a cut jewel)
   else if (LG) front += gemMarkSVG(LG.c, 0, g.ey - g.er * 1.15 - 9 * k, k * 1.15) + `<circle cx="${r1(-2 * k)}" cy="${r1(g.ey - g.er * 1.15 - 11 * k)}" r="${r1(1.2 * k)}" fill="#FFFFFF"/>`;
@@ -1494,6 +1505,9 @@ function petSVG(f, o) {
     /* (o.rig3: the body in two more layers for a turn about its upright axis, 12-arcade's drawPetRig yaw: base, the body that
        stays as it is (its outline, shading, pattern, shine, halo), and feat, what faces front and slides round with the turn
        (the coat's pattern, belly, marks, the chin's shadow, ruff and armour, the face and its jewels); bw: the body's half width) */
+    /* v658: (the parts one by one, in the drawing's own units: what the painter (02b4c) paints) */
+    if (PQ) petSVG.rig.P = { g, F: fix(F), body, defs: fix(defs), parts: PQ.map(q => ({ n: q.n, t: q.t, s: fix(q.s) })), coat: fix(clip.slice(0, y3a)), belly: fix(clip.slice(y3a, y3b)), skin: fix(clip.slice(y3b, y3c)), marks: fix(clip.slice(y3c, y3d)), clip: `${id}c`,
+      mid: fix(front.slice(y3F1, y3Fc)), face: fix(front.slice(y3Fc, y3G[0])), gem: fix(front.slice(y3G[0], y3F3)), tail: y3t0 >= 0 ? fix(back.slice(y3t0, y3t1)) : '', arm: RG.arm ? fix(RG.arm) : '', armPv: RG.armPv, foot: RG.foot ? fix(RG.foot) : '', wing: RG.wing ? fix(RG.wing) : '', wingPv: RG.wingPv, wings: SP ? SP.wings.map(w => ({ x0: w.x0, y0: w.y0, rot: w.rot, g: fix(`<g transform="translate(${pt(w.x0, w.y0)}) rotate(${w.rot})">${w.g}</g>`) })) : [], halo: X.halo && X.halo !== 'crown' ? fix(haloSVG(X.halo, g)) : '' };
     if (o.rig3) { const e = y3e < 0 ? y3d : y3e, f2 = y3f < 0 ? e : y3f, cB = clip.slice(y3p, y3a) + clip.slice(y3b, y3c) + clip.slice(y3d, e) + clip.slice(f2), cF = clip.slice(0, y3p) + clip.slice(y3a, y3b) + clip.slice(y3c, y3d) + clip.slice(e, f2);
       petSVG.rig.y3 = { base: fix(wrapS(`<path d="${body}" fill="${F}"/><g clip-path="url(#${id}c)">${cB}</g><path d="${body}" fill="none" ${OL}/>` + front.slice(y3F0, y3F1) + front.slice(y3F3))), feat: fix(wrapS(`<g clip-path="url(#${id}c)">${cF}</g>` + front.slice(y3F1, y3F3))), back: y3t0 >= 0 ? fix(wrapS(back.slice(0, y3t0) + back.slice(y3t1))) : null, tail: y3t0 >= 0 ? fix(wrapS(back.slice(y3t0, y3t1))) : null, tp: y3t0 >= 0 ? [g.tx * sc, g.ty * sc] : null, yb: g.yb * sc, bw: g.bw * sc, hw: g.hw * sc, ey: g.ey * sc, top: g.top * sc, yb: g.yb * sc }; }
   } else petSVG.rig = null;
@@ -1550,6 +1564,7 @@ function petImage(f, o) {
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   });
   petImgCache.set(key, pr);
+  /* v658: (its painted picture takes the drawing's place when it is ready: whoever holds the picture shows it from then on) */ if (typeof petPaintPic === 'function' && !o.noPaint) pr.then(S => petPaintPic(f, vb, 420, { eyes: o.eyes || 'normal', mouth: o.mouth || 'smile' }, true).then(c => { if (!c || !S.img) return; c.naturalWidth = c.width; c.naturalHeight = c.height; if (S.img.removeAttribute) S.img.removeAttribute('src'); S.img = c; S.ras = null; }));
   return pr;
 }
 
