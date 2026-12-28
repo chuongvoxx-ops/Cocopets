@@ -245,6 +245,7 @@ var CANCER_PROPS = (() => {
   /* ======================= the pictures ======================= */
   const DEFS = {
     clam: { light: 'oracle', box: () => [-2.3, -1.85, 2.3, 0.85], paint: paintClam },
+    clamf: { light: 'oracle', box: () => [-2.3, -1.85, 2.3, 0.85], paint: paintClam },   /* (v676 HD only: the clam at one moment of its opening) */
     lid: { light: 'oracle', box: () => [-1.6, -1.95, 1.6, -0.2], paint: paintLid },
     lidup: { light: 'oracle', box: () => [-1.55, -(GEO.lidLen - GEO.hinge) - 0.15, 1.55, GEO.hinge + 0.15], paint: paintLidUp },
     door: { light: 'lunar', box: () => [-3.5, -4.8, 3.5, 0.75], paint: paintDoor },
@@ -257,12 +258,13 @@ var CANCER_PROPS = (() => {
     moon: { light: 'lunar', box: () => [-1.02, -1.02, 1.02, 1.02], paint: paintMoon } };
   const CACHE = new Map(); let BASE = 0, budT = 0, budMs = 0;
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  function paint(name, v, P) { const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
+  function paint(name, v, P) { if (typeof CANCER_HD !== 'undefined' && CANCER_HD) { const h = CANCER_HD.picture(name, v, P); if (h) { STATS.painted++; return h; } }   /* v676 HD: modelled, not painted (31v9) */ const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
     try { S = K.surface(b[0], b[1], b[2], b[3], P); lit(K, D.light, () => { D.paint(K, S, v); S.unlock(); }); } catch (e) { if (typeof console !== 'undefined') console.warn('CANCER_PROPS', name, e); if (S) S.cv.width = S.cv.height = 1; return null; }
     const cv = document.createElement('canvas'); cv.width = S.w; cv.height = S.h; cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1;   // (the work canvas, read back often, given back at once: the plain copy is kept)
     const ms = now() - t0; STATS.painted++; STATS.paintMs += ms; budMs += ms; return { cv, ax: S.ax, ay: S.ay, P }; }
+  const HDP = () => typeof CANCER_HD !== 'undefined' && !!CANCER_HD && CANCER_HD.usable();
   const keyOf = (name, v, P) => name + '|' + v + '|' + P;
-  function sprite(name, v, P, force) { if (!DEFS[name] || !BP()) return null; P = Math.max(8, Math.round(P || BASE || 48)); const key = keyOf(name, v, P); let s = CACHE.get(key); if (s) return s;
+  function sprite(name, v, P, force) { if (!DEFS[name] || !(BP() || HDP())) return null; P = Math.max(8, Math.round(P || BASE || 48)); const key = keyOf(name, v, P); let s = CACHE.get(key); if (s) return s;
     const t = now(); if (t - budT > 30) { budT = t; budMs = 0; } if (!force && budMs > 12) return null;   // (a painting budget: what does not fit waits a frame)
     s = paint(name, v, P); if (s) CACHE.set(key, s); return s; }
   // the picture for a tile: always at the floor's sharpness (BASE: TS x SK, as the engine's own props), scaled to the zoom; a picture
@@ -272,11 +274,11 @@ var CANCER_PROPS = (() => {
     c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (sx !== 1 || sy !== 1) c.scale(sx, sy); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); c.restore(); return true; }
   /* the loading screen's jobs: every picture the gate draws, at the floor's sharpness */
   const WARM = [['clam', 0], ['lid', 0], ['lidup', 0], ['door', 0], ['leaf', 'l'], ['leaf', 'r'], ['shard', 0], ['shard', 1], ['shard', 2], ['rib', 0], ['rib', 1], ['moon', 0]];
-  function warm(P) { if (!BP() || !(P > 2)) return []; BASE = Math.round(P); return WARM.map(([n, v]) => () => { sprite(n, v, n === 'moon' ? moonP(BASE) : BASE, true); }); }
+  function warm(P) { if (!(BP() || HDP()) || !(P > 2)) return []; BASE = Math.round(P); const L = HDP() ? WARM.filter(q => !['clam', 'lid', 'lidup', 'moon'].includes(q[0])).concat(Array.from({ length: CANCER_HD.N_CLAM }, (_, i) => ['clamf', i])) : WARM; return L.map(([n, v]) => () => { sprite(n, v, n === 'moon' ? moonP(BASE) : BASE, true); }); }
   const MOON_R = 3.4;   // (the moon's radius in tiles as the backdrop draws it)
   const moonP = P => Math.round(P * MOON_R);
   /* everything let go (the gate's stage closed): the pictures' memory given back at once (WebKit caps a page's canvases) */
-  function release() { CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STATS.released += CACHE.size; CACHE.clear(); BASE = 0; }
+  function release() { if (typeof CANCER_HD !== 'undefined' && CANCER_HD) CANCER_HD.release(); CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STATS.released += CACHE.size; CACHE.clear(); BASE = 0; }
 
   /* ======================= the engine's props (breakable): their pictures painted straight into the engine's prop cache ======================= */
   const PROP_OF = { cxpillar: 'pillar', cxcoral: 'coral', cxscallop: 'scallop' };

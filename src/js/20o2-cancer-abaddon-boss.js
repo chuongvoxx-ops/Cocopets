@@ -318,7 +318,7 @@ const CANCER_BOSS = (() => {
   /* Spring Tide: it comes from the far side, turned a little; cx, cy the arena's middle, d the way it goes, E how far from the middle it begins and ends, gaps: the ways through, measured along it. One of them is always near the pet */
   function springFrom(A, i) {
     const me = S.me, a = Math.PI / 2 + (Math.random() - 0.5) * 0.8, dx = Math.cos(a), dy = Math.sin(a), E = Math.hypot(AR.rx * dx, AR.ry * dy) + 0.6, E1 = Math.hypot(AR.rx * dy, AR.ry * dx) + 0.4, gh = TUNE.sprGap;
-    const mine = -(me.x - AR.cx) * dy + (me.y - AR.cy) * dx, lim = E1 - gh - 0.8, cl2 = v => Math.max(-lim, Math.min(lim, v)), sd = Math.random() < 0.5 ? -1 : 1; let g0 = cl2(mine + sd * lerp(1.8, 3.4, Math.random())); if (Math.abs(g0 - mine) < 1.2) g0 = cl2(mine - sd * 2.6); let g1 = g0 + (g0 > 0 ? -1 : 1) * lerp(5.5, 8, Math.random()); g1 = cl2(g1);
+    const mine = -(me.x - AR.cx) * dy + (me.y - AR.cy) * dx, lim = E1 - gh - 0.8, cl2 = v => Math.max(-lim, Math.min(lim, v)), sd = Math.random() < 0.5 ? -1 : 1; let g0 = cl2(mine + sd * lerp(1.8, 3.4, Math.random())); if (Math.abs(g0 - mine) < 1.2) g0 = cl2(mine - sd * 2.6); let g1 = g0 + (g0 > 0 ? -1 : 1) * lerp(6.5, 9, Math.random()); g1 = cl2(g1);
     S.springs.push({ cx: AR.cx, cy: AR.cy, dx, dy, E, E1, gh, gaps: [g0, g1], s: -E, spd: TUNE.sprSpd[kOf()], t: 0, tell: A.tell, hit: false, dead: false, seed: Math.random() * 90 }); if (S.X.sfx && S.X.sfx.splash) sfx('splash'); else sfx('whoosh');
   }
   /* Lunar Carapace */

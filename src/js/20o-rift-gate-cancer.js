@@ -38,6 +38,7 @@ const CANCER_RIDDLES = [
   const CP = () => (typeof CANCER_PROPS !== 'undefined' ? CANCER_PROPS : null);
   // (the boss, 20o2; tests may stand one in, window.__CX_BOSS, or leave it out, window.__CX_NOBOSS = 1, to play the gate's own ending)
   const CB = () => { const w = typeof window !== 'undefined' ? window : {}; if (w.__CX_BOSS) return w.__CX_BOSS; if (w.__CX_NOBOSS === 1) return null; return typeof CANCER_BOSS !== 'undefined' && CANCER_BOSS ? CANCER_BOSS : null; };
+  const HD9 = () => (typeof CANCER_HD !== 'undefined' && CANCER_HD && CANCER_HD.ready() ? CANCER_HD : null);   /* v676 HD: the shell (31v9) and the arena (31v8) as they are now; without them, what is below */
   const fgx = () => { try { if (typeof window !== 'undefined' && (window.__CX_GL === 0 || window.__DUN_GL === 0)) return null; const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } };
   const PINK = '#FFB3C8', PEARL = '#FFE6F0', LAV = '#B9A2FF', VIOLET = '#7B5BD6', MOONC = '#DCD4FF', GOLD = '#FFE3A0', MIST = '#8E72D8';
 
@@ -235,7 +236,8 @@ const CANCER_RIDDLES = [
     paint(c, S, R) { c.fillStyle = '#1B1036'; c.fillRect(0, 0, S, S); const wrap = f => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) f(ox, oy); };
       for (let i = 0; i < 10; i++) { const x = R() * S, y = R() * S, w = 40 + R() * 70, col = R() < 0.5 ? '120,80,200' : '200,110,170', a = 0.07 + R() * 0.08; wrap((ox, oy) => { const g = c.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, w); g.addColorStop(0, `rgba(${col},${a.toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x + ox - w, y + oy - w, w * 2, w * 2); }); }
       for (let i = 0; i < 120; i++) { const x = R() * S, y = R() * S, z = R(), a = 0.25 + z * 0.7, s = z > 0.93 ? 1.8 : z > 0.7 ? 1.2 : 0.8; c.fillStyle = `rgba(${z > 0.8 ? '255,240,255' : '220,215,255'},${a.toFixed(2)})`; c.fillRect(x, y, s, s); if (z > 0.95) { const g = c.createRadialGradient(x, y, 0, x, y, 5); g.addColorStop(0, 'rgba(220,200,255,.35)'); g.addColorStop(1, 'rgba(220,200,255,0)'); c.fillStyle = g; c.fillRect(x - 5, y - 5, 10, 10); } } },
-    back(c, o) { const { pat, grad, pattern, k, P, W, H, t, wx, wy, bigGlow } = o; grad('#120828', '#3B2268');
+    back(c, o) { const { pat, grad, pattern, k, P, W, H, t, wx, wy, bigGlow } = o; if (HD9() && CUR && CUR.X) { const X = CUR.X, T = X.Tz(); ABADDON_ARENA.behind(c, { W, H, T, cx: (W / 2 - X.sx(0)) / T, cy: (H / 2 - X.sy(0)) / T, t }); return; }
+      grad('#120828', '#3B2268');
       c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5; bigGlow(c, P, '#5B3AA8', W * 0.5 - W * 0.9 - (wx * 0.08) % (W * 0.5), H * 0.05 - (wy * 0.05) % (H * 0.3), W * 1.8); c.globalAlpha = 0.25; bigGlow(c, P, '#A0508A', W * 0.2 - (wx * 0.12) % W, H * 0.45 - (wy * 0.1) % (H * 0.4), W * 1.2); c.restore();
       pat(pattern('lunarsky', k), 0.22, t * 0.6, 0);
       const C = CUR, T = C && C.X ? C.X.Tz() : 48, Rm = T * CANCER_PROPS_R(), par = 0.5, mx = W / 2 + (MOONW.x * T - wx) * par, my = H / 2 + (MOONW.y * T - wy) * par;
@@ -257,13 +259,14 @@ const CANCER_RIDDLES = [
     // (the loading screen paints every picture at the floor's sharpness: nothing is painted mid-play)
     preload(P) { const cp = CP(), out = cp && P && P.T ? cp.warm(P.T * (P.k || 1)) : [];   /* (v447 K: and the boss's 3D model, built and on the GPU before the fight, not as it starts) */
       try { if (P && P.gl && typeof ABADDON_GL !== 'undefined' && ABADDON_GL.usable()) out.push(() => { try { ABADDON_GL.warm(); } catch (e) {} }); } catch (e) {}
-      try { if (P && typeof ABADDON_GL !== 'undefined' && ABADDON_GL.hd) { const L = ABADDON_GL.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); L[0](); out.push(...L.slice(1)); } } catch (e) {} return out;   /* v669 HD: his new body, in short jobs (asked for now) */ },
+      try { if (P && typeof ABADDON_GL !== 'undefined' && ABADDON_GL.hd) { const L = ABADDON_GL.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); L[0](); out.push(...L.slice(1)); if (typeof ABADDON_ARENA !== 'undefined' && ABADDON_ARENA) out.push(...ABADDON_ARENA.jobs()); if (typeof CANCER_HD !== 'undefined' && CANCER_HD) out.push(...CANCER_HD.jobs()); } } catch (e) {} return out;   /* v669 HD: his new body, in short jobs (asked for now) */ },
     make(X, self, H) {
       const M = X.M, me = X.me, g = X.g, at = M.marks.O[0], MW = M.MW, MH = M.MH;
       const S = { phase: 'riddle', t: 0, open: 0, seal: 0, lit: 0, litK: [0, 0, 0], openT: 0, sealT: 0, passable: false, mist: [], fade: 1, ribFade: 1, shown: 0 };
       const R = { order: [], idx: 0, choices: [], open: false, el: null, tries: 0, lock: false, solved: 0, clamT: 0 };
       // the lands: the arena's tiles its own, the rest the shell's (the layout's frame was laid as the rift's land)
       { const li = BIOME_ORDER.indexOf('lunarfloor'), ni = BIOME_ORDER.indexOf('nursery'); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) M.BI[y * MW + x] = y <= 20 ? li : ni; }
+      M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* v676 HD */
       // the arena's edge, laid over every ground chunk it crosses
       if (M.decalsByChunk && typeof DunWorld !== 'undefined') { const CHn = DunWorld.CH || 8; for (let cy = 0; cy <= Math.floor((WALLY + 1) / CHn); cy++) for (let cx = 0; cx <= Math.floor((MW - 1) / CHn); cx++) { const key = cx + ',' + cy, L = M.decalsByChunk.get(key) || []; L.push({ kind: 'cxedge', x: 0, y: 0, s: 1, rot: 0, cx, cy, n: CHn }); M.decalsByChunk.set(key, L); } }
       // the void all round: the frame of the layout (laid as wall) and whatever lies past the map are sky
@@ -309,7 +312,7 @@ const CANCER_RIDDLES = [
       /* ---- the objects: the clam, the gate, the wall's ribs, the drifting crescents, the light over them all ---- */
       const PZ = () => { const G = CP() ? CP().GEO : null; return G ? G.bedH + G.clamH + 0.02 + G.pearlR * 0.85 : 1.2; };
       const clam = H.obj({ x: at.x, y: at.y, kind: 'oracle', r: 1.7, h: 2.6, t: 0, label: () => (S.phase === 'riddle' ? (R.open ? '' : 'The Oracle Shell: hear its riddles') : ''), use() { if (S.phase === 'riddle') openBoard(); },
-        draw(c, Xs, Ys, T) { const cp = CP(); if (!cp) return; const G = cp.GEO, k = ease(R.clamT), th = k * 1.31, K = 0.34, sc = (K * Math.cos(th) - Math.sin(th)) / K, so = (Math.sin(th) - K * Math.cos(th)) / (Math.sin(1.31) - K * Math.cos(1.31)), pv = Ys + G.hinge * T;
+        draw(c, Xs, Ys, T) { const cp = CP(); if (!cp) return; { const G9 = HD9(); if (G9 && cp.draw(c, 'clamf', Math.round(ease(R.clamT) * (G9.N_CLAM - 1)), Xs, Ys, T)) return; } const G = cp.GEO, k = ease(R.clamT), th = k * 1.31, K = 0.34, sc = (K * Math.cos(th) - Math.sin(th)) / K, so = (Math.sin(th) - K * Math.cos(th)) / (Math.sin(1.31) - K * Math.cos(1.31)), pv = Ys + G.hinge * T;
           const lidAt = (name, s) => { c.save(); c.translate(0, pv); c.scale(1, s); c.translate(0, -pv); cp.draw(c, name, 0, Xs, Ys, T); c.restore(); };
           if (so > 0.02) lidAt('lidup', Math.min(1, so));
           cp.draw(c, 'clam', 0, Xs, Ys, T);
@@ -327,7 +330,8 @@ const CANCER_RIDDLES = [
       X.after(2.6, () => X.banner('THE ORACLE SHELL', 'Stand beside the great clam: answer its three riddles', PINK, 2.8, true, true));
       /* ---- the GPU light ---- */
       const onScr = (x, y, r) => { const T = X.Tz(), Xs = X.sx(x), Ys = X.sy(y), Rr = r * T; return Xs + Rr > -T && Xs - Rr < X.W() + T && Ys + Rr > -T * 3 && Ys - Rr < X.H() + T * 3; };
-      function lightGround(c) { const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
+      const hdo = () => ({ X, S, R, clam, T: X.Tz(), t: g.t, props: M.props, MW, k: ease(R.clamT), open: ease(S.open), W: X.W(), H: X.H() });
+      function lightGround(c) { { const G9 = HD9(); if (G9) { G9.under(c, hdo()); return; } } const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
         // the arena: its rings' running light, lavender caustics, the sigil's seal, mist pooled at its rim
         if (onScr(AC.x, AC.y, ARX + 2)) { const ax = X.sx(AC.x), ay = X.sy(AC.y), Q2 = q();
           if (!lf) { Q2.quad(136, ax, ay, ARX * T, 0, 0, ARY * T, '#A890F0', 0.38, 1, 0.7, 0.12); Q2.caustic(ax, ay, ARX * T * 0.98, '#9C86E8', 0.05, 3.3, ARY / ARX); Q2.quad(121, ax, ay, T * 1.9, 0, 0, T * 1.9 * ARY / ARX, '#E8C98A', 0.16, 1, t * 0.08, 0.6);
@@ -345,7 +349,7 @@ const CANCER_RIDDLES = [
           if (o > 0.02) { Q2.quad(138, dx, dy + T * 3.6, T * 4.6, 0, 0, T * 3.8, '#D9CCFF', 0.55 * o, 0.42, 2.1, lf ? 0 : 0.8); Q2.caustic(dx, dy + T * 2.2, T * 3.2, '#C6B2FF', 0.22 * o, 7.7, 0.5); }
           if (!lf) for (const m of S.mist) Q2.quad(137, X.sx(m.x), X.sy(m.y), T * m.r, 0, 0, T * m.r * 0.45, MIST, m.a, m.dr, m.sd, 0.85); }
         if (Q) F.flush(c); }
-      function lightOver(c) { const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
+      function lightOver(c) { { const G9 = HD9(); if (G9) { G9.over(c, hdo()); return; } } const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
         // the oracle pearl (always: it is the riddles' own light), the pearls of the answers
         if (onScr(clam.x, clam.y, 4)) { const Q2 = q(), cp = CP(), G = cp ? cp.GEO : null, k = ease(R.clamT), px = X.sx(clam.x), py = X.sy(clam.y) - PZ() * T, br = 0.5 + 0.5 * Math.sin(t * 1.6);
           if (k > 0.02 || S.phase !== 'riddle') { Q2.quad(140, px, py, T * (1.0 + 0.5 * k), 0, 0, T * (1.0 + 0.5 * k), '#FFE6F2', (0.55 + 0.25 * br) * Math.max(k, S.phase === 'riddle' ? 0 : 1), 0.4, 1.7, 1); Q2.star(px - T * 0.1, py - T * 0.12, T * (0.3 + 0.2 * br), 0.7 * Math.max(k, 0.3), '#FFFFFF'); }
@@ -366,7 +370,7 @@ const CANCER_RIDDLES = [
           const mx2 = X.sx(AC.x + 3), my2 = X.sy(AC.y); Q2.shafts(mx2 + T * 3, my2 - T * 9, mx2 - T * 1.5, my2 + T * 1.5, T * 3.2, '#CFC2FF', 0.06, 2.2); }
         if (Q) F.flush(c); }
       /* ---- the stage's turn ---- */
-      function update(dt) { S.t += dt; clam.t += dt; S.dt = dt;
+      function update(dt) { S.t += dt; if (S.flat && HD9()) { S.flat = 0; try { X.retile(); } catch (e) {} } clam.t += dt; S.dt = dt;
         { const cp = CP(); if (cp && !cp.base && cp.setBase) cp.setBase(X.Tz() / (g.zoom || 1) * Math.min(2, (typeof arc !== 'undefined' && arc.dpr) || 1)); }   // (no loading pass ran: the floor's sharpness, once)
         R.clamT = clamp(R.clamT + ((R.open || S.phase !== 'riddle') ? dt * 2.2 : -dt * 2.4), 0, 1);
         if (R.open && Math.hypot(me.x - clam.x, me.y - clam.y) > 5) closeBoard(); if (R.open && (me.dead || g.won)) closeBoard();
@@ -394,7 +398,7 @@ const CANCER_RIDDLES = [
         hideHud() { const B = CB(); return S.phase === 'boss' && B && typeof B.hideHud === 'function' ? !!B.hideHud() : false; },
         onBossDeath(m) { const B = CB(); return S.phase === 'boss' && B && typeof B.onBossDeath === 'function' ? !!B.onBossDeath(m) : false; },
         drawGround(c) { lightGround(c); const B = CB(); if (S.phase === 'boss' && B && typeof B.drawGround === 'function') { try { B.drawGround(c); } catch (e) {} }
-          if (S.phase === 'riddle' && !R.open && !lowFx()) { const F = fgx(); if (F) { try { const Q = F.begin(c, null), T = X.Tz(); Q.ring(X.sx(clam.x), X.sy(clam.y), T * 2.15, PINK, 0.3 + 0.15 * Math.sin(g.t * 3), T * 0.08, 0.42); F.flush(c); } catch (e) {} } } },
+          if (S.phase === 'riddle' && !R.open && !lowFx() && !HD9()) { const F = fgx(); if (F) { try { const Q = F.begin(c, null), T = X.Tz(); Q.ring(X.sx(clam.x), X.sy(clam.y), T * 2.15, PINK, 0.3 + 0.15 * Math.sin(g.t * 3), T * 0.08, 0.42); F.flush(c); } catch (e) {} } } },
         drawOver(c) { const B = CB(); if (S.phase === 'boss' && B && typeof B.drawOver === 'function') { try { B.drawOver(c); } catch (e) {} } },
         teardown };
       function teardown() { closeBoard(); const B = CB(); if (B && typeof B.stop === 'function') { try { B.stop(); } catch (e) {} } if (CUR && CUR.S === S) CUR = null; S.mist.length = 0; }
@@ -405,7 +409,7 @@ const CANCER_RIDDLES = [
   /* ---- letting go: when the dungeon game closes (its destroy) and whenever a new stage is made (BEL.releaseStale) the gate's
      boss is stopped, its card removed and every picture given back ---- */
   let LIVE = null;
-  function release() { const m = LIVE; LIVE = null; CUR = null; if (m) { try { m.teardown(); } catch (e) {} } const cp = CP(); if (cp) { try { cp.release(); } catch (e) {} } }
+  function release() { const m = LIVE; LIVE = null; CUR = null; if (m) { try { m.teardown(); } catch (e) {} } const cp = CP(); if (cp) { try { cp.release(); } catch (e) {} } if (typeof ABADDON_ARENA !== 'undefined' && ABADDON_ARENA) try { ABADDON_ARENA.release(); } catch (e) {} }
   try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(() => { if (LIVE || CUR) release(); }); } catch (e) {}
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__cxRel) { const c0 = GD.create; GD.__cxRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { if (LIVE) release(); return d0.apply(this, arguments); }; } return api; }; } } catch (e) {}
   if (typeof window !== 'undefined') window.CANCER_GATE = { get live() { return LIVE; }, release, LAYOUT, PILLARS, SHARDS, POOLS, AC, ARX, ARY, WALLY, DOORX, DOORY };
