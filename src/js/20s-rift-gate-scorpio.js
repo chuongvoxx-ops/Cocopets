@@ -552,7 +552,7 @@
         for (const m of S.mist) { m.life += dt; m.x += m.vx * dt; m.y += m.vy * dt; m.vy *= 1 - dt * 0.3; m.r += dt * 0.35; m.a = 0.35 * Math.sin(Math.min(1, m.life / m.max) * PI); } for (let i = S.mist.length - 1; i >= 0; i--) if (S.mist[i].life >= S.mist[i].max) S.mist.splice(i, 1);
         // the door and the crown grow faint while something stands behind them
         const B = AB(), boss = g.boss && !g.boss.dead ? g.boss : null, behind = (x, y, w) => y < DOORY - 0.2 && y > DOORY - (S.phase === 'boss' || S.phase === 'won' ? 7.4 : 10.2) && Math.abs(x - DOORX) < w, behindC = (x, y, w) => y < CROWN.y - 0.1 && y > CROWN.y - 7 && Math.abs(x - CROWN.x) < w;
-        const hid = behind(me.x, me.y, 3.6) || (boss && behind(boss.x, boss.y, 3.6 + (boss.r || 1))); S.fade += ((hid ? 0.42 : 1) - S.fade) * Math.min(1, dt * 6);
+        const hid = behind(me.x, me.y, 3.6) || (boss && behind(boss.x, boss.y, 3.6 + (boss.r || 1))); S.fade += ((hid ? (S.phase === 'boss' && HD9() ? 0.2 : 0.42) : 1) - S.fade) * Math.min(1, dt * 6);
         const hidC = behindC(me.x, me.y, 4.2) || (boss && behindC(boss.x, boss.y, 4.2 + (boss.r || 1))); S.crownFade += ((hidC ? 0.42 : 1) - S.crownFade) * Math.min(1, dt * 6);
         if (S.phase === 'boss' && B && typeof B.update === 'function') { try { B.update(dt); } catch (e) { if (typeof console !== 'undefined') console.error(e); } } }
       const doorHint = { x: DOORX, y: DOORY - 0.4, h: 4.6, label: 'The great door' };

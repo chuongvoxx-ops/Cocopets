@@ -287,3 +287,20 @@ The three guards: MORAINE the Buried Tusk (stage 0), a woolly colossus the glaci
 1. Rules stay in 20b `hazardTick` (area, second of warning, blow). It calls `HAZ_HD.warn(kind, zone)` and `HAZ_HD.hit(rec)`; whoever has no picture for that `kind` in that land gets the engine's old one. A hazard kind of the `area` family (icicle, rocks, holy, hands), `laser` (a lane: q.x, q.y its beginning, q.ang, q.len, q.w) and the `geyser` family are asked already; other point families (gas, spikes) need the same two calls in 20b's last branch.
 2. In a file of your own that sorts after 31b11: `HAZ_HD.land('<rift>', '<land = ctx.land, the biome; or *>', { W, H, cells: { name: [x, y, w, h, (w, h) => (x, y, i, j) => [r, g, b, a]] }, kinds: { icicle: { L: seconds it stays after the blow, up: seconds anything stands, floor(D, q), back(D, q), front(D, q), snd } } })`. q.u 0..1 the warning, q.a seconds since the blow (-1 before), q.sd a seed; D.put / D.turn in tiles from the middle, y up is minus, D.add() light, D.lay() stuff, D.few(n) for loose pieces, D.calm(). Ready painters: `HAZ_HD.P` (soft, cloud, ringOf, burst, shardOf, splinters, dust, motes). Short examples: 343h (stuff thrown up), 373c (light that falls). The rift must be an `HD.rift`; no jobs, start or leave of yours: the sheet is painted behind the loading screen and let go by the kit.
 3. Look at it with `node tests/haz-studio.js out.jpg <rift> <land> <kind>` (no browser, 1.5 s; FILES=your file), then `RIFT=.. KIND=.. HTML=test.html OUT=.. slot-side.sh node tests/_haz-shots.js <stage>` (COST=1 counts). The red area is painted by the rift's own brood file (335b / 345b / 375b `warns`, which read `X.zones`: 20b's RIFTX hands it over only to the rifts named there: ADD YOURS) and stays whole under your signs: lines, never a filled disc; at the blow at most half a screen of paint, whoever stands in the area stands in front of the light.
+
+## The zodiac gates of Cancer and Scorpio (v676)
+| What | File | Holds |
+|---|---|---|
+| Pen | 31v0-gate-pen.js (`GATE_PEN`) | `make({ name, head, kinds, round, pieces, range, AW, AH, MAXQ })`: one program and one buffer a fight, everything gathered over a frame laid as one picture (30a2 `lay`): `box`, `quad`, `part`, `along`, `curtain`, `hoop`, `sector` (each ray its own length), `pic`. `still()`: a floor, a sky painted once by a program of its own, in strips, behind the loading screen, the program let go at once |
+| Abaddon's light | 31v7-abaddon-gate-hd.js (`ABADDON_GATE`) | warnings, waves, moons, the coming and the end |
+| Abaddon's arena | 31v8-abaddon-arena.js (`ABADDON_ARENA`) | floor, sea, sky, pillars; `behind`, `picture`, `jobs`, `release` |
+| Oracle Shell | 31v9-cancer-grotto.js (`CANCER_HD`) | the shell's floor and rim, clam (twelve pictures of its opening), moon gate, coral, pillars; `under` / `over` its light |
+| Asmodeus's court | 31w8-asmodeus-arena.js (`ASMODEUS_ARENA`) | black glass and gold, heptagram channels, blood moon and what covers it (`mood.ecl`), ruins, crown, columns, posts |
+| Asmodeus's light | 31w9-asmodeus-gate-hd.js (`ASMODEUS_GATE`) | the same as 31v7 for him, the venom in the floor (`vein`), the gaze of a watch-stone (kind `gaze`) |
+| Amber Vigil | 31w91-scorpio-vigil.js (`SCORPIO_HD`) | the courtyard's floor, walls and parapet, watch-stone and its eye at sixteen headings, chime, altar, shard, cover, the great door and its scorpion; `under` / `over` its light |
+
+- 20o1 and 20s1 keep the pictures: `paint()` asks the HD file first, so nothing in the stages asks who painted a thing. 20o and 20s ask `HD9()` before their old sky, floor and light.
+- Colours in a `still` are linear and end in pow(1/2.2): a floor that is to look dark has base colours of .005 to .04.
+- A warning never asks `GQ.ease()`; embers, motes and fog do (the pen's sharpness goes with it as well).
+- The gaze is drawn from the stone's own ray table, so its edge is exactly where the rules stop it; the next heading of a stone that steps shows as a broken violet outline.
+- Low effects, `__HD = 0`, no WebGL2: everything as in v675, the new attacks with the old kind of mark.
