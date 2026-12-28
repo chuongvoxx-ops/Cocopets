@@ -2916,11 +2916,11 @@ GAMES.dungeon = {
       }
     }
     const gzE = { sx, sy, T: 1, W: 1, H: 1, t: 0, g };   /* v651: (36b's view of the frame) */
-    function paintTell(c, z, T) { const X = sx(z.x), Y = sy(z.y), u = z.max ? clamp(1 - z.life / z.max, 0, 1) : 0;   /* v665 LY: (a function of its own: over an Anima's floor) */
+    function paintTell(c, z, T, over) { const X = sx(z.x), Y = sy(z.y), u = z.max ? clamp(1 - z.life / z.max, 0, 1) : 0;   /* v665 LY: (a function of its own: over an Anima's floor) */
       if (z.own === 'pet') return;   // (the pet's own attacks show no target marker: warnings are for dodging, and nobody dodges their own blow)
-      if (z.drawn && z.drawn()) return;   // v404 EM: its maker paints it (glow on the GPU: the evil Cocopets' tells, 20zz9)
+      if (!over && z.drawn && z.drawn()) return;   // (over: v677, once more over an Anima that covers it)   // v404 EM: its maker paints it (glow on the GPU: the evil Cocopets' tells, 20zz9)
       const col = TELL_RED, pulse = 0.25 + 0.2 * Math.sin(g.t * 20);   // v621 FH: every attack tell red, at 0.6 of its old opacity (12b)
-      c.save(); c.globalAlpha = (z.own === 'enemy' ? 0.4 : 0.6) * TELL_K;
+      c.save(); c.globalAlpha = over ? 0.62 : (z.own === 'enemy' ? 0.4 : 0.6) * TELL_K;
       if (z.shape === 'line') { c.translate(X, Y); c.rotate(z.a); c.fillStyle = hexA(col, 0.14 + u * 0.22); c.fillRect(0, -z.w * T / 2, z.len * T, z.w * T); c.strokeStyle = hexA(col, 0.6 + pulse); c.lineWidth = 2; c.setLineDash([8, 6]); c.strokeRect(0, -z.w * T / 2, z.len * T, z.w * T); c.setLineDash([]); c.fillStyle = hexA(col, 0.38); c.fillRect(0, -z.w * T / 2, z.len * T * u, z.w * T); for (let i = 1; i < 4; i++) { const ax = ((i / 4 + g.t * 0.8) % 1) * z.len * T; c.fillStyle = hexA('#FFFFFF', 0.35); c.beginPath(); c.moveTo(ax + 6, 0); c.lineTo(ax - 4, -z.w * T * 0.25); c.lineTo(ax - 4, z.w * T * 0.25); c.fill(); } }
       else if (z.shape === 'cone') { c.translate(X, Y); c.rotate(z.a); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, z.len * T, -z.spread, z.spread); c.closePath(); c.fillStyle = hexA(col, 0.15 + u * 0.28); c.fill(); c.strokeStyle = hexA(col, 0.75); c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, z.len * T * u, -z.spread, z.spread); c.closePath(); c.fillStyle = hexA(col, 0.25); c.fill(); }
       else { c.beginPath(); c.arc(X, Y, z.r * T, 0, 6.283); c.fillStyle = hexA(col, 0.12 + u * 0.18); c.fill(); c.strokeStyle = hexA(col, 0.6 + pulse); c.lineWidth = 2.5; c.stroke(); c.beginPath(); c.arc(X, Y, z.r * T * u, 0, 6.283); c.fillStyle = hexA(col, 0.28); c.fill(); if (z.r > 1.6) { c.strokeStyle = hexA(col, 0.4); c.lineWidth = 1.5; c.beginPath(); c.arc(X, Y, z.r * T * 0.6, g.t * 3, g.t * 3 + 1.5); c.stroke(); c.beginPath(); c.arc(X, Y, z.r * T * 0.6, g.t * 3 + 3.14, g.t * 3 + 4.64); c.stroke(); } }
@@ -3585,7 +3585,7 @@ GAMES.dungeon = {
         if (ek < 1) DIM.off(c); if (hush && kind === 8) AF_ART.hush(3); if (see && see.a < 1) DIM.off(c); if (see) VEIL.end(c, e, see);
         if (rw) c.restore();
       }
-      if (LY && AN.tells && SOLO < 0.5) AN.tells((z, k) => { DIM.on(c, k); paintTell(c, z, Tz()); DIM.off(c); });   /* v677: an Anima is solid whatever it stands before: a warning that it covers is painted over it */
+      if (LY && AN.tells && SOLO < 0.5) AN.tells((z, k) => { DIM.on(c, k); paintTell(c, z, Tz(), true); DIM.off(c); });   /* v677: an Anima is solid whatever it stands before: a warning that it covers is painted over it */
       petSnapF = null; if (hush) AF_ART.hush(0); if (kAir < 1) DIM.on(c, kAir);
       if (self.RELICS && !(LY && LY.all > 0.9)) RELICS.over(c, sx, sy, Tz(), g.t);   /* v398 PR: the shrines' and power stones' light in one GPU pass, their bursts */
       if (g.exitIn) drawPetSwallowed(c);   /* (v388 E) over whatever stands at the door (a stage's own door art, beside its exit), going dark in it */
