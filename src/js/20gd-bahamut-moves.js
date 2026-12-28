@@ -32,7 +32,7 @@
    the pet and looks again through the game's own targeting. The player keeps full control of the Cocopet throughout: nothing here freezes it.
    Flight: a stable place above and behind the pet, on his own side (in Dual Binding the second Anima takes the other); a small body for walls
    (the game's mover, flying), the wings never collide; his place is kept inside the view by his real extents (BAHA_GL.bounds) and behind the pet
-   (drawn before it), and he thins (alpha) while he would cover the pet or an enemy's warning.
+   (drawn before it); he is solid wherever he is (v677): an enemy's warning that he covers is painted again over him.
    Effects: BAHA_FX (20gf) on the shared FGFX painter and the GL mesh system, from his real joints (anchor()); pooled, bounded, nothing allocated a
    frame; Fewer effects thins them, reduced motion removes shakes and flashes. */
 const BAHA_MOVES = (() => {
@@ -41,7 +41,7 @@ const BAHA_MOVES = (() => {
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - pow(1 - cl(u), 3);
   const bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t)), ex = (r, dt) => 1 - exp(-r * dt);
   const angD = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
-  const BIG = 1.46;   // his size against the zodiac's (the model's `size` = a tile x ANIMA_SIZE[form] x BIG). The user, after the first previews: 'Bahamut should be 2x bigger' (it was 0.73): at full spread his wings now pass a phone's screen on both sides, by design; his place, the veil and the judgement's rise go by his BODY, never by his extents
+  const BIG = 1.46;   // his size against the zodiac's (the model's `size` = a tile x ANIMA_SIZE[form] x BIG). The user, after the first previews: 'Bahamut should be 2x bigger' (it was 0.73): at full spread his wings now pass a phone's screen on both sides, by design; his place and the judgement's rise go by his BODY, never by his extents
   /* the ability data: every timing, range and curve the attacks read (s, tiles); starting values, meant to be tuned here */
   const CFG = {
     life: 30, enter: 2.9,
@@ -169,7 +169,7 @@ const BAHA_MOVES = (() => {
     /* (the awakened size grows in, never pops. Eased on the clock, not per draw call, and in TILES: the camera's zoom changes the tile under him and he must change with it at once, at any frame rate) */
     if (a) { const tl = o.tile > 0 ? o.tile : S.tile > 0 ? S.tile : 0, kk = tl > 0 ? size / tl : 0, now = S.t, dts = a.bhSzT != null ? max(0, min(0.1, now - a.bhSzT)) : 0; a.bhSzT = now;   /* (the fight's clock: the pose's own time) */
       if (kk > 0) { a.bhSzK = a.bhSzK > 0 ? a.bhSzK + (kk - a.bhSzK) * (1 - Math.exp(-dts * 5)) : kk; size = a.bhSzK * tl; } a.bhSz = size; }
-    if (!a) { S.alpha = o.alpha == null ? 1 : o.alpha; S.face = o.flip ? -1 : 1; S.hd = o.flip ? PI - 0.88 * PI / 2 : 0.88 * PI / 2; if (o.tile) S.tile = o.tile; } else S.alpha = (o.alpha == null ? 1 : o.alpha) * (a.bh ? a.bh.veil : 1);
+    if (!a) { S.alpha = o.alpha == null ? 1 : o.alpha; S.face = o.flip ? -1 : 1; S.hd = o.flip ? PI - 0.88 * PI / 2 : 0.88 * PI / 2; if (o.tile) S.tile = o.tile; } else S.alpha = o.alpha == null ? 1 : o.alpha;
     if (!a) try { if (typeof BAHAMUT_HD !== 'undefined' && BAHAMUT_HD && BAHAMUT_HD.on() && BAHAMUT_HD.stage(c, x, y, size, S, { flip: o.flip })) return true; } catch (e) {}   /* v675 HD: on a page he stands as his sheet shows him */
     const G = GLB(); if (G && glUsable()) { try { if (G.draw(c, x, y, size, S)) return true; } catch (e) { warnOnce('BAHA_GL.draw', e); } }
     try { drawProxy(c, x, y, size, S); } catch (e) { warnOnce('stand-in', e); } return true; }
@@ -242,8 +242,8 @@ const BAHA_MOVES = (() => {
       if (!a.bh) { const td = []; for (let i = 0; i < 8; i++) td.push({ on: 0, m: null, x: 0, y: 0, z: 0, tension: 0, pulse: 0, wrap: 0 });
         a.bh = { act: null, go: null, cd: { cross: 0, bind: 0, sweep: 0, star: 0 }, thinkT: 0.2, ready: false, en: -1, beats: {}, clock: 0, fightT: 0, body: { x: a.x, y: a.y, r: CFG.move.r, mv: 1 },
           vx: 0, vy: 0, sp: 0, sp0: 0, accS: 0, hd: a.side < 0 ? 0.9 : PI - 0.9, face: a.side < 0 ? 1 : -1, trS: 0, faceAt: null, fa: { x: 0, y: 0 }, wph: rnd(),
-          T: Object.assign({}, DEF), C: Object.assign({}, DEF), X: { slashL: 0, slashR: 0, tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, wp: [0, 0, 0, 0, 0, 0], unfold: 0, dissolve: 0, rear: 0, flare: 0, twist: 0, tuckL: 0, tuckR: 0, tfan: 0, brace: 0, recoil: 0, shake: 0, flinch: 0, gust: 0, gx: 0, gy: 0, coil: 0, bow: 0, lunge: 0, windL: 0, windR: 0, pt: [0, 0, 0, 0, 0, 0] }, syT: 0, syP: 0, hur: 0, hold: 0, gV: -1, gK: 0, gOn: 0, vg: 0, ax: 0, ay: 0, lkT: 0, lkx: 0, lky: 0, lko: 0, veilH: 0, zHud: 0, env: null, td,
-          aim: { x: 0, y: 0, on: 0 }, lk: null, lookT: 0, veil: 1, veilT: 0, veilW: 1, dealt: 0, blows: 0, casts: { cross: 0, bind: 0, sweep: 0, star: 0 }, last: null, fin5: 0, hit: new Set(), tg: [], sp8: new Float32Array(12), chainN: 0, pvx: 0, pvy: 0, pmx: null, pmy: null, readyT: { star: 0 } };
+          T: Object.assign({}, DEF), C: Object.assign({}, DEF), X: { slashL: 0, slashR: 0, tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, wp: [0, 0, 0, 0, 0, 0], unfold: 0, dissolve: 0, rear: 0, flare: 0, twist: 0, tuckL: 0, tuckR: 0, tfan: 0, brace: 0, recoil: 0, shake: 0, flinch: 0, gust: 0, gx: 0, gy: 0, coil: 0, bow: 0, lunge: 0, windL: 0, windR: 0, pt: [0, 0, 0, 0, 0, 0] }, syT: 0, syP: 0, hur: 0, hold: 0, gV: -1, gK: 0, gOn: 0, vg: 0, ax: 0, ay: 0, lkT: 0, lkx: 0, lky: 0, lko: 0, hid: [], zHud: 0, env: null, td,
+          aim: { x: 0, y: 0, on: 0 }, lk: null, lookT: 0, veilT: 0, dealt: 0, blows: 0, casts: { cross: 0, bind: 0, sweep: 0, star: 0 }, last: null, fin5: 0, hit: new Set(), tg: [], sp8: new Float32Array(12), chainN: 0, pvx: 0, pvy: 0, pmx: null, pmy: null, readyT: { star: 0 } };
         a.bhS = newPose(); a.bhS.big = 1; /* (v675 HD: in a fight the new body is drawn 1.6 times as large, 31x2; where he flies is still reckoned from BIG) */ a.bhInst = INST++; }
       return a.bh; }
     /* a joint of his in picture-plane world units (screen = sx(x), sy(y)): the model's anchor, else the stand-in's */
@@ -514,12 +514,13 @@ const BAHA_MOVES = (() => {
       // next frame's targets start from rest
       Xp.rear = Xp.flare = Xp.twist = Xp.tuckL = Xp.tuckR = Xp.tfan = Xp.brace = Xp.recoil = Xp.shake = Xp.flinch = Xp.gust = Xp.coil = Xp.bow = Xp.lunge = Xp.windL = Xp.windR = 0; for (let i = 0; i < 6; i++) Xp.pt[i] = 0;
       for (const kk in DEF) T2[kk] = DEF[kk]; ab.aim.on = 0; if (!ab.act) { Xp.slashL = 0; Xp.slashR = 0; if (!a.bhUlt) { Xp.tailMode = 'rest'; Xp.tailK = 0; Xp.sweep = 0; Xp.spin = 0; } for (let i = 0; i < 6; i++) Xp.wp[i] = 0; }
-      // the veil: he thins while his wings would cover the pet or an enemy's warning (looked at a few times a second)
-      /* (BH-anim: at his size the question is what his body or a wing's membrane actually hides (BAHA_GL.covers), not his extents: the pet under a membrane thins him a little, under his body more; an enemy's warning under him thins him and lifts him, the lower pair drawn in) */
-      ab.veilH -= dt; ab.veilT -= dt;   /* (BH-motion: held over a whole stroke: his wings now sweep over the pet and back, and he must not flicker with them) */ if (ab.veilT <= 0) { ab.veilT = 0.15; let w = 1, zn = 0; try { const G = GLB(), sz = szPx(a), X0 = sx(a.x), Y0 = sy(a.y);
-          if (G && G.covers) { const cv = G.covers(sz, P, sx(me.x) - X0, sy(me.y) - 0.5 * Tz - Y0, 0.45 * Tz); if (cv) w = cv > 1 ? 0.45 : 0.62; for (const z of X.zones) { if (z.own !== 'enemy' || !(z.r > 0)) continue; const zr = min(1.2, z.r) * 0.6 * Tz, zx = sx(z.x) - X0, zy = sy(z.y) - Y0; if (!zn && (G.covers0 || G.covers)(sz, P, zx, zy, zr)) zn = 1; if (G.covers(sz, P, zx, zy, zr)) w = min(w, 0.55); if (zn && w <= 0.55) break; } }
-          else { const bb = bounds(sz, P), mx = (bb.x1 - bb.x0) * 0.3, my = (bb.y1 - bb.y0) * 0.3, x0 = X0 + bb.x0 + mx, x1 = X0 + bb.x1 - mx, y0 = Y0 + bb.y0 + my, y1 = Y0 + bb.y1 - my, px = sx(me.x), py = sy(me.y) - 0.5 * Tz; if (px > x0 && px < x1 && py > y0 && py < y1) w = 0.62; } } catch (e) {} if (w <= ab.veilW) { ab.veilW = w; ab.veilH = 2.6; } else if (ab.veilH <= 0) ab.veilW = w; ab.liftW = zn; }
-      ab.veil += (ab.veilW - ab.veil) * ex(ab.veilW < ab.veil ? 5 : 1.6, dt); ab.lift = (ab.lift || 0) + ((ab.liftW || 0) - (ab.lift || 0)) * ex(4, dt);
+      /* v677 (the user: "when the anima is near the pet, they become transparent ... we don't have to do this"): he is solid wherever he is. The pet is drawn over him; an enemy's warning that his body or a
+         wing's membrane covers (BAHA_GL.covers, looked at a few times a second) lifts him, the lower pair drawn in, and is painted again over him while he covers it (tells(), 20b) */
+      ab.veilT -= dt; if (ab.veilT <= 0) { ab.veilT = 0.15; let zn = 0; for (const h of ab.hid) h.on = 0; try { const G = GLB(), sz = szPx(a), X0 = sx(a.x), Y0 = sy(a.y);
+          if (G && G.covers) for (const z of X.zones) { if (z.own !== 'enemy') continue; if (z.r > 0 && !zn) { const zr = min(1.2, z.r) * 0.6 * Tz; if ((G.covers0 || G.covers)(sz, P, sx(z.x) - X0, sy(z.y) - Y0, zr)) zn = 1; }
+              if (z.kind === 'warn' && !(z.drawn && z.drawn())) { const ln = z.len > 0 && !(z.r > 0), zr = ln ? 0.3 * Tz : min(3, z.r || 0.5) * 0.8 * Tz; let cv = 0; for (let i = 0; i < (ln ? 4 : 1) && !cv; i++) { const l = ln ? z.len * (i + 0.5) / 4 : 0; cv = G.covers(sz, P, sx(z.x + cos(z.a || 0) * l) - X0, sy(z.y + sin(z.a || 0) * l) - Y0, zr); } if (cv) { let h = ab.hid.find(q => q.z === z); if (!h) ab.hid.push(h = { z, k: 0, on: 1 }); h.on = 1; } } } } catch (e) {} ab.liftW = zn; }
+      for (let i = ab.hid.length - 1; i >= 0; i--) { const h = ab.hid[i]; h.k = cl(h.k + (h.on ? dt : -dt) * 7); if ((!h.on && h.k <= 0) || X.zones.indexOf(h.z) < 0) ab.hid.splice(i, 1); }
+      ab.lift = (ab.lift || 0) + ((ab.liftW || 0) - (ab.lift || 0)) * ex(4, dt);
     }
 
     /* ================= the fighter's loop (20g's tick in 'fight'); his time counts only from combat-ready ================= */
@@ -612,7 +613,7 @@ const BAHA_MOVES = (() => {
     function cast(a, kind, o) { const ab = stOf(a); ab.ready = true; if (ab.en < CFG.enter) ab.en = CFG.enter + 1; ab.X.unfold = 1; if (ab.act) interrupt(a); ab.go = null; ab.cd[kind] = 0; o = o || {}; let m = o.m || null;
       if (!m && o.x == null) { const L = foes(a); if (!L.length && kind !== 'sweep') return false; m = L[0] || null; if (kind === 'star' && L.length >= 3 && !L.some(q => q.boss)) { const c2 = cluster(L, CFG.ai.cluster); o = { mode: 'pack', x: c2.x, y: c2.y }; m = null; } }
       CH.kind = kind; CH.m = m; CH.mode = o.mode || null; CH.x = o.x != null ? o.x : m ? m.x : a.x; CH.y = o.y != null ? o.y : m ? m.y : a.y; CH.chain = !!o.chain; start(a, kind, CH); return true; }
-    return { drawUnder, floor, staged, covers: () => (stg() ? UL.covers() : 0), skyLit: () => (stg() ? UL.lit() : 0), tick, fin, cast, choose, update, stop, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, blow, planOf, CFG, FX, SND, anW, list, CR, H2,
+    return { drawUnder, floor, staged, covers: () => (stg() ? UL.covers() : 0), solo: () => (stg() && UL.solo ? UL.solo() : 0) /* v677 */, tells: fn => { for (const a of list()) { const h = a.bh && a.bh.hid; if (h && !a.bhUlt) for (const q of h) if (q.k > 0.02) fn(q.z, q.k); } } /* v677 */, skyLit: () => (stg() ? UL.lit() : 0), tick, fin, cast, choose, update, stop, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, blow, planOf, CFG, FX, SND, anW, list, CR, H2,
       get ult() { return UL; }, ensureUlt() { if (!UL && typeof BAHA_ULT !== 'undefined') { try { UL = BAHA_ULT.create(H2); } catch (e) { wn('ult create', e); } } return UL; },
       camFocus: () => { try { return UL && UL.cam ? UL.cam() : null; } catch (e) { return null; } }, get fx() { return FX; }, get crescents() { let n = 0; for (const q of CR) if (q.on) n++; return n; }, get late() { return LQ2.length; }, glBody: () => glUsable() };
   }
