@@ -39,7 +39,7 @@
    UT / CFG; create(H) with H.noAuto (the mind never picks: the controller calls cast) and H.stand (it never walks to guard); on an
    instance: cast(a, kind, o) / interrupt(a), fx (the effect records), drawFxList(c, list, ground), drawSin(c, o) (the ultimate's picture at
    a scene o = { x, y, t, k, seed }), bodyLight(c, r, P, alpha, at), burstFx(x, y, k), waveFx(x, y, R), addDebt(m, n) / debtOf(m). */
-let ASMODEUS_NTH = 0;   // (v670 HD: how many fights have asked for the new body: each holds it under a name of its own)
+let ASMODEUS_NTH = 0;   // (v671 HD: how many fights have asked for the new body: each holds it under a name of its own)
 const ASMODEUS_MOVES = (() => {
   const TAU = Math.PI * 2, cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), lerp = (a, b, u) => a + (b - a) * u;
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - Math.pow(1 - cl(u), 3), ein = u => cl(u) * cl(u);
@@ -147,7 +147,7 @@ const ASMODEUS_MOVES = (() => {
     const DEBT = new Set();         // the monsters carrying Venom Debt
     let UL = null;                  // The Seventh Sin in progress
     let released = true;
-    const WHO = 'fight' + (++ASMODEUS_NTH); let gone = false; setTimeout(() => { try { const G = GLA(); if (G && !gone) G.warm(WHO); } catch (e) {} }, 300);   /* v670 HD: the name this fight holds the new body under (ASMODEUS_GL.warm / release) */
+    const WHO = 'fight' + (++ASMODEUS_NTH); let gone = false; setTimeout(() => { try { const G = GLA(); if (G && !gone) G.warm(WHO); } catch (e) {} }, 300);   /* v671 HD: the name this fight holds the new body under (ASMODEUS_GL.warm / release) */
     const kOf = a => Math.max(1, Math.min(3, a.k | 0)), LQ = () => (lowFx() ? 0.5 : 1);
     const list = () => S.list.filter(a => a.id === 'scorpio');
     /* model units -> tiles */
@@ -347,7 +347,7 @@ const ASMODEUS_MOVES = (() => {
       a.judg = true; a.jA = 1; a.hold = true; ab.vx = ab.vy = 0; ab.mv = 0; ab.yawT = null; ab.yaw = UL.yaw;
       g.cineT = Math.max(g.cineT || 0, UT.det + 0.6); me.inv = Math.max(me.inv, UT.det + 1.0);
       for (const m of DEBT) m.asDebtFl = 1;   // (every mark flares)
-      stageOn(UL);   /* v670 HD */
+      stageOn(UL);   /* v671 HD */
       FX.push({ kind: 'sin', a, x: a.x, y: a.y, t: 0, life: UT.len + 0.4, k: UL.k, seed: UL.seed, cine: 1 });
       sfx('hum'); X.after(0.7, () => sfx('hum'));
     }
@@ -356,7 +356,7 @@ const ASMODEUS_MOVES = (() => {
       if (t < UT.det + 0.6) { g.cineT = Math.max(0.02, UT.det + 0.6 - t); me.inv = Math.max(me.inv, 0.4); } else if (t0 < UT.det + 0.6) g.cineT = 0;
       // the camera: drawn in for the seals, out for the cathedral and the bloom, a punch at the detonation, home at the end
       const zp = t < UT.p2 ? lerp(1, 0.9, sstep(0, UT.p2, t)) : t < UT.p4 ? lerp(0.9, 0.72, sstep(UT.p2, UT.p3, t)) : t < UT.det ? lerp(0.72, 0.8, sstep(UT.p4, UT.p5, t)) : t < UT.p6 ? lerp(0.68, 0.76, eout(cl((t - UT.det) / 0.5))) : lerp(0.8, 1, sstep(UT.p6, UT.len, t));
-      if (STG) stageStep(t, dt);   /* v670 HD */
+      if (STG) stageStep(t, dt);   /* v671 HD */
       g.zoomP = STG ? 1 : zp; g.zoomT = t < UT.len - 0.05 ? 0.25 : 0;
       if (t < UT.p2 && Math.random() < dt * 8) X.shake(0.8 + t * 0.8, 0.08);
       for (let i = 0; i < 7; i++) if (cross(0.25 + i * 0.27)) { sfx('chirp'); }   // (the seven blades lighting in turn)
@@ -365,7 +365,7 @@ const ASMODEUS_MOVES = (() => {
       // the Seventh Sting: six strikes on the marked, each its own picture, then the seventh with all of them
       const hitAt = (x, y, R, k, stk) => { let n = 0; for (const m of H.living()) { const d = Math.hypot(m.x - x, m.y - y); if (d > R + m.r) continue; hitM(a, m, P * k * (d < 0.8 ? 1.25 : 1), { noCrit: true, big: true, venom: 1 }); if (stk) addDebt(m, stk, a); if (!m.boss && !m.still) { const dd = d || 1; m.kbx = (m.kbx || 0) + (m.x - x) / dd * 3.5; m.kby = (m.kby || 0) + (m.y - y) / dd * 3.5; } n++; } return n; };
       for (let i = 0; i < 6; i++) if (cross(UT.s[i])) { const q = J.tg[i], m = q.m && !q.m.dead ? q.m : null, x = m ? m.x : q.x, y = m ? m.y : q.y; hitAt(x, y, C.strikeR, C.strike, 1);
-        stageHit(i, x, y);   /* v670 HD */
+        stageHit(i, x, y);   /* v671 HD */
         FX.push({ kind: 'sting', i, x, y, t: 0, life: 2.2, seed: Math.random() * 40, cine: 1 }); FX.push({ kind: 'strk', a, j: [3, 1, 5, 0, 6, 2, 4][i], x, y, t: 0, life: 0.34, seed: i * 7, sd: i % 2 ? -1 : 1, cine: 1 }); burstFx(x, y, 2, i >= 2);
         if (i === 3) spikesAt(x, y, Math.round(6 * LQ()), 1.8, 1.6); X.shake(8 + i, 0.25); sfx('crash'); g.hitStop = Math.max(g.hitStop || 0, 0.04); }
       if (cross(UT.s7)) { stageHit(6, J.cx, J.cy); hitAt(J.cx, J.cy, C.finR, C.fin, 1); FX.push({ kind: 'pillar', x: J.cx, y: J.cy, R: 1.4, H: 13, t: 0, life: 1.6, seed: 3, cine: 1 }); FX.push({ kind: 'field', x: J.cx, y: J.cy, R: C.r * 0.9, t: 0, life: 4.5, seed: 9, cine: 1 }); burstFx(J.cx, J.cy, 3, true);
@@ -377,7 +377,7 @@ const ASMODEUS_MOVES = (() => {
           if (s) { let b = P * C.perStack * s * s * 0.3 + P * C.perStack * s; if (m.boss) b = Math.min(b, m.maxhp * CFG.debt.capUltBoss); hitM(a, m, b, { noCrit: true, big: true }); FX.push({ kind: 'det', x: m.x, y: m.y, t: 0, life: 0.8, n: s, seed: Math.random() * 40, cine: 1 }); dropDebt(m); }
           m.asSinT = g.t + C.weak; }
         clearDebt(); J.n = n; FX.push({ kind: 'testament', x: a.x, y: a.y, t: 0, life: 3.0, seed: J.seed, k: J.k, cine: 1 }); X.flash(0.5, '#FFE0EA'); X.shake(28, 0.9); sfx('crash'); X.after(0.3, () => sfx('fanfare')); X.light(a.x, a.y, 12, 1.2); g.hitStop = Math.max(g.hitStop || 0, 0.09);
-        X.after(0.6, () => X.text(me.x, me.y + 0.9, 'THE SEVENTH SIN', COL.pink, STG ? 14 : 15, { crit: !STG /* v670 HD: (its leap to three times its size ran off a phone's view) */, life: 1.3 })); }
+        X.after(0.6, () => X.text(me.x, me.y + 0.9, 'THE SEVENTH SIN', COL.pink, STG ? 14 : 15, { crit: !STG /* v671 HD: (its leap to three times its size ran off a phone's view) */, life: 1.3 })); }
       if (t >= UT.len) endUL(true);
     }
     function endUL(done) { if (!UL) return; if (!done) stageOff(); const a = UL.a; if (g.cineT > 0 && UL.t < UT.det + 0.6) g.cineT = 0; g.zoomP = 1; g.zoomT = 0; a.judg = false; a.hold = false; a.dropZ = 0; a.jA = 1;
@@ -392,7 +392,7 @@ const ASMODEUS_MOVES = (() => {
         if (a.st === 'awaken') a.hold = true;
         if (a.st !== 'fight' && ab.act) interrupt(a);
         poseOf(a, dtReal); idleSteps(a); released = false; }
-      if (UL) { if (!L.includes(UL.a)) endUL(false); else stepUL(dtReal); } else if (STG) stageStep(STG.t + dtReal, dtReal);   /* v670 HD: (the last petals fall after it has gone) */
+      if (UL) { if (!L.includes(UL.a)) endUL(false); else stepUL(dtReal); } else if (STG) stageStep(STG.t + dtReal, dtReal);   /* v671 HD: (the last petals fall after it has gone) */
       debtTick(dt);
       for (let i = FX.length - 1; i >= 0; i--) { const f = FX[i]; f.t += f.cine ? dtReal : dt;
         if (f.kind === 'frag') { const tt = Math.max(0, dt); f.x += f.vx * tt; f.y += f.vy * tt; f.vz -= 14 * tt; f.z += f.vz * tt; if (f.z < 0) { f.z = 0; f.vz *= -0.3; f.vx *= 0.5; f.vy *= 0.5; } }
@@ -403,7 +403,7 @@ const ASMODEUS_MOVES = (() => {
           FX.push({ kind: 'shatS', x: f.x, y: f.y, t: 0, life: 0.8, seed: Math.random() * 40 }); burstFx(f.x, f.y, 2, true); for (let j = 0; j < Math.round(6 * LQ()); j++) { const an = Math.random() * TAU, v = 2 + Math.random() * 3; FX.push({ kind: 'frag', x: f.x, y: f.y, z: 1 + Math.random() * 2, vx: Math.cos(an) * v, vy: Math.sin(an) * v * 0.6, vz: 2 + Math.random() * 4, t: 0, life: 1.0, s: 0.12 + Math.random() * 0.1, rot: Math.random() * 6, seed: Math.random() * 90 }); }
           X.shake(8, 0.25); sfx('crash'); if (!gpu()) X.boom(f.x, f.y, R, '#B04AFF', '#FF9AB8', { n: 18, shake: 0, smoke: 3 }); }
         if (f.t >= f.life) FX.splice(i, 1); }
-      if (!L.length && !UL) { if (DEBT.size && !FX.length) clearDebt(); if (!released && !FX.length) { released = true; clearDebt(); const G = GLA(); if (G && !G.hd) G.release(); /* (v670 HD: the new body is held under this fight's name, until it ends) */ } }
+      if (!L.length && !UL) { if (DEBT.size && !FX.length) clearDebt(); if (!released && !FX.length) { released = true; clearDebt(); const G = GLA(); if (G && !G.hd) G.release(); /* (v671 HD: the new body is held under this fight's name, until it ends) */ } }
       if (me.dead) for (const a of L) interrupt(a);
     }
     /* the Labyrinth's hold: the slow (the game's own m.sandT), the pull toward the middle (never a boss), venom along the wires, debt in time,
@@ -455,7 +455,7 @@ const ASMODEUS_MOVES = (() => {
       if (f.k >= 2) Q.quad(330, X0, Y0, R * 0.55, 0, 0, R * 0.55 * FSY, COL.violet, fade, dr, -f.t * 0.6, 0.8);
       for (const s of f.spikes) { const h = sstep(s.d + 0.25, s.d + 0.55, f.t) * (1 - sstep(f.life - 0.4, f.life, f.t)); if (h > 0.02) parts.push({ m: 'spike', X: sx(f.x + (s.x - f.x) * f.R / f.R0), Y: sy(f.y + (s.y - f.y) * f.R / f.R0), s: s.s * Tz, h, yaw: s.yaw, lean: s.lean, gl: 0.6, g2: 0.3, z: sy(s.y) }); }
     }
-    /* ---------- v670 HD: with the new body the same records are drawn by ASMODEUS_FX (31w4), and The Seventh Sin by its stage (31w7): what is SEEN. They get the moment and the place and never give a
+    /* ---------- v671 HD: with the new body the same records are drawn by ASMODEUS_FX (31w4), and The Seventh Sin by its stage (31w7): what is SEEN. They get the moment and the place and never give a
        rule anything; without them the pictures below stand ---------- */
     const HFX = () => { try { return typeof ASMODEUS_FX !== 'undefined' && ASMODEUS_FX && ASMODEUS_FX.on() ? ASMODEUS_FX : null; } catch (e) { return null; } }, NONE = [], EH = { list: FX, bodies: NONE, sx, sy, T: 40, t: 0, me, kOf, sizeT: a => ANIMA_SIZE[a.st === 'awaken' || (UL && UL.a === a) ? 3 : kOf(a)] * (a.st === 'awaken' ? 1.18 : 1), staged: a => staged(a),
       caught: f => H.near(f.x, f.y, f.R), marks: f => { if (!STG) for (const m of DEBT) if (!m.dead && m.asDebt > 0) f(sx(m.x), sy(m.y) - (m.z || 0) * EH.T - (m.r || 0.5) * EH.T * 2.2 - EH.T * 0.35, m.r || 0.5, m.asDebt, m.asDebtFl || 0); } };
@@ -471,7 +471,7 @@ const ASMODEUS_MOVES = (() => {
     const UPG = { sig: [3.6, 3.2], burst: [1.4, 1.5], imp7: [3.2, 5.0], det: [1.8, 1.8], pillar: [2.6, 6.5], shatS: [2.8, 3.6], warp: [2.4, 3.4], shell: [2.0, 3.2], dome: [2.6, 1.8], strk: [1.0, 1.4], sting: [2.2, 2.4], testament: [6, 8] };
     function floor(add) { if (!HFX() || STG) return; for (const f of FX) { if (f.x == null || f.t < 0 || f.t > f.life * 0.94) continue; if (f.kind === 'lab') { add(f.x, f.y, f.R * 1.1, f.R * 0.62 + 1.6); continue; } if (f.kind === 'field' || f.kind === 'ringw') { add(f.x, f.y, f.R, f.R * 0.6); continue; } if (f.kind === 'wave') { const r = Math.min(f.R, Math.max(0, f.t - f.tw) * f.sp) + 0.6; add(f.x, f.y, r, r * 0.6 + 1.2); continue; } const q = UPG[f.kind]; if (q) add(f.x, f.y, q[0], q[1]); }
       for (const a of list()) { const A = a.as && a.as.act; if (!A) continue; if (A.kind === 'lab' && !A.laid) add(A.x, A.y, CFG.lab.R[A.k - 1], CFG.lab.R[A.k - 1] * 0.7); else if (A.kind === 'perd' && A.aims) for (const am of A.aims) if (am.m && !am.m.dead) add(am.m.x, am.m.y, 1.3, 1.9); } }
-    let laid = false; function drawUnder(c) { if (!HFX()) return; drawGround(c); laid = true; }   /* v670 HD: what lies on the floor lies under every warning (20g drawUnder) */
+    let laid = false; function drawUnder(c) { if (!HFX()) return; drawGround(c); laid = true; }   /* v671 HD: what lies on the floor lies under every warning (20g drawUnder) */
     function drawGround(c) { if (laid) { laid = false; return; } if (hdDraw(c, false)) { stageDraw(c, false); return; }
       const L = list(); if (!FX.length && !UL && !L.length && !DEBT.size) return;
       const Tz = T(); if (!gpu()) return;   // (no painter: the powers show themselves with the game's own particles)
@@ -565,7 +565,7 @@ const ASMODEUS_MOVES = (() => {
       { const u = (t - 0.7) / 0.7; if (u > 0 && u < 1) Q.quad(326, X0, Y0, Rr * 1.15, 0, 0, Rr * 1.15 * FSY, COL.crim, 1, eout(u) * 0.97, f.seed + 9, 1.4 * (1 - u)); }   // 10 the last outward burst
     }
     function drawFx(c, keep) {   // (v446 AL: keep, as drawFxList's)
-      if (HFX()) { const S = STG ? null : FX.filter(f => f.kind === 'shell' && !f.done); if (S && S.length) drawShells(c, S, T()); hdDraw(c, true); stageDraw(c, true); return; }   /* v670 HD */
+      if (HFX()) { const S = STG ? null : FX.filter(f => f.kind === 'shell' && !f.done); if (S && S.length) drawShells(c, S, T()); hdDraw(c, true); stageDraw(c, true); return; }   /* v671 HD */
       const Tz = T(), on = gpu(); if (!on) { drawMarks2D(c); return; } if (!UL && !FX.length && !list().length && !DEBT.size) return;
       const Q = fgOpen(c), parts = [], shells = [];
       for (const f of FX) airOne(c, Q, f, Tz, parts, shells);
@@ -578,17 +578,17 @@ const ASMODEUS_MOVES = (() => {
     function marks(Q, Tz) { for (const m of DEBT) { if (m.dead || !(m.asDebt > 0)) continue; const X0 = sx(m.x), Y0 = sy(m.y) - (m.z || 0) * Tz - (m.r || 0.5) * Tz * 2.2 - Tz * 0.35, R = Tz * (0.42 + 0.03 * m.asDebt) * (1 + 0.3 * (m.asDebtFl || 0)); Q.quad(323, X0, Y0, R, 0, 0, R * 0.8, COL.crim, 1, m.asDebt, (m.x * 3) % 6, 0.95 + 0.6 * (m.asDebtFl || 0)); } }
     function drawMarks2D(c) { if (!DEBT.size) return; const Tz = T(); c.save(); c.globalCompositeOperation = 'lighter'; for (const m of DEBT) { if (m.dead || !(m.asDebt > 0)) continue; const X0 = sx(m.x), Y0 = sy(m.y) - (m.r || 0.5) * Tz * 2.2 - Tz * 0.35; c.strokeStyle = '#FF2A4A'; c.lineWidth = 1.5; c.globalAlpha = 0.7; for (let i = 0; i < m.asDebt; i++) { const an = i / 7 * TAU + g.t; c.beginPath(); c.arc(X0 + Math.cos(an) * Tz * 0.32, Y0 + Math.sin(an) * Tz * 0.24, Tz * 0.06, 0, TAU); c.stroke(); } } c.restore(); }
     /* the decoy shells: the model drawn as its own spectral crystal replica (the low profile), cracking as it nears its burst */
-    const SHC = [{}, {}, {}, {}];   /* v670 HD: a shell stands still: its picture is kept and made anew fifteen times a second, each in its turn */
+    const SHC = [{}, {}, {}, {}];   /* v671 HD: a shell stands still: its picture is kept and made anew fifteen times a second, each in its turn */
     function drawShells(c, shells, Tz) { const G = GLA(); let si = 0; for (const f of shells) { if (f.done) continue; const K = Tz * ANIMA_SIZE[f.k] * BIG / G.HEIGHT[f.k], P = Object.assign({}, f.P, { t: (f.P.t || 0) + f.t * 0.2, crack: 0.3 + 0.7 * cl(f.t / f.blow), live: 0.1 }), fade = sstep(0, 0.12, f.t);
       const X0 = sx(f.x) + (f.t > f.blow - 0.3 ? Math.sin(f.t * 80) * Tz * 0.04 : 0); G.draw(c, { X: X0, Y: sy(f.y), K, P, k: f.k, shell: true, low: true, alpha: fade, cache: HFX() ? SHC[si & 3] : null, ckey: f.x.toFixed(2) + ',' + f.y.toFixed(2) + ',' + Math.round(K * 50) + ',' + Math.floor(f.t * 15 + si / 3) }); si++; } }
     /* (v446 AL) keep (an array): the effect meshes handed back instead of drawn, so a caller can lay its own painter passes first in the same
        run (one GL copy for all of them) and the meshes after */
-    function drawFxList(c, L2, ground, keep) { { const F = L2 && L2.length ? HFX() : null; if (F) { const S = ground ? [] : L2.filter(f => f.kind === 'shell' && !f.done); if (S.length && glOn()) drawShells(c, S, T()); try { F[ground ? 'ground' : 'air'](c, Object.assign({}, EH, { list: L2, bodies: NONE, T: T(), t: g.t, marks: () => {}, caught: null })); } catch (e) {} return; } } /* v670 HD */ if (!gpu() || !L2 || !L2.length) return; const Tz = T(), Q = fgOpen(c), parts = [], shells = []; for (const f of L2) ground ? groundOne(Q, f, Tz, parts) : airOne(c, Q, f, Tz, parts, shells); fgClose(c); if (shells.length && glOn()) drawShells(c, shells, Tz); if (parts.length && glOn()) { if (keep) { for (const q of parts) keep.push(q); return; } parts.sort((p, q) => p.z - q.z); GLA().drawParts(c, parts); } }
+    function drawFxList(c, L2, ground, keep) { { const F = L2 && L2.length ? HFX() : null; if (F) { const S = ground ? [] : L2.filter(f => f.kind === 'shell' && !f.done); if (S.length && glOn()) drawShells(c, S, T()); try { F[ground ? 'ground' : 'air'](c, Object.assign({}, EH, { list: L2, bodies: NONE, T: T(), t: g.t, marks: () => {}, caught: null })); } catch (e) {} return; } } /* v671 HD */ if (!gpu() || !L2 || !L2.length) return; const Tz = T(), Q = fgOpen(c), parts = [], shells = []; for (const f of L2) ground ? groundOne(Q, f, Tz, parts) : airOne(c, Q, f, Tz, parts, shells); fgClose(c); if (shells.length && glOn()) drawShells(c, shells, Tz); if (parts.length && glOn()) { if (keep) { for (const q of parts) keep.push(q); return; } parts.sort((p, q) => p.z - q.z); GLA().drawParts(c, parts); } }
     /* the ultimate's detonation at a scene o (pure): its ground and air as if the Testament burst at o.x, o.y o.t s ago */
-    function drawSin(c, o) { if (!gpu()) return; const f = { kind: 'testament', x: o.x, y: o.y, t: o.t || 0, life: 3, k: o.k || 3, seed: o.seed || 0 }, Tz = T(); if (HFX()) { drawFxList(c, [f], true); drawFxList(c, [f], false); return; } /* v670 HD */ const Q = fgOpen(c), parts = []; testamentAir(Q, f, Tz, parts); fgClose(c); if (parts.length && glOn()) GLA().drawParts(c, parts); }
+    function drawSin(c, o) { if (!gpu()) return; const f = { kind: 'testament', x: o.x, y: o.y, t: o.t || 0, life: 3, k: o.k || 3, seed: o.seed || 0 }, Tz = T(); if (HFX()) { drawFxList(c, [f], true); drawFxList(c, [f], false); return; } /* v671 HD */ const Q = fgOpen(c), parts = []; testamentAir(Q, f, Tz, parts); fgClose(c); if (parts.length && glOn()) GLA().drawParts(c, parts); }
     /* the light over the body (pure: from its screen points r, its pose P): the Crucible's light, the eyes, the blades' heat, the emitter */
     function bodyLight(c, r, P, al, at) {
-      if (!r || !gpu()) return; if (r.hd && HFX()) { try { HFX().light(c, r, P, al, T(), at || 0); } catch (e) {} return; } /* v670 HD */ const Q = fgOpen(c), u = r.unit, core = P.core == null ? 0.9 : P.core, cv = r.coreVis == null ? 1 : r.coreVis, bl = cl(P.bloom || 0);
+      if (!r || !gpu()) return; if (r.hd && HFX()) { try { HFX().light(c, r, P, al, T(), at || 0); } catch (e) {} return; } /* v671 HD */ const Q = fgOpen(c), u = r.unit, core = P.core == null ? 0.9 : P.core, cv = r.coreVis == null ? 1 : r.coreVis, bl = cl(P.bloom || 0);
       Q.quad(325, r.core[0], r.core[1], Math.max(6, r.coreR * 3.6), 0, 0, Math.max(6, r.coreR * 3.6), COL.crim, al * (0.4 + 0.6 * cv), 1 / 3.6, bl, Math.min(1.8, 0.75 + 0.3 * core) * al);
       for (const e of r.eyes) Q.glow(e[0], e[1], u * (0.35 + 0.12 * (P.eye || 1)), '#FF1E3C', 0.5 * al);
       const bh = cl(P.bladeHeat || 0); if (bh > 0.05) for (const h of r.tailTips) { const fl = 0.6 + 0.4 * Math.sin((at || 0) * 13 + h[0]); Q.glow(h[0], h[1], u * (1.4 + 2 * bh), COL.crim, 0.4 * bh * al); Q.star(h[0], h[1], u * (1.2 + 1.5 * bh * fl), 0.45 * bh * al, COL.pink); }
@@ -597,11 +597,11 @@ const ASMODEUS_MOVES = (() => {
       if ((P.crack || 0) > 0.05) Q.glow(r.core[0], r.core[1] - u * 3, u * 9, COL.crim, 0.18 * P.crack * al);
       fgClose(c);
     }
-    function drawBodyFx(c, a) { if (HFX() && a.asOut && a.asOut.r && a.asOut.r.hd) return; /* v670 HD: (31w4 lights it) */ if (!a.asOut || !a.asOut.r) return; bodyLight(c, a.asOut.r, a.asP || {}, (a.alpha == null ? 1 : a.alpha) * (a.judg ? a.jA : 1), a.at || 0); }
+    function drawBodyFx(c, a) { if (HFX() && a.asOut && a.asOut.r && a.asOut.r.hd) return; /* v671 HD: (31w4 lights it) */ if (!a.asOut || !a.asOut.r) return; bodyLight(c, a.asOut.r, a.asP || {}, (a.alpha == null ? 1 : a.alpha) * (a.judg ? a.jA : 1), a.at || 0); }
     /* screen-space: the battlefield darkening and turning crimson-violet for the ultimate; a little darkness for the entrance */
     function drawCine(c, W, Hh) {
       let dim = 0, cx = W / 2, cy = Hh * 0.45, r0 = Math.min(W, Hh) * 0.2, tint = 0;
-      if (STG) return;   /* v670 HD: (the stage brings its own night) */
+      if (STG) return;   /* v671 HD: (the stage brings its own night) */
       if (UL) { const t = UL.t, r = pts(UL.a); dim = 0.55 * sstep(0, 1.4, t) * (1 - sstep(UT.det, UT.det + 0.35, t)) + 0.25 * (1 - sstep(UT.p6, UT.len, t)) * sstep(UT.det, UT.det + 0.35, t) + 0.3 * bump(t, UT.col, UT.det - 0.05, UT.det - 0.01, UT.det + 0.05); tint = sstep(UT.p2, UT.p3, t) * (1 - sstep(UT.p6, UT.len, t)); if (r) { cx = r.core[0]; cy = r.core[1]; r0 = T() * 4; } }
       for (const a of list()) if (a.as && a.as.en >= 0 && !a.as.ready) dim = Math.max(dim, 0.35 * (1 - sstep(2.9, 3.5, Math.max(0, a.as.en))));
       if (dim > 0.005) { c.save(); const gr = c.createRadialGradient(cx, cy, r0, cx, cy, Math.max(W, Hh) * 0.75); gr.addColorStop(0, `rgba(12,4,10,${dim * 0.1})`); gr.addColorStop(0.4, `rgba(10,3,10,${dim * 0.7})`); gr.addColorStop(1, `rgba(5,1,4,${Math.min(0.92, dim * 1.2)})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
@@ -619,7 +619,7 @@ const ASMODEUS_MOVES = (() => {
     function cast(a, kind, o) { stOf(a); a.as.ready = true; a.as.first = true; if (a.as.act) endAct(a); const c = crowd(a.x, a.y, 9, 2.6), m = H.near(a.x, a.y, 10)[0];
       if (kind === 'perd' || kind === 'molt') { const t2 = (o && o.m) || m; if (!t2) return false; start(a, kind, { m: t2 }); }
       else if (kind === 'lab') start(a, kind, o || (c ? { x: c.x, y: c.y } : m ? { x: m.x, y: m.y } : null)); else start(a, kind, o); return true; }
-    return { floor, covers: () => { if (!STG) return 0; try { return ASMODEUS_SIN.covers(STG.X); } catch (e) { return 0; } }, skyLit: stageLit, drawUnder, staged: a => staged(a), warm() { const G = GLA(); if (G && !gone) G.warm(WHO); }, camFocus: () => { if (!STG || !me) return null; try { return ASMODEUS_SIN.focus(STG.X, me); } catch (e) { return null; } } /* v670 HD */, tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, drawFxList, drawSin, bodyLight, burstFx, waveFx, addDebt: (m, n) => addDebt(m, n, list()[0]), debtOf, CFG,
+    return { floor, covers: () => { if (!STG) return 0; try { return ASMODEUS_SIN.covers(STG.X); } catch (e) { return 0; } }, skyLit: stageLit, drawUnder, staged: a => staged(a), warm() { const G = GLA(); if (G && !gone) G.warm(WHO); }, camFocus: () => { if (!STG || !me) return null; try { return ASMODEUS_SIN.focus(STG.X, me); } catch (e) { return null; } } /* v671 HD */, tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, drawFxList, drawSin, bodyLight, burstFx, waveFx, addDebt: (m, n) => addDebt(m, n, list()[0]), debtOf, CFG,
       get ul() { return UL; }, get fx() { return FX; }, get debt() { return DEBT; } };
   }
   return { create, CFG, UT, BIG, poseFor, easePose, ultPose, strikeE };

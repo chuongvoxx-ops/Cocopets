@@ -1,4 +1,4 @@
-/* ---------- HD (v670) · THE SEVENTH SIN: what is modelled for it (31w5 how it moves, 31w3 the light, 31w7 the stage) ----------
+/* ---------- HD (v671) · THE SEVENTH SIN: what is modelled for it (31w5 how it moves, 31w3 the light, 31w7 the stage) ----------
      the SCARLET CATHEDRAL   a nave of black glass and old gold that stands in dark water: four pairs of clustered piers under pointed arches that grow smaller with the distance, walls of crimson
                              lancets between them, vaults ribbed with gold, cusps, thorns, censers on chains; the moon stands in the open end
      the ROSE                a wheel of tracery of seven petals with panes of crimson, hung before the moon: a petal for a sin

@@ -1,4 +1,4 @@
-/* ---------- HD (v670) · THE COVENANT'S LIGHT: what Asmodeus's powers (31w4) and The Seventh Sin (31w5..) are drawn with ----------
+/* ---------- HD (v671) · THE COVENANT'S LIGHT: what Asmodeus's powers (31w4) and The Seventh Sin (31w5..) are drawn with ----------
    ASMODEUS_PEN, one program of its own in the kit's context (AF_ART), on the frame of RAZIEL_PEN and GABRIEL_PEN (31t3, 31u3): the same way of gathering and laying down, its own pictures, all of
    them new. A picture has a hue: 0 crimson, 0.5 violet, 1 old gold. The sheet's hand: venom that is a liquid, crystal that is a blade, black glass in rims of gold, lines as fine as an astrolabe's.
      box / quad / part / along / hoop / spr / tex   gathered; flush(c, t, name, S) lays them on the canvas in one picture, on the kit's sheet (30a2 lay: one copy a frame for all of it)

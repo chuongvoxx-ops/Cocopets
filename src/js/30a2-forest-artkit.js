@@ -46,7 +46,7 @@ var AF_ART = (() => {
   RANGES.push([3600, 3639, 'samael']);   /* v646 HD: the Aries Anima (31s1): made only when he is there */
   RANGES.push([3520, 3559, 'gabrielfx'], [3560, 3599, 'gabriel']);   /* v666 HD: the Virgo Anima (31u1) and the light of the powers (31u4) */
   RANGES.push([3440, 3479, 'abaddon'], [3480, 3519, 'abaddonfx']);   /* v669 HD: the Cancer Anima (31v1) and the light of his powers (31v4) */
-  RANGES.push([4770, 4809, 'asmodeus'], [4810, 4849, 'asmodeusfx']);   /* v670 HD: the Scorpio Anima (31w1) and the light of the powers (31w3) */
+  RANGES.push([4770, 4809, 'asmodeus'], [4810, 4849, 'asmodeusfx']);   /* v671 HD: the Scorpio Anima (31w1) and the light of the powers (31w3) */
   RANGES.push([3640, 3679, 'raziel']);   /* v664 HD: the Gemini Anima (31t1) and his effects (31t3) */
   RANGES.push([3700, 3739, 'earthgh'], [3740, 3779, 'earthmh'], [3780, 3819, 'earthcc']);   /* v647 HD: the Earth skills God's Hand, Mercury's Hammer, Crystal Coronation (32a..32d, docs/EARTH-HD.md): each made only for a pet that wears it */
   RANGES.push([3820, 3859, 'garpavo']);   /* v649 HD: Pavonis the Stained Star, the Glassless Conservatory's guard (339c): made only for that stage */
@@ -250,7 +250,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
 
   /* ======================= the core materials 0..39 (anyone may use them; the vertex colour is the base tint) ======================= */
   const MAT = new Map();
-  function mat(id, o) { if (!(id >= 0 && id < 4900 /* v670: Asmodeus 4770-4849; v654: Rift 5 4320-4689; v653: Rift 4's guards 4200-4319; v651 (4100 before): reactions 4100-4139 (36a), ground zones 4140-4179 (36b), Exodus 4180-4199 */) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
+  function mat(id, o) { if (!(id >= 0 && id < 4900 /* v671: Asmodeus 4770-4849; v654: Rift 5 4320-4689; v653: Rift 4's guards 4200-4319; v651 (4100 before): reactions 4100-4139 (36a), ground zones 4140-4179 (36b), Exodus 4180-4199 */) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
   const rangeOf = id => { for (const r of RANGES) if (id >= r[0] && id <= r[1]) return r[2]; return 'core'; };
   const progs = {};
   /* v664 HD dress(range, { lib, n, size, tex, relief }): what a range brings beside its materials. lib: GLSL of its own, before them; tex: GLSL with `vec4 sheet(int layer, vec2 u)`, n layers of size x size painted ONCE by the GPU
@@ -521,10 +521,10 @@ void main(){ o=clamp(sheet(int(uZ+.5),vT),0.,1.); }`;
     const H = SH.want ? Math.max(SH.want, up(SH.y, 256)) : SH.L.h; if (L && L.w >= SH.w && L.h >= H && (!SH.want || L.h <= H)) { SH.A = L; if (SH.want && SH.L.h <= H) SH.want = 0; } else { sheetDrop(L); SH.A = sheetTex(SH.w, H); }
     if (SH.f2 && SH.f - SH.f2at > 300) { SH.f2.width = SH.f2.height = 1; SH.f2 = SH.c2 = null; } plan(); }
   /* a slot's picture on the canvas at once (its first frame, or the sheet was full the last time) */
-  function bring(s) { SH.st.direct++; const q = s.cur, W = q.W, H = q.H; guard(); if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, up(W, 128)); cv.height = Math.max(cv.height, up(H, 128)); } move(SH.A, q.x, q.y, W, H, null, 0, 0); }
+  function bring(s) { SH.st.direct++; const q = s.cur, W = q.W, H = q.H; guard(); if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, up(W, 128)); cv.height = Math.max(cv.height, up(H, 128)); } move(SH.A, q.x, q.y, W + 2, H + 2, null, 0, 0); /* v670: (with the clear pixels beside it: a smoothed copy reads them, a hair line of another picture showed at its edge) */ }
   function tock(turned) { if (SPARE.length && !LOADS()) unspare(); SH.on = false; SH.src = null; if (turned) stale(); }
   function lay(c, name, W, H, x0, y0, w, h, paint) { const s = SH.on && name ? place(name, W, H) : null;
-    if (!s) { guard(); if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, up(W, 128)); cv.height = Math.max(cv.height, up(H, 128)); } gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, cv.height - H, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, cv.height - H, W, H); paint(gl); c.drawImage(cv, 0, 0, W, H, x0, y0, w, h); return true; }
+    if (!s) { guard(); if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, up(W, 128)); cv.height = Math.max(cv.height, up(H, 128)); } gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, cv.height - H - 2, W + 2, H + 2); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, cv.height - H, W, H); paint(gl); c.drawImage(cv, 0, 0, W, H, x0, y0, w, h); return true; }
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); aim(s); paint(gl); gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); const q = s.cur; q.x0 = x0; q.y0 = y0; q.w = w; q.h = h;
     s.fresh = true; if (s.sf === SH.f && SH.src) { const p = s.shown, z = SH.T / p.T, X = SH.ex + (p.x0 - p.ex) * z, Y = SH.ey + (p.y0 - p.ey) * z, w1 = p.w * z, h1 = p.h * z; if (like(X, Y, w1, h1, x0, y0, w, h)) { SH.st.late++; c.drawImage(SH.src, p.x, p.y, p.W, p.H, X, Y, w1, h1); return true; } }
     bring(s); c.drawImage(cv, 0, 0, W, H, x0, y0, w, h); return true; }

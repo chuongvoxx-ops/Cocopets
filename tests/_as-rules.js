@@ -1,4 +1,4 @@
-// (v670 HD) Asmodeus's rules are the ones they were: 20g5 and the solver (02f6) of another commit and these, in the same made-up field with the same dice and the same clock (60 steps a second), every
+// (v671 HD) Asmodeus's rules are the ones they were: 20g5 and the solver (02f6) of another commit and these, in the same made-up field with the same dice and the same clock (60 steps a second), every
 // blow, stack of Venom Debt, detonation, pull, place and moment of the powers and of The Seventh Sin compared, number for number. In node, no picture.
 // usage: node tests/_as-rules.js [commit, origin/main]     STAGE=1: this one with the new stage of the ultimate on (an empty stand-in for it): it may only change what is seen
 const { execSync } = require('child_process'), fs = require('fs'), path = require('path'), root = path.resolve(__dirname, '..'), REF = process.argv[2] || 'origin/main';

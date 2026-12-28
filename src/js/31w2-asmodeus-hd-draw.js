@@ -1,4 +1,4 @@
-/* ---------- HD (v670) · ASMODEUS: the new body (31w1, HDAS) behind the old model's own door (02f6, ASMODEUS_GL), as 31u2 is behind GABRIEL_GL ----------
+/* ---------- HD (v671) · ASMODEUS: the new body (31w1, HDAS) behind the old model's own door (02f6, ASMODEUS_GL), as 31u2 is behind GABRIEL_GL ----------
    Everything that shows Asmodeus asks ASMODEUS_GL (AnimaArt, 20g5's fight, the Scorpio gate's boss, menus, cards, the Ascension); ASMODEUS_GL asks ASMODEUS_HD
    first and draws the old model when that says no: no WebGL2 or a software rasteriser (unless window.__AF_GL = 1), fewer effects, window.__HD = 0, a lost
    context, a model not made yet. The words are 31t2's: on, ready(lv), warm(who), release(who), jobs(who), draw(c, o), soon, keep, whole. ---------- */
