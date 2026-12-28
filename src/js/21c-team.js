@@ -8,7 +8,16 @@ function openRunTeam() {
   if (!st || !arc.open || arc.state !== 'play' || !arc.game || !arc.game.reparty) return;
   runTeam = true; arc.paused = true; document.body.classList.add('run-team'); sfx.boop();
   Object.keys(arc.keys).forEach(k => { arc.keys[k] = false; });
-  openTeam(st.uid);
+  openTeam(heroOn() ? null : st.uid);
+}
+/* v688 HERO: she has the first place in the party, always; the pets follow her */
+const HUID = 'hero-assassin', heroOn = () => typeof HERO !== 'undefined' && !!HERO && HERO.on();
+function partySlotsHTML(party, P) {
+  const H = heroOn(), room = H ? PARTY_MAX - 1 : PARTY_MAX;
+  const out = H ? [`<button class="pt-pet on lead hero${P.hero ? ' sel' : ''}" type="button" data-go="team-pick" data-uid="${HUID}" aria-pressed="${!!P.hero}" aria-label="Assassin, your main character"><span class="pt-art">${HERO.face()}</span><b>Assassin</b><small>Lv ${HERO.level()}</small><i class="pt-badge">YOU</i></button>`] : [];
+  party.forEach((p, i) => { const away = i >= room; out.push(`<button class="pt-pet on${p === st && !H ? ' lead' : ''}${p === P ? ' sel' : ''}${away ? ' away' : ''}" type="button" data-go="team-pick" data-uid="${p.uid}" data-dbl="${p.uid}" aria-pressed="${p === P}" aria-label="${esc(p.name)}${away ? ', waits: the party is full' : `, party member ${H ? i + 1 : i}`}"><span class="pt-art">${petSVG(formOf(p), { frame: 'fit' })}</span><b>${esc(p.name)}</b><small><em class="rx-el small tm-dot" style="--ec:${E8[petElement(p)].color}" title="${E8[petElement(p)].name}"><i></i></em>Lv ${p.dlv || 1}</small><i class="pt-badge">${away ? 'WAITS' : H ? i + 1 : p === st ? 'YOU' : i}</i></button>`); });
+  while (out.length < PARTY_MAX) out.push(`<div class="pt-pet empty"><span class="pt-art pt-empty">${ICON.sparkle}</span><b>Empty</b><small>add a pet</small></div>`);
+  return out;
 }
 function endRunTeam() {
   if (!runTeam) return; runTeam = false; document.body.classList.remove('run-team');
@@ -17,6 +26,7 @@ function endRunTeam() {
 }
 function teamPet() {
   if (!st) return null;
+  if (teamUid === HUID && heroOn() && hubArea === 'team') return HERO.rec();
   const p = teamUid ? (teamUid === st.uid ? st : (st.others || []).find(o => o.uid === teamUid)) : null;
   return p || st;
 }
@@ -32,8 +42,8 @@ const HUB_AREAS = [['team', 'Team'], ['card', 'Pet card'], ['pets', 'Collection'
 function openHub(area, uid) {
   if (!st) return;
   hubArea = HUB_AREAS.some(a => a[0] === area) ? area : 'team';
-  if (uid) teamUid = uid;
-  if (!teamUid || !(teamUid === st.uid || st.others.some(o => o.uid === teamUid))) teamUid = st.uid;
+  if (uid) teamUid = uid; else if (hubArea === 'team' && heroOn()) teamUid = HUID;
+  if (!teamUid || !((teamUid === HUID && heroOn()) || teamUid === st.uid || st.others.some(o => o.uid === teamUid))) teamUid = st.uid;
   openSheet('team', ''); renderTeam();
   clearInterval(sheetTimer); sheetTimer = setInterval(() => { if (sheetKind === 'team' && hubArea === 'card') renderCardLive(); }, 1000);
 }
@@ -48,20 +58,19 @@ const teamSlotHTML = (sl, a) => {
 function renderTeam() {
   if (sheetKind !== 'team' || !st) return;
   const P = teamPet(), party = partyPets(), inP = party.includes(P), lead = P === st, K = petKit(P), S = K.stats, el = petElement(P);
-  const full = party.length >= PARTY_MAX, area = hubArea;
+  const full = party.length >= (heroOn() ? PARTY_MAX - 1 : PARTY_MAX), area = hubArea;
   // the party: four places, the pet you play first (v460 META: double-tap one to play as it)
-  const slots = party.map((p, i) => `<button class="pt-pet on${p === st ? ' lead' : ''}${p === P ? ' sel' : ''}" type="button" data-go="team-pick" data-uid="${p.uid}" data-dbl="${p.uid}" aria-pressed="${p === P}" aria-label="${esc(p.name)}${p === st ? ', the pet you play' : `, party member ${i}. Double-tap to play as it`}"><span class="pt-art">${petSVG(formOf(p), { frame: 'fit' })}</span><b>${esc(p.name)}</b><small><em class="rx-el small tm-dot" style="--ec:${E8[petElement(p)].color}" title="${E8[petElement(p)].name}"><i></i></em>Lv ${p.dlv || 1}</small><i class="pt-badge">${p === st ? 'YOU' : i}</i></button>`);
-  while (slots.length < PARTY_MAX) slots.push(`<div class="pt-pet empty"><span class="pt-art pt-empty">${ICON.sparkle}</span><b>Empty</b><small>add a pet</small></div>`);
+  const slots = partySlotsHTML(party, P), H1 = heroOn();   /* v688 HERO */
   // every pet you have: tap to inspect it, double-tap to play as it (v460 META: data-dbl, 21e)
   const all = [{ p: st, i: -1 }].concat(st.others.map((p, i) => ({ p, i })));
-  const grid = pocketGridHTML(all, { cls: 'scroll team-grid' + (area === 'pets' ? ' hub-big' : ''), cur: p => p === P, on: p => party.includes(p), attr: p => `data-go="team-pick" data-uid="${p.uid}" data-dbl="${p.uid}" aria-pressed="${p === P}"`, badge: p => (p === st ? '<em class="pk-badge pk-you">YOU</em>' : party.includes(p) ? `<em class="pk-badge">P${party.indexOf(p)}</em>` : '') });
+  const grid = pocketGridHTML(all, { cls: 'scroll team-grid' + (area === 'pets' ? ' hub-big' : ''), cur: p => p === P, on: p => party.includes(p), attr: p => `data-go="team-pick" data-uid="${p.uid}" data-dbl="${p.uid}" aria-pressed="${p === P}"`, badge: p => (H1 && party.includes(p) ? `<em class="pk-badge">${party.indexOf(p) < PARTY_MAX - 1 ? `P${party.indexOf(p) + 1}` : 'WAITS'}</em>` : p === st ? '<em class="pk-badge pk-you">YOU</em>' : party.includes(p) ? `<em class="pk-badge">P${party.indexOf(p)}</em>` : '') });
   // what the chosen pet can do about the party
-  const partyBtn = lead ? `<span class="tm-tag">${ICON.star}You play ${esc(P.name)}</span>`
+  const partyBtn = lead ? `<span class="tm-tag">${ICON.star}${H1 ? 'Your first pet' : `You play ${esc(P.name)}`}</span>`
     : inP ? `<button class="btn small" type="button" data-go="team-party" data-uid="${P.uid}">Take out of the party</button>`
     : `<button class="btn small primary" type="button" data-go="team-party" data-uid="${P.uid}"${full ? ' aria-disabled="true"' : ''}>${full ? 'The party is full' : 'Add to the party'}</button>`;
   const leadBtn = lead ? '' : runTeam ? (inP ? `<button class="btn small" type="button" data-go="team-lead" data-uid="${P.uid}">${ICON.paw || ''}Lead the run as ${esc(P.name)}</button>` : '') : `<button class="btn small" type="button" data-go="team-lead" data-uid="${P.uid}">${ICON.paw || ''}Play as ${esc(P.name)}</button>`;
-  const status = lead ? 'The pet you play: it leads the party' : inP ? `In the party (P${party.indexOf(P)})` : 'Resting in the pocket';
-  const sel = `<div class="tm-sel">
+  const status = H1 && inP ? `In the party, behind the Assassin` : lead ? 'The pet you play: it leads the party' : inP ? `In the party (P${party.indexOf(P)})` : 'Resting in the pocket';
+  const sel = P.hero ? '' : `<div class="tm-sel">
         ${teamStageHTML(P, S.L)}
         <p class="tm-status">${status}</p>
         <div class="dp-stats"><span class="hp">HP <b>${S.hp}</b></span><span class="mp">MP <b>${S.mp}</b></span><span class="at">Power <b>${S.atk}</b></span></div>
@@ -70,10 +79,21 @@ function renderTeam() {
       </div>`;
   const tabs = `<div class="hub-tabs" role="tablist" aria-label="Pets and Team">${HUB_AREAS.map(([k, l]) => `<button class="hub-tab" role="tab" type="button" data-go="hub-tab" data-a="${k}" aria-selected="${area === k}">${k === 'team' ? ICON.team : k === 'card' ? ICON.card : ICON.sparkle}<span>${l}</span></button>`).join('')}</div>`;
   let body = '';
-  if (area === 'team') body = `<section class="dun-box team-panel">
-      <div class="mb-top"><h3 class="sec">Party</h3><span class="mono">${party.length}/${PARTY_MAX}</span></div>
+  if (P.hero) body = `<section class="dun-box team-panel">
+      <div class="mb-top"><h3 class="sec">Party</h3><span class="mono">${Math.min(PARTY_MAX, party.length + 1)}/${PARTY_MAX}</span></div>
       <div class="party-grid four">${slots.join('')}</div>
-      ${typeof HERO !== 'undefined' && HERO ? HERO.teamHTML() : '' /* v682 HERO */}
+      ${HERO.page(P, S, K)}
+      ${accRowHTML(P, { go: 'team-acc' })}
+      ${typeof wepRowHTML === 'function' ? wepRowHTML(P) : ''}
+      <h3 class="sec tm-sec">Anima</h3>
+      <div class="dp-slots">${animaChip('data-go="team-anima"')}</div>
+    </section>
+    <div class="mb-top tm-all"><h3 class="sec">All pets</h3><span class="mono">tap one to look at it</span></div>
+    ${grid}`;   // v688 HERO: her own page
+  else if (area === 'team') body = `<section class="dun-box team-panel">
+      <div class="mb-top"><h3 class="sec">Party</h3><span class="mono">${Math.min(PARTY_MAX, party.length + (H1 ? 1 : 0))}/${PARTY_MAX}</span></div>
+      <div class="party-grid four">${slots.join('')}</div>
+      ${party.length > PARTY_MAX - 1 && heroOn() ? `<p class="note">${esc(party[PARTY_MAX - 1].name)} waits: she takes three pets with her.</p>` : ''}
       ${sel}
       <h3 class="sec tm-sec">Abilities</h3>
       <div class="dp-slots">${SLOTS.map(sl => teamSlotHTML(sl, K.kit[sl])).join('')}${animaChip('data-go="team-anima"')}</div>
@@ -87,7 +107,7 @@ function renderTeam() {
     <div class="mb-top tm-all"><h3 class="sec">All pets</h3><span class="mono">tap: inspect · double-tap: play as</span></div>
     ${grid}`;
   else if (area === 'card') body = `<section class="dun-box team-panel">
-      <div class="mb-top"><h3 class="sec">Party</h3><span class="mono">${party.length}/${PARTY_MAX}</span></div>
+      <div class="mb-top"><h3 class="sec">Party</h3><span class="mono">${Math.min(PARTY_MAX, party.length + (H1 ? 1 : 0))}/${PARTY_MAX}</span></div>
       <div class="party-grid four">${slots.join('')}</div>
       ${sel}
     </section>
@@ -96,7 +116,7 @@ function renderTeam() {
     ${grid}
     ${typeof cardSettingsHTML === 'function' && !runTeam ? cardSettingsHTML(true) : ''}`;   // (not mid-run: Start over, moving the save and the benchmark are for home)
   else body = `<section class="dun-box team-panel">
-      <div class="mb-top"><h3 class="sec">Party</h3><span class="mono">${party.length}/${PARTY_MAX}</span></div>
+      <div class="mb-top"><h3 class="sec">Party</h3><span class="mono">${Math.min(PARTY_MAX, party.length + (H1 ? 1 : 0))}/${PARTY_MAX}</span></div>
       <div class="party-grid four">${slots.join('')}</div>
       ${hubPickHTML(P, partyBtn, leadBtn, status)}
     </section>
@@ -108,11 +128,11 @@ function renderTeam() {
     <p class="eyebrow">Pets &amp; Team · ${petCount()} pet${petCount() > 1 ? 's' : ''}</p><h2 class="title" id="sheetTitle">Pets &amp; Team</h2>
     ${runTeam ? '<p class="note tm-run"><b>The run is paused.</b> Change the party, abilities and accessories, or feed a pet to level it: close this sheet to carry on with the changes.</p>' : ''}
     ${tabs}
-    ${area === 'team' ? '<p class="note">Up to four pets climb the Tower together. Pick any pet to choose its abilities and accessories: what each one wears works for it whenever it fights, leader or not.</p>' : ''}
+    ${area === 'team' ? `<p class="note">${H1 ? 'The Assassin leads, and three pets go with her. Tap her or a pet to choose its moves and equipment.' : 'Up to four pets climb the Tower together. Pick any pet to choose its abilities and accessories: what each one wears works for it whenever it fights, leader or not.'}</p>` : ''}
     ${body}
     <div class="evo-actions"><button class="btn" type="button" data-go="team-anima">${ICON.star}Animas</button><button class="btn" type="button" data-go="team-cards">${ICON.cards || ICON.card}Card collection</button></div>`;
   sheetEl.scrollTop = keepY; { const gq = $('.team-grid', sheetEl); if (gq && gridY) gq.scrollTop = gridY; }
-  if (area !== 'pets') teamStageMount(P);   // (the live stage: its canvas moves into this render, 21d)
+  if (area !== 'pets' && !P.hero) teamStageMount(P);   // (the live stage: its canvas moves into this render, 21d)
   else if (typeof tsSleep === 'function') tsSleep();
 }
 /* the Collection area's inspector: the chosen pet small, with what can be done with it right here */
@@ -219,7 +239,7 @@ sheetEl.addEventListener('pointerup', e => {
    screen (the panels above it can change height), so the second tap of a double-tap lands on the same pet */
 function hubPick(el) {
   const uid = el.dataset.uid, box = el.closest('.party-grid') ? '.party-grid' : '.team-grid', y0 = el.getBoundingClientRect().top;
-  teamUid = uid; sfx.boop(); renderTeam();
+  teamUid = uid; if (uid === HUID) hubArea = 'team'; sfx.boop(); renderTeam();
   const n = $(`${box} [data-uid="${uid}"]`, sheetEl); if (!n) return;
   const sc = n.closest('.scroll'), dy = n.getBoundingClientRect().top - y0;
   if (Math.abs(dy) > 0.5) sheetEl.scrollTop += dy;

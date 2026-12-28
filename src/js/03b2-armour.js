@@ -82,11 +82,11 @@ function armLines(a) {
 }
 const armName = a => armIsSp(a) ? ACC_SPECIAL[a.sp].name : (ARM_BY_ID[a && a.d] || {}).name || 'Armour';   // (v596 AW: a seal's ring keeps its name)
 /* the pieces in the house, and who wears which */
-function armItemOf(p) {
+function armItemOf(p) { if (p && p.hero) return null;   /* v688 HERO: a job in place of armour */
   if (!p || !p.acc || !p.acc.armour || typeof st === 'undefined' || !st || !armOn(st) || !Array.isArray(st.arms)) return null;
   return st.arms.find(a => a.u === p.acc.armour) || null;
 }
-function armWearer(u) { if (typeof st === 'undefined' || !st) return null; return [st].concat(st.others || []).find(p => p.acc && p.acc.armour === u) || null; }
+function armWearer(u) { if (typeof st === 'undefined' || !st) return null; return [st].concat(st.others || [], (typeof HERO !== 'undefined' && HERO ? HERO.gear() : []) /* v688 HERO */).find(p => p.acc && p.acc.armour === u) || null; }
 /* ---- the save ---- */
 function cleanArms(list) {
   const seen = new Set();

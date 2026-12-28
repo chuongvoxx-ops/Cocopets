@@ -1771,3 +1771,35 @@ html.pgl svg[data-pgl]:not(.pgl-old) { opacity: 0 !important; }
 img[data-pthk] { animation: pthIn .17s ease-out; }
 img[data-pth]:not([src]) { visibility: hidden; }
 @keyframes pthIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* v688 HERO: the main character's page in Pets & Team */
+.hero-face{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}
+.pt-pet.hero{background:linear-gradient(180deg,#7A4FC0,#40246E);border-color:#FFD98A}
+.pt-pet.away{opacity:.5}
+.hr-card{position:relative;height:min(108vw,430px);border-radius:18px;overflow:hidden;border:2px solid rgba(255,217,138,.55);background:#231D40}
+.hr-art{width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block}
+.hr-card::after{content:"";position:absolute;inset:auto 0 0;height:42%;background:linear-gradient(180deg,rgba(20,12,40,0),rgba(20,12,40,.88));pointer-events:none}
+.hr-top{position:absolute;left:14px;bottom:12px;z-index:1;color:#FFFDF8;display:grid;gap:1px}
+.hr-top b{font-family:var(--f-display);font-size:26px;font-weight:400;line-height:1.1}
+.hr-top span{font-size:13px;color:#FFE3A8}
+.hr-lv{position:absolute;right:12px;bottom:14px;z-index:1;padding:5px 12px;border-radius:14px;background:rgba(20,12,40,.72);border:1.5px solid #FFD98A;color:#FFE9B8;font-size:13px}
+.hr-looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hr-look{display:grid;gap:3px;justify-items:center;padding:6px 6px 8px;border-radius:14px;border:2px solid rgba(255,255,255,.16);background:rgba(0,0,0,.22);color:#FFFDF8;cursor:pointer;min-width:0}
+.hr-look span{width:100%;aspect-ratio:1;display:block}
+.hr-look b{font-family:var(--f-display);font-weight:400;font-size:13px;line-height:1.15;text-align:center}
+.hr-look small{font-size:11px;color:#CFC6E0}
+.hr-look.on{border-color:#FFD98A;background:rgba(122,79,192,.45)}
+.hr-look[aria-disabled=true],.hr-mv[aria-disabled=true]{opacity:.45;cursor:default}
+.hr-slots{display:grid;gap:10px}
+.hr-slot{padding:10px;border-radius:16px;border:2px solid rgba(255,255,255,.16);background:rgba(0,0,0,.22);color:#FFFDF8}
+.hr-slot>small{font-size:11.5px;color:#CFC6E0}
+.hr-now{display:flex;align-items:center;gap:10px;margin:4px 0}
+.hr-now b{display:block;font-family:var(--f-display);font-weight:400;font-size:18px}
+.hr-now em{font-style:normal;font-size:12px;color:#8FC2FF}
+.hr-slot p{margin:4px 0 8px;font-size:12.5px;line-height:1.4;color:#D9D0F0}
+.hr-mvs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.hr-mv{min-height:44px;padding:6px 8px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:#332A58;color:#FFFDF8;font-family:var(--f-display);font-size:13.5px;cursor:pointer}
+.hr-mv.on{background:#6B46B0;border-color:#FFD98A}
+.hr-mv i{display:block;font-style:normal;font-size:11px;color:#CFC6E0}
+.hr-eq{align-items:center;margin-top:12px}
+.hr-job{--rc:#C9A2FF;--rd:#40246E}.hr-job .hero-face{border-radius:10px}

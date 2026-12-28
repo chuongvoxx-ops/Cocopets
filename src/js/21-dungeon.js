@@ -326,7 +326,7 @@ function feedPet(p, k) {
   sfx.yum(); if (lv) { sfx.sparkle(); toast(`${p.name} is level ${p.dlv}! (${before} → ${p.dlv})`); } else toast(`${p.name} ate the ${SNACKS[k].name.toLowerCase()}: +${fmtNum(fx)} XP`);
   saveSoon(); return true;
 }
-function petByUid(uid) { return st.uid === uid ? st : (st.others || []).find(o => o.uid === uid) || st; }
+function petByUid(uid) { if (uid === 'hero-assassin' && typeof HERO !== 'undefined' && HERO) return HERO.rec(); /* v688 */ return st.uid === uid ? st : (st.others || []).find(o => o.uid === uid) || st; }
 function bossCardRarity(n) {
   const t = n < 8 ? [['common', 62], ['rare', 32], ['epic', 6]] : n < 16 ? [['common', 38], ['rare', 44], ['epic', 15], ['legend', 3]] : [['rare', 55], ['epic', 35], ['legend', 10]];
   return wkeyR(Math.random, t);

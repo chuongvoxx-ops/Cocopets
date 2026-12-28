@@ -26,7 +26,7 @@ const DunWeapon = (() => {
     const rnd = () => Math.random();
     /* ---------------- equipment ---------------- */
     function equipFrom(p) {
-      const w = H.wep ? H.wep() : typeof wepOf === 'function' ? wepOf(p) : null, d = w ? WEP_BY_ID[w.d] : null;   // (H.wep: the training preview's fixed weapon)
+      const w = H.wep ? H.wep() : typeof wepOf === 'function' && !(p && p.hero) /* v688 HERO: what she carries gives its strength; the blades in her hands are her own */ ? wepOf(p) : null, d = w ? WEP_BY_ID[w.d] : null;   // (H.wep: the training preview's fixed weapon)
       if (S.w === w && S.pu === (p && p.uid)) return;
       if (d && d.f === 'an' && !AK && typeof ANKLETS_RT !== 'undefined') AK = ANKLETS_RT.make(akBundle());   // (v604 AK: the Anklets' runtime, made once)
       S.w = w; S.d = d; S.F = d ? WEP_FAM[d.f] : null; S.pu = p && p.uid; TR = (d && !H.noTraits && TRAITS[d.id]) || {}; resetChain('equip');   // (H.noTraits: the tests' plain chain)

@@ -273,7 +273,7 @@ function wepCostNext(w) { const n = wepNeedNext(w); return n ? n.coins : 0; }   
 function wepOf(p) { if (!p || !p.wep || typeof st === 'undefined' || !st || !Array.isArray(st.weps)) return null; return st.weps.find(w => w.u === p.wep) || null; }
 function wepAmp(p) { const w = wepOf(p); return Math.max(p && p.wepLeg > 0 ? p.wepLeg : 0, w ? wepAmpOf(w) : 0); }
 /* who carries a weapon, if anyone (the pet holds the one link) */
-function wepOwner(u) { if (typeof st === 'undefined' || !st) return null; return [st].concat(st.others || []).find(p => p.wep === u) || null; }
+function wepOwner(u) { if (typeof st === 'undefined' || !st) return null; return [st].concat(st.others || [], (typeof HERO !== 'undefined' && HERO ? HERO.gear() : []) /* v688 HERO */).find(p => p.wep === u) || null; }
 const wepPct = v => `${Math.round(v * 1000) / 10}%`.replace('.0%', '%');
 const wepName = w => { const d = wepDef(w); return d ? d.name : 'Weapon'; };
 const wepRankText = w => `+${w.k | 0}`;

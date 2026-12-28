@@ -1181,6 +1181,7 @@ const legLightPhase = (i, t) => i < 2 ? t * 1.6 + 0.6 + i * Math.PI : -t * 2.3 +
 /* ---------- the whole pet ----------
    petSVG(form, {eyes, mouth, brows, cheeks, cls, scale, dirt, static, frame:'room'|'fit', px}) */
 function petSVG(f, o) {
+  if (f && f.hero && typeof HERO !== 'undefined' && HERO) return HERO.face();   /* v688 HERO: her portrait */
   o = o || {};
   const id = 'pp' + (++SVGUID);
   const R = mulberry32(f.seed || 1);

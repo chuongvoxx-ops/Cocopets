@@ -116,7 +116,7 @@ function accStats(p) {
   return out;
 }
 /* who wears a piece, if anyone */
-function accWearer(u) { if (!st) return null; return [st].concat(st.others || []).find(p => p.acc && ACC_TYPES.some(t => p.acc[t] === u)) || null; }
+function accWearer(u) { if (!st) return null; return [st].concat(st.others || [], (typeof HERO !== 'undefined' && HERO ? HERO.gear() : []) /* v688 HERO */).find(p => p.acc && ACC_TYPES.some(t => p.acc[t] === u)) || null; }
 /* a short summary of a pet's accessory bonuses */
 function accSummary(p) {
   const A = accStats(p), out = [];

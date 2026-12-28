@@ -10,6 +10,7 @@ function accRowHTML(p, o) {
   const on = {}; accItemsOf(p).forEach(a => { on[a.t] = a; });
   const fresh = t => (st.accs || []).filter(a => a.t === t && a.nw).length, sum = accSummary(p);
   const tiles = ACC_TYPES.map(t => { const a = on[t], n = fresh(t);
+    if (t === 'ring' && p.hero) return HERO.jobSlot();   /* v688 HERO: her armour slot is her job */
     if (t === 'ring' && armOn(st)) return armSlotHTML(p, act);   // v591 AR: the Armour slot (03b2)
     return a ? `<button class="aslot r${a.r}" type="button" ${act} data-t="${t}" style="--rc:${ACC_R[a.r].c};--rd:${ACC_R[a.r].d}" aria-label="${accTabName(t)}: ${esc(accName(a))}, ${esc(accMainText(a))}"><span class="as-art">${accSVG(a)}</span><small>${accTabName(t)}</small><b>${esc(accMainText(a))}</b>${n ? `<i class="as-new">${n}</i>` : ''}</button>`
       : `<button class="aslot empty" type="button" ${act} data-t="${t}" aria-label="${accTabName(t)}: empty"><span class="as-art">${accSVG({ t, r: 0 }, { cls: 'acc-ghost' })}</span><small>${accTabName(t)}</small><b>${(st.accs || []).some(x => x.t === t && !accWearer(x.u)) ? 'Tap to wear' : 'Empty'}</b>${n ? `<i class="as-new">${n}</i>` : ''}</button>`; }).join('');
@@ -21,7 +22,7 @@ const accRank = a => a.r * 10 + (a.s[ACC_TYPE[a.t].main] || 0);
 function renderAccs() {
   if (sheetKind !== 'accs' || !st) return;
   if (!st.accs) st.accs = [];
-  const P = accPet();
+  const P = accPet(); if (P.hero && (accTab === 'armour' || accTab === 'ring')) accTab = 'bracelet';
   P.acc = cleanAccSlots(P.acc);
   if (armOn(st) && (accTab === 'ring' || accTab === 'armour')) { accTab = 'armour'; renderArmTab(P); return; }   // v591 AR (the Armour tab)
   if (accTab === 'armour') accTab = 'ring';
@@ -51,7 +52,7 @@ function renderAccs() {
   const grid = mine.map(a => { const w = accWearer(a.u), R = ACC_R[a.r]; return `<button class="acc-tile r${a.r}${sel && a.u === sel.u ? ' cur' : ''}" type="button" data-go="acc-pick" data-u="${a.u}" style="--rc:${R.c};--rd:${R.d}" aria-pressed="${!!(sel && a.u === sel.u)}" aria-label="${R.name} ${esc(accName(a))}, ${esc(accMainText(a))}${w ? `, worn by ${esc(w.name)}` : ''}"><span class="at-art">${accSVG(a)}</span><b>${esc(accMainText(a).replace(/ (Power|HP|MP)$/, ''))}</b><small>${R.name}</small>${w ? `<i class="at-who${w === P ? ' me' : ''}">${w === P ? 'ON' : esc(w.name.slice(0, 7))}</i>` : a.nw ? '<i class="at-new">NEW</i>' : ''}</button>`; }).join('');
   const low = all.filter(a => a.r <= 1 && !accWearer(a.u)), lowC = low.reduce((n, a) => n + ACC_R[a.r].scrap, 0), lowS = low.reduce((n, a) => n + accScrapOf(a), 0);   // (v480 SY: lowS, the scrap)
   // every pet can be dressed from here, without changing which one you play: the party first, then the rest
-  const party = partyPets(), pets = party.concat(st.others.filter(p => !party.includes(p)));
+  const party = partyPets(), pets = (typeof HERO !== 'undefined' && HERO ? HERO.gear() : []).concat(party)/* v688 HERO */.concat(st.others.filter(p => !party.includes(p)));
   const strip = pets.length > 1 ? `<div class="acc-pets">${pets.map(p => { const n = accItemsOf(p).length, on = p === P; return `<button class="acc-pet${on ? ' on' : ''}${party.includes(p) ? ' party' : ''}" type="button" ${on ? 'aria-current="true"' : `data-go="acc-who" data-uid="${p.uid}"`} aria-label="Dress ${esc(p.name)}${n ? `, wearing ${n}` : ''}"><span>${petSVG(formOf(p), { frame: 'fit' })}</span><small>${esc(p.name)}</small>${n ? `<i class="ap-n">${n}</i>` : ''}</button>`; }).join('')}</div>` : '';
   sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>
     ${accFrom === 'team' ? `<button class="btn small team-back" type="button" data-go="team">${ICON.back || ''}Team</button>` : ''}
@@ -114,7 +115,7 @@ function armSlotHTML(p, act) {
   return `<button class="aslot arm-slot r${a.r}" type="button" ${act} data-t="armour" style="--rc:${R.c};--rd:${R.d}" aria-label="Armour: ${esc(armName(a))}, ${R.name}, ${esc(main)}"><span class="as-art arm-art">${armArtOf(a)}</span><small>Armour</small><b>${esc(main)}</b></button>`;
 }
 const armGhostSVG = () => `<svg viewBox="0 0 64 64" aria-hidden="true" class="acc-ghost"><path d="M8 26Q32 16 56 26L52 44Q32 56 12 44Z" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.4)" stroke-width="2.4" stroke-linejoin="round"/><path d="M32 27l6 7-6 9-6-9z" fill="rgba(255,255,255,.3)"/></svg>`;
-function armTabBtn(P, on) { const a = armItemOf(P); return `<button class="ctab" role="tab" type="button" data-go="acc-tab" data-t="armour" aria-selected="${!!on}"><small>Armour</small><b>${a ? esc(armName(a)) : 'Empty'}</b></button>`; }
+function armTabBtn(P, on) { if (P.hero) return ''; const a = armItemOf(P); return `<button class="ctab" role="tab" type="button" data-go="acc-tab" data-t="armour" aria-selected="${!!on}"><small>Armour</small><b>${a ? esc(armName(a)) : 'Empty'}</b></button>`; }
 function armEquipUI(u) {
   const P = accPet(), r = armEquip(P, u); if (!r) return;
   armPreview(null); accSel = null; sfx.sparkle(); toast(`${P.name} wears ${armName(r.a)}${r.from ? ` (from ${r.from.name})` : ''}: ${armLines(r.a).join(', ')}`); saveSoon(); renderAccs(); renderDungeon();
@@ -251,7 +252,7 @@ function renderHgTab(P) {
   const grid = mine.map(a => { const w = accWearer(a.u), R = ACC_R[a.r], cur = show && a.u === show.u; return `<button class="acc-tile r${a.r}${cur ? ' cur' : ''}" type="button" data-go="acc-pick" data-u="${a.u}" style="--rc:${R.c};--rd:${R.d}" aria-pressed="${!!cur}" aria-label="Preview ${R.name} ${esc(accName(a))}, ${esc(accMainText(a))}${w ? `, worn by ${esc(w.name)}` : ''}"><span class="at-art">${accSVG(a)}</span><b>${esc(accMainText(a).replace(/ (Power|HP|MP)$/, ''))}</b><small>${R.name}</small>${w ? `<i class="at-who${w === P ? ' me' : ''}">${w === P ? 'ON' : esc(w.name.slice(0, 7))}</i>` : a.nw ? '<i class="at-new">NEW</i>' : ''}</button>`; }).join('');
   const gallery = HG_DEV ? `<p class="eyebrow hg-dev-h">Development gallery · all ${HG_ALL.length} designs · nothing is given</p><div class="acc-grid hg-dev">${HG_ALL.map(D => { const R = ACC_R[D.r], cur = devD === D; return `<button class="acc-tile r${D.r}${cur ? ' cur' : ''}" type="button" data-go="hg-dev" data-d="${D.id}" style="--rc:${R.c};--rd:${R.d}" aria-pressed="${cur}" aria-label="Try on ${esc(D.name)} (${R.name})"><span class="at-art">${hgSVG(D.id, '', D.r)}</span><b>${D.code || D.id}</b><small>${R.name}</small></button>`; }).join('')}</div>` : '';
   const low = all.filter(a => a.r <= 1 && !accWearer(a.u)), lowC = low.reduce((n, a) => n + ACC_R[a.r].scrap, 0), lowS = low.reduce((n, a) => n + accScrapOf(a), 0);
-  const party = partyPets(), pets = party.concat(st.others.filter(p => !party.includes(p)));
+  const party = partyPets(), pets = (typeof HERO !== 'undefined' && HERO ? HERO.gear() : []).concat(party)/* v688 HERO */.concat(st.others.filter(p => !party.includes(p)));
   const strip = pets.length > 1 ? `<div class="acc-pets">${pets.map(p => { const n = accItemsOf(p).length + (typeof armItemOf === 'function' && armItemOf(p) ? 1 : 0), on = p === P; return `<button class="acc-pet${on ? ' on' : ''}${party.includes(p) ? ' party' : ''}" type="button" ${on ? 'aria-current="true"' : `data-go="acc-who" data-uid="${p.uid}"`} aria-label="Dress ${esc(p.name)}${n ? `, wearing ${n}` : ''}"><span>${petSVG(formOf(p), { frame: 'fit' })}</span><small>${esc(p.name)}</small>${n ? `<i class="ap-n">${n}</i>` : ''}</button>`; }).join('')}</div>` : '';
   const tabs = `${armOn(st) ? armTabBtn(P, false) : ''}${ACC_TYPES.filter(k => !(k === 'ring' && armOn(st))).map(k => { const a = P.acc[k] ? all.find(x => x.u === P.acc[k]) : null; return `<button class="ctab" role="tab" type="button" data-go="acc-tab" data-t="${k}" aria-selected="${k === t}"><small>${accTabName(k)}</small><b>${a ? esc(accMainText(a)) : 'Empty'}</b></button>`; }).join('')}`;
   const keep = sheetEl.querySelector('.arm-stage');
