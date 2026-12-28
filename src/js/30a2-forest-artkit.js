@@ -258,19 +258,25 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
   const progs = {};
   /* v664 HD dress(range, { lib, n, size, tex, relief }): what a range brings beside its materials. lib: GLSL of its own, before them; tex: GLSL with `vec4 sheet(int layer, vec2 u)`, n layers of size x size painted ONCE by the GPU
      when the range's programs are first asked for (u 0..1, they must meet at their edges; mip levels are made), which its materials read as `texture(uTx, vec3(u, layer))` in place of noise worked out at every pixel of every frame;
+     img (v684): [picture, ...] (data addresses) in place of `tex`: painted pictures, a layer each;
      relief: its pictures may be asked for with o.relief (live: the resolve pass that darkens what lies behind an edge and lights the edge itself) */
-  const DRESS = {}; const dress = (r, o) => { DRESS[r] = Object.assign({ n: 0, size: 512, lib: '', tex: '', T: null, P: null, gen: 0 }, o); }; let TXB = 0;
+  const DRESS = {}; const dress = (r, o) => { DRESS[r] = Object.assign({ n: o.img ? o.img.length : 0, size: 512, lib: '', tex: '', T: null, P: null, gen: 0 }, o); }; let TXB = 0;
   const FS_SHEET = q => `#version 300 es
 precision highp float; precision highp int; in vec2 vT; out vec4 o; uniform float uZ;
 ${LIB}${q.tex}
 void main(){ o=clamp(sheet(int(uZ+.5),vT),0.,1.); }`;
   /* the sheets of a range: true when they are there (a layer a call unless wait) */
-  function sheets(r, wait) { const q = DRESS[r]; if (!q || !q.n) return true; if (q.gen === gen && q.T && q.done >= q.n) return true; if (!q.P || q.P.gen !== gen) { q.P = link(VS_Q, FS_SHEET(q), r + ' sheets'); q.P.gen = gen; }
+  function sheets(r, wait) { const q = DRESS[r]; if (!q || !q.n) return true; if (q.gen === gen && q.T && q.done >= q.n) return true; if (q.img) return pictures(q); if (!q.P || q.P.gen !== gen) { q.P = link(VS_Q, FS_SHEET(q), r + ' sheets'); q.P.gen = gen; }
     if (!q.P.u) { if (q.P.bad) return false; if (!wait && PAR && !gl.getProgramParameter(q.P.p, PAR.COMPLETION_STATUS_KHR)) return false; if (!fin(q.P)) return false; }
     if (q.gen !== gen || !q.T) { q.gen = gen; q.done = 0; const t = q.T = gl.createTexture(), lv = Math.floor(Math.log2(q.size)) + 1; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, lv, gl.RGBA8, q.size, q.size, q.n); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v); q.bytes = Math.round(q.size * q.size * q.n * 4 * 1.334); TXB += q.bytes; }
     const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true); gl.useProgram(q.P.p); gl.bindVertexArray(qvao); gl.viewport(0, 0, q.size, q.size);
     do { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, q.T, 0, q.done); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); gl.uniform1f(q.P.u.uZ, q.done); gl.drawArrays(gl.TRIANGLES, 0, 3); q.done++; } while (wait && q.done < q.n); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.bindVertexArray(null);
     if (q.done >= q.n) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D_ARRAY, q.T); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.deleteProgram(q.P.p); q.P = { gen, p: null, u: {}, kept: 1 }; return true; } return false; }
+  /* v684: the same out of painted pictures: false while they are being read */
+  function pictures(q) { if (!q.pix) { if (!q.load) { q.load = 1; Promise.all(q.img.map(src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('sheet picture')); i.src = src; }))).then(a => { q.pix = a; }, e => { q.load = 0; S.why = String(e && e.message || e); }); } return false; }
+    q.gen = gen; const t = q.T = gl.createTexture(), lv = Math.floor(Math.log2(q.size)) + 1; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, lv, gl.RGBA8, q.size, q.size, q.n); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
+    const st = [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, gl.UNPACK_COLORSPACE_CONVERSION_WEBGL].map(k => [k, gl.getParameter(k)]); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); q.pix.forEach((p, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, q.size, q.size, 1, gl.RGBA, gl.UNSIGNED_BYTE, p)); for (const [k, v] of st) gl.pixelStorei(k, v);
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY); q.bytes = Math.round(q.size * q.size * q.n * 4 * 1.334); TXB += q.bytes; q.done = q.n; return true; }
   function sheetsFree(r) { const q = DRESS[r]; if (q && q.T) { if (q.gen === gen && gl && !lost) gl.deleteTexture(q.T); if (q.bytes) TXB -= q.bytes; q.T = null; q.bytes = 0; q.done = 0; q.P = null; } }
   const core = (id, n, g, v) => mat(id, { n, g, v });
   core(0, 'plain', `s.ro=.8;`);
