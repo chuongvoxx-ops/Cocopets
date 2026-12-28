@@ -276,15 +276,20 @@ const ABADDON_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Abaddon GL: ' + String(e && e.message || e)); } catch (e2) {} };
   const flag = k => { try { return typeof window !== 'undefined' ? window[k] : null; } catch (e) { return null; } };
-  function usable() {
+  /* v669 HD: the new body (31v2, ABADDON_HD) stands before this one wherever it can be drawn; null: this model, as ever */
+  const HDX = () => { const h = typeof ABADDON_HD !== 'undefined' ? ABADDON_HD : null; return h && h.on() ? h : null; };
+  function usable() { return !!HDX() || usable0(); }
+  function usable0() {
     if (NOGL || (RETRY && nowMs() < RETRY) || flag('__AB_GL') === 0 || typeof GLM === 'undefined' || !GLM.ok()) return false;
     if (GLM.soft && !(flag('__AB_GL') === 1 || flag('__NG_GL') === 1)) return false;
     return true;
   }
   /* idle-time preparation: the meshes in small slices, then one tiny render uploads them and compiles the shader */
   let IDLE = 0;
-  function warm() {
-    if (!usable()) return false; const d = data(); if (d.up || IDLE) return true; IDLE = 1;
+  /* (a name: wanted by a fight; no name: the old meshes) */
+  function warm(who) { const h = who ? HDX() : null; if (h && h.warm(who)) return true; return warm0(); }
+  function warm0() {
+    if (!usable0()) return false; const d = data(); if (d.up || IDLE) return true; IDLE = 1;
     const go = () => { const run = ms => { try { if (!step(ms)) return go(); if (!d.up) upload(); } catch (e) { fail(e); } IDLE = 0; };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(dl => run(dl.didTimeout ? 3 : Math.max(1, Math.min(8, dl.timeRemaining() - 1))), { timeout: 200 }); else setTimeout(() => run(3), 30); };
     go(); return true;
@@ -294,7 +299,7 @@ const ABADDON_GL = (() => {
     eachMesh(mesh => items.push({ mesh, R0: new Float32Array([0.001, 0, 0]), R1: new Float32Array([0, 0.001, 0]), R2: new Float32Array([0, 0, 0.001]), T: new Float32Array(3), alpha: 1, glow: 0, kind: 0, wear: 1 }));
     GLM.render(4, 4, { px: [1, 0, 0], py: [0, 1, 0], pd: [0, 0, 1], cl: [1, 0, 1, 0], v: [0, 0, 1], lk: [0, 0, 1], ls: [0, 0, 1], lr: [1, 0, 0], up: [0, 0, 1], low: lowFx(), t: 0 }, items); d.up = true; }
   /* ready now: build what is left at once (a menu portrait wants it this frame) */
-  function ensure() { if (!usable()) return false; const d = data(); if (!d.ready) { try { step(1e9); } catch (e) { fail(e); return false; } } return d.ready; }
+  function ensure() { if (!usable0()) return false; const d = data(); if (!d.ready) { try { step(1e9); } catch (e) { fail(e); return false; } } return d.ready; }
 
   /* ================= the pose ================= */
   /* the resting pose of a form at time t: unfolded by its form, breathing, its rings turning, its claws flexing */
@@ -361,7 +366,7 @@ const ABADDON_GL = (() => {
      ink (outline; default on), inst (an object to keep its springs on), dt. Returns screen points ({ heart, eye, head, halo,
      clawL, clawR (each { base, tip, edge: [[x, y] ...] }), wingTips, tenTips, bb, unit, heartR }) or null when it cannot draw */
   function draw(c, o) {
-    const d = data(); if (!d.ready || NOGL) return null;
+    { const h = HDX(), r = h ? h.draw(c, o) : null; if (r) return r; } /* v669 HD */ if (!usable0()) return null; const d = data(); if (!d.ready || NOGL) return null;
     try {
       const P = o.P || idlePose(o.k || 3, o.t || 0), k = P.k || o.k || 3, t = P.t || 0, s = o.scale || 1, sw = WS * s, K = o.K, kk = K / WS, X0 = o.X, Y0 = o.Y, M = D.M;
       const LF = life(P);   // (v420 AP: its life, laid over the pose)
@@ -491,12 +496,12 @@ const ABADDON_GL = (() => {
   /* AnimaArt's route: an Anima at (x, y) (its feet), size px tall, at time t (menus, stills, the summon button, the fight).
      o.abP (a pose from the fight) or the form's idle; o.flip / o.fk turn it a little toward its heading. True when drawn */
   function drawAnima(c, k, x, y, size, t, o) {
-    o = o || {}; if (!ensure()) return false;
-    const ip = o.inst && o.inst.abP, P = o.abP || ip || idlePose(k, t), fk = o.fk != null ? o.fk : o.flip ? -1 : 1; if (!o.abP && !ip) P.yaw = fk * -0.12;
+    o = o || {}; const ip = o.inst && o.inst.abP, P = o.abP || ip || idlePose(k, t), fk = o.fk != null ? o.fk : o.flip ? -1 : 1; if (!o.abP && !ip) P.yaw = fk * -0.12;
     const K = size / (k === 1 ? 8.6 : k === 2 ? 10.4 : 11.6);   // (px a model unit: each form fills about `size`)
-    const r = draw(c, { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha, inst: o.inst });
+    const Q0 = { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha, inst: o.inst, live: o.live }, h1 = HDX(), rh = h1 ? h1.draw(c, Q0) : null; if (!rh && !ensure()) return false;   /* v669 HD */
+    const r = rh || draw(c, { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha, inst: o.inst });
     if (o.out) o.out.r = r; if (o.inst && ip) o.inst.abOut = { r };
-    if (r && !ip && !o.abP && o.light !== false && size >= 60) heartLight(c, r, P, o.alpha == null ? 1 : o.alpha);   // (v420 AP: the Heart's glow in the menus too; in a fight 20g2's bodyLight lays it)
+    if (r && !r.hd && !ip && !o.abP && o.light !== false && size >= 60) heartLight(c, r, P, o.alpha == null ? 1 : o.alpha);   // (v420 AP: the Heart's glow in the menus too; in a fight 20g2's bodyLight lays it)
     return !!r;
   }
   /* (v420 AP) the Lunar Heart's light on the shared GPU painter (FGFX kind 132: core, limb, water-light, feathered bloom, pulse),
@@ -535,8 +540,9 @@ const ABADDON_GL = (() => {
       if (e.m === 'helix') { const r = e.r, h = Math.max(1, e.h), cp = Math.cos(e.ph), sp = Math.sin(e.ph); put(M.helix, [[r * cp, r * sp * 0.55, -r * sp * 0.3], [-r * sp, r * cp * 0.55, r * cp * 0.3], [0, -h, 0]], [e.X, e.Y, 0], e.a, 0.5, 0, e.i || 0); box(e.X, e.Y - h / 2, Math.max(r, h / 2) + 4); }
       else if (e.m === 'canopy') { const r = e.r; put(M.canopy, [[r, 0, 0], [0, r * 0.5, r * 0.4], [0, r * 0.55, 0]], [e.X, e.Y, -40], e.a, 0.6, 0, 3); box(e.X, e.Y, r + 4); }
       else { const r = e.r; put(M.orb, [[r, 0, 0], [0, 0, r], [0, -r, 0]], [e.X, e.Y, 60], e.a, 1.2, 0, 5); box(e.X, e.Y, r + 4); } }); }
-  if (typeof window !== 'undefined') setTimeout(() => { try { warm(); } catch (e) {} }, 1200);   // (prepared at load, in idle time)
-  function release() { if (!D || !D.M) return 0; let n = 0; eachMesh(m => { if (m && m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }); D.up = false; return n; }   /* v651: its GPU buffers let go (the arrays stay: the next draw or warm sends them again) */
-  return { release, usable, warm, ensure, step, draw, drawAnima, idlePose, life /* v420 AP */, heartLight /* v420 AP */, springs, drawParts, drawSea, profile, RES, ready: () => !!(D && D.ready), get up() { return !!(D && D.up); }, STATS, RINGS, MT, WS, get nv() { return D ? D.nv : 0; }, get off() { return NOGL; } };
+  if (typeof window !== 'undefined') setTimeout(() => { try { if (!HDX()) warm0(); } catch (e) {} }, 1200);   // (prepared at load, in idle time)
+  function release(who) { if (who && typeof ABADDON_HD !== 'undefined' && ABADDON_HD) ABADDON_HD.release(who); return release0(); }
+  function release0() { if (!D || !D.M) return 0; let n = 0; eachMesh(m => { if (m && m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }); D.up = false; return n; }   /* v651: its GPU buffers let go (the arrays stay: the next draw or warm sends them again) */
+  return { release, get hd() { return !!HDX(); }, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v669 HD: for a loading screen */, usable, warm, ensure, step, draw, drawAnima, idlePose, life /* v420 AP */, heartLight /* v420 AP */, springs, drawParts, drawSea, profile, RES, ready: () => !!(D && D.ready), get up() { return !!(D && D.up); }, STATS, RINGS, MT, WS, get nv() { return D ? D.nv : 0; }, get off() { return NOGL; } };
 })();
 if (typeof self !== 'undefined') self.ABADDON_GL = ABADDON_GL;

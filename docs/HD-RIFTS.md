@@ -151,7 +151,16 @@ The Gemini Anima made anew from the user's concept sheet (it stays out of the re
 | Surface | `AF_ART.dress(range, { lib, n, size, tex, relief })` (30a2): a range's own helpers in GLSL and n sheets of its own painted once on the GPU (his six of 384: glaze, goldsmith's drawing, hide, beaten gold, broken glass, horn; 4.7 MB with mipmaps, `mem().sheets`), and a resolve pass of its own that darkens hollows and lights edges (`live({ relief })`). A range that does not ask for it draws as before |
 | The Book of Two Heavens | 31t5-raziel-book-film.js (`RAZIEL_FILM`: how he and the two dragons of the element move; no picture), 31t6-raziel-book-make.js (`RAZIEL_LEAVES`: the round floor, the great rings, the dragons painted from his own heads and necks), 31t7-raziel-book-play.js (`RAZIEL_BOOK`: the stage; 20g6b keeps every rule and only begins and steps it) |
 
-## Asmodeus (v669)
+## Abaddon (v669)
+The Cancer Anima made anew from the user's concept sheet (it stays out of the repo). Same moves, numbers and timings (`tests/_ab-rules.js`, `STAGE=1`). Without WebGL2, with `lowFx` or `__HD = 0` the old body (02f3) and its painter draw.
+| Part | Files |
+|---|---|
+| Body | 31v1-abaddon-hd.js (`HDAB`, materials `abaddon` 3440-3479; 278k triangles in menus, 72k in fights), 31v2-abaddon-hd-draw.js (`ABADDON_HD`) |
+| Light | 31v3-abaddon-hd-pen.js (`ABADDON_PEN`: hue 0 tide, .5 moonlight, 1 violet, 2 gold), 31v4-abaddon-hd-fx.js (`ABADDON_FX`: 20g2's records drawn) |
+| The Ninth Tide | 31v5-abaddon-tide-film.js (`ABADDON_FILM`: how he and the stage move; no picture), 31v6-abaddon-tide-play.js (`ABADDON_SEA`: sky, moon, sea, ruins, falls, him from a texture; `covers` is 1 only while sea and sky hide the place whole) |
+| The gate | 31v7-abaddon-gate-hd.js (`ABADDON_GATE`: the boss's tells and his Ninth Tide with the pockets; 20o2 asks it) |
+
+## Asmodeus (v670)
 The Scorpio Anima, after the user's sheet (not in the repo; the title in the game stays "The Fester"). Rules untouched: `node tests/_as-rules.js` (27 situations against origin/main; `STAGE=1` with the new ultimate's stage).
 - `31w1` the body (`HDAS`): obsidian and old gold, a porcelain mask, the Crucible (a sphere of venom), six legs, seven tails of 13 drums with a blade of venom crystal, a train of silk. 441k triangles in the menu, 46k in a fight, 225k in the ultimate (a third shape, `near()`; let go afterwards).
 - `31w2` the door (`ASMODEUS_HD`), `31w3` the light (`ASMODEUS_PEN`: two programs, light and heavens, as Raziel's), `31w4` the powers (`ASMODEUS_FX`), `31w5` the film's motion, `31w6` its models (nave, rose of seven petals, near pier, censer: painted once into TB, 2048 x 1024), `31w7` the stage (`ASMODEUS_SIN`).

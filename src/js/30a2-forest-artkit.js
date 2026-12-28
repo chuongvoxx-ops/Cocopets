@@ -45,7 +45,8 @@ var AF_ART = (() => {
     RIFT_IDS = 300; for (const [r, at] of [['bel', 300], ['gar', 800] /* v649 HD: Rift 2 */, ['dun', 1050] /* v650 HD: Rift 3 */, ['sep', 1300] /* v653 HD: Rift 4 */]) for (const [n, a, b] of [['world', 0, 39], ['props', 40, 99], ['mech', 100, 139], ['mons', 140, 179], ['boss1', 180, 214], ['boss2', 215, 249]]) RANGES.push([at + a, at + b, r + n]);
   RANGES.push([3600, 3639, 'samael']);   /* v646 HD: the Aries Anima (31s1): made only when he is there */
   RANGES.push([3520, 3559, 'gabrielfx'], [3560, 3599, 'gabriel']);   /* v666 HD: the Virgo Anima (31u1) and the light of the powers (31u4) */
-  RANGES.push([4770, 4809, 'asmodeus'], [4810, 4849, 'asmodeusfx']);   /* v669 HD: the Scorpio Anima (31w1) and the light of the powers (31w3) */
+  RANGES.push([3440, 3479, 'abaddon'], [3480, 3519, 'abaddonfx']);   /* v669 HD: the Cancer Anima (31v1) and the light of his powers (31v4) */
+  RANGES.push([4770, 4809, 'asmodeus'], [4810, 4849, 'asmodeusfx']);   /* v670 HD: the Scorpio Anima (31w1) and the light of the powers (31w3) */
   RANGES.push([3640, 3679, 'raziel']);   /* v664 HD: the Gemini Anima (31t1) and his effects (31t3) */
   RANGES.push([3700, 3739, 'earthgh'], [3740, 3779, 'earthmh'], [3780, 3819, 'earthcc']);   /* v647 HD: the Earth skills God's Hand, Mercury's Hammer, Crystal Coronation (32a..32d, docs/EARTH-HD.md): each made only for a pet that wears it */
   RANGES.push([3820, 3859, 'garpavo']);   /* v649 HD: Pavonis the Stained Star, the Glassless Conservatory's guard (339c): made only for that stage */
@@ -249,7 +250,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
 
   /* ======================= the core materials 0..39 (anyone may use them; the vertex colour is the base tint) ======================= */
   const MAT = new Map();
-  function mat(id, o) { if (!(id >= 0 && id < 4900 /* v669: Asmodeus 4770-4849; v654: Rift 5 4320-4689; v653: Rift 4's guards 4200-4319; v651 (4100 before): reactions 4100-4139 (36a), ground zones 4140-4179 (36b), Exodus 4180-4199 */) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
+  function mat(id, o) { if (!(id >= 0 && id < 4900 /* v670: Asmodeus 4770-4849; v654: Rift 5 4320-4689; v653: Rift 4's guards 4200-4319; v651 (4100 before): reactions 4100-4139 (36a), ground zones 4140-4179 (36b), Exodus 4180-4199 */) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
   const rangeOf = id => { for (const r of RANGES) if (id >= r[0] && id <= r[1]) return r[2]; return 'core'; };
   const progs = {};
   /* v664 HD dress(range, { lib, n, size, tex, relief }): what a range brings beside its materials. lib: GLSL of its own, before them; tex: GLSL with `vec4 sheet(int layer, vec2 u)`, n layers of size x size painted ONCE by the GPU

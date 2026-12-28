@@ -206,7 +206,7 @@ const AnimaPortrait = (() => {
         return { fy: h * 0.83, light: '#FFC24D', grade: ['#FFB347', 0.14] };
       }, front(c, w, h, k, R) { particles(c, w, h, 30 + k * 12, R, 'ember', ['#FFE9A8', '#FFC24D', '#FF9A3D'], { s: 0.8 }); } },
     // Asmodeus
-    scorpio: { back(c, w, h, k, R) {   // v669 HD: the sheet's place: a violet night, the blood moon in its astrolabe, ruined spires in the mist, black water that holds it all
+    scorpio: { back(c, w, h, k, R) {   // v670 HD: the sheet's place: a violet night, the blood moon in its astrolabe, ruined spires in the mist, black water that holds it all
         const hz = h * 0.80, u = w / 300, mx = w * 0.60, my = h * 0.27, mr = w * 0.235, dark = k === 3;
         sky(c, w, h, [[0, '#080412'], [0.30, '#1C0A30'], [0.58, '#4A1650'], [0.74, '#7A2458'], [0.80, '#8A2A5A'], [1, '#0A0208']]);
         nebula(c, w * 0.45, h * 0.30, w * 0.75, h * 0.24, ['#6A2A9A', '#8A2A7A', '#4A1470', '#B0305A'], 26, R, 0.11 + k * 0.03); stars(c, w, h, 60, R, { y1: 0.5, glow: '#FFD0E0' });
@@ -348,7 +348,7 @@ const AnimaPortrait = (() => {
   /* v646 HD: Samael's new body (31s2) is made in idle slices. A picture asked for before he is ready is his scene without him (the icon: an ember's glow);
      when he is, every <img> that shows the stand-in gets the finished picture, one a moment, and fades in */
   const LATE = new Map(); let filling = false;
-  const hdOf = id => (id === 'aries' && typeof SAMAEL_HD !== 'undefined' ? SAMAEL_HD : id === 'pisces' && typeof LEVI_HD !== 'undefined' ? LEVI_HD : id === 'gemini' && typeof RAZIEL_HD !== 'undefined' ? RAZIEL_HD /* v664 HD */ : id === 'virgo' && typeof GABRIEL_HD !== 'undefined' ? GABRIEL_HD /* v666 HD */ : id === 'scorpio' && typeof ASMODEUS_HD !== 'undefined' ? ASMODEUS_HD /* v669 HD */ : null);   /* v650 HD: Leviathan (35b) the same way */
+  const hdOf = id => (id === 'aries' && typeof SAMAEL_HD !== 'undefined' ? SAMAEL_HD : id === 'pisces' && typeof LEVI_HD !== 'undefined' ? LEVI_HD : id === 'gemini' && typeof RAZIEL_HD !== 'undefined' ? RAZIEL_HD /* v664 HD */ : id === 'virgo' && typeof GABRIEL_HD !== 'undefined' ? GABRIEL_HD /* v666 HD */ : id === 'cancer' && typeof ABADDON_HD !== 'undefined' ? ABADDON_HD /* v669 HD */ : id === 'scorpio' && typeof ASMODEUS_HD !== 'undefined' ? ASMODEUS_HD /* v670 HD */ : null);   /* v650 HD: Leviathan (35b) the same way */
   const late = id => { const h = !filling && hdOf(id); return !!h && h.on() && !h.ready(1); };
   function fill(id) { let e = null; for (const q of LATE) if (q[1].id === id) { e = q; break; } if (!e) return; LATE.delete(e[0]); let u = null; filling = true; try { u = e[1](); } catch (q) {} filling = false;
     if (u) for (const im of document.querySelectorAll('img')) if (im.src === e[0]) { im.src = u; try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) im.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' }); } catch (q) {} } setTimeout(() => fill(id), 40); }

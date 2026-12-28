@@ -1,4 +1,4 @@
-/* ---------- HD (v669) · ASMODEUS, THE FESTER: a new body for the Scorpio Anima on the forest's art kit ----------
+/* ---------- HD (v670) · ASMODEUS, THE FESTER: a new body for the Scorpio Anima on the forest's art kit ----------
    After the user's concept sheet (kept out of the repo): a tall and slender figure of black obsidian and antique gold, a white porcelain mask under a
    crown of gold horns and tracery, the Venom Crucible (a sphere of glass and crimson venom) held in a cross of gold in its open breast, a girdle of gold
    filigree over plates and a long robe of crimson silk; six great legs on round hubs of gold, each a scythe that ends in a blade; and behind it seven
@@ -75,7 +75,7 @@ var HDAS = (() => {
     strip('tb', BP([0.186, 0, 0.930]), mv(Mb, [1, 0, 0]), 4, 0.84, 0.95, 0, 7, 0.05);
     /* the veils of the arms: one from the wrist, one from the shoulder */
     for (let q = 0; q < 2; q++) { const l = LR[q], s = SD[q], hang = (b, p, L, ph) => { let z0 = mv(Mb, [0.2, s, 0]); for (let r = 0; r < 3; r++) { const u = (r + 0.6) / 3, d = nrm([wind[0] * 1.1 * u + 0.09 * sin(t * 1.1 + ph + u * -2) * lv - 0.05, wind[1] * 1.1 * u + D8[((ph + r) % 8) * 2] * 0.5 * u + 0.08 * sin(t * 0.8 + ph * 2 - u * 2) * lv - yr * 0.05 * u * s, -1]), zv = nrm(sub(z0, mul(d, dot(z0, d)))); put(b + r, M3(d, crs(zv, d), zv), p); p = mad(p, d, L / 3); z0 = zv; } }; hang('va' + l, add(N['fa' + l].o, mv(N['fa' + l].R, [0.17, 0, -0.02])), 0.46, 2 + q * 3); hang('vb' + l, chP([-0.07, s * 0.225, 1.60]), 0.66, 1 + q * 4); }
-    /* v669: over the waist it is larger than its legs' measure asks: a sovereign, not a doll (the shapes are built without it: rest) */
+    /* v670: over the waist it is larger than its legs' measure asks: a sovereign, not a doll (the shapes are built without it: rest) */
     const KU = o.raw ? 1 : 1.17, CU = N.w0.o.slice(), SC = p => add(CU, mul(sub(p, CU), KU)); if (KU > 1) for (const b in N) { const w = b === 'w0' ? 0.12 : b === 'w1' ? 0.40 : b === 'w2' ? 0.75 : UPPER.has(b) ? 1 : 0; if (!w) continue; const n = N[b]; n.o = add(CU, mul(sub(n.o, CU), mix(1, KU, w))); n.s *= mix(1, KU, w); }
     if (KU > 1) for (const l of LR) A['hand' + l] = SC(A['hand' + l]);
     tails(P, MS, LF, N, A, { SC, UP, chP, Mc, Mb, oldT, RING, t, h, lv, hr, dyn, k });
@@ -93,7 +93,7 @@ var HDAS = (() => {
       const r0 = [-0.105 - 0.006 * ai, i * 0.036, 1.545 - 0.024 * ai], sw = 0.055 * LF.sway * lash, w1 = q => sw * sin(t * (0.85 + 0.06 * j) - q * 1.1 + j * 1.7) * (0.3 + q * 0.28), w2 = q => sw * 0.8 * cos(t * (0.71 + 0.05 * j) - q * 0.9 + j * 2.3) * (0.2 + q * 0.24);
       /* b back, e out along the fan, g down */
       const at = (b, e, g, q) => add(r0, [-b + w2(q) * 0.7, sf * e + cf * w1(q), cf * e - sf * w1(q) - g + w2(q) * 0.5]), bk = 1 - 0.35 * crw - 0.30 * rai, hi = 1 + 0.10 * crw + 0.06 * rai + lt.pitch * -0.3, dr = 0.12 * side * (1 - 0.8 * crw), fwd = 0.16 * snp + 0.10 * tst + lt.curl * 0.6;
-      /* v669: each hooks over in the plane of the fan itself (the middle one to the right), so that its blade lies broad to whoever looks at it: s, how far to its own side */
+      /* v670: each hooks over in the plane of the fan itself (the middle one to the right), so that its blade lies broad to whoever looks at it: s, how far to its own side */
       const hs = sg || -1, hk = mix(1.42, 1.12, crw) + 0.06 * side + 0.30 * tst - 0.25 * fwd + 0.10 * w2(3) / 0.05, ho = fan + hs * hk, as = (b, e, s, q) => add(at(b, e, 0, q), [0, cf * s * hs, -sf * s * hs]), lo2 = 1 - 0.10 * side;
       let pt = [r0, at(0.34 * bk, 0.10, 0.00, 1), as(0.58 * bk, 0.46 * hi, -0.05, 2), as(0.54 * bk - fwd * 0.3, 0.92 * hi * lo2, -0.02, 3), as(0.36 * bk - fwd * 0.9, 1.25 * hi * lo2, 0.13, 4), as(0.14 - fwd * 1.6, 1.34 * hi * lo2 + 0.05 * crw, 0.40, 5)], bd = nrm([0.36 + 0.5 * fwd, sin(ho), cos(ho)]), bk0 = nrm([-0.12, sin(ho - hs * 1.35), cos(ho - hs * 1.35)]), flat = quiet > 0 ? 1 : 0;
       /* seen from the side the fan turns half way round to the eye: the face and the breast stay clear of it */
