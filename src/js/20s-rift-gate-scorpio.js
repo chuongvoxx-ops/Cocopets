@@ -274,10 +274,11 @@
       shimmer: [], motes: '#FFC0E0', flies: '#FFB45A', light: 'vigil',
       sand: { lit: '#5A2C62', sh: '#20102A', deep: '#140818', glint: '#FFD0E8', kind: 'ripple' }, vein: '#FFB45A' };
     return D; }
+  const HD9 = () => (typeof SCORPIO_HD !== 'undefined' && SCORPIO_HD && SCORPIO_HD.ready() ? SCORPIO_HD : null);   /* v678 HD: the courtyard (31w91) and the sanctum (31w8) as they are now; without them, what is below */
   window.GAP_EXT = window.GAP_EXT || {};
   GAP_EXT.vigilsky = { base: '#0A0410',
     paint(c, S, R) { c.fillStyle = '#120618'; c.fillRect(0, 0, S, S); for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(255,220,240,${0.2 + R() * 0.5})`; c.beginPath(); c.arc(R() * S, R() * S, R() < 0.1 ? 1.2 : 0.6, 0, TAU); c.fill(); } },
-    back(c, o) { const { W, H, t, wx, wy, k } = o; const C = CUR, T = C && C.X ? C.X.Tz() : 48, sx = x => W / 2 + x * T - wx, sy = y => H / 2 + y * T - wy, D = skyLand();
+    back(c, o) { const { W, H, t, wx, wy, k } = o; if (HD9() && CUR && CUR.X) { const X = CUR.X, T = X.Tz(); ASMODEUS_ARENA.behind(c, { W, H, T, cx: (W / 2 - X.sx(0)) / T, cy: (H / 2 - X.sy(0)) / T, t }); return; } const C = CUR, T = C && C.X ? C.X.Tz() : 48, sx = x => W / 2 + x * T - wx, sy = y => H / 2 + y * T - wy, D = skyLand();
       if (D) { const V = { W, H, T, sx, sy, t, land: 'vigil', light: 'vigil', hy: 6.5, top: 4.5, span: 15, k: k || 1 }; try { const sg = typeof window !== 'undefined' ? window.__SG_SKYGL : null; D.vista(c, V, { gpu: !!(C && C.X) && sg !== 0 && (sg === 1 || !(C.S && C.S.phase === 'boss')) });   /* (in the boss's fight the far view's own two GPU passes are left out: its pictures stay, its twinkle and mist go; the GL copies a frame as the Samael fight's. window.__SG_SKYGL: 1 always, 0 never) */ } catch (e) { c.fillStyle = '#120618'; c.fillRect(0, 0, W, H); } }
       else { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#08030C'); g.addColorStop(1, '#2A0C2A'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
       // the blood moon, high over the sanctum's north rim, its halo
@@ -310,14 +311,15 @@
     layout: LAYOUT,
     legend: { A: {}, D: { tile: T_SOLID }, d: { tile: T_SOLID } },
     // (the loading screen paints every picture at the floor's sharpness, and the sky's: nothing is painted mid-play)
-    preload(P) { const tp = SP(), out = tp && P && P.T ? tp.warm(P.T * (P.k || 1)) : []; try { const D = skyLand(); if (D && P && P.F) out.push(...D.warm(P)); } catch (e) {}
-      try { if (P && typeof ASMODEUS_GL !== 'undefined' && (ASMODEUS_GL.hd || P.gl) && ASMODEUS_GL.usable()) { const L = ASMODEUS_GL.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); L[0](); /* v669 HD: (as the Ramforge's: asked for now, not as a job) */ out.push(...L.slice(1)); } } catch (e) {} return out; },   /* (v447 K: and the boss's 3D model, before the fight) */
+    preload(P) { const tp = SP(), out = tp && P && P.T ? tp.warm(P.T * (P.k || 1)) : []; try { const D = typeof SCORPIO_HD !== 'undefined' && SCORPIO_HD && P && SCORPIO_HD.usable() ? null : skyLand(); if (D && P && P.F) out.push(...D.warm(P)); } catch (e) {}
+      try { if (P && typeof ASMODEUS_GL !== 'undefined' && (ASMODEUS_GL.hd || P.gl) && ASMODEUS_GL.usable()) { const L = ASMODEUS_GL.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); L[0](); /* v669 HD: (as the Ramforge's: asked for now, not as a job) */ out.push(...L.slice(1)); if (typeof ASMODEUS_ARENA !== 'undefined' && ASMODEUS_ARENA) out.push(...ASMODEUS_ARENA.jobs()); if (typeof SCORPIO_HD !== 'undefined' && SCORPIO_HD) out.push(...SCORPIO_HD.jobs()); } } catch (e) {} return out; },   /* (v447 K: and the boss's 3D model, before the fight) */
     make(X, self, H) {
       const M = X.M, me = X.me, g = X.g, MW = M.MW, MH = M.MH;
       const R = { t: 0, sclk: 0, slow: 1, mode: 'intro', carry: null, banked: [], seenN: 0, meter: 0, by: null, graceT: 0, seenT: -9, held: 0, flyHome: [], bankFx: [], plucks: [], rings: [], lastTake: 0, catchW: { W: 0, E: 0, S: 0 }, msgT: 0, binds: 0, safeT: 0, hidden: false };
       const S = { phase: 'puzzle', t: 0, open: 0, claw: 0, uncoil: 0, rise: 0, ignite: 0, run: 0, eyes: 0, litK: [0, 0, 0], openT: 0, sealT: 0, passable: false, mist: [], fade: 1, crownFade: 1, dt: 0.016, sig: 1, sigK: 1, moon: 1, moonK: 1, web: 1, webK: 1, font: [0.35, 0.35, 0.35], fontK: [0.35, 0.35, 0.35] };
       { const li = BIOME_ORDER.indexOf('vigilsanct'), ni = BIOME_ORDER.indexOf('vigil'); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) M.BI[y * MW + x] = y < WALLY ? li : ni; }
       if (M.decalsByChunk && typeof DunWorld !== 'undefined') { const CHn = DunWorld.CH || 8; for (let cy = 0; cy <= Math.floor((WALLY + 1) / CHn); cy++) for (let cx = 0; cx <= Math.floor((MW - 1) / CHn); cx++) { const key = cx + ',' + cy, L = M.decalsByChunk.get(key) || []; L.push({ kind: 'sgedge', x: 0, y: 0, s: 1, rot: 0, cx, cy, n: CHn }); M.decalsByChunk.set(key, L); } }
+      M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* v678 HD */
       M.fill = T_GAP; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (x === 0 || y === 0 || x === MW - 1 || y === MH - 1) X.setTile(x, y, T_GAP);
       if (typeof DunWorld !== 'undefined' && DunWorld.PROPS && !DunWorld.PROPS.sgnone) DunWorld.PROPS.sgnone = () => {};
       for (const [x, y] of SOLIDS) { X.setTile(x, y, T_SOLID); M.props.set(y * MW + x, 'sgnone'); }
@@ -393,7 +395,7 @@
       /* ---- the objects (drawn in depth by their feet) ---- */
       const tp0 = () => SP();
       const plain = (c, Xs, Ys, T, col, w, h) => { c.save(); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(Xs, Ys, T * w, T * w * 0.36, 0, 0, TAU); c.fill(); c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = 2; GFX.rr(c, Xs - T * w * 0.7, Ys - T * h, T * w * 1.4, T * h, 6); c.fill(); c.stroke(); c.restore(); };   // (no pictures at all: a plain block)
-      for (const s of stones) H.obj({ x: s.x, y: s.y + 0.02, kind: 'sgwatch', r: 0, h: 3.6, label: '', draw(c, Xs, Ys, T) { const tp = tp0(); if (!(tp && tp.draw(c, 'watch', 0, Xs, Ys, T))) plain(c, Xs, Ys, T, '#8E6A5A', 0.55, 2.8); } });
+      for (const s of stones) H.obj({ x: s.x, y: s.y + 0.02, kind: 'sgwatch', r: 0, h: 3.6, label: '', draw(c, Xs, Ys, T) { const tp = tp0(); if (!(tp && tp.draw(c, 'watch', 0, Xs, Ys, T))) plain(c, Xs, Ys, T, '#8E6A5A', 0.55, 2.8); else if (HD9()) tp.draw(c, 'eye', ((Math.round(s.a / TAU * HD9().N_EYE) % HD9().N_EYE) + HD9().N_EYE) % HD9().N_EYE, Xs, Ys - T * 3.0, T); } });
       const CHM = CHIMES.map(ch => H.obj({ x: ch.tx + 0.5, y: ch.ty + 0.52, kind: 'sgchime', r: 0.95, h: 2.7, stones: ch.stones, id: ch.id, rungT: -9,
         label: o => { if (R.mode !== 'play') return ''; const s = byId(o.stones[0]); return s.look && s.look.chime ? 'The watch-stone stares at the chime' : 'Decoy chime: stand still to ring it'; },
         use(o) { if (R.mode !== 'play') return; const s = byId(o.stones[0]); if (s.look && s.look.chime && s.look.t < s.look.dur - 1.2) { msg('It still stares at the chime', VIO_HI); return; } ring(o); },
@@ -434,7 +436,7 @@
         const d = [deb(0), deb(1)]; for (const e of d) if (e.dz < 0) tp.draw(c, 'frag', 2, e.x, e.y, sc * 0.6);
         tp.draw(c, 'frag', q.v, Xs, Ys - lift, sc, { rot: Math.sin(t * 0.3 + q.ph) * 0.08 });
         for (const e of d) if (e.dz >= 0) tp.draw(c, 'frag', 2, e.x, e.y, sc * 0.6); } }));
-      H.obj({ x: AC.x, y: 1e6, kind: 'sglight', r: 0, label: '', draw(c) { if (fgx()) lightOver(c); else over2D(c); } });
+      H.obj({ x: AC.x, y: 1e6, kind: 'sglight', r: 0, label: '', draw(c) { if (HD9() || fgx()) lightOver(c); else over2D(c); } });
 
       /* ---- the light ---- */
       const onScr = (x, y, r) => { const T = X.Tz(), Xs = X.sx(x), Ys = X.sy(y), Rr = r * T; return Xs + Rr > -T && Xs - Rr < X.W() + T && Ys + Rr > -T * 3 && Ys - Rr < X.H() + T * 3; };
@@ -450,7 +452,8 @@
       function cone2D(c, s, a, tab, N, col, al) { const T = X.Tz(), sx = X.sx(s.x), sy = X.sy(s.y), R2 = s.range * T; c.save(); c.globalCompositeOperation = 'lighter'; const g2 = c.createRadialGradient(sx, sy, 0, sx, sy, R2); g2.addColorStop(0, col); g2.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g2; c.globalAlpha = al * 0.5;
         c.beginPath(); c.moveTo(sx, sy); for (let i = 0; i <= N; i++) { const b = a - s.half + i / N * s.half * 2, r = tab[i] * R2; c.lineTo(sx + Math.cos(b) * r, sy + Math.sin(b) * r); } c.closePath(); c.fill(); c.globalAlpha = al * 0.7; c.strokeStyle = col; c.lineWidth = 1.5; c.stroke(); c.restore(); }
       function threadPts(th, n) { const k = S.phase === 'puzzle' ? taut(th, R.sclk) : 0, sag = (1 - k) * 0.35, out = []; for (let i = 0; i <= n; i++) { const u = i / n; out.push([lerp(th.a[0], th.b[0], u), lerp(th.a[1], th.b[1], u) + Math.sin(u * PI) * sag - 1.15]); } return out; }
-      function lightGround(c) { const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
+      const hdo = () => ({ X, S, R, stones, shards, threads: THREADS, anchors: ANCH.slice(1), me, T: X.Tz(), t: g.t, W: X.W(), H: X.H(), boss: S.phase === 'boss', taut: th => taut(th, R.sclk), tell: th => tellOf(th, R.sclk), nextOf: s => nextOf(s, R.sclk), prev: previewTab, tail: (x, y, T) => tailPts(x, y, T, SP() ? SP().GEO : { tail: [0, 5.3] }) });
+      function lightGround(c) { { const G9 = HD9(); if (G9) { G9.under(c, hdo()); return; } } const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
         // the vigil: each stone's gaze (and a step stone's next, faintly, as its turn nears), the sanctuary, the altars, the amber glass's glints
         if (onScr(17, 30, 14)) { const Q2 = q();
           if (S.phase === 'puzzle' || S.phase === 'opening') for (const s of stones) { if (!onScr(s.x, s.y, s.range + 1)) continue; const fadeK = S.phase === 'opening' ? 1 - ease(S.openT / 1.5) : 1; if (fadeK < 0.02) continue;
@@ -473,7 +476,7 @@
           for (let i = 0; i < 3; i++) { const f = FONTS[i], k = S.fontK[i]; if (k < 0.02 || !onScr(f.x, f.y, 2)) continue; Q2.glow(X.sx(f.x), X.sy(f.y), T * f.r * 2.2, AMB, 0.22 * k, 1); if (!lf) Q2.caustic(X.sx(f.x), X.sy(f.y), T * f.r * 0.95, '#FFB060', 0.3 * k, i * 2.3, 1); }
           if (!lf) for (let i = 0; i < 10; i++) { const a = -PI + (i + 0.5) / 10 * TAU + Math.sin(t * 0.06 + i) * 0.1, p = spt(a), mx = AC.x + p[0] * ARX * 0.97, my = AC.y + p[1] * ARY * 0.97; if (my > WALLY - 1) continue; Q2.glow(X.sx(mx), X.sy(my) + T * 0.4, T * 2.2, '#C02050', 0.1 * S.moonK, 0.5); } }
         if (Q) F.flush(c); }
-      function lightOver(c) { const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
+      function lightOver(c) { { const G9 = HD9(); if (G9) { G9.over(c, hdo()); labels(c); return; } } const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
         // the eyes (flaring when they see), the shards, the threads, the chimes' rings, the pet's tell
         if (S.phase === 'puzzle' || S.phase === 'opening') for (const s of stones) { if (!onScr(s.x, s.y - 3, 2)) continue; const Q2 = q(), ex = X.sx(s.x), ey = X.sy(s.y) - T * 3.0, k = 0.55 + 0.45 * Math.max(s.seeK, Math.min(1, s.eye)), d = [Math.cos(s.a), Math.sin(s.a)];
           Q2.glow(ex, ey, T * (1.1 + 0.6 * k), s.seeK > 0.05 ? AMB_HI : AMB, 0.5 * k); Q2.glow(ex + d[0] * T * 0.12, ey + d[1] * T * 0.07, T * 0.24, HOT, 0.85); Q2.beam(ex, ey, ex + d[0] * T * 0.9, ey + d[1] * T * 0.5, T * 0.16, AMB, 0.35 * k); if (s.eye > 0.05) Q2.star(ex, ey, T * (0.6 + 0.6 * s.eye), Math.min(1, s.eye), HOT); }
@@ -526,7 +529,7 @@
         if (R.hidden && R.mode === 'play') { const T = X.Tz(); c.save(); c.globalAlpha = 0.55; c.strokeStyle = '#B8A0E8'; c.lineWidth = 2; c.setLineDash([4, 4]); c.beginPath(); c.ellipse(X.sx(me.x), X.sy(me.y), T * 0.7, T * 0.4, 0, 0, TAU); c.stroke(); c.restore(); } }
 
       /* ---- the stage's turn ---- */
-      function update(dt) { R.t += dt; S.t += dt; S.dt = dt; carryObj.x = me.x; carryObj.y = me.y + 0.05;
+      function update(dt) { R.t += dt; S.t += dt; S.dt = dt; if (S.flat && HD9()) { S.flat = 0; try { X.retile(); } catch (e) {} } carryObj.x = me.x; carryObj.y = me.y + 0.05;
         { const tp = SP(); if (tp && !tp.base && tp.setBase) tp.setBase(X.Tz() / (g.zoom || 1) * Math.min(2, (typeof arc !== 'undefined' && arc.dpr) || 1)); }   // (no loading pass ran: the floor's sharpness, once)
         play(dt);
         for (const f of R.flyHome) f.t += dt; for (let i = R.flyHome.length - 1; i >= 0; i--) if (R.flyHome[i].t > 0.95) R.flyHome.splice(i, 1);
@@ -549,7 +552,7 @@
         for (const m of S.mist) { m.life += dt; m.x += m.vx * dt; m.y += m.vy * dt; m.vy *= 1 - dt * 0.3; m.r += dt * 0.35; m.a = 0.35 * Math.sin(Math.min(1, m.life / m.max) * PI); } for (let i = S.mist.length - 1; i >= 0; i--) if (S.mist[i].life >= S.mist[i].max) S.mist.splice(i, 1);
         // the door and the crown grow faint while something stands behind them
         const B = AB(), boss = g.boss && !g.boss.dead ? g.boss : null, behind = (x, y, w) => y < DOORY - 0.2 && y > DOORY - (S.phase === 'boss' || S.phase === 'won' ? 7.4 : 10.2) && Math.abs(x - DOORX) < w, behindC = (x, y, w) => y < CROWN.y - 0.1 && y > CROWN.y - 7 && Math.abs(x - CROWN.x) < w;
-        const hid = behind(me.x, me.y, 3.6) || (boss && behind(boss.x, boss.y, 3.6 + (boss.r || 1))); S.fade += ((hid ? 0.42 : 1) - S.fade) * Math.min(1, dt * 6);
+        const hid = behind(me.x, me.y, 3.6) || (boss && behind(boss.x, boss.y, 3.6 + (boss.r || 1))); S.fade += ((hid ? (S.phase === 'boss' && HD9() ? 0.2 : 0.42) : 1) - S.fade) * Math.min(1, dt * 6);
         const hidC = behindC(me.x, me.y, 4.2) || (boss && behindC(boss.x, boss.y, 4.2 + (boss.r || 1))); S.crownFade += ((hidC ? 0.42 : 1) - S.crownFade) * Math.min(1, dt * 6);
         if (S.phase === 'boss' && B && typeof B.update === 'function') { try { B.update(dt); } catch (e) { if (typeof console !== 'undefined') console.error(e); } } }
       const doorHint = { x: DOORX, y: DOORY - 0.4, h: 4.6, label: 'The great door' };
@@ -567,7 +570,7 @@
         cam() { if (S.phase === 'opening') return { x: DOORX, y: DOORY - 2.4 - 1.4 * ease(S.uncoil), k: 0.86, zoom: 0.8 }; if (S.phase === 'puzzle' || S.phase === 'open') return { x: me.x, y: me.y, k: 0, zoom: 0.74 }; if (S.phase === 'boss') { const B = AB(); if (B && typeof B.cam === 'function') { try { return B.cam(); } catch (e) {} } } return null; },
         hideHud() { const B = AB(); return S.phase === 'boss' && B && typeof B.hideHud === 'function' ? !!B.hideHud() : false; },
         onBossDeath(m) { const B = AB(); return S.phase === 'boss' && B && typeof B.onBossDeath === 'function' ? !!B.onBossDeath(m) : false; },
-        drawGround(c) { if (fgx()) lightGround(c); else gaze2D(c); const B = AB(); if (S.phase === 'boss' && B && typeof B.drawGround === 'function') { try { B.drawGround(c); } catch (e) {} } },
+        drawGround(c) { if (HD9() || fgx()) lightGround(c); else gaze2D(c); const B = AB(); if (S.phase === 'boss' && B && typeof B.drawGround === 'function') { try { B.drawGround(c); } catch (e) {} } },
         drawOver(c) { const B = AB(); if (S.phase === 'boss' && B && typeof B.drawOver === 'function') { try { B.drawOver(c); } catch (e) {} }
           if (self.done || R.mode !== 'play' || S.phase !== 'puzzle') return; const W = X.W(), bw = Math.min(280, W - 130); c.save(); c.fillStyle = 'rgba(0,0,0,.45)'; GFX.rr(c, 10, 124, bw, 52, 8); c.fill(); c.font = `800 10.5px ${arcFont}`; c.textAlign = 'left'; c.fillStyle = '#FFFFFF';
           c.fillText('Keep out of the amber light, or in a', 18, 139); c.fillText('shadow; the sanctuary before the door is safe.', 18, 151); c.fillStyle = VIO_HI; c.fillText(`Star shards at the door: ${R.banked.length} of 3${R.seenN ? ` · seen ${R.seenN}×` : ''}`, 18, 165); c.restore(); },
@@ -583,7 +586,7 @@
   /* ---- letting go: when the dungeon game closes (its destroy) and whenever a new stage is made (BEL.releaseStale) the gate's
      boss is stopped and every picture given back ---- */
   let LIVE = null;
-  function release() { const m = LIVE; LIVE = null; CUR = null; if (m) { try { m.teardown(); } catch (e) {} } try { STANDIN.stop(); } catch (e) {} const tp = SP(); if (tp) { try { tp.release(); } catch (e) {} } }
+  function release() { const m = LIVE; LIVE = null; CUR = null; if (m) { try { m.teardown(); } catch (e) {} } try { STANDIN.stop(); } catch (e) {} const tp = SP(); if (tp) { try { tp.release(); } catch (e) {} } if (typeof ASMODEUS_ARENA !== 'undefined' && ASMODEUS_ARENA) try { ASMODEUS_ARENA.release(); } catch (e) {} }
   try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(() => { if (LIVE || CUR) release(); }); } catch (e) {}
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__sgRel) { const c0 = GD.create; GD.__sgRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { if (LIVE) release(); return d0.apply(this, arguments); }; } return api; }; } } catch (e) {}
   if (typeof window !== 'undefined') window.SCORPIO_GATE = { get live() { return LIVE; }, release, LAYOUT, AC, ARX, ARY, SEN, WALLY, DOORX, DOORY, STONES: PROTO, CHIMES, ALTARS, THREADS, COVERS, RINGS, ANCH, PILLARS, RUINS, FONTS, CROWN, STANDIN, schedA, seesAt, rayLen, taut };

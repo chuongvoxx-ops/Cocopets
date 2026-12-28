@@ -239,6 +239,7 @@ var SCORPIO_PROPS = (() => {
   /* ======================= the pictures ======================= */
   const DEFS = {
     watch: { light: 'vigil', box: () => [-0.85, -3.35, 0.85, 0.55], paint: paintWatch },
+    eye: { box: () => [0, 0, 1, 1], paint: () => {} },   /* (v678 HD only: the watch-stone's eye at one of sixteen headings) */
     chime: { light: 'vigil', box: () => [-0.62, -2.3, 0.62, 0.45], paint: paintChime },
     altar: { light: 'vigil', box: () => [-0.9, -1.45, 0.9, 0.55], paint: paintAltar },
     shard: { light: 'vigil', box: () => [-0.42, -0.78, 0.42, 0.08], paint: paintShard },
@@ -258,12 +259,13 @@ var SCORPIO_PROPS = (() => {
     moon: { box: () => [-1.75, -1.75, 1.75, 1.75], paint: paintMoon } };
   const CACHE = new Map(); let BASE = 0, budT = 0, budMs = 0;
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  function paint(name, v, P) { const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
+  const HDP = () => typeof SCORPIO_HD !== 'undefined' && !!SCORPIO_HD && SCORPIO_HD.usable();
+  function paint(name, v, P) { if (HDP()) { const h = SCORPIO_HD.picture(name, v, P); if (h) { STATS.painted++; return h; } } if (name === 'eye') return null;   /* v678 HD: modelled, not painted (31w91, 31w8) */ const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
     try { S = K.surface(b[0], b[1], b[2], b[3], P); const go = () => { D.paint(K, S, v); S.unlock(); }; if (D.light) lit(K, D.light, go); else go(); } catch (e) { if (typeof console !== 'undefined') console.warn('SCORPIO_PROPS', name, e); if (S) S.cv.width = S.cv.height = 1; return null; }
     const cv = document.createElement('canvas'); cv.width = S.w; cv.height = S.h; cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1;   // (the work canvas, read back often, given back at once)
     const ms = now() - t0; STATS.painted++; STATS.paintMs += ms; budMs += ms; return { cv, ax: S.ax, ay: S.ay, P }; }
   const keyOf = (name, v, P) => name + '|' + v + '|' + P;
-  function sprite(name, v, P, force) { if (!DEFS[name] || !BP()) return null; P = Math.max(6, Math.round(P || BASE || 48)); const key = keyOf(name, v, P); let s = CACHE.get(key); if (s) return s;
+  function sprite(name, v, P, force) { if (!DEFS[name] || !(BP() || HDP())) return null; P = Math.max(6, Math.round(P || BASE || 48)); const key = keyOf(name, v, P); let s = CACHE.get(key); if (s) return s;
     const t = now(); if (t - budT > 30) { budT = t; budMs = 0; } if (!force && budMs > 12) return null;   // (a painting budget: what does not fit waits a frame)
     s = paint(name, v, P); if (s) CACHE.set(key, s); return s; }
   // (the sky's moon drawn at a radius of 3.2 tiles from a capped painting; the floating shards and the tail a little sharper than the floor)
@@ -274,11 +276,11 @@ var SCORPIO_PROPS = (() => {
     c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (sx !== 1 || sy !== 1) c.scale(sx, sy); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); c.restore(); return true; }
   const WARM = [['watch', 0], ['chime', 0], ['altar', 0], ['shard', 0], ['star', 0], ['post', 0], ['pillar', 0], ['pillar', 1], ['pillar', 2], ['statue', 0], ['statue', 1], ['rock', 0], ['rock', 1],
     ['door', 0], ['leaf', 'l'], ['leaf', 'r'], ['arm', 0], ['tseg', 0], ['sting', 0], ['crown', 0], ['col', 0], ['col', 1], ['col', 2], ['frag', 0], ['frag', 1], ['frag', 2], ['moon', 0]];
-  function warm(P) { if (!BP() || !(P > 2)) return []; BASE = Math.round(P); return WARM.map(([n, v]) => () => { sprite(n, v, SKY_P[n] ? SKY_P[n](BASE) : BASE, true); }); }
-  function release() { CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STATS.released += CACHE.size; CACHE.clear(); BASE = 0; }
+  function warm(P) { if (!(BP() || HDP()) || !(P > 2)) return []; BASE = Math.round(P); const L = HDP() ? WARM.filter(q => q[0] !== 'moon').concat(Array.from({ length: SCORPIO_HD.N_EYE }, (_, i) => ['eye', i])) : WARM; return L.map(([n, v]) => () => { sprite(n, v, SKY_P[n] ? SKY_P[n](BASE) : BASE, true); }); }
+  function release() { if (typeof SCORPIO_HD !== 'undefined' && SCORPIO_HD) SCORPIO_HD.release(); CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STATS.released += CACHE.size; CACHE.clear(); BASE = 0; }
   if (typeof DunWorld !== 'undefined' && DunWorld.PROPS && !DunWorld.PROPS.sgnone) DunWorld.PROPS.sgnone = () => {};   // (a solid tile the gate draws itself: no wall block, no prop picture)
   const setBase = P => { if (P > 2) BASE = Math.round(P); };
-  const API = { draw, sprite: (n, v, P) => sprite(n, v, P, true), has: n => !!DEFS[n] && !!BP(), warm, release, setBase, arcPts, GEO, TAIL, MOON_R, SKY_P, DEFS, LIGHT, WARM, get base() { return BASE; }, get stats() { return Object.assign({ cached: CACHE.size, keys: [...CACHE.keys()] }, STATS); } };
+  const API = { draw, sprite: (n, v, P) => sprite(n, v, P, true), has: n => !!DEFS[n] && (!!BP() || HDP()), warm, release, setBase, arcPts, GEO, TAIL, MOON_R, SKY_P, DEFS, LIGHT, WARM, get base() { return BASE; }, get stats() { return Object.assign({ cached: CACHE.size, keys: [...CACHE.keys()] }, STATS); } };
   if (typeof window !== 'undefined') window.SCORPIO_PROPS = API;
   return API;
 })();

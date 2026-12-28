@@ -190,6 +190,7 @@ const DunWorld = (() => {
     c.scale(k, k); c.translate(-cx * CH * T, -cy * CH * T);
     c.beginPath(); c.rect(cx * CH * T, cy * CH * T, CH * T, CH * T); c.clip();
     if (typeof HD !== 'undefined' && HD.paint(c, M, cx, cy, T, k)) return cv;   /* v639 HD (31a): a rift drawn by the forest's art kit */
+    if (M.ownChunk) { try { if (M.ownChunk(c, cx, cy, CH, T)) return cv; } catch (e) { M.ownChunk = null; if (typeof console !== 'undefined') console.warn('ownChunk', e); } }   /* v678: a stage whose whole ground is one picture made for it (the zodiac gates, 31v8 / 31v9) */
     const tt = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH ? (M.fill === T_GAP ? T_GAP : T_SOLID) : G[y * MW + x];
     const isWall = (x, y) => tt(x, y) === T_SOLID && !props.has(y * MW + x);
     const isGap = (x, y) => tt(x, y) === T_GAP;
