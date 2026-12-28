@@ -276,10 +276,10 @@ var SCORPIO_PROPS = (() => {
     c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (sx !== 1 || sy !== 1) c.scale(sx, sy); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); c.restore(); return true; }
   const WARM = [['watch', 0], ['chime', 0], ['altar', 0], ['shard', 0], ['star', 0], ['post', 0], ['pillar', 0], ['pillar', 1], ['pillar', 2], ['statue', 0], ['statue', 1], ['rock', 0], ['rock', 1],
     ['door', 0], ['leaf', 'l'], ['leaf', 'r'], ['arm', 0], ['tseg', 0], ['sting', 0], ['crown', 0], ['col', 0], ['col', 1], ['col', 2], ['frag', 0], ['frag', 1], ['frag', 2], ['moon', 0]];
-  function warm(P) { if (!(BP() || HDP()) || !(P > 2)) return []; BASE = Math.round(P); const L = HDP() ? WARM.filter(q => q[0] !== 'moon').concat(Array.from({ length: SCORPIO_HD.N_EYE }, (_, i) => ['eye', i])) : WARM; return L.map(([n, v]) => () => { sprite(n, v, SKY_P[n] ? SKY_P[n](BASE) : BASE, true); }); }
+  function warm(P) { if (!(BP() || HDP()) || !(P > 2)) return []; BASE = Math.round(P * DRAWK.world); const L = HDP() ? WARM.filter(q => q[0] !== 'moon').concat(Array.from({ length: SCORPIO_HD.N_EYE }, (_, i) => ['eye', i])) : WARM; return L.map(([n, v]) => () => { sprite(n, v, SKY_P[n] ? SKY_P[n](BASE) : BASE, true); }); }
   function release() { if (typeof SCORPIO_HD !== 'undefined' && SCORPIO_HD) SCORPIO_HD.release(); CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STATS.released += CACHE.size; CACHE.clear(); BASE = 0; }
   if (typeof DunWorld !== 'undefined' && DunWorld.PROPS && !DunWorld.PROPS.sgnone) DunWorld.PROPS.sgnone = () => {};   // (a solid tile the gate draws itself: no wall block, no prop picture)
-  const setBase = P => { if (P > 2) BASE = Math.round(P); };
+  const setBase = P => { if (P > 2) BASE = Math.round(P * DRAWK.world); };
   const API = { draw, sprite: (n, v, P) => sprite(n, v, P, true), has: n => !!DEFS[n] && (!!BP() || HDP()), warm, release, setBase, arcPts, GEO, TAIL, MOON_R, SKY_P, DEFS, LIGHT, WARM, get base() { return BASE; }, get stats() { return Object.assign({ cached: CACHE.size, keys: [...CACHE.keys()] }, STATS); } };
   if (typeof window !== 'undefined') window.SCORPIO_PROPS = API;
   return API;

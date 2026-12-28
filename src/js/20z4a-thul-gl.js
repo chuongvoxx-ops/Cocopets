@@ -41,7 +41,7 @@ const AUR3 = (() => {
         w = vadd(it.o, mv(it.R, [bc[0] * sc[0] * s, bc[1] * sc[1] * s, bc[2] * sc[2] * s])), sx = X0 + w[0] * k, sy = Y0 + (w[1] - w[2]) * k;
       if (sx - rr < bx0) bx0 = sx - rr; if (sx + rr > bx1) bx1 = sx + rr; if (sy - rr < by0) by0 = sy - rr; if (sy + rr > by1) by1 = sy + rr; }
     if (!(bx1 > bx0)) return false; bx0 -= 3; by0 -= 3; bx1 += 3; by1 += 3;
-    const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !win('__AUR_GLHQ'), dev = (m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1) * (soft ? 0.45 : 1) * (o.res || (lowFx() ? 0.8 : 1));   // (lowFx: a smaller picture, laid down the same size)
+    const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !win('__AUR_GLHQ'), dev = (m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1) * DRAWK.on(c) * (soft ? 0.45 : 1) * (o.res || (lowFx() ? 0.8 : 1));   // (lowFx: a smaller picture, laid down the same size)
     // (only the part of the box on the canvas is drawn: a whale reaching off the screen costs the visible part only)
     if (m && !o.into) { const inv = 1 / Math.max(1e-6, Math.hypot(m.a, m.b)), vx0 = -m.e * inv - 8, vy0 = -m.f * inv - 8, vx1 = vx0 + c.canvas.width * inv + 16, vy1 = vy0 + c.canvas.height * inv + 16; bx0 = Math.max(bx0, vx0); by0 = Math.max(by0, vy0); bx1 = Math.min(bx1, vx1); by1 = Math.min(by1, vy1); if (!(bx1 > bx0) || !(by1 > by0)) return true; }
     let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const scl = Math.min(1, GLCAP / Math.max(W, H)); W = Math.max(2, Math.ceil(W * scl)); H = Math.max(2, Math.ceil(H * scl));
@@ -60,7 +60,7 @@ const AUR3 = (() => {
   function passOf(c, X0, Y0, k, list, o, G) { try { return pass(c, X0, Y0, k, list, o, G); } catch (e) { G.fail(); if (typeof console !== 'undefined') console.warn(G.name + ': draw', e); return false; } }
   /* still things kept as pictures at a zoom (key: what is drawn), laid down after; dropped on release */
   const PICS = new Map();
-  function pic(c, G, key, T, make, light) { const m0 = c.getTransform ? c.getTransform() : null, dev = m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1, qz = Math.round(Math.log(Math.max(1, T * dev)) * 10), Tq = Math.exp(qz / 10) / dev, k2 = G.name + '|' + key + '|' + qz;
+  function pic(c, G, key, T, make, light) { const m0 = c.getTransform ? c.getTransform() : null, dev = (m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1) * DRAWK.on(c), qz = Math.round(Math.log(Math.max(1, T * dev)) * 10), Tq = Math.exp(qz / 10) / dev, k2 = G.name + '|' + key + '|' + qz;
     const P = PICS.get(k2); if (P) return { P, f: T / Tq }; if (!G.on()) return null; let out = null;
     try { pass(c, 0, 0, Tq, make(), { t: 0, light, into: (cvs, W, H, bx0, by0, bw, bh) => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(cvs, 0, 0, W, H, 0, 0, W, H); out = { cv, bx0, by0, bw, bh }; } }, G); } catch (e) { G.fail(); }
     if (!out) return null; if (PICS.size > 24) dropPics(); PICS.set(k2, out); return { P: out, f: T / Tq }; }

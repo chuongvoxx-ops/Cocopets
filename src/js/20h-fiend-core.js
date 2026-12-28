@@ -205,7 +205,7 @@ const DunFiend = (() => {
     if (!Q.live && L.t != null && (L.every > 1 || L.steps > 1)) { stageKept(c, key, X, Y, w, h, oy, paint, L, q); return; }
     // otherwise the layer is painted every frame at most at 1.5× (the light bands at a third of that): the eye reads the
     // lighting, not the pixels
-    const dpr = Math.min(q >= 2 ? 1.5 : q >= 1 ? 1 : 0.75, (typeof arc !== 'undefined' && arc.dpr) || window.devicePixelRatio || 1), W = Math.ceil(w * dpr), Hh = Math.ceil(h * dpr);
+    const dpr = Math.min(q >= 2 ? 1.5 : q >= 1 ? 1 : 0.75, (typeof arc !== 'undefined' && arc.dpr) || window.devicePixelRatio || 1) * DRAWK.mons /* v680 */, W = Math.ceil(w * dpr), Hh = Math.ceil(h * dpr);
     let ly = layers[key]; if (!ly) ly = layers[key] = { a: document.createElement('canvas'), b: document.createElement('canvas') };
     if (ly.a.width < W) ly.a.width = W; if (ly.a.height < Hh) ly.a.height = Hh;
     const a = ly.a.getContext('2d');
@@ -221,7 +221,7 @@ const DunFiend = (() => {
      with any hit flash added over it. With every = steps + 1 each frame paints one step, so the work is even */
   function stageKept(c, key, X, Y, w, h, oy, paint, L, q) {
     if (L.t !== LT) { LT = L.t; LF++; }
-    const dpr = devK(c), W = Math.ceil(w * dpr), Hh = Math.ceil(h * dpr), steps = Math.max(1, L.steps || 1), every = stretch(Math.max(steps + (steps > 1 ? 1 : 0), L.every || 1));
+    const dpr = devK(c) * DRAWK.mons /* v680 */, W = Math.ceil(w * dpr), Hh = Math.ceil(h * dpr), steps = Math.max(1, L.steps || 1), every = stretch(Math.max(steps + (steps > 1 ? 1 : 0), L.every || 1));
     let ly = layers['kept-' + key]; if (!ly) ly = layers['kept-' + key] = { a: document.createElement('canvas'), f: document.createElement('canvas'), b: document.createElement('canvas'), step: null, F0: -1e9 };
     const sig = `${W}x${Hh}|${q}|${L.sig == null ? '' : L.sig}`, stale = ly.sig !== sig || !ly.shown || LF < ly.F0 || LF - ly.F0 > every * 3;
     const begin = () => { const A = ly.a; if (A.width < W || A.height < Hh || A.width > W * 1.3 + 16 || A.height > Hh * 1.3 + 16) { A.width = W + 4; A.height = Hh + 4; } const a = A.getContext('2d'); a.setTransform(1, 0, 0, 1, 0, 0); a.globalAlpha = 1; a.globalCompositeOperation = 'source-over'; a.clearRect(0, 0, A.width, A.height); ly.W = W; ly.H = Hh; ly.w = w; ly.F0 = LF; ly.sig = sig; };
@@ -360,7 +360,7 @@ const DunFiend = (() => {
     if (Q.live) { if (o.steps > 1) for (let i = 0; i < o.steps; i++) paint(c, i); else paint(c); return; }
     if (o.t !== LT) { LT = o.t; LF++; }
     if (o.steps > 1) { layerSteps(c, key, o, paint); return; }
-    const k = devK(c) * (o.res || 1), every = stretch(Math.max(1, o.every || 2));
+    const k = devK(c) * DRAWK.mons /* v680 */ * (o.res || 1), every = stretch(Math.max(1, o.every || 2));
     let L = LAYERS.get(key); if (!L) { L = { cv: document.createElement('canvas'), F: -1e9, w: 0 }; LAYERS.set(key, L); }
     const stale = L.sig !== o.sig || Math.abs((L.k || 0) - k) > 1e-6 || !L.w || LF < L.F || LF - L.F > every * 2;
     if (stale || (LF - L.F >= every && (LF + (o.slot || 0)) % every === 0)) {
@@ -388,7 +388,7 @@ const DunFiend = (() => {
      into a canvas off screen, which goes on show when the last step is done; each frame does one step's share. Each step
      is painted where the repaint began, so the steps line up however the part has moved meanwhile */
   function layerSteps(c, key, o, paint) {
-    const k = devK(c) * (o.res || 1), steps = o.steps, every = stretch(Math.max(steps, o.every || steps)), ax = o.ax || 0, ay = o.ay || 0;
+    const k = devK(c) * DRAWK.mons /* v680 */ * (o.res || 1), steps = o.steps, every = stretch(Math.max(steps, o.every || steps)), ax = o.ax || 0, ay = o.ay || 0;
     let L = LAYERS.get(key); if (!L) { L = { cv: document.createElement('canvas'), back: document.createElement('canvas'), F: -1e9, w: 0, step: null }; LAYERS.set(key, L); }
     const stale = L.sig !== o.sig || Math.abs((L.k || 0) - k) > 1e-6 || !L.w || LF < L.F || LF - L.F > every * 3;
     const begin = () => { const b = typeof o.box === 'function' ? o.box() : o.box, x0 = Math.floor(b[0]), y0 = Math.floor(b[1]), w = Math.ceil((Math.ceil(b[2]) - x0) * k), h = Math.ceil((Math.ceil(b[3]) - y0) * k);
@@ -554,7 +554,7 @@ const DunFiend = (() => {
        fight (D.groundKey) is painted again. ARENA_PX: at most so many pixels a side (52 pixels a tile for a ring of 15 tiles, where a phone's fight holds about 55).
        It is kept in strips no wider than the floor is there (slice). The sky is a backdrop: painted small and soft once for each state of the fight (its stage, a dawn, a change of world) and then held still; it is copied only where the ground does not hide it (voids()), and
        not at all where the land's own view behind the ground covers that by itself (D.skyOwn() true and D.skyFx answers true) */
-    const ARENA_PX = 1730, arenaRes = T => { const z = (g && g.zoom) || 1, ts = z > 0.05 ? T / z : T, k = Math.min((typeof arc !== 'undefined' && arc.dpr) || 1, 2); return Math.max(12, Math.floor(Math.min(ts * k * 0.95, 64, ARENA_PX / ((C.R + 1.5) * 2)))); };
+    const ARENA_PX = 1730, arenaRes = T => { const z = (g && g.zoom) || 1, ts = z > 0.05 ? T / z : T, k = Math.min((typeof arc !== 'undefined' && arc.dpr) || 1, 2); return Math.max(12, Math.floor(DRAWK.world /* v680 */ * Math.min(ts * k * 0.95, 64, ARENA_PX / ((C.R + 1.5) * 2)))); };
     function arenaPaint(P) {
       const P0 = P, R = C.R + 1.5; dropArena();   // (v404 IF: the old picture given back before the new one is asked for)
       let size = Math.ceil(R * 2 * P), cv = document.createElement('canvas'); cv.width = cv.height = size;

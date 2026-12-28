@@ -48,7 +48,7 @@ var R13_SAD_PROPS = (() => {
   const still = () => typeof reduceMotion !== 'undefined' && !!reduceMotion;
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, u) => a + (b - a) * u;
-  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1; };
+  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return (m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1) * DRAWK.world /* v680 */; };
   const STATS = { placed: 0, byType: {}, pics: 0, gl: 0, flat: 0, bakeMs: 0, cuts: 0, hits: 0, breaks: 0, frags: 0, fragPeak: 0, drawn: 0, drawMs: 0, breakMs: 0, released: 0, log: [] };
 
   /* ======================= the models (model units = tiles; x east, y toward the viewer, z up; the foot at the origin) ======================= */

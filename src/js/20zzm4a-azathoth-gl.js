@@ -369,7 +369,7 @@ const R13_AZA_GL = (() => {
       for (let q = 0; q < 8; q++) { const lc = [q & 1 ? b[3] : b[0], q & 2 ? b[4] : b[1], q & 4 ? b[5] : b[2]], w = RZ(live ? lc : vadd(it.o, mv(it.R, lc))), s = V.toS(w);
         if (s[0] < bx0) bx0 = s[0]; if (s[0] > bx1) bx1 = s[0]; if (s[1] < by0) by0 = s[1]; if (s[1] > by1) by1 = s[1]; } }
     if (!(bx1 > bx0)) return false; bx0 -= 3; by0 -= 3; bx1 += 3; by1 += 3;
-    const m0 = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !win('__AZA_GLHQ'), dev = (m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1) * (soft ? 0.5 : 1) * (o.res || 1);
+    const m0 = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !win('__AZA_GLHQ'), dev = (m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1) * DRAWK.on(c) * (soft ? 0.5 : 1) * (o.res || 1);
     let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const cap = o.cap || 1700, scl = Math.min(1, cap / Math.max(W, H)); W = Math.max(2, Math.ceil(W * scl)); H = Math.max(2, Math.ceil(H * scl));
     const bw = bx1 - bx0, bh = by1 - by0, LT = o.light || LIGHT;
     const S = { px: PX, py: PY, pd: PD, cl: [2 * k / bw, 2 * (V.X0 - bx0) / bw - 1, -2 * k / bh, 1 - 2 * (V.Y0 - by0) / bh], v: PD, lk: RZd(LT.lk), ls: RZd(LT.ls), lr: RZd(LT.lr), up: UPW, low: lowFx(), rim: LT.rim, amb: LT.key, t: (o.t || 0) % 600,

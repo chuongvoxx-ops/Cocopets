@@ -506,7 +506,7 @@ const DunArt = (() => {
     } else {
       /* v539 MP: a big monster's pictures may be held at a lower resolution (RES[type] < 1: Rift 06's war mech): the canvas is that much
          smaller, its half still the full one, so every drawImage that sizes it by half draws it at its full size, scaled up */
-      const ext = EXT[type] || 1.6, half = Math.ceil(r * ext + 3), rs = RES[type] || 1, hc = rs < 1 ? Math.max(4, Math.ceil(half * rs)) : half, cv = mk(hc * 2, hc * 2), c = cv.getContext('2d');
+      const ext = EXT[type] || 1.6, half = Math.ceil(r * ext + 3), rs = (RES[type] || 1) * DRAWK.mons /* v680 */, hc = rs < 1 ? Math.max(4, Math.ceil(half * rs)) : half, cv = mk(hc * 2, hc * 2), c = cv.getContext('2d');
       c.translate(hc, hc); if (hc !== half) c.scale(hc / half, hc / half);
       try { (MP[type] || MP.blob)(c, r, fi / nf, { color, mode }); } catch (e) { console.error(e); }
       s = { cv, half };

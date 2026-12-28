@@ -151,7 +151,7 @@ FIEND_DEFS.pale = (() => {
   let bodyRedrawT = -1;
   const GLOW_K = 1.15;   // (the thought light is kept at 1 / 1.15 of full, so its violet and white add up without clipping)
   function bodyCached(c, B, cm, Rm, Pw, T, t, s, sp, ghost, al, q) {
-    const tr = c.getTransform ? c.getTransform() : null, dpr = Math.min(2, Math.max(1, tr ? Math.hypot(tr.a, tr.b) : 1)), k = dpr * (ghost ? 0.42 : 1), every = (ghost ? 1 / 12 : 1 / 24) * DunFiend.KIT.Q.ev;
+    const tr = c.getTransform ? c.getTransform() : null, dpr = Math.min(2, Math.max(1, tr ? Math.hypot(tr.a, tr.b) : 1)), k = dpr * (ghost ? 0.42 : 1) * DRAWK.mons, every = (ghost ? 1 / 12 : 1 / 24) * DunFiend.KIT.Q.ev;
     const C = B._bc || (B._bc = { cv: document.createElement('canvas'), t: -9 }), flash = DunFiend.KIT.Q.flash > 0 ? 1 : 0;
     const cx = cm.X, cy = cm.Y - B.z * CE * T;
     const stale = C.t < -1 || Math.abs(C.T - T) > T * 0.004 || Math.abs(C.s - s) > 0.004 || C.q !== q || C.k !== k || C.flash !== flash || t < C.t || Math.abs(C.sp - sp) > 0.25;
@@ -475,7 +475,7 @@ FIEND_DEFS.pale = (() => {
     const X = FX.sx(o.x), Y = FX.sy(o.y), me = FX.me, mx = FX.sx(me.x), my = FX.sy(me.y), hid = me.y < o.y && Math.abs(mx - X) < T * 1.4 && my > Y - T * OBH * CE && my < Y + T * 0.4, al = hid ? 0.38 : 1;
     const lit = Math.max(o.lit || 0, o.charge || 0), hot = (o.charge || 0) > 0.5;
     if (!PROF.on && sink <= 0.002 && !((o.flash || 0) > 0.01)) {
-      const tr = c.getTransform ? c.getTransform() : null, k = Math.min(2, Math.max(1, tr ? Math.hypot(tr.a, tr.b) : 1)), q = DunFiend.KIT.qq();
+      const tr = c.getTransform ? c.getTransform() : null, k = Math.min(2, Math.max(1, tr ? Math.hypot(tr.a, tr.b) : 1)) * DRAWK.mons, q = DunFiend.KIT.qq();
       const key = Math.round(T * 8) + '|' + Math.round(lit * 12) + '|' + (hot ? 1 : 0) + '|' + (o.broken ? 1 : 0) + '|' + k + '|' + q;
       const ox = T * 2.3, oy = T * (OBH * CE + 1.8), bw = Math.ceil(ox * 2 * k), bh = Math.ceil((oy + T * 1.3) * k);
       if (o._ok !== key) {

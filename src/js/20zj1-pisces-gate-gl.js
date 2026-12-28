@@ -91,7 +91,7 @@ var PISCES_GL = (() => {
     P.steps.push(() => { P.done = true; }); if (STATS.log.length < 12) STATS.log.push(name + ' s' + s + (playing() ? ' in play' : ' loading')); return P; }
   function stepSet(P, all) { while (P.steps && P.i < P.steps.length) { if (!all && !budget()) break; BW.n++; const t0 = nowMs(); try { P.steps[P.i](); } catch (e) { failed(); if (typeof console !== 'undefined') console.warn('Pisces gate: tile', e); tilesFree(P); P.steps = null; return; } STATS.bakeMs += nowMs() - t0; P.i++; if (!all) break; }
     if (P.steps && P.i >= P.steps.length) P.steps = null; }
-  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1; };
+  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return (m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1) * DRAWK.world /* v680 */; };
   function drawSet(c, X, name, cx, cy) { const PT = SETS[name], T = X.Tz(), W = X.W(), H = X.H();
     for (const tl of PT.tiles) { if (!tl) continue; const x = X.sx(cx + tl.x), y = X.sy(cy + tl.y), w = PT.tw * T, h = PT.th * T; if (x > W || y > H || x + w < 0 || y + h < 0) continue; c.drawImage(tl.cv, x, y, w + 0.5, h + 0.5); } }
   const daisG = r => ({ ri: 0, RT: +(r + 0.65).toFixed(2), face: WL, ice: 1, spill: r, seed: 41 });

@@ -180,7 +180,7 @@ var AF_SCENERY = (() => {
     /* ======================= the living part ======================= */
     const low = () => !!(typeof st !== 'undefined' && st && st.lowFx), calm = () => typeof reduceMotion !== 'undefined' && !!reduceMotion, flatLand = low;
     const me = X.me, g = X.g; let t = 0, lastS = 0, need = '', slow = 0, half = false; const leaves = [], who = [], LAST = new WeakMap();
-    const sharp = () => Math.round(X.TS() * Math.min(1.5, X.SK ? X.SK() : 1.5)) * 1.05;
+    const sharp = () => Math.round(X.TS() * Math.min(1.5, X.SK ? X.SK() : 1.5) * (typeof DRAWK !== 'undefined' ? DRAWK.world : 1)) * 1.05;
     /* every picture a band can ask for, the commonest first */
     const LISTS = {}; function names(set, d) { const id = set + '|' + d; if (LISTS[id]) return LISTS[id]; const N = new Set(); if (set < 3) { const B = KIT[set]; for (const q of ['tall', 'mid', 'low', 'under']) for (const e of B[q]) N.add(e[0]); if (B.water) N.add(B.water); N.add(B.great); N.add(B.over); N.add('runroot'); } for (const k of ['tuft', 'vinefall', 'fern', 'rootmat', 'spill', F.FLW[d]]) if (k) N.add(k); if (d) N.add('hero' + d); const out = []; for (const k of N) for (let v = 0; v < F.SP[k].n; v++) out.push([k, v]); return (LISTS[id] = out); }
     /* the bands and districts within REACH of the pet: what they need is asked for (nearest first), the rest let go */

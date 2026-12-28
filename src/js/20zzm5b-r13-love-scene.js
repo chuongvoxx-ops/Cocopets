@@ -46,7 +46,7 @@ var R13_LOVE_SCENE = (() => {
   const hash = (x, y, s) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 2147483647)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
   const rnd = s => { let q = (s * 9301 + 49297) % 233280 || 7; return () => (q = (q * 16807) % 2147483647) / 2147483647; };
   const mkc = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w)); cv.height = Math.max(1, Math.ceil(h)); return cv; };
-  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1; };
+  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return (m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1) * DRAWK.world /* v680 */; };
   const ellP = (g, x, y, rx, ry, a) => { g.beginPath(); g.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), a || 0, 0, TAU); };
   const STATS = { pics: 0, gl: 0, flat: 0, bakeMs: 0, sky: 0, skyMs: 0, strips: 0, frames: 0, leaves: 0, ferns: 0, vines: 0, lanterns: 0, fungi: 0, brom: 0, sprays: 0, flies: 0, drawn: 0, released: 0, orchid: '', amber: '' };
   const C = { JADE: '#3E8F5A', JADE_HI: '#7FD08A', EMER: '#1E5A3A', MOSS: '#6FA84E', BARK: '#6E5C46', BARK_HI: '#9C8A6C', BARK_D: '#2E2418', LAGOON: '#2BC4C0', HONEY: '#FFB84A', HONEY_HI: '#FFE2A0',

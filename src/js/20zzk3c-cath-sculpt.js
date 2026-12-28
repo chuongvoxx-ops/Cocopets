@@ -559,7 +559,7 @@ var CATH_SCULPT = (() => {
   const EMPTY = (() => { try { const cv = mkc(8, 8); return { cv, ax: 4, ay: 8 }; } catch (e) { return null; } })();
   function stateOf(p) { const D = DEF[p.kind]; if (!p.zpHp && !p.broken) { p.zpHp = 1; p.hp = Math.max(p.hp || 0, D.hp); } return { p, ph: hh(p.k | 0, 7, 3), sp: 1, hit: 0, jolt: 0, jd: 1, hp0: p.hp, fl0: 0, vis: false, gone: false, t: 0 }; }
   function update(dt) { const L = LIVE; if (!L) return; L.t += dt; const still = stillFx();
-    if (L.queue.length && glOK()) { const t0 = nowMs(); while (L.queue.length && nowMs() - t0 < 5) { const k = L.queue[0]; let K = PICS[k]; if (!K || K.el !== L.el) { delete PICS[k]; if (!L.P) { let tz = 40; try { tz = L.X.Tz(); } catch (e) {} L.P = Math.max(16, Math.min(PCAP, Math.round(tz * (HAS_W ? window.devicePixelRatio || 1 : 1)))); } K = plan(k, LIVE_P || L.P, L.el); } if (!K || K.failed || K.ready) { L.queue.shift(); continue; }
+    if (L.queue.length && glOK()) { const t0 = nowMs(); while (L.queue.length && nowMs() - t0 < 5) { const k = L.queue[0]; let K = PICS[k]; if (!K || K.el !== L.el) { delete PICS[k]; if (!L.P) { let tz = 40; try { tz = L.X.Tz(); } catch (e) {} L.P = Math.max(16, Math.min(PCAP, Math.round(tz * (HAS_W ? window.devicePixelRatio || 1 : 1) * DRAWK.world))); } K = plan(k, LIVE_P || L.P, L.el); } if (!K || K.failed || K.ready) { L.queue.shift(); continue; }
         const f = K.cv.indexOf(null); if (f < 0 || !bakeFrame(k, f)) { if (!K.failed) break; } else STATS.lazy++; } }
     for (const s of L.list) { const p = s.p; if (s.gone) continue; if (p.broken) { s.gone = true; continue; }
       const D = DEF[p.kind], hp = p.hp, struck = (p.flash || 0) > s.fl0 + 0.01 || (hp != null && s.hp0 != null && hp < s.hp0);
@@ -686,7 +686,7 @@ var CATH_SCULPT = (() => {
   /* the loading screen: the stage's sculptures' meshes, then their frames, one job a frame */
   function warm(P) { LIVE_P = 0; STATS.warm = 'no stage'; if (!P || !P.F || off()) return []; const el = BIO_EL[P.F.biome]; STATS.warm = 'not a dungeon'; if (!el || !P.M || !P.M.props) return []; const kinds = new Set(); P.M.props.forEach(k => { if (isMine(k)) kinds.add(k); }); STATS.warm = 'none here'; if (!kinds.size) return [];
     STATS.warm = 'no GPU'; if (!(P.gl || forced()) || !glOK()) return []; STATS.warm = 'warmed ' + kinds.size;
-    const Pp = Math.max(16, Math.min(lowFx() ? 52 : PCAP, Math.round(P.T * P.k))); LIVE_P = Pp; const jobs = [];
+    const Pp = Math.max(16, Math.min(lowFx() ? 52 : PCAP, Math.round(P.T * P.k * DRAWK.world))); LIVE_P = Pp; const jobs = [];
     for (const k of kinds) { jobs.push(() => { if (!PICS[k] || PICS[k].el !== el || PICS[k].P !== Math.round(Pp * (lowFx() ? 0.85 : 1))) { delete PICS[k]; plan(k, Pp, el); } });
       const nf = stillFx() ? 1 : lowFx() ? NF_LO : NF_HI; for (let f = 0; f < nf; f++) jobs.push(() => { const K = PICS[k]; if (K && f < K.nf) bakeFrame(k, f); }); }
     return jobs; }

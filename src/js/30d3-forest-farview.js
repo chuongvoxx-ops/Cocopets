@@ -381,7 +381,7 @@ var AF_FAR = (() => {
     mist(0.23, b === 'lower' ? 0.46 : b === 'high' ? 0.36 : 0.18, 8.5, 2);
     layer(g, o, B, 2, a); g.globalAlpha = 1; }
   /* the buffer's sharpness for a screen of k px a point: half of it, at most one px a point (everything here lies behind haze) */
-  const kbOf = k => cl(k * 0.5, 0.5, 1) * (low() ? 0.75 : 1);
+  const kbOf = k => cl(k * 0.5, 0.5, 1) * (typeof DRAWK !== 'undefined' ? DRAWK.world : 1) * (low() ? 0.75 : 1);
   /* where the ground is palest (02's sand and stone, 01's west walk, 03's far point, two places of 07) a bright haze lies on what is far below it: x, y, radius, strength */
   const PALE = [[95, 582, 75, 0.5], [268, 576, 14, 0.4], [520, 576, 14, 0.4], [545, 522, 14, 0.4], [314, 322, 12, 0.25], [221, 301, 12, 0.25]];
   const paleAt = (x, y) => { let p = 0; for (const [a, b, r, s] of PALE) { const e = Math.min(60, r * 1.6), d = Math.hypot(x - a, y - b); if (d < r + e) p = Math.max(p, s * (1 - ss(r, r + e, d))); } return p; };

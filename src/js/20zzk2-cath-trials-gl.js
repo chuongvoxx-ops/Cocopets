@@ -69,7 +69,7 @@ const CATH_TRIALS_GL = (() => {
   /* ---- pictures: a key -> its own canvas, least recently used let go; a budget of renders a frame ---- */
   const PICS = new Map(), CAP = 260; let FR = 0, FRT = -1, LEFT = 3, LEFTMS = 10;
   function tick() { const t = nowMs(); if (t - FRT >= 10) { FRT = t; FR++; LEFT = forced() ? 40 : 3; LEFTMS = forced() ? 1e9 : 10; } }   // (the budget refills once a frame)
-  const devOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return (m ? clamp(Math.hypot(m.a, m.b), 0.5, 3) : 1) * (GLM.soft && !win('__CATHT_HQ') ? 0.75 : 1); };
+  const devOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return (m ? clamp(Math.hypot(m.a, m.b), 0.5, 3) : 1) * DRAWK.world * (GLM.soft && !win('__CATHT_HQ') ? 0.75 : 1); };
   /* pic(c, key, make) -> the picture (rendered now if the budget allows, else null); make() -> { items, cam, k, light, t, outline } */
   function pic(c, key, make, must) { tick(); let P = PICS.get(key); if (P) { P.fr = FR; return P; } if (!on()) return null; if (!must && (LEFT <= 0 || LEFTMS <= 0)) { STATS.misses++; return null; }
     const t0 = nowMs(); let r = null; try { const m = make(); if (!m || !m.items || !m.items.length) return null; r = shoot(m.items, m.cam, m.k, devOf(c) * (m.devK || 1), m); } catch (e) { failed('render ' + key, e); return null; }

@@ -236,7 +236,7 @@ var BEL_DOORS = (() => {
   /* a picture at a screen spot: its feet at (Xs, Ys) (a disc's centre), T px a tile; o: { rot, sx (a squash about the feet: a leaf on
      its hinge), alpha, dark (0..1 shade laid over it), th (a theme; else the door being drawn's) } -> false when it is not painted (the caller draws its old art) */
   function pic(c, name, v, Xs, Ys, T, o) { if (!TH && !(o && o.th) && hdM() && BEL_MECH.door(c, name, v, Xs, Ys, T, o)) return true;   /* v639 HD: the piece as a model (31b4), when it is ready */ if (!BP() || !BOX[name] || !BOX[name][v]) return false; o = o || {}; const m = c.getTransform ? c.getTransform() : null, dpr = Math.min(2, m ? Math.max(0.5, Math.hypot(m.a, m.b)) : 1), th = o.th || TH;
-    let P = qP(T * dpr); if (BASE && P <= BASE * 1.1 && P >= BASE * 0.6) P = BASE;
+    let P = qP(T * dpr * DRAWK.world); if (BASE && P <= BASE * 1.1 && P >= BASE * 0.6) P = BASE;
     let s = sprite(name, v, P, false, th); if (!s) { const pre = keyOf(name, v, '', th); for (const [k, s2] of CACHE) if (k.startsWith(pre)) { s = s2; break; } if (!s) { STATS.misses++; return false; } }
     const f = T / s.P, sx = o.sx == null ? 1 : o.sx; STATS.draws++; c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (sx !== 1) { const pv = o.pv || 0; c.translate(pv, 0); c.scale(sx, 1); c.translate(-pv, 0); }
     c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f);
@@ -245,7 +245,7 @@ var BEL_DOORS = (() => {
   // painted at a stage's loading (only what it will draw): its exit door's pieces, the hall's leaves, the sump grate
   const NEED = { std: [['frame', 'std'], ['leaf', 'stdl'], ['leaf', 'stdr'], ['lock', 'std']], boss: [['frame', 'boss'], ['leaf', 'bossl'], ['leaf', 'bossr'], ['lock', 'boss'], ['bolt', 's']], lift: [['frame', 'lift'], ['port', 0], ['wheel', 0], ['cwt', 0]],
     hall: [['leaf', 'halll'], ['leaf', 'hallr'], ['lock', 'std'], ['lock', 'cer'], ['bolt', 'h'], ['slab', 't'], ['slab', 'f']], water: [['sump', 0]] };
-  function warm(P) { if (!BP() || !P || !(P.T > 0)) return []; BASE = qP(P.T * Math.min(2, P.k || 1)); const S2 = P.S || {}, kinds = [];
+  function warm(P) { if (!BP() || !P || !(P.T > 0)) return []; BASE = qP(P.T * Math.min(2, P.k || 1) * DRAWK.world); const S2 = P.S || {}, kinds = [];
     if (S2.dun) kinds.push(S2.dun === 'd3' ? 'boss' : 'std', 'water'); else if (/Clapper/.test(S2.name || '')) kinds.push('lift'); else if (/Hall of Three Tides/.test(S2.name || '')) kinds.push('hall', 'boss'); else kinds.push('std');
     const jobs = []; for (const k of kinds) for (const [n, v] of NEED[k]) jobs.push(() => { try { sprite(n, v, BASE, true); } catch (e) {} }); return jobs; }
   function hookWarm() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.belfry; if (!Rf || Rf.__beld) return; const old = Rf.preload; Rf.preload = function (P) { let a = []; try { a = old ? old.apply(this, arguments) || [] : []; } catch (e) {} return a.concat(warm(P)); }; Rf.__beld = 1; } catch (e) {} }
@@ -363,7 +363,7 @@ var BEL_DOORS = (() => {
      warmDoor(P, kind, id) the loading screen's jobs for one door of that kind in that theme (as warm does for a Belfry stage) */
   function defTheme(id, o) { THEMES[id] = Object.assign({}, BELC, o || {}, { id }); return THEMES[id]; }
   const themed = id => THEMES[id] || null;
-  function warmDoor(P, kind, id) { if (!BP() || !P || !(P.T > 0) || !NEED[kind]) return []; BASE = qP(P.T * Math.min(2, P.k || 1)); const th = themed(id);
+  function warmDoor(P, kind, id) { if (!BP() || !P || !(P.T > 0) || !NEED[kind]) return []; BASE = qP(P.T * Math.min(2, P.k || 1) * DRAWK.world); const th = themed(id);
     return NEED[kind].map(([n, v]) => () => { try { sprite(n, v, BASE, true, th); } catch (e) {} }); }
   const API = { GEO, TIMES, archZ, pic, sprite: (n, v, P, th) => sprite(n, v, P, true, th ? themed(th) : null), warm, warmDoor, defTheme, themed, THEMES, release, stage, tick, claim, drawDoor, mk, step, state: C => { const s = state(C); if (s && C.door.th) s.theme = C.door.th.id; return s; }, dust, fx, lockArt, heavy, get live() { return LIVE; }, get stats() { return Object.assign({ cached: CACHE.size, keys: [...CACHE.keys()] }, STATS); } };
   if (typeof window !== 'undefined') window.BEL_DOORS = API;

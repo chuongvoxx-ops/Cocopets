@@ -223,7 +223,7 @@ var GARDEN_TRAPS = (() => {
     s = paint(name, v, P); if (s) CACHE.set(key, s); return s; }
   function draw(c, name, v, Xs, Ys, T, o) { if (!BASE) return false; const s = CACHE.get(keyOf(name, v, BASE)) || sprite(name, v, BASE); if (!s) { STATS.misses++; return false; } o = o || {}; const f = T / s.P, sx = o.sx == null ? 1 : o.sx, sy = o.sy == null ? 1 : o.sy; STATS.draws++;
     c.save(); if (o.add) c.globalCompositeOperation = 'lighter'; if (o.alpha != null) c.globalAlpha *= clamp(o.alpha, 0, 1); c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (sx !== 1 || sy !== 1) c.scale(sx, sy); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); c.restore(); return true; }
-  function warm(P, sec) { if (!BP() || !P || !(P.T > 0) || off()) return []; LSEC = clamp(sec || 1, 1, 3); BASE = Math.round(P.T * (P.k || 1)); const jobs = []; for (const kd of kindsOf(sec || 3)) for (const [n, v] of PICS[kd] || []) jobs.push(() => { sprite(n, v, BASE, true); }); return jobs; }   // v437 GR: (LSEC: the section's light)
+  function warm(P, sec) { if (!BP() || !P || !(P.T > 0) || off()) return []; LSEC = clamp(sec || 1, 1, 3); BASE = Math.round(P.T * (P.k || 1) * DRAWK.world); const jobs = []; for (const kd of kindsOf(sec || 3)) for (const [n, v] of PICS[kd] || []) jobs.push(() => { sprite(n, v, BASE, true); }); return jobs; }   // v437 GR: (LSEC: the section's light)
   function releasePics() { CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STATS.released += CACHE.size; CACHE.clear(); BASE = 0; }
 
   /* ======================= placing ======================= */
@@ -441,7 +441,7 @@ var GARDEN_TRAPS = (() => {
 
   /* ======================= the garden's fight stages ======================= */
   function stageTraps(X, self, H, sec, n) { if (off() || !BP()) return null; LSEC = clamp(sec || 1, 1, 3);   // v437 GR: (the section's light)
-    if (!BASE) { try { BASE = Math.round(X.Tz() * Math.min(2, (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1)); } catch (e) { BASE = 48; } }
+    if (!BASE) { try { BASE = Math.round(X.Tz() * Math.min(2, (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1) * DRAWK.world); } catch (e) { BASE = 48; } }
     /* v502 EO: on the floating islands (20zzk3d) nothing stands at a ride's end (its landing), and on the Thorn Walks' islands (the
        third dungeon) the traps come nearly twice as thick, closer together, faster (each one's beat 0.78 of its usual, its warning
        the same) and hit 1.6 times as hard (up to 22% of the pet's health a blow) */

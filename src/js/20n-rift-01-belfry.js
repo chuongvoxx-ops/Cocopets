@@ -1320,7 +1320,7 @@ if (typeof window !== 'undefined') window.BEL = BEL;
     const sizes = new Set(); for (const m of (P.mons || []).concat(P.reserve || [])) if (!m.dead && BEL.MODES[m.type]) sizes.add(m.type + '|' + Math.round(m.r * P.T * P.k) + '|' + m.color);
     for (const t of Object.keys(BEL.MODES)) sizes.add(t + '|' + Math.round(P.monPx ? P.monPx(t) : MON[t].r * P.T * P.k) + '|' + MON[t].color);
     for (const key of sizes) { const [t, rpx, col] = key.split('|'), nf = NF[t] || 4; for (const md of BEL.MODES[t]) job(() => { for (let f = 0; f < nf; f++) DunArt.monSprite(t, +rpx, (f + 0.5) / nf, col, md, false); }); job(() => { for (let f = 0; f < nf; f++) DunArt.monSprite(t, +rpx, (f + 0.5) / nf, col, '', true); }); }
-    job(() => { DunWorld.pattern('belsea', 1); DunWorld.pattern('belcaustic', 1); if (P.k >= 1.5) DunWorld.pattern('belsea', P.k); for (const col of [TURQ, '#E8FFFB', '#9FE8D8', '#FFF4C0', '#BFEFFF', '#B6A2F0', PURPLE, '#FFD27A', GOLD, SAFE, WARN]) glowSprite(col); });
+    job(() => { DunWorld.pattern('belsea', 1); DunWorld.pattern('belcaustic', 1); if (P.k >= 1.5) DunWorld.pattern('belsea', DRAWK.wk(P.k)); for (const col of [TURQ, '#E8FFFB', '#9FE8D8', '#FFF4C0', '#BFEFFF', '#B6A2F0', PURPLE, '#FFD27A', GOLD, SAFE, WARN]) glowSprite(col); });
     job(() => { towerSprite((P.Tz ? P.Tz() : P.T) * 0.9, 0); });
     job(() => { const G = gpu(P.c, false); if (!G) return; const Q = G.Q, W = 64; Q.glow(W, W, 20, TURQ, 0.002); if (Q.wstream) Q.wstream(W, W, W, W - 30, 6, '#7FE0E8', 0.002, 1, -3, 0.6, 0.8); if (Q.spray) Q.spray(W, W, 10, '#E8FBFF', 0.002, 1, 1, 0.6); if (Q.caustic) Q.caustic(W, W, 10, '#9FF0EA', 0.002, 1, 0.4); if (Q.wsphere) Q.wsphere(W, W, 10, '#7FE8E0', 0.002, 1, 0, 0.35, 0.9); gpuEnd(P.c, G); });
     return jobs; };

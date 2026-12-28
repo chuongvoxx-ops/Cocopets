@@ -271,7 +271,7 @@ var ARIES_PROPS = (() => {
     c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (sx !== 1 || sy !== 1) c.scale(sx, sy); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); c.restore(); return true; }
   const WARM = [['crucible', 0], ['furnace', 0], ['lever', 0], ['handle', 0], ['ramsw', 0], ['rhorns', 0], ['kiln', 0], ['trough', 0], ['brazier', 0], ['door', 0], ['leaf', 'l'], ['leaf', 'r'], ['bar', 0],
     ['hornarch', 0], ['shard', 0], ['shard', 1], ['shard', 2], ['spire', 0], ['spire', 1], ['spire', 2], ['cliff', 0], ['cliff', 1], ['eclipse', 0]];
-  function warm(P) { if (!BP() || !(P > 2)) return []; BASE = Math.round(P); return WARM.map(([n, v]) => () => { sprite(n, v, SKY_P[n] ? SKY_P[n](BASE) : BASE, true); }); }
+  function warm(P) { if (!BP() || !(P > 2)) return []; BASE = Math.round(P * DRAWK.world); return WARM.map(([n, v]) => () => { sprite(n, v, SKY_P[n] ? SKY_P[n](BASE) : BASE, true); }); }
   function release() { CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STATS.released += CACHE.size; CACHE.clear(); BASE = 0; }
 
   /* ======================= the engine's props (breakable): painted straight into the engine's prop cache ======================= */
@@ -285,7 +285,7 @@ var ARIES_PROPS = (() => {
     if (typeof BREAK_FX !== 'undefined' && BREAK_FX.KIND) Object.assign(BREAK_FX.KIND, { agpillar: { mat: 'stone', cols: ['#2E2829', '#5A5052', '#FF8A3D'] }, agruin: { mat: 'stone', cols: ['#2B2627', '#120E16', '#FFB070'] } });
     if (typeof PROP_EL !== 'undefined') Object.assign(PROP_EL, { agpillar: 'fire', agruin: 'fire' }); }
   install();
-  const setBase = P => { if (P > 2) BASE = Math.round(P); };
+  const setBase = P => { if (P > 2) BASE = Math.round(P * DRAWK.world); };
   const API = { draw, sprite: (n, v, P) => sprite(n, v, P, true), has: n => !!DEFS[n] && !!BP(), warm, release, setBase, install, hornPts, GEO, ECL_R, CL_W, CL_H, SKY_P, DEFS, LIGHT, get base() { return BASE; }, get stats() { return Object.assign({ cached: CACHE.size, keys: [...CACHE.keys()] }, STATS); } };
   if (typeof window !== 'undefined') window.ARIES_PROPS = API;
   return API;

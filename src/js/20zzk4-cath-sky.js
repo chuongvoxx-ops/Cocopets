@@ -36,7 +36,7 @@ var CATH_SKY = (() => {
   const mkc = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w)); cv.height = Math.max(1, Math.ceil(h)); return cv; };
   const hex = h => { const n = parseInt(String(h).slice(1, 7), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
   const rgbaS = (h, a) => { const q = hex(h); return `rgba(${q[0]},${q[1]},${q[2]},${clamp(a, 0, 1).toFixed(3)})`; };
-  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? Math.max(0.5, Math.min(3, Math.hypot(m.a, m.b))) : 1; };
+  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return (m ? Math.max(0.5, Math.min(3, Math.hypot(m.a, m.b))) : 1) * DRAWK.world /* v680 */; };
   const rnd = s => { let q = (s * 9301 + 49297) % 233280 || 7; return () => (q = (q * 16807) % 2147483647) / 2147483647; };
   const STATS = { hd: 0, near: 0, painted: 0, paintMs: 0, frames: 0, items: 0, darkQuads: 0, glints: 0, released: 0, arena: 0, hidden: 0, worlds: 0 };
   const IVORY = '#E5DFC9', IVORY_HI = '#F7F3E4', GOLD = '#B89A60', GOLD_HI = '#E6CC8E', MINT = '#9CF0DE', MINT_HI = '#D6FFF4', CORAL = '#E58A87', VOID = '#07050C';
@@ -565,7 +565,7 @@ var CATH_SKY = (() => {
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__cathsky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; ARENA = null; EASE_ON = null; reset(); } }; for (const k in od) f[k] = od[k]; f.__cathsky = 1; DunWorld.dropProps = f; } catch (e) {} }
   if (!hookRift() && typeof setTimeout === 'function') setTimeout(() => { hookRift(); }, 0);
   if (HAS_W && window.CATH_PROPS && window.CATH_PROPS.onGround) window.CATH_PROPS.onGround.unshift(darkLight);   // (first: under everything else in the pass)
-  function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const fid = P.F.fiend && P.F.fiend.id, land = fid && MINE[fid] ? MINE[fid] : LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T, jobs = [], job = f => { const bd = BLD; jobs.push(() => { const b0 = BLD; BLD = bd; try { f(); } catch (e) {} finally { BLD = b0; } }); };   /* v490 WV: each job warms its picture at its depth's blur */
+  function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const fid = P.F.fiend && P.F.fiend.id, land = fid && MINE[fid] ? MINE[fid] : LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1) * DRAWK.world, T = P.T, jobs = [], job = f => { const bd = BLD; jobs.push(() => { const b0 = BLD; BLD = bd; try { f(); } catch (e) {} finally { BLD = b0; } }); };   /* v490 WV: each job warms its picture at its depth's blur */
     if (fid) return jobs;   // (a fight's sky is painted once, by the fight itself)
     if (PXP[land] && PX_ON()) return pxWarm(land, T, k);   // v493 PX: the island dungeons show only their depth layers (the far views below are not drawn there)
     job(() => voidTile(land, pP(T * k * 0.5)));

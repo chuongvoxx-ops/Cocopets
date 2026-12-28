@@ -218,7 +218,7 @@ vec4 scene(float a,float y){ float k=TAU/uB.w,an=a*TAU; vec3 rd=vec3(sin(an),-y*
     [{ y0: -9, y1: 11, near: 62, far: 420, px: 34, tex: 1, end: 0 }, { y0: -9, y1: 12, near: 31, far: 62, px: 38, tex: 1, end: 0 }, { y0: -5, y1: 18, near: 7, far: 31, px: 32, tex: 1, end: 0 }],
     [{ y0: -13, y1: 14, near: 0, far: 330, px: 38, end: 1 }, { y0: -12.5, y1: 14, near: 38, far: 74, px: 38, end: 0 }, { y0: -12.5, y1: 16.5, near: 17, far: 38, px: 38, end: 0 }] ];
   const SKYH = 13;
-  function layer(sec, i, low, o) { const L = LAYERS[sec][i], s = low ? 0.62 : 1; return paint(sec, 1, Object.assign({ px: Math.round(L.px * s), w: PER, y0: L.y0, y1: L.y1, near: L.near, far: L.far, aa: low ? 1 : 2, cut: 64, hut: 320, tex: L.tex, end: L.end }, o)); }
+  function layer(sec, i, low, o) { const L = LAYERS[sec][i], s = (low ? 0.62 : 1) * DRAWK.world; return paint(sec, 1, Object.assign({ px: Math.round(L.px * s), w: PER, y0: L.y0, y1: L.y1, near: L.near, far: L.far, aa: low ? 1 : 2, cut: 64, hut: 320, tex: L.tex, end: L.end }, o)); }
   function sky(sec, low, o) { return paint(sec, 0, Object.assign({ px: low ? 14 : 24, w: PER, y0: -SKYH, y1: 0.5, cut: 160, end: 2 }, o)); }
   const orb = (sec, n) => paint(sec, 2, { px: n, w: 1, y0: 0, y1: 1, cut: 4096 });
   function done() { if (A && A.gl && TGEN === A.gen) { try { if (TEX) A.gl.deleteTexture(TEX); } catch (e) {} } TEX = null; TGEN = -1; drop(); }

@@ -194,7 +194,7 @@ var CAL_FIRE = (() => {
   /* the loading screen's warm-up (the Caldera's Rf.preload, chained): the vents' mouths and their light, at the sizes a stage
      draws them (the vent fields' 1.0-tile vents, the Descent's lane vents), so none is painted mid-play */
   const qP = P => Math.max(8, Math.round(Math.exp(Math.round(Math.log(P) * 10) / 10)));
-  function warm(P) { if (!P || !(P.T > 0) || (P.S && P.S.kind === 'boss') || !reg1()) return []; const B = BP(), base = P.T * (P.k || 1), jobs = [];
+  function warm(P) { if (!P || !(P.T > 0) || (P.S && P.S.kind === 'boss') || !reg1()) return []; const B = BP(), base = P.T * (P.k || 1) * DRAWK.world, jobs = [];
     for (const sc of [1.0 / 1.1 * 1.05, 1.12]) for (const v of ['0', '1', '2', '0g', '1g', '2g']) jobs.push(() => { try { B.sprite('calvent', v, qP(base * sc)); } catch (e) {} });
     return jobs; }
   try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.caldera; if (Rf && !Rf.__calfire) { const old = Rf.preload; Rf.preload = function (P) { let a = []; try { a = old ? old.apply(this, arguments) || [] : []; } catch (e) {} return a.concat(warm(P)); }; Rf.__calfire = 1; } } catch (e) {}

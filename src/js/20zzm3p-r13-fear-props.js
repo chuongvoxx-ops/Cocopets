@@ -41,7 +41,7 @@ var R13_FEAR_PROPS = (() => {
   const cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, u) => a + (b - a) * u, ease = u => { u = cl(u, 0, 1); return u * u * (3 - 2 * u); };
   const hash = (x, y, s) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 2147483647)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
   const mkc = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w)); cv.height = Math.max(1, Math.ceil(h)); return cv; };
-  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1; };
+  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return (m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1) * DRAWK.world /* v680 */; };
   const STATS = { pics: 0, gl: 0, flat: 0, bakeMs: 0, placed: 0, per: {}, eaves: 0, breaks: 0, local: 0, viaFx: 0, drawn: 0, frames: 0, hits: 0, shards: 0, chips: 0, released: 0, updMs: 0, drawMs: 0, log: [] };
   let GS = null;
   function glowS(col) { GS = GS || {}; if (GS[col]) return GS[col]; const s = mkc(64, 64), g = s.getContext('2d'), n = parseInt(col.slice(1), 16), cs = `${n >> 16 & 255},${n >> 8 & 255},${n & 255}`, gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);

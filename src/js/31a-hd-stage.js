@@ -28,7 +28,7 @@ var HD = (() => {
   /* v656: the note also says how far the loading was (12b: mark), each time it goes on; the next loading screen shows it in small print, so that a photograph of it tells where a phone gave up. Closed a second time: half the sharpness; a third time: the jobs round that place are left out (they are made in play, if at all) */
   const lite = () => { try { return W1.__HD_LITE != null ? +W1.__HD_LITE : (CTX && LITES[CTX.id + '|' + CTX.stage]) || 0; } catch (e) { return 0; } }, note = k => { NOTE = k ? 1 : 0; put(LK, k || null); };
   if (W1.addEventListener) W1.addEventListener('pagehide', () => { if (NOTE) note(null); });
-  const res = X => { const T = X.TS ? X.TS() : 47; return T * Math.max(1, Math.round(T * Math.min(X.SK ? X.SK() : 1, 1.5))) / T * (low() ? 0.6 : lite() > 1 ? 0.55 : lite() ? 0.75 : 1); };
+  const res = X => { const T = X.TS ? X.TS() : 47; return T * Math.max(1, Math.round(T * Math.min(X.SK ? X.SK() : 1, 1.5) * DRAWK.world /* v680 */)) / T * (low() ? 0.6 : lite() > 1 ? 0.55 : lite() ? 0.75 : 1); };
   /* v665 LY (the user: "sometimes their attacks are behind environmental layers"): the parts that are LAND: what they paint in the ground pass (hedges, rims, borders, bridges, undergrowth) is ground, however late in the pass
      it was painted. While an Anima is there 20b has it painted first (land(c)), under the Anima's fire and ice; the warnings, the monsters' and the machines' own ground (every other part) stay where they were, over it */
   const LANDS = new Set(['ground', 'void', 'sky', 'sea', 'props', 'props1', 'props2']); let LAID = null;

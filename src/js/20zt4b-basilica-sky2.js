@@ -505,7 +505,7 @@ var BAS_SKY2 = (() => {
     for (let li = 0; li < L.layers.length; li++) { const Y = L.layers[li]; if (lf && Y.lite) continue; const d0 = STATS.draws; cut(c, CB, li + 1, W, H, one, Y);
       if (STATS.per) STATS.per[Y.id] = (STATS.per[Y.id] || 0) + STATS.draws - d0; }
     return true; }
-  function warm(land, Tk, o) { let f = 1; try { if (!(o && o.arena) && typeof arc !== 'undefined' && arc && arc.W > 0) { const k = arc.dpr >= 1.5 ? arc.dpr : 1; f = clamp(Math.sqrt(arc.W / (Tk / k) / 20), 0.6, 1); } } catch (e) {} return jobs(land, Tk * f); }   // (v625 CY: the density draw() will ask for)
+  function warm(land, Tk, o) { let f = 1; try { if (!(o && o.arena) && typeof arc !== 'undefined' && arc && arc.W > 0) { const k = (arc.dpr >= 1.5 ? arc.dpr : 1) * DRAWK.world; f = clamp(Math.sqrt(arc.W / (Tk / k) / 20), 0.6, 1); } } catch (e) {} return jobs(land, Tk * f); }   // (v625 CY: the density draw() will ask for)
   function release() { for (const [, s] of CACHE) { if (s && s.cv) s.cv.width = s.cv.height = 1; if (s && s.cv2) s.cv2.width = s.cv2.height = 1; } STATS.freed += CACHE.size; CACHE.clear(); for (const k in CUR) delete CUR[k]; }
   const API = { draw, warm, release, LAND2, dens, bakeOne, CACHE, STATS,
     get stats() { let px = 0; for (const [, s] of CACHE) { if (s && s.cv) px += s.cv.width * s.cv.height; if (s && s.cv2) px += s.cv2.width * s.cv2.height; } return Object.assign({ cached: CACHE.size, px }, STATS); } };

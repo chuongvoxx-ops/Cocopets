@@ -107,7 +107,7 @@ var RELICS = (() => {
   let reg = false; const reg1 = () => { if (reg) return true; const B = BP(); if (!B) return false; Object.assign(B.DEF, DEFS); reg = true; return true; };
   const CACHE = new Map(); let budT = 0, budMs = 0;
   const qP = P => Math.max(8, Math.round(Math.exp(Math.round(Math.log(P) * 10) / 10)));
-  function get(name, v, T, c) { if (!reg1()) return null; const m = c.getTransform ? c.getTransform() : null, dpr = Math.min(2, m ? Math.max(0.5, Math.hypot(m.a, m.b)) : 1), P = qP(T * dpr), key = name + '|' + v + '|' + P; let s = CACHE.get(key); if (s) return s;
+  function get(name, v, T, c) { if (!reg1()) return null; const m = c.getTransform ? c.getTransform() : null, dpr = Math.min(2, m ? Math.max(0.5, Math.hypot(m.a, m.b)) : 1), P = qP(T * dpr * DRAWK.world), key = name + '|' + v + '|' + P; let s = CACHE.get(key); if (s) return s;
     const t = now(); if (t - budT > 30) { budT = t; budMs = 0; }
     if (budMs < 12) { const t0 = now(); try { s = BP().sprite(name, v, P); } catch (e) { s = null; } const ms = now() - t0; budMs += ms; if (s) { STATS.painted++; STATS.paintMs += ms; if (CACHE.size > 120) CACHE.clear(); CACHE.set(key, s); return s; } }
     const pre = name + '|' + v + '|'; for (const [k, s2] of CACHE) if (k.startsWith(pre)) return s2;   // (another size meanwhile)

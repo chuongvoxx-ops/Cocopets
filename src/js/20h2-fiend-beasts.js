@@ -326,8 +326,8 @@ const FiendBeast = (() => {
       o = o || {};
       const live = o.cache === false || (name === 'pylon' && o.charge > 0) || (name === 'gate' && o.glowBeyond) || (o.t != null && Object.values(o).some(v => typeof v === 'function'));
       if (live) return fn(c, K, X, Y, T, o);
-      const dpr = Math.min(2, (typeof arc !== 'undefined' && arc.dpr) || window.devicePixelRatio || 1), hw = T * (o.bw || 3.2), up = T * (o.bh || 6), dn = T * 0.8;
-      const key = name + '|' + Math.round(T * 2) + '|' + Math.round(dpr * 4) + '|' + keyOf(o);
+      const dpr = Math.min(2, (typeof arc !== 'undefined' && arc.dpr) || window.devicePixelRatio || 1) * DRAWK.world, hw = T * (o.bw || 3.2), up = T * (o.bh || 6), dn = T * 0.8;
+      const key = name + '|' + Math.round(T * 2) + '|' + Math.round(dpr * 16) + '|' + keyOf(o);
       let sp = spriteCache.get(key);
       if (!sp) {
         const cv = document.createElement('canvas'); cv.width = Math.ceil(hw * 2 * dpr); cv.height = Math.ceil((up + dn) * dpr);

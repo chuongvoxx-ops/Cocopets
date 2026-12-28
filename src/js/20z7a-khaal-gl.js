@@ -37,7 +37,7 @@ const YUG3 = (() => {
       const w = vadd(oo, mv(R, [bs[0][0] * sc[0], bs[0][1] * sc[1], bs[0][2] * sc[2]])), rr = bs[1] * s * k + 2, sx = X0 + w[0] * k, sy = Y0 + (w[1] - w[2]) * k;
       if (sx - rr < bx0) bx0 = sx - rr; if (sx + rr > bx1) bx1 = sx + rr; if (sy - rr * 1.42 < by0) by0 = sy - rr * 1.42; if (sy + rr * 1.42 > by1) by1 = sy + rr * 1.42; }
     if (!(bx1 > bx0)) return false;
-    const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !win('__AUR_GLHQ'), dev = (m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1) * (soft ? 0.45 : 1) * (o.res || (lowFx() ? 0.8 : 1)) * gqK();
+    const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !win('__AUR_GLHQ'), dev = (m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1) * DRAWK.on(c) * (soft ? 0.45 : 1) * (o.res || (lowFx() ? 0.8 : 1)) * gqK();
     if (m) { const inv = 1 / Math.max(1e-6, Math.hypot(m.a, m.b)), vx0 = -m.e * inv - 8, vy0 = -m.f * inv - 8, vx1 = vx0 + c.canvas.width * inv + 16, vy1 = vy0 + c.canvas.height * inv + 16; bx0 = Math.max(bx0, vx0); by0 = Math.max(by0, vy0); bx1 = Math.min(bx1, vx1); by1 = Math.min(by1, vy1); if (!(bx1 > bx0) || !(by1 > by0)) return true; }
     let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const scl = Math.min(1, GLCAP / Math.max(W, H)); W = Math.max(2, Math.ceil(W * scl)); H = Math.max(2, Math.ceil(H * scl)); const bw = bx1 - bx0, bh = by1 - by0;
     let no = 0; if (o.occ && !lowFx()) for (const q of o.occ) { if (no >= 12) break; OCC[no * 4] = q[0] / ZS; OCC[no * 4 + 1] = q[1] / ZS; OCC[no * 4 + 2] = q[2] / ZS; OCC[no * 4 + 3] = q[3] / ZS; no++; }

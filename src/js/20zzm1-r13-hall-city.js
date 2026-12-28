@@ -41,7 +41,7 @@ var R13_HALL = (() => {
   const mix = (h1, h2, u) => { const a = hx(h1), b = hx(h2); return '#' + [0, 1, 2].map(i => Math.round(lerp(a[i], b[i], cl(u, 0, 1))).toString(16).padStart(2, '0')).join(''); };
   const rnd = s => { let q = (Math.abs(Math.round(s)) * 9301 + 49297) % 233280 || 7; return () => (q = (q * 16807) % 2147483647) / 2147483647; };
   const mkc = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w)); cv.height = Math.max(1, Math.ceil(h)); return cv; };
-  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1; };
+  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return (m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1) * DRAWK.world /* v680 */; };
   const vadd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], vmul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const vnrm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
   const vcross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

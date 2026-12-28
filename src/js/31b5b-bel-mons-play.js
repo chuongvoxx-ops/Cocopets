@@ -30,7 +30,7 @@ const BEL_MONS = (() => {
   /* ---- the pictures ---- */
   function pic(id, lead, act, i, dir) { const D = G.DEF[id], a = ACT[id][act], nd = D.one ? 1 : a[2]; dir = nd === 1 ? 0 : nd === 4 ? (dir | 1) & 7 : dir; const k = (((IDS.indexOf(id) * 2 + lead) * 16 + AI[id][act]) * 16 + i) * 8 + dir; let e = PIX.get(k); if (e) { e.t = TICK; if (!e.p.fr.length && !e.p.q) { BYTES -= e.bytes; e.bytes = 0; AF_ART.bake(e.key); } return e; }
     const n = a[0], loop = a[1] > 0 || act === 'walk' || act === 'side' || act === 'crawl' || act === 'ball', u = loop ? i / n : n > 1 ? i / (n - 1) : 0.3, key = 'belmons:' + k, r = D.r * (lead ? 1.5 : 1);
-    e = { key, t: TICK, bytes: 0, halos: null, p: null, id }; PIX.set(k, e); const px = r * AF_ART.res * G.BIG[id], q = (px >= 60 ? 1 : px >= 24 ? 0.75 : 0.55) * (few() ? 0.8 : 1);
+    e = { key, t: TICK, bytes: 0, halos: null, p: null, id }; PIX.set(k, e); const px = r * AF_ART.mres * G.BIG[id], q = (px >= 60 ? 1 : px >= 24 ? 0.75 : 0.55) * (few() ? 0.8 : 1);
     e.p = AF_ART.bake(key, () => { const F = G.solve(id, act, u, r, dir * PI / 4, { q, lead, coat: id === 'gnawer' || id === 'roller' ? 3 : COAT }); e.halos = F.halos; return F.items; }, { h: 1.4, shadow: 0, light: lamp(), inkW: 1.4, stay: 1, pri: TELL[act] ? 6 : act === 'hit' || act === 'fall' ? 5 : 1 }); return e; }
   const ready = e => { const p = e && e.p; if (!p || !p.fr.length) return false; if (!e.bytes) { for (const f of p.fr) e.bytes += f.w * f.h * 4; BYTES += e.bytes; } return true; };
   function trim() { const cap = few() ? CAP / 2 : CAP; if (BYTES < cap) return; const L = [...PIX].filter(q => q[1].bytes && TICK - q[1].t > 30).sort((a, b) => a[1].t - b[1].t); for (const [k, e] of L) { if (BYTES < cap * 0.8) break; BYTES -= e.bytes; PIX.delete(k); AF_ART.drop(e.key); } }
@@ -118,6 +118,6 @@ const BEL_MONS = (() => {
   /* while the models are used the old sprites are neither warmed nor drawn: whoever still asks gets a blank (a kind whose picture failed: the old one) */
   if (typeof DunArt !== 'undefined' && DunArt.monSprite) { const M0 = DunArt.monSprite; DunArt.monSprite = function (type) { if (CX && TY[type] && !BADT[type] && on()) { if (!BLANK.cv) { BLANK.cv = document.createElement('canvas'); BLANK.cv.width = BLANK.cv.height = 1; } return BLANK; } return M0.apply(this, arguments); }; }
   HD.use('belfry', 'mons', { jobs, start, under, ground, over, leave });
-  return { TY, ACT, on, get res() { return AF_ART.res; }, body, roller, rollerPaint, pic, lamp, jobs, stats: () => ({ pictures: PIX.size, MB: +(BYTES / 1048576).toFixed(2), warm: WARM, res: Math.round(AF_ART.res), few: few(), solved: G.ST.solved, solveMs: +(G.ST.ms / max(1, G.ST.solved)).toFixed(2), bad: Object.keys(BADT), list: LIST.length, dead: DEAD.length, fx: FXL.length }) };
+  return { TY, ACT, on, get res() { return AF_ART.mres; }, body, roller, rollerPaint, pic, lamp, jobs, stats: () => ({ pictures: PIX.size, MB: +(BYTES / 1048576).toFixed(2), warm: WARM, res: Math.round(AF_ART.mres), few: few(), solved: G.ST.solved, solveMs: +(G.ST.ms / max(1, G.ST.solved)).toFixed(2), bad: Object.keys(BADT), list: LIST.length, dead: DEAD.length, fx: FXL.length }) };
 })();
 if (typeof window !== 'undefined') window.BEL_MONS = BEL_MONS;

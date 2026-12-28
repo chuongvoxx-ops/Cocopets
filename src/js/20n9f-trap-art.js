@@ -274,7 +274,7 @@ var TRAP_ART = (() => {
     const c = S.c; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'overlay'; c.globalAlpha = a; c.drawImage(t, 0, 0); c.restore(); t.width = t.height = 1; }
   const qP = P => Math.max(8, Math.round(Math.exp(Math.round(Math.log(P) * 10) / 10)));
   const PCAP = 96;   // (a picture's sharpness, px a tile, at most)
-  function pxOf(c, T) { const m = c.getTransform ? c.getTransform() : null, dpr = Math.min(2, m ? Math.max(0.5, Math.hypot(m.a, m.b)) : 1); let P = Math.min(PCAP, qP(T * dpr)); if (BASE && P <= BASE * 1.1 && P >= BASE * 0.5) P = BASE; return P; }
+  function pxOf(c, T) { const m = c.getTransform ? c.getTransform() : null, dpr = Math.min(2, m ? Math.max(0.5, Math.hypot(m.a, m.b)) : 1); let P = Math.min(PCAP, qP(T * dpr * DRAWK.world)); if (BASE && P <= BASE * 1.1 && P >= BASE * 0.5) P = BASE; return P; }
   function release() { CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STATS.released += CACHE.size; CACHE.clear(); G2.forEach(cv => { cv.width = cv.height = 1; }); G2.clear(); }
   const railKey = t => { const len = Math.hypot(t.x1 - t.x0, t.y1 - t.y0); return len.toFixed(2) + (Math.abs(t.x1 - t.x0) >= Math.abs(t.y1 - t.y0) ? 'h' : 'v'); };
 
@@ -373,7 +373,7 @@ var TRAP_ART = (() => {
   /* ======================= the loading screen ======================= */
   /* P: { T (tile px), k (sharpness), traps, hazards, pots, bioAt(x, y) } -> jobs: every saw's track, the blades and sheens,
      every spike plate and its spikes, in their lands' lights (the boxes are warmed through the engine's prop cache) */
-  function warm(P) { if (off() || !BP() || !P || !(P.T > 0)) return []; BASE = Math.min(PCAP, Math.round(P.T * (P.k || 1))); const jobs = [], seen = new Set(), job = (n, v, L) => { const key = n + '|' + v + '|' + L; if (seen.has(key)) return; seen.add(key); jobs.push(() => { try { sprite(n, v, BASE, L, true); } catch (e) {} }); };
+  function warm(P) { if (off() || !BP() || !P || !(P.T > 0)) return []; BASE = Math.min(PCAP, Math.round(P.T * (P.k || 1) * DRAWK.world)); const jobs = [], seen = new Set(), job = (n, v, L) => { const key = n + '|' + v + '|' + L; if (seen.has(key)) return; seen.add(key); jobs.push(() => { try { sprite(n, v, BASE, L, true); } catch (e) {} }); };
     const bio = (x, y) => { try { return P.bioAt ? P.bioAt(x, y) : ''; } catch (e) { return ''; } };
     for (const t of P.traps || []) if (t.kind === 'saw' && t.x0 != null) { const L = lightOf(bio(t.x, t.y)); job('rail', railKey(t), L); job('blade', 1, L); job('sheen', 1, L); }
     for (const h of P.hazards || []) if (!h.area && (h.fam === 'spikes' || /spikes|thorns/.test(h.kind))) { const L = lightOf(bio(h.x, h.y)), k = h.kind === 'icespikes' || h.kind === 'thorns' ? h.kind : 'spikes'; if (k === 'thorns' && HAS_W && window.GARP_HD && GARP_HD.on()) continue; /* v649 HD */ job('plate', k, L); job('pins', k, L); }

@@ -161,7 +161,7 @@ const CALFLAN = (() => {
     /* render the items into GLM's canvas and lay it over the frame inside the box [x0, y0, x1, y1] (screen) */
     function glPass(c, V, items, box, occ) {
       const [bx0, by0, bx1, by1] = box; if (!(bx1 > bx0 && by1 > by0)) return false;
-      const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !(typeof window !== 'undefined' && window.__CALFLAN_GLHQ), dev = (m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1) * (soft ? 0.45 : 1);
+      const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !(typeof window !== 'undefined' && window.__CALFLAN_GLHQ), dev = (m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1) * DRAWK.on(c) * (soft ? 0.45 : 1);
       let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const sc = Math.min(1, 1400 / Math.max(W, H)); W = Math.max(2, Math.ceil(W * sc)); H = Math.max(2, Math.ceil(H * sc));
       const bw = bx1 - bx0, bh = by1 - by0, k = V.k;
       for (let i = 0; i < 48; i++) OCC[i] = 0; if (occ) for (let i = 0; i < occ.length; i++) OCC[i] = occ[i];
@@ -302,7 +302,7 @@ const CALFLAN = (() => {
       if (glOn()) { try {
         // (a crystal changes seldom: its picture is kept and made again only when its state, the zoom or the screen's
         // sharpness changes, so the three cost one copy each a frame)
-        const m = c.getTransform ? c.getTransform() : null, dev = m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1, g = cl(Pc.grow == null ? 1 : Pc.grow);
+        const m = c.getTransform ? c.getTransform() : null, dev = (m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1) * DRAWK.on(c), g = cl(Pc.grow == null ? 1 : Pc.grow);
         const key = `${Math.round(k * 8)}|${dev.toFixed(2)}|${Pc.broken ? 1 : 0}|${Math.round(g * 24)}|${Math.round((Pc.glow || 0) * 12)}|${Math.round((Pc.dmg || 0) * 10)}|${(Pc.a || 0).toFixed(2)}`;
         const id = Pc.id == null ? 'x' : Pc.id; let E = CCACHE[id]; if (!E) E = CCACHE[id] = { cv: document.createElement('canvas'), key: null };
         const bx = 1.5 * k, byT = 2.6 * k, byB = 0.9 * k;

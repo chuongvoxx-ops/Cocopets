@@ -42,7 +42,7 @@ var SEP_SKY = (() => {
   const mkc = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w)); cv.height = Math.max(1, Math.ceil(h)); return cv; };
   const hex = h => { const n = parseInt(String(h).slice(1, 7), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
   const mix3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
-  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? Math.max(0.2, Math.hypot(m.a, m.b)) : 1; };
+  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return (m ? Math.max(0.2, Math.hypot(m.a, m.b)) : 1) * DRAWK.world /* v680 */; };
   const qP = P => Math.max(6, Math.round(Math.exp(Math.round(Math.log(Math.max(1, P)) * 8) / 8)));   // (steps of ~13%)
   let DREAM = null;   // v522 SD: the dream layer (20s5b: folding cities, melting clocks, the parade), laid in the far view
   const STATS = { painted: 0, paintMs: 0, released: 0, frames: 0, quads: 0, pics: 0, misses: 0, arena: 0 };
@@ -679,7 +679,7 @@ var SEP_SKY = (() => {
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__ssky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; } }; for (const k in od) f[k] = od[k]; f.__ssky = 1; DunWorld.dropProps = f; } catch (e) {} }
   hookRelease();
   // the loading screen's jobs: the sky's columns, the ranges and the pieces this land's view shows, at the stage's sharpness
-  function warm(P) { if (typeof SEP_VOID !== 'undefined' && SEP_VOID && SEP_VOID.on()) return [];   /* v653 HD: (372 paints its own) */ if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : P.F.fiend && MINE[P.F.fiend.id]; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T * (P.F.fiend ? 0.66 : 1), jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
+  function warm(P) { if (typeof SEP_VOID !== 'undefined' && SEP_VOID && SEP_VOID.on()) return [];   /* v653 HD: (372 paints its own) */ if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : P.F.fiend && MINE[P.F.fiend.id]; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1) * DRAWK.world, T = P.T * (P.F.fiend ? 0.66 : 1), jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     job(() => column(land)); if (L.two) job(() => ruinSky(land)); L.strips.forEach((sp, i) => job(() => strip(land, i, stripP(sp, T, k)))); if (L.stars) job(() => starTile(k));
     // (each piece once, its sharpest first: that painting serves the smaller drawings of it, so none is painted twice)
     const W8 = new Map(), want = (nm, vv, s) => { const ln = DEF[nm].light ? DEF[nm].light(vv) : L.light, P2 = picP(nm, vv, T, k, s), key = nm + '|' + vv + '|' + ln, q = W8.get(key); if (!q || P2 > q[3]) W8.set(key, [nm, vv, ln, P2]); };

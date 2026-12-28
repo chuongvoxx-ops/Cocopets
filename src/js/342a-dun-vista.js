@@ -126,7 +126,7 @@ void main(){ vec2 u=vec2(vT.x,1.-vT.y); float x=uR.x+u.x*uR.z,y=uR.y+u.y*uR.w; v
     [{ k: 'far', y0: -2.9, y1: 2.8, near: 22, far: 150, px: 36, S: [2.7, 13, 40, 9.5], bd: 0.95 }, { k: 'near', y0: -2.0, y1: 14.2, near: 2, far: 42, px: 30, S: [1.25, 5.4, 11, 9.5], bd: 2.6 }],
     DUSK.map((L, i) => Object.assign({}, L, { S: [L.S[0], L.S[1] * 0.86, L.S[2] * 0.84, 1.5] })) ];
   const SKYH = 13;
-  function layer(sec, i, low) { const L = LAYERS[sec][i], s = low ? 0.62 : 1; return paint(sec, 1, { px: Math.round(L.px * s), w: PER, y0: L.y0, y1: L.y1, near: L.near, far: L.far, S: L.S, bd: L.bd, aa: low ? 1 : 2, cut: 64 }); }
+  function layer(sec, i, low) { const L = LAYERS[sec][i], s = (low ? 0.62 : 1) * DRAWK.world; return paint(sec, 1, { px: Math.round(L.px * s), w: PER, y0: L.y0, y1: L.y1, near: L.near, far: L.far, S: L.S, bd: L.bd, aa: low ? 1 : 2, cut: 64 }); }
   function sky(sec, low) { return paint(sec, 0, { px: low ? 14 : sec === 2 ? 28 : 21, w: PER, y0: -SKYH, y1: 0.5, cut: 160 }); }
   /* the moon, the sun (n pixels across), the curtains of dust */ const orb = (which, n) => paint(which ? 0 : 2, which ? 3 : 2, { px: n, w: 1, y0: 0, y1: 1, cut: 4096 }), curtain = low => paint(2, 4, { px: low ? 9 : 15, w: PER, y0: 0, y1: 8, cut: 512 });
   function done() { if (A && A.gl && TGEN === A.gen) { try { if (TEX) A.gl.deleteTexture(TEX); if (PRG && PRG.p) { A.gl.deleteProgram(PRG.p); A.gl.deleteShader(PRG.a); A.gl.deleteShader(PRG.b); } if (VAO) A.gl.deleteVertexArray(VAO); } catch (e) {} } TEX = null; TSEC = -1; PRG = null; VAO = null; PGEN = -1; }

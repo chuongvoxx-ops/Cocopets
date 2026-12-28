@@ -171,10 +171,10 @@ const DunWorld = (() => {
     const key = kind + '|' + T + '|' + k + '|' + (v | 0) + '|' + biome + '|' + (extra || '');
     let s = propCache.get(key);
     if (s) return s;
-    const E = PROP_EXT[kind], P = T * k, w = P * ((E ? E[0] : 2.4) + 1.6), h = P * ((E ? E[1] : 2.9) + 0.6), cv = mk(w, h), c = cv.getContext('2d');
+    const E = PROP_EXT[kind], P = T * k * DRAWK.world /* v680 */, w = P * ((E ? E[0] : 2.4) + 1.6), h = P * ((E ? E[1] : 2.9) + 0.6), cv = mk(w, h), c = cv.getContext('2d');
     c.translate(w / 2, h - P * 0.35);
     try { (PROPS[kind] || PROPS.rock)(c, P, v | 0, BIOMES[biome] || BIOMES.halls, extra); } catch (e) { console.error(e); }
-    s = { cv, ax: w / 2, ay: h - P * 0.35 };
+    s = { cv, ax: w / 2, ay: h - P * 0.35, q: 1 / DRAWK.world /* (the size it is laid at against its pixels: 20b, 20b2) */ };
     if (propCache.size > 300) propCache.clear();
     propCache.set(key, s);
     return s;
@@ -597,8 +597,8 @@ const DunWorld = (() => {
   // pattern pinned there with its own pixels on the screen's (a canvas turned or stretched unevenly is left as it is, and so
   // is a screen of coarse pixels, where a whole pixel is a step the eye can see)
   function pinner(c) {
-    const M = c.getTransform(), ok = !M.b && !M.c && M.a === M.d && M.a >= 1.5, k = ok ? M.a : 1;
-    const at = (v, e0) => ok ? (Math.round(v * k + e0) - e0) / k : v;
+    const M = c.getTransform(), ok = !M.b && !M.c && M.a === M.d && M.a >= 1.5, q = ok ? M.a : 1, k = ok ? DRAWK.wk(q) : 1;   /* v680: (laid on whole pixels of the screen (q), its own pixels a little larger (k)) */
+    const at = (v, e0) => ok ? (Math.round(v * q + e0) - e0) / q : v;
     return { k, x: v => at(v, M.e), y: v => at(v, M.f), pin(p, e, f) { if (p.setTransform) p.setTransform(new DOMMatrix([1 / k, 0, 0, 1 / k, at(e, M.e), at(f, M.f)])); } };
   }
   // a vertical gradient as a narrow column at the screen's resolution, repeated across: copied, not worked out afresh for

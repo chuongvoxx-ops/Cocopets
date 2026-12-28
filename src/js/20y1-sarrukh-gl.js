@@ -286,7 +286,7 @@ const SAR3 = (() => {
     for (const it of list) { const [bc, brr] = bounds(it.part), s = it.s || 1, R = it.R, ck = Math.max(vlen(R.x), vlen(R.y), vlen(R.z)), rr = brr * s * ck * 1.05 * k, w = vadd(it.o, mv(R, vmul(bc, s))), sx = X0[0] + vdot(w, PX) * k, sy = X0[1] + vdot(w, PY) * k;
       if (sx - rr < bx0) bx0 = sx - rr; if (sx + rr > bx1) bx1 = sx + rr; if (sy - rr < by0) by0 = sy - rr; if (sy + rr > by1) by1 = sy + rr; }
     if (!(bx1 > bx0)) return false;
-    const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !win('__SAR_GLHQ'), dev = (m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1) * (soft ? 0.45 : 1) * (o.res || 1);
+    const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !win('__SAR_GLHQ'), dev = (m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1) * DRAWK.on(c) * (soft ? 0.45 : 1) * (o.res || 1);
     let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const scl = Math.min(1, GLCAP / Math.max(W, H)); W = Math.max(2, Math.ceil(W * scl)); H = Math.max(2, Math.ceil(H * scl));
     const bw = bx1 - bx0, bh = by1 - by0;
     const S = { px: PX, py: PY, pd: PD, cl: [2 * k / bw, 2 * (X0[0] - bx0) / bw - 1, -2 * k / bh, 1 - 2 * (X0[1] - by0) / bh], v: PD, lk: LW, ls: SBW, lr: RIMW, up: UPW, low: o.low != null ? o.low : lowFx(), rim: RIMC, amb: AMBC, t: (o.t || 0) % 600,
@@ -413,7 +413,7 @@ const SAR3 = (() => {
   /* ---- the field: the spires (a picture kept for each stage of their cracking at the zoom; their hum is light) ---- */
   const SPC = new Map();
   function drawSpire(c, FX, o, X, Y, T, t) { if (!glOn()) return false; const cracked = 1 - o.hp / o.maxhp, ck = Math.min(3, Math.floor(cracked * 4)), sw = Math.sin(t * 1.3 + o.idx) * 0.02;
-    const m0 = c.getTransform ? c.getTransform() : null, dev = m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1, qz = Math.round(Math.log(Math.max(1, T * dev)) * 14), Tq = Math.exp(qz / 14) / dev, key = qz + '|' + ck + '|' + (o.idx % 3);
+    const m0 = c.getTransform ? c.getTransform() : null, dev = (m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1) * DRAWK.on(c), qz = Math.round(Math.log(Math.max(1, T * dev)) * 14), Tq = Math.exp(qz / 14) / dev, key = qz + '|' + ck + '|' + (o.idx % 3);
     let pic = SPC.get(key);
     if (!pic) { const V0 = mkView(0, 0, { T: Tq, sx: v => v, sy: v => v }); let got = null;
       try { glPass(c, V0, [{ part: 'spire', R: rotZ(0.4 + (o.idx % 3) * 2.1), o: [0, 0, 0], s: 1, glow: 0.45, kind: ck / 3, wear: 0.3 + (o.idx % 3) * 0.2 }], 1, { t: 0, into: (cvs, W, H, bx0, by0, bw, bh) => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(cvs, 0, 0); got = { cv, bx0, by0, bw, bh }; } }); } catch (e) { glFail(); }

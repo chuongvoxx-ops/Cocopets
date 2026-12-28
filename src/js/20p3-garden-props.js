@@ -288,7 +288,7 @@ var GARDEN_PROPS = (() => {
   const qP = P => Math.max(8, Math.round(Math.exp(Math.round(Math.log(P) * 10) / 10)));   // (steps of ~10%)
   function draw(c, name, v, Xs, Ys, T, o) { if (off() || !DEF[name]) return false; o = o || {};
     const m = c.getTransform ? c.getTransform() : null, dpr = Math.min(2, m ? Math.max(0.5, Math.hypot(m.a, m.b)) : 1), sc = o.s || 1;
-    let P = Math.min(CAP, qP(T * sc * dpr)); if (BASE && !o.exact && P <= BASE * 1.1 && P >= BASE * 0.5) P = BASE;
+    let P = Math.min(CAP, qP(T * sc * dpr * DRAWK.world)); if (BASE && !o.exact && P <= BASE * 1.1 && P >= BASE * 0.5) P = BASE;
     let s = sprite(name, v, P); if (!s) { const pre = name + '|' + v + '|'; for (const [k, s2] of CACHE) if (k.startsWith(pre)) { s = s2; break; } if (!s) { STATS.misses++; return false; } }
     const f = T * sc / s.P, sx = (o.sx == null ? 1 : o.sx) * (o.flip ? -1 : 1), sy = o.sy == null ? 1 : o.sy; STATS.draws++;
     c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (sx !== 1 || sy !== 1) c.scale(sx, sy); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); c.restore(); return true; }
@@ -751,7 +751,7 @@ var GARDEN_PROPS = (() => {
   hookRelease();
   // the loading screen's jobs: the land's textures at the floor's sharpness, the undergrowth, the bridge, the moons and isles
   function warm(P) { if (P && P.F && P.F.rift && P.F.rift.id === 'garden' && !P.F.rift.gate) setVar(varOf(P.F.biome));   // v437 GR: (the section being loaded)
-    if (!BP() || !P || !(P.T > 0)) return []; const k = P.k || 1, PB = Math.min(CAP, Math.round(P.T * k)); BASE = PB; const S2 = P.S || {}, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
+    if (!BP() || !P || !(P.T > 0)) return []; const k = (P.k || 1) * DRAWK.world /* v680 */, PB = Math.min(CAP, Math.round(P.T * k)); BASE = PB; const S2 = P.S || {}, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     const boss = S2.kind === 'boss';
     if (!boss && !(typeof GAR_GROUND !== 'undefined' && GAR_GROUND && GAR_GROUND.on()) /* v649 HD: (331 paints the land) */) { for (const n of ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n, PB)) jobs.push(j); for (const d of ['dtuft', 'dflower', 'dfern', 'droot', 'dmoss']) for (let v = 0; v < 4; v++) job(() => sprite(d, v, Math.round(PB * 1.25), true)); job(() => sprite('thorn', 0, Math.round(PB * 1.2), true)); }
     const VT = Math.max(24, Math.min(HAS_W ? window.innerWidth || 390 : 390, HAS_W ? window.innerHeight || 844 : 844) / 10), dk = Math.min(2, k);

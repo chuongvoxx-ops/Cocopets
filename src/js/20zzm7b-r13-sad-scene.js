@@ -45,7 +45,7 @@ var R13_SAD_SCENE = (() => {
   const hash = (x, y, s) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 2147483647)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
   const rnd = s => { let q = (s * 9301 + 49297) % 233280 || 7; return () => (q = (q * 16807) % 2147483647) / 2147483647; };
   const mkc = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w)); cv.height = Math.max(1, Math.ceil(h)); return cv; };
-  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1; };
+  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return (m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1) * DRAWK.world /* v680 */; };
   const STATS = { pics: 0, gl: 0, flat: 0, bakeMs: 0, sky: 0, skyMs: 0, tiles: 0, frames: 0, houses: 0, lamps: 0, eyes: 0, rings: 0, drawn: 0, released: 0, tower: '', fade: 1 };
   const C = { AMBER: '#FFB648', AMBER_HI: '#FFE2A0', LAMP: '#FFB45A', RAIN: '#C8D8F0', GOLD: '#FFD86A', DIAL: '#FFE6A8', SILVER: '#DCE6FF', LAKE: '#1A2450', VIOLET: '#8A7AD8' };
   let GS = null;   // (a glow sprite: warm light laid with 'lighter')

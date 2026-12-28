@@ -635,7 +635,7 @@ const R13_CTHU_GL = (() => {
     // (only what can be seen: the box clipped to the canvas, with a margin)
     const m0 = c.getTransform ? c.getTransform() : null; if (m0 && c.canvas && m0.a > 0 && !m0.b && !m0.c) { const cx0 = (-m0.e) / m0.a - 40, cy0 = (-m0.f) / m0.d - 40, cx1 = (c.canvas.width - m0.e) / m0.a + 40, cy1 = (c.canvas.height - m0.f) / m0.d + 40;
       bx0 = Math.max(bx0, cx0); by0 = Math.max(by0, cy0); bx1 = Math.min(bx1, cx1); by1 = Math.min(by1, cy1); if (!(bx1 > bx0 && by1 > by0)) return true; }
-    const soft = GLM.soft && !win('__CTHU_GLHQ'), dev = (m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1) * (soft ? 0.5 : 1) * (o.res || 1);
+    const soft = GLM.soft && !win('__CTHU_GLHQ'), dev = (m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1) * DRAWK.on(c) * (soft ? 0.5 : 1) * (o.res || 1);
     let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const cap = o.cap || 1700, scl = Math.min(1, cap / Math.max(W, H)); W = Math.max(2, Math.ceil(W * scl)); H = Math.max(2, Math.ceil(H * scl));
     const bw = bx1 - bx0, bh = by1 - by0, LT = o.light || LIGHT;
     const S = { px: PX, py: PY, pd: PD, cl: [2 * k / bw, 2 * (V.X0 - bx0) / bw - 1, -2 * k / bh, 1 - 2 * (V.Y0 - by0) / bh], v: PD, lk: LT.lk, ls: LT.ls, lr: LT.lr, up: UPW, low: lowG(), rim: LT.rim, amb: LT.key, t: (o.t || 0) % 600,

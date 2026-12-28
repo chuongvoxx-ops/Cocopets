@@ -728,7 +728,7 @@ var SEP_PROPS = (() => {
     s = paint(name, v, P, L); if (s) { if (CACHE.size > 160) release(true); CACHE.set(key, s); } return s; }
   const qP = P => Math.max(8, Math.round(Math.exp(Math.round(Math.log(P) * 10) / 10)));
   function pic(c, name, v, T, L, sc) { const m = c.getTransform ? c.getTransform() : null, dpr = Math.min(2, m ? Math.max(0.5, Math.hypot(m.a, m.b)) : 1);
-    let P = Math.min(CAP, qP(T * (sc || 1) * dpr)); if (BASE && P <= BASE * 1.1 && P >= BASE * 0.5) P = BASE;
+    let P = Math.min(CAP, qP(T * (sc || 1) * dpr * DRAWK.world)); if (BASE && P <= BASE * 1.1 && P >= BASE * 0.5) P = BASE;
     let s = sprite(name, v, P, false, L); if (!s) { const pre = name + '|' + v + '|' + L + '|'; for (const [k, s2] of CACHE) if (k.startsWith(pre)) { s = s2; break; } } if (!s) STATS.misses++; return s; }
   const put = (c, s, Xs, Ys, T, sx, sy, rot) => { const f = T / s.P; c.save(); c.translate(Xs, Ys); if (rot) c.rotate(rot); if ((sx || 1) !== 1 || (sy || 1) !== 1) c.scale(sx || 1, sy || 1); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); c.restore(); STATS.draws++; };
   function draw(c, name, v, Xs, Ys, T, o) { if (off() || !DEF[name]) return false; o = o || {}; const s = pic(c, name, v, T, o.L || 'halls', o.s); if (!s) return false; c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; put(c, s, Xs, Ys, T * (o.s || 1), o.flip ? -1 : 1, o.sy || 1, o.rot); c.restore(); return true; }
@@ -985,7 +985,7 @@ var SEP_PROPS = (() => {
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__sepp) return; const od = DunWorld.dropProps; const f = function () { try { od.apply(this, arguments); } finally { release(); } }; f.__sepp = 1; DunWorld.dropProps = f; } catch (e) {} }
   hookRelease();
   function warm(P) { if (!BP() || !P || !(P.T > 0)) return []; const S2 = P.S || {}, F = P.F || {}; if (S2.kind === 'boss' || F.fiend) return [];
-    const k = P.k || 1, PB = Math.min(CAP, Math.round(P.T * k)); BASE = PB; const bio = BIO_L[F.biome] ? F.biome : 'sepulchre', L = BIO_L[bio], jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
+    const k = (P.k || 1) * DRAWK.world /* v680 */, PB = Math.min(CAP, Math.round(P.T * k)); BASE = PB; const bio = BIO_L[F.biome] ? F.biome : 'sepulchre', L = BIO_L[bio], jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     const hdG = typeof SEP_GROUND !== 'undefined' && SEP_GROUND && SEP_GROUND.on(), hdV = typeof SEP_VOID !== 'undefined' && !!SEP_VOID;   /* v653 HD: (371 paints the floors, walls and drops, 372 the bridges and undersides: the old textures are not made) */
     for (const n of hdG ? (hdV ? [] : ['cliff', 'bridge', 'bunder']) : ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n + ':' + L, PB)) jobs.push(j);
     if (!hdG && L === 'ages') for (const j of texJobs('floor:agesr', PB)) jobs.push(j);

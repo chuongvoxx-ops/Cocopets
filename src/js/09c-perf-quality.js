@@ -35,6 +35,16 @@
         in between: stays.  A phone held at 30 by itself (Low Power Mode: an even 33 ms with little script time) is not behind: 33 ms is then its frame's time
      value in steps of 0.05, so sizes made from it do not change every frame.   reset()   state()   window.__EASE = 0.5..1 fixes it (tests), 0: off (always 1)
      burst: a PROPOSAL, off unless window.__PACE_BURST = 1: a moment that stays uneven at the floor for 0.4 s is held at an even 30 for 1.5 s, then tried free again (three times as long after each vain try, 12 s at most) ---------- */
+/* ---------- (v680) DRAWK: how sharp the world and the monsters are drawn, against the screen ----------
+   The user: "Across all stages and rifts and levels, let's draw the monsters at 20% less resolution and the environments and background at 15% less resolution ... Skills can stay the same for now, as well as anima and the Cocopets itself."
+     world 0.85  ground, walls, props, traps, rides, skies and seas, in the Tower, every rift, gate and the Ancient Forest        mons 0.80  monsters, mini bosses and bosses: their bodies
+   A picture is MADE that much smaller and laid as large as ever: no place, size, hit or timing knows of it. On top of the quality's own scale (GQ), in every quality.
+   Not touched: the Cocopets, the Animas (also where one stands as a gate's boss: it is the Anima's own body), skills, the shared painter's light layers (20k6h: already half the screen's, and one size for all keeps them in one copy), warnings, the HUD, menus, the town.
+     A boss's own loose pieces and marks made by the art kit follow the world's.
+     on(c)  mons where c is the game's own canvas, 1 on a picture being made (that one was made smaller already)     pic(c)  world, the same way
+     wk(k)  the world's scale for a tiled pattern: k * world, on a 64th, so that a tile is a whole number of pixels
+   window.__DRAWK = 0 (before the page starts): all as sharp as before (tests/_v680-res.js compares the two) ---------- */
+const DRAWK = (() => { let o = false; try { o = typeof window !== 'undefined' && window.__DRAWK === 0; } catch (e) {} const world = o ? 1 : 0.85, mons = o ? 1 : 0.8; return { world, mons, wk: k => (o ? k : Math.round(k * world * 64) / 64), on: c => (c && c.canvas && c.canvas.id === 'arcCanvas' ? mons : 1), pic: c => (c && c.canvas && c.canvas.id === 'arcCanvas' ? world : 1) }; })();
 const EASE = (() => {
   const N = 8, R = new Float32Array(N), Q = new Float32Array(N); let n = 0, h = 0, v = 1, calm = 0, down = false, top = 1, topT = 0, wait = 120, up = 1e9, T = 16.7, flat = 0, falls = 0, low = 1, uneven = 0, even = 0, keep = 90, freeAt = 1e9, bursts = 0;
   const med = () => { for (let i = 0; i < n; i++) { const x = R[i]; let j = i - 1; while (j >= 0 && Q[j] > x) { Q[j + 1] = Q[j]; j--; } Q[j + 1] = x; } return n ? Q[n >> 1] : 0; };

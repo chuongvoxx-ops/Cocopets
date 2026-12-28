@@ -2281,7 +2281,7 @@ GAMES.dungeon = {
     // thrown out to make room for itself
     let ringB = null;
     /* FA: the forest keeps fewer (the view's and those he walks toward), told by the forest itself; every other stage CHUNK_MAX as ever */
-    const hdRoom = () => (typeof HD !== 'undefined' && HD.on() && HD.room && !FD && !FR ? HD.room(M, CH * Math.max(1, Math.round(TS * Math.min(arc.dpr || 1, 1.5)))) : 0);   /* v654: (31a room: a stage whose ground is kept whole paints none of it in play) */
+    const hdRoom = () => (typeof HD !== 'undefined' && HD.on() && HD.room && !FD && !FR ? HD.room(M, CH * Math.max(1, Math.round(TS * Math.min(arc.dpr || 1, 1.5) * DRAWK.world))) : 0);   /* v654: (31a room: a stage whose ground is kept whole paints none of it in play) */
     const chunkCap = () => Math.max(hdRoom() && [...chunks.values()].reduce((n, v) => n + (v.none ? 1 : 0), 0) + hdRoom(), chunkCap0());
     const chunkCap0 = () => (FR && FR.chunkMax && ringB ? FR.chunkMax(ringB[2] - ringB[0] - 1, ringB[3] - ringB[1] - 1) : ringB && !FD && !(warmB && g.t < warmUntil) ? Math.min(CHUNK_MAX, Math.max(16, (ringB[2] - ringB[0] + 1) * (ringB[3] - ringB[1] + 1) + 5)) /* v641: the view and its ring, five more (memory on a phone); a view about to widen: all */ : CHUNK_MAX);
     /* (v464 RZ-U) a view about to widen (an Anima's ultimate pulling the camera back) can have its floor painted ahead: warmView(z, x, y, secs)
@@ -2315,7 +2315,7 @@ GAMES.dungeon = {
     function prepTiles(list) { if (!Array.isArray(list) || !list.length) return; const keys = new Set(), r = reachT(); for (const [x, y] of list) for (let cy = Math.floor((y - r) / CH); cy <= Math.floor((y + r) / CH); cy++) for (let cx = Math.floor((x - r) / CH); cx <= Math.floor((x + r) / CH); cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) keys.add(cx + ',' + cy);
       keys.forEach(k => { const o = prepped.get(k); if (o) { freeChunk(o.cv); prepped.delete(k); } prepQ.push({ k, list: list.map(q => q.slice()) }); }); }
     function prepOne() { const job = prepQ.shift(); if (!job) return false; if (job.list.every(([x, y, t]) => G[y * MW + x] === t)) return true;   /* (already done: its retile repainted it) */ const i = job.k.indexOf(','), cx = +job.k.slice(0, i), cy = +job.k.slice(i + 1), was = job.list.map(([x, y]) => G[y * MW + x]);
-      const k2 = Math.max(1, Math.round(TS * Math.min(arc.dpr || 1, 1.5))) / TS;
+      const k2 = Math.max(1, Math.round(TS * Math.min(arc.dpr || 1, 1.5) * DRAWK.world)) / TS;
       try { job.list.forEach(([x, y, t]) => { G[y * MW + x] = t; }); prepped.set(job.k, { cv: chunkPic(cx, cy, k2), list: job.list, TS, k2 }); } catch (e) {} finally { job.list.forEach(([x, y], n) => { G[y * MW + x] = was[n]; }); }
       return true; }
     const chunkPic = (cx, cy, k2) => (FR && FR.chunk && FR.chunk(cx, cy, TS, k2)) || DunWorld.chunk(M, cx, cy, TS, k2);   /* AF: the forest's ground, cliffs and water, a chunk at a time, in this cache and its budget */
@@ -2325,7 +2325,7 @@ GAMES.dungeon = {
       // (v389 F, the user: the floor showed its tiles. At k = 1.5 an odd tile size (47 on a phone) put every other tile edge
       // on half a pixel: both tiles painted it half-covered, so a faint line ran along it. k is nudged so a tile is a whole
       // number of the chunk's pixels)
-      const k2 = Math.max(1, Math.round(TS * Math.min(arc.dpr || 1, 1.5))) / TS;
+      const k2 = Math.max(1, Math.round(TS * Math.min(arc.dpr || 1, 1.5) * DRAWK.world)) / TS;
       if (chunkTS !== TS || chunkK !== k2) { chunks.clear(); stale.clear(); chunkTS = TS; chunkK = k2; }
       const key = cx + ',' + cy;
       let c = chunks.get(key);
@@ -2451,7 +2451,7 @@ GAMES.dungeon = {
       p.flash = Math.max(0, p.flash - 0.016);
     }
     function drawShrine(c, s) {
-      const T = Tz(), S = SHRINES[s.kind], sk = SK(), sp = DunWorld.propSprite(s.used ? 'spent' : 'shrine', TS, sk, 0, F.biome, s.used ? '' : S.color), k2 = g.zoom / sk;
+      const T = Tz(), S = SHRINES[s.kind], sk = SK(), sp = DunWorld.propSprite(s.used ? 'spent' : 'shrine', TS, sk, 0, F.biome, s.used ? '' : S.color), k2 = g.zoom / sk * (sp.q || 1);
       const X = sx(s.x), Y = sy(s.y + 0.3);
       if (self.RELICS && RELICS.shrine(c, s, X, Y, T, hyp(me.x - s.x, me.y - s.y), S)) return;   /* v398 PR: the painted shrine (20n9c); below, the 2D one */
       c.drawImage(sp.cv, snX(X - sp.ax * k2), snY(Y - sp.ay * k2), sp.cv.width * k2, sp.cv.height * k2);

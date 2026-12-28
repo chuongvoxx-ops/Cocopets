@@ -76,7 +76,7 @@ const GB_KIT = (() => {
         lc = [bc[0] * sc[0] * s, bc[1] * sc[1] * s, bc[2] * sc[2] * s], w = mv(V.Rh, vadd(it.o, mv(R, lc))), sx = X0[0] + vdot(w, PX) * k, sy = X0[1] + vdot(w, PY) * k;
       if (sx - rr < bx0) bx0 = sx - rr; if (sx + rr > bx1) bx1 = sx + rr; if (sy - rr < by0) by0 = sy - rr; if (sy + rr > by1) by1 = sy + rr; }
     if (!(bx1 > bx0)) return false;
-    const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !(typeof window !== 'undefined' && window.__GB_GLHQ), dev = (m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1) * (soft ? 0.45 : 1) * (o.res || 1);
+    const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !(typeof window !== 'undefined' && window.__GB_GLHQ), dev = (m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1) * DRAWK.on(c) * (soft ? 0.45 : 1) * (o.res || 1);
     let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const scl = Math.min(1, GLCAP / Math.max(W, H)); W = Math.max(2, Math.ceil(W * scl)); H = Math.max(2, Math.ceil(H * scl));
     const bw = bx1 - bx0, bh = by1 - by0;
     const S = { px: PX, py: PY, pd: PD, cl: [2 * k / bw, 2 * (X0[0] - bx0) / bw - 1, -2 * k / bh, 1 - 2 * (X0[1] - by0) / bh], v: PD, lk: LW, ls: SBW, lr: RIMW, up: UPW, low: o.low != null ? o.low : lowFx(), rim: RIMC, amb: AMBC, t: (o.t || 0) % 600,
@@ -128,7 +128,7 @@ const GB_KIT = (() => {
   const commit = M => { if (typeof GLM !== 'undefined' && GLM.touchGeo) GLM.touchGeo(M); };
   /* small still props rendered once at a zoom into kept pictures (key: what is drawn), laid down after; let go on release */
   const PICS = new Map();
-  function pic(c, G, key, T, make) { const m0 = c.getTransform ? c.getTransform() : null, dev = m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1, q = Math.round(Math.log(Math.max(1, T * dev)) * 10), Tq = Math.exp(q / 10) / dev, k2 = `${G.name}|${key}|${q}`;
+  function pic(c, G, key, T, make) { const m0 = c.getTransform ? c.getTransform() : null, dev = (m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1) * DRAWK.on(c), q = Math.round(Math.log(Math.max(1, T * dev)) * 10), Tq = Math.exp(q / 10) / dev, k2 = `${G.name}|${key}|${q}`;
     let P = PICS.get(k2); if (P) return { P, f: T / Tq };
     if (!G.on()) return null; const V0 = mkView(0, 0, 0, 0, { T: Tq, sx: v => v, sy: v => v }); let out = null;
     try { glPass(c, V0, make(), 1, { t: 0, outline: 1, into: (cvs, W, H, bx0, by0, bw, bh) => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(cvs, 0, 0); out = { cv, bx0, by0, bw, bh }; } }, G); } catch (e) { G.fail(); }

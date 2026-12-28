@@ -35,7 +35,7 @@ var R13_CTHU_ARENA = (() => {
   const rgba = (h, a) => { const q = hx(h); return `rgba(${q[0]},${q[1]},${q[2]},${cl(a, 0, 1).toFixed(3)})`; };
   const rnd = s => { let q = (Math.abs(Math.round(s)) * 9301 + 49297) % 233280 || 7; return () => (q = (q * 16807) % 2147483647) / 2147483647; };
   const mkc = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w)); cv.height = Math.max(1, Math.ceil(h)); return cv; };
-  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1; };
+  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return (m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1) * DRAWK.world /* v680 */; };
   const angW = a => Math.atan2(Math.sin(a), Math.cos(a));
   const vnrm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
   const ZK = 0.695, CW = [0, 0.6945, 0.7195], WL = 1.75, DZ = 2.2;   // (DZ: the platform moved along [0, ZK, 1], which the screen does not see, to keep its far rim inside GLM's depth range; ZK, CW: the view's height scale and direction, as the hall's; WL: the waterline, tiles below the top)

@@ -335,7 +335,7 @@ const R13_XOTH_GL = (() => {
       for (let q = 0; q < 8; q++) { const lc = [q & 1 ? b[3] : b[0], q & 2 ? b[4] : b[1], q & 4 ? b[5] : b[2]], w = live ? lc : vadd(it.o, mv(it.R, lc)), sx = vdot(w, PX) * k, sy = vdot(w, PY) * k;
         if (sx < bx0) bx0 = sx; if (sx > bx1) bx1 = sx; if (sy < by0) by0 = sy; if (sy > by1) by1 = sy; } }
     if (!(bx1 > bx0)) return false; bx0 -= 3; by0 -= 3; bx1 += 3; by1 += 3;
-    const m0 = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !win('__XOTH_GLHQ'), dev = (m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1) * (soft ? 0.5 : 1) * (o.res || 1);
+    const m0 = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !win('__XOTH_GLHQ'), dev = (m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1) * DRAWK.on(c) * (soft ? 0.5 : 1) * (o.res || 1);
     let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const cap = o.cap || 1700, scl = Math.min(1, cap / Math.max(W, H)); W = Math.max(2, Math.ceil(W * scl)); H = Math.max(2, Math.ceil(H * scl));
     const bw = bx1 - bx0, bh = by1 - by0, L0 = o.light || LIGHT, LT = yw ? { lk: yawV(L0.lk, yw), ls: yawV(L0.ls, yw), lr: yawV(L0.lr, yw), key: L0.key, rim: L0.rim } : L0;
     const S = { px: PX, py: PY, pd: PD, cl: [2 * k / bw, 2 * (0 - bx0) / bw - 1, -2 * k / bh, 1 - 2 * (0 - by0) / bh], v: PD, lk: LT.lk, ls: LT.ls, lr: LT.lr, up: UPW, low: lowFx(), rim: LT.rim, amb: LT.key, t: (o.t || 0) % 600,
@@ -384,7 +384,7 @@ const R13_XOTH_GL = (() => {
     sh(A, 0.12, 0.22, 0.45, 0.42); sh(B, 0.12, 0.2, 0.4, 0.5);
     return { cv, x0, y0, w: x1 - x0, h: y1 - y0, k: kpx, W, H }; }
   /* the bed under everything (the stage's ground layer): the flower (0 lower, 1 upper), its breath (0..1), at canvas (X0, Y0), k px a tile, the roll */
-  function drawBed(c, flower, breath, X0, Y0, k, roll, o) { o = o || {}; const B = BED[flower ? 1 : 0], m0 = c.getTransform ? c.getTransform() : null, dev = (m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1), want = Math.min(k * dev, lowFx() ? 70 : 110);
+  function drawBed(c, flower, breath, X0, Y0, k, roll, o) { o = o || {}; const B = BED[flower ? 1 : 0], m0 = c.getTransform ? c.getTransform() : null, dev = (m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1) * DRAWK.on(c), want = Math.min(k * dev, lowFx() ? 70 : 110);
     const fresh = L => L && L.k > want * 0.78 && L.k < want * 1.3;
     if (on() && !(win('__XOTH_BED') === 0)) { try { if (!fresh(B.out)) B.out = bakeLayer('outer', flower ? 1 : 0, Math.round(want)) || B.out; if (!fresh(B.inn)) B.inn = bakeInner(flower ? 1 : 0, Math.round(want)) || B.inn; } catch (e) { glFail(); if (typeof console !== 'undefined') console.warn('Xoth: bed', e); } }
     else { if (!fresh(B.out2)) B.out2 = bed2D('out', flower, Math.round(want)); if (!fresh(B.inn2)) B.inn2 = bed2D('inn', flower, Math.round(want)); }

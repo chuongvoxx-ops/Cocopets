@@ -178,7 +178,7 @@ var AUR_TRAPS = (() => {
     c.save(); if (o.add) c.globalCompositeOperation = 'lighter'; if (o.alpha != null) c.globalAlpha *= clamp(o.alpha, 0, 1); c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (o.flip) c.scale(-1, 1); if (o.sx != null || o.sy != null) c.scale(o.sx == null ? 1 : o.sx, o.sy == null ? 1 : o.sy); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); c.restore(); return true; }
   const PICS = [['vent', 0], ['vent', 1], ['thin', 0], ['thin', 1], ['flake', 0], ['flake', 1], ['spk', 0], ['spk', 1], ['yeti', 0], ['yeti', 1], ['gale', 0]];
   const HD5 = () => { const h = W_().AUR_PROPS_HD2; return h && h.mine() ? h : null; };   /* v654 HD: the traps as models and soft pictures, no GPU pass (383b4, 383b5); rules, areas and seconds stay here */
-  function warm(P) { if (!P || !(P.T > 0) || off() || HD5()) return []; BASE = Math.round(P.T * (P.k || 1)); return PICS.map(([n, g]) => () => { sprite(n, g, BASE, true); }); }
+  function warm(P) { if (!P || !(P.T > 0) || off() || HD5()) return []; BASE = Math.round(P.T * (P.k || 1) * DRAWK.world); return PICS.map(([n, g]) => () => { sprite(n, g, BASE, true); }); }
   function releasePics() { CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STATS.released += CACHE.size; CACHE.clear(); BASE = 0; }
   const picBytes = () => { let b = 0; CACHE.forEach(s => { if (s && s.cv) b += s.cv.width * s.cv.height * 4; }); return b; };
 
@@ -334,7 +334,7 @@ var AUR_TRAPS = (() => {
   function lay(c, Q) { if (!Q) return; for (const F of FIELDS) { if (!F.live) continue; buildOver(F); for (const f of F.LL) { try { f(Q); } catch (e) {} } F.LL.length = 0; F.laidT = F.X.g.t; STATS.laid++; } }
 
   /* ======================= the stage ======================= */
-  function ensureBase(X) { if (!BASE) { try { BASE = Math.round(X.Tz() * Math.min(2, (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1)); } catch (e) { BASE = 48; } } }
+  function ensureBase(X) { if (!BASE) { try { BASE = Math.round(X.Tz() * Math.min(2, (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1) * DRAWK.world); } catch (e) { BASE = 48; } } }
   function stageTraps(X, self, H) { if (off()) return null; ensureBase(X); clear(); const F = place(X, H, {}); self.aurtraps = F;
     return { update(dt) { if (F.live) F.tick(Math.min(dt, 0.1)); }, drawGround(c) { F.drawGround(c); }, drawOver(c) { F.drawOver(c); } }; }
   function merge(a, b) { if (!b) return a; const o = Object.assign({}, a);

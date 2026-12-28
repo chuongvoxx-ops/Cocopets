@@ -147,7 +147,7 @@
   try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.aurora; if (Rf && !Rf.__aurA) { Rf.__aurA = 1; const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} wrap();
       // the arena's pictures, painted on the loading screen
       const id = P && P.F && P.F.fiend && P.F.fiend.id, list = { thul: [['thulpillar', 0], ['thulpillar', 1], ['thulblock', 0], ['thulblock', 1], ['thulblock', 2], ['thulblock', 3]], nivora: [['nivdrum', 0], ['nivtube', 0], ['nivpost', 0], ['nivwheel', 0]], ahuul: [['ahscope', 0], ['ahanchor', 0]] }[id], L = { thul: 'glacier', nivora: 'obs', ahuul: 'white' }[id];
-      const b = []; if (list && P.T > 0 && !(id === 'thul' && typeof HD !== 'undefined' && HD && HD.on('aurora')) /* v654 HD: (Thul's windbreaks are 386a's: the painted ones are not made at all) */) { const PB = Math.round(P.T * (P.k || 1)); for (const [nm, v] of list) b.push(() => { try { A.sprite(nm, v, PB, L); } catch (e) {} }); if (id === 'ahuul') for (const n of ['bank:white', 'roof:white']) for (const j of A.texJobs(n, PB)) b.push(j); }
+      const b = []; if (list && P.T > 0 && !(id === 'thul' && typeof HD !== 'undefined' && HD && HD.on('aurora')) /* v654 HD: (Thul's windbreaks are 386a's: the painted ones are not made at all) */) { const PB = Math.round(P.T * (P.k || 1) * DRAWK.world); for (const [nm, v] of list) b.push(() => { try { A.sprite(nm, v, PB, L); } catch (e) {} }); if (id === 'ahuul') for (const n of ['bank:white', 'roof:white']) for (const j of A.texJobs(n, PB)) b.push(j); }
       return a.concat(b); }; } } catch (e) {}
   A.arena = { wrap, get stats() { return Object.assign({}, STATS); } };
 })();

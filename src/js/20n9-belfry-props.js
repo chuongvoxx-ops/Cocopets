@@ -639,7 +639,7 @@ var BELPROPS = (() => {
   let BASE = 0;   // (the floor's sprite sharpness, TS x SK, set by the loading warm-up: a zoomed-out camera draws the pictures made for it, never paints mid-play)
   function draw(c, name, v, Xs, Ys, T, o) {
     if (off() || !DEF[name]) return false; o = o || {}; const m = c.getTransform ? c.getTransform() : null, dpr = Math.min(2, m ? Math.max(0.5, Math.hypot(m.a, m.b)) : 1), sc = o.s || 1;   // (sharpness capped at 2, as the engine's own props: SK)
-    let P = qP(T * sc * dpr * (o.res || 1)); if (BASE && sc === 1 && P <= BASE * 1.1) P = BASE;
+    let P = qP(T * sc * dpr * DRAWK.world * (o.res || 1)); if (BASE && sc === 1 && P <= BASE * 1.1) P = BASE;
     let s = sprite(name, v, P); if (!s) { const pre = name + '|' + v + '|'; for (const [k, s2] of SPR) if (k.startsWith(pre)) { s = s2; break; } if (!s) { STATS.fallbacks++; return false; } }
     const f = T * sc / s.P; STATS.draws++; c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha;
     if (o.rot) { c.translate(Xs, Ys); c.rotate(o.rot); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); } else c.drawImage(s.cv, Xs - s.ax * f, Ys - s.ay * f, s.cv.width * f, s.cv.height * f);
@@ -800,7 +800,7 @@ var BELPROPS = (() => {
     .concat(...['E', 'W', 'N'].map(B => [['socket', B + '00'], ['socket', B + '41'], ['medal', B + '0'], ['medal', B + '1'], ['medal', B + '2']]));
   WARM.push(['ncage', 'b'], ['ncage', 'f'], ['nplinth', 0], ['narch', 0]);   // v398 B2: the north gate's cage, plinth and archway
   const ARENA = { belkharrox: ['urn', 'bellfrag', 'lamppost'], belnhalu: ['navecol', 'wallseg', 'housing', 'seaglass', 'lamppost'], beluldroth: ['glassurn'] };
-  function warm(P) { if (off() || !P || !(P.T > 0)) return []; BASE = Math.round(P.T * (P.k || 1)); const S2 = P.S || {}, hall = /Hall of Three Tides/.test(S2.name || ''), ar = ARENA[S2.boss] || null;   // (only what the stage being loaded draws)
+  function warm(P) { if (off() || !P || !(P.T > 0)) return []; BASE = Math.round(P.T * (P.k || 1) * DRAWK.world); const S2 = P.S || {}, hall = /Hall of Three Tides/.test(S2.name || ''), ar = ARENA[S2.boss] || null;   // (only what the stage being loaded draws)
     return WARM.filter(([n]) => ar ? ar.includes(n) : hall && !['navecol', 'wallseg', 'housing', 'seaglass', 'glassurn', 'urn', 'bellfrag', 'lamppost'].includes(n)).map(([n, v]) => () => { try { sprite(n, v, BASE, true); } catch (e) {} }); }
   function hookWarm() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.belfry; if (!Rf || Rf.__belp) return; const old = Rf.preload; Rf.preload = function (P) { let a = []; try { a = old ? old.apply(this, arguments) || [] : []; } catch (e) {} return a.concat(warm(P)); }; Rf.__belp = 1; } catch (e) {} }
   hookWarm();

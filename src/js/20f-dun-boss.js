@@ -1188,7 +1188,7 @@ const DunBoss = (() => {
   function draw(c, m, X, Y, r, t, me, sx, sy, TS, keep) {
     const B = m.bk, kind = B.art || B.id, painter = P[kind];
     if (!painter) return;
-    const dpr = Math.min(2, (typeof arc !== 'undefined' && arc.dpr) || 1), half = Math.ceil(r * (REACH[kind] || 3.1)), size = Math.ceil(half * 2 * dpr);
+    const dpr = Math.min(2, (typeof arc !== 'undefined' && arc.dpr) || 1) * DRAWK.mons /* v680 */, half = Math.ceil(r * (REACH[kind] || 3.1)), size = Math.ceil(half * 2 * dpr);
     if (!keep) { cvA = ensure(cvA, size, size); paintBody(cvA, m, r, t, me, sx, sy, X, Y, half, size, dpr); lightBody(cvA, m, r, size, dpr, 0, size); c.drawImage(cvA, X - half, Y - half, half * 2, half * 2); return; }
     let K = m._keep; if (!K) { K = { cv: null, back: null, cap: 0, px: 0, dpr: 0, step: 0, wholes: 0 }; Object.defineProperty(m, '_keep', { value: K, enumerable: false, configurable: true }); }
     // the two canvases are made a little roomier than the boss needs, so a boss that swells or a camera that zooms does not

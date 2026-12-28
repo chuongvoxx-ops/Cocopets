@@ -292,7 +292,7 @@ var DUNE_TRAPS = (() => {
     s = paint(name, v, P); if (s) CACHE.set(key, s); return s; }
   function draw(c, name, v, Xs, Ys, T, o) { if (!BASE) return false; const s = CACHE.get(keyOf(name, v, BASE)) || sprite(name, v, BASE); if (!s) { STATS.misses++; return false; } o = o || {}; const f = T / s.P, sx = o.sx == null ? 1 : o.sx, sy = o.sy == null ? 1 : o.sy; STATS.draws++;
     c.save(); if (o.add) c.globalCompositeOperation = 'lighter'; if (o.alpha != null) c.globalAlpha *= clamp(o.alpha, 0, 1); c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (sx !== 1 || sy !== 1) c.scale(sx, sy); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); c.restore(); return true; }
-  function warm(P, sec, kinds) { if (!BP() || !P || !(P.T > 0) || off()) return []; BASE = Math.round(P.T * (P.k || 1)); const jobs = []; for (const kd of kinds || kindsOf(sec || 1)) for (const [n, v] of PICS[kd] || []) jobs.push(() => { sprite(n, v, BASE, true); }); return jobs; }
+  function warm(P, sec, kinds) { if (!BP() || !P || !(P.T > 0) || off()) return []; BASE = Math.round(P.T * (P.k || 1) * DRAWK.world); const jobs = []; for (const kd of kinds || kindsOf(sec || 1)) for (const [n, v] of PICS[kd] || []) jobs.push(() => { sprite(n, v, BASE, true); }); return jobs; }
   function releasePics() { CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STATS.released += CACHE.size; CACHE.clear(); BASE = 0; }
 
   /* ======================= placing ======================= */
@@ -530,7 +530,7 @@ var DUNE_TRAPS = (() => {
     gpu(c, L); }
 
   /* ======================= the rift's stages ======================= */
-  function ensureBase(X) { if (!BASE) { try { BASE = Math.round(X.Tz() * Math.min(2, (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1)); } catch (e) { BASE = 48; } } }
+  function ensureBase(X) { if (!BASE) { try { BASE = Math.round(X.Tz() * Math.min(2, (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1) * DRAWK.world); } catch (e) { BASE = 48; } } }
   function stageTraps(X, self, H, sec, n, puz) { if (off() || !BP()) return null; ensureBase(X);
     clear(); const F = puz ? place(X, H, { sec, n: 1, puzzle: true, count: puz.n, kinds: puz.kinds }) : place(X, H, { sec, n }); self.dtraps = F;
     return { update(dt) { if (F.live && !F.freeze) F.tick(Math.min(dt, 0.1)); }, drawGround(c) { F.drawGround(c); }, drawOver(c) { F.drawOver(c); } }; }

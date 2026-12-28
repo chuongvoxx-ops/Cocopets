@@ -357,7 +357,7 @@ AF.mod('world', (X, made) => {
   const BANDS = ['shore', 'lower', 'high'];
   const band = d => BANDS[bandOf[d] || 0];
   /*<FA-world>*/ const GR = typeof AF_GROUND !== 'undefined' && typeof AF_ART !== 'undefined' ? AF_GROUND : null;
-  const artK = () => { const T = X.TS(); return Math.max(1, Math.round(T * Math.min(X.SK ? X.SK() : 1, 1.5))) / T * (low() ? 0.6 : 1); };   /* the pictures' sharpness: the engine's own ground pictures' (20b getChunk) */ /*</FA-world>*/
+  const artK = () => { const T = X.TS(); return Math.max(1, Math.round(T * Math.min(X.SK ? X.SK() : 1, 1.5) * (typeof DRAWK !== 'undefined' ? DRAWK.world : 1))) / T * (low() ? 0.6 : 1); };   /* the pictures' sharpness: the engine's own ground pictures' (20b getChunk) */ /*</FA-world>*/
   /* a link's or a passage's final centre-line, [[x, y, z (m), fl], ...] about a tile apart (ref: AF.graph().edges[i].ref of a walk
      link or a passage). The height follows the strip's own surface: over an overlap patch it is the patch */
   const lines = new Map(), BOW = new Map(); for (const q of T.raw.strips) BOW.set(q[0], q[2] || 0);

@@ -188,7 +188,7 @@ var TAURUS_PROPS = (() => {
   function draw(c, name, v, Xs, Ys, T, o) { const s = pick(name, v); if (!s) { STATS.misses++; return false; } o = o || {}; const f = T / s.P, sx = o.sx == null ? 1 : o.sx, sy = o.sy == null ? 1 : o.sy; STATS.draws++;
     c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (sx !== 1 || sy !== 1) c.scale(sx, sy); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); c.restore(); return true; }
   const WARM = [['node', 0], ['door', 0], ['leaf', 'l'], ['leaf', 'r'], ['brazier', 0], ['arch', 0], ['arch', 1], ['monolith', 0], ['monolith', 1], ['monolith', 2], ['debris', 0], ['debris', 1], ['debris', 2], ['sun', 0]];
-  function warm(P) { if (!BP() || !(P > 2)) return []; BASE = Math.round(P); return WARM.map(([n, v]) => () => { sprite(n, v, n === 'sun' ? sunP(BASE) : BASE, true); }); }
+  function warm(P) { if (!BP() || !(P > 2)) return []; BASE = Math.round(P * DRAWK.world); return WARM.map(([n, v]) => () => { sprite(n, v, n === 'sun' ? sunP(BASE) : BASE, true); }); }
   function release() { CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STATS.released += CACHE.size; CACHE.clear(); BASE = 0; }
 
   /* ======================= the engine's props (breakable): painted straight into the engine's prop cache ======================= */
@@ -202,7 +202,7 @@ var TAURUS_PROPS = (() => {
     if (typeof BREAK_FX !== 'undefined' && BREAK_FX.KIND) Object.assign(BREAK_FX.KIND, { tgcolumn: { mat: 'stone', cols: ['#2A2632', '#B08A4E', '#FFD9A0'] }, tgruin: { mat: 'stone', cols: ['#D8CCB0', '#8E8068', '#F2C774'] } });
     if (typeof PROP_EL !== 'undefined') Object.assign(PROP_EL, { tgcolumn: 'prism', tgruin: 'prism' }); }
   install();
-  const setBase = P => { if (P > 2) BASE = Math.round(P); };
+  const setBase = P => { if (P > 2) BASE = Math.round(P * DRAWK.world); };
   const API = { draw, sprite: (n, v, P) => sprite(n, v, P, true), has: n => !!DEFS[n] && !!BP(), warm, release, setBase, install, GEO, SUN_R, sunP, DEFS, LIGHT, get base() { return BASE; }, get stats() { return Object.assign({ cached: CACHE.size }, STATS); } };
   if (typeof window !== 'undefined') window.TAURUS_PROPS = API;
   return API;

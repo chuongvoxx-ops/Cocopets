@@ -553,7 +553,7 @@ var DUNE_PROPS = (() => {
   const qP = P => Math.max(8, Math.round(Math.exp(Math.round(Math.log(P) * 10) / 10)));
   // a picture at about the sharpness the screen wants (the warmed one if near; any painted size rather than none)
   function pic(c, name, v, T, L, sc) { const m = c.getTransform ? c.getTransform() : null, dpr = Math.min(2, m ? Math.max(0.5, Math.hypot(m.a, m.b)) : 1);
-    let P = Math.min(CAP, qP(T * (sc || 1) * dpr)); if (BASE && P <= BASE * 1.1 && P >= BASE * 0.5) P = BASE;
+    let P = Math.min(CAP, qP(T * (sc || 1) * dpr * DRAWK.world)); if (BASE && P <= BASE * 1.1 && P >= BASE * 0.5) P = BASE;
     let s = sprite(name, v, P, false, L); if (!s) { const pre = name + '|' + v + '|' + L + '|'; for (const [k, s2] of CACHE) if (k.startsWith(pre)) { s = s2; break; } } if (!s) STATS.misses++; return s; }
   const put = (c, s, Xs, Ys, T, sx, sy) => { const f = T / s.P; c.save(); c.translate(Xs, Ys); if ((sx || 1) !== 1 || (sy || 1) !== 1) c.scale(sx || 1, sy || 1); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); c.restore(); STATS.draws++; };
   function draw(c, name, v, Xs, Ys, T, o) { if (off() || !DEF[name]) return false; o = o || {}; const s = pic(c, name, v, T, o.L || 'dusk', o.s); if (!s) return false; c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; put(c, s, Xs, Ys, T * (o.s || 1), o.flip ? -1 : 1, 1); c.restore(); return true; }
@@ -806,7 +806,7 @@ var DUNE_PROPS = (() => {
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__dpp) return; const od = DunWorld.dropProps; const f = function () { try { od.apply(this, arguments); } finally { release(); } }; f.__dpp = 1; DunWorld.dropProps = f; } catch (e) {} }
   hookRelease();
   function warm(P) { if (!BP() || !P || !(P.T > 0)) return []; const S2 = P.S || {}, F = P.F || {}; if (S2.kind === 'boss' || F.fiend) return [];
-    const k = P.k || 1, PB = Math.min(CAP, Math.round(P.T * k)); BASE = PB; const bio = BIO_L[F.biome] ? F.biome : 'dunes', L = BIO_L[bio], jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
+    const k = (P.k || 1) * DRAWK.world /* v680 */, PB = Math.min(CAP, Math.round(P.T * k)); BASE = PB; const bio = BIO_L[F.biome] ? F.biome : 'dunes', L = BIO_L[bio], jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     const hdG = typeof DUN_GROUND !== 'undefined' && DUN_GROUND && DUN_GROUND.on();   /* v650 HD: (341 paints the land, 342 its undersides and causeways) */
     for (const n of hdG ? (typeof DUN_SKY !== 'undefined' && DUN_SKY ? [] : ['cliff', 'bridge', 'bunder']) : ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n + ':' + bio, PB)) jobs.push(j);
     if (!hdG) for (const d of DECS_OF[bio]) for (let v = 0; v < 4; v++) job(() => sprite(d, v, Math.round(PB * 1.25), true, L));

@@ -276,7 +276,7 @@ const BEL_ULDROTH = (() => {
       if (sx - rr < bx0) bx0 = sx - rr; if (sx + rr > bx1) bx1 = sx + rr; if (sy - rr < by0) by0 = sy - rr; if (sy + rr > by1) by1 = sy + rr; }
     if (o.view) { bx0 = Math.max(bx0, o.view[0]); by0 = Math.max(by0, o.view[1]); bx1 = Math.min(bx1, o.view[2]); by1 = Math.min(by1, o.view[3]); }
     if (!(bx1 > bx0) || !(by1 > by0)) return false;
-    const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !(typeof window !== 'undefined' && window.__ULD_GLHQ), dev = (m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1) * (soft ? 0.45 : 1) * (o.res || 1);
+    const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !(typeof window !== 'undefined' && window.__ULD_GLHQ), dev = (m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1) * DRAWK.on(c) * (soft ? 0.45 : 1) * (o.res || 1);
     let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const scl = Math.min(1, GLCAP / Math.max(W, H)); W = Math.max(2, Math.ceil(W * scl)); H = Math.max(2, Math.ceil(H * scl));
     const bw = bx1 - bx0, bh = by1 - by0;
     const S = { px: PX, py: PY, pd: PD, cl: [2 * k / bw, 2 * (X0[0] - bx0) / bw - 1, -2 * k / bh, 1 - 2 * (X0[1] - by0) / bh], v: PD, lk: LW, ls: SBW, lr: RIMW, up: UPW, low: o.low != null ? o.low : lowFx(), rim: RIMC, amb: AMBC, t: o.t || 0,
@@ -350,7 +350,7 @@ const BEL_ULDROTH = (() => {
      state that changes it. Returns false when it drew nothing (the caller paints its 2D picture) */
   const PROPC = new Map();
   function drawProp(c, part, x, y, a, o) {
-    o = o || {}; if (!glOn()) return false; const T = o.T, m0 = c.getTransform ? c.getTransform() : null, dev = m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1, key = `${part}|${o.key || ''}|${Math.round(T * dev * 4)}|${o.scale || 1}|${(+a || 0).toFixed(2)}|${o.z || 0}`;
+    o = o || {}; if (!glOn()) return false; const T = o.T, m0 = c.getTransform ? c.getTransform() : null, dev = (m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1) * DRAWK.on(c), key = `${part}|${o.key || ''}|${Math.round(T * dev * 4)}|${o.scale || 1}|${(+a || 0).toFixed(2)}|${o.z || 0}`;
     let Pc = PROPC.get(key);
     if (!Pc) { const it = { part, R: I3(), o: [0, 0, 0], s: 1, al: 1, glow: o.glow || 0, glow2: o.glow2 || 0, spill: o.spill || 0, kind: o.kind || 0, fx: o.fx || 0, wear: o.wear };
       const V0 = mkView(0, 0, o.z || 0, a, { T, sx: v => v, sy: v => v, scale: o.scale });

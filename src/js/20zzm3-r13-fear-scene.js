@@ -41,7 +41,7 @@ var R13_FEAR_SCENE = (() => {
   const hash = (x, y, s) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 2147483647)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
   const rnd = s => { let q = (s * 9301 + 49297) % 233280 || 7; return () => (q = (q * 16807) % 2147483647) / 2147483647; };
   const mkc = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w)); cv.height = Math.max(1, Math.ceil(h)); return cv; };
-  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1; };
+  const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return (m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1) * DRAWK.world /* v680 */; };
   const STATS = { pics: 0, gl: 0, flat: 0, bakeMs: 0, sky: 0, skyMs: 0, strips: 0, frames: 0, houses: 0, lanterns: 0, cranes: 0, stalls: 0, faces: 0, drawn: 0, released: 0, bell: '' };
   const C = { VIOLET: '#8E6BD0', ROPE: '#E8E0CC', ROPE_D: '#8A806C', TIMBER: '#6B4A36', TIMBER_D: '#3A2418', LAMP: '#FFB45A', LAMP_HI: '#FFE2A0', RED: '#FF3A52', EMBER: '#FF6A4A' };
   let GS = null;   // (a glow sprite: warm light laid with 'lighter')

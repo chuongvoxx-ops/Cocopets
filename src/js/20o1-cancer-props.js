@@ -274,7 +274,7 @@ var CANCER_PROPS = (() => {
     c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (sx !== 1 || sy !== 1) c.scale(sx, sy); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); c.restore(); return true; }
   /* the loading screen's jobs: every picture the gate draws, at the floor's sharpness */
   const WARM = [['clam', 0], ['lid', 0], ['lidup', 0], ['door', 0], ['leaf', 'l'], ['leaf', 'r'], ['shard', 0], ['shard', 1], ['shard', 2], ['rib', 0], ['rib', 1], ['moon', 0]];
-  function warm(P) { if (!(BP() || HDP()) || !(P > 2)) return []; BASE = Math.round(P); const L = HDP() ? WARM.filter(q => !['clam', 'lid', 'lidup', 'moon'].includes(q[0])).concat(Array.from({ length: CANCER_HD.N_CLAM }, (_, i) => ['clamf', i])) : WARM; return L.map(([n, v]) => () => { sprite(n, v, n === 'moon' ? moonP(BASE) : BASE, true); }); }
+  function warm(P) { if (!(BP() || HDP()) || !(P > 2)) return []; BASE = Math.round(P * DRAWK.world); const L = HDP() ? WARM.filter(q => !['clam', 'lid', 'lidup', 'moon'].includes(q[0])).concat(Array.from({ length: CANCER_HD.N_CLAM }, (_, i) => ['clamf', i])) : WARM; return L.map(([n, v]) => () => { sprite(n, v, n === 'moon' ? moonP(BASE) : BASE, true); }); }
   const MOON_R = 3.4;   // (the moon's radius in tiles as the backdrop draws it)
   const moonP = P => Math.round(P * MOON_R);
   /* everything let go (the gate's stage closed): the pictures' memory given back at once (WebKit caps a page's canvases) */
@@ -292,7 +292,7 @@ var CANCER_PROPS = (() => {
   install();
 
   // (the stage says its sharpness as it is made, so nothing is painted at a passing zoom before the loading's own pictures)
-  const setBase = P => { if (P > 2) BASE = Math.round(P); };
+  const setBase = P => { if (P > 2) BASE = Math.round(P * DRAWK.world); };
   const API = { draw, sprite: (n, v, P) => sprite(n, v, P, true), has: n => !!DEFS[n] && !!BP(), warm, release, setBase, GEO, MOON_R, moonP, DEFS, LIGHT, install, get base() { return BASE; }, get stats() { return Object.assign({ cached: CACHE.size }, STATS); } };
   if (typeof window !== 'undefined') window.CANCER_PROPS = API;
   return API;
