@@ -289,6 +289,7 @@ The three guards: MORAINE the Buried Tusk (stage 0), a woolly colossus the glaci
 3. Look at it with `node tests/haz-studio.js out.jpg <rift> <land> <kind>` (no browser, 1.5 s; FILES=your file), then `RIFT=.. KIND=.. HTML=test.html OUT=.. slot-side.sh node tests/_haz-shots.js <stage>` (COST=1 counts). The red area is painted by the rift's own brood file (335b / 345b / 375b `warns`, which read `X.zones`: 20b's RIFTX hands it over only to the rifts named there: ADD YOURS) and stays whole under your signs: lines, never a filled disc; at the blow at most half a screen of paint, whoever stands in the area stands in front of the light.
 
 ## The zodiac gates of Cancer and Scorpio (v677)
+Floors: `gstone(p, jd, id)` and `gtone(...)` of 31v0a make any slab (give it the distance inside its joint and a number of its own); dressing goes through `CANCER_DRESS.jobs` / `SCORPIO_DRESS.jobs`, three things a job behind the loading screen, and its pictures are let go after.
 | What | File | Holds |
 |---|---|---|
 | Pen | 31v0-gate-pen.js (`GATE_PEN`) | `make({ name, head, kinds, round, pieces, range, AW, AH, MAXQ })`: one program and one buffer a fight, everything gathered over a frame laid as one picture (30a2 `lay`): `box`, `quad`, `part`, `along`, `curtain`, `hoop`, `sector` (each ray its own length), `pic`. `still()`: a floor, a sky painted once by a program of its own, in strips, behind the loading screen, the program let go at once |
