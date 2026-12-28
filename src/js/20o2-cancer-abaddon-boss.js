@@ -527,7 +527,7 @@ const CANCER_BOSS = (() => {
   function drawSkyLayer(c) {
     const T = Tz(), g = S.g, X = S.X, W = X.W(), Hh = X.H(), on = gpu(), B = S.B;
     let dim = 0; if (S.mode === 'intro') dim = 0.45 * (1 - sstep(3.0, 4.6, S.introT)); if (S.mode === 'dead') dim = 0.35 * sstep(0, 0.6, S.deadT) * (1 - sstep(3.4, 4.6, S.deadT));
-    if (S.t9) { const t = S.t9.t; dim = Math.max(dim, 0.6 * sstep(0, 0.6, t) * (1 - 0.35 * sstep(TUNE.t9Strike + 0.1, TUNE.t9Strike + 0.5, t)) * (1 - sstep(TUNE.t9Len - 1.4, TUNE.t9Len, t))); }   // (the hush holds through the blast: its light reads against the dark and is gone in a breath)
+    if (S.t9 && !(S.t9.hd && HG()) /* v667 HD: his night is dark enough */) { const t = S.t9.t; dim = Math.max(dim, 0.6 * sstep(0, 0.6, t) * (1 - 0.35 * sstep(TUNE.t9Strike + 0.1, TUNE.t9Strike + 0.5, t)) * (1 - sstep(TUNE.t9Len - 1.4, TUNE.t9Len, t))); }   // (the hush holds through the blast: its light reads against the dark and is gone in a breath)
     const E = S.acts.find(A => A.kind === 'ecl'); if (E) dim = Math.max(dim, 0.26 * sstep(0, 0.5, E.t) * (1 - sstep(E.seal, E.seal + 0.25, E.t)));
     if (dim > 0.005) { c.save(); c.globalCompositeOperation = 'source-over'; const fx = sx(B.x), fy = sy(B.y) - hoverOf() - T * 2.6, gr = c.createRadialGradient(fx, fy, Math.min(W, Hh) * 0.12, fx, fy, Math.max(W, Hh) * 0.8); gr.addColorStop(0, `rgba(10,6,30,${dim * 0.6})`); gr.addColorStop(1, `rgba(4,2,16,${Math.min(0.92, dim * 1.4)})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
     const G = HG(); if (S.t9 && S.mode === 'fight') { if (G && G.tide(c, hgD(), false, () => drawBody(c, null))) return; drawT9(c); return; }
