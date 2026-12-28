@@ -17,7 +17,7 @@ var BAHAMUT_JUDGE = (() => {
   function step(X, t, dt) { X.t = t; X.dt += dt; return X; }
   const blow = X => { X.hit = X.t; };
   const on1 = t => ss(0.03, 0.5, t) * (1 - ss(15.7, 17.3, t)), lit = X => 0.94 * ss(0.05, 1.3, X.t) * (1 - ss(15.6, D.end - 0.2, X.t));
-  /* how far the heavens and the plain hide the place whole (20g layers: at 1 the land is not painted) */ const covers = X => min(ss(1.45, 1.75, X.t), 1 - ss(15.5, 15.7, X.t));
+  /* how far the heavens and the plain hide the place whole (20g layers: at 1 the land is not painted) */ const covers = X => min(ss(1.15, 1.45, X.t), 1 - ss(15.5, 15.7, X.t));
 
   /* ================= where everything is, this frame ================= */
   const inv = size => size / HD.unit(1);
