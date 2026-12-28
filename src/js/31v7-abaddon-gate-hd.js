@@ -58,6 +58,7 @@ var ABADDON_GATE = (() => {
   function tide(c, D, under, body) { const Z = SEA(), S = D.S, J = S.t9; if (!Z || !J) return false; let X = J.hd; if (!X) { if (J.hd === null) return false; try { X = J.hd = Z.begin({ x: S.m.x, y: S.m.y, a: S.B, k: 3, seed: J.seed % 50, calm: false, dark: true, size: D.TUNE.size, hover: D.TUNE.hover, shake: () => {}, flash: () => {}, light: () => {} }); X.ft = 0; } catch (e) { J.hd = null; return false; } }
     const t = film(D, J.t), E = J.E || (J.E = {}); E.c = c; E.sx = D.sx; E.sy = D.sy; E.T = D.T; E.W = D.W; E.H = D.H; E.me = S.me; if (under) { const dt = cl(t - X.ft) || 0; X.ft = t; Z.step(X, t, dt); Z.ground(E, X); return true; }
     const home = t >= Z.B.end + 0.02; if (home) body(); Z.air(E, X); /* (the pockets last of all: whatever the sea does, they are to be seen) */ P.open(); pockets(D, J, true); pockets(D, J, false); P.flush(c, J.t, 'abaddon gate over', L2); if (!home && X.r) S.B.abOut = { r: X.r }; return true; }
-  return { on, ground, sky, light, tide };
+  const LIT = Object.assign({}, HDAB.LIGHT, { key: [1.72, 1.80, 2.10], sky: [0.20, 0.27, 0.55], gnd: [0.05, 0.09, 0.24] }) /* (the dusk of his hall lies over him: a stronger, bluer moon on his shell makes up for it) */;
+  return { on, ground, sky, light, tide, LIT };
 })();
 if (typeof window !== 'undefined') window.ABADDON_GATE = ABADDON_GATE;

@@ -257,7 +257,7 @@ const CANCER_RIDDLES = [
     // (the loading screen paints every picture at the floor's sharpness: nothing is painted mid-play)
     preload(P) { const cp = CP(), out = cp && P && P.T ? cp.warm(P.T * (P.k || 1)) : [];   /* (v447 K: and the boss's 3D model, built and on the GPU before the fight, not as it starts) */
       try { if (P && P.gl && typeof ABADDON_GL !== 'undefined' && ABADDON_GL.usable()) out.push(() => { try { ABADDON_GL.warm(); } catch (e) {} }); } catch (e) {}
-      try { if (P && typeof ABADDON_GL !== 'undefined' && ABADDON_GL.hd) { const L = ABADDON_GL.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); L[0](); out.push(...L.slice(1)); } } catch (e) {} return out;   /* v667 HD: his new body, in short jobs (asked for now) */ },
+      try { if (P && typeof ABADDON_GL !== 'undefined' && ABADDON_GL.hd) { const L = ABADDON_GL.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); L[0](); out.push(...L.slice(1)); } } catch (e) {} return out;   /* v668 HD: his new body, in short jobs (asked for now) */ },
     make(X, self, H) {
       const M = X.M, me = X.me, g = X.g, at = M.marks.O[0], MW = M.MW, MH = M.MH;
       const S = { phase: 'riddle', t: 0, open: 0, seal: 0, lit: 0, litK: [0, 0, 0], openT: 0, sealT: 0, passable: false, mist: [], fade: 1, ribFade: 1, shown: 0 };

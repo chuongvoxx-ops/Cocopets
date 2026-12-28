@@ -151,6 +151,15 @@ The Gemini Anima made anew from the user's concept sheet (it stays out of the re
 | Surface | `AF_ART.dress(range, { lib, n, size, tex, relief })` (30a2): a range's own helpers in GLSL and n sheets of its own painted once on the GPU (his six of 384: glaze, goldsmith's drawing, hide, beaten gold, broken glass, horn; 4.7 MB with mipmaps, `mem().sheets`), and a resolve pass of its own that darkens hollows and lights edges (`live({ relief })`). A range that does not ask for it draws as before |
 | The Book of Two Heavens | 31t5-raziel-book-film.js (`RAZIEL_FILM`: how he and the two dragons of the element move; no picture), 31t6-raziel-book-make.js (`RAZIEL_LEAVES`: the round floor, the great rings, the dragons painted from his own heads and necks), 31t7-raziel-book-play.js (`RAZIEL_BOOK`: the stage; 20g6b keeps every rule and only begins and steps it) |
 
+## Abaddon (v668)
+The Cancer Anima made anew from the user's concept sheet (it stays out of the repo). Same moves, numbers and timings (`tests/_ab-rules.js`, `STAGE=1`). Without WebGL2, with `lowFx` or `__HD = 0` the old body (02f3) and its painter draw.
+| Part | Files |
+|---|---|
+| Body | 31v1-abaddon-hd.js (`HDAB`, materials `abaddon` 3440-3479; 278k triangles in menus, 72k in fights), 31v2-abaddon-hd-draw.js (`ABADDON_HD`) |
+| Light | 31v3-abaddon-hd-pen.js (`ABADDON_PEN`: hue 0 tide, .5 moonlight, 1 violet, 2 gold), 31v4-abaddon-hd-fx.js (`ABADDON_FX`: 20g2's records drawn) |
+| The Ninth Tide | 31v5-abaddon-tide-film.js (`ABADDON_FILM`: how he and the stage move; no picture), 31v6-abaddon-tide-play.js (`ABADDON_SEA`: sky, moon, sea, ruins, falls, him from a texture; `covers` is 1 only while sea and sky hide the place whole) |
+| The gate | 31v7-abaddon-gate-hd.js (`ABADDON_GATE`: the boss's tells and his Ninth Tide with the pockets; 20o2 asks it) |
+
 ## What the phone taught (v651, Sarrukh with three skills stacked: 13 frames a second on an iPhone where a crowd of 40 runs at 60)
 * It is not the pixels laid, it is the WAITS: every copy of a WebGL canvas onto the 2D one that follows new GL work stops the page until the GPU is done, and hands over the whole canvas, not the box you draw. Eight a frame were 76 ms. So: `slot` for every live body, `AF_ART.lay` with a name for every pen, no drawing on `AF_ART.canvas` in play. Aim: two waits a frame in all (the kit's sheet, the painter).
 * A canvas that is larger than what is on it costs its whole size with each copy. A 2D canvas written and then drawn in the same frame is copied whole too.

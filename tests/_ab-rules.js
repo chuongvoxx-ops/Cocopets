@@ -1,4 +1,4 @@
-// (v667 HD) Abaddon's rules are the ones they were: 20g2 of another commit and this one, in the same made-up field with the same dice and the same clock (60 steps a second), every blow, pull, lift,
+// (v668 HD) Abaddon's rules are the ones they were: 20g2 of another commit and this one, in the same made-up field with the same dice and the same clock (60 steps a second), every blow, pull, lift,
 // ward, swallowed shot, stored blow, shield, weakness, place and moment of the four powers and of The Ninth Tide compared, number for number. In node, no picture.
 // usage: node tests/_ab-rules.js [commit, origin/main]     STAGE=1: this one with the new effects and the new stage of the ultimate on (empty stand-ins for them): they may only change what is seen
 const { execSync } = require('child_process'), fs = require('fs'), path = require('path'), root = path.resolve(__dirname, '..'), REF = process.argv[2] || 'origin/main';
