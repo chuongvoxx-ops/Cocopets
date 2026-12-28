@@ -1,4 +1,4 @@
-/* ---------- HD · RAZIEL'S POWERS, made again (v667; the user: "the other skills need a complete remake ... from scratch"; Binary Cataclysm, which they liked, kept and refined) ----------
+/* ---------- HD · RAZIEL'S POWERS, made again (v670; the user: "the other skills need a complete remake ... from scratch"; Binary Cataclysm, which they liked, kept and refined) ----------
    20g6 keeps every rule: it lays down records ({ kind, x, y, t, life, R, seed ... }) and steps its powers. Here a record is only DRAWN, with 31t3's pieces and light; the old pictures (20g6, the
    shared painter) stand in wherever RAZIEL_FX.on() is false.
    What they are made of now is matter: basalt and crystal modelled and lit (31t3 `horn`, `ice`), ground that is lava or a lake (`land`), fire and snow with a body (`jet`, `puff`). No dials, no hoops of thin

@@ -105,7 +105,7 @@ const RAZIEL_MOVES = (() => {
     const fgOpen = c => { const F = NMv().FGFX; F.flush(c); return F.begin(c, null); };
     const fgClose = c => { const F = NMv().FGFX; F.flush(c); F.begin(c, null); };
     const sfx = n => { try { if (X.sfx && X.sfx[n]) X.sfx[n](); } catch (e) {} };
-    const OLD = () => !HFX();   /* v669: his powers were made again (31t4): of the old pictures nothing plays over them, no sparks, no booms, no hoops, no white over the whole screen */
+    const OLD = () => !HFX();   /* v670: his powers were made again (31t4): of the old pictures nothing plays over them, no sparks, no booms, no hoops, no white over the whole screen */
     const FX = [];                 // effects in the world: { kind, t, life, ... } (world tiles)
     /* (v465 RZ-A) its own dice for what it decides (where it goes, what it casts): the game's random also feeds sounds and particles, so a
        test can seed these alone (seed(v)) and every decision replays exactly */
@@ -177,7 +177,7 @@ const RAZIEL_MOVES = (() => {
       BURST--; shockFx0(x, y, R, big); }
     function shockFx0(x, y, R, big) {
       FX.push({ kind: 'shock', x, y, R: R * (big ? 1.6 : 1), t: 0, life: big ? 0.9 : 0.65, seed: Math.random() * 40, big: !!big });
-      if (!OLD()) { if (big) { X.shake(9, 0.3); X.light(x, y, 4, 0.4); sfx('crash'); } else sfx('whoosh'); return; }   /* v669: (its steam, its stones and splinters are its own) */
+      if (!OLD()) { if (big) { X.shake(9, 0.3); X.light(x, y, 4, 0.4); sfx('crash'); } else sfx('whoosh'); return; }   /* v670: (its steam, its stones and splinters are its own) */
       steamAt(x, y, R * 1.1, big ? 1.8 : 1.3, big ? 3 : 2);
       if (big) { FX.push({ kind: 'ringF', x, y, R: R * 2.2, t: 0, life: 0.8, seed: Math.random() * 40 }); FX.push({ kind: 'ringI', x, y, R: R * 2.5, t: 0, life: 0.65, seed: Math.random() * 40 }); }
       for (let i = 0; i < Math.round((big ? 6 : 3) * LQ()); i++) { const an = Math.random() * TAU, v = 1.5 + Math.random() * 2.5; FX.push({ kind: i % 2 ? 'frag' : 'ember', x, y, z: 0.5, vx: Math.cos(an) * v, vy: Math.sin(an) * v * 0.6, vz: 2 + Math.random() * 3, t: 0, life: 0.9, s: 0.1 + Math.random() * 0.08, rot: Math.random() * 6, seed: Math.random() * 90 }); }
@@ -538,7 +538,7 @@ const RAZIEL_MOVES = (() => {
           if (p.u >= 1) { p.st = 3; const big = p.last, R = big ? C.finR : C.R[A.k - 1], d = P * (big ? C.fin : C.dmg) * (buffOn(a) && kOf(a) >= 3 ? 1 + 0.3 * CFG.circuit.conv : 1);
             for (const m of H.living()) { const dd = Math.hypot(m.x - A.cx, m.y - A.cy); if (dd > R + m.r) continue; dualHit(a, m, d * (dd < C.core ? C.coreK : 1) * (1 - 0.25 * cl(dd / R)), { big: true, kb: big ? 6 : 4 }); }
             FX.push({ kind: 'cboom', x: A.cx, y: A.cy, R, t: 0, life: big ? 1.6 : 1.15, seed: Math.random() * 40, big });
-            if (OLD()) { shockFx(A.cx, A.cy, R * 0.7, true); steamAt(A.cx, A.cy, R * 0.8, 2.0, big ? 5 : 3); X.flash(big ? 0.4 : 0.22, '#FFF8EE'); } else sfx('crash');   /* v669: (one blow, one picture: its clouds are its own) */ X.shake(big ? 22 : 13, big ? 0.7 : 0.4); X.light(A.cx, A.cy, big ? 9 : 6, 0.8); g.hitStop = Math.max(g.hitStop || 0, big ? 0.09 : 0.06);
+            if (OLD()) { shockFx(A.cx, A.cy, R * 0.7, true); steamAt(A.cx, A.cy, R * 0.8, 2.0, big ? 5 : 3); X.flash(big ? 0.4 : 0.22, '#FFF8EE'); } else sfx('crash');   /* v670: (one blow, one picture: its clouds are its own) */ X.shake(big ? 22 : 13, big ? 0.7 : 0.4); X.light(A.cx, A.cy, big ? 9 : 6, 0.8); g.hitStop = Math.max(g.hitStop || 0, big ? 0.09 : 0.06);
             if (big) { sfx('crash'); X.after(0.12, () => sfx('fanfare')); X.text(A.cx, A.cy - 2.2, 'BINARY CATACLYSM', '#FFF1DA', 15, { crit: true, life: 1.2 }); }
             if (!gpu() && OLD()) { X.boom(A.cx, A.cy, R, '#FF7A2E', '#FFFFFF', { n: 30, shake: 0, smoke: 6 }); X.ring(A.cx, A.cy, 0.3, R * 1.2, 0.5, '#9FE4FF', 0.25); } } }
       }
@@ -550,7 +550,7 @@ const RAZIEL_MOVES = (() => {
       Sx.t = a.at || 0; Sx.x = a.x; Sx.y = a.y; Sx.lowFx = lowFx(); Sx.evo = a.st === 'awaken' || a.rzUlt ? 7 : EVO[kOf(a)];
       if (!inU && ab.faceT != null) { const rate = CFG.walk.turn * dt, dd = angD(ab.faceT, ab.face); ab.face += Math.max(-rate, Math.min(rate, dd * (1 - Math.exp(-10 * dt)))); }   // (v465 RZ-A: an exponential turn, the same at any frame rate)
       if (!inU) Sx.face = ab.face; const v = Math.hypot(ab.vx, ab.vy); ab.walk += ((inU || ab.alt > 0.12 ? 0 : Math.min(1, v / (CFG.move.walk * 1.6))) - ab.walk) * (1 - Math.exp(-5 * dt)); Sx.walk = ab.walk;   // (v465 RZ-A: the gait follows its real ground speed, in a power's move too)
-      /* v669: the Circuit's two rings (31t6 orbit): out of his breast as it is cast, round him while it runs */ { const wants = inU ? 0 : A && A.kind === 'circuit' ? sstep(0.25, 0.85, A.t) : buffOn(a) ? 1 : 0, hot = A && A.kind === 'circuit' && !inU ? 1 : 0.25; ab.rg = inU ? 0 : (ab.rg || 0) + (wants - (ab.rg || 0)) * (1 - Math.exp(-(wants > (ab.rg || 0) ? 14 : 5) * dt)); ab.rh = (ab.rh || 0) + (hot - (ab.rh || 0)) * (1 - Math.exp(-5 * dt)); ab.rA = ((ab.rA || 0) + dt * (1.3 + 2.4 * ab.rh)) % 6283.1853; Sx.rings = ab.rg; Sx.ringsHot = ab.rh; Sx.ringsA = ab.rA; }
+      /* v670: the Circuit's two rings (31t6 orbit): out of his breast as it is cast, round him while it runs */ { const wants = inU ? 0 : A && A.kind === 'circuit' ? sstep(0.25, 0.85, A.t) : buffOn(a) ? 1 : 0, hot = A && A.kind === 'circuit' && !inU ? 1 : 0.25; ab.rg = inU ? 0 : (ab.rg || 0) + (wants - (ab.rg || 0)) * (1 - Math.exp(-(wants > (ab.rg || 0) ? 14 : 5) * dt)); ab.rh = (ab.rh || 0) + (hot - (ab.rh || 0)) * (1 - Math.exp(-5 * dt)); ab.rA = ((ab.rA || 0) + dt * (1.3 + 2.4 * ab.rh)) % 6283.1853; Sx.rings = ab.rg; Sx.ringsHot = ab.rh; Sx.ringsA = ab.rA; }
       if (inU) return;   // (the ultimate owns the rest)
       ab.recL = Math.max(0, ab.recL - dt * 2.5); ab.recR = Math.max(0, ab.recR - dt * 2.5);
       // rest

@@ -50,7 +50,7 @@ const DunAnima = (() => {
     const proxy = m => !!(m.fobj && m.forward);
     const living = () => mons.filter(m => !m.dead && !m.under && !m.falling && !proxy(m));
     const near = (x, y, r) => living().filter(m => Math.hypot(m.x - x, m.y - y) < r + m.r).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y));
-    const rzNew = id => id === 'gemini' && typeof RAZIEL_FX !== 'undefined' && RAZIEL_FX && RAZIEL_FX.on();   /* v669: Raziel's new effects (31t4) play: none of the old ones round him */
+    const rzNew = id => id === 'gemini' && typeof RAZIEL_FX !== 'undefined' && RAZIEL_FX && RAZIEL_FX.on();   /* v670: Raziel's new effects (31t4) play: none of the old ones round him */
     const hit = (m, d, o) => { if (proxy(m)) return 0; const r = X.hitMon(m, d, Object.assign({ src: 'anima' }, o || {})); if (m.dead && !m.boss && Math.random() < 0.3) { const a = S.list.find(b => b.st === 'fight'); if (a) emote(a, Math.random() < 0.5 ? 'star' : 'note'); } return r; };
     /* far-off monsters fester but are never killed by it: they're left weakened for when the pet arrives */
     const fester = (m, d, o) => { const room = m.hp - m.maxhp * 0.2; if (room > 0) hit(m, Math.min(d, room), o); };
@@ -598,7 +598,7 @@ const DunAnima = (() => {
       if (MI) MI.drawGround(c);   // v613 MI
       if (BH) BH.drawGround(c);   // BH
       for (const f of S.fx) if (f.kind === 'heaven') drawHeaven(c, f, T(), X.sx(f.x), X.sy(f.y), false);
-      const Cc = S.circle; if (!Cc || (!Cc.res && rzNew(Cc.id))) return;   /* v669: (Raziel's coming has its own ground, 31t4) */
+      const Cc = S.circle; if (!Cc || (!Cc.res && rzNew(Cc.id))) return;   /* v670: (Raziel's coming has its own ground, 31t4) */
       const t = Cc.t, grow = ease(Math.min(1, t / 0.4)), fade = Math.min(1, (Cc.life - t) / 0.55), k = grow * fade;
       if (k <= 0) return;
       const Tz = T(), X0 = X.sx(me.x), Y0 = X.sy(me.y) + Tz * 0.12, R = Tz * 1.85 * (0.55 + 0.45 * grow), A = Cc.A, col = A.glow, col2 = A.color, pul = 0.85 + 0.15 * Math.sin(t * 9);
@@ -635,7 +635,7 @@ const DunAnima = (() => {
       if (MI) MI.drawCine(c, W, H);   // v613 MI
       if (BH) BH.drawCine(c, W, H);   // BH
       if (S.judg) drawJudgement(c, W, H);
-      if (!S.cine || (!kit.res && rzNew(S.cine.a.id))) return;   /* v669 */
+      if (!S.cine || (!kit.res && rzNew(S.cine.a.id))) return;   /* v670 */
       const C = S.cine, A = C.a.A, t = C.t, k = Math.min(1, t / 0.25) * Math.min(1, (C.dur - t) / 0.6);
       // a soft vignette so the light reads
       const gr = c.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.25, W / 2, H * 0.5, Math.max(W, H) * 0.72); gr.addColorStop(0, 'rgba(8,4,24,0)'); gr.addColorStop(1, `rgba(8,4,24,${0.55 * k})`); c.fillStyle = gr; c.fillRect(0, 0, W, H);

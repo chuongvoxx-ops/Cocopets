@@ -405,7 +405,7 @@ GAMES.dungeon = {
       if (!o.noText && (!o.dot || dmg >= 4)) {
         const big = o.src === 'ult' || dmg > ST.atk * 4;
         dmgText(m, dmg, crit ? '#FFE37A' : big ? '#FFB066' : o.dot ? (o.dotC || '#B6F09C') : '#FFFFFF', crit ? 21 : big ? 19 : o.dot ? 12 : 15, crit, !!o.dot);
-        const rq = o.rz && typeof RAZIEL_FX !== 'undefined' && RAZIEL_FX && RAZIEL_FX.on(); /* v669: Raziel's blows show themselves (31t4) */ if (!o.dot && !rq) sparks(m.x, m.y - (m.z || 0), E.color, crit ? 10 : 5, crit ? 8 : 5);
+        const rq = o.rz && typeof RAZIEL_FX !== 'undefined' && RAZIEL_FX && RAZIEL_FX.on(); /* v670: Raziel's blows show themselves (31t4) */ if (!o.dot && !rq) sparks(m.x, m.y - (m.z || 0), E.color, crit ? 10 : 5, crit ? 8 : 5);
         if (crit) { if (!rq) ring(m.x, m.y, 0.1, 0.9, 0.2, '#FFE37A', 0.12); if (o.src && o.src !== 'normal') hitstop(0.03); }
       }
       if (!o.dot && !o.wsec) {
