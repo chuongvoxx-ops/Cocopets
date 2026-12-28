@@ -138,6 +138,8 @@ const BAHA_MOVES = (() => {
   function rigBounds(size, S) { const R = rig(S, size), m = size * 0.04; BB.x0 = R.x0 - m; BB.y0 = R.y0 - m; BB.x1 = R.x1 + m; BB.y1 = R.y1 + m; return BB; }
   /* the model's anchor when it can draw, else the stand-in's (px from the ground point X, Y) */
   function anchor(S, name, size, out) { const G = GLB(); if (G && G.anchor && glUsable()) { try { if (G.anchor(name, size, S, out) !== false && out.x === out.x && out.y === out.y) return true; } catch (e) {} } return rigAnchor(S, name, size, out); }
+  /* v672 HD: where the RULES read him (his place in the view goes by his crest): always the old model's own crest, whatever body is drawn, so his places are what they were */
+  function anchorR(S, name, size, out) { const G = GLB(); if (G && G.anchor0 && glUsable()) { try { if (G.anchor0(name, size, S, out) !== false && out.x === out.x && out.y === out.y) return true; } catch (e) {} } return anchor(S, name, size, out); }
   function bounds(size, S) { const G = GLB(); if (G && G.bounds && glUsable()) { try { const b = G.bounds(size, S); if (b && isFinite(b.x0) && isFinite(b.y1)) return b; } catch (e) {} } return rigBounds(size, S); }
   /* the stand-in drawn (only where the GPU model cannot be: no WebGL, or the model not in the build): flat shapes from the rig, cheap */
   function drawProxy(c, X, Y, size, S) {
@@ -174,8 +176,10 @@ const BAHA_MOVES = (() => {
   function drawPreview(c, w, h, k, t) { const S = idlePose(k, t || 0, h * 0.5), G = GLB(); if (G && G.drawPreview && glUsable()) { try { if (G.drawPreview(c, w, h, S) !== false) return true; } catch (e) { warnOnce('BAHA_GL.drawPreview', e); } }
     return drawBody(c, k, w / 2, h * 0.86, h * 0.5, t || 0, {}); }
   /* ================= a fight ================= */
+  let NTH = 0;
   function create(H) {
     const X = H.X, me = H.me, g = H.g, T = H.T, S = H.S;
+    const WHO = 'bfight' + (++NTH); let gone = false; setTimeout(() => { try { const G = GLB(); if (G && !gone && G.warm) G.warm(WHO); } catch (e) {} }, 300);   /* v672 HD: the name this fight holds the new body under (BAHA_GL.warm / release) */
     const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
     const gpu = () => { try { const F = NMv(); return !noFx() && !!(F && F.FGFX && F.FGFX.usable()); } catch (e) { return false; } };
     const fgOpen = (c, pet) => { const F = NMv().FGFX; F.flush(c); return F.begin(c, pet || null); };
@@ -221,7 +225,9 @@ const BAHA_MOVES = (() => {
       try { r = H.hit(m, raw, { el: 'cosmic', bh: 1, big: !!(o && o.big), kb: m.boss ? 0 : (o && o.kb) || 0, stun: (o && o.stun) || 0, noCrit: !!(d && d.noCrit) || undefined }) || 0; } catch (e) { wn('hit', e); }
       if (ab) { ab.dealt += r; ab.blows++; } m.bhHitT = g.t; BAHA_DMG.note(kind, (a ? a.bhInst : 0) * 100000 + cast, idx, tid(m), raw, r, g.t); return r; }
     const FX = typeof BAHA_FX !== 'undefined' ? BAHA_FX.create({ X, g, T, sx, sy, me, lowFx, rmo, gpu, noFx, COL, CFG, rnd: () => rnd(), anW: (a, n, o) => anW(a, n, o) }) : null;
-    const fx = () => (FX && !noFx() ? FX : null);
+    /* HD (v672): the powers of 31x4 while they can be drawn; the old pictures (20gf) wherever they cannot */
+    let HX = null, hxT = 0; const hx = () => { if (HX === null && typeof BAHAMUT_FX !== 'undefined' && BAHAMUT_FX) { try { HX = BAHAMUT_FX.create(H2); } catch (e) { HX = false; wn('powers', e); } } return HX && !noFx() && hxT < 3 && HX.on() ? HX : null; };
+    const fx = () => (noFx() ? null : hx() || FX || null);
     let released = true;
 
     /* ---- the ultimate (20ge) ---- */
@@ -264,7 +270,7 @@ const BAHA_MOVES = (() => {
     function spot(a) { const ab = a.bh, Hv = CFG.hover, side = a.side || -1; let tx = me.x + side * Hv.side + ab.pvx * 0.22, ty = me.y - Hv.back + ab.pvy * 0.22;
       try { const W = X.W ? X.W() : 0, Hh = X.H ? X.H() : 0, s0 = sx(me.x), kx = sx(me.x + 1) - s0, y0 = sy(me.y);
         /* (BH-anim: at twice the size his wings pass the screen's edges by design, so his place is kept by his BODY: the chest inside the middle third of the view (both wings then show), the horn crest under the top bar; the crest's height is taken as an envelope so his place does not ride his own strokes) */
-        if (W > 0 && Hh > 0 && kx > 1 && a.bhS) { anchor(a.bhS, 'hornCrest', szPx(a), AO); const k = 1 - Math.exp(-max(0, min(0.1, g.t - (ab.crT || 0))) * 0.22); ab.crT = g.t; ab.crY = ab.crY == null || !(ab.crY === ab.crY) || AO.y < ab.crY ? AO.y : ab.crY + (AO.y - ab.crY) * k;
+        if (W > 0 && Hh > 0 && kx > 1 && a.bhS) { anchorR(a.bhS, 'hornCrest', szPx(a), AO); const k = 1 - Math.exp(-max(0, min(0.1, g.t - (ab.crT || 0))) * 0.22); ab.crT = g.t; ab.crY = ab.crY == null || !(ab.crY === ab.crY) || AO.y < ab.crY ? AO.y : ab.crY + (AO.y - ab.crY) * k;
           const xl = me.x + (W * 0.36 - s0) / kx, xr = me.x + (W * 0.64 - s0) / kx, yt = me.y + (Hh * 0.115 - ab.crY - y0) / kx; tx = max(xl, min(xr, tx)); if (ty < yt) ty = min(yt, me.y - 0.25); } } catch (e) {}
       if (ty > me.y - 0.25) ty = me.y - 0.25;   // (never in front of the pet: he is drawn before it, so the pet stays in sight)
       SP.x = tx; SP.y = ty; return SP; }
@@ -476,7 +482,7 @@ const BAHA_MOVES = (() => {
         /* his weight in the judgement: he leans back as the sphere gathers, throws head and chest into the beam as it leaves, is driven back and holds against it, and pitches forward when it lets go */
         if (J && U) { const q = J.t; Xp.lunge = -0.7 * sstep(U.asc + 0.4, U.conv - 0.35, q) * (1 - sstep(U.conv - 0.14, U.conv - 0.04, q)) + 0.9 * bump(q, U.conv - 0.13, U.conv - 0.02, U.conv + 0.03, U.conv + 0.14) - 0.8 * sstep(U.conv + 0.06, U.conv + 0.22, q) * (1 - sstep(U.det + 0.3, U.det + 0.9, q)); }   /* (BH-body: he holds his weight back through the silence, dead still, and leans into the blast's shock front before he comes forward again: rocking forward inside those 0.15 s moved the wings more than the beam's own tremble had) */ }
       /* (BH-anim) the judgement's rise stops under the top bar: what his crown would pass it by is taken off the height he is asked for (eased, on the clock) */
-      { let want = 0; if (a.bhUlt) { try { const Hh = X.H ? X.H() : 0; if (Hh > 0) { anchor(P, 'hornCrest', szPx(a), AO); const top = sy(a.y) + AO.y - 0.93 * Tz * max(0, T2.z - ab.zHud - P.z), JU = UL && UL.state, lim = Hh * (0.075 + 0.055 * (1 - sstep(0.55, 1.1, JU ? JU.t : 9)));   /* (and more room in the first half second, for the head he throws up as he rears with the first stroke) */   /* (BH-body: where his crest will be when he has climbed as far as he means to, not where it is: the correction came after it, and his crest passed under the bar on the way up; the bar's edge is at 0.06 of the height, he may climb nearly to it) */ want = max(0, min(2.4 /* (1.8 before: on a short phone, 375 x 667, the larger head's crest was under the top bar through the charge) */, ab.zHud + (lim - top) / Tz)); } } catch (e) {} } ab.zHud += (want - ab.zHud) * ex(a.bhUlt ? (want > ab.zHud ? 14 : 5) : 2, dt);   /* (BH-body: held down at once, let up gently) */ if (ab.zHud > 0.005) T2.z -= ab.zHud; }
+      { let want = 0; if (a.bhUlt) { try { const Hh = X.H ? X.H() : 0; if (Hh > 0) { anchorR(P, 'hornCrest', szPx(a), AO); const top = sy(a.y) + AO.y - 0.93 * Tz * max(0, T2.z - ab.zHud - P.z), JU = UL && UL.state, lim = Hh * (0.075 + 0.055 * (1 - sstep(0.55, 1.1, JU ? JU.t : 9)));   /* (and more room in the first half second, for the head he throws up as he rears with the first stroke) */   /* (BH-body: where his crest will be when he has climbed as far as he means to, not where it is: the correction came after it, and his crest passed under the bar on the way up; the bar's edge is at 0.06 of the height, he may climb nearly to it) */ want = max(0, min(2.4 /* (1.8 before: on a short phone, 375 x 667, the larger head's crest was under the top bar through the charge) */, ab.zHud + (lim - top) / Tz)); } } catch (e) {} } ab.zHud += (want - ab.zHud) * ex(a.bhUlt ? (want > ab.zHud ? 14 : 5) : 2, dt);   /* (BH-body: held down at once, let up gently) */ if (ab.zHud > 0.005) T2.z -= ab.zHud; }
       // a little life in the hover: breathing, the wings' small independent adjustments, the star's slow pulse
       const t = ab.clock; T2.s0 += 0.025 * sin(t * 0.47); T2.s1 += 0.02 * sin(t * 0.39 + 1); T2.s2 += 0.03 * sin(t * 0.55 + 2); T2.star += 0.08 * sin(t * 1.2); T2.pitch += 0.02 * sin(t * 0.41 + 1); T2.tglow += 0.06 * sin(t * 1.0);
       { const cm = 0.5 + 0.5 * ab.vg; for (const kk in DEF) C2[kk] += (T2[kk] - C2[kk]) * ex(RATE[kk] * cm, dt); }   /* (BH-motion: calm in flight, quick in a cast) */
@@ -510,7 +516,7 @@ const BAHA_MOVES = (() => {
       // the veil: he thins while his wings would cover the pet or an enemy's warning (looked at a few times a second)
       /* (BH-anim: at his size the question is what his body or a wing's membrane actually hides (BAHA_GL.covers), not his extents: the pet under a membrane thins him a little, under his body more; an enemy's warning under him thins him and lifts him, the lower pair drawn in) */
       ab.veilH -= dt; ab.veilT -= dt;   /* (BH-motion: held over a whole stroke: his wings now sweep over the pet and back, and he must not flicker with them) */ if (ab.veilT <= 0) { ab.veilT = 0.15; let w = 1, zn = 0; try { const G = GLB(), sz = szPx(a), X0 = sx(a.x), Y0 = sy(a.y);
-          if (G && G.covers) { const cv = G.covers(sz, P, sx(me.x) - X0, sy(me.y) - 0.5 * Tz - Y0, 0.45 * Tz); if (cv) w = cv > 1 ? 0.45 : 0.62; for (const z of X.zones) { if (z.own !== 'enemy' || !(z.r > 0)) continue; if (G.covers(sz, P, sx(z.x) - X0, sy(z.y) - Y0, min(1.2, z.r) * 0.6 * Tz)) { w = min(w, 0.55); zn = 1; break; } } }
+          if (G && G.covers) { const cv = G.covers(sz, P, sx(me.x) - X0, sy(me.y) - 0.5 * Tz - Y0, 0.45 * Tz); if (cv) w = cv > 1 ? 0.45 : 0.62; for (const z of X.zones) { if (z.own !== 'enemy' || !(z.r > 0)) continue; const zr = min(1.2, z.r) * 0.6 * Tz, zx = sx(z.x) - X0, zy = sy(z.y) - Y0; if (!zn && (G.covers0 || G.covers)(sz, P, zx, zy, zr)) zn = 1; if (G.covers(sz, P, zx, zy, zr)) w = min(w, 0.55); if (zn && w <= 0.55) break; } }
           else { const bb = bounds(sz, P), mx = (bb.x1 - bb.x0) * 0.3, my = (bb.y1 - bb.y0) * 0.3, x0 = X0 + bb.x0 + mx, x1 = X0 + bb.x1 - mx, y0 = Y0 + bb.y0 + my, y1 = Y0 + bb.y1 - my, px = sx(me.x), py = sy(me.y) - 0.5 * Tz; if (px > x0 && px < x1 && py > y0 && py < y1) w = 0.62; } } catch (e) {} if (w <= ab.veilW) { ab.veilW = w; ab.veilH = 2.6; } else if (ab.veilH <= 0) ab.veilW = w; ab.liftW = zn; }
       ab.veil += (ab.veilW - ab.veil) * ex(ab.veilW < ab.veil ? 5 : 1.6, dt); ab.lift = (ab.lift || 0) + ((ab.liftW || 0) - (ab.lift || 0)) * ex(4, dt);
     }
@@ -558,18 +564,18 @@ const BAHA_MOVES = (() => {
         if (a.st !== 'fight' && !(ulOn() && UL.holds && UL.holds(a))) { const d = a.st === 'enter' ? dtReal : dt; if (a.st === 'enter' || a.st === 'awaken') hover(a, d); else brake(a, d); heading(a, d); } }   // (the ultimate holds him itself)
       if (UL) { try { UL.update(dt, dtReal); } catch (e) { wn('ult update', e); try { UL.stop(); } catch (e2) {} UL = null; for (const a of L) { a.judg = false; a.hold = false; a.jA = 1; } } }   // (a failing ultimate ends cleanly: he leaves, never stuck)
       for (const a of L) { poseOf(a, a.st === 'enter' ? dtReal : dt); released = false; }
-      crescents(dt); lateStep(dt); if (FX) { try { FX.update(dt, dtReal); } catch (e) { wn('fx update', e); } }
+      crescents(dt); lateStep(dt); if (FX) { try { FX.update(dt, dtReal); } catch (e) { wn('fx update', e); } } if (HX) { try { HX.update(dt, dtReal); } catch (e) { hxT++; wn('powers update', e); } }
       if (!L.length && !ulOn() && !(FX && FX.linger && FX.linger())) { if (!released) { released = true; cleanup(); } }   // (Bahamut gone: his effects, his pooled state and his GPU buffers go with him)
       if (me.dead) for (const a of L) interrupt(a);
     }
-    function cleanup() { for (const cr of CR) { cr.on = 0; cr.a = null; cr.A = null; cr.hit.clear(); } LQ2.length = 0; if (FX) try { FX.clear(); } catch (e) {} freeGL(); }
+    function cleanup() { for (const cr of CR) { cr.on = 0; cr.a = null; cr.A = null; cr.hit.clear(); } LQ2.length = 0; if (FX) try { FX.clear(); } catch (e) {} if (HX) HX.clear(); freeGL(); }
     function freeGL() { const G = GLB(); if (G && G.release) try { G.release(); } catch (e) {} if (FX && FX.release) try { FX.release(); } catch (e) {} }
-    function stop() { for (const a of S.list) if (a.id === 'ophiuchus') { interrupt(a); if (a.bh) release(a); a.hold = false; a.judg = false; a.jA = 1; } if (UL) try { UL.stop(); } catch (e) {} cleanup(); if (FX && FX.clearAll) try { FX.clearAll(); } catch (e) {} released = true; }   /* (clearAll: the judgement's lingering aftermath goes with the stage) */
+    function stop() { for (const a of S.list) if (a.id === 'ophiuchus') { interrupt(a); if (a.bh) release(a); a.hold = false; a.judg = false; a.jA = 1; } if (UL) try { UL.stop(); } catch (e) {} cleanup(); if (FX && FX.clearAll) try { FX.clearAll(); } catch (e) {} released = true; gone = true; const G = GLB(); if (G && G.release) try { G.release(WHO); } catch (e) {} }   /* (clearAll: the judgement's lingering aftermath goes with the stage) */
 
     /* ================= the arrival: he comes down out of the dark above, the Star Core lights, the six wings unfold pair by pair ================= */
     function descent(a) { const ab = stOf(a); ab.en = 0; ab.ready = false; ab.beats = {}; a.feet = true; a.dropZ = 0; a.scale = 1; a.life = CFG.life; ab.X.unfold = 0; ab.X.dissolve = 0; ab.vx = ab.vy = 0; ab.body.x = a.x; ab.body.y = a.y; { const p = spot(a); a.x = p.x; a.y = p.y; }
       X.light && X.light(a.x, a.y, 4, 0.8); SND.arrive();
-      setTimeout(() => { try { const G = GLB(); if (G && G.warm && glUsable()) G.warm(); const F = NMv() && NMv().FGFX; if (F) F.usable(); if (FX && FX.warm) FX.warm(); if (!UL && typeof BAHA_ULT !== 'undefined') UL = BAHA_ULT.create(H2); if (UL && UL.warm) UL.warm(); } catch (e) {} }, 300); }
+      setTimeout(() => { try { const G = GLB(); if (G && !gone && G.warm && glUsable()) G.warm(WHO); const F = NMv() && NMv().FGFX; if (F) F.usable(); if (FX && FX.warm) FX.warm(); if (!UL && typeof BAHA_ULT !== 'undefined') UL = BAHA_ULT.create(H2); if (UL && UL.warm) UL.warm(); } catch (e) {} }, 300); }
     function beats(a) { const ab = a.bh, e = ab.en, B = ab.beats, once = (n, at, f) => { if (!B[n] && e >= at) { B[n] = 1; f(); } }, E = CFG.enter;
       once('star', E * 0.18, () => { SND.star(); const f = fx(); if (f) f.arrive(a, 0); });
       for (let i = 0; i < 3; i++) once('w' + i, E * (0.34 + 0.16 * i), () => SND.wings(i));
@@ -579,15 +585,16 @@ const BAHA_MOVES = (() => {
     const H2 = Object.assign({}, H, { FX, CFG, COL, SND, blow, planOf, kOf, sizeT, szPx, liv, strikable, pullable, tid, gpu, fgOpen, fgClose, sfx, note, hiss, shk, rmo, lowFx, noFx, LQ, rnd, stOf, anW, hover, heading, faceTo, brake, drive, sx, sy, nextCast: () => CAST++, list });
 
     /* ================= drawing ================= */
-    function drawGround(c) { const L = list(); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return;
+    const hxDraw = (c, f) => { const h = hx(); if (!h) return false; try { h[f](c, list(), CR); } catch (e) { hxT++; wn('powers ' + f, e); } return true; };
+    function drawGround(c) { const L = list(), hd1 = hxDraw(c, 'under'); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return; if (hd1) { if (ulOn()) { const Q = gpu() ? fgOpen(c) : null; try { UL.drawGround(c, Q); } catch (e) { wn('ult ground', e); } if (Q) fgClose(c); } return; }
       if (!gpu()) { if (FX) try { FX.draw2D(c, 0, L, CR); } catch (e) { wn('fx ground 2D', e); } if (UL) try { UL.drawGround(c, null); } catch (e) { wn('ult ground 2D', e); } return; }
       if (FX) for (const a of L) try { FX.airLight(c, a); } catch (e) { wn('airLight', e); }   /* (BH-aether) */
       const Q = fgOpen(c); try { if (FX) FX.drawGround(Q, L, CR); if (UL) UL.drawGround(c, Q); } catch (e) { wn('drawGround', e); } fgClose(c); if (FX && FX.drawGP) try { FX.drawGP(c, 1); } catch (e) { wn('drawGP under', e); } }   // (BH-fx: the particles that pass BEHIND him, under the bodies)
-    function drawFx(c) { const L = list(); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return;
+    function drawFx(c) { const L = list(), hd1 = hxDraw(c, 'air'); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return; if (hd1 && !ulOn()) return;
       if (!gpu()) { if (FX) try { FX.draw2D(c, 1, L, CR); } catch (e) { wn('fx air 2D', e); } if (UL) try { UL.drawFx(c, null); } catch (e) { wn('ult fx 2D', e); } return; }
       const Q = fgOpen(c, null);   // (no clear spot round the Cocopet, the user: "it's okay if they're being covered by the smoke or the explosion, that's how it's supposed to look")
       try { if (FX) FX.drawAir(Q, L, CR); if (UL) UL.drawFx(c, Q); } catch (e) { wn('drawFx', e); } fgClose(c); if (FX && FX.drawGP) try { FX.drawGP(c); } catch (e) { wn('drawGP', e); } }   // (BH-fx: the GPU's particles, one pass over the air layer)
-    function drawBodyFx(c, a) { if (noFx() || !FX || !a.bh || !gpu()) return; try { FX.motes(c, a); } catch (e) { wn('motes', e); } const Q = fgOpen(c); try { FX.drawBody(Q, a); } catch (e) { wn('drawBodyFx', e); } fgClose(c); }
+    function drawBodyFx(c, a) { if (noFx() || !FX || !a.bh || !gpu() || hx()) return; try { FX.motes(c, a); } catch (e) { wn('motes', e); } const Q = fgOpen(c); try { FX.drawBody(Q, a); } catch (e) { wn('drawBodyFx', e); } fgClose(c); }
     function drawCine(c, W, Hh) { if (noFx()) return; if (UL) try { UL.drawCine(c, W, Hh); } catch (e) { wn('ult drawCine', e); } }
     /* the summon button: the time left (a scarlet arc), and four pips for the attacks' readiness */
     function drawBtn(c, b) { const a = list().find(q => q.st === 'fight' || q.st === 'awaken'); if (!a || !a.bh) return; const ab = a.bh, R = b.r + 6, life = ab.ready ? cl(a.life / CFG.life) : 1;

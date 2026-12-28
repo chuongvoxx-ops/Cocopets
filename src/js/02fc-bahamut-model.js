@@ -1472,7 +1472,17 @@ const BAHA_GL = (() => {
   let DTS = false; const dtSet = () => { if (!DTS && typeof GLM !== 'undefined' && GLM.skinDetail) { GLM.skinDetail(detailTex); DTS = true; } };
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Bahamut GL: ' + String(e && e.stack || e)); } catch (e2) {} };
-  function usable() {
+  /* v672 HD: the new body (31x2, BAHAMUT_HD) stands before this one wherever it can be drawn; null: this model, as ever. The rules (20gd: where he hangs) go on reading THIS model's crest and
+     extents (anchor0, covers0), so his places in a fight are what they were; what is seen (every effect's joint, the veil) reads the body that is drawn */
+  const HDX = () => { const h = typeof BAHAMUT_HD !== 'undefined' ? BAHAMUT_HD : null; return h && h.on() ? h : null; }, hdUp = () => { const h = HDX(); return h && (h.ready(1) || h.ready(0)) ? h : null; };
+  const drawV = (c, X, Y, size, S, o) => { const h = HDX(); if (h && S) { o = o || {}; if (o.shadow !== false && S._bh && !S._bh.first) groundShadow(c, S, X, Y, size); const r = h.draw(c, X, Y, size, S, o); if (r) return true; if (!usable0()) return !!h.ready || false; } return draw(c, X, Y, size, S, o); };
+  const anchorV = (name, size, S, o, el) => { const h = hdUp(); if (h && S && AI[name] != null) try { const r = h.anchor(name, size, S, o, el); if (r) return r; } catch (e) {} return anchor(name, size, S, o, el); };
+  const boundsV = (size, S, o, el) => { const h = hdUp(); if (h && S) try { const r = h.bounds(size, S, o, el); if (r) return r; } catch (e) {} return bounds(size, S, o, el); };
+  const coversV = (size, S, x, y, r) => { const h = hdUp(); if (h && S) try { return h.covers(size, S, x, y, r); } catch (e) {} return covers(size, S, x, y, r); };
+  const previewV = (c, w, h2, S, o) => { const h = HDX(); if (h && h.preview(c, w, h2, S || PVS || (PVS = idle(2, 0)), o)) return true; return usable0() ? drawPreview(c, w, h2, S, o) : false; };
+  const warmV = who => { const h = HDX(); if (h && h.warm(typeof who === 'string' ? who : 'party')) return true; return warm(who); }, releaseV = who => { if (typeof who === 'string' && typeof BAHAMUT_HD !== 'undefined' && BAHAMUT_HD) BAHAMUT_HD.release(who); return release(); };
+  function usable() { return !!HDX() || usable0(); }
+  function usable0() {
     if (NOGL || (RETRY && nowMs() < RETRY) || flag('__BH_GL') === 0 || typeof GLM === 'undefined' || !RH || !GLM.skinOk || !(GLM.BONES >= 48) || !GLM.skinOk(flag('__BH_SYNC') === 1, flag('__BH_GL') === 1 || flag('__NG_GL') === 1 /* (BH-final: on a software rasteriser only where a test forces him: nothing is compiled there otherwise) */)) return false;   /* (his own program in GLM: compiled on the first ask, in the background where the driver can; false while it compiles and on a device that cannot take it) */
     return !(GLM.soft && !(flag('__BH_GL') === 1 || flag('__NG_GL') === 1));
   }
@@ -1487,7 +1497,7 @@ const BAHA_GL = (() => {
   /* warm([full]): build the fight set in idle-time slices, upload it and run his program once (one tiny pass with every group); warm(true) goes on to
      build the full set too (a preview about to open) */
   function warm(full) {
-    if (!usable()) { if (typeof GLM !== 'undefined' && ((GLM.info && GLM.info.skinFailed) || (GLM.stats && GLM.stats.failed))) return false; if (NOGL || flag('__BH_GL') === 0 || typeof GLM === 'undefined' || !RH || !GLM.skinOk || (GLM.soft && !(flag('__BH_GL') === 1 || flag('__NG_GL') === 1))) return false; }   /* (his program still compiling in the background: the meshes are built meanwhile) */
+    if (!usable0()) { if (typeof GLM !== 'undefined' && ((GLM.info && GLM.info.skinFailed) || (GLM.stats && GLM.stats.failed))) return false; if (NOGL || flag('__BH_GL') === 0 || typeof GLM === 'undefined' || !RH || !GLM.skinOk || (GLM.soft && !(flag('__BH_GL') === 1 || flag('__NG_GL') === 1))) return false; }   /* (his program still compiling in the background: the meshes are built meanwhile) */
     const a = data(true); if (full) { WANTF = true; useFull(); } if ((a.up && !(WANTF && !(D && D.ready))) || IDLE) return true; IDLE = 1;
     const go = () => { const run = ms => { try { if (NOGL || (GLM.info && GLM.info.skinFailed) || (GLM.stats && GLM.stats.failed)) { IDLE = 0; WANTF = false; return; } const lo = !a.ready || !WANTF; if (!step(ms, lo)) return go(); if (!a.up) { upload(true); if (!a.up) return go(); } if (WANTF && !(D && D.ready)) { data(false); return go(); } } catch (e) { fail(e); } IDLE = 0; WANTF = false; };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(dl => run(dl.didTimeout ? 3 : max(1, min(8, dl.timeRemaining() - 1))), { timeout: 200 }); else setTimeout(() => run(3), 30); };
@@ -1497,7 +1507,7 @@ const BAHA_GL = (() => {
   function upload(lo) { const d = data(lo); dtSet(); if (d.up || !d.ready || !GLM.skinOk()) return; UPI.length = 0; for (let i = 3; i < 384; i += 8) UPB[i] = 1;
     for (const n in d.G) UPI.push({ mesh: d.G[n], R0: [1, 0, 0], R1: [0, 1, 0], R2: [0, 0, 1], T: [0, 0, 0], alpha: n.indexOf('aeth') === 0 ? 0.99 : 1, glow: 0, kind: 0, wear: 0, spill: 0, fx: 0, bones: UPB, xp: UPX });
     GLM.renderSkin(4, 4, { px: [1, 0, 0], py: [0, 1, 0], pd: [0, 0, 1], cl: [1, 0, 1, 0], v: [0, 0, 1], lk: [0, 0, 1], ls: [0, 0, 1], lr: [1, 0, 0], up: [0, 0, 1], low: lowFxG(), t: 0 }, UPI); d.up = true; }
-  function ensure(lo) { if (!usable()) return false; dtSet(); const d = data(lo); if (!d.ready) { try { step(1e9, lo); } catch (e) { fail(e); return false; } } return d.ready; }
+  function ensure(lo) { if (!usable0()) return false; dtSet(); const d = data(lo); if (!d.ready) { try { step(1e9, lo); } catch (e) { fail(e); return false; } } return d.ready; }
   /* release(): free every GPU buffer (the meshes keep their arrays: a later draw or warm uploads them again) */
   function release() { let n = 0; if (typeof GLM !== 'undefined' && GLM.skinDetailFree) GLM.skinDetailFree(); for (const d of [D, DL]) { if (!d || !d.G) continue; for (const k in d.G) { const m = d.G[k]; if (m.gl) { n += m.gl.b ? 5 : 4; if (GLM.free) GLM.free(m); else m.gl = null; } } d.up = false; } return n; }
   const gpuCount = () => { let n = 0; for (const d of [D, DL]) if (d && d.G) for (const k in d.G) { const m = d.G[k]; if (m.gl) n += m.gl.b ? 5 : 4; } return n; };
@@ -1519,7 +1529,7 @@ const BAHA_GL = (() => {
     if (NOGL) return null; opts = opts || {}; dtSet();
     const tf = c.getTransform ? c.getTransform() : null, devT = tf ? max(0.25, hypot(tf.a, tf.b)) : 1, K = unitOf(size), st0 = S._bh;
     let lod = opts.lod != null ? !!opts.lod : !opts.full && K * devT < LODK; if (opts.lod == null && !opts.full && st0 && st0.lodSel != null) lod = st0.lodSel;
-    let DS = null; if (!lod) { const f = data(false); useFull(); if (!f.ready && usable()) { try { step(opts.wait || opts.still || flag('__BH_SYNC') ? 1e9 : 5, false); } catch (e) { fail(e); } } if (f.ready) DS = f; }   /* (the full set, not built yet: in 5 ms slices a frame, the fight set drawn meanwhile; a still waits for it) */
+    let DS = null; if (!lod) { const f = data(false); useFull(); if (!f.ready && usable0()) { try { step(opts.wait || opts.still || flag('__BH_SYNC') ? 1e9 : 5, false); } catch (e) { fail(e); } } if (f.ready) DS = f; }   /* (the full set, not built yet: in 5 ms slices a frame, the fight set drawn meanwhile; a still waits for it) */
     if (!DS) { if (!ensure(true)) return null; DS = DL; } const lodM = DS === DL;
     try {
       const tP = nowMs(), el = opts.el == null ? EL : opts.el; POPT.tile = opts.tile; POPT.still = !!opts.still; POPT.lod = lodM; POPT.el = el; const st = solve0(S, size, POPT); if (opts.lod == null && !opts.full) st.lodSel = lod;
@@ -1571,7 +1581,7 @@ const BAHA_GL = (() => {
     tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, tendrils: null, converge: 0, tendrilGlow: 0.6, dissolve: 0, charge: 0 }; }
   /* draw(c, X, Y, size, S [, opts]): X, Y the floor point under his body's centre; true when drawn (false: the caller draws the old art).
      opts: tile, bloom (0..1, off by default), lod / full, light (0 / 1), el (the view's elevation), hide [group names], still, shadow (false: none) */
-  function draw(c, X, Y, size, S, opts) { if (!S || !usable()) return false; opts = opts || {}; if (opts.shadow !== false && S._bh && !S._bh.first) groundShadow(c, S, X, Y, size); return !!pass(c, S, X, Y, size, opts); }
+  function draw(c, X, Y, size, S, opts) { if (!S || !usable0()) return false; opts = opts || {}; if (opts.shadow !== false && S._bh && !S._bh.first) groundShadow(c, S, X, Y, size); return !!pass(c, S, X, Y, size, opts); }
   function solve(size, S, opts) { try { return solve0(S, size, opts || {}); } catch (e) { return null; } }
   /* anchor(name, size, S, out): a named point's offset from X, Y in px (out.x, out.y) and a depth hint (out.z: larger is nearer the camera); the pose is
      solved here when S has moved on since the last solve, so it always matches the frame drawn from the same S */
@@ -1609,7 +1619,7 @@ const BAHA_GL = (() => {
       c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = min(1, 0.34 * ha * al); blitSized(c, spr, x - rw, y - rh, rw * 2, rh * 2); c.globalAlpha = min(1, 0.3 * ha * al); blitSized(c, spr, x - 6 * K, y - 3 * K, 12 * K, 6 * K); c.restore(); } catch (e) {} }
   /* drawPreview(c, w, h, S [, opts]): the same master asset fitted whole into a w x h box at the full detail, bloom on (the roster, the menu) */
   const PVB = { x0: 0, y0: 0, x1: 0, y1: 0 };
-  function drawPreview(c, w, h, S, opts) { if (!usable()) return false; S = S || PVS || (PVS = idle(2, 0)); if (S.ground == null) S.ground = 0; opts = opts || {}; const b = bounds(100, S, PVB); if (!b) return false; const bw = b.x1 - b.x0, bh = b.y1 - b.y0, f = min(w * 0.96 / bw, h * 0.96 / bh), size = 100 * f;
+  function drawPreview(c, w, h, S, opts) { if (!usable0()) return false; S = S || PVS || (PVS = idle(2, 0)); if (S.ground == null) S.ground = 0; opts = opts || {}; const b = bounds(100, S, PVB); if (!b) return false; const bw = b.x1 - b.x0, bh = b.y1 - b.y0, f = min(w * 0.96 / bw, h * 0.96 / bh), size = 100 * f;
     return draw(c, (opts.x || 0) + w / 2 - (b.x0 + b.x1) / 2 * f, (opts.y || 0) + h / 2 - (b.y0 + b.y1) / 2 * f, size, S, Object.assign({ full: true, bloom: 0.7, shadow: false }, opts)); }
   let PVS = null;
   /* the proof report: the last frame's triangles, draw calls, passes, the buffers and their bytes, the backend and the renderer string */
@@ -1626,8 +1636,8 @@ const BAHA_GL = (() => {
   /* AnimaArt's entry (wired by the moves): o.inst.bhS the live pose, else a still per form */
   const STILLS = {};
   function drawAnima(c, k, x, y, size, t, o) { o = o || {}; if (!usable()) return false; const ip = o.inst && o.inst.bhS; let S = ip; if (!S) { S = STILLS[k] || (STILLS[k] = Object.assign(idle(k - 1, 0), { ground: 0 })); S.t = t || 0; S.face = o.flip ? -1 : 1; }
-    return draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, tile: o.tile, full: !ip, bloom: ip ? 0 : 0.6, shadow: !!ip }); }
-  return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, ANCH, GROUPS, BONE, WING, PIST, LPIST, NTL, NTS, TLSEG, TRLZ, tailR: i => tailR(i) * TSLIM, NTEN, HEADK, BODYK, ARMK, NKS, NKW, usable, ok: usable, warm, ensure, step, upload, draw, drawPreview, anchor, bounds, covers, release, free: release, stats, gpuCount, gpuBytes,
+    return drawV(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, tile: o.tile, full: !ip, bloom: ip ? 0 : 0.6, shadow: !!ip }); }
+  return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, ANCH, GROUPS, BONE, WING, PIST, LPIST, NTL, NTS, TLSEG, TRLZ, tailR: i => tailR(i) * TSLIM, NTEN, HEADK, BODYK, ARMK, NKS, NKW, usable, ok: usable, warm: warmV, ensure, step, upload, draw: drawV, drawPreview: previewV, anchor: anchorV, bounds: boundsV, covers: coversV, anchor0: anchor, covers0: covers, get hd() { return HDX(); }, release: releaseV, free: releaseV, stats, gpuCount, gpuBytes,
     idle, idlePose: idle, solve, parts, census, tailPoints, stroke, drawAnima, kOf, unitOf, lights: LIGHTS, get off() { return NOGL; }, get up() { return !!(DL && DL.up); }, get fullUp() { if (!D || !D.G) return false; for (const k in D.G) if (D.G[k].gl) return true; return false; }, dropFull, ready: () => !!(D && D.ready) || !!(DL && DL.ready), meshes: lo => { const d = lo ? DL : D; return (d && d.G) || null; },
     _dbg: { HN_C, HN_R, HN_W, HN_P, FR, FSC, BIND, wingFK, solve0, data } };
 })();

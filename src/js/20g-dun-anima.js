@@ -97,7 +97,7 @@ const DunAnima = (() => {
     if (MI) setTimeout(() => { try { if (typeof MICH_GL !== 'undefined' && MICH_GL.warm) MICH_GL.warm(); const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // v613 MI
     // BH: Bahamut, The Thirteenth Anima, fights through his own module (20gd BAHA_MOVES): Scarlet Cross, Aether Bind, Eclipse Sweep, Starfall, Final Judgement (20ge); his damage is the 4x rule (20gg BAHA_DMG); his model is prepared now
     const BH = typeof BAHA_MOVES !== 'undefined' && typeof BAHA_DMG !== 'undefined' && (kit.main.id === 'ophiuchus' || (kit.res && kit.res.id === 'ophiuchus')) ? BAHA_MOVES.create({ X, me, g, S, T, ST, P, near, living, hit, emote: (a, k) => emote(a, k) }) : null;
-    if (BH) setTimeout(() => { try { if (typeof BAHA_GL !== 'undefined' && BAHA_GL.warm) BAHA_GL.warm(); const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // BH
+    if (BH) setTimeout(() => { try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // BH
     /* ---- the gauge ---- */
     function onHurt(d, dot) { if (S.used) return; const hp = ST().hp, was = S.gauge; S.gauge = Math.min(1, S.gauge + (dot ? 0 : 0.05) + d / hp * 1.3); if (was < 1 && S.gauge >= 1) { X.sfx.chirp(); X.banner('Anima ready!', 'Tap the sigil to summon', ANIMAS[kit.main.id].glow, 1.6); } }
     /* ---- the summon ---- */
