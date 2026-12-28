@@ -1675,7 +1675,7 @@ Every new boss painter (rift fiends, Tower bosses, minis that get their own art)
 
 # v667 HD, GABRIEL: the third round (the user's notes of Dec 28)
 
-- The Oracle (31u1): ZG lowers the eyes, the brow and all of the mask 0.05 on her head and lifts the mouth 0.022 and the chin 0.038 (the outline of her face, Wd, is the one the user drew on Dec 28: measured from the picture), so eye to mouth is as long as eye to eye; the drawing (shader, gold, lashes)
+- The Oracle (31u1): ZG lowers the eyes, the brow and all of the mask 0.05 on her head and lifts the mouth 0.022 and the chin 0.038 (the outline of her face, Wd, began as the one the user drew on Dec 28; then, on the user's word, the jaw 15% narrower, the cheekbones first 15% further out, then (too much, the user said) slimmed until they hardly stand out, the cheek under them left full, never hollow; mouth and nose after a real face; all above the line between her lips then moved 0.010 forward, on the user's word, so that the upper lip leads and she has no underbite), so eye to mouth is as long as eye to eye; the drawing (shader, gold, lashes)
   stays in its own heights. Xm: a slice of the lower head is widest further forward the lower it is: that edge is the line of her jaw. MASKZ is a half mask now (its copy in the shader of 3565 must
   match). The neck is 15% longer (0.60 to 0.69 of her measure, the head goes up with it). Hair: more, narrower, wavier locks.
 - Movement (pose() in 31u1, seen only, no rule reads it): BP0 is the beat's phase without the solver's corners (dH takes them out of every solved place); late(l) and slow(f, l) carry it from the
@@ -1707,3 +1707,4 @@ Every new boss painter (rift fiends, Tower bosses, minis that get their own art)
 - v670: nothing of the old pictures plays over them any more while `RAZIEL_FX.on()`: `OLD()` (20g6), `rzNew` (20g: summon circle, sign, glow, feathers), `rq` (20b: hit sparks and the critical hit's ring on his blows; the short stop on a critical hit stays).
 - v670: 30a2 `lay` and `bring` clear and hand over two clear pixels beside a picture: a smoothed copy reads them, and a hair line of another picture showed at the edge.
 - v670: 20b `VEIL`: what is made anew every frame and says no place of its own (the forest camp's tent, fire, arch, lamps, picked patches) began bright each frame and stood over an ultimate; it is known by its depth now and starts as dark as the rest.
+- v670: while an ultimate runs and the pet can still be hurt (Leviathan's) bosses are 0.48 and monsters 0.40 as strong as before (they were 0.65 and 0.55), and what hangs over the land (a trap on its rope, the gate's words) half. Red warnings and damage numbers stay as they are.
