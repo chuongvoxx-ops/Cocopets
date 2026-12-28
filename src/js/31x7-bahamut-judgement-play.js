@@ -15,7 +15,7 @@ var BAHAMUT_JUDGE = (() => {
   function begin(o) { const X = { o, t: 0, dt: 0, end: D.end, calm: !!o.calm, seed: (o.seed || 1) % 50, dir: o.dir < 0 ? -1 : 1, bb: null, r: null, n: -1, painted: -9, hit: 0, L: {}, S1: { k: 0.84, pet: [0, 0, 1, 0], mg: MG, full: true, max: 0.9e6, size: [0, 0, 0, 9e3] }, S2: { k: 0.92, pet: [0, 0, 1, 0], mg: MG, full: true, max: 1.05e6 }, S3: { k: 0.80, pet: [0, 0, 1, 0], mg: MG, full: true, max: 0.8e6 } }; X.F = FM.begin({ S: o.S, dir: X.dir, calm: X.calm, form: o.form }); X.fr = X.F; X.F.at(0.0001, 0.0001, null); return X; }
   const free = X => { if (X) { X.dead = true; TA.on = 0; TB.on = 0; } };
   function step(X, t, dt) { X.t = t; X.dt += dt; return X; }
-  const blow = X => { X.hit = X.t; };
+  const blow = X => { X.hit = X.t; X.fn = typeof GQ === 'undefined' || !GQ.ease || GQ.ease() > 0.55; /* (v676: the cloud that burns away; a phone that falls behind gets it in fewer steps (20gf), only one far behind the plain one: settled once, at the blow) */ };
   const on1 = t => ss(0.03, 0.5, t) * (1 - ss(15.7, 17.3, t)), lit = X => 0.94 * ss(0.05, 1.3, X.t) * (1 - ss(15.6, D.end - 0.2, X.t));
   /* how far the heavens and the plain hide the place whole (20g layers: at 1 the land is not painted) */ const covers = X => min(ss(1.15, 1.45, X.t), 1 - ss(15.5, 15.7, X.t));
 
@@ -74,7 +74,7 @@ var BAHAMUT_JUDGE = (() => {
     bolts(X, on); isles(X, on); ruins(E, X, on); if (t > 1.0) { const yb = L.hz + 2; box('dust', W * 0.5, yb, W * 0.70, Q * 0.9, 0.55 * on * (1 - L.hush * 0.7), 0.3, 5, 0.25, 0.30 + 0.3 * LGT(t) * 0.4, 0.45); }
     drain(X, on);
     const R = X.R || rings(X); for (const r of R) band(r, -1, on);
-    if (v > 0.0) { /* ---- the cloud, between the heavens and him ---- */ cloudBack(X, v); P.flush(c, t, 'judge far', S3); P.open(); TB.on = 1; const ga = 1 - ss(3.9, 5.1, v); if (E.cloud && ga > 0.01) X.vol = E.cloud(c, L.ix, L.iy, L.u * (1 + 0.05 * v), ga); if (!X.vol) billows(X, v, ga); cloudFront(X, v, n1); }
+    if (v > 0.0) { /* ---- the cloud, between the heavens and him ---- */ cloudBack(X, v); P.flush(c, t, 'judge far', S3); P.open(); TB.on = 1; const ga = X.fn ? 1 - ss(5.2, 5.7, v) : 1 - ss(3.9, 5.1, v); if (E.cloud && ga > 0.01) X.vol = E.cloud(c, L.ix, L.iy, L.u * (1 + 0.05 * v), ga); if (!X.vol) billows(X, v, ga); cloudFront(X, v, n1); }
     behind(X, on);
     /* ---- he ---- */ if (TA.on) P.tex(TA, 1, 0.30 * bump(v, -0.02, 0.0, 0.03, 0.35), 0.45 * L.hush, 9, 0);
     before(E, X, on, n1); if (t >= D.conv - 0.02 && t < D.det + 0.02) ray(X, t - D.conv); else if (v <= 0) for (const r of R) band(r, 1, on); if (v > 0) { for (const r of R) band(r, 1, on); breaks(E, X, v, n1); }
