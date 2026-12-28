@@ -276,7 +276,7 @@ const ABADDON_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Abaddon GL: ' + String(e && e.message || e)); } catch (e2) {} };
   const flag = k => { try { return typeof window !== 'undefined' ? window[k] : null; } catch (e) { return null; } };
-  /* v668 HD: the new body (31v2, ABADDON_HD) stands before this one wherever it can be drawn; null: this model, as ever */
+  /* v669 HD: the new body (31v2, ABADDON_HD) stands before this one wherever it can be drawn; null: this model, as ever */
   const HDX = () => { const h = typeof ABADDON_HD !== 'undefined' ? ABADDON_HD : null; return h && h.on() ? h : null; };
   function usable() { return !!HDX() || usable0(); }
   function usable0() {
@@ -366,7 +366,7 @@ const ABADDON_GL = (() => {
      ink (outline; default on), inst (an object to keep its springs on), dt. Returns screen points ({ heart, eye, head, halo,
      clawL, clawR (each { base, tip, edge: [[x, y] ...] }), wingTips, tenTips, bb, unit, heartR }) or null when it cannot draw */
   function draw(c, o) {
-    { const h = HDX(), r = h ? h.draw(c, o) : null; if (r) return r; } /* v668 HD */ if (!usable0()) return null; const d = data(); if (!d.ready || NOGL) return null;
+    { const h = HDX(), r = h ? h.draw(c, o) : null; if (r) return r; } /* v669 HD */ if (!usable0()) return null; const d = data(); if (!d.ready || NOGL) return null;
     try {
       const P = o.P || idlePose(o.k || 3, o.t || 0), k = P.k || o.k || 3, t = P.t || 0, s = o.scale || 1, sw = WS * s, K = o.K, kk = K / WS, X0 = o.X, Y0 = o.Y, M = D.M;
       const LF = life(P);   // (v420 AP: its life, laid over the pose)
@@ -498,7 +498,7 @@ const ABADDON_GL = (() => {
   function drawAnima(c, k, x, y, size, t, o) {
     o = o || {}; const ip = o.inst && o.inst.abP, P = o.abP || ip || idlePose(k, t), fk = o.fk != null ? o.fk : o.flip ? -1 : 1; if (!o.abP && !ip) P.yaw = fk * -0.12;
     const K = size / (k === 1 ? 8.6 : k === 2 ? 10.4 : 11.6);   // (px a model unit: each form fills about `size`)
-    const Q0 = { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha, inst: o.inst, live: o.live }, h1 = HDX(), rh = h1 ? h1.draw(c, Q0) : null; if (!rh && !ensure()) return false;   /* v668 HD */
+    const Q0 = { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha, inst: o.inst, live: o.live }, h1 = HDX(), rh = h1 ? h1.draw(c, Q0) : null; if (!rh && !ensure()) return false;   /* v669 HD */
     const r = rh || draw(c, { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha, inst: o.inst });
     if (o.out) o.out.r = r; if (o.inst && ip) o.inst.abOut = { r };
     if (r && !r.hd && !ip && !o.abP && o.light !== false && size >= 60) heartLight(c, r, P, o.alpha == null ? 1 : o.alpha);   // (v420 AP: the Heart's glow in the menus too; in a fight 20g2's bodyLight lays it)
@@ -543,6 +543,6 @@ const ABADDON_GL = (() => {
   if (typeof window !== 'undefined') setTimeout(() => { try { if (!HDX()) warm0(); } catch (e) {} }, 1200);   // (prepared at load, in idle time)
   function release(who) { if (who && typeof ABADDON_HD !== 'undefined' && ABADDON_HD) ABADDON_HD.release(who); return release0(); }
   function release0() { if (!D || !D.M) return 0; let n = 0; eachMesh(m => { if (m && m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }); D.up = false; return n; }   /* v651: its GPU buffers let go (the arrays stay: the next draw or warm sends them again) */
-  return { release, get hd() { return !!HDX(); }, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v668 HD: for a loading screen */, usable, warm, ensure, step, draw, drawAnima, idlePose, life /* v420 AP */, heartLight /* v420 AP */, springs, drawParts, drawSea, profile, RES, ready: () => !!(D && D.ready), get up() { return !!(D && D.up); }, STATS, RINGS, MT, WS, get nv() { return D ? D.nv : 0; }, get off() { return NOGL; } };
+  return { release, get hd() { return !!HDX(); }, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v669 HD: for a loading screen */, usable, warm, ensure, step, draw, drawAnima, idlePose, life /* v420 AP */, heartLight /* v420 AP */, springs, drawParts, drawSea, profile, RES, ready: () => !!(D && D.ready), get up() { return !!(D && D.up); }, STATS, RINGS, MT, WS, get nv() { return D ? D.nv : 0; }, get off() { return NOGL; } };
 })();
 if (typeof self !== 'undefined') self.ABADDON_GL = ABADDON_GL;

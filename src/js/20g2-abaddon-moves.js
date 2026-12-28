@@ -115,7 +115,7 @@ const ABADDON_MOVES = (() => {
        ours goes in a batch of its own, and an empty batch is left for the dungeon to carry on with (else ours would be drawn twice) */
     const fgOpen = c => { const F = NMv().FGFX; F.flush(c); return F.begin(c, null); };
     const fgClose = c => { const F = NMv().FGFX; F.flush(c); F.begin(c, null); };
-    /* v668 HD: the game's own sparks, rings and stars go with the old pictures only */ const VX = {}; for (const k of ['part', 'ring', 'sparks']) VX[k] = (...q) => { if (!HFX()) X[k](...q); };
+    /* v669 HD: the game's own sparks, rings and stars go with the old pictures only */ const VX = {}; for (const k of ['part', 'ring', 'sparks']) VX[k] = (...q) => { if (!HFX()) X[k](...q); };
     const FX = [];                 // effects in the world: { kind, t, life, ... }
     let sh = null, wardOff = null; // the pet's lunar shield { pool, max, t, life, src, hit: [age, dir] } and the ward's remover
     let seal = null;               // the eclipse seal absorbing everything { a }
@@ -135,7 +135,7 @@ const ABADDON_MOVES = (() => {
     }
     function ripple(src) { const dir = src && src.x != null ? Math.atan2(src.y - me.y, src.x - me.x) : Math.random() * TAU; if (sh) sh.hit = [0.001, dir]; VX.ring(me.x, me.y - 0.4, 0.6, 1.3, 0.25, COL.ice, 0.08);
       const own = (sh && sh.a) || (seal && seal.a); if (own && own.ab) { own.ab.charge = Math.min(1.5, (own.ab.charge || 0) + 0.35); own.ab.stag = 1; } }   // (the Heart charges; the blow it took through its shield staggers it a little)
-    function breakShield() { if (!sh) return; FX.push({ kind: 'shbreak', x: me.x, y: me.y, t: 0, life: 0.8 }); /* v668 HD */ X.text(me.x, me.y - 1.3, 'Carapace broken', COL.ice, 13); for (let i = 0; i < 14 * LQ(); i++) { const an = Math.random() * TAU; VX.part({ kind: 'star', x: me.x + Math.cos(an) * 0.9, y: me.y - 0.4 + Math.sin(an) * 0.6, vx: Math.cos(an) * 3, vy: Math.sin(an) * 2 - 1, life: 0.6, max: 0.6, size: 3, color: COL.ice, drag: 1.5 }); } sh = null; }
+    function breakShield() { if (!sh) return; FX.push({ kind: 'shbreak', x: me.x, y: me.y, t: 0, life: 0.8 }); /* v669 HD */ X.text(me.x, me.y - 1.3, 'Carapace broken', COL.ice, 13); for (let i = 0; i < 14 * LQ(); i++) { const an = Math.random() * TAU; VX.part({ kind: 'star', x: me.x + Math.cos(an) * 0.9, y: me.y - 0.4 + Math.sin(an) * 0.6, vx: Math.cos(an) * 3, vy: Math.sin(an) * 2 - 1, life: 0.6, max: 0.6, size: 3, color: COL.ice, drag: 1.5 }); } sh = null; }
     /* ---- state ---- */
     function stOf(a) { return a.ab || (a.ab = { act: null, last: null, streak: 0, hist: [], gap: 0.5 /* v435 AN: no per-power timers; last / streak / hist (its latest powers) for variety, gap the beat between powers */, store: 0, charge: 0, first: false, pz: null, vx: 0, vy: 0, ax: 0, ay: 0, px: a.x, py: a.y }); }
     // the crowd to aim at: the monster with the most others near it (within reach of the pet), and the middle of that crowd
@@ -279,7 +279,7 @@ const ABADDON_MOVES = (() => {
       const C = CFG.tide9; abort(a);
       T9 = { a, t: 0, x: (a.x + me.x) / 2, y: Math.min(a.y, me.y - 0.6) + 0.4, done: false, seed: Math.random() * 1000, tg: [], lifted: new Map(), sil: false };
       a.judg = true; a.jA = 0; g.cineT = Math.max(g.cineT || 0, C.rel); me.inv = Math.max(me.inv, C.rel + 0.5);
-      X.sfx.hum(); X.after(0.4, () => X.sfx.sparkle()); stageOn(T9);   /* v668 HD */
+      X.sfx.hum(); X.after(0.4, () => X.sfx.sparkle()); stageOn(T9);   /* v669 HD */
     }
     function stepT9(dt) {
       const J = T9, C = CFG.tide9, a = J.a, t0 = J.t; J.t += dt; const t = J.t, cross = x => t0 < x && t >= x;
@@ -287,7 +287,7 @@ const ABADDON_MOVES = (() => {
       else if (t0 < C.rel) g.cineT = 0;
       // the camera: back as it rises and the sea climbs, in close on the compression, out again with the blast, then home
       const zp = t < 0.9 ? lerp(1, 0.9, sstep(0, 0.9, t)) : t < 1.7 ? lerp(0.9, 0.86, sstep(0.9, 1.7, t)) : t < 2.9 ? lerp(0.86, 0.78, sstep(1.7, 2.9, t)) : t < C.strike ? lerp(0.78, 1.1, sstep(2.9, C.strike, t)) : t < C.rel ? lerp(1.1, 0.9, sstep(C.strike, C.strike + 0.25, t)) : lerp(0.9, 1, sstep(C.rel, C.len, t));
-      stageStep(t, dt); g.zoomP = STG ? 1 : zp; g.zoomT = t < C.len - 0.05 ? 0.25 : 0;   /* v668 HD: his stage frames itself (camFocus) */
+      stageStep(t, dt); g.zoomP = STG ? 1 : zp; g.zoomT = t < C.len - 0.05 ? 0.25 : 0;   /* v669 HD: his stage frames itself (camFocus) */
       // phase 3: the sea and the monsters drawn up into the air
       if (t > 1.7 && t < C.strike) for (const m of H.living()) { if (m.boss || Math.hypot(m.x - J.x, m.y - J.y) > C.r) continue; let q = J.lifted.get(m); if (!q) { q = { z: m.liftZ || 0, ph: Math.random() * TAU }; J.lifted.set(m, q); }
         q.z = Math.min(1.4, q.z + dt * (t < 2.9 ? 1.1 : -0.5)); m.liftZ = Math.max(0, q.z) + 0.1 * Math.sin(g.t * 2.5 + q.ph); }
@@ -305,12 +305,12 @@ const ABADDON_MOVES = (() => {
       }
       if (t >= C.len) endT9();
     }
-    function endT9() { if (!T9) return; const a = T9.a; if (T9.t < CFG.tide9.len) stageOff(); /* v668 HD */ for (const [m] of T9.lifted) if (m.liftZ != null) delete m.liftZ; T9.lifted.clear(); a.judg = false; a.jA = 1; if (g.cineT > 0 && T9.t < CFG.tide9.rel) g.cineT = 0; g.zoomP = 1; g.zoomT = 0; T9 = null; }
+    function endT9() { if (!T9) return; const a = T9.a; if (T9.t < CFG.tide9.len) stageOff(); /* v669 HD */ for (const [m] of T9.lifted) if (m.liftZ != null) delete m.liftZ; T9.lifted.clear(); a.judg = false; a.jA = 1; if (g.cineT > 0 && T9.t < CFG.tide9.rel) g.cineT = 0; g.zoomP = 1; g.zoomT = 0; T9 = null; }
     /* ---- the loop (every frame, from 20g's update) ---- */
     function update(dt, dtReal) {
       const list = S.list.filter(a => a.id === 'cancer');
       for (const a of list) { stOf(a); if (a.st === 'enter') a.abEn = (a.abEn || 0) + (a.landed ? dtReal : 0); if (a.st !== 'fight' && a.ab.act) abort(a); poseOf(a, dtReal); }
-      if (T9) stepT9(dtReal); else if (STG) stageStep(STG.t + dtReal, dtReal);   /* v668 HD: (the sea runs off) */
+      if (T9) stepT9(dtReal); else if (STG) stageStep(STG.t + dtReal, dtReal);   /* v669 HD: (the sea runs off) */
       if (sh) { sh.t += dt; if (sh.hit) { sh.hit[0] += dt / 0.6; if (sh.hit[0] >= 1) sh.hit = null; } me.chill = 0; me.push = null; if (sh.t >= sh.life) { sh = null; } }
       if (seal && !list.includes(seal.a)) seal = null;
       for (const [m, q] of lifted) { if (m.dead) { lifted.delete(m); continue; } if (q.rel > 0) { q.rel += dtReal / 0.28; const u = cl(q.rel); m.liftZ = q.z * (1 - u * u); if (u >= 1) { if (m.liftZ != null) delete m.liftZ; lifted.delete(m); if (q.land) { m.hitSq = 1; m.chill = Math.max(m.chill || 0, CFG.tide.slow); VX.sparks(m.x, m.y, COL.ice, 4, 3); } } }
@@ -319,7 +319,7 @@ const ABADDON_MOVES = (() => {
       if (!list.length && !T9) { if (wardOff && !sh && !seal) { wardOff(); wardOff = null; } }
       if (me.dead) { for (const a of list) abort(a); seal = null; }
     }
-    function stop() { gone = true; stageOff(); if (typeof ABADDON_GL !== 'undefined' && ABADDON_GL.release) ABADDON_GL.release(WHO); /* v668 HD */ for (const a of S.list) if (a.id === 'cancer') abort(a); for (const [m] of lifted) if (m.liftZ != null) delete m.liftZ; lifted.clear(); if (T9) endT9(); sh = null; seal = null; if (wardOff) { wardOff(); wardOff = null; } FX.length = 0; if (g.zoomP !== 1) { g.zoomP = 1; g.zoomT = 0; } }
+    function stop() { gone = true; stageOff(); if (typeof ABADDON_GL !== 'undefined' && ABADDON_GL.release) ABADDON_GL.release(WHO); /* v669 HD */ for (const a of S.list) if (a.id === 'cancer') abort(a); for (const [m] of lifted) if (m.liftZ != null) delete m.liftZ; lifted.clear(); if (T9) endT9(); sh = null; seal = null; if (wardOff) { wardOff(); wardOff = null; } FX.length = 0; if (g.zoomP !== 1) { g.zoomP = 1; g.zoomT = 0; } }
     const inK = () => (sh && sh.src === 'carapace' ? 1 - CFG.carapace.reduce : 1);
     const outK = m => (m && m.lunarT > g.t ? (m.boss ? CFG.tide9.weakKBoss : CFG.tide9.weakK) : 1);
     /* ---- the entrance: no shaft of heaven: a lunar seal opens overhead and it comes down inside its sealed shell ---- */
@@ -328,7 +328,7 @@ const ABADDON_MOVES = (() => {
 
     /* ================= drawing ================= */
     const sx = x => X.sx(x), sy = y => X.sy(y);
-    /* v668 HD: with the new body (31v2) the same records are drawn by ABADDON_FX (31v4) and The Ninth Tide by its stage (31v7); without it by the painter here. Nothing of the one is ever laid over the other */
+    /* v669 HD: with the new body (31v2) the same records are drawn by ABADDON_FX (31v4) and The Ninth Tide by its stage (31v7); without it by the painter here. Nothing of the one is ever laid over the other */
     const HFX = () => { try { return typeof ABADDON_FX !== 'undefined' && ABADDON_FX && ABADDON_FX.on() ? ABADDON_FX : null; } catch (e) { return null; } };
     const WHO = 'fight' + (create.n = (create.n || 0) + 1); let gone = false;
     const list = () => S.list.filter(a => a.id === 'cancer' && !(a.delay > 0));
@@ -353,7 +353,7 @@ const ABADDON_MOVES = (() => {
     // the model's screen points (from the frame's draw), or estimates from its place and size
     function pts(a) { const o = a.abOut && a.abOut.r; if (o) return o; const [x, y] = anchorOf(a), s = T() * 3.1; return { heart: [x, y - s * 0.47], heartR: s * 0.08, eye: [x, y - s * 0.66], halo: [x, y - s * 0.86], clawL: { tip: [x - s * 0.3, y - s * 0.1], edge: [] }, clawR: { tip: [x + s * 0.3, y - s * 0.1], edge: [] }, shell: [x, y - s * 0.5], shellR: s * 0.27, unit: s / 11.6, bb: [x - s * 0.5, y - s, x + s * 0.5, y] }; }
     function drawGround(c) { if (laid) { laid = false; return; }
-      if (hdDraw(c, false)) { if (stageDraw(c, false) || !T9) return; }   /* v668 HD */
+      if (hdDraw(c, false)) { if (stageDraw(c, false) || !T9) return; }   /* v669 HD */
       if (!FX.length && !T9) return; const Tz = T(), on = gpu();
       if (!on) { for (const f of FX) if (f.kind === 'gfield') { const u = cl(f.t / 0.35) * (1 - cl((f.t - f.life + 0.5) / 0.5)); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45 * u; c.translate(sx(f.x), sy(f.y)); c.scale(1, FSY); c.strokeStyle = COL.sap; c.lineWidth = 3; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, f.R * Tz * (1 - ((g.t * 0.35 + i / 3) % 1)), 0, TAU); c.stroke(); } c.restore(); } return; }
       const NM = NMv(), Q = fgOpen(c);
@@ -374,7 +374,7 @@ const ABADDON_MOVES = (() => {
     }
     function drawFx(c) {
       const Tz = T(), on = gpu();
-      if (HFX()) { const s = stageDraw(c, true); hdDraw(c, true); /* (the shield he leaves on the pet shines over his night) */ if (s || !T9) return; drawT9(c); return; }   /* v668 HD */
+      if (HFX()) { const s = stageDraw(c, true); hdDraw(c, true); /* (the shield he leaves on the pet shines over his night) */ if (s || !T9) return; drawT9(c); return; }   /* v669 HD */
       if (T9) drawT9(c);
       if (!FX.length && !sh) return;
       if (!on) { drawFx2d(c); return; }
@@ -598,7 +598,7 @@ const ABADDON_MOVES = (() => {
       if ((P.seam || 0) > 0.05 && r.shell) Q.glow(r.shell[0], r.shell[1], r.shellR * 1.25, COL.sap, 0.25 * al * P.seam);
       fgClose(c);
     }
-    function drawBodyFx(c, a) { if (HFX()) return; /* v668 HD: 31v4 body() */ if (!gpu() || !a.abOut || !a.abOut.r) return; bodyLight(c, a.abOut.r, a.abP || {}, a.alpha == null ? 1 : a.alpha, a.at || 0); }
+    function drawBodyFx(c, a) { if (HFX()) return; /* v669 HD: 31v4 body() */ if (!gpu() || !a.abOut || !a.abOut.r) return; bodyLight(c, a.abOut.r, a.abP || {}, a.alpha == null ? 1 : a.alpha, a.at || 0); }
     /* screen-space: the room dims for the eclipse; Eclipse Requiem's seal hushes the light */
     function drawCine(c, W, Hh) {
       let dim = 0, cx = W / 2, cy = Hh * 0.45, r0 = Math.min(W, Hh) * 0.15; if (T9) { const t = T9.t, C = CFG.tide9; dim = 0.55 * sstep(0, 0.5, t) * (1 - sstep(C.strike, C.strike + 0.15, t)) + 0.3 * sstep(C.strike + 0.15, C.rel, t) * (1 - sstep(C.rel, C.len, t)) + 0.22 * sstep(3.5, 3.75, t) * (1 - sstep(C.strike - 0.02, C.strike, t));
@@ -610,7 +610,7 @@ const ABADDON_MOVES = (() => {
     // (a power on demand, aimed as the mind would aim it: for showcases and tests)
     function cast(a, kind) { stOf(a); if (a.ab.act) endAct(a); const c = crowd(me.x, me.y, 9, 2.5) || { x: a.x + 3, y: a.y + 1 }, m = H.near(a.x, a.y, 6)[0];
       if (kind === 'swipe' && !m) return false; start(a, kind, kind === 'swipe' ? { m } : kind === 'tide' || kind === 'reavers' ? { x: c.x, y: c.y } : null); return true; }
-    return { /* v668 HD */ warm() { if (typeof ABADDON_GL !== 'undefined' && !gone) ABADDON_GL.warm(WHO); }, hd: () => !!HFX(), staged, floor, covers: () => (STG ? ABADDON_SEA.covers(STG.X) : 0), skyLit: () => lit(), drawUnder, camFocus, tick, fin, cast, choose /* v435 AN */, update, stop, inK, outK, descent, entrance, drawGround, drawFx, drawBodyFx, drawCine, drawTide9 /* v420 AP */, bodyLight /* v420 AP */, CFG, get shield() { return sh; }, get seal() { return seal; }, get t9() { return T9; }, get fx() { return FX; }, get lifted() { return lifted; } };
+    return { /* v669 HD */ warm() { if (typeof ABADDON_GL !== 'undefined' && !gone) ABADDON_GL.warm(WHO); }, hd: () => !!HFX(), staged, floor, covers: () => (STG ? ABADDON_SEA.covers(STG.X) : 0), skyLit: () => lit(), drawUnder, camFocus, tick, fin, cast, choose /* v435 AN */, update, stop, inK, outK, descent, entrance, drawGround, drawFx, drawBodyFx, drawCine, drawTide9 /* v420 AP */, bodyLight /* v420 AP */, CFG, get shield() { return sh; }, get seal() { return seal; }, get t9() { return T9; }, get fx() { return FX; }, get lifted() { return lifted; } };
   }
   return { create, CFG, poseFor /* v420 AP */, easePose /* v420 AP */ };
 })();

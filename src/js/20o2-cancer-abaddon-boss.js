@@ -126,7 +126,7 @@ const CANCER_BOSS = (() => {
     S.cine = true; g.cineT = Math.max(g.cineT || 0, 0.1);
     if (inst) inst.fx.push({ kind: 'seal', a: B, x: B.x, y: B.y, t: 0, life: 2.6 });
     sfx('hum'); X.light(B.x, B.y, 5, 1.2); X.shake(4, 0.6);
-    if (glOn()) try { if (ABADDON_GL.hd) ABADDON_GL.warm('gate'); /* v668 HD */ ABADDON_GL.warm(); } catch (e) { /* (no GPU: its cel model) */ }
+    if (glOn()) try { if (ABADDON_GL.hd) ABADDON_GL.warm('gate'); /* v669 HD */ ABADDON_GL.warm(); } catch (e) { /* (no GPU: its cel model) */ }
     return m;
   }
   const sfx = (k, ...a) => { const s = S && S.X.sfx; if (s && s[k]) try { s[k](...a); } catch (e) { /* no sound */ } };
@@ -423,7 +423,7 @@ const CANCER_BOSS = (() => {
     try { unhook(); } catch (e) {}
     try { if (S.inst) S.inst.stop(); } catch (e) {} S.inst = null;
     try { if (m) { m.ownBar = null; m.goalFn = null; } } catch (e) {}
-    try { if (typeof ABADDON_GL !== 'undefined') ABADDON_GL.release('gate'); /* v668 HD */ } catch (e) {}
+    try { if (typeof ABADDON_GL !== 'undefined') ABADDON_GL.release('gate'); /* v669 HD */ } catch (e) {}
   }
   function stop() { if (!S) return; const s = S; try { cleanup(); } catch (e) {} try { if (s.api && s.api.destroy === s.dw) s.api.destroy = s.d0; s.api = s.d0 = s.dw = null; } catch (e) {} try { const g = s.g, m = s.m; if (m && !m.dead) { m.dead = true; } if (g && g.boss === m) g.boss = null; } catch (e) {} S = null; }
   const active = () => !!(S && S.mode !== 'over');
@@ -461,7 +461,7 @@ const CANCER_BOSS = (() => {
   const sx = x => S.X.sx(x), sy = y => S.X.sy(y), Tz = () => S.X.Tz();
   const hoverOf = () => Tz() * (TUNE.hover + (S.B.drop || 0) + (S.B.lift || 0));
   /* the ground: its shadow, the Reavers' paths, the fields, the reach of the requiem, the claw's crescent, the moonlight pockets */
-  /* v668 HD: with the new body its powers are drawn by ABADDON_GATE (31v7), every tell where it was; without it by the painter below. Never both */
+  /* v669 HD: with the new body its powers are drawn by ABADDON_GATE (31v7), every tell where it was; without it by the painter below. Never both */
   const HG = () => { try { return typeof ABADDON_GATE !== 'undefined' && ABADDON_GATE && ABADDON_GATE.on() ? ABADDON_GATE : null; } catch (e) { return null; } }, HD = {};
   const hgD = () => { HD.S = S; HD.TUNE = TUNE; HD.sx = sx; HD.sy = sy; HD.T = Tz(); HD.W = S.X.W(); HD.H = S.X.H(); HD.eclR = eclR; HD.eclFill = eclFill; return HD; };
   function drawGroundLayer(c) {
@@ -527,7 +527,7 @@ const CANCER_BOSS = (() => {
   function drawSkyLayer(c) {
     const T = Tz(), g = S.g, X = S.X, W = X.W(), Hh = X.H(), on = gpu(), B = S.B;
     let dim = 0; if (S.mode === 'intro') dim = 0.45 * (1 - sstep(3.0, 4.6, S.introT)); if (S.mode === 'dead') dim = 0.35 * sstep(0, 0.6, S.deadT) * (1 - sstep(3.4, 4.6, S.deadT));
-    if (S.t9 && !(S.t9.hd && HG()) /* v668 HD: his night is dark enough */) { const t = S.t9.t; dim = Math.max(dim, 0.6 * sstep(0, 0.6, t) * (1 - 0.35 * sstep(TUNE.t9Strike + 0.1, TUNE.t9Strike + 0.5, t)) * (1 - sstep(TUNE.t9Len - 1.4, TUNE.t9Len, t))); }   // (the hush holds through the blast: its light reads against the dark and is gone in a breath)
+    if (S.t9 && !(S.t9.hd && HG()) /* v669 HD: his night is dark enough */) { const t = S.t9.t; dim = Math.max(dim, 0.6 * sstep(0, 0.6, t) * (1 - 0.35 * sstep(TUNE.t9Strike + 0.1, TUNE.t9Strike + 0.5, t)) * (1 - sstep(TUNE.t9Len - 1.4, TUNE.t9Len, t))); }   // (the hush holds through the blast: its light reads against the dark and is gone in a breath)
     const E = S.acts.find(A => A.kind === 'ecl'); if (E) dim = Math.max(dim, 0.26 * sstep(0, 0.5, E.t) * (1 - sstep(E.seal, E.seal + 0.25, E.t)));
     if (dim > 0.005) { c.save(); c.globalCompositeOperation = 'source-over'; const fx = sx(B.x), fy = sy(B.y) - hoverOf() - T * 2.6, gr = c.createRadialGradient(fx, fy, Math.min(W, Hh) * 0.12, fx, fy, Math.max(W, Hh) * 0.8); gr.addColorStop(0, `rgba(10,6,30,${dim * 0.6})`); gr.addColorStop(1, `rgba(4,2,16,${Math.min(0.92, dim * 1.4)})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
     const G = HG(); if (S.t9 && S.mode === 'fight') { if (G && G.tide(c, hgD(), false, () => drawBody(c, null))) return; drawT9(c); return; }

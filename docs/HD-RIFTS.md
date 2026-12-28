@@ -151,7 +151,7 @@ The Gemini Anima made anew from the user's concept sheet (it stays out of the re
 | Surface | `AF_ART.dress(range, { lib, n, size, tex, relief })` (30a2): a range's own helpers in GLSL and n sheets of its own painted once on the GPU (his six of 384: glaze, goldsmith's drawing, hide, beaten gold, broken glass, horn; 4.7 MB with mipmaps, `mem().sheets`), and a resolve pass of its own that darkens hollows and lights edges (`live({ relief })`). A range that does not ask for it draws as before |
 | The Book of Two Heavens | 31t5-raziel-book-film.js (`RAZIEL_FILM`: how he and the two dragons of the element move; no picture), 31t6-raziel-book-make.js (`RAZIEL_LEAVES`: the round floor, the great rings, the dragons painted from his own heads and necks), 31t7-raziel-book-play.js (`RAZIEL_BOOK`: the stage; 20g6b keeps every rule and only begins and steps it) |
 
-## Abaddon (v668)
+## Abaddon (v669)
 The Cancer Anima made anew from the user's concept sheet (it stays out of the repo). Same moves, numbers and timings (`tests/_ab-rules.js`, `STAGE=1`). Without WebGL2, with `lowFx` or `__HD = 0` the old body (02f3) and its painter draw.
 | Part | Files |
 |---|---|
