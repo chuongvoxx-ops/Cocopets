@@ -170,6 +170,7 @@ const BAHA_MOVES = (() => {
     if (a) { const tl = o.tile > 0 ? o.tile : S.tile > 0 ? S.tile : 0, kk = tl > 0 ? size / tl : 0, now = S.t, dts = a.bhSzT != null ? max(0, min(0.1, now - a.bhSzT)) : 0; a.bhSzT = now;   /* (the fight's clock: the pose's own time) */
       if (kk > 0) { a.bhSzK = a.bhSzK > 0 ? a.bhSzK + (kk - a.bhSzK) * (1 - Math.exp(-dts * 5)) : kk; size = a.bhSzK * tl; } a.bhSz = size; }
     if (!a) { S.alpha = o.alpha == null ? 1 : o.alpha; S.face = o.flip ? -1 : 1; S.hd = o.flip ? PI - 0.88 * PI / 2 : 0.88 * PI / 2; if (o.tile) S.tile = o.tile; } else S.alpha = (o.alpha == null ? 1 : o.alpha) * (a.bh ? a.bh.veil : 1);
+    if (!a) try { if (typeof BAHAMUT_HD !== 'undefined' && BAHAMUT_HD && BAHAMUT_HD.on() && BAHAMUT_HD.stage(c, x, y, size, S, { flip: o.flip })) return true; } catch (e) {}   /* v672 HD: on a page he stands as his sheet shows him */
     const G = GLB(); if (G && glUsable()) { try { if (G.draw(c, x, y, size, S)) return true; } catch (e) { warnOnce('BAHA_GL.draw', e); } }
     try { drawProxy(c, x, y, size, S); } catch (e) { warnOnce('stand-in', e); } return true; }
   /* the preview (roster, loadout): the same master model through BAHA_GL.drawPreview when it has one, else the body at an idle pose */

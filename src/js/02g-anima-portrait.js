@@ -342,7 +342,7 @@ const AnimaPortrait = (() => {
   /* v632 BF (the user, of the Thirteenth's form cards: 'These pics in the menu got to be his 3d model'): three pictures of his own fight model, one a form,
      and his face for the small round icons (assets/anima/<key>-form1..3.webp, -icon.webp, rendered by tools/baha-forms.js). The menus drew his 2D stand-in,
      because the model is only built when a fight calls him */
-  const FORMS = { ophiuchus: 1 }, FORM_V = 632;
+  const FORMS = { ophiuchus: 1 }, FORM_V = 672;
   const pic = n => { let web = false; try { web = /github\.io$/.test(location.hostname); } catch (e) {} return `${web ? 'anima/' : 'assets/anima/'}${n}.webp?v=${FORM_V}`; };
   function formURL(id, k) { return FORMS[id] ? pic(`${id}-form${Math.max(1, Math.min(3, k | 0))}`) : null; }
   /* v646 HD: Samael's new body (31s2) is made in idle slices. A picture asked for before he is ready is his scene without him (the icon: an ember's glow);
