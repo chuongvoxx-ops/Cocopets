@@ -7,7 +7,7 @@
 var BAHAMUT_JUDGE = (() => {
   'use strict';
   if (typeof BAHAMUT_MAKE === 'undefined' || !BAHAMUT_MAKE || typeof BAHAMUT_FX === 'undefined' || !BAHAMUT_FX || typeof BAHAMUT_FILM === 'undefined' || !BAHAMUT_FILM) return null;
-  const { sin, cos, min, max, abs, hypot, floor, round, PI, pow, exp, sqrt, atan2 } = Math, TAU = PI * 2, G5 = 2.39996, P = BAHAMUT_PEN, MK = BAHAMUT_MAKE, SB = MK.SUB, FM = BAHAMUT_FILM, HD = BAHAMUT_HD, { box, quad, part, along, strip, ST, hoop, spr, pic, PT, hh, TA, TB } = P, { ss, bump, mix, cl, track, D } = FM, MG = 34, eo = u => 1 - pow(1 - cl(u), 3), back = u => { u = cl(u); const v = u - 1; return 1 + 2.4 * v * v * v + 1.4 * v * v; };
+  const { sin, cos, min, max, abs, hypot, floor, round, PI, pow, exp, sqrt, atan2 } = Math, TAU = PI * 2, G5 = 2.39996, P = BAHAMUT_PEN, MK = BAHAMUT_MAKE, SB = MK.SUB, FM = BAHAMUT_FILM, HD = BAHAMUT_HD, { box, quad, part, along, strip, ST, hoop, spr, pic, PT, hh, TA, TB } = P, { ss, bump, mix, cl, track, D } = FM, MG = 64, eo = u => 1 - pow(1 - cl(u), 3), back = u => { u = cl(u); const v = u - 1; return 1 + 2.4 * v * v * v + 1.4 * v * v; };
   const can = () => BAHAMUT_FX.on && BAHAMUT_FX.on() && MK.ready(), dev = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? max(0.25, hypot(m.a, m.b)) : 1; };
   const LIT = Object.assign({}, HDBH.LIGHT);
   const IXK = track([[0, 0.12], [6.6, 0.13], [9.8, 0.13], [11.2, 0.02], [17, 0]]), LGT = track([[0, 0.25], [1.4, 0.55], [2.2, 0.5], [4.6, 0.45], [6.3, 0.9], [6.62, 1.3], [6.85, 2.4], [9.0, 2.6], [9.3, 0.5], [9.7, 0.10], [9.8, 0.10], [9.9, 3.6], [11, 2.6], [13, 1.3], [15, 0.6], [17, 0.4]]), HOT = track([[0, 0.15], [6.4, 0.10], [6.9, 0.75], [9.1, 0.8], [9.7, 0.2], [9.9, 1], [12.5, 0.75], [16, 0.3]]);
@@ -74,7 +74,7 @@ var BAHAMUT_JUDGE = (() => {
     bolts(X, on); isles(X, on); ruins(E, X, on); if (t > 1.0) { const yb = L.hz + 2; box('dust', W * 0.5, yb, W * 0.70, Q * 0.9, 0.55 * on * (1 - L.hush * 0.7), 0.3, 5, 0.25, 0.30 + 0.3 * LGT(t) * 0.4, 0.45); }
     drain(X, on);
     const R = X.R || rings(X); for (const r of R) band(r, -1, on);
-    if (v > 0.0) { /* ---- the cloud, between the heavens and him ---- */ cloudBack(X, v); P.flush(c, t, 'judge far', S3); P.open(); TB.on = 1; const ga = 1 - ss(3.9, 5.4, v); if (E.cloud && ga > 0.01) X.vol = E.cloud(c, L.ix, L.iy, L.u * (1 + 0.05 * v), ga); if (!X.vol) billows(X, v, ga); cloudFront(X, v, n1); }
+    if (v > 0.0) { /* ---- the cloud, between the heavens and him ---- */ cloudBack(X, v); P.flush(c, t, 'judge far', S3); P.open(); TB.on = 1; const ga = 1 - ss(3.9, 5.1, v); if (E.cloud && ga > 0.01) X.vol = E.cloud(c, L.ix, L.iy, L.u * (1 + 0.05 * v), ga); if (!X.vol) billows(X, v, ga); cloudFront(X, v, n1); }
     behind(X, on);
     /* ---- he ---- */ if (TA.on) P.tex(TA, 1, 0.30 * bump(v, -0.02, 0.0, 0.03, 0.35), 0.45 * L.hush, 9, 0);
     before(E, X, on, n1); if (t >= D.conv - 0.02 && t < D.det + 0.02) ray(X, t - D.conv); else if (v <= 0) for (const r of R) band(r, 1, on); if (v > 0) { for (const r of R) band(r, 1, on); breaks(E, X, v, n1); }
