@@ -41,7 +41,7 @@ const BAHA_MOVES = (() => {
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - pow(1 - cl(u), 3);
   const bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t)), ex = (r, dt) => 1 - exp(-r * dt);
   const angD = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
-  const BIG = 2.3;   // his size against the zodiac's (the model's `size` = a tile x ANIMA_SIZE[form] x BIG). The user, after the first previews: 'Bahamut should be 2x bigger' (it was 0.73): at full spread his wings now pass a phone's screen on both sides, by design; his place, the veil and the judgement's rise go by his BODY, never by his extents
+  const BIG = 1.46;   // his size against the zodiac's (the model's `size` = a tile x ANIMA_SIZE[form] x BIG). The user, after the first previews: 'Bahamut should be 2x bigger' (it was 0.73): at full spread his wings now pass a phone's screen on both sides, by design; his place, the veil and the judgement's rise go by his BODY, never by his extents
   /* the ability data: every timing, range and curve the attacks read (s, tiles); starting values, meant to be tuned here */
   const CFG = {
     life: 30, enter: 2.9,
@@ -243,7 +243,7 @@ const BAHA_MOVES = (() => {
           vx: 0, vy: 0, sp: 0, sp0: 0, accS: 0, hd: a.side < 0 ? 0.9 : PI - 0.9, face: a.side < 0 ? 1 : -1, trS: 0, faceAt: null, fa: { x: 0, y: 0 }, wph: rnd(),
           T: Object.assign({}, DEF), C: Object.assign({}, DEF), X: { slashL: 0, slashR: 0, tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, wp: [0, 0, 0, 0, 0, 0], unfold: 0, dissolve: 0, rear: 0, flare: 0, twist: 0, tuckL: 0, tuckR: 0, tfan: 0, brace: 0, recoil: 0, shake: 0, flinch: 0, gust: 0, gx: 0, gy: 0, coil: 0, bow: 0, lunge: 0, windL: 0, windR: 0, pt: [0, 0, 0, 0, 0, 0] }, syT: 0, syP: 0, hur: 0, hold: 0, gV: -1, gK: 0, gOn: 0, vg: 0, ax: 0, ay: 0, lkT: 0, lkx: 0, lky: 0, lko: 0, veilH: 0, zHud: 0, env: null, td,
           aim: { x: 0, y: 0, on: 0 }, lk: null, lookT: 0, veil: 1, veilT: 0, veilW: 1, dealt: 0, blows: 0, casts: { cross: 0, bind: 0, sweep: 0, star: 0 }, last: null, fin5: 0, hit: new Set(), tg: [], sp8: new Float32Array(12), chainN: 0, pvx: 0, pvy: 0, pmx: null, pmy: null, readyT: { star: 0 } };
-        a.bhS = newPose(); a.bhInst = INST++; }
+        a.bhS = newPose(); a.bhS.big = 1; /* (v672 HD: in a fight the new body is drawn 1.6 times as large, 31x2; where he flies is still reckoned from BIG) */ a.bhInst = INST++; }
       return a.bh; }
     /* a joint of his in picture-plane world units (screen = sx(x), sy(y)): the model's anchor, else the stand-in's */
     const AO = { x: 0, y: 0, z: 0 };
