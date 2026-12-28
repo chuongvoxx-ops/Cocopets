@@ -3,7 +3,7 @@
 // usage: node tests/_as-rules.js [commit, origin/main]     STAGE=1: this one with the new stage of the ultimate on (an empty stand-in for it): it may only change what is seen
 const { execSync } = require('child_process'), fs = require('fs'), path = require('path'), root = path.resolve(__dirname, '..'), REF = process.argv[2] || 'origin/main';
 const now = f => fs.readFileSync(path.join(root, 'src/js', f), 'utf8'), then = f => execSync(`git show ${REF}:src/js/${f}`, { cwd: root, maxBuffer: 1e8 }).toString();
-const FILES = ['20k5uz-gl-mesh.js', '02f6-asmodeus-model.js', '20g5-asmodeus-moves.js'], SRC = new Map(); for (const r of [now, then]) SRC.set(r, r('02e-anima-data.js').replace(/^[\s\S]*?(const ANIMA_POWER = [^\n]*)[\s\S]*$/, '$1') + '\nvar st = null;\n' + (r === now ? now('20g1w-anima-walk.js') + '\n' : '') + FILES.map(r).join('\n'));
+const FILES = ['20k5uz-gl-mesh.js', '20g1w-anima-walk.js', '02f6-asmodeus-model.js', '20g5-asmodeus-moves.js'], SRC = new Map(); for (const r of [now, then]) SRC.set(r, r('02e-anima-data.js').replace(/^[\s\S]*?(const ANIMA_POWER = [^\n]*)[\s\S]*$/, '$1') + '\nvar st = null;\n' + (r === now ? now('20g1w-anima-walk.js') + '\n' : '') + FILES.map(r).join('\n'));
 function run(read, form, kind, seed) {
   /* two dice: the rules' own, and one for what is only seen (a picture may ask for more or fewer): told apart by who asks */
   let s = seed; const dice = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; const M = Object.create(Math); for (const k of Object.getOwnPropertyNames(Math)) M[k] = Math[k]; M.random = dice;
