@@ -139,7 +139,7 @@ const SCORPIO_BOSS = (() => {
   const UTo = () => { const Mv = MV(); return Mv && Mv.UT ? Mv.UT : { p2: 2.2, p3: 4.4, p4: 6.4, s: [6.9, 7.25, 7.6, 7.95, 8.3, 8.65], s7: 9.1, p5: 9.6, col: 10.05, det: 10.45, p6: 11.0, len: 13.4 }; };
   const fgOpen = c => { const F = NMv().FGFX; F.flush(c); return F.begin(c, null); };
   const fgClose = c => { const F = NMv().FGFX; F.flush(c); F.begin(c, null); };
-  try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(() => { if (S) stop(); S = null; }); } catch (e) { /* (no Belfry hook) */ }
+  try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(() => { if (S) stop(); S = null; const G = GLS(); if (G) G.release('gate'); /* v667 HD: (held since the loading screen) */ }); } catch (e) { /* (no Belfry hook) */ }
 
   /* ================= the arena: a rounded square (|dx/rx|^n + |dy/ry|^n <= 1), and the gate's own floor test when it gives one ================= */
   const AR = { cx: 16, cy: 12, rx: 10, ry: 7, n: 2.6, inside: null, solid: null, pillars: [], anchors: [], fonts: [] };

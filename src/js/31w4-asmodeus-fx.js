@@ -114,6 +114,9 @@ var ASMODEUS_FX = (() => {
     E.marks((x, y, r, n, fl) => { const s = T * (0.40 + 0.012 * n) * (1 + 0.25 * fl); if (n >= 7) box('glow', x, y, s * 1.7, s * 1.7, 0.45, 0, 0.5, 0.2); box('debt', x, y, s, s, 1, 0, n, t + x * 0.01, 1, fl); });
     P.flush(c, t, 'asmodeus over', L1); }
 
-  return { on, ground, air, kit: { ways, rise, thrown, ring, wall, crystals, cord, impact, geyser, back, eo, ss, bump, cl, mix } };
+  /* the light over a body that is not in anyone's list (the guardian of the Scorpio gate) */
+  function light(c, r, Q, al, T, t) { if (!r || !(al > 0.02)) return; P.open(); const g = cl(((Q.core || 0.9) - 0.9)) * al, s = r.unit * 26; if (g > 0.02) { box('glow', r.core[0], r.core[1], r.coreR * (3 + 2 * g), r.coreR * (3 + 2 * g), 0.45 * g, 0, 0.5, 0.2); box('star', r.core[0], r.core[1], r.coreR * (2.2 + 3 * g), r.coreR * (2.2 + 3 * g), 0.7 * g, 0, 0, 1, 1.1, 0.4); } for (let j = 0; j < 7; j++) { const e = max(0.75 * cl((Q.seq || 0) - j), cl(Q.bladeHeat || 0)), p = r.tailTips[j]; if (e > 0.04) box('star', p[0], p[1], T * 0.8 * e, T * 0.8 * e, 0.8 * e * al * (0.8 + 0.2 * sin(t * 13 + j * 2)), 0, 0.3 + j, 1, 1, 0.2); } rise(r.ground[0], r.ground[1] - s * 0.06, s * 0.52, s * 0.95, t, 3.0, 12, 103, 0.8 * al, T * 0.09); P.flush(c, t, 'asmodeus light', L1); }
+
+  return { on, ground, air, light, kit: { ways, rise, thrown, ring, wall, crystals, cord, impact, geyser, back, eo, ss, bump, cl, mix } };
 })();
 if (typeof window !== 'undefined') window.ASMODEUS_FX = ASMODEUS_FX;

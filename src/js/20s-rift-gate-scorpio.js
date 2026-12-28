@@ -311,7 +311,7 @@
     legend: { A: {}, D: { tile: T_SOLID }, d: { tile: T_SOLID } },
     // (the loading screen paints every picture at the floor's sharpness, and the sky's: nothing is painted mid-play)
     preload(P) { const tp = SP(), out = tp && P && P.T ? tp.warm(P.T * (P.k || 1)) : []; try { const D = skyLand(); if (D && P && P.F) out.push(...D.warm(P)); } catch (e) {}
-      try { if (P && P.gl && typeof ASMODEUS_GL !== 'undefined' && ASMODEUS_GL.usable()) out.push(() => { try { ASMODEUS_GL.warm(); } catch (e) {} }); } catch (e) {} return out; },   /* (v447 K: and the boss's 3D model, before the fight) */
+      try { if (P && typeof ASMODEUS_GL !== 'undefined' && (ASMODEUS_GL.hd || P.gl) && ASMODEUS_GL.usable()) { const L = ASMODEUS_GL.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); L[0](); /* v667 HD: (as the Ramforge's: asked for now, not as a job) */ out.push(...L.slice(1)); } } catch (e) {} return out; },   /* (v447 K: and the boss's 3D model, before the fight) */
     make(X, self, H) {
       const M = X.M, me = X.me, g = X.g, MW = M.MW, MH = M.MH;
       const R = { t: 0, sclk: 0, slow: 1, mode: 'intro', carry: null, banked: [], seenN: 0, meter: 0, by: null, graceT: 0, seenT: -9, held: 0, flyHome: [], bankFx: [], plucks: [], rings: [], lastTake: 0, catchW: { W: 0, E: 0, S: 0 }, msgT: 0, binds: 0, safeT: 0, hidden: false };
