@@ -1680,6 +1680,7 @@ Every new boss painter (rift fiends, Tower bosses, minis that get their own art)
   match). The neck is 15% longer (0.60 to 0.69 of her measure, the head goes up with it). Hair: more, narrower, wavier locks.
 - Movement (pose() in 31u1, seen only, no rule reads it): BP0 is the beat's phase without the solver's corners (dH takes them out of every solved place); late(l) and slow(f, l) carry it from the
   shoulder to the feather tips, through hips, legs (their own swing in the air), claws, neck, and then her waist, head, arms, wrists, hair. Her elbows and wrists run through a spring (soft).
+- Its head never points straight at the viewer (a beak from the front is a dot): it turns 0.72 to the side it last looked to (hr.hs).
 - Eden Reborn (31u5, 31u7): one figure on one stage, no cut, no close picture. She rises out of the heart (orRise) and grows (grown()), and sinks back. Blows stay at UT's moments.
   Check for jumps: every bone's step per frame through the film; the most is 5.6 px of a phone's 390 (a wing tip).
 - The garden (31u6): towers, bridges, falls, a far castle; painted once into TB (1440), as before. NEAR's oracle is made with 0.56 of the lines: 82k triangles.
