@@ -610,7 +610,7 @@ const ABADDON_MOVES = (() => {
     // (a power on demand, aimed as the mind would aim it: for showcases and tests)
     function cast(a, kind) { stOf(a); if (a.ab.act) endAct(a); const c = crowd(me.x, me.y, 9, 2.5) || { x: a.x + 3, y: a.y + 1 }, m = H.near(a.x, a.y, 6)[0];
       if (kind === 'swipe' && !m) return false; start(a, kind, kind === 'swipe' ? { m } : kind === 'tide' || kind === 'reavers' ? { x: c.x, y: c.y } : null); return true; }
-    return { /* v667 HD */ warm() { if (typeof ABADDON_GL !== 'undefined' && !gone) ABADDON_GL.warm(WHO); }, hd: () => !!HFX(), staged, floor, covers: () => lit(), skyLit: () => lit(), drawUnder, camFocus, tick, fin, cast, choose /* v435 AN */, update, stop, inK, outK, descent, entrance, drawGround, drawFx, drawBodyFx, drawCine, drawTide9 /* v420 AP */, bodyLight /* v420 AP */, CFG, get shield() { return sh; }, get seal() { return seal; }, get t9() { return T9; }, get fx() { return FX; }, get lifted() { return lifted; } };
+    return { /* v667 HD */ warm() { if (typeof ABADDON_GL !== 'undefined' && !gone) ABADDON_GL.warm(WHO); }, hd: () => !!HFX(), staged, floor, covers: () => (STG ? ABADDON_SEA.covers(STG.X) : 0), skyLit: () => lit(), drawUnder, camFocus, tick, fin, cast, choose /* v435 AN */, update, stop, inK, outK, descent, entrance, drawGround, drawFx, drawBodyFx, drawCine, drawTide9 /* v420 AP */, bodyLight /* v420 AP */, CFG, get shield() { return sh; }, get seal() { return seal; }, get t9() { return T9; }, get fx() { return FX; }, get lifted() { return lifted; } };
   }
   return { create, CFG, poseFor /* v420 AP */, easePose /* v420 AP */ };
 })();

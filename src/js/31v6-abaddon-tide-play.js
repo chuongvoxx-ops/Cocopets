@@ -11,6 +11,7 @@ var ABADDON_SEA = (() => {
 
   function begin(o) { const X = { o, calm: !!o.calm, t: 0, dt: 0, x: o.x, y: o.y, end: B.cool, ev: {}, seed: (o.seed || 1) % 50, bursts: Array.from({ length: 14 }, (_, i) => ({ t: -9, x: 0, y: 0, big: 1, sd: i * 5.3 })), nb: 0, r: null, inst: { abP: null }, S1: { k: 0.80, pet: [0, 0, 1, 0], mg: MG, full: true, max: 0.85e6, size: [0, 0, 0, 1] }, S2: { k: 0.9, pet: [0, 0, 1, 0], mg: MG, full: true, max: 1.0e6, size: [0, 0, 0, 1] } }; X.F = ABADDON_FILM.begin({ from: () => (o.a && o.a.abP) || null, calm: X.calm }); X.fr = X.F.at(0.0001, 0.0001); return X; }
   const free = X => { if (X) { X.dead = true; TA.on = 0; } }, lit = X => (X && !X.dead ? ss(0.10, 0.80, X.t) * (1 - ss(4.9, 6.0, X.t)) : 0);
+  /* how far nothing of the place is to be seen any more */ const covers = X => (X && !X.dead ? ss(0.75, 1.15, X.t) * (1 - ss(4.75, 5.1, X.t)) : 0);
   function moments(X, t) { const o = X.o, once = (n, at, f) => { if (!X.ev[n] && t >= at) { X.ev[n] = 1; if (t < at + 0.5) f(); } }, sh = (a, b) => { if (!X.calm) o.shake(a, b); }, sf = n => o.sfx(n);
     once('l0', 0.4, () => o.light(X.x, X.y - 2, 12, 5)); once('moon', B.moon + 0.1, () => { sf('hum'); sh(4, 0.5); }); once('rock', 0.8, () => sh(6, 0.7)); once('full', 1.55, () => sf('sparkle')); once('fall', B.rise + 0.05, () => sh(7, 0.6)); once('pull', B.pull, () => { sf('whoosh'); sh(5, 0.6); }); once('hush', B.hush, () => sf('hum')); once('rain', B.rel + 0.1, () => { if (o.sfx) sf('splash'); }); }
   function step(X, t, dt) { X.t = t; X.dt = dt; X.fr = X.F.at(t, dt); if (X.o.sfx) moments(X, t); return X; }
@@ -30,7 +31,7 @@ var ABADDON_SEA = (() => {
 
   /* ================= the layer under the monsters ================= */
   function sea(E, X, L, S, v0, v1, melt, a) { const fr = X.fr, hz = L.hz, bot = L.H + MG, hh2 = (bot - hz) / 2, cy = hz + hh2, w = L.W / 2 + MG; S.size[0] = L.x0; S.size[1] = L.y0; S.size[2] = fr.sea; S.size[3] = L.T; part('sea', L.W / 2, cy, w, 0, 0, -hh2, -1, 1, v0, v1, a, melt, min(1.6, fr.light), (L.moon[0] - L.W / 2) / w, 0.25 + 0.75 * fr.storm, w / hh2); return hh2; }
-  function ground(E, X) { const c = E.c; if (X.dead) return; const t = X.t, fr = X.fr, L = lay(E, X), { T, x0, y0, W, H } = L, on = fr.night; P.open(); if (on > 0.01) { c.save(); c.globalAlpha = on * (0.50 + 0.30 * fr.hush); c.fillStyle = '#04081c'; c.fillRect(-MG, -MG, W + 2 * MG, H + 2 * MG); c.restore(); }
+  function ground(E, X) { const c = E.c; if (X.dead) return; const t = X.t, fr = X.fr, L = lay(E, X), { T, x0, y0, W, H } = L, on = fr.night; P.open(); /* (behind an Anima's ultimate the place is darkened by itself, 20g; at his gate no one does it) */ if (X.o.dark && on > 0.01) { c.save(); c.globalAlpha = on * (0.50 + 0.30 * fr.hush); c.fillStyle = '#04081c'; c.fillRect(-MG, -MG, W + 2 * MG, H + 2 * MG); c.restore(); }
     if (fr.sea > 0.05) sea(E, X, L, X.S1, -1, 1, 0, 1);
     { const a = ss(0.2, 0.7, t) * (1 - ss(5.2, 6.3, t)), R = T * (2.4 + 1.6 * ss(1.4, 2.4, t) + 1.2 * fr.pull * (1 - ss(3.95, 4.3, t)) - 0.6 * ss(4.8, 5.8, t)); X.sp = (X.sp || 0) + X.dt * (0.8 + 1.6 * fr.storm + 6 * fr.pull * (1 - ss(3.95, 4.3, t))); if (a > 0.01) { box('swirl', x0, y0, R, R * FY, 0.92 * a, 0, eo(t / 1.1), X.sp, 0.62 + 0.45 * min(1, fr.light), 0.5 + 0.5 * fr.pull); box('seal', x0, y0, R * 0.74, R * 0.74 * FY, a * (0.55 + 0.4 * bump(t, 1.4, 1.8, 2.6, 3.2)), 0, cl((t - 0.3) / 1.0), t * 0.4, 0.9, 0.6); } }
     FX.surf(x0, y0, T * 6.5, cl((t - 0.05) / 1.1), T, 3, 1, 1); FX.surf(x0, y0, T * 5, cl((t - B.rise) / 1.0), T, 5, 0.8, 0.6);
@@ -96,6 +97,6 @@ var ABADDON_SEA = (() => {
   /* a blow's mark on one monster */
   function hit(E, X, q, u, a) { const T = E.T, x = E.sx(q.x), y = E.sy(q.y) - T * 0.5, R = T * 1.05 * q.big; box('burst', x, y, R * 1.5, R * 1.35, 1, q.sd % 2 < 1 ? 0.5 : 0, u, q.sd, 1.1, 0); box('star', x, y, R * 1.6, R * 1.9, 1 - ss(0.15, 0.7, u), 0.5, 0, 0.9, 1.1, 0.4); FX.splash(x, y + T * 0.45, R * 0.95, R * 1.35, a, 0.75, floor(q.sd) + 3, T, 6); }
 
-  return { begin, step, burst, ground, air, free, can, focus, lit, B };
+  return { begin, step, burst, ground, air, free, can, focus, lit, covers, B };
 })();
 if (typeof window !== 'undefined') window.ABADDON_SEA = ABADDON_SEA;
