@@ -1098,7 +1098,7 @@ GAMES.dungeon = {
         if (C.tick <= 0 && C.t < C.dur) { C.tick = C.every; hitArea(me.x, me.y, C.r, C.dmg, { el: C.el, src: 'strong', kb: C.kb });
           const ns = low ? 3 : 7; for (let i = 0; i < ns; i++) { const aa = C.a0 + C.dir * C.t / C.dur * C.turns * 6.283 + i * 0.35 * C.dir, rr = C.r * (0.55 + 0.4 * Math.random()); part({ kind: 'spark', x: me.x + Math.cos(aa) * rr, y: me.y + Math.sin(aa) * rr, vx: -Math.sin(aa) * 8 * C.dir, vy: Math.cos(aa) * 8 * C.dir, life: 0.26, max: 0.26, size: 2.8, color: i % 3 ? E.color : '#FFFFFF' }); } }
         const turnT = C.dur / C.turns; if (Math.floor(C.t / turnT) !== C.lap) { C.lap = Math.floor(C.t / turnT); if (C.t < C.dur) { ring(me.x, me.y + 0.04, 0.3, C.r, C.step === 2 ? 0.3 : 0.24, E.color, C.step === 2 ? 0.34 : 0.24); if (RES) RES.areaHit(me.x, me.y, C.r, 0, { el: C.el, src: 'strong', react: true }); if (api.sfx.whoosh) api.sfx.whoosh(); } }
-        if (!P.hero /* v685 HERO: her own shadows, 31y4 */ && !low && Math.random() < 0.85) part({ kind: 'afterP', x: me.x, y: me.y, vx: 0, vy: 0, life: 0.2, max: 0.2, size: 1, color: E.color, face: me.face, rot: C.t / C.dur * C.turns * 6.283 * C.dir });   /* (the dodge's after-images) */
+        /* v686: (its after-images are laid behind it by drawPet, spinShades: twelve see-through pets piled on the real one made one smear of it) */
         if (C.t >= C.dur) me.cspin = null; }
       const D = g.dvc; if (!D) return;
       if (me.dead || g.won || me.swIn || me.ride || g.exitIn) { g.dvc = null; me.cspin = null; return; }
@@ -1471,7 +1471,7 @@ GAMES.dungeon = {
          the scripted hazards a landing must avoid */
       clear: (x, y, r) => !blocked(x, y, r, 0), hazardAt: (x, y) => hazards.some(h => !h.area && h.x != null && hyp(h.x - x, h.y - y) < 0.62) || zones.some(z => z.hz && z.r && hyp(z.x - x, z.y - y) < z.r + 0.2),
       shotSpeed: () => 11 * (AB.speed || 1), elCol: el => EL(el).color, gq: () => DQ /* v562 WP: its effects join the GPU batch (drawFx runs inside dqBegin..dqEnd) */, boom: (x, y, r, col) => { ring(x, y, 0.1, r, 0.25, col, 0.15); sparks(x, y, col, 10, 5); } }) : null;
-    if (party.some(m => m.p.hero) && typeof HERO_DUN !== 'undefined' && HERO_DUN) HEROD = HERO_DUN.create({ me, g, mons, on: () => !!P.hero, el: () => KIT.normal.el, hitMon, part, ring, sparks, text, light, shake, hitstop, flash, after, nearestMon, moveEnt, blocked, los, sfx: api.sfx, sx, sy, Tz: () => Tz(), break_: (x, y, r2, a) => { hitPots(x, y, Math.min(1.3, r2)); if (RES) RES.arcHit(me.x, me.y, r2, a, 1.15, KIT.normal.el, 1); } });   /* v682 HERO (31y4) */
+    if (party.some(m => m.p.hero) && typeof HERO_DUN !== 'undefined' && HERO_DUN) HEROD = HERO_DUN.create({ me, g, mons, on: () => !!P.hero, el: () => KIT.normal.el, hitMon, part, ring, sparks, text, light, shake, hitstop, flash, after, nearestMon, moveEnt, blocked, los, sfx: api.sfx, sx, sy, Tz: () => Tz(), breakAll: (x, y, r) => { hitPots(x, y, r * 0.8); if (RES) RES.areaHit(x, y, r * 0.8, 0, { el: KIT.normal.el, src: 'ult', react: false }); } /* v686 */, break_: (x, y, r2, a) => { hitPots(x, y, Math.min(1.3, r2)); if (RES) RES.arcHit(me.x, me.y, r2, a, 1.15, KIT.normal.el, 1); } });   /* v682 HERO (31y4) */
     RES = DunResidue.create({ me, g, mons, props: propList, M, T_FLOOR, EL, e8Of, REACT_NAME: (a, b) => (REACTIONS[pairKey(a, b)] || {}).name, ST: () => ST, hitMon, part, boom, ring, sparks, text, light, drop, sfx: api.sfx, sx, sy, Tz: () => Tz() });
     if (typeof BREAK_FX !== 'undefined') BREAK_FX.bind({ me, g, sx, sy, Tz: () => Tz(), TS: () => TS, SK: () => SK(), W: () => api.W, H: () => api.H, tile: tileAt, shake, hitstop, light, sfx: api.sfx });   // v388 D: the shared destruction effect (20b2)
     RX = DunReact.create({ me, g, mons, eshots, ST: () => ST, AB: () => AB, hitMon, text, part, boom, zap, bolt: (x, y, color) => bolts.push({ pts: skyBolt(x, y), life: 0.3, max: 0.3, color, w: 5 }), sparks, ring, light, drop, heal, banner, sfx: api.sfx, sx, sy, Tz: () => Tz() });
@@ -2741,6 +2741,19 @@ GAMES.dungeon = {
       o.globalCompositeOperation = 'source-over';
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1 - sm01(0.7, 1, u); c.drawImage(swCv, 0, 0, W2, H2, dx0, dy0, W2, H2); c.restore();
       drawExitDark(c); }
+    /* v686 the dive bomb's spins. The user, of the pile of after-images: "the pets dive attack now look very weird". The pet itself is whole and clear; behind it follow a few shades of it in its element's light, one after another round the
+       turn (one picture, made as the spin begins), and round it sweeps a drawn blade: a crescent with a white edge, a body of its colour and fine threads behind, painted once a colour. A weapon that is worn draws its own wheel (20b5): then the blade is left to it */
+    const SWOOSH = new Map(); function swooshOf(col) { let q = SWOOSH.get(col); if (q) return q; const N = 288, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), I = x.createImageData(N, N), D = I.data, hx = v => [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16)), A = hx(hx6(col)), B = A.map(v => v * 0.45), TA = 4.1, st = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+      /* (the head at angle 0, the tail behind it the way the hand of a clock came) */ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const dx = (i + 0.5) / N * 2 - 1, dy = (j + 0.5) / N * 2 - 1, r = Math.hypot(dx, dy); if (r > 0.99 || r < 0.42) continue; let a = -Math.atan2(dy, dx); if (a < -0.22) a += 6.28319; const u = (a + 0.22) / (TA + 0.22); if (u < 0 || u > 1) continue; const nose = Math.sqrt(clamp(a / 0.45 + 0.49, 0, 1)), w = 0.46 * nose * Math.pow(1 - u, 0.75), d = (0.97 - r) / Math.max(0.004, w); if (d < 0 || d > 1) continue;
+        const th = 0.62 + 0.38 * Math.sin(r * 173) * Math.sin(r * 71 + 1.3), body = Math.pow(1 - d, 1.25) * st(0, 0.05, d), edge = Math.exp(-Math.pow((d - 0.10) / 0.10, 2)) * Math.pow(1 - u, 0.8), al = clamp(body * mixN(1, th, st(0.05, 0.5, u)) * Math.pow(1 - u, 0.55) * 1.15 + edge, 0, 1), wh = clamp(edge * 1.1, 0, 1), dk = st(0.3, 1, d) * 0.7 + 0.3 * u, o = (j * N + i) * 4; for (let k = 0; k < 3; k++) D[o + k] = mixN(mixN(A[k], B[k], clamp(dk, 0, 1)), 255, wh); D[o + 3] = 255 * al; }
+      x.putImageData(I, 0, 0); if (SWOOSH.size > 5) { const k = SWOOSH.keys().next().value; SWOOSH.get(k).width = 0; SWOOSH.delete(k); } SWOOSH.set(col, cv); return cv; }
+    const mixN = (a, b, t) => a + (b - a) * t;
+    function spinBlades(c, X, Y, T) { const C = me.cspin; let worn = false; try { worn = typeof wepOf === 'function' && !!wepOf(P); } catch (e) {} if (worn) return; const col = EL(C.el).color, k = C.t / C.dur, a = C.a0 + C.dir * k * C.turns * 6.283, R = C.r * T * Math.min(1, 0.55 + k * 4), fade = Math.min(1, (1 - k) * 5, 0.4 + k * 8), S = swooshOf(col), nb = C.step === 2 ? 2 : 1;
+      c.save(); c.translate(X, Y); c.scale(1, 0.80); for (let b = 0; b < nb; b++) { const ab = a + b * Math.PI; c.save(); c.rotate(ab); c.scale(1, C.dir); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.95 * fade; c.drawImage(S, -R, -R, R * 2, R * 2); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.28 * fade; c.drawImage(S, -R * 1.03, -R * 1.03, R * 2.06, R * 2.06); c.restore(); }
+      c.globalCompositeOperation = 'lighter'; for (let b = 0; b < nb; b++) { const ab = a + b * Math.PI, gw = T * 0.62; c.globalAlpha = fade * 0.8; blitSized(c, glowSprite(col), Math.cos(ab) * R * 0.88 - gw, Math.sin(ab) * R * 0.88 - gw, gw * 2, gw * 2); } c.restore(); }
+    let shadeCv = null; function spinShades(c, X, Y, h, look, rot, sxs, sys) { const C = me.cspin; if (C.shade === undefined) { C.shade = null; try { const N = api.petSnap ? api.petSnap(c, h, look) : null; if (N && N.sw > 1) { const q = Math.min(1, 260 / Math.max(N.sw, N.sh)), w = Math.max(1, Math.round(N.sw * q)), hh = Math.max(1, Math.round(N.sh * q)), cv = shadeCv || (shadeCv = document.createElement('canvas')); cv.width = w; cv.height = hh; const x = cv.getContext('2d'); x.drawImage(N.cv, N.sx, N.sy, N.sw, N.sh, 0, 0, w, hh); x.globalCompositeOperation = 'source-atop'; const col = hx6(EL(C.el).color), G = x.createLinearGradient(0, 0, 0, hh); G.addColorStop(0, mixHex(col, '#FFFFFF', 0.30)); G.addColorStop(1, mixHex(col, '#1A1030', 0.35)); x.globalAlpha = 0.86; x.fillStyle = G; x.fillRect(0, 0, w, hh); C.shade = Object.assign({}, N, { cv, sx: 0, sy: 0, sw: w, sh: hh }); } } catch (e) { C.shade = null; } }
+      if (!C.shade) return; const k = C.t / C.dur, turned = Math.abs(rot), out = Math.min(1, (1 - k) * 4), n = jLow() ? 1 : 3; for (let i = n; i >= 1; i--) { const back = i * 0.40; if (back > turned + 0.2) continue; c.save(); api.pet(c, X, Y, h, { flip: me.face < 0, snap: C.shade, rot: rot - C.dir * back, sx: sxs, sy: sys, alpha: [0, 0.46, 0.30, 0.17][i] * out }); c.restore(); } }
+    const NIGHT_FRONT = { 4: 1, 5: 1, 6: 1, 8: 1, 12: 1, 13: 1 };   /* (monsters, the one played, copies, an Anima, elemental actors, the weapon) */
     let petSnapF = null;   // this frame's picture of the pet, while copies of it are out
     function drawPet(c) {
       /* (hook for Dark's Dracula, 20k5o: me.petAlt is an elemental effect that draws the pet as something else; the pet is
@@ -2772,16 +2785,14 @@ GAMES.dungeon = {
         { const w = h * (0.45 + 0.55 * k); c.globalAlpha = 0.3 + 0.5 * k; blitSized(c, glowSprite(C), X - w, yg - w * 0.32, w * 2, w * 0.64); }   /* (the spot it will strike, gathering light) */
         if (dv) { const top = yg - (J.z0 + JSM.rise) * T - h * 0.55, bot = yg - z - h * 0.45, ww = h * 0.42; if (bot - top > 2) { c.globalAlpha = 0.85; blitSized(c, glowSprite(C), X - ww, top, ww * 2, bot - top + ww); c.globalAlpha = 0.6; blitSized(c, glowSprite('#FFFFFF'), X - ww * 0.4, top + (bot - top) * 0.35, ww * 0.8, (bot - top) * 0.65 + ww * 0.5); } }   /* (the streak of its dive) */
         c.restore(); }   /* v493 SM: the smash's dive: a streak of the element behind it and its mark on the floor (glow only) */
-      if (me.cspin && !(P.hero && HEROD) /* v685 HERO: hers are cut by 31y4 */) { const C = me.cspin, col = EL(C.el).color, k = C.t / C.dur, a = C.a0 + C.dir * k * C.turns * 6.283, R = C.r * T * Math.min(1, 0.55 + k * 4), yg = Y0 + T * 0.18, fade = Math.min(1, (1 - k) * 5, 0.4 + k * 8);   /* v527 DC: the spin's blades of light sweeping round the pet (one; two in the double spin) */
-        c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; const nb = C.step === 2 ? 2 : 1, nl = jLow() ? 2 : 4;
-        for (let b = 0; b < nb; b++) { const ab = a + b * Math.PI; for (let i = nl - 1; i >= 0; i--) { const span = 0.45 + i * 0.38; c.globalAlpha = fade * (0.8 - i * 0.17); c.strokeStyle = i ? col : '#FFFFFF'; c.lineWidth = Math.max(1.5, T * (C.step === 2 ? 0.26 : 0.2) * (1 - i * 0.2)); c.beginPath(); if (C.dir > 0) c.arc(X, yg, R * (0.94 - i * 0.04), ab - span, ab); else c.arc(X, yg, R * (0.94 - i * 0.04), ab, ab + span); c.stroke(); }
-          const gw = T * 0.55; c.globalAlpha = fade * 0.85; blitSized(c, glowSprite(col), X + Math.cos(ab) * R * 0.94 - gw, yg + Math.sin(ab) * R * 0.94 - gw, gw * 2, gw * 2); }
-        c.globalAlpha = fade * 0.22; c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.arc(X, yg, R, 0, 6.283); c.stroke(); c.restore(); }
+      if (me.jump && me.jump.kind === 'dive' && me.jump.t > me.jump.hang && !P.hero) { const J = me.jump, C = EL(AB.el).color, k = clamp((J.t - J.hang) / (J.dur - J.hang), 0, 1), x0 = sx(J.x0), y0 = sy(J.y0) - (J.z0 + 0.18) * T - h * 0.35, x1 = X, y1 = Y0 - z - h * 0.35, L = hyp(x1 - x0, y1 - y0); if (L > 4) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x0, y0); c.rotate(Math.atan2(y1 - y0, x1 - x0)); const b = L * k * 0.45, w = h * 0.5; c.globalAlpha = 0.75 * (0.4 + 0.6 * k); blitSized(c, beamSprite(C), b, -w, L - b, w * 2); c.globalAlpha *= 0.8; blitSized(c, beamSprite('#FFFFFF'), b + (L - b) * 0.4, -w * 0.35, (L - b) * 0.6, w * 0.7); c.restore(); } }   /* v686: the dive bomb leaves a streak of its element down the way it falls */
+      if (me.cspin && !(P.hero && HEROD) /* v685 HERO: hers are cut by 31y4 */) spinBlades(c, X, Y0 + T * 0.18 - h * 0.18, T);   /* v527 DC: the spin's blades of light sweeping round the pet (one; two in the double spin) */
       if (me.jump && me.jump.kind === 'dfin') { const J = me.jump, C = EL(AB.el).color, yg = Y0 + T * 0.18, k = clamp(J.t / J.dur, 0, 1), w = h * (0.5 + 0.9 * k); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25 + 0.55 * k; blitSized(c, glowSprite(C), X - w, yg - w * 0.32, w * 2, w * 0.64); c.restore(); }   /* (where the final smash will land, gathering light) */
       // v627 CP: calcified (Rift 9's gaze, 20zt2c PET_CALCITE): the pet drawn from its one picture of the frame (as for the Mirror
       // Twins), and the stone laid over that picture, cut to its outline
       const STN = typeof PET_CALCITE !== 'undefined' && !me.dead && !blink ? PET_CALCITE.state(g, me, h, T) : null, snapP = petSnapF || (STN && api.petSnap ? api.petSnap(c, h, L2) : null);
-      drawPetFull(c, X, Y0 + T * 0.18, h, { sprites: arc.sprites, form: PF, t: g.t, unit: T * SIZE * PET_K, tile: T, float: !me.dead, el: party[cur].el, z, moving, walk: me.bob, flip: me.face < 0, face: L2.face, pose: L2.pose, sx: sxs, sy: sys, rot, her: P.hero ? HEROD : null /* v682 HERO */, rig: !me.dead, snap: snapP, stone: snapP ? STN : null, body: !blink, aurora: me.aurK, pre: () => {
+      drawPetFull(c, X, Y0 + T * 0.18, h, { sprites: arc.sprites, form: PF, t: g.t, unit: T * SIZE * PET_K, tile: T, float: !me.dead, el: party[cur].el, z, moving, walk: me.bob, flip: me.face < 0, face: L2.face, pose: L2.pose, sx: sxs, sy: sys, rot, her: P.hero ? HEROD : null /* v682 HERO */, rig: !me.dead, snap: snapP, stone: snapP ? STN : null, body: !blink, aurora: me.aurK, pre: (c0, p) => {
+        if (me.cspin && !P.hero && !me.dead) spinShades(c, p.X, p.Y, h, L2, rot, sxs, sys);   /* v686 */
         if (typeof CATH_FINALE !== 'undefined' && !me.dead) CATH_FINALE.petHalo(c, P, X, Y0 + T * 0.18 - z - fl, h, g.t, me.face < 0);   /* v484 XC: the Unborn Halo (Rift 12's seal), behind the pet that wears it */
         if (g.phoenixT > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const wg = Math.sin(g.t * 10) * 0.3, cy = Y0 - T * 0.45 - z, fadeP = Math.min(1, g.phoenixT * 2);
           const as = T * 1.7; c.globalAlpha = 0.55 * fadeP; blitSized(c, glowSprite('#FF9F43'), X - as, cy - as, as * 2, as * 2);
@@ -3588,7 +3599,10 @@ GAMES.dungeon = {
       const rollOn = rollActive();   /* v571 R13: surfaces of other orientations (Rift 13's ceilings and walls): each thing drawn upright on its own surface */
       const sf = VEIL.safe(), hush = UV > 0.6 && typeof AF_ART !== 'undefined' && AF_ART && AF_ART.hush; if (hush) AF_ART.hush(3);   /* v667 OV: (behind an ultimate a boss's live body is made anew every third frame) */
       const entK = (kind, e) => { if (kind === 4) return 1 - UV * (e.boss ? lerp(0.52, 0.58, sf) : lerp(0.60, 0.74, sf)) /* v670: (0.35 and 0.45 while the pet can be hurt: Ashkar stood bright before Leviathan) */; if (kind === 9 || kind === 10 || kind === 11) return 1 - Math.max(0.78 * UV, LY.all * lerp(0.7, 1, sf)); return kind === 6 ? 1 - 0.35 * UV : 1; };
-      const dim0 = DIM.depth(); for (const [depth, kind, e] of ents) {
+      /* v686 the Assassin's night and her moon. The user: "sometimes behind the environment assets, make sure it's always on top of everything": while a dark of hers is up the scenery is laid down first (in its own order), then the sky, then those who fight, before it all */
+      const VEILED = HEROD && P.hero && HEROD.veil, NIGHT = VEILED ? HEROD.night : 0, seq = VEILED ? ents.filter(q => !NIGHT_FRONT[q[1]]).concat([[0, 99, null]], ents.filter(q => NIGHT_FRONT[q[1]])) : ents;
+      const dim0 = DIM.depth(); for (const [depth, kind, e] of seq) {
+        if (kind === 99) { HEROD.sky(c, api.W, api.H); continue; }
         let rw = false; if (rollOn) { const ex = kind === 5 ? me.x : e.x, ey = kind === 5 ? me.y : e.y; if (ex != null) { const ang = kind === 5 ? petSurf() : surfAng(ex, ey);   /* (v578) the world is already turned by -roll: a thing on surface θ turns by θ, so it stands upright once the camera has rolled onto its surface */ if (Math.abs(ang) > 1e-3) { rw = true; const X = sx(ex), Y = sy(ey); c.save(); c.translate(X, Y); c.rotate(ang); c.translate(-X, -Y); } } }
         if (SOLO >= 0.985) { if (rw) c.restore(); continue; }   /* v679: (nothing of the place is seen under the film. It has to be left here, before anything is made dim: left after that, the dimness stayed on the canvas and the heavens, Bahamut and the panels were painted all but invisible) */
         const see = LY && VEIL.of(c, kind, e, LY, depth); if (see) { if (see.a < 0.015) { if (rw) c.restore(); continue; } if (see.a < 1) DIM.on(c, see.a); }   /* v665 LY: scenery in front of an Anima or of what it does is seen through */
@@ -3612,26 +3626,28 @@ GAMES.dungeon = {
       while (DIM.depth() > dim0) DIM.off(c);   /* v679: (whatever happens to one of them, none leaves its dimness on what is painted after it) */
       if (LY && AN.tells && SOLO < 0.5) AN.tells((z, k) => { DIM.on(c, k); paintTell(c, z, Tz(), true); DIM.off(c); });   /* v677: an Anima is solid whatever it stands before: a warning that it covers is painted over it */
       petSnapF = null; if (hush) AF_ART.hush(0); if (kAir < 1) DIM.on(c, kAir);
-      if (self.RELICS && !(LY && LY.all > 0.9)) RELICS.over(c, sx, sy, Tz(), g.t);   /* v398 PR: the shrines' and power stones' light in one GPU pass, their bursts */
+      const nightly = f => { if (NIGHT > 0.98) return; if (NIGHT > 0.004) DIM.on(c, 1 - NIGHT); f(); if (NIGHT > 0.004) DIM.off(c); };   /* v686: (the place's own light, dust and fog lie behind her night too) */
+      nightly(() => { if (self.RELICS && !(LY && LY.all > 0.9)) RELICS.over(c, sx, sy, Tz(), g.t);   /* v398 PR: the shrines' and power stones' light in one GPU pass, their bursts */
+      });
       if (g.exitIn) drawPetSwallowed(c);   /* (v388 E) over whatever stands at the door (a stage's own door art, beside its exit), going dark in it */
-      if (typeof BREAK_FX !== 'undefined') BREAK_FX.drawWorld(c);   // v388 D: a breaking object's pre-crack and its flying pieces
-      if (PF) PF('ents');
-      drawPowers(c);
+      if (typeof BREAK_FX !== 'undefined') nightly(() => BREAK_FX.drawWorld(c));   // v388 D: a breaking object's pre-crack and its flying pieces
+      nightly(() => { if (PF) PF('ents');
+      drawPowers(c); });
       if (FD) FD.drawFx(c);
       if (RX) RX.drawFx(c); if (STAR) { dqBegin(c); try { STAR.draw(c); } finally { dqEnd(c); } } if (ELEM) ELEM.draw(c); if (g.swOut || me.swIn) drawSwap(c);   /* (v354: the star moves' own drawing may add to the GPU pass: X.gq()) */
       if (kAir < 1) DIM.off(c);
       // wall torches and candle flames
-      const LK = UV > 0 ? 1 - Math.max(LY.all, 0.8 * UV) : 1; if (LK < 1) { c.save(); c.globalAlpha = LK; }   /* v665 LY */
+      const LK = (UV > 0 ? 1 - Math.max(LY.all, 0.8 * UV) : 1) * (1 - NIGHT); if (LK < 1) { c.save(); c.globalAlpha = LK; }   /* v665 LY */
       if (LK > 0.02) for (const t of M.lights) { if (Math.abs(t.x - cam.x) > 14 || Math.abs(t.y - cam.y) > 18 || !isExp(t.x, t.y + 1)) continue; const X = sx(t.x), Y = sy(t.y - (t.kind === 'torch' ? 0.1 : 0)), T = Tz(), f = Math.sin(g.t * 9 + t.ph) * 0.15; if (t.kind === 'torch') { c.fillStyle = '#5A4632'; c.fillRect(X - T * 0.05, Y, T * 0.1, T * 0.28); c.fillStyle = '#FF9F43'; c.beginPath(); c.ellipse(X, Y - T * 0.06, T * 0.1, T * (0.17 + f * 0.1), 0, 0, 6.283); c.fill(); c.fillStyle = '#FFE37A'; c.beginPath(); c.ellipse(X, Y - T * 0.02, T * 0.05, T * 0.09, 0, 0, 6.283); c.fill(); } else if (t.kind === 'neon') { c.fillStyle = '#1C2438'; c.fillRect(X - T * 0.3, Y - T * 0.02, T * 0.6, T * 0.12); c.fillStyle = `rgba(77,240,255,${0.75 + 0.25 * Math.sin(g.t * 6 + t.ph)})`; c.fillRect(X - T * 0.25, Y + T * 0.01, T * 0.5, T * 0.06); } else if (t.kind === 'brazier' || t.kind === 'candles') { const fy = Y - T * (t.kind === 'brazier' ? 0.62 : 0.98); [-1, 0, 1].forEach(i => { if (t.kind === 'brazier' && i) return; const fx = X + i * T * 0.3; c.fillStyle = '#FF9F43'; c.beginPath(); c.ellipse(fx, fy - T * 0.12, T * (t.kind === 'brazier' ? 0.22 : 0.06), T * ((t.kind === 'brazier' ? 0.3 : 0.1) + f * 0.08), 0, 0, 6.283); c.fill(); c.fillStyle = '#FFE37A'; c.beginPath(); c.ellipse(fx, fy - T * 0.06, T * (t.kind === 'brazier' ? 0.1 : 0.03), T * (t.kind === 'brazier' ? 0.15 : 0.05), 0, 0, 6.283); c.fill(); }); } }
       if (LK < 1) c.restore();
-      if (PF) PF('powers');
-      if (!(HV && SAFE)) drawOverlay(c); if (PF) PF('overlay');   /* v667 OV: (its fog and its dark lie behind the heavens) */
+      nightly(() => { if (PF) PF('powers');
+      if (!(HV && SAFE)) drawOverlay(c); if (PF) PF('overlay'); });   /* v667 OV: (its fog and its dark lie behind the heavens) */
       if (ELEM && SOLO < 0.985) ELEM.draw(c, 'sky');   /* v451 TM: an elemental move's own light in the sky, over the darkness and the fog (Tiamat, a dragon of lightning), under the monsters' shots and rings */
       c.save(); c.globalCompositeOperation = 'lighter';
       for (const m of mons) { if (UV > 0.3 || m.dead || m.boss || hyp(m.x - me.x, m.y - me.y) < 6 || !isExp(m.x, m.y) || !(F.dark > 0.3)) continue; const X = sx(m.x), Y = sy(m.y) - m.r * TS * 0.15; c.fillStyle = '#FF5C5C'; c.globalAlpha = 0.85; c.beginPath(); c.arc(X - m.r * TS * 0.32, Y, 2.4, 0, 6.283); c.arc(X + m.r * TS * 0.32, Y, 2.4, 0, 6.283); c.fill(); c.globalAlpha = 1; }
       for (const t of M.lights) { if (Math.abs(t.x - cam.x) > 14 || Math.abs(t.y - cam.y) > 18 || !isExp(t.x, t.y + 1)) continue; const s = TS * (t.kind === 'torch' ? 0.55 : 0.75) * (1 + 0.1 * Math.sin(g.t * 13 + t.ph)); c.globalAlpha = 0.55 * LK; blitSized(c, glowSprite(t.color || '#FF9F43'), sx(t.x) - s, sy(t.y - (t.kind === 'torch' ? 0.2 : 0.7)) - s, s * 2, s * 2); }
       c.globalAlpha = 1;
-      if (PF) PF('glows');
+      nightly(() => { if (PF) PF('glows'); });
       const kSh = UV > 0 ? Math.min(kAir, (SAFE ? 1 - 0.75 * UV : 1) * (1 - SOLO)) : 1, apart = kSh < 1 && !(kAir < 1);   /* v667 OV: (shots lie behind an ultimate too; where the Anima's own light goes into the same pass, theirs gets one of its own) */
       if (kSh < 1) DIM.on(c, kSh); dqBegin(c);
       drawShots(c); drawMirrorOrbs(c); /* v483 MO */ if (WEAP) WEAP.drawFx(c); /* v561 WP */ if (HEROD && HEROD.hasFx) HEROD.drawFx(c, DQ); /* v682 HERO */ drawEShots(c); if (PF) PF('shots');
@@ -3676,7 +3692,7 @@ GAMES.dungeon = {
       });
       if (PF) PF('beams');
       drawParts(c, true); if (PF) PF('partsAdd');
-      if (typeof BREAK_FX !== 'undefined') BREAK_FX.drawFx(c, DQ);   // v388 D: its light, dust and sparks on the GPU pass (2D when DQ is null)
+      if (typeof BREAK_FX !== 'undefined' && NIGHT < 0.5) BREAK_FX.drawFx(c, DQ);   // v388 D: its light, dust and sparks on the GPU pass (2D when DQ is null)
       for (const Dg of dragons) {
         const T = Tz(), tr = Dg.trail; if (tr.length < 2) continue;
         if (DQ) { const fire = Dg.col === '#FF9F43' || Dg.col === '#FF7A3D' || Dg.col === '#FF6B3D', hc = hx6(Dg.col), sd = (Dg.sd = Dg.sd || Math.random() * 50); for (let i = tr.length - 1; i > 0; i--) { const u = 1 - i / tr.length, X0 = sx(tr[i][0]), Y0 = sy(tr[i][1]), X1 = sx(tr[i - 1][0]), Y1 = sy(tr[i - 1][1]), dx = X1 - X0, dy = Y1 - Y0, w = T * (0.12 + 0.42 * u); if (fire) DQ.firebeam(X0 - dx * 0.3, Y0 - dy * 0.3, X1 + dx * 0.3, Y1 + dy * 0.3, w, 0.7 + 0.35 * u, 0.85, sd + i * 0.37, 8); else DQ.ebeam(X0 - dx * 0.3, Y0 - dy * 0.3, X1 + dx * 0.3, Y1 + dy * 0.3, w, hc, 0.7 + 0.35 * u, 0.85, sd + i * 0.37, 8); } DQ.eorb(sx(tr[0][0]), sy(tr[0][1]), T * 0.75, hc, 1.0, 0.8, sd, 3); }   /* (v354: the spirit's body a stream of energy) */
@@ -3697,7 +3713,7 @@ GAMES.dungeon = {
       dqEnd(c);
       if (PF) PF('dragons');
       { const fall = parts.some(p => p.kind === 'rockfall' || p.kind === 'iciclefall' || (p.kind === 'spike' && p.e8 && p.e8 !== 'fire' && p.e8 !== 'water')); if (fall) dqBegin(c); drawParts(c, false); if (fall) dqEnd(c); } if (kAir < 1) DIM.off(c); if (PF) PF('parts');   // (v358: falling rocks and icicles stream on the GPU)
-      { const k = UV > 0 ? 1 - 0.9 * UV : 1; if (k < 1) DIM.on(c, k); drawAmbient(c); if (k < 1) DIM.off(c); } if (PF) PF('ambient');
+      { const k = (UV > 0 ? 1 - 0.9 * UV : 1) * (1 - 0.95 * NIGHT); if (k < 1) DIM.on(c, k); drawAmbient(c); if (k < 1) DIM.off(c); } if (PF) PF('ambient');
       { const k = (UV > 0 && SAFE ? 1 - 0.75 * UV : 1) * (1 - SOLO); if (k < 1) DIM.on(c, k); if (k > 0.01) { drawLasers(c); drawZones(c, true); } if (k < 1) DIM.off(c); } if (PF) PF('zones');   /* v667 OV */
       if (me.lvFx > 0 && SOLO < 0.5) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = me.lvFx / 1.6; const X = sx(me.x), Y = sy(me.y); c.translate(X, Y + TS * 0.2); c.rotate(-Math.PI / 2); blitSized(c, pillarBeamSprite('#FFE37A'), -TS * 0.3, -TS * 0.6 * SIZE, TS * 5.6, TS * 1.2 * SIZE); blitSized(c, pillarBeamSprite('#FFFFFF'), -TS * 0.2, -TS * 0.18 * SIZE, TS * 4.2, TS * 0.36 * SIZE); c.restore(); }   /* (v388 E: the level-up column melts into the floor and dissolves upward, no cut top) */
       for (const t of texts) { const a = clamp(t.life / t.max * 1.6, 0, 1), sc = t.crit ? 1 + Math.max(0, t.life - t.max + 0.15) * 4 : 1; c.save(); c.globalAlpha = a; c.translate(sx(t.x), sy(t.y)); if (g.roll.a) c.rotate(g.roll.a); c.scale(sc, sc);
@@ -3714,7 +3730,7 @@ GAMES.dungeon = {
       if (rolled) c.restore();
       if (typeof AF_ART !== 'undefined' && AF_ART && AF_ART.tock) AF_ART.tock();   /* v651 */
       if (!(RIFT && RIFT.hideHud && RIFT.hideHud())) drawHUD(c); if (PF) PF('hud');   /* (v388 R: the sealing plays without the HUD) */
-      { const k = 1 - VEIL.over(LY); if (k < 1) DIM.on(c, k); if (RIFT && k > 0.02) RIFT.drawOver(c); if (k < 1) DIM.off(c); }   /* v665 LY: (what hangs over the land hangs behind an Anima's heavens too: the pet cannot be hurt under them) */
+      { const k = (1 - VEIL.over(LY)) * (1 - NIGHT) /* v686 */; if (k < 1) DIM.on(c, k); if (RIFT && k > 0.02) RIFT.drawOver(c); if (k < 1) DIM.off(c); }   /* v665 LY: (what hangs over the land hangs behind an Anima's heavens too: the pet cannot be hurt under them) */
       drawBanners(c); if (PF) PF('banners');
     }
     prewarm();
