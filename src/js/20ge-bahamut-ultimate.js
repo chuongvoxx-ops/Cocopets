@@ -31,6 +31,15 @@ const BAHA_ULT = (() => {
   function create(H) {
     const X = H.X, me = H.me, g = H.g, T = H.T, S = H.S, FX = H.FX, COL = H.COL, SND = H.SND, sx = H.sx, sy = H.sy, rmo = H.rmo, lowFx = H.lowFx, shk = H.shk, note = H.note, hiss = H.hiss;
     const sc = CFG.len / 6, UT = { asc: CFG.asc * sc, conv: CFG.conv * sc, rel: CFG.rel * sc, det: CFG.len * 0.6, len: CFG.len };   // (the detonation at 60% of the cast, whatever its length)
+    /* ---------- v672 HD: with the new body the judgement has a stage (31x7) and a film (31x5): what is SEEN. It gets the moment and the place and never gives a rule anything. The rules' clock stays the fight's
+       own 6.0 s; the fight is slowed (g.filmTs, 20b) while the film runs, all of it alike, so that the film has its 15.6 s ---------- */
+    let STG = null; const SB = () => { try { return H.hx && H.hx() && typeof BAHAMUT_JUDGE !== 'undefined' && BAHAMUT_JUDGE && BAHAMUT_JUDGE.can() ? BAHAMUT_JUDGE : null; } catch (e) { return null; } }, stageOff = () => { if (STG) { try { BAHAMUT_JUDGE.free(STG.X); } catch (e) {} STG = null; } }, stageBad = (n, e) => { try { console.warn('Final Judgement ' + n + ': ' + (e && e.stack || e)); } catch (q) {} stageOff(); };
+    const FL = () => (STG ? BAHAMUT_JUDGE.film : null), secs = (a, b) => { const F = FL(); return F ? F.F(b / sc) - F.F(a / sc) : b - a; };   /* (how long a stretch of the fight's clock is on the film's: for the sounds) */
+    function stageOn(J) { stageOff(); const G = SB(), a = J.a; if (!G) return false; try { STG = { a, J, t: 0, X: G.begin({ S: a.bhS, size: H.szPx(a), dir: sx(J.ix) < sx(a.x) - T() * 0.5 ? -1 : 1, seed: J.seed, form: J.k - 1, calm: rmo() }) }; return true; } catch (e) { stageBad('begin', e); return false; } }
+    function stageStep(dt) { if (!STG) return; const J = STG.J; if (!SB()) { stageOff(); return; } const F = BAHAMUT_JUDGE.film, t0 = STG.t, over = J.ended; if (over && !J.fired) { stageOff(); return; } STG.t = over ? t0 + dt : F.F(J.t / sc); if (!over) g.filmTs = 1 / F.rate(J.t / sc); try { BAHAMUT_JUDGE.step(STG.X, STG.t, STG.t - t0); } catch (e) { stageBad('step', e); return; } if (STG.t >= STG.X.end) stageOff(); }
+    /* the cloud the player knows, where the film wants it: at a place of the screen, tile px a tile */
+    function stageCloud(c, x, y, tile, ga) { const J = STG.J, Jt = { t: STG.t >= BAHAMUT_JUDGE.film.D.len ? UT.len + (STG.t - BAHAMUT_JUDGE.film.D.len) * 0.55 : J.t, ix: J.ix, iy: J.iy, seed: J.seed, lgK: ga, at: [x, y], a: null, hd: 1 }; return FX && FX.M3 && FX.M3.ok() ? cloudVol(c, Jt, tile) : false; }
+    function stageDraw(c, air) { if (!STG) return; const J = STG.J, a = STG.a; try { if (!STG.him) { const o = H.anW(a, 'star', AW) ? [sx(AW.x), sy(AW.y)] : [sx(a.x), sy(a.y) - 3 * T()]; STG.him = o; } BAHAMUT_JUDGE[air ? 'air' : 'ground']({ c, sx, sy, T: T(), W: X.W ? X.W() : 390, H: X.H ? X.H() : 844, me, him: STG.him, cloud: J.fired ? stageCloud : null }, STG.X); } catch (e) { stageBad('draw', e); } }
     let UL = null; const AW = { x: 0, y: 0, z: 0 }, HITS = new Set(), EL = [];
     const fx = () => (FX && !H.noFx() ? FX : null);
     /* ---- who the judgement may fall on ---- */
@@ -48,7 +57,7 @@ const BAHA_ULT = (() => {
       if (boss) { bx = boss.x; by = boss.y; }
       /* kept where the player can see it (the camera stays on the pet, and a phone's screen is under eight tiles wide): the judgement falls inside
          the view, its cloud under the top of the screen; who it strikes does not depend on this (the whole encounter within its radius) */
-      try { const W = X.W ? X.W() : 0, Hh = X.H ? X.H() : 0, kx = sx(me.x + 1) - sx(me.x); if (W > 0 && Hh > 0 && kx > 1) { const wx = p => me.x + (p - sx(me.x)) / kx, wy = p => me.y + (p - sy(me.y)) / kx, m = min(1.7 * kx, W * 0.3);
+      try { const W = X.W ? X.W() : 0, Hh = X.H ? X.H() : 0, zz = STG && J.zp ? J.zp : 1 /* (v672 HD: its film does not pull the game's camera back; whom it falls on is still chosen as if it did) */, kx = (sx(me.x + 1) - sx(me.x)) * zz; if (W > 0 && Hh > 0 && kx > 1) { const px = W / 2 + (sx(me.x) - W / 2) * zz, py = Hh / 2 + (sy(me.y) - Hh / 2) * zz, wx = p => me.x + (p - px) / kx, wy = p => me.y + (p - py) / kx, m = min(1.7 * kx, W * 0.3);
           bx = max(wx(m), min(wx(W - m), bx)); by = max(wy(Hh * 0.44), min(wy(Hh * 0.72), by)); } } catch (e) {}
       try { const p = X.walkPoint(bx, by, { r: 0.4, mv: 0, x: me.x, y: me.y }); if (p && p.x === p.x) { bx = p.x; by = p.y; } } catch (e) {}
       J.ix = bx; J.iy = by; }
@@ -56,7 +65,7 @@ const BAHA_ULT = (() => {
       if (!a || UL || a.bhuOn) return false; a.bhuOn = true; a.judg = true; a.jA = 1; a.hold = true;
       const ab = H.stOf(a), boss = !!(g.boss && !g.boss.dead && g.boss.act !== 'sleep');
       UL = { a, t: 0, k: H.kOf(a), plan: H.planOf(a), cast: H.nextCast(), inst: a.bhInst, ix: a.x, iy: a.y, room: -1, locked: 0, fired: 0, cancelled: 0, n: 0, dmg: 0, raw: 0, boss, seed: FX ? FX.rnd() * 40 : 1, x0: a.x, y0: a.y, ev: {}, ended: 0, hx: 0, hy: 0, mx: 0, my: 0 };
-      aimPoint(UL); void ab; SND.roar(0.7); note(49, UT.conv, 'sine', 0.1, 73); if (X.warmView) try { X.warmView((rmo() ? CFG.zoomRm : CFG.zoom) / max(0.3, g.zoomP || 1), null, null, 2.6); } catch (e) {}
+      aimPoint(UL); stageOn(UL); void ab; SND.roar(0.7); note(49, secs(0, UT.conv), 'sine', 0.1, 73); if (X.warmView && !STG) try { X.warmView((rmo() ? CFG.zoomRm : CFG.zoom) / max(0.3, g.zoomP || 1), null, null, 2.6); } catch (e) {}
       return true; }
     /* the detonation: the simulation's one event. Each eligible target takes the whole 4 x U once */
     function detonate(J) { if (J.fired || J.cancelled) return; J.fired = 1; HITS.clear(); const L = eligible(J, EL);
@@ -64,28 +73,28 @@ const BAHA_ULT = (() => {
       try { if (X.smashPots) X.smashPots({ x: J.ix, y: J.iy, r: 4 }); } catch (e) {}   // (the game's own rule for what breaks)
       J.ev.det = g.t; }
     function update(dt, dtReal) {
-      const J = UL; if (!J) return; const a = J.a;
+      const J = UL; if (!J) { stageStep(dt); return; } const a = J.a;
       // a genuine interrupt: he is gone or going, or the pet has fallen. Before the detonation the pending damage is cancelled; after it nothing changes
-      if (!S.list.includes(a) || a.st === 'leave' || a.st === 'fight' || me.dead) { if (!J.fired) J.cancelled = 1; end(); return; }
+      if (!S.list.includes(a) || a.st === 'leave' || a.st === 'fight' || me.dead) { if (!J.fired) J.cancelled = 1; end(); stageStep(dt); return; }
       const t0 = J.t; J.t += dt; const t = J.t, cross = x => t0 < x && t >= x;
       a.judg = true; a.hold = true; a.jA = 1;
       // he holds his place above the fight; the impact point follows the chosen mass until the aim is locked as the beam fires
       if (t < UT.conv) { if (!J.locked) aimPoint(J); } else if (!J.locked) { J.locked = 1; J.room = roomAt(J.ix, J.iy); J.ev.lock = g.t; }
       { const ab = a.bh, tx = J.x0, ty = J.y0; H.drive(a, dt, tx, ty, 3, 0.1); H.faceTo(a, J.ix, J.iy); H.heading(a, dt); ab.aim.on = 1; ab.aim.x = J.ix; ab.aim.y = J.iy; }
-      const f = fx();
+      stageStep(dt); const f = STG ? null : fx();
       /* the camera (the game's own zoom control; it stays on the pet, which stays in the player's hands): back a little as he gathers, far back as the
          beam fires and through the cloud's rise, home again as it thins. Reduced motion: a small pull only. */
-      { const zf = rmo() ? CFG.zoomRm : CFG.zoom, k = sstep(UT.conv - 0.3, UT.conv + 0.3, t), back = 1 - sstep(UT.len - 0.3, UT.len, t), push = rmo() ? 0 : CFG.push * sstep(0.15, UT.asc + 0.25, t);   /* (a push in on him and the sphere through the convergence: the pull back as the beam fires is the greater for it) */ g.zoomP = (1 + push * (1 - k)) * (1 - (1 - zf) * k * back); g.zoomT = 0.4; }
-      if (cross(UT.asc)) { SND.star(); hiss(UT.conv - UT.asc, 0.05, 900); note(98, UT.conv - UT.asc, 'sawtooth', 0.05, 392); note(147, UT.conv - UT.asc, 'sine', 0.05, 587, 0.05); try { if (typeof music !== 'undefined' && music.duck) music.duck(0.6, UT.det - UT.asc); } catch (e) {} }
-      if (cross(UT.conv)) { SND.roar(1.2); note(880, UT.rel - UT.conv, 'sawtooth', 0.05, 220); note(55, UT.rel - UT.conv, 'sine', 0.2, 41); hiss(UT.rel - UT.conv, 0.16, 2400); shk(5, 0.3); if (f) f.flash(0.16, '#FFE1DA', 0.16); }
+      { const zf = rmo() ? CFG.zoomRm : CFG.zoom, k = sstep(UT.conv - 0.3, UT.conv + 0.3, t), back = 1 - sstep(UT.len - 0.3, UT.len, t), push = rmo() ? 0 : CFG.push * sstep(0.15, UT.asc + 0.25, t);   /* (a push in on him and the sphere through the convergence: the pull back as the beam fires is the greater for it) */ J.zp = (1 + push * (1 - k)) * (1 - (1 - zf) * k * back); g.zoomP = STG ? 1 : J.zp; g.zoomT = 0.4; }
+      if (cross(UT.asc)) { const q = secs(UT.asc, UT.conv); SND.star(); hiss(q, 0.05, 900); note(98, q, 'sawtooth', 0.05, 392); note(147, q, 'sine', 0.05, 587, 0.05); try { if (typeof music !== 'undefined' && music.duck) music.duck(0.6, secs(UT.asc, UT.det)); } catch (e) {} }
+      if (cross(UT.conv)) { const q = secs(UT.conv, UT.rel); SND.roar(1.2); note(880, q, 'sawtooth', 0.05, 220); note(55, q, 'sine', 0.2, 41); hiss(q, 0.16, 2400); shk(5, 0.3); if (f) f.flash(0.16, '#FFE1DA', 0.16); }
       for (let i = 0; i < 3; i++) if (cross(UT.conv + CFG.beamT * sc * CFG.rings[i])) { note(1568 - i * 261, 0.5, 'triangle', 0.07, 1568 - i * 261); J.ev['ring' + i] = g.t; }
       if (cross(UT.conv + CFG.beamT * sc)) { shk(4, 0.25); try { if (X.light) X.light(J.ix, J.iy, 5, 0.9); } catch (e) {} }
       if (t > UT.conv && t < UT.rel && !rmo() && floor(t * 14) !== floor(t0 * 14)) shk(1.6, 0.08);
       if (f && t > UT.conv + CFG.beamT * sc && t < UT.rel && floor(t * 30) !== floor(t0 * 30)) { const an = f.rnd() * TAU, v = 3 + f.rnd() * 6; f.part(f.rnd() < 0.5 ? 0 : 6, J.ix, J.iy, 0.1, cos(an) * v, sin(an) * v * 0.6, 0, 0.2 + f.rnd() * 0.25, 0.8 + f.rnd() * 0.6); }   /* (sparks thrown from where the beam burns the floor: a picture) */
-      if (cross(UT.rel)) { try { if (X.sfx && X.sfx.duck) X.sfx.duck(0.05, UT.det - UT.rel + 0.08); if (typeof music !== 'undefined' && music.duck) music.duck(0.1, UT.det - UT.rel + 0.3); } catch (e) {} }   // (the silence: the sound ducked, combat still running)
+      if (cross(UT.rel)) { try { if (X.sfx && X.sfx.duck) X.sfx.duck(0.05, secs(UT.rel, UT.det) + 0.08); if (typeof music !== 'undefined' && music.duck) music.duck(0.1, secs(UT.rel, UT.det) + 0.3); } catch (e) {} }   // (the silence: the sound ducked, combat still running)
       if (cross(UT.det)) { detonate(J);
         if (!J.cancelled) { SND.roar(0.5); note(36, 2.2, 'sine', 0.5, 24); note(55, 1.4, 'sawtooth', 0.12, 27, 0.02); hiss(1.1, 0.34, 240); hiss(0.5, 0.2, 1200, 0.03); try { if (X.sfx && X.sfx.crash) X.sfx.crash(); } catch (e) {}
-          shk(26, 1.1); J.negF = 1;   /* (the picture's negative for a split second: drawCine) */ if (f) { if (f.blast) f.blast(J.ix, J.iy); if (f.aftermath) f.aftermath(J.ix, J.iy, J.seed + 2);   /* (what it leaves in the room, long after: 20gf) */ f.flash(0.34, '#FFF1E6', 0.34); const n = lowFx() ? 26 : 84; for (let i = 0; i < n; i++) { const an = f.rnd() * TAU, v = 4 + f.rnd() * 14, w = i % 4;   /* (thrown from the impact: fragments of light, pebbles, glowing chunks of the floor) */ if (w === 0) f.part(2, J.ix, J.iy, 0.1, cos(an) * v * 0.6, sin(an) * v * 0.5, 3 + f.rnd() * 4, 0.7 + f.rnd() * 0.5, 0.06 + f.rnd() * 0.05); else if (w === 1) f.part(9, J.ix, J.iy, 0.2, cos(an) * v * 0.75, sin(an) * v * 0.55, 4 + f.rnd() * 7, 0.9 + f.rnd() * 0.7, 0.09 + f.rnd() * 0.1); else f.part(3, J.ix, J.iy, 0.2, cos(an) * v, sin(an) * v * 0.6, 3 + f.rnd() * 6, 0.6 + f.rnd() * 0.6, 0.9 + f.rnd()); } }
+          shk(26, 1.1); J.negF = 1; if (STG) try { BAHAMUT_JUDGE.blow(STG.X); } catch (e) {}   /* (the picture's negative for a split second: drawCine) */ if (f) { if (f.blast) f.blast(J.ix, J.iy); if (f.aftermath) f.aftermath(J.ix, J.iy, J.seed + 2);   /* (what it leaves in the room, long after: 20gf) */ f.flash(0.34, '#FFF1E6', 0.34); const n = lowFx() ? 26 : 84; for (let i = 0; i < n; i++) { const an = f.rnd() * TAU, v = 4 + f.rnd() * 14, w = i % 4;   /* (thrown from the impact: fragments of light, pebbles, glowing chunks of the floor) */ if (w === 0) f.part(2, J.ix, J.iy, 0.1, cos(an) * v * 0.6, sin(an) * v * 0.5, 3 + f.rnd() * 4, 0.7 + f.rnd() * 0.5, 0.06 + f.rnd() * 0.05); else if (w === 1) f.part(9, J.ix, J.iy, 0.2, cos(an) * v * 0.75, sin(an) * v * 0.55, 4 + f.rnd() * 7, 0.9 + f.rnd() * 0.7, 0.09 + f.rnd() * 0.1); else f.part(3, J.ix, J.iy, 0.2, cos(an) * v, sin(an) * v * 0.6, 3 + f.rnd() * 6, 0.6 + f.rnd() * 0.6, 0.9 + f.rnd()); } }
           try { if (X.light) X.light(J.ix, J.iy, 14, 1.6); } catch (e) {} } }
       // the aftermath's delayed, rolling rumble (on the fight's clock: it waits with a pause)
       if (J.fired) { const RB = [0.35, 0.8, 1.3, 1.9]; for (let i = 0; i < 4; i++) if (cross(UT.det + RB[i] * sc)) { hiss(0.9, 0.2 - 0.04 * i, 170 - 22 * i); note(44 - 4 * i, 1.0, 'sine', 0.22 - 0.045 * i, 30); if (i < 2) shk(7 - 3 * i, 0.4); }
@@ -110,7 +119,7 @@ const BAHA_ULT = (() => {
       X2.tailMode = 'rest'; X2.tailK = 0; X2.sweep = 0; X2.spin = 0; X2.unfold = 1; }
     function end() { const J = UL; if (!J) return; const a = J.a; UL = null; J.ended = 1; LAST = J; a.judg = false; a.hold = false; a.jA = 1; a.bhuOn = false; if (g.zoomT > 0 && !rmo()) g.zoomT = min(g.zoomT, 0.3); }
     let LAST = null;
-    function stop() { if (UL) { if (!UL.fired) UL.cancelled = 1; end(); } }
+    function stop() { stageOff(); if (UL) { if (!UL.fired) UL.cancelled = 1; end(); } }
     function warm() { try { if (FX && FX.warm) FX.warm(); } catch (e) {} }
     const holds = a => !!(UL && UL.a === a);
 
@@ -123,7 +132,7 @@ const BAHA_ULT = (() => {
     const CL = { tau: 0, Hc: 0, Rc: 0, rl: 0, zc: 0, fade: 0, er: 0 };
     function cloudAt(J) { const tau = (J.t - UT.det) / sc, g2 = eout((tau - 0.12) / 1.35); CL.tau = tau; CL.Hc = CFG.cloudH * eout(tau / 1.5) + 0.6 * tau; CL.Rc = 1.7 + (CFG.capR - 1.7) * g2 + 0.3 * tau; CL.rl = CL.Rc * 0.37; CL.zc = CL.Hc + CL.rl * 0.2; CL.fade = 1 - sstep(1.9, 2.4, tau); CL.fadeM = 1 - sstep(3.5, 4.6, tau); CL.er = 0; return CL; }
     /* the sky darkening: laid on the FLOOR layer (under the Cocopet, the enemies, their warnings and every effect: they keep their light and the effects their white cores), a light veil over the whole picture in drawCine */
-    function floorDark(c, J) { const dk = min(0.52, dark(J) * 1.15); if (dk < 0.01) return; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = dk; c.fillStyle = J.fired ? '#1E0206' : '#080206'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); }
+    function floorDark(c, J) { if (STG) return; const dk = min(0.52, dark(J) * 1.15); if (dk < 0.01) return; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = dk; c.fillStyle = J.fired ? '#1E0206' : '#080206'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); }
     /* the floor: the mark on legal ground, the scorch of the strike, the shock crossing the floor, the cracks of light it leaves */
     function drawGround(c, Q) { const J = UL; if (!J) return; const t = J.t, Tz = T(), X0 = sx(J.ix), Y0 = sy(J.iy); floorDark(c, J);
       if (!Q) { c.save(); c.globalCompositeOperation = 'lighter'; if (t < UT.det) { c.globalAlpha = 0.7 * sstep(0.1, UT.asc, t); c.strokeStyle = COL.scarlet; c.lineWidth = 2; for (let q = 0; q < 2; q++) { c.beginPath(); c.arc(X0, Y0, Tz * (1.6 - 0.5 * sstep(UT.asc, UT.conv, t)) * (1 + 0.7 * q), 0, TAU); c.stroke(); c.globalAlpha *= 0.5; } }
@@ -153,7 +162,7 @@ const BAHA_ULT = (() => {
     /* the air: the sphere at the muzzle, the beam through its three rings, the collapse, the cloud and the light round it, the starburst */
     /* the cloud outlives the cast (pictures only): the room's aftermath (20gf) keeps its clock; what is left of the cap and the surge darkens and tears into wisps over a few seconds */
     const LG = { on: 0, t: 0, ix: 0, iy: 0, seed: 0, off: 0, lgK: 1, fired: 1 };
-    function lingerCloud(c, Q) { if (!LG.on) return; const at = FX && FX.afterT ? FX.afterT() : -1; if (at < 0 || !FX.cloudLeft || FX.cloudLeft() <= 0 || !FX.M3.ok()) { LG.on = 0; return; } LG.t = UT.det + (at + LG.off) * sc; LG.lgK = FX.afterIn ? FX.afterIn() : 1;
+    function lingerCloud(c, Q) { if (!LG.on || STG) return; const at = FX && FX.afterT ? FX.afterT() : -1; if (at < 0 || !FX.cloudLeft || FX.cloudLeft() <= 0 || !FX.M3.ok()) { LG.on = 0; return; } LG.t = UT.det + (at + LG.off) * sc; LG.lgK = FX.afterIn ? FX.afterIn() : 1;
       const F = Q && self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.flush(c); cloud(c, LG, T()); if (F) F.begin(c, null); }
     function drawFx(c, Q) { const J = UL; if (!J) { lingerCloud(c, Q); return; }   /* (also where the painter is off and only the volume draws: it was cut off as the cast ended) */ const t = J.t, Tz = T(), a = J.a; beamEnds(J, Tz);
       if (J.fired && FX && FX.afterT) { const at = FX.afterT(); if (at >= 0) { LG.on = 1; LG.ix = J.ix; LG.iy = J.iy; LG.seed = J.seed; LG.off = (J.t - UT.det) / sc - at; } }
@@ -191,12 +200,12 @@ const BAHA_ULT = (() => {
        What hides goes first (the cap's lobes, the surge at its foot), then what glows through (the column, the fireball, the rings, the dust wall). */
     const VO = { S: [0, 0, 0, 0], G: [0, 0, 0, 0], H: [0, 0, 0, 0], him: [0, 0, 0, 0], seed: 0 };
     /* the ray-marched cloud (20gf FXC): the shock's dust wall first, then the whole cloud in one soft volume; false while its program compiles or where it cannot run (the meshes below then stand in) */
-    function cloudVol(c, J, Tz) { const M = FX.M3, C = cloudAt(J), tau = C.tau; if (!M.volume || tau < 0 || !FX.volOk()) return false; const MK = FX.MK, X0 = sx(J.ix), Y0 = sy(J.iy), ga = C.fadeM * (J.lgK == null ? 1 : J.lgK);
-      const u = cl(tau / 1.3), R = CFG.shockR * eout(u), a = 1 - sstep(0.72, 1, u); M.stats.calls = 0; if (a > 0.01 && M.build()) { M.begin(J.t); M.add('dust', MK.dust, 0, 0, 0.3, R * 0.93, R * 0.93, 5 + 7 * u, tau * 0.2, 0.7 * a, 1.1 * (1 - u), 0, J.seed, 0.1 + 0.5 * u, 0, 0.05, 7, 0, tau * 1.3); M.flush(c, X0, Y0, Tz, CFG.shockR + 1, CFG.shockR + 1, CFG.cloudH + CFG.capR * 0.75 + 5, CFG.shockR * CFG.sq + 2, ga); }
+    function cloudVol(c, J, Tz) { const M = FX.M3, C = cloudAt(J), tau = C.tau; if (!M.volume || tau < 0 || !FX.volOk()) return false; const MK = FX.MK, X0 = J.at ? J.at[0] : sx(J.ix), Y0 = J.at ? J.at[1] : sy(J.iy), ga = C.fadeM * (J.lgK == null ? 1 : J.lgK);
+      const u = cl(tau / 1.3), R = CFG.shockR * eout(u), a = 1 - sstep(0.72, 1, u); M.stats.calls = 0; if (a > 0.01 && !J.hd /* (31x7 has a front of its own) */ && M.build()) { M.begin(J.t); M.add('dust', MK.dust, 0, 0, 0.3, R * 0.93, R * 0.93, 5 + 7 * u, tau * 0.2, 0.7 * a, 1.1 * (1 - u), 0, J.seed, 0.1 + 0.5 * u, 0, 0.05, 7, 0, tau * 1.3); M.flush(c, X0, Y0, Tz, CFG.shockR + 1, CFG.shockR + 1, CFG.cloudH + CFG.capR * 0.75 + 5, CFG.shockR * CFG.sq + 2, ga); }
       const g = eout(tau / 0.5), ug = cl(tau / 1.9); VO.S[0] = max(0.6, C.Hc); VO.S[1] = 1.4 + (C.Rc - 1.4) * sstep(0.02, 0.5, tau); VO.S[2] = 0.7 + (C.Rc * 0.37 - 0.7) * sstep(0.02, 0.6, tau); VO.S[3] = 0.9 + 0.75 * g + 0.25 * min(tau, 1.6);
       VO.G[0] = 1.2 + 6.4 * eout(ug); VO.G[1] = (0.8 + 0.75 * eout(ug)) * (1 - 0.35 * sstep(1.4, 3.2, tau)); VO.G[2] = (1.5 + 3.7 * eout(tau / 0.45)) * (1 - 0.62 * sstep(0.5, 1.5, tau)); VO.G[3] = sstep(0.7, 1.9, tau);
-      VO.H[0] = 1.28 - 0.34 * sstep(0.4, 2.2, tau); VO.H[1] = sstep(1.0, 3.6, tau); VO.H[2] = sstep(2.0, 4.5, tau); VO.H[3] = tau; VO.seed = J.seed;
-      if (J.a && H.anW(J.a, 'star', AW)) { VO.him[0] = AW.x - J.ix; VO.him[1] = AW.y - J.iy; VO.him[2] = 3.4; } VO.him[3] = 1.35 * sstep(1.0, 2.1, tau);   /* (the cloud thins round him first: back in view about half a second sooner) */
+      VO.H[0] = 1.28 - 0.34 * sstep(0.4, 2.2, tau); VO.H[1] = sstep(1.0, 3.6, tau); VO.H[2] = sstep(2.0, 4.5, tau); VO.H[3] = tau; VO.seed = J.seed; VO.fine = J.hd && (typeof GQ === 'undefined' || !GQ.ease || GQ.ease() > 0.9);
+      if (J.a && H.anW(J.a, 'star', AW)) { VO.him[0] = AW.x - J.ix; VO.him[1] = AW.y - J.iy; VO.him[2] = 3.4; } VO.him[3] = J.hd ? 0 : 1.35 * sstep(1.0, 2.1, tau);   /* (the cloud thins round him first: back in view about half a second sooner) */
       const w = max(C.Rc * 1.12, VO.G[0], VO.G[2]) + 2.2; return M.volume(c, X0, Y0, Tz, w, w, max((C.Hc + C.Rc * 0.55) * 0.95 + w * 0.36, VO.G[2] * 1.7 + 1.5), w * 0.42 + 1, ga, VO); }
     /* (the meshes: what was drawn before the volume, kept as its stand-in) */
     function cloud(c, J, Tz) { if (cloudVol(c, J, Tz)) return true; const M = FX.M3; if (!M.build()) return false; const C = cloudAt(J), tau = C.tau; if (tau < 0) return false; const sd = J.seed, lo = lowFx(), MK = FX.MK, Hc = C.Hc, Rc = C.Rc, rl = C.rl, zc = C.zc, er = C.er, mph = tau * 1.3;
@@ -249,8 +258,8 @@ const BAHA_ULT = (() => {
       if (J.fired && !J.cancelled) { const dn = J.t - UT.det, N = CFG.neg * sc;
         if (dn < N || J.negF) { J.negF = 0; J.negN = (J.negN || 0) + 1; c.save(); if (rmo()) { c.globalAlpha = 0.26; c.fillStyle = '#000000'; } else { c.globalCompositeOperation = 'difference'; c.fillStyle = '#FFFFFF'; } c.fillRect(0, 0, W, Hh); c.restore(); }
         else if (dn < N + 0.09 && !rmo()) { const u = (dn - N) / 0.09; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.34 * (1 - u) * (1 - u); c.fillStyle = '#FFE9C0'; c.fillRect(0, 0, W, Hh); c.restore(); } }
-      const dk = dark(J) * 0.3; if (dk < 0.01) return; c.save(); const gr = c.createLinearGradient(0, 0, 0, Hh); const rd = J.fired ? 34 : 10; gr.addColorStop(0, `rgba(${rd},2,6,${dk})`); gr.addColorStop(0.55, `rgba(${rd >> 1},2,6,${dk * 0.55})`); gr.addColorStop(1, `rgba(10,2,6,${dk * 0.3})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
-    return { start, update, pose, stop, end, warm, holds, drawGround, drawFx, drawCine, eligible: () => (UL ? eligible(UL, []) : []), canon, roomAt, cam: () => null, active: () => !!UL, get state() { return UL; }, get last() { return LAST; }, UT, CFG };
+      const dk = STG ? 0 : dark(J) * 0.3; if (dk < 0.01) return; c.save(); const gr = c.createLinearGradient(0, 0, 0, Hh); const rd = J.fired ? 34 : 10; gr.addColorStop(0, `rgba(${rd},2,6,${dk})`); gr.addColorStop(0.55, `rgba(${rd >> 1},2,6,${dk * 0.55})`); gr.addColorStop(1, `rgba(10,2,6,${dk * 0.3})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
+    return { staged: a => !!(STG && STG.a === a), stage: () => STG, stageDraw, covers: () => { try { return STG ? BAHAMUT_JUDGE.covers(STG.X) : 0; } catch (e) { return 0; } }, lit: () => { try { return STG ? BAHAMUT_JUDGE.lit(STG.X) : 0; } catch (e) { return 0; } }, start, update, pose, stop, end, warm, holds, drawGround, drawFx, drawCine, eligible: () => (UL ? eligible(UL, []) : []), canon, roomAt, cam: () => null, active: () => !!UL, get state() { return UL; }, get last() { return LAST; }, UT, CFG };
   }
   return { create, CFG };
 })();

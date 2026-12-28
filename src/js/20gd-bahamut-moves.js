@@ -565,7 +565,7 @@ const BAHA_MOVES = (() => {
       if (UL) { try { UL.update(dt, dtReal); } catch (e) { wn('ult update', e); try { UL.stop(); } catch (e2) {} UL = null; for (const a of L) { a.judg = false; a.hold = false; a.jA = 1; } } }   // (a failing ultimate ends cleanly: he leaves, never stuck)
       for (const a of L) { poseOf(a, a.st === 'enter' ? dtReal : dt); released = false; }
       crescents(dt); lateStep(dt); if (FX) { try { FX.update(dt, dtReal); } catch (e) { wn('fx update', e); } } if (HX) { try { HX.update(dt, dtReal); } catch (e) { hxT++; wn('powers update', e); } }
-      if (!L.length && !ulOn() && !(FX && FX.linger && FX.linger())) { if (!released) { released = true; cleanup(); } }   // (Bahamut gone: his effects, his pooled state and his GPU buffers go with him)
+      if (!L.length && !ulOn() && !(UL && UL.stage && UL.stage()) && !(FX && FX.linger && FX.linger())) { if (!released) { released = true; cleanup(); } }   // (Bahamut gone: his effects, his pooled state and his GPU buffers go with him)
       if (me.dead) for (const a of L) interrupt(a);
     }
     function cleanup() { for (const cr of CR) { cr.on = 0; cr.a = null; cr.A = null; cr.hit.clear(); } LQ2.length = 0; if (FX) try { FX.clear(); } catch (e) {} if (HX) HX.clear(); freeGL(); }
@@ -582,15 +582,20 @@ const BAHA_MOVES = (() => {
       once('roar', E * 0.84, () => { SND.roar(1); shk(5, 0.3); const f = fx(); if (f) f.arrive(a, 1); }); }
     function entrance(a) { stOf(a); }
 
-    const H2 = Object.assign({}, H, { FX, CFG, COL, SND, blow, planOf, kOf, sizeT, szPx, liv, strikable, pullable, tid, gpu, fgOpen, fgClose, sfx, note, hiss, shk, rmo, lowFx, noFx, LQ, rnd, stOf, anW, hover, heading, faceTo, brake, drive, sx, sy, nextCast: () => CAST++, list });
+    const H2 = Object.assign({}, H, { FX, CFG, COL, SND, blow, planOf, kOf, sizeT, szPx, liv, strikable, pullable, tid, gpu, hx: () => hx(), fgOpen, fgClose, sfx, note, hiss, shk, rmo, lowFx, noFx, LQ, rnd, stOf, anW, hover, heading, faceTo, brake, drive, sx, sy, nextCast: () => CAST++, list });
 
     /* ================= drawing ================= */
     const hxDraw = (c, f) => { const h = hx(); if (!h) return false; try { h[f](c, list(), CR); } catch (e) { hxT++; wn('powers ' + f, e); } return true; };
-    function drawGround(c) { const L = list(), hd1 = hxDraw(c, 'under'); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return; if (hd1) { if (ulOn()) { const Q = gpu() ? fgOpen(c) : null; try { UL.drawGround(c, Q); } catch (e) { wn('ult ground', e); } if (Q) fgClose(c); } return; }
+    /* v672 HD: Final Judgement has a stage of its own (31x7): while it stands nothing else of his is drawn. What lies on the floor lies under every warning (20g drawUnder) */
+    const staged = a => !!(UL && UL.staged && UL.staged(a)), stg = () => (UL && UL.stage ? UL.stage() : null); let laid = false;
+    function drawUnder(c) { if (stg()) { UL.stageDraw(c, false); laid = true; return; } if (!hx() || ulOn()) return; drawGround(c); laid = true; }
+    /* what of his powers lies on the floor now, for 20g layers(): add(x, y, how far to each side, how far up the screen), in tiles */
+    function floor(add) { const h = hx(); if (h && h.floor && !stg()) h.floor(add); }
+    function drawGround(c) { if (laid) { laid = false; return; } if (stg()) { UL.stageDraw(c, false); return; } const L = list(), hd1 = hxDraw(c, 'under'); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return; if (hd1) { if (ulOn()) { const Q = gpu() ? fgOpen(c) : null; try { UL.drawGround(c, Q); } catch (e) { wn('ult ground', e); } if (Q) fgClose(c); } return; }
       if (!gpu()) { if (FX) try { FX.draw2D(c, 0, L, CR); } catch (e) { wn('fx ground 2D', e); } if (UL) try { UL.drawGround(c, null); } catch (e) { wn('ult ground 2D', e); } return; }
       if (FX) for (const a of L) try { FX.airLight(c, a); } catch (e) { wn('airLight', e); }   /* (BH-aether) */
       const Q = fgOpen(c); try { if (FX) FX.drawGround(Q, L, CR); if (UL) UL.drawGround(c, Q); } catch (e) { wn('drawGround', e); } fgClose(c); if (FX && FX.drawGP) try { FX.drawGP(c, 1); } catch (e) { wn('drawGP under', e); } }   // (BH-fx: the particles that pass BEHIND him, under the bodies)
-    function drawFx(c) { const L = list(), hd1 = hxDraw(c, 'air'); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return; if (hd1 && !ulOn()) return;
+    function drawFx(c) { if (stg()) { UL.stageDraw(c, true); return; } const L = list(), hd1 = hxDraw(c, 'air'); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return; if (hd1 && !ulOn()) return;
       if (!gpu()) { if (FX) try { FX.draw2D(c, 1, L, CR); } catch (e) { wn('fx air 2D', e); } if (UL) try { UL.drawFx(c, null); } catch (e) { wn('ult fx 2D', e); } return; }
       const Q = fgOpen(c, null);   // (no clear spot round the Cocopet, the user: "it's okay if they're being covered by the smoke or the explosion, that's how it's supposed to look")
       try { if (FX) FX.drawAir(Q, L, CR); if (UL) UL.drawFx(c, Q); } catch (e) { wn('drawFx', e); } fgClose(c); if (FX && FX.drawGP) try { FX.drawGP(c); } catch (e) { wn('drawGP', e); } }   // (BH-fx: the GPU's particles, one pass over the air layer)
@@ -606,7 +611,7 @@ const BAHA_MOVES = (() => {
     function cast(a, kind, o) { const ab = stOf(a); ab.ready = true; if (ab.en < CFG.enter) ab.en = CFG.enter + 1; ab.X.unfold = 1; if (ab.act) interrupt(a); ab.go = null; ab.cd[kind] = 0; o = o || {}; let m = o.m || null;
       if (!m && o.x == null) { const L = foes(a); if (!L.length && kind !== 'sweep') return false; m = L[0] || null; if (kind === 'star' && L.length >= 3 && !L.some(q => q.boss)) { const c2 = cluster(L, CFG.ai.cluster); o = { mode: 'pack', x: c2.x, y: c2.y }; m = null; } }
       CH.kind = kind; CH.m = m; CH.mode = o.mode || null; CH.x = o.x != null ? o.x : m ? m.x : a.x; CH.y = o.y != null ? o.y : m ? m.y : a.y; CH.chain = !!o.chain; start(a, kind, CH); return true; }
-    return { tick, fin, cast, choose, update, stop, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, blow, planOf, CFG, FX, SND, anW, list, CR, H2,
+    return { drawUnder, floor, staged, covers: () => (stg() ? UL.covers() : 0), skyLit: () => (stg() ? UL.lit() : 0), tick, fin, cast, choose, update, stop, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, blow, planOf, CFG, FX, SND, anW, list, CR, H2,
       get ult() { return UL; }, ensureUlt() { if (!UL && typeof BAHA_ULT !== 'undefined') { try { UL = BAHA_ULT.create(H2); } catch (e) { wn('ult create', e); } } return UL; },
       camFocus: () => { try { return UL && UL.cam ? UL.cam() : null; } catch (e) { return null; } }, get fx() { return FX; }, get crescents() { let n = 0; for (const q of CR) if (q.on) n++; return n; }, get late() { return LQ2.length; }, glBody: () => glUsable() };
   }

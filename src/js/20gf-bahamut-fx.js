@@ -84,13 +84,13 @@ void main() {
   vec3 V = vec3(0.0, 0.9325, 0.361), o = vec3(vS.x, vS.y * 0.361, -vS.y * 0.9325); float zc = uS.x, Rc = uS.y, rl = uS.z, far = max(max(Rc, uG.x), uG.z) + 2.5;
   /* outside the cloud's own outline on the screen nothing is marched */
   float up = -vS.y; if (abs(vS.x) > far || up > max((zc + rl * 1.8) * 0.94 + far * 0.36, uG.z * 1.6 + 1.2) || up < -far * 0.42 - 1.0) { gl_FragColor = vec4(0.0); return; }
-  float s = far * 1.02, jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), N = uQ.y; vec3 C = vec3(0.0); float A = 0.0; s -= jit * 0.24;
+  float s = far * 1.02, jit = h3(vec3(gl_FragCoord.xy, 3.7)) /* (v672: grain, not lines) */, N = uQ.y; vec3 C = vec3(0.0); float A = 0.0; s -= jit * 0.24;
   vec3 K = vec3(0.0, 0.0, zc - rl * 0.75);
   float him = uHim.w > 0.0 ? uHim.w * (1.0 - smoothstep(0.1, 1.5, length((vS - uHim.xy) / vec2(uHim.z * 1.25, uHim.z)))) : 0.0;   /* (his side of the blast thins first: he comes back through it) */
-  for (int i = 0; i < 72; i++) { if (float(i) >= N || s < -far * 1.02 || A > 0.975) break; vec3 p = o + V * s; if (p.z < -0.6) { if (V.z * 1.0 > 0.0) break; }
+  for (int i = 0; i < 112; i++) { if (float(i) >= N || s < -far * 1.02 || A > 0.975) break; vec3 p = o + V * s; if (p.z < -0.6) { if (V.z * 1.0 > 0.0) break; }
     float r = length(p.xy); vec4 d0 = parts(p, r); float dm = min(min(d0.x, d0.y), d0.z), fb = d0.w;
     if (min(dm, fb) > 1.6) { s -= max(0.35, min(dm, fb) - 1.1); continue; }
-    float st = 0.22 + 0.013 * float(i), dens = 0.0, T = 0.0, lit = 0.0; vec3 f = vec3(9.0, 0.0, 0.0);
+    float st = (0.22 + 0.91 / N * float(i)) * (0.92 + 0.16 * fract(jit * 7.31 + float(i) * 0.618)), dens = 0.0, T = 0.0, lit = 0.0; vec3 f = vec3(9.0, 0.0, 0.0);
     if (dm < 1.6) { f = field(p, uQ.z); if (him > 0.0 && (f.z < 0.5 || f.z > 1.5)) f.x += him * (0.15 + 3.4 * smoothstep(0.2, 0.75, n3(p * 0.62 + vec3(uQ.x, 0.0, -uH.w * 0.5)) + 0.35 * (him - 0.6))); dens = smoothstep(0.3, -0.6, f.x) * (1.0 - 0.75 * uH.z); }
     if (dens > 0.004) { vec3 l = K - p; float dl = length(l); vec3 ln = l / max(dl, 0.01); float nr = exp(-dl * dl / (rl * rl * 5.5)), ax = exp(-r * r / (uS.w * uS.w * 2.6)), und = smoothstep(0.35, -0.9, (p.z - zc) / rl), low = exp(-p.z * 0.55) * exp(-max(0.0, r - 2.0) * 0.28);
       vec3 ld = f.z > 1.5 ? normalize(vec3(-p.xy / max(r, 0.3) * 0.8 + vec2(0.0, 0.35), 0.75)) : vec3(-0.38, 0.66, -0.65);   /* (the light on the heads: the ground's fire from below and before for the cap, the stem's and the cap's for the ring) */
@@ -549,9 +549,9 @@ void main() {
       const BX = [0, 0, 0, 0];
       function volume(c, X0, Y0, unit, bl, br, bu, bd, ga, o) { ST.vpx = 0; if (failed || H.noFx() || !FXC.ok(sync())) return false; const M = c.getTransform(), cv0 = c.canvas, k = Math.sqrt(abs(M.a * M.d - M.b * M.c)) || 1;
         let x0 = max(0, floor(M.a * (X0 - bl * unit) + M.e)), x1 = min(cv0.width, Math.ceil(M.a * (X0 + br * unit) + M.e)), y0 = max(0, floor(M.d * (Y0 - bu * unit) + M.f)), y1 = min(cv0.height, Math.ceil(M.d * (Y0 + bd * unit) + M.f)); if (x1 - x0 < 8 || y1 - y0 < 8) return true;   /* (off the screen: drawn, nothing to see) */
-        const lo = lowFx(), cap = lo ? 9e4 : 2.6e5, sc = min(lo ? 0.4 : 0.55, sqrt(cap / ((x1 - x0) * (y1 - y0)))), W = max(8, Math.round((x1 - x0) * sc)), Hh = max(8, Math.round((y1 - y0) * sc)), ux = M.a * unit, uy = M.d * unit, cx = M.a * X0 + M.e, cy = M.d * Y0 + M.f;
+        const lo = lowFx(), cap = lo ? 9e4 : o.fine ? 3.3e5 : 2.6e5, sc = min(lo ? 0.4 : o.fine ? 0.62 : 0.55, sqrt(cap / ((x1 - x0) * (y1 - y0)))), W = max(8, Math.round((x1 - x0) * sc)), Hh = max(8, Math.round((y1 - y0) * sc)), ux = M.a * unit, uy = M.d * unit, cx = M.a * X0 + M.e, cy = M.d * Y0 + M.f;
         BX[0] = (x0 - cx) / ux; BX[1] = (y0 - cy) / uy; BX[2] = (x1 - cx) / ux; BX[3] = (y1 - cy) / uy;
-        let cvs = null; try { cvs = FXC.render(W, Hh, BX, o.S, o.G, o.H, o.him, o.seed % 17, lo ? 34 : 70, lo ? 2 : 4, sync()); } catch (e) { return false; } if (!cvs) return false;
+        let cvs = null; try { cvs = FXC.render(W, Hh, BX, o.S, o.G, o.H, o.him, o.seed % 17, lo ? 34 : o.fine ? 100 : 70, lo ? 2 : 4, sync()); } catch (e) { return false; } if (!cvs) return false;
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = ga == null ? 1 : cl(ga); c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(cvs, 0, 0, W, Hh, x0, y0, x1 - x0, y1 - y0); c.restore(); ST.passes = 1; ST.vpx = W * Hh; ST.calls++; return true; }
       function release() { const g = G(); if (MESH && g) for (const k2 in MESH) try { g.free(MESH[k2]); } catch (e) {} warmed = false; }   // (the GPU buffers go; the arrays stay and upload again at the next summon)
       /* as he arrives: the meshes are built and the volumes' program starts compiling (in the background where the driver can), so nothing hitches at the judgement */
