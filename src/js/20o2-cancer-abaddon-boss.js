@@ -449,11 +449,9 @@ const CANCER_BOSS = (() => {
     if (m.flinch > 0) { m.flinch = Math.max(0, m.flinch - dt * 2.5); tg.stagger = Math.max(tg.stagger, Math.sin(m.flinch * Math.PI) * 0.7); }
     S.charge = Math.max(0, (S.charge || 0) - dt * 0.12);
     const pz = MVv && MVv.easePose ? MVv.easePose(S, tg, dt) : (S.pz = tg);
-    const vx = B.vx || 0, vy = B.vy || 0; S.ax = lerp(S.ax || 0, (vx - (S.lvx || 0)) / Math.max(dt, 1e-3), 0.3); S.ay = lerp(S.ay || 0, (vy - (S.lvy || 0)) / Math.max(dt, 1e-3), 0.3); S.lvx = vx; S.lvy = vy;
-    const yawT = S.mode === 'fight' ? Math.max(-0.5, Math.min(0.5, -Math.atan2(me.x - m.x, Math.max(0.6, me.y - m.y)) * 0.7)) : 0;
-    S.yaw = lerp(S.yaw || 0, yawT, Math.min(1, dt * 2.2));
-    if (okGL) try { ABADDON_GL.springs(B, 8, S.ax, S.ay, dt); } catch (e) {}
-    B.abP = Object.assign(base, pz, { arm: pz.arms, yaw: S.yaw, bank: Math.max(-0.2, Math.min(0.2, -vx * 0.05)) + (pz.roll || 0), pitch: pz.pitch + Math.max(-0.1, Math.min(0.1, vy * 0.03)), k: 3, t: B.at, look: [0, 0] });
+    const vx = B.vx || 0, vy = B.vy || 0, yawT = S.mode === 'fight' ? Math.max(-0.5, Math.min(0.5, -Math.atan2(me.x - m.x, Math.max(0.6, me.y - m.y)) * 0.7)) : 0;
+    B.abP = Object.assign(base, pz, { arm: pz.arms, yaw: S.yaw || 0, bank: pz.roll || 0, pitch: pz.pitch, k: 3, t: B.at, look: [0, 0] });
+    if (MVv && MVv.travel) { const q = MVv.travel(S, vx, vy, yawT, S.acts.length ? 0.7 : 0, dt); S.yaw = q.y; MVv.carried(B.abP, q); if (okGL) try { ABADDON_GL.springs(B, 8, q.ax, q.ay, dt); } catch (e) {} }   /* v673: his body moves as the Anima's (20g2) */
   }
 
   /* ================= drawing ================= */
