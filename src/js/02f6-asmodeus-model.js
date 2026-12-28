@@ -422,7 +422,7 @@ const ASMODEUS_GL = (() => {
   function newM(P, homeOf) { const yaw = P.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw), F = [];
     for (let i = 0; i < 6; i++) { const h = homeOf(i, P); F.push({ gx: c * h[0] - s * h[1], gy: s * h[0] + c * h[1], sw: 0, w0: 0, p: 0, dir: 1, s0x: h[0], s0y: h[1], tx: h[0], ty: h[1], bx: h[0], by: h[1], lift: 0, l0: 0, ld: 0, cyc: Math.floor((P.ph || 0) / TAU + legOff(LEGS[i], P.run)) }); }
     return { t: P.t || 0, yaw, ph: P.ph || 0, mv: cl(P.mv || 0), h: 0, yr: 0, acc: 0, sx: 0, vx: 0, sy: 0, vy: 0, sz: 0, vz: 0, F, tl: null, steps: [], n: 0, cA: 0, hA: 0, dr: new Float32Array(16) }; }
-  /* (v667: home, another body's own feet: the HD model (31w1) stands wider; the beat, the stride and the steps told stay these) */
+  /* (v669: home, another body's own feet: the HD model (31w1) stands wider; the beat, the stride and the steps told stay these) */
   function motion(inst, P, home) {
     const homeOf = home || homeOf0;
     if (!inst || !P) return null; const t = P.t || 0; let M = inst.asM; const dt = M ? t - M.t : 0;
