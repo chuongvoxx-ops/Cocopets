@@ -115,6 +115,10 @@ const SCORPIO_BOSS = (() => {
     webDur: [0, 8, 11], webSpin: [0, 0.16, 0.22], webPull: [0, 0.5, 0.7], webK: 0.35, webSlow: 1.1, webCd: 0.9, webGap: 1.5, knotHP: 700, webW: 0.32,
     // Eclipse Molt: shells by phase, the hunt (s), a shell's burst (its crack before, its radius, the blow, stacks), the ambush (its tell, radius, blow, stacks)
     mtN: [0, 2, 3], mtHunt: [0, 6.5, 5.5], mtCrack: 0.4, mtR: 2.1, mtK: 0.9, mtTell: 0.8, mtAmbR: 1.7, mtAmbK: 1.6, mtAmbStk: 2,
+    // v676 the Crimson Furrow: lanes at once (by phase), how far apart (rad), how many times, the pause between, the tell, a lane's half width, how fast it tears, the blow
+    fuN: [1, 2, 3], fuA: 0.46, fuReps: [2, 2, 2], fuGap: [1.25, 1.35, 1.4], fuTell: [1.05, 1.0, 0.95], fuW: 0.72, fuSpd: 12, fuK: 0.7,
+    // v676 the Black Sun: how long it is gathered, when it lands, its mark's tell, lock, radius, blow; the suns that run out of it (by phase), their speed, reach, radius, blow
+    suGather: 0.95, suHit: 1.7, suTell: 1.25, suLock: 0.45, suR: 1.85, suK: 0.8, suN: [5, 6, 7], suSpd: 4.4, suL: 7.5, suBr: 0.55, suBk: 0.4,
     // the phase-break roar: its ring's reach, blow, gaps
     roarR: 10, roarK: 0.6, roarGapN: 3, roarGapW: 0.8,
     // The Seventh Sin: the seals (how many, their radius, their ring's share of the arena), each strike's tell, radius, blow; the seventh's;
@@ -124,15 +128,20 @@ const SCORPIO_BOSS = (() => {
   const PH_NAMES = ['The Veiled Predator', 'The Crimson Sovereign', 'The Seventh Sin'];
   /* its powers' order by phase (seven a cycle, several cycles a phase taken in turn); 'lab' is passed over while a web holds; the Tail Lash
      comes on its own whenever the pet crowds it */
-  const CYC = { 1: [['perd', 'rupt', 'perd', 'perd', 'rupt', 'perd', 'rupt'], ['perd', 'perd', 'rupt', 'perd', 'rupt', 'perd', 'perd']],
-    2: [['perd', 'molt', 'perd', 'rupt', 'lab', 'perd', 'molt'], ['perd', 'lab', 'perd', 'rupt', 'molt', 'perd', 'perd'], ['molt', 'perd', 'rupt', 'perd', 'lab', 'perd', 'perd']],
-    3: [['perd', 'molt', 'rupt', 'perd', 'lab', 'perd', 'molt'], ['lab', 'perd', 'perd', 'rupt', 'molt', 'perd', 'perd'], ['perd', 'rupt', 'molt', 'lab', 'perd', 'perd', 'perd']] };
+  const CYC = { 1: [['perd', 'furr', 'rupt', 'perd', 'sun', 'perd', 'rupt'], ['perd', 'sun', 'rupt', 'perd', 'furr', 'perd', 'sun']],
+    2: [['perd', 'molt', 'furr', 'rupt', 'lab', 'perd', 'sun'], ['sun', 'lab', 'perd', 'rupt', 'molt', 'furr', 'perd'], ['molt', 'perd', 'rupt', 'sun', 'lab', 'perd', 'furr']],
+    3: [['perd', 'molt', 'rupt', 'furr', 'lab', 'perd', 'sun'], ['lab', 'perd', 'sun', 'rupt', 'molt', 'furr', 'perd'], ['perd', 'rupt', 'molt', 'lab', 'sun', 'perd', 'furr']] };
   // the tails, in the order they are pinned and broken (the outer pairs first, the centre last: the reverse of the entrance's unfolding, 02f6 UNF_ORDER)
   const BREAK = [0, 6, 1, 5, 2, 4, 3];
   let S = null;   // the fight in progress
   const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
   const gpu = () => { try { const N = NMv(); return !!(N && N.FGFX && N.FGFX.usable()); } catch (e) { return false; } };
   const GLS = () => (typeof ASMODEUS_GL !== 'undefined' ? ASMODEUS_GL : null);
+  /* v676 HD: the fight's own light and arena (31w8, 31w9); its painter below stands in where they are not ready. OWN: the Anima's effects that the new ones stand in for */
+  const HDG = () => { try { return typeof ASMODEUS_GATE !== 'undefined' && ASMODEUS_GATE && ASMODEUS_GATE.on() ? ASMODEUS_GATE : null; } catch (e) { return null; } }, MD = () => (typeof ASMODEUS_ARENA !== 'undefined' && ASMODEUS_ARENA ? ASMODEUS_ARENA.mood : null);
+  const OWN = new Set(['sig', 'fils', 'ringw', 'dome', 'wave', 'threads', 'lab', 'spark1']);
+  const viewOf = () => ({ S, TUNE, AR, sx, sy, T: Tz(), W: S.X.W(), H: S.X.H(), covers, UT: UTo(), FALL: FALL() });
+  const COME = { open: 0.55, walk: 1.2, stop: 3.55, unf: 2.95, cry: 4.1, x0: 0, y0: 0 };   /* the entrance's moments (s) */
   const alOff = () => typeof window !== 'undefined' && window.__AL_OFF === 1;   // (v446 AL: v445's drawing)
   const glOn = () => { const G = GLS(); try { return !!(G && G.usable()); } catch (e) { return false; } };
   const MV = () => (typeof ASMODEUS_MOVES !== 'undefined' ? ASMODEUS_MOVES : null);
@@ -175,7 +184,7 @@ const SCORPIO_BOSS = (() => {
       debt: 0, debtT: 0, debtTk: TUNE.debtTick, debtFl: 0, seal: null, pools: [], poolCd: 0,
       tails: [0, 1, 2, 3, 4, 5, 6].map(j => ({ j, hp: TUNE.stingHP * fk, broken: false })), brokenN: 0, pin: null,
       marks: [], waves: [], spines: [], web: null, molt: null, crystal: null, expose: null, lashCd: 2, parts: [], pad: null, sin: null,
-      lastM: hp, healAcc: 0, healCd: 0, seen: {}, cine: false, lastG: null, objs: [], heldDt: null, heartT: 0, sinDone: false, queue: [],
+      lastM: hp, healAcc: 0, healCd: 0, seen: {}, cine: false, lastG: null, furrows: [], come: null, objs: [], heldDt: null, heartT: 0, sinDone: false, queue: [],
       stat: { perd: 0, perdHit: 0, fin: 0, finHit: 0, pin: 0, broke: 0, lash: 0, lashHit: 0, rupt: 0, ruptHit: 0, ruptCover: 0, ruptBroke: 0, erupt: 0, eruptHit: 0, lab: 0, webHit: 0, knots: 0, molt: 0, moltFound: 0, shellBurst: 0, shellHit: 0, ambush: 0, ambushHit: 0,
         roarHit: 0, stacks: 0, seal: 0, sealHit: 0, cleanse: 0, poolUse: 0, crucible: 0, expose: 0, sin: 0, sinHit: 0, sinTs: 0, sinSafe: 0, phase2At: null, phase3At: null, sinAt: null, t0: g.t, dmgIn: 0 } };
     X.mons.push(m); g.boss = m; g.bossShow = null; g.shownBoss = true; g.bossIntro = TUNE.intro;   // (the engine's intro hold: no attacks; its own banner skipped: ours, below)
@@ -184,7 +193,7 @@ const SCORPIO_BOSS = (() => {
       S.objs.push(H.obj({ x: m.x, y: m.y, dy: 0.25, kind: 'sxBody', r: 0, label: '', draw: c => safeDraw(c, drawBodyLayer) }));
       S.objs.push(H.obj({ x: m.x, y: m.y, dy: 1e5, kind: 'sxSky', r: 0, label: '', draw: c => safeDraw(c, drawSkyLayer) })); }
     // the entrance: the arena hushes, the Scorpio sigil and its filaments, the cocoon rising and cracking, the stingers unfolding, the crown
-    S.cine = true; g.cineT = Math.max(g.cineT || 0, 0.1); mood(0.5);
+    S.cine = true; g.cineT = Math.max(g.cineT || 0, 0.1); mood(0.5); if (HDG()) { S.come = Object.assign({}, COME, { x0: AR.cx, y0: 6.0, x1: home.x, y1: home.y }); m.x = B.x = S.come.x0; m.y = B.y = S.come.y0; B.sc = 0.4; B.z = 0.5; B.alpha = 0; B.yaw = B.yawT = Math.PI / 2; B.unf = 0; }
     if (inst) { inst.fx.push({ kind: 'sig', x: B.x, y: B.y, R: 4.2, t: 0, life: 4.4, cine: 1 }); inst.fx.push({ kind: 'fils', x: B.x, y: B.y, R: 4.2, t: 0, life: 1.8, cine: 1 }); }
     for (let i = 0; i < 5; i++) X.after(0.3 + i * 0.25, () => { if (S && S.m === m) X.shake(1.5 + i * 0.6, 0.15); });
     sfx('hum'); note(62, 2.6, 'sine', 0.2); X.light(B.x, B.y, 5, 1.2);
@@ -209,7 +218,7 @@ const SCORPIO_BOSS = (() => {
   function hurt(d, o, stk) { const me = S.me; o = o || {}; const before = me.hp, inv0 = me.inv; const ok = S.X.hurtPet(d, S.m, o); if (ok) { S.stat.dmgIn += Math.max(0, before - me.hp); if (o.dot) me.inv = inv0; if (stk > 0) addDebt(stk); } return ok; }
   // it faces its quarry but always turned a little to the viewer (its crown of stingers reads front-on), as the Anima does
   function faceTo(x0, y0, x, y) { const an = Math.atan2(y - y0, x - x0), d = angD(an, Math.PI / 2); return Math.PI / 2 + Math.max(-1.05, Math.min(1.05, d * 0.6)); }
-  const u2t = () => TUNE.size / ((GLS() && GLS().HEIGHT) ? GLS().HEIGHT[3] : 23.2);   // tiles a model unit
+  const u2t = () => (S && S.B.sc || 1) * TUNE.size / ((GLS() && GLS().HEIGHT) ? GLS().HEIGHT[3] : 23.2);   // tiles a model unit
   function footW(i) { const G = GLS(), u = u2t(), y = S.B.yaw, hm = G ? G.homeOf(i, { spread: 0 }) : [Math.cos(i) * 9, Math.sin(i) * 9]; return { x: S.B.x + (hm[0] * Math.cos(y) - hm[1] * Math.sin(y)) * u, y: S.B.y + (hm[0] * Math.sin(y) + hm[1] * Math.cos(y)) * u }; }
   /* a point on the floor (tiles) in the tails' space (a strike's aim), clamped to what the tails can telescope to (as the Anima's aimAt) */
   function aimAt(x, y, z) { const G = GLS(), B = S.B, u = u2t(), yw = B.yaw, dx = (x - B.x) / u, dy = (y - B.y) / u, mx = dx * Math.cos(yw) + dy * Math.sin(yw), my = -dx * Math.sin(yw) + dy * Math.cos(yw);
@@ -228,9 +237,10 @@ const SCORPIO_BOSS = (() => {
     const yGod = topY + (Hh / 2 - CAM.top) / (TS * z), yPet = botY - (Hh / 2 - CAM.bot) / (TS * z), y = Math.max(yPet, Math.min(yGod, (topY + botY) / 2 + 2));
     return { x, y, k: 0.92, zoom: z };
   }
-  const godTop = () => S.B.y - (S.B.z || 0) - TUNE.size * 1.08 - 0.3;
+  const godTop = () => S.B.y - (S.B.z || 0) - TUNE.size * (S.B.sc || 1) * 1.08 - 0.3;
   function camOf() {
     const B = S.B, me = S.me;
+    if (S.mode === 'intro' && S.come) { const M = S.come, u = sstep(M.walk + 0.2, M.stop, S.introT); return frame(lerp(0.2, godTop(), u), lerp(10.2, M.y1 + 3.0, u), B.x, lerp(0.74, 0.68, u)); }
     if (S.mode === 'intro') return frame(godTop(), B.y + 3.0, B.x, 0.68);
     if (S.mode === 'dead') return frame(godTop(), B.y + 3.0, B.x, 0.66);
     if (S.sin) { const refs = S.sin.refs, rb = Math.max(B.y + 2, ...refs.map(r => r.y)) + 1.4, rt = Math.min(godTop(), ...refs.map(r => r.y - 1.6)); return frame(rt, Math.max(me.y + 1.0, rb), lerp(AR.cx, me.x, 0.3), CAM.zWide); }
@@ -249,7 +259,8 @@ const SCORPIO_BOSS = (() => {
     if (!S) return; const g = S.g; if (S.lastG === g.t) return; S.lastG = g.t;
     dt = Math.min(0.25, Math.max(0, dt || 0)); const B = S.B, m = S.m;
     S.t += dt; B.at += dt;
-    if (S.inst) try { S.inst.update(dt, dt); } catch (e) { /* (its pictures only) */ }
+    if (S.inst) try { S.inst.update(dt, dt); if (HDG()) for (let i = S.inst.fx.length - 1; i >= 0; i--) if (OWN.has(S.inst.fx[i].kind)) S.inst.fx.splice(i, 1); } catch (e) { /* (its pictures only) */ }
+    moodTick(dt);
     if (S.mode === 'intro') introTick(dt);
     else if (S.mode === 'dead') deadTick(dt);
     else if (S.mode === 'fight') fightTick(dt);
@@ -263,6 +274,7 @@ const SCORPIO_BOSS = (() => {
     S.heartT = Math.max(0, S.heartT - dt); S.debtFl = Math.max(0, S.debtFl - dt * 2.5);
   }
   function introTick(dt) {
+    if (S.come) return comeTick(dt);
     const B = S.B, m = S.m, X = S.X, g = S.g, t0 = S.introT; S.introT += dt; const t = S.introT, cross = x => t0 < x && t >= x, I = S.inst ? S.inst.fx : null;
     B.alpha = glOn() ? 1 : sstep(0.3, 2.8, t); B.en = Math.max(0, t - 0.5);
     if (cross(1.9)) { sfx('thud'); X.shake(4, 0.2); }   // the cocoon cracks
@@ -274,6 +286,22 @@ const SCORPIO_BOSS = (() => {
     if (cross(3.9)) { X.banner('ASMODEUS', 'The Fester', COL.rose, 2.8, true, true); sfx('sparkle'); }
     if (t >= TUNE.intro) { B.alpha = 1; B.en = -1; S.mode = 'fight'; S.cine = false; g.cineT = 0; m.act = 'fight'; S.idleT = 1.0; mood(0.7); say('p1', 'PHASE I', 'Asmodeus · ' + PH_NAMES[0], COL.rose, 1.8); }
   }
+  /* v676 the coming: out of the black sun in the crown's ring and down to its place, on its own legs (the gait runs by the ground it covers, at the size it has) */
+  function comeTick(dt) {
+    const B = S.B, m = S.m, X = S.X, g = S.g, M = S.come, t0 = S.introT; S.introT += dt; const t = S.introT, cross = x => t0 < x && t >= x;
+    const D0 = MD(); B.en = -1; B.alpha = sstep(M.walk - 0.1, M.walk + 0.35, t); B.sc = lerp(0.40, 1, sstep(M.walk, M.stop - 0.35, t)); B.z = 0.5 * (1 - sstep(M.walk + 0.15, M.walk + 0.8, t));
+    if (cross(M.open)) { sfx('hum'); hiss(0.6); X.shake(3, 0.4); } if (cross(M.walk)) { note(70, 1.8, 'sine', 0.18, 52); X.flash(0.08, '#FF8098'); }
+    { const u = cl((t - M.walk) / (M.stop - M.walk)), u0 = cl((t0 - M.walk) / (M.stop - M.walk)), at = q => (q < 0.2 ? q * q / 0.4 : q > 0.8 ? 0.8 - (1 - q) * (1 - q) / 0.4 : q - 0.1) / 0.8, dy = (at(u) - at(u0)) * (M.y1 - M.y0), dx = (at(u) - at(u0)) * (M.x1 - M.x0); if (dt > 0) { B.vx = dx / dt; B.vy = dy / dt; } stride(dx, dy); }
+    for (let i = 0; i < 7; i++) if (cross(M.unf + i * 0.13)) chimeOf(i + 1);
+    if (cross(M.cry)) { S.waves.push({ x: m.x, y: m.y, R: 10, t: 0, dur: 1.05, gaps: [], hit: true, prev: 0, dmg: 0, vis: 0.8, tag: 'show', seed: 2.4 }); X.shake(13, 0.7); X.flash(0.22, '#FFD8E6'); hiss(1); sfx('crash'); g.hitStop = Math.max(g.hitStop || 0, 0.05); mood(1.1); X.light(m.x, m.y, 8, 0.8); if (S.inst) S.inst.burstFx(m.x, m.y, 3, true); }
+    if (cross(M.cry + 0.25)) { X.banner('ASMODEUS', 'The Fester', COL.rose, 2.8, true, true); sfx('sparkle'); } void D0;
+    if (t >= TUNE.intro) { B.alpha = 1; B.sc = 1; B.z = 0; B.unf = 7; m.x = B.x = M.x1; m.y = B.y = M.y1; S.come = null; S.mode = 'fight'; S.cine = false; g.cineT = 0; m.act = 'fight'; S.idleT = 1.0; mood(0.7); say('p1', 'PHASE I', 'Asmodeus · ' + PH_NAMES[0], COL.rose, 1.8); }
+  }
+  /* moved over the ground with its gait running by what it covers (moveBy without the arena's bounds) */
+  function stride(mx, my) { const m = S.m, B = S.B, dd = Math.hypot(mx, my); m.x += mx; m.y += my; B.x = m.x; B.y = m.y; if (dd > 1e-4) B.mvA += angD(Math.atan2(my, mx), B.mvA) * 0.5; const G = GLS(), sl = ((G && G.STRIDE) || 4.4) * u2t(), ph0 = B.ph; B.ph += dd / Math.max(0.05, sl * Math.max(0.3, B.mv)) * TAU; if (G && G.footfalls && B.mv > 0.2 && B.sc > 0.55) for (const f of G.footfalls(ph0, B.ph, B.run)) if (f.f > 0.6 && (S.thudT || 0) <= S.t) { sfx('thud'); S.X.shake(1.6 * B.sc, 0.08); S.thudT = S.t + 0.34; } }
+  /* the moon, the venom in the floor (31w8's mood): how far the eclipse has come tells the phase; at the end the moon is whole again and the floor turns to gold */
+  function moodTick(dt) { const Q = MD(); if (!Q) return; const k = Math.min(1, dt * 0.9), UT = UTo(); let e = [0.34, 0.66, 1][S.phase - 1], v = [0.45, 0.6, 0.78][S.phase - 1], gd = 0, run = 1; if (S.mode === 'intro') { e = S.introT < 0.2 ? Q.ecl : 1; v = 0.35 + 0.85 * sstep(0, 1.4, S.introT) * (1 - 0.6 * sstep(3.4, 4.6, S.introT)); if (S.come && S.introT > S.come.cry) e = 0.34; } if (S.sin) { e = 1; v = 1.2; } if (S.mode === 'dead') { e = 0; v = 0.9; gd = sstep(0.8, FALL() - 1.0, S.deadT); } if (S.acts.some(A => A.kind === 'roar' || A.kind === 'rupt')) v += 0.25;
+    Q.ecl += (e - Q.ecl) * Math.min(1, dt * (S.mode === 'intro' && S.introT < 2 ? 2.4 : 0.9)); Q.vein += (v - Q.vein) * Math.min(1, dt * 3); Q.gold = gd; Q.run = run; void k; void UT; }
   /* ---- the fight ---- */
   function fightTick(dt) {
     const m = S.m;
@@ -443,6 +471,8 @@ const SCORPIO_BOSS = (() => {
     else if (kind === 'lab') { if (S.web || S.phase < 2) return null; A = { kind, t: 0, cast: 1.2, dur: 1.7 }; sfx('hum'); say('lab', 'CRIMSON LABYRINTH', 'Threads bind: slip through their dark gaps, or strike an amber knot to cut one', COL.rose, 2.6); }
     else if (kind === 'molt') { if (S.phase < 2 || S.molt) return null; A = { kind, t: 0, dur: 99 }; S.molt = { A, t: 0, hunt: false, gone: false, found: false, shells: [], spots: [], sx: m.x, sy: m.y }; sfx('hum'); }
     else if (kind === 'roar') { A = { kind, t: 0, dur: 1.6 }; }
+    else if (kind === 'furr') { A = { kind, t: 0, n: TUNE.fuN[k], reps: TUNE.fuReps[k], gap: TUNE.fuGap[k], tell: TUNE.fuTell[k], hits: [] }; A.last = 0.35 + (A.reps - 1) * A.gap + A.tell; A.dur = A.last + 0.8; sfx('hum'); say('furr', 'CRIMSON FURROW', 'Blades tear out of the floor in lines: step off the marked paths', COL.rose, 2.4); }
+    else if (kind === 'sun') { A = { kind, t: 0, gather: TUNE.suGather, hit: TUNE.suHit, balls: [], mk: null, from: null }; A.dur = A.hit + TUNE.suL / TUNE.suSpd + 0.35; sfx('hum'); note(58, 1.6, 'sine', 0.18, 92); say('sun', 'THE BLACK SUN', 'It falls where you stand and breaks apart: slip between the pieces', COL.rose, 2.4); }
     if (!A) return null; S.stat[kind] = (S.stat[kind] || 0) + 1; S.acts.push(A); return A;
   }
   // a power's own clock: true when it is done
@@ -475,6 +505,19 @@ const SCORPIO_BOSS = (() => {
       if (cross(A.cast - 0.05)) laWeb();
       return t >= A.dur; }
     if (A.kind === 'molt') return moltTick(A, dt, cross);
+    if (A.kind === 'furr') { B.vx *= 0.8; B.vy *= 0.8; if (!me.dead && t < A.last) B.yawT = faceTo(m.x, m.y, me.x, me.y);
+      for (let i = 0; i < A.reps; i++) { if (cross(0.35 + i * A.gap)) { const a0 = Math.atan2(me.y + (me.vy || 0) * 0.2 - m.y, me.x + (me.vx || 0) * 0.2 - m.x), tj = liveTails().sort(() => Math.random() - 0.5); A.hits[i] = [];
+          for (let j = 0; j < A.n; j++) { const a = a0 + (j - (A.n - 1) / 2) * TUNE.fuA, x = m.x + Math.cos(a) * (m.r + 0.2), y = m.y + Math.sin(a) * (m.r + 0.2), f = { x, y, a, L: Math.max(3, reach(x, y, a, 0.15, 18)), w: TUNE.fuW, t: 0, tell: A.tell, spd: TUNE.fuSpd, hit: false, prev: 0, dead: false, seed: Math.random() * 40, j: tj.length ? tj[j % tj.length] : 3 }; S.furrows.push(f); A.hits[i].push(f); } note(196, 0.5, 'sawtooth', 0.04, 98); }
+        if (cross(0.35 + i * A.gap + A.tell)) { X.shake(7, 0.3); sfx('crash'); S.g.hitStop = Math.max(S.g.hitStop || 0, 0.02); } }
+      return t >= A.dur; }
+    if (A.kind === 'sun') { B.vx *= 0.8; B.vy *= 0.8; if (!me.dead && t < A.hit) B.yawT = faceTo(m.x, m.y, me.x, me.y);
+      if (cross(A.hit - TUNE.suTell)) { const p = clampA(me.x, me.y, 0.6); A.mk = S.marks[S.marks.push({ x: p.x, y: p.y, R: TUNE.suR, t: t - (A.hit - TUNE.suTell), tell: TUNE.suTell, lock: TUNE.suLock, k: TUNE.suK, stk: 1, tag: 'sun', j: -1, follow: true, done: false, seed: Math.random() * 40, big: true }) - 1]; }
+      if (cross(A.gather)) { const r = B.asOut && B.asOut.r, T = Tz(), o = r && r.top; A.from = o ? [m.x + (o[0] - sx(m.x)) / T, m.y + (o[1] - sy(m.y)) / T - 1.1] : [m.x, m.y - TUNE.size]; sfx('whoosh'); X.shake(4, 0.15); }
+      if (cross(A.hit) && A.mk) { const p = A.mk, n = TUNE.suN[k], a0 = Math.atan2(me.y - p.y, me.x - p.x) + Math.PI / n; for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, L = Math.min(TUNE.suL, reach(p.x, p.y, a, 0.2, 20)); if (L > 1.2) A.balls.push({ x: p.x, y: p.y, x0: p.x, y0: p.y, ux: Math.cos(a), uy: Math.sin(a), s: 0, L, r: TUNE.suBr, k: 0, hit: false, dead: false, seed: i * 1.7 }); } }
+      for (const b of A.balls) { const s0 = b.s; if (b.dead) { b.k = Math.max(0, b.k - dt * 5); continue; } b.k = Math.min(1, b.k + dt * 7); b.s = Math.min(b.L, b.s + TUNE.suSpd * dt); b.x = b.x0 + b.ux * b.s; b.y = b.y0 + b.uy * b.s;
+        if (!b.hit && !me.dead && b.s > 0.9) { const rx = me.x - b.x0, ry = me.y - b.y0, al = rx * b.ux + ry * b.uy, of = Math.abs(-rx * b.uy + ry * b.ux), rr = b.r + me.r * 0.5, e = Math.max(0, s0 - al, al - b.s); if (Math.hypot(e, of) < rr) { b.hit = true; if (hurt(U() * TUNE.suBk, { sun: true }, 1)) { S.stat.sunHit = (S.stat.sunHit || 0) + 1; me.push = { vx: b.ux * 6, vy: b.uy * 6, t: 0.18 }; } b.dead = true; } }
+        if (b.s >= b.L) b.dead = true; }
+      return t >= A.dur; }
     if (A.kind === 'roar') { B.vx = B.vy = 0;
       if (cross(0.45)) { const gaps = [], off = S.gapOff != null ? S.gapOff : Math.random() * TAU; for (let j = 0; j < TUNE.roarGapN; j++) gaps.push({ a: off + j / TUNE.roarGapN * TAU, w: TUNE.roarGapW });
         S.waves.push({ x: B.x, y: B.y, R: TUNE.roarR, t: 0, dur: TUNE.roarR / 8.5, gaps, hit: false, prev: 0, dmg: U() * TUNE.roarK, stk: 1, tag: 'roar', r0: m.r });
@@ -487,6 +530,7 @@ const SCORPIO_BOSS = (() => {
   // an interrupted power: its blows called off (marks fade unstruck), its parts taken away, a vanished Asmodeus shown again
   function abortActs(all) {
     S.acts.length = 0; for (const k2 of S.marks) if (!k2.done) { k2.done = true; k2.void = true; }
+    for (const f of S.furrows) if (!f.dead && !(f.t > f.tell + f.L / f.spd)) { f.dead = true; f.fade = f.t; }
     if (S.pin) unpin();
     if (S.crystal) { dropPart(S.crystal.part); S.crystal = null; for (const sp of S.spines) sp.life = Math.min(sp.life, sp.t + 0.6); }
     if (S.molt) endMolt(true);
@@ -624,6 +668,8 @@ const SCORPIO_BOSS = (() => {
           if (gap) S.stat.waveGap = (S.stat.waveGap || 0) + 1; else if (cover) S.stat.ruptCover++;
           else if (w.dmg > 0 && hurt(w.dmg * (1 + (w.debtK || 0) * S.debt), { wave: w.tag }, w.stk || 0)) { if (w.tag === 'roar') S.stat.roarHit++; else if (w.tag === 'rupt') S.stat.ruptHit++; me.push = { vx: Math.cos(an) * 7, vy: Math.sin(an) * 7, t: 0.2 }; } } }
       if (u >= 1 && !w.hit) w.hit = true; w.prev = rw; if (w.t >= w.dur + 0.45) S.waves.splice(i, 1); }
+    // the furrows: the tear runs along its lane and strikes once as it passes
+    for (let i = S.furrows.length - 1; i >= 0; i--) { const f = S.furrows[i]; f.t += da; if (!f.dead && f.t > f.tell) { const s1 = Math.min(f.L, (f.t - f.tell) * f.spd); if (!f.hit && alive) { const rx = me.x - f.x, ry = me.y - f.y, al = rx * Math.cos(f.a) + ry * Math.sin(f.a), of = Math.abs(-rx * Math.sin(f.a) + ry * Math.cos(f.a)); if (of < f.w + me.r * 0.4 && al > f.prev - 0.35 && al < s1 + 0.2) { f.hit = true; if (hurt(U() * TUNE.fuK, { furr: true }, 1)) { S.stat.furrHit = (S.stat.furrHit || 0) + 1; const sd = -rx * Math.sin(f.a) + ry * Math.cos(f.a) > 0 ? 1 : -1; me.push = { vx: -Math.sin(f.a) * sd * 7, vy: Math.cos(f.a) * sd * 7, t: 0.2 }; } } } f.prev = s1; } if (f.t > f.tell + f.L / f.spd + 1.5 || (f.dead && f.t > f.fade + 0.4)) S.furrows.splice(i, 1); }
     // the spines: rising, standing (the pet walks round them), crumbling
     for (let i = S.spines.length - 1; i >= 0; i--) { const sp = S.spines[i]; sp.t += dt; for (const r of sp.recs) r.life = Math.min(r.life, r.t + Math.max(0, sp.life - sp.t) + 0.45);
       if (sp.t > 0.15 && sp.t < sp.life - 0.3 && !me.dead && !me.leap) { const dx = me.x - sp.x, dy = me.y - sp.y, d = Math.hypot(dx, dy), r0 = sp.r + me.r * 0.8; if (d < r0) { const ux = d > 1e-4 ? dx / d : 0, uy = d > 1e-4 ? dy / d : 1; X.moveEnt(me, ux * (r0 - d), uy * (r0 - d), 0); } }
@@ -636,6 +682,7 @@ const SCORPIO_BOSS = (() => {
     const me = S.me, X = S.X, B = S.B; let hit = false;
     if (alive && Math.hypot(me.x - k2.x, me.y - k2.y) < k2.R + me.r * 0.5) { const h = hurt(U() * k2.k, { mark: k2.tag }, k2.stk); if (h) { hit = true; const an = Math.atan2(me.y - k2.y, me.x - k2.x); me.push = { vx: Math.cos(an) * (k2.big ? 9 : 6), vy: Math.sin(an) * (k2.big ? 9 : 6), t: 0.2 }; } }
     if (k2.tag === 'perd') { S.stat.perdHit += hit ? 1 : 0; if (S.inst) { S.inst.fx.push({ kind: 'strk', a: B, j: k2.j >= 0 ? k2.j : 3, x: k2.x, y: k2.y, t: 0, life: 0.34, seed: k2.seed, sd: Math.random() < 0.5 ? -1 : 1 }); S.inst.burstFx(k2.x, k2.y, 1, false); } X.shake(3.5, 0.08); sfx('whoosh'); S.g.hitStop = Math.max(S.g.hitStop || 0, 0.02); }
+    else if (k2.tag === 'sun') { S.stat.sunFall = (S.stat.sunFall || 0) + (hit ? 1 : 0); X.flash(0.14, '#FFC0D8'); X.shake(11, 0.35); sfx('crash'); S.g.hitStop = Math.max(S.g.hitStop || 0, 0.05); X.light(k2.x, k2.y, 5, 0.5); }
     else if (k2.tag === 'fin') { S.stat.finHit += hit ? 1 : 0; if (S.inst) { for (const j of liveTails()) S.inst.fx.push({ kind: 'strk', a: B, j, x: k2.x, y: k2.y, t: 0, life: 0.4, seed: j * 7, sd: j % 2 ? -1 : 1 }); S.inst.fx.push({ kind: 'imp7', x: k2.x, y: k2.y, t: 0, life: 1.0, seed: k2.seed }); S.inst.burstFx(k2.x, k2.y, 3, true); } X.flash(0.16, '#FFC0D8'); X.shake(12, 0.35); sfx('crash'); S.g.hitStop = Math.max(S.g.hitStop || 0, 0.06); }
     else if (k2.tag === 'erupt') { S.stat.eruptHit += hit ? 1 : 0; if (S.inst) { const I = S.inst.fx; I.push({ kind: 'pillar', x: k2.x, y: k2.y, R: 1.0, H: 8, t: 0, life: 1.3, seed: k2.seed }); I.push({ kind: 'field', x: k2.x, y: k2.y, R: k2.R * 1.1, t: 0, life: 2.0, seed: k2.seed }); S.inst.waveFx(k2.x, k2.y, k2.R * 1.2); S.inst.burstFx(k2.x, k2.y, 3, true); } X.flash(0.2, '#FFD0E0'); X.shake(15, 0.45); sfx('crash'); S.g.hitStop = Math.max(S.g.hitStop || 0, 0.06); }
     else if (k2.tag === 'sin') { S.stat.sinHit += hit ? 1 : 0; if (S.inst) { S.inst.fx.push({ kind: 'sting', i: k2.si, x: k2.x, y: k2.y, t: 0, life: 2.2, seed: k2.seed, cine: 1 }); S.inst.fx.push({ kind: 'strk', a: B, j: k2.j >= 0 ? k2.j : 3, x: k2.x, y: k2.y, t: 0, life: 0.34, seed: k2.seed, sd: k2.si % 2 ? -1 : 1, cine: 1 }); S.inst.burstFx(k2.x, k2.y, 2, k2.si >= 2); } X.shake(8 + (k2.si || 0), 0.25); sfx('crash'); S.g.hitStop = Math.max(S.g.hitStop || 0, 0.04); }
@@ -685,7 +732,7 @@ const SCORPIO_BOSS = (() => {
     if (!fromSin) { abortActs(true); X.flash(0.6, '#FFFFFF'); g.hitStop = Math.max(g.hitStop || 0, 0.1); X.shake(16, 0.7); sfx('crash'); }
     for (const P of S.parts.slice()) dropPart(P); if (S.molt) endMolt(true);
     if (S.pad) m.hp = Math.max(1, S.pad.base); S.mode = 'dead'; S.deadT = fromSin ? S.sin.t - UTo().p6 : 0; S.fromSin = !!fromSin; S.sin = null; S.pad = null; S.expose = null; S.pin = null; S.crystal = null; endWeb(); clearDebt(); S.B.alpha = 1;
-    S.marks.length = 0; S.waves.length = 0; S.pools.length = 0;
+    S.marks.length = 0; S.waves.length = 0; S.pools.length = 0; S.furrows.length = 0;
     m.act = 'dead'; m.stunT = 0; m.guardFn = null; m.under = false; S.cine = true; g.cineT = Math.max(g.cineT || 0, 0.1); g.slowT = 0; mood(0.8);
   }
   const FALL = () => { const UT = UTo(); return UT.len - UT.p6 + 1.0; };
@@ -701,7 +748,7 @@ const SCORPIO_BOSS = (() => {
   /* ================= clean-up ================= */
   function cleanup() {
     if (!S) return; const g = S.g, m = S.m;
-    try { S.acts.length = 0; S.marks.length = 0; S.waves.length = 0; S.spines.length = 0; S.pools.length = 0; S.sin = null; S.expose = null; S.seal = null; S.debt = 0; if (S.molt) endMolt(true); S.molt = null; S.pin = null; S.crystal = null; endWeb(); for (const p of S.pools) fontLit(p.font, 0.35); S.pools.length = 0; mood(1); } catch (e) {}
+    try { S.acts.length = 0; S.marks.length = 0; S.waves.length = 0; S.spines.length = 0; S.pools.length = 0; S.sin = null; S.expose = null; S.seal = null; S.debt = 0; if (S.molt) endMolt(true); S.molt = null; S.pin = null; S.crystal = null; S.furrows.length = 0; endWeb(); for (const p of S.pools) fontLit(p.font, 0.35); S.pools.length = 0; mood(1); } catch (e) {}
     try { for (const P of S.parts.slice()) dropPart(P); S.parts.length = 0; } catch (e) {}
     try { if (S.pad && m && !m.dead) m.hp = S.pad.base; S.pad = null; } catch (e) {}
     try { if (S.me && S.me.chill > 0) S.me.chill = 0; } catch (e) {}
@@ -735,6 +782,8 @@ const SCORPIO_BOSS = (() => {
       else if (A.kind === 'molt') { const C = CF ? CF.molt : { vanish: 0.78, appear: 1.08, strike: 1.3 }, M = S.molt; let tm = A.t; if (M && M.hunt) tm = M.amb ? lerp(C.appear + 0.15, C.strike, sstep(0, TUNE.mtTell, M.amb.t)) + (M.amb.done ? M.amb.t - TUNE.mtTell : 0) : C.appear + 0.2;
         tg = pf('molt', tm, { aims: M && M.amb ? [{ i: 3, A: aimAt(M.amb.x, M.amb.y, 1.4) }] : [] }); }
       else if (A.kind === 'roar') tg = pf('rise', A.t, {});
+      else if (A.kind === 'furr') { tg = pf('rest', 0, {}); const Q = []; let w = 0; A.hits.forEach((L, i) => { const tt = 0.35 + i * A.gap + A.tell, e = Mv ? Mv.strikeE(A.t, tt, 0.6) : 0; w = Math.max(w, bump(A.t, tt - A.tell, tt - 0.25, tt - 0.12, tt)); if (e > 0.003) for (const f of L) Q.push({ i: f.j, A: aimAt(f.x + Math.cos(f.a) * 1.1, f.y + Math.sin(f.a) * 1.1, 0.1), e }); }); const e1 = Q.length ? Q[0].e : 0; tg.strikes = Q; tg.bladeHeat = 0.5 + 0.5 * w; tg.crouch = 0.35 * e1; tg.rear = 0.5 * w; tg.jaw = 0.5 * Math.max(w * 0.6, e1); tg.arm = 0.5 * w; tg.reach = 0.6 * e1; tg.core = 0.9 + 0.8 * w; }
+      else if (A.kind === 'sun') { tg = pf('rest', 0, {}); const w = bump(A.t, 0, A.gather * 0.8, A.gather - 0.08, A.gather + 0.1), th = bump(A.t, A.gather - 0.08, A.gather + 0.1, A.gather + 0.3, A.gather + 0.75); tg.arm = w; tg.cage = 0.8 * w; tg.rear = 0.7 * w; tg.core = 0.9 + 1.1 * w; tg.head = -0.25 * w; tg.reach = th; tg.crouch = 0.4 * th; tg.jaw = 0.6 * th; tg.bladeHeat = 0.6 * w; tg.lean = 0.12 * th; }
       else tg = pf('rest', 0, {}); }
     else tg = pf('rest', 0, {});
     if (S.mode === 'fight' && !S.sin) {
@@ -747,7 +796,8 @@ const SCORPIO_BOSS = (() => {
       if (S.debt >= 7) tg.glow = (tg.glow || 0) + 0.15;
       tg.glow = (tg.glow || 0) + (S.phase - 1) * 0.06; tg.core = (tg.core == null ? 0.9 : tg.core) + (S.phase - 1) * 0.15; tg.lash = (tg.lash == null ? 1 : tg.lash) + (S.phase - 1) * 0.25; }
     // the entrance: the cocoon rising and cracking, the stingers unfolding one by one, the body out of the dark, the Crucible waking, the mask lifting
-    if (S.mode === 'intro') { const e = Math.max(0, B.en); tg.coc = e < 2.35 ? sstep(0.45, 1.3, e) + sstep(1.35, 2.3, e) * 0.95 : 0; tg.unf = 7 * sstep(1.45, 2.55, e); tg.asm = sstep(2.25, 3.05, e); tg.core = lerp(0.1, 1.6, sstep(2.7, 3.0, e)) * (1 - 0.3 * sstep(3.1, 3.4, e)); tg.head = 0.7 * (1 - sstep(2.85, 3.25, e)); tg.crown = bump(e, 3.0, 3.2, 3.3, 3.6); tg.live = 0.4 + 0.6 * sstep(3.0, 3.4, e); tg.seq = 7 * sstep(2.6, 3.1, e); tg.crouch = 0.5 * (1 - sstep(2.4, 3.0, e)); }
+    if (S.mode === 'intro' && S.come) { const e = S.introT, M = S.come; tg.coc = 0; tg.asm = 1; tg.unf = 7 * sstep(M.unf, M.unf + 1.0, e); tg.seq = 7 * sstep(M.unf, M.unf + 1.0, e) * (1 - sstep(M.cry + 0.3, M.cry + 0.8, e)); tg.core = lerp(0.35, 1.0, sstep(M.walk, M.stop, e)) + 1.0 * bump(e, M.cry - 0.25, M.cry, M.cry + 0.3, M.cry + 1.0); tg.head = 0.7 * (1 - sstep(M.stop - 0.3, M.stop + 0.2, e)); tg.crown = bump(e, M.cry - 0.15, M.cry + 0.05, M.cry + 0.3, M.cry + 0.8); tg.jaw = 0.9 * bump(e, M.cry - 0.1, M.cry + 0.05, M.cry + 0.5, M.cry + 1.0); tg.rear = 0.9 * bump(e, M.stop + 0.15, M.cry - 0.05, M.cry + 0.4, M.cry + 1.0); tg.crouch = 0.5 * bump(e, M.stop - 0.1, M.stop + 0.12, M.stop + 0.15, M.cry - 0.1); tg.arm = 0.8 * bump(e, M.cry - 0.2, M.cry + 0.02, M.cry + 0.5, M.cry + 1.1); tg.live = 0.6 + 0.4 * sstep(M.stop, M.cry, e); }
+    else if (S.mode === 'intro') { const e = Math.max(0, B.en); tg.coc = e < 2.35 ? sstep(0.45, 1.3, e) + sstep(1.35, 2.3, e) * 0.95 : 0; tg.unf = 7 * sstep(1.45, 2.55, e); tg.asm = sstep(2.25, 3.05, e); tg.core = lerp(0.1, 1.6, sstep(2.7, 3.0, e)) * (1 - 0.3 * sstep(3.1, 3.4, e)); tg.head = 0.7 * (1 - sstep(2.85, 3.25, e)); tg.crown = bump(e, 3.0, 3.2, 3.3, 3.6); tg.live = 0.4 + 0.6 * sstep(3.0, 3.4, e); tg.seq = 7 * sstep(2.6, 3.1, e); tg.crouch = 0.5 * (1 - sstep(2.4, 3.0, e)); }
     if (m.flinch > 0) { m.flinch = Math.max(0, m.flinch - dt * 2.5); tg.stagger = Math.max(tg.stagger || 0, Math.sin(m.flinch * Math.PI) * 0.6); }
     const pz = Mv && Mv.easePose ? Mv.easePose(B, tg, dt) : tg;
     if (!S.sin && S.mode !== 'dead' && B.yawT != null) { const rate = 3.0 * dt, dd = angD(B.yawT, B.yaw); B.yaw += Math.max(-rate, Math.min(rate, dd * Math.min(1, dt * 6) * 5)); }
@@ -769,6 +819,8 @@ const SCORPIO_BOSS = (() => {
      glints, the starlight, the bared Crucible's arc, the seals of The Seventh Sin; then the rings with their gaps */
   function drawGroundLayer(c) {
     const T = Tz(), B = S.B, on = gpu(), X = S.X, W = X.W(), Hh = X.H(), UT = UTo();
+    { const G9 = HDG(); if (G9) { let k = 0; if (S.sin) { const t = S.sin.t; k = 0.42 * sstep(0, 1.2, t) * (1 - sstep(UT.det, UT.det + 0.5, t)); } if (S.come) k = 0.34 * bump(S.introT, 0, 0.6, S.come.cry - 0.1, S.come.cry + 0.4); if (k > 0.01) { c.fillStyle = `rgba(10,1,12,${k.toFixed(3)})`; c.fillRect(0, 0, W, Hh); }
+      const gP = []; if (S.inst) try { const L = S.inst.fx.filter(f => f.kind !== 'sin' && !OWN.has(f.kind)); if (L.length) S.inst.drawFxList(c, L, true, gP); } catch (e) {} G9.ground(c, viewOf()); if (gP.length) { const G = GLS(); if (G && glOn()) { gP.sort((p, q) => p.z - q.z); c.save(); G.drawParts(c, gP); c.restore(); } } return; } }
     let dim = 0; if (S.mode === 'intro') dim = 0.42 * (1 - sstep(3.6, 5.6, S.introT)); if (S.mode === 'dead') dim = 0.25 * (1 - sstep(1.5, FALL(), S.deadT));
     if (S.sin) { const t = S.sin.t; dim = Math.max(dim, 0.5 * sstep(0, 1.4, t) * (1 - sstep(UT.det, UT.det + 0.35, t)) + 0.2 * sstep(UT.det, UT.det + 0.35, t)); }
     if (dim > 0.005) { const fx = sx(B.x), fy = sy(B.y) - T * 2, gr = c.createRadialGradient(fx, fy, Math.min(W, Hh) * 0.1, fx, fy, Math.max(W, Hh) * 0.8); gr.addColorStop(0, `rgba(12,4,10,${(dim * 0.4).toFixed(3)})`); gr.addColorStop(1, `rgba(5,1,4,${Math.min(0.9, dim * 1.4).toFixed(3)})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); }
@@ -799,6 +851,8 @@ const SCORPIO_BOSS = (() => {
       if (src) { const g0 = C ? sstep(0, 1, C.A.t / C.A.shat) : 1, cx0 = src.x, cy0 = src.y;
         for (const q of covers()) { const dx = q.x - cx0, dy = q.y - cy0, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, L = 2.6 + q.r; Q.quad(144, sx(q.x + ux * (L / 2 + q.r * 0.6)), sy(q.y + uy * (L / 2 + q.r * 0.6)), ux * L / 2 * T, uy * L / 2 * T, -uy * T * q.r * 1.2, ux * T * q.r * 1.2, UNDER, 0.25 * g0);
           Q.beam(sx(q.x + ux * q.r * 0.7), sy(q.y + uy * q.r * 0.7), sx(q.x + ux * (q.r + L)), sy(q.y + uy * (q.r + L)), T * q.r * 1.1, COL.cool, (0.12 + 0.14 * g0) * (0.7 + 0.3 * Math.sin(t * 5))); } } }
+    for (const f of S.furrows) { if (f.dead) continue; const u = cl(f.t / f.tell), x0 = sx(f.x), y0 = sy(f.y), hx = Math.cos(f.a) * f.L * T / 2, hy = Math.sin(f.a) * f.L * T / 2, fd = 1 - sstep(f.tell + f.L / f.spd, f.tell + f.L / f.spd + 0.6, f.t); Q.quad(144, x0 + hx, y0 + hy, hx, hy, -Math.sin(f.a) * f.w * T, Math.cos(f.a) * f.w * T, UNDER, 0.5 * fd); for (const q of [-1, 1]) Q.rbeam(x0 - Math.sin(f.a) * f.w * T * q, y0 + Math.cos(f.a) * f.w * T * q, x0 + 2 * hx - Math.sin(f.a) * f.w * T * q, y0 + 2 * hy + Math.cos(f.a) * f.w * T * q, T * 0.07, COL.rose, (0.4 + 0.5 * u) * fd, 0.2, 0.2); if (f.t > f.tell) { const s1 = Math.min(f.L, (f.t - f.tell) * f.spd); Q.glow(x0 + Math.cos(f.a) * s1 * T, y0 + Math.sin(f.a) * s1 * T, T * 1.4, COL.pale, 0.7 * fd); } }
+    for (const A of S.acts) if (A.kind === 'sun') for (const b of A.balls) if (b.k > 0.02) { Q.glow(sx(b.x), sy(b.y), T * 1.3, COL.rose, 0.7 * b.k); Q.quad(124, sx(b.x), sy(b.y), T * b.r, 0, 0, T * b.r, UNDER, 0.9 * b.k, 0.85, 0.12, 0); }
     // the web: each thread a dark band, the filament over it (its gap left dark, a cool glint either side), the amber knot at the rim
     if (S.web) { const Wb = S.web, fade = sstep(0, 0.5, Wb.t) * (1 - sstep(Wb.dur - 0.4, Wb.dur, Wb.t)), X0 = sx(Wb.x), Y0 = sy(Wb.y);
       for (const q of Wb.threads) { const cf = q.cut ? 1 - cl((Wb.t - q.cutT) / 0.4) : 1; if (cf < 0.01) continue; const ux = Math.cos(q.a), uy = Math.sin(q.a), seg = (a0, a1) => { if (a1 - a0 < 0.2) return; const x0 = X0 + ux * a0 * T, y0 = Y0 + uy * a0 * T, x1 = X0 + ux * a1 * T, y1 = Y0 + uy * a1 * T, hx = (x1 - x0) / 2, hy = (y1 - y0) / 2, hl = Math.hypot(hx, hy) || 1;
@@ -848,6 +902,8 @@ const SCORPIO_BOSS = (() => {
     for (const k2 of S.marks) if (!k2.done) blob(k2.x, k2.y, k2.R * T, k2.big ? COL.gold : COL.rose, 0.3 + 0.4 * cl(k2.t / k2.tell), shockSprite);
     for (const A of S.acts) if (A.kind === 'lash' && A.t < A.tell) blob(S.m.x + Math.cos(A.a) * 2, S.m.y + Math.sin(A.a) * 2, T * 2, COL.rose, 0.4);
     if (S.pin) blob(S.pin.x, S.pin.y, T * 1.4, COL.gold, 0.6);
+    for (const f of S.furrows) if (!f.dead) for (let i = 0; i <= f.L; i++) blob(f.x + Math.cos(f.a) * i, f.y + Math.sin(f.a) * i, T * f.w * 1.3, COL.rose, 0.25 + 0.35 * cl(f.t / f.tell));
+    for (const A of S.acts) if (A.kind === 'sun') for (const b of A.balls) if (!b.dead) blob(b.x, b.y, T * 1.1, COL.rose, 0.8);
     for (const q of covers()) blob(q.x, q.y, T * q.r * 1.8, COL.cool, 0.35);
     if (S.web) for (const q of S.web.threads) if (!q.cut) { c.globalAlpha = 0.6; c.strokeStyle = COL.rose; c.lineWidth = Math.max(1.5, T * 0.08); c.beginPath(); c.moveTo(sx(S.web.x + Math.cos(q.a) * 0.4), sy(S.web.y + Math.sin(q.a) * 0.4)); c.lineTo(sx(S.web.x + Math.cos(q.a) * q.g0), sy(S.web.y + Math.sin(q.a) * q.g0)); c.moveTo(sx(S.web.x + Math.cos(q.a) * q.g1), sy(S.web.y + Math.sin(q.a) * q.g1)); c.lineTo(sx(q.kx), sy(q.ky)); c.stroke(); blob(q.kx, q.ky, T * 0.8, COL.knot, 0.6); }
     if (S.molt && S.molt.amb && !S.molt.amb.done) blob(S.molt.amb.x, S.molt.amb.y, TUNE.mtAmbR * T, COL.violet, 0.5, shockSprite);
@@ -859,11 +915,12 @@ const SCORPIO_BOSS = (() => {
   }
   /* the body: the model (GPU, or the Scorpio Anima's existing art), the light over it, the bared Crucible's glint */
   function drawBodyLayer(c) {
-    const B = S.B, T = Tz(), X0 = sx(B.x), Y0 = sy(B.y) - (B.z || 0) * T, size = T * TUNE.size, gone = S.molt && S.molt.gone, al = B.alpha * (gone ? 0 : 1); if (!(al > 0.01) || !B.asP) return;
+    { const G9 = HDG(); if (G9 && S.come) G9.portal(c, viewOf()); } const B = S.B, T = Tz(), X0 = sx(B.x), Y0 = sy(B.y) - (B.z || 0) * T, size = T * TUNE.size * (B.sc || 1), gone = S.molt && S.molt.gone, al = B.alpha * (gone ? 0 : 1); if (!(al > 0.01) || !B.asP) return;
     const dis = B.asP.dis || 0, fk = Math.cos(B.yaw) >= 0 ? 1 : -1;
     if (!gpu()) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.16 + 0.05 * Math.sin(B.at * 1.6)) * al; const gs = size * 0.55; blitSized(c, glowSprite(COL.pink), X0 - gs, Y0 - size * 0.45 - gs, gs * 2, gs * 2); c.restore(); }
     c.save(); try { AnimaArt.draw(c, 'scorpio', 3, X0, Y0, size, B.at, { inst: B, alpha: al, aura: false, fk, flip: fk < 0 }); } finally { c.restore(); }
     const r = B.asOut && B.asOut.r;
+    { const G9 = HDG(); if (G9 && r) { if (S.inst) try { S.inst.bodyLight(c, r, B.asP, al * (1 - dis * 0.8), B.at); } catch (e) {} G9.body(c, viewOf(), al * (1 - dis)); return; } }
     if (S.inst && r && gpu()) try { S.inst.bodyLight(c, r, B.asP, al * (1 - dis * 0.8), B.at); } catch (e) {}
     if (r && gpu() && (S.expose || (S.mode === 'dead' && dis > 0.5))) { const Q = fgOpen(c), pul = 0.5 + 0.5 * Math.sin(S.g.t * 6), k = S.expose ? sstep(0, 0.3, S.expose.t) * (1 - sstep(S.expose.dur - 0.3, S.expose.dur, S.expose.t)) : (1 - sstep(0.85, 1, dis)) * sstep(0.5, 0.8, dis);
       Q.glow(r.core[0], r.core[1], r.unit * (2.4 + 1.2 * pul + (S.heartT > 0 ? 1.6 : 0)), COL.pale, (0.22 + 0.15 * pul + (S.heartT > 0 ? 0.3 : 0)) * k); Q.star(r.core[0], r.core[1], r.unit * (1.2 + 0.6 * pul), 0.6 * k, COL.white); fgClose(c); }
@@ -884,6 +941,7 @@ const SCORPIO_BOSS = (() => {
     const T = Tz(), on = gpu(), UT = UTo(), me = S.me;
     const sParts = alOff() || !on ? null : [];   // (v446 AL: as the ground's: the meshes after the painter passes)
     if (S.inst) try { S.inst.drawFx(c, sParts); } catch (e) {}
+    { const G9 = HDG(); if (G9) { if (sParts && sParts.length) { const G = GLS(); if (G && glOn()) { sParts.sort((p, q) => p.z - q.z); c.save(); G.drawParts(c, sParts, { res: 0.9 }); c.restore(); } } G9.sky(c, viewOf()); return; } }
     if (!on) { drawSeal2d(c); return; }
     const Q = fgOpen(c), t = S.g.t;
     for (const p of S.pools) { const k = sstep(0, 0.5, p.t) * (p.used ? 1 - sstep(p.usedT, p.usedT + 0.6, p.t) : 1 - sstep(p.life - 1.2, p.life, p.t)); if (k < 0.01) continue; const px = sx(p.x), py = sy(p.y); Q.shafts(px, py - T * 5, px, py, T * p.r * 0.9, COL.cool, 0.35 * k, p.seed * 10);

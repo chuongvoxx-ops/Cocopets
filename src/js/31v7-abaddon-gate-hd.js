@@ -48,7 +48,7 @@ vec3 GO(float h){return ra(vec3(.022,.012,.004),vec3(.330,.150,.020),vec3(1.,.64
     /* low cloud with the moon in it: Q0 seed */
     fog: `vec2 s=vec2(Q.x*.173,Q.x*.317); vec4 n=tn(u*.13+s+vec2(T*.010,0.)),m=tn(u*.30+s.yx+(n.rb-.5)*.2-vec2(T*.016,0.)); float d=sm(1.,.15,r+(.5-m.r)*.7)*sm(.30,.70,n.r*.5+m.g*.5); c=vec4(mix(vec3(.10,.13,.34),vec3(.62,.68,1.),m.r)*d*.55,d*.50);`,
     /* what hangs in the open gate (a disc): Q0 how far the leaves have gone */
-    veil: `vec4 a=tn(vec2(u.x*.55,u.y*.14+T*.05)),b=tn(vec2(u.x*1.4+.3,u.y*.22+T*.10)); float w=sm(Q.x+.02,Q.x-.10,abs(u.x)),in1=sm(1.,.985,r)*w; float s=sm(.42,.75,a.r*.6+b.g*.45),ce=exp(-sq(u.x*1.7)); float f=(.18+.55*s*ce+.35*ce)*in1,ed=exp(-sq((abs(u.x)-Q.x)*22.))*sm(1.,.97,r); c=vec4(MO(.78)*f+vec3(1.)*ed*.9*(1.-Q.y),min(.8,f*.7+ed*.5));`,
+    veil: `vec4 a=tn(vec2(u.x*.55,u.y*.14+T*.05)),b=tn(vec2(u.x*1.4+.3,u.y*.22+T*.10)); float w=sm(Q.x+.06,Q.x*.35-.03,abs(u.x)),in1=sm(1.,.985,r)*w; float s=sm(.42,.75,a.r*.6+b.g*.45),ce=exp(-sq(u.x*1.7)); float f=(.18+.55*s*ce+.35*ce)*in1,ed=exp(-sq(u.x*(9.+6.*Q.y)))*sm(1.,.9,r); c=vec4(MO(.78)*f+vec3(1.)*ed*.9*(1.-Q.y),min(.8,f*.7+ed*.5));`,
     /* a glint: a point with four thin rays */
     glint: `float g=exp(-abs(u.x)*26.*(1.+2.*abs(u.y)))*exp(-abs(u.y)*3.)+exp(-abs(u.y)*26.*(1.+2.*abs(u.x)))*exp(-abs(u.x)*4.5)+exp(-r*r*60.); c=vec4(mix(hu(H,.8),vec3(1.),.5)*g*sm(1.,.7,r),g*.5);`,
     /* the water a wave has left on the floor, running off (x across, y 1 toward the wave): Q0 seed, Q1 its width over its depth */
