@@ -47,6 +47,7 @@ var RAZIEL_HD = (() => {
     return { f0: [base + 0.10 * Math.sin(t * 2.6) + fin * 0.8 + up + al * 0.35 + chL * 0.4, base + 0.07 * Math.sin(t * 1.7) + fin * 0.8 + up + al * 0.35 + chR * 0.4, chL, chR], f1: [0, 1 + fin * 0.7 + roar * 0.4 + 0.2 * Math.max(chL, chR), 0.25 * roar + 0.55 * Math.max(chL, chR) + 0.5 * fin + 0.10 * Math.sin(t * 1.15), dis > 0 ? dis : en < 1 ? 1 - ss(0.12, 0.92, en) : 0], flow: FLOW[k] * (1 - dis) * ss(0.7, 1, en) }; }
 
   let IDS = 0;
+  const BALL = [0, -0.8, 1.3, 8.0];   /* v667: (he always lies within this ball: it is not measured from every bone again, 30a2 pass) */
   function draw(c, X, Y, size, S, o) {
     o = o || {}; if (!on() || !S) return null; const RG = RAZIEL_GL, k = (S.evo || 1) >= 7 ? 3 : (S.evo || 1) >= 4 ? 2 : 1, q = size / RG.HEIGHT[k] * 10, inst = !o.still, lv = inst || q * dev(c) < 95 ? 1 : 0, gone = (S.dissolve || 0) > 0.985;
     try {
@@ -56,7 +57,7 @@ var RAZIEL_HD = (() => {
       const R = HDRZ.read(S, X, Y, size, O); if (!R) return null; if (o.pre) o.pre(R.N, R.out); const N = R.N, r = out(R.out, N, X, Y, q, S), alpha = o.alpha == null ? 1 : o.alpha, L = light(S, r);
       if (!o.noDraw && alpha > 0.004 && (!gone || o.more) && q > 0.5) { const d = dev(c) * (inst && typeof GQ !== 'undefined' ? GQ.animaK() : 1), span = Math.max(r.bb[2] - r.bb[0], r.bb[3] - r.bb[1]) * 1.12 / q, px = o.px ? Math.min(q * d, o.px) : Math.max(12, Math.min(q * d, (inst ? 1200 : 1800) / Math.max(1, span)));
         let it = gone ? [] : HDRZ.items(N, { lv, yaw: r.yaw, view: VIEW, f0: o.f0 || L.f0, f1: o.f1 || L.f1, flow: o.flow == null ? L.flow : o.flow, skip: o.skip, only: o.only }); if (o.more) it = (typeof o.more === 'function' ? o.more(N, r) : o.more).concat(it); if (!it.length) { if (o.into) o.into.on = 0; return r; }
-        const l = AF_ART.live(it, { px, pitch: PITCH, light: HDRZ.LIGHT, shadow: 0, ink: 0.6, inkFire: 1, t: (S.t || 0) % 600, sky: inst ? 0 : 1, ss: inst ? 1.6 : 2, relief: HDRZ.RELIEF, most: inst ? 0 : 2.4e6, wait: !inst, box: o.box || null, slot: inst && !o.into ? 'raziel ' + (S._hrId || (S._hrId = ++IDS)) : null, first: 1, flex: inst ? 1 : 0, into: o.into || null });
+        const l = AF_ART.live(it, { px, pitch: PITCH, light: HDRZ.LIGHT, shadow: 0, ink: 0.6, inkFire: 1, t: (S.t || 0) % 600, sky: inst ? 0 : 1, ss: inst ? 1.6 : 2, relief: HDRZ.RELIEF, most: inst ? 0 : 2.4e6, wait: !inst, box: o.box || null, slot: inst && !o.into ? 'raziel ' + (S._hrId || (S._hrId = ++IDS)) : null, first: 1, flex: inst ? 1 : 0, into: o.into || null, ball: inst ? BALL : null });
         if (!l) { if (inst) stats.fell++; return null; } const bb = [X - l.ax * q / l.k, Y - l.ay * q / l.k, X + (l.sw - l.ax) * q / l.k, Y + (l.sh - l.ay) * q / l.k]; if (o.into) { const t = o.into; t.sw = l.sw; t.sh = l.sh; t.bb = bb; t.on = 1; } else { c.save(); c.imageSmoothingEnabled = true; AF_ART.blit(c, l, X, Y, q, alpha); c.restore(); } if (!o.box) r.bb = bb; stats.W = l.sw; stats.H = l.sh; } else if (o.into) o.into.on = 0;
       stats.ms = stats.ms * 0.9 + (now() - t0) * 0.1; stats.n++; if (bad && now() - badAt > 20000) bad = 0; if (inst && !AF_ART.staged) AF_ART.pump(2); return r;
     } catch (e) { fail(e); return null; }
