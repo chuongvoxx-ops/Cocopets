@@ -138,7 +138,7 @@ const BAHA_MOVES = (() => {
   function rigBounds(size, S) { const R = rig(S, size), m = size * 0.04; BB.x0 = R.x0 - m; BB.y0 = R.y0 - m; BB.x1 = R.x1 + m; BB.y1 = R.y1 + m; return BB; }
   /* the model's anchor when it can draw, else the stand-in's (px from the ground point X, Y) */
   function anchor(S, name, size, out) { const G = GLB(); if (G && G.anchor && glUsable()) { try { if (G.anchor(name, size, S, out) !== false && out.x === out.x && out.y === out.y) return true; } catch (e) {} } return rigAnchor(S, name, size, out); }
-  /* v672 HD: where the RULES read him (his place in the view goes by his crest): always the old model's own crest, whatever body is drawn, so his places are what they were */
+  /* v674 HD: where the RULES read him (his place in the view goes by his crest): always the old model's own crest, whatever body is drawn, so his places are what they were */
   function anchorR(S, name, size, out) { const G = GLB(); if (G && G.anchor0 && glUsable()) { try { if (G.anchor0(name, size, S, out) !== false && out.x === out.x && out.y === out.y) return true; } catch (e) {} } return anchor(S, name, size, out); }
   function bounds(size, S) { const G = GLB(); if (G && G.bounds && glUsable()) { try { const b = G.bounds(size, S); if (b && isFinite(b.x0) && isFinite(b.y1)) return b; } catch (e) {} } return rigBounds(size, S); }
   /* the stand-in drawn (only where the GPU model cannot be: no WebGL, or the model not in the build): flat shapes from the rig, cheap */
@@ -170,7 +170,7 @@ const BAHA_MOVES = (() => {
     if (a) { const tl = o.tile > 0 ? o.tile : S.tile > 0 ? S.tile : 0, kk = tl > 0 ? size / tl : 0, now = S.t, dts = a.bhSzT != null ? max(0, min(0.1, now - a.bhSzT)) : 0; a.bhSzT = now;   /* (the fight's clock: the pose's own time) */
       if (kk > 0) { a.bhSzK = a.bhSzK > 0 ? a.bhSzK + (kk - a.bhSzK) * (1 - Math.exp(-dts * 5)) : kk; size = a.bhSzK * tl; } a.bhSz = size; }
     if (!a) { S.alpha = o.alpha == null ? 1 : o.alpha; S.face = o.flip ? -1 : 1; S.hd = o.flip ? PI - 0.88 * PI / 2 : 0.88 * PI / 2; if (o.tile) S.tile = o.tile; } else S.alpha = (o.alpha == null ? 1 : o.alpha) * (a.bh ? a.bh.veil : 1);
-    if (!a) try { if (typeof BAHAMUT_HD !== 'undefined' && BAHAMUT_HD && BAHAMUT_HD.on() && BAHAMUT_HD.stage(c, x, y, size, S, { flip: o.flip })) return true; } catch (e) {}   /* v672 HD: on a page he stands as his sheet shows him */
+    if (!a) try { if (typeof BAHAMUT_HD !== 'undefined' && BAHAMUT_HD && BAHAMUT_HD.on() && BAHAMUT_HD.stage(c, x, y, size, S, { flip: o.flip })) return true; } catch (e) {}   /* v674 HD: on a page he stands as his sheet shows him */
     const G = GLB(); if (G && glUsable()) { try { if (G.draw(c, x, y, size, S)) return true; } catch (e) { warnOnce('BAHA_GL.draw', e); } }
     try { drawProxy(c, x, y, size, S); } catch (e) { warnOnce('stand-in', e); } return true; }
   /* the preview (roster, loadout): the same master model through BAHA_GL.drawPreview when it has one, else the body at an idle pose */
@@ -180,7 +180,7 @@ const BAHA_MOVES = (() => {
   let NTH = 0;
   function create(H) {
     const X = H.X, me = H.me, g = H.g, T = H.T, S = H.S;
-    const WHO = 'bfight' + (++NTH); let gone = false; setTimeout(() => { try { const G = GLB(); if (G && !gone && G.warm) G.warm(WHO); } catch (e) {} }, 300);   /* v672 HD: the name this fight holds the new body under (BAHA_GL.warm / release) */
+    const WHO = 'bfight' + (++NTH); let gone = false; setTimeout(() => { try { const G = GLB(); if (G && !gone && G.warm) G.warm(WHO); } catch (e) {} }, 300);   /* v674 HD: the name this fight holds the new body under (BAHA_GL.warm / release) */
     const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
     const gpu = () => { try { const F = NMv(); return !noFx() && !!(F && F.FGFX && F.FGFX.usable()); } catch (e) { return false; } };
     const fgOpen = (c, pet) => { const F = NMv().FGFX; F.flush(c); return F.begin(c, pet || null); };
@@ -226,7 +226,7 @@ const BAHA_MOVES = (() => {
       try { r = H.hit(m, raw, { el: 'cosmic', bh: 1, big: !!(o && o.big), kb: m.boss ? 0 : (o && o.kb) || 0, stun: (o && o.stun) || 0, noCrit: !!(d && d.noCrit) || undefined }) || 0; } catch (e) { wn('hit', e); }
       if (ab) { ab.dealt += r; ab.blows++; } m.bhHitT = g.t; BAHA_DMG.note(kind, (a ? a.bhInst : 0) * 100000 + cast, idx, tid(m), raw, r, g.t); return r; }
     const FX = typeof BAHA_FX !== 'undefined' ? BAHA_FX.create({ X, g, T, sx, sy, me, lowFx, rmo, gpu, noFx, COL, CFG, rnd: () => rnd(), anW: (a, n, o) => anW(a, n, o) }) : null;
-    /* HD (v672): the powers of 31x4 while they can be drawn; the old pictures (20gf) wherever they cannot */
+    /* HD (v674): the powers of 31x4 while they can be drawn; the old pictures (20gf) wherever they cannot */
     let HX = null, hxT = 0; const hx = () => { if (HX === null && typeof BAHAMUT_FX !== 'undefined' && BAHAMUT_FX) { try { HX = BAHAMUT_FX.create(H2); } catch (e) { HX = false; wn('powers', e); } } return HX && !noFx() && hxT < 3 && HX.on() ? HX : null; };
     const fx = () => (noFx() ? null : hx() || FX || null);
     let released = true;
@@ -244,7 +244,7 @@ const BAHA_MOVES = (() => {
           vx: 0, vy: 0, sp: 0, sp0: 0, accS: 0, hd: a.side < 0 ? 0.9 : PI - 0.9, face: a.side < 0 ? 1 : -1, trS: 0, faceAt: null, fa: { x: 0, y: 0 }, wph: rnd(),
           T: Object.assign({}, DEF), C: Object.assign({}, DEF), X: { slashL: 0, slashR: 0, tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, wp: [0, 0, 0, 0, 0, 0], unfold: 0, dissolve: 0, rear: 0, flare: 0, twist: 0, tuckL: 0, tuckR: 0, tfan: 0, brace: 0, recoil: 0, shake: 0, flinch: 0, gust: 0, gx: 0, gy: 0, coil: 0, bow: 0, lunge: 0, windL: 0, windR: 0, pt: [0, 0, 0, 0, 0, 0] }, syT: 0, syP: 0, hur: 0, hold: 0, gV: -1, gK: 0, gOn: 0, vg: 0, ax: 0, ay: 0, lkT: 0, lkx: 0, lky: 0, lko: 0, veilH: 0, zHud: 0, env: null, td,
           aim: { x: 0, y: 0, on: 0 }, lk: null, lookT: 0, veil: 1, veilT: 0, veilW: 1, dealt: 0, blows: 0, casts: { cross: 0, bind: 0, sweep: 0, star: 0 }, last: null, fin5: 0, hit: new Set(), tg: [], sp8: new Float32Array(12), chainN: 0, pvx: 0, pvy: 0, pmx: null, pmy: null, readyT: { star: 0 } };
-        a.bhS = newPose(); a.bhS.big = 1; /* (v672 HD: in a fight the new body is drawn 1.6 times as large, 31x2; where he flies is still reckoned from BIG) */ a.bhInst = INST++; }
+        a.bhS = newPose(); a.bhS.big = 1; /* (v674 HD: in a fight the new body is drawn 1.6 times as large, 31x2; where he flies is still reckoned from BIG) */ a.bhInst = INST++; }
       return a.bh; }
     /* a joint of his in picture-plane world units (screen = sx(x), sy(y)): the model's anchor, else the stand-in's */
     const AO = { x: 0, y: 0, z: 0 };
@@ -258,7 +258,7 @@ const BAHA_MOVES = (() => {
       ab.vx += ddx; ab.vy += ddy; step(a, dt); return d; }
     function brake(a, dt) { const ab = a.bh, sp = hypot(ab.vx, ab.vy); if (sp > 1e-4) { const k = max(0, sp - CFG.move.dec * dt) / sp; ab.vx *= k; ab.vy *= k; } step(a, dt); }
     function step(a, dt) { const ab = a.bh, B = ab.body; B.x = a.x; B.y = a.y; const mx = ab.vx * dt, my = ab.vy * dt; let hit = false;
-      B.x += mx; B.y += my;   /* (v672 HD: he flies over rocks, walls and trees; they threw him sideways and back when each step went through moveEnt. His place is always by the pet or by his mark, so he cannot be lost) */
+      B.x += mx; B.y += my;   /* (v674 HD: he flies over rocks, walls and trees; they threw him sideways and back when each step went through moveEnt. His place is always by the pet or by his mark, so he cannot be lost) */
       if (hit && dt > 0) { ab.vx = lerp(ab.vx, (B.x - a.x) / dt, 0.8); ab.vy = lerp(ab.vy, (B.y - a.y) / dt, 0.8); }
       if (B.x === B.x && B.y === B.y) { a.x = B.x; a.y = B.y; } ab.sp = hypot(ab.vx, ab.vy); return hit; }
     function faceTo(a, x, y) { const ab = a.bh; ab.fa.x = x; ab.fa.y = y; ab.faceAt = ab.fa; }
@@ -587,7 +587,7 @@ const BAHA_MOVES = (() => {
 
     /* ================= drawing ================= */
     const hxDraw = (c, f) => { const h = hx(); if (!h) return false; try { h[f](c, list(), CR); } catch (e) { hxT++; wn('powers ' + f, e); } return true; };
-    /* v672 HD: Final Judgement has a stage of its own (31x7): while it stands nothing else of his is drawn. What lies on the floor lies under every warning (20g drawUnder) */
+    /* v674 HD: Final Judgement has a stage of its own (31x7): while it stands nothing else of his is drawn. What lies on the floor lies under every warning (20g drawUnder) */
     const staged = a => !!(UL && UL.staged && UL.staged(a)), stg = () => (UL && UL.stage ? UL.stage() : null); let laid = false;
     function drawUnder(c) { if (stg()) { UL.stageDraw(c, false); laid = true; return; } if (!hx() || ulOn()) return; drawGround(c); laid = true; }
     /* what of his powers lies on the floor now, for 20g layers(): add(x, y, how far to each side, how far up the screen), in tiles */

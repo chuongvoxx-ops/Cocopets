@@ -1,4 +1,4 @@
-/* ---------- HD (v672) · FINAL JUDGEMENT: how Bahamut and the eye move in it (the film: no picture here) ----------
+/* ---------- HD (v674) · FINAL JUDGEMENT: how Bahamut and the eye move in it (the film: no picture here) ----------
    One take: nothing is cut. The eye sinks from the land's own height to the plain's and looks up at him, comes in close on the light he gathers, is thrown back by the ray and further back by the blow, and
    climbs away as the land comes back. Every value is a curve without a corner.
    The rules (20ge: whom it strikes, where, when and how hard, UT) know nothing of this file, and their clock is the fight's: 6.0 s. While the film runs the fight is slowed so that those 6.0 s last 15.6

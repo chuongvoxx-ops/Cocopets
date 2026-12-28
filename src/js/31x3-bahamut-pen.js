@@ -1,4 +1,4 @@
-/* ---------- HD (v672) · WHAT THE THIRTEENTH IS DRAWN WITH: the matter and the light of Bahamut's powers (31x4) and of Final Judgement (31x5..) ----------
+/* ---------- HD (v674) · WHAT THE THIRTEENTH IS DRAWN WITH: the matter and the light of Bahamut's powers (31x4) and of Final Judgement (31x5..) ----------
    BAHAMUT_PEN, one program of its own in the kit's context (AF_ART), on the frame of RAZIEL_PEN, GABRIEL_PEN and BAHAMUT_PEN (31t3, 31u3, 31w3): the same way of gathering and laying down, its
    own pictures, every one of them new. A picture has a hue: 0 scarlet aether, 1 gold and molten stone, 2 the blue of his Star. After the user's word (28 December): lava, stone and metal rather than
    plain light; every edge clear; nothing dark laid under a light, so that it stands on snow as on basalt; what is a ball has currents in it that never rest.

@@ -1,4 +1,4 @@
-/* ---------- HD (v672) · BAHAMUT: the new body (31x1, HDBH) behind the old model's own door (02fc, BAHA_GL), as 31w2 is behind ASMODEUS_GL ----------
+/* ---------- HD (v674) · BAHAMUT: the new body (31x1, HDBH) behind the old model's own door (02fc, BAHA_GL), as 31w2 is behind ASMODEUS_GL ----------
    Everything that shows Bahamut asks BAHA_GL (the moves 20gd, AnimaArt, the Ascension); BAHA_GL asks BAHAMUT_HD first and draws the old model when that says no: no WebGL2 or a
    software rasteriser (unless window.__AF_GL = 1), fewer effects, window.__HD = 0, a lost context, a model not made yet.
    on()  ready(lv)  warm(who)  release(who)  jobs(who)  soon  keep  whole  as in 31w2

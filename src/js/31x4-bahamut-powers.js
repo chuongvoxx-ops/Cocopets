@@ -1,4 +1,4 @@
-/* ---------- HD (v672) · BAHAMUT'S POWERS after the user's sheet, every one of them new: lava, stone, gold and aether painted by 31x3 with the new body ----------
+/* ---------- HD (v674) · BAHAMUT'S POWERS after the user's sheet, every one of them new: lava, stone, gold and aether painted by 31x3 with the new body ----------
    20gd keeps every rule and calls the same events as before (cut, loose, xflash, wrapped, snap, bindPulse, front, sweepHit, flick, marks, impact, arrive); while BAHAMUT_FX.on() they come here and the
    old pictures (20gf) are not drawn at all.
      SCARLET CROSS   his two great blades draw their light through the air; two crescents of scarlet aether cut the ground open as they go; where they cross, the X is struck into the earth and lava stands in it

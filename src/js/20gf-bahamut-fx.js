@@ -84,7 +84,7 @@ void main() {
   vec3 V = vec3(0.0, 0.9325, 0.361), o = vec3(vS.x, vS.y * 0.361, -vS.y * 0.9325); float zc = uS.x, Rc = uS.y, rl = uS.z, far = max(max(Rc, uG.x), uG.z) + 2.5;
   /* outside the cloud's own outline on the screen nothing is marched */
   float up = -vS.y; if (abs(vS.x) > far || up > max((zc + rl * 1.8) * 0.94 + far * 0.36, uG.z * 1.6 + 1.2) || up < -far * 0.42 - 1.0) { gl_FragColor = vec4(0.0); return; }
-  float s = far * 1.02, jit = h3(vec3(gl_FragCoord.xy, 3.7)) /* (v672: grain, not lines) */, N = uQ.y; vec3 C = vec3(0.0); float A = 0.0; s -= jit * 0.24;
+  float s = far * 1.02, jit = h3(vec3(gl_FragCoord.xy, 3.7)) /* (v674: grain, not lines) */, N = uQ.y; vec3 C = vec3(0.0); float A = 0.0; s -= jit * 0.24;
   vec3 K = vec3(0.0, 0.0, zc - rl * 0.75);
   float him = uHim.w > 0.0 ? uHim.w * (1.0 - smoothstep(0.1, 1.5, length((vS - uHim.xy) / vec2(uHim.z * 1.25, uHim.z)))) : 0.0;   /* (his side of the blast thins first: he comes back through it) */
   for (int i = 0; i < 112; i++) { if (float(i) >= N || s < -far * 1.02 || A > 0.975) break; vec3 p = o + V * s; if (p.z < -0.6) { if (V.z * 1.0 > 0.0) break; }
