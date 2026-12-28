@@ -461,7 +461,11 @@ const CANCER_BOSS = (() => {
   const sx = x => S.X.sx(x), sy = y => S.X.sy(y), Tz = () => S.X.Tz();
   const hoverOf = () => Tz() * (TUNE.hover + (S.B.drop || 0) + (S.B.lift || 0));
   /* the ground: its shadow, the Reavers' paths, the fields, the reach of the requiem, the claw's crescent, the moonlight pockets */
+  /* v667 HD: with the new body its powers are drawn by ABADDON_GATE (31v7), every tell where it was; without it by the painter below. Never both */
+  const HG = () => { try { return typeof ABADDON_GATE !== 'undefined' && ABADDON_GATE && ABADDON_GATE.on() ? ABADDON_GATE : null; } catch (e) { return null; } }, HD = {};
+  const hgD = () => { HD.S = S; HD.TUNE = TUNE; HD.sx = sx; HD.sy = sy; HD.T = Tz(); HD.W = S.X.W(); HD.H = S.X.H(); HD.eclR = eclR; HD.eclFill = eclFill; return HD; };
   function drawGroundLayer(c) {
+    { const G = HG(); if (G) { if (S.t9 && S.mode === 'fight' && G.tide(c, hgD(), true)) return; if (!S.t9) { G.ground(c, hgD()); return; } } }
     const T = Tz(), B = S.B, on = gpu(), g = S.g, al0 = B.alpha;
     // the shadow of a floating god (soft, larger and fainter as it rises)
     { const k2 = 1 / (1 + (B.drop || 0) * 0.4); if (typeof shadeSprite === 'function') { c.globalAlpha = 0.38 * al0 * k2; blitSized(c, shadeSprite('#05030A'), sx(B.x) - T * 2.1 / k2, sy(B.y) - T * 0.7 / k2, T * 4.2 / k2, T * 1.4 / k2); c.globalAlpha = 1; } }
@@ -512,11 +516,11 @@ const CANCER_BOSS = (() => {
   }
   function drawBody(c, Pover) {
     const B = S.B, T = Tz(), X0 = sx(B.x), Y0 = sy(B.y) - hoverOf(), size = T * TUNE.size, al = B.alpha; if (!(al > 0.01)) return;
-    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.32 + 0.08 * Math.sin(B.at * 2)) * al; const gs = size * 0.55; blitSized(c, glowSprite(S.phase >= 3 ? COL.violet : COL.sap), X0 - gs, Y0 - size * 0.5 - gs, gs * 2, gs * 2); c.restore();
+    const G = HG(); if (!G) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.32 + 0.08 * Math.sin(B.at * 2)) * al; const gs = size * 0.55; blitSized(c, glowSprite(S.phase >= 3 ? COL.violet : COL.sap), X0 - gs, Y0 - size * 0.5 - gs, gs * 2, gs * 2); c.restore(); }
     if (S.m.flash > 0 && S.mode === 'fight') { /* (a blow: a breath of light over it, below) */ }
     const keep = B.abP; if (Pover) B.abP = Pover;
     c.save(); try { AnimaArt.draw(c, 'cancer', 3, X0, Y0, size, B.at, { inst: B, alpha: al, aura: false }); } finally { c.restore(); B.abP = keep; }
-    if (S.inst && B.abOut && B.abOut.r && gpu()) try { if (typeof S.inst.bodyLight === 'function') S.inst.bodyLight(c, B.abOut.r, Pover || B.abP || {}, al, B.at); else S.inst.drawBodyFx(c, B); } catch (e) {}
+    if (G) { try { G.light(c, hgD(), al); } catch (e) {} } else if (S.inst && B.abOut && B.abOut.r && gpu()) try { if (typeof S.inst.bodyLight === 'function') S.inst.bodyLight(c, B.abOut.r, Pover || B.abP || {}, al, B.at); else S.inst.drawBodyFx(c, B); } catch (e) {}
     if (S.m.flash > 0 && S.mode === 'fight') { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.22; const s2 = size * 0.4; blitSized(c, glowSprite('#FFFFFF'), X0 - s2, Y0 - size * 0.5 - s2, s2 * 2, s2 * 2); c.restore(); }
   }
   /* the sky: the hush of an eclipse or the Tide, the shell's panels, the blades, the fields' spheres, the Anima's own effects */
@@ -526,7 +530,8 @@ const CANCER_BOSS = (() => {
     if (S.t9) { const t = S.t9.t; dim = Math.max(dim, 0.6 * sstep(0, 0.6, t) * (1 - 0.35 * sstep(TUNE.t9Strike + 0.1, TUNE.t9Strike + 0.5, t)) * (1 - sstep(TUNE.t9Len - 1.4, TUNE.t9Len, t))); }   // (the hush holds through the blast: its light reads against the dark and is gone in a breath)
     const E = S.acts.find(A => A.kind === 'ecl'); if (E) dim = Math.max(dim, 0.26 * sstep(0, 0.5, E.t) * (1 - sstep(E.seal, E.seal + 0.25, E.t)));
     if (dim > 0.005) { c.save(); c.globalCompositeOperation = 'source-over'; const fx = sx(B.x), fy = sy(B.y) - hoverOf() - T * 2.6, gr = c.createRadialGradient(fx, fy, Math.min(W, Hh) * 0.12, fx, fy, Math.max(W, Hh) * 0.8); gr.addColorStop(0, `rgba(10,6,30,${dim * 0.6})`); gr.addColorStop(1, `rgba(4,2,16,${Math.min(0.92, dim * 1.4)})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
-    if (S.t9 && S.mode === 'fight') { drawT9(c); return; }
+    const G = HG(); if (S.t9 && S.mode === 'fight') { if (G && G.tide(c, hgD(), false, () => drawBody(c, null))) return; drawT9(c); return; }
+    if (G) { G.sky(c, hgD()); return; }
     const blades = [];
     if (on) { const Q = fgOpen(c);
       for (const s of S.slashes) slashSky(Q, s, T, blades);
