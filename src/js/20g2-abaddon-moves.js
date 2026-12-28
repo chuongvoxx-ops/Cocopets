@@ -106,6 +106,22 @@ const ABADDON_MOVES = (() => {
     return pz;
   }
 
+  /* v673: how his body travels, the Anima's and the boss's: q = the store's own springs. He leans into a start and swings past at a stop, his arms and wings stream behind him at speed, and as he brakes they
+     open like a sail; the head turns first and the body follows. vx, vy: tiles a second; yawT: where he would face; act: 0 free .. 1 in the middle of a power (which has the body then) */
+  function travel(S, vx, vy, yawT, act, dt) {
+    const q = S.tv || (S.tv = { lx: vx, ly: vy, ax: 0, ay: 0, f: 0, br: 0, s: 0, k: 1, b: 0, bv: 0, p: 0, pv: 0, y: yawT, yv: 0, h: 0, hv: 0 }); dt = Math.min(0.05, dt || 0); if (!(dt > 0)) return q;
+    const ex = r => 1 - Math.exp(-r * dt), lim = (v, m) => Math.max(-m, Math.min(m, v)), spr = (n, to, w, z) => { q[n + 'v'] += ((to - q[n]) * w * w - 2 * z * w * q[n + 'v']) * dt; q[n] += q[n + 'v'] * dt; }, sp = Math.hypot(vx, vy);
+    q.ax += (lim((vx - q.lx) / dt, 40) - q.ax) * ex(12); q.ay += (lim((vy - q.ly) / dt, 40) - q.ay) * ex(12); q.lx = vx; q.ly = vy; q.k += (1 - 0.65 * act - q.k) * ex(5);
+    const slow = sp > 0.3 ? -(q.ax * vx + q.ay * vy) / sp : 0, br = Math.max(0, Math.min(1, slow / 7)); q.f += (sstep(0.8, 4.6, sp) - q.f) * ex(3.4); q.br += (br - q.br) * ex(br > q.br ? 9 : 2.6); q.s += (lim(vx / 4, 1) - q.s) * ex(4);
+    spr('b', lim(-vx * 0.058 - q.ax * 0.014, 0.38) * q.k, 6.2, 0.46); spr('p', lim(vy * 0.046 + q.ay * 0.011, 0.22) * q.k, 5.6, 0.5); spr('y', yawT, 4.0, 0.74); spr('h', lim((yawT - q.y) * 1.5, 0.55), 7, 0.7); return q;
+  }
+  /* what that does to a pose that is already eased */
+  function carried(P, q) {
+    const f = q.f * q.k, br = q.br * q.k; P.bank = q.b + (P.roll || 0); P.pitch = (P.pitch || 0) + q.p; P.yaw = q.y; P.look = [q.h, 0];
+    P.fold = Math.max(P.fold || 0, 0.20 * f); P.spread = (P.spread || 0) + 0.42 * br - 0.16 * f; P.tenUp = (P.tenUp || 0) + 0.35 * br; P.live = (P.live == null ? 1 : P.live) * (1 - 0.25 * f);
+    P.arm = P.arm.map((A, i) => { const g = i ? 1 : -1; return Object.assign({}, A, { swing: (A.swing || 0) - 0.42 * f + 0.34 * br + g * 0.16 * q.s * q.k, raise: (A.raise || 0) + 0.10 * f + 0.30 * br - g * 0.10 * q.s * q.k, ext: (A.ext == null ? 0.2 : A.ext) + 0.28 * f, claw: (A.claw || 0) + 0.20 * f - 0.42 * br, pinch: (A.pinch || 0) + 0.15 * f - 0.2 * br }); }); return P;
+  }
+
   function create(H) {
     const X = H.X, me = H.me, g = H.g, T = H.T, ST = H.ST, S = H.S;
     const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
@@ -144,16 +160,26 @@ const ABADDON_MOVES = (() => {
       for (const m of tg) { const nb = tg.filter(q => Math.hypot(q.x - m.x, q.y - m.y) < rr); if (nb.length > bn) { bn = nb.length; best = nb; } }
       return { x: best.reduce((s, m) => s + m.x, 0) / best.length, y: best.reduce((s, m) => s + m.y, 0) / best.length, n: best.length, m: best[0] };
     }
-    /* ---- moving: it hovers behind the pet with heavy, deliberate acceleration, drifting toward a power's target ---- */
+    /* ---- moving (v673): he floats, so nothing on the ground holds him. He used to be put on the nearest free spot (walkPoint) each frame he touched a rock or a wall: up to a third of a tile aside and back again,
+       sixty times a second. Now he passes over what is in his way and rises a little for it, goes to a place beside the pet that is open (`slot`), keeps up with a running pet without a rubber band (its own speed is
+       added to his), and his speed itself is eased twice, so he never starts or stops with a jerk ---- */
+    const SLOT = [[1.55, -1.75], [1.95, -0.65], [0.7, -2.15], [-1.55, -1.75], [-1.95, -0.65]];
+    const open = (x, y) => !X.blocked || !X.blocked(x, y, 0.45, 0);
     function guard(a, dt, aim) {
-      const ab = a.ab, side = a.side || -1, dp = Math.hypot(me.x - a.x, me.y - a.y);
-      if (dp > 13) { const p = X.walkPoint(me.x + side * 1.5, me.y - 1.8, { r: 0.4, mv: 0, x: me.x, y: me.y }); a.x = p.x; a.y = p.y; a.vx = a.vy = 0; VX.sparks(a.x, a.y, COL.ice, 10, 4); return; }
-      let tx = me.x + side * 1.55 + (me.vx || 0) * 0.35, ty = me.y - 1.75 + (me.vy || 0) * 0.35;
+      const ab = a.ab, side = a.side || -1, dp = Math.hypot(me.x - a.x, me.y - a.y), ex = r => 1 - Math.exp(-r * dt);
+      if (dp > 13) { const p = X.walkPoint(me.x + side * 1.5, me.y - 1.8, { r: 0.4, mv: 0, x: me.x, y: me.y }); a.x = p.x; a.y = p.y; a.vx = a.vy = ab.wx = ab.wy = 0; VX.sparks(a.x, a.y, COL.ice, 10, 4); return; }
+      ab.clk = (ab.clk || 0) + dt; ab.pvx = (ab.pvx || 0) + ((me.vx || 0) - (ab.pvx || 0)) * ex(6); ab.pvy = (ab.pvy || 0) + ((me.vy || 0) - (ab.pvy || 0)) * ex(6);
+      const at = (q, o) => { o.x = me.x + side * SLOT[q][0] + ab.pvx * 0.12; o.y = me.y + SLOT[q][1] + ab.pvy * 0.12; return o; }, O = ab.goal || (ab.goal = { x: 0, y: 0 });
+      ab.slot = ab.slot | 0; ab.look = (ab.look || 0) - dt;
+      if (ab.look <= 0) { const st = 0.15; ab.look = st; const free = q => { at(q, O); return open(O.x, O.y); }; ab.shut = free(ab.slot) ? 0 : (ab.shut || 0) + st; ab.home = ab.slot && free(0) ? (ab.home || 0) + st : 0;
+        if (ab.home > 0.9) { ab.slot = 0; ab.home = ab.shut = 0; } else if (ab.shut > 0.3) { ab.shut = 0; for (let q = 0; q < SLOT.length; q++) if (q !== ab.slot && free(q)) { ab.slot = q; break; } } }
+      at(ab.slot, O); let tx = O.x + 0.15 * Math.sin(ab.clk * 0.62), ty = O.y + 0.09 * Math.sin(ab.clk * 0.93 + 1);
       if (aim) { tx = lerp(tx, aim.x, 0.3); ty = Math.min(me.y - 0.9, lerp(ty, aim.y - 1.2, 0.25)); }
-      const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy), want = Math.min(3.4 * (dp > 5 ? 1.8 : 1), d * 1.6), acc = Math.min(1, dt * 1.6);
-      a.vx = (a.vx || 0) + ((d > 0.05 ? dx / d * want : 0) - (a.vx || 0)) * acc; a.vy = (a.vy || 0) + ((d > 0.05 ? dy / d * want : 0) - (a.vy || 0)) * acc;
-      const nx = a.x + a.vx * dt, ny = a.y + a.vy * dt, p = X.walkPoint(nx, ny, { r: 0.4, mv: 0, x: a.x, y: a.y }); a.x = p.x; a.y = p.y;
-      if (Math.abs(a.vx) > 0.4) a.face = a.vx > 0 ? 1 : -1;
+      const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy), pv = Math.hypot(ab.pvx, ab.pvy), want = Math.min(3.3 + 0.9 * Math.max(0, dp - 3) + 0.4 * pv, d * 1.7), k = d > 1e-3 ? want / d : 0;
+      const e1 = ex(10), e2 = ex(5); ab.wx = (ab.wx || 0) + (dx * k + ab.pvx * 0.85 - (ab.wx || 0)) * e1; ab.wy = (ab.wy || 0) + (dy * k + ab.pvy * 0.85 - (ab.wy || 0)) * e1;
+      a.vx = (a.vx || 0) + (ab.wx - (a.vx || 0)) * e2; a.vy = (a.vy || 0) + (ab.wy - (a.vy || 0)) * e2; a.x += a.vx * dt; a.y += a.vy * dt;
+      const up = open(a.x, a.y) && open(a.x + a.vx * 0.3, a.y + a.vy * 0.3) ? 0 : 1; ab.over = (ab.over || 0) + (up - (ab.over || 0)) * ex(up ? 5 : 2);
+      if (Math.abs(a.vx) > 0.6) a.face = a.vx > 0 ? 1 : -1;
     }
     /* ---- the powers ---- */
     function start(a, kind, o) {
@@ -267,12 +293,11 @@ const ABADDON_MOVES = (() => {
       if (ab.stag > 0) { ab.stag = Math.max(0, ab.stag - dt * 3); tg.stagger = Math.sin(ab.stag * Math.PI) * 0.8; tg.pitch -= 0.08 * Math.sin(ab.stag * Math.PI); }
       ab.charge = Math.max(0, (ab.charge || 0) - dt * 0.15);
       const pz = easePose(ab, tg, dt);
-      // the body's motion: banking into its drift, leaning, the tendrils' springs
-      const vx = a.vx || 0, vy = a.vy || 0; ab.ax = lerp(ab.ax, (vx - (ab.lvx || 0)) / Math.max(dt, 1e-3), 0.3); ab.ay = lerp(ab.ay, (vy - (ab.lvy || 0)) / Math.max(dt, 1e-3), 0.3); ab.lvx = vx; ab.lvy = vy;
-      const foe = A && A.x != null ? A : A && A.m ? A.m : null, yawT = foe ? Math.max(-0.6, Math.min(0.6, -Math.atan2(foe.x - a.x, Math.max(0.4, foe.y - a.y)))) : -(a.face || 1) * 0.1;
-      ab.yaw = lerp(ab.yaw || 0, yawT, Math.min(1, dt * 2.5));
-      if (typeof ABADDON_GL !== 'undefined') ABADDON_GL.springs(a, k === 3 ? 8 : k === 2 ? 6 : 4, ab.ax, ab.ay, dt);
-      a.abP = Object.assign(base, pz, { arm: pz.arms, yaw: ab.yaw, bank: Math.max(-0.22, Math.min(0.22, -vx * 0.05)) + (pz.roll || 0), pitch: pz.pitch + Math.max(-0.12, Math.min(0.12, vy * 0.03)), k, t: a.at || 0, look: [0, 0] });
+      // the body's motion (v673): `travel`
+      const foe = A && A.x != null ? A : A && A.m ? A.m : null, t = a.at || 0, vx = a.vx || 0, vy = a.vy || 0, yawT = foe ? Math.max(-0.6, Math.min(0.6, -Math.atan2(foe.x - a.x, Math.max(0.4, foe.y - a.y)))) : Math.max(-0.55, Math.min(0.55, -vx * 0.13)) - (a.face || 1) * 0.08 + 0.07 * Math.sin(t * 0.41);
+      const q = travel(ab, vx, vy, yawT, A ? 1 : 0, dt); ab.yaw = q.y;
+      if (typeof ABADDON_GL !== 'undefined') ABADDON_GL.springs(a, k === 3 ? 8 : k === 2 ? 6 : 4, q.ax, q.ay, dt);
+      a.abP = carried(Object.assign(base, pz, { arm: pz.arms, k, t }), q); a.abP.lift = (pz.lift || 0) + 0.75 * (ab.over || 0);
     }
     /* ---- The Ninth Tide ---- */
     function fin(a) {
@@ -612,6 +637,6 @@ const ABADDON_MOVES = (() => {
       if (kind === 'swipe' && !m) return false; start(a, kind, kind === 'swipe' ? { m } : kind === 'tide' || kind === 'reavers' ? { x: c.x, y: c.y } : null); return true; }
     return { /* v669 HD */ warm() { if (typeof ABADDON_GL !== 'undefined' && !gone) ABADDON_GL.warm(WHO); }, hd: () => !!HFX(), staged, floor, covers: () => (STG ? ABADDON_SEA.covers(STG.X) : 0), skyLit: () => lit(), drawUnder, camFocus, tick, fin, cast, choose /* v435 AN */, update, stop, inK, outK, descent, entrance, drawGround, drawFx, drawBodyFx, drawCine, drawTide9 /* v420 AP */, bodyLight /* v420 AP */, CFG, get shield() { return sh; }, get seal() { return seal; }, get t9() { return T9; }, get fx() { return FX; }, get lifted() { return lifted; } };
   }
-  return { create, CFG, poseFor /* v420 AP */, easePose /* v420 AP */ };
+  return { create, CFG, poseFor /* v420 AP */, easePose /* v420 AP */, travel, carried /* v673 */ };
 })();
 if (typeof self !== 'undefined') self.ABADDON_MOVES = ABADDON_MOVES;
