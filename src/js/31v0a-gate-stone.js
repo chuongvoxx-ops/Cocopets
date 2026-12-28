@@ -3,6 +3,7 @@
      GATE_STONE.GLSL   for a picture painted once (31v0 still): gstone(p, jd, s) one slab at p (tiles), jd tiles inside its joint, s 0 .. 1 its own number -> Gs { h its height, on 1 stone 0 joint, bev 0 at the edge .. 1, crk cracks, pit }:
                        ragged edges with chips out of them, a bevel, hairline cracks, pits, a skin; gtone(...) its colour: dark, body, worn edge, dust in the hollows, joint. glight(...) the light on it: low from the upper left, so that every edge shows
      GATE_STONE.set(o) things in the round laid into a floor's picture, once, behind the loading screen: o = { shot(items, px, pitch, shadow) -> { cv, ax, ay, k }, models: { name: [n => mesh, how many kinds, pitch] } }
+         steps(f, get)   the work of f (which puts, wakes and lights through do(...)) as short jobs, one after another, for the loading screen; get() -> the picture's context when they run
          put(c, list, px, x0, y0)   list: [name, kind, x, y (its foot, tiles), size, mirrored, alpha] from the back to the front, c the picture, whose corner is x0, y0        done() lets their pictures go
    Nothing here is drawn in play: it is all in the floor's one picture. ---------- */
 var GATE_STONE = (() => {
@@ -21,9 +22,11 @@ vec3 gtone(vec2 p,Gs g,float s,vec3 a,vec3 b,vec3 w,vec3 d,vec3 jt){float n1=gf(
 /* n's light: a key low from the upper left, a cool sky; k how strongly */
 float gkey(vec3 n){return max(0.,dot(n,normalize(vec3(-.62,-.50,.60))));}
 `;
-  function set(o) { const P = new Map(); let why = ''; const pic = (n, v, k) => { const key = n + v + '@' + k; let p = P.get(key); if (p !== undefined) return p; p = null; const m = o.models[n]; try { p = o.shot([{ g: m[0](v), f: [1, 1, 0, 0, 0, 0, 0, 0] }], k, m[2] == null ? 46 : m[2], m[3] == null ? 1 : m[3]); } catch (e) { why = n + ': ' + (e && e.message || e); } P.set(key, p); return p; };
-    function put(c, L, px, x0, y0) { c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; for (const [n, v, x, y, s, fl, al] of L) { const m = o.models[n]; if (!m) continue; const S = s || 1, K = Math.max(24, Math.round(px * S / 8) * 8), p = pic(n, v % m[1], K); if (!p) continue; const z = px * S / p.k; c.globalAlpha = al == null ? 1 : al; c.save(); c.translate((x - x0) * px, (y - y0) * px); if (fl) c.scale(-1, 1); c.drawImage(p.cv, -p.ax * z, -p.ay * z, p.cv.width * z, p.cv.height * z); c.restore(); } c.restore(); }
+  function set(o) { const P = new Map(); let why = '', Q = null, GET = null; const pic = (n, v, k) => { const key = n + v + '@' + k; let p = P.get(key); if (p !== undefined) return p; p = null; const m = o.models[n]; try { p = o.shot([{ g: m[0](v), f: [1, 1, 0, 0, 0, 0, 0, 0] }], k, m[2] == null ? 46 : m[2], m[3] == null ? 1 : m[3]); } catch (e) { why = n + ': ' + (e && e.message || e); } P.set(key, p); return p; };
+    /* work asked for while steps() listens is written down, not done */ const later = f => { if (Q) Q.push(() => f(GET())); return !!Q; };
+    const steps = (f, get) => { const q = (Q = []); try { f(); } finally { Q = null; } return q.map(j => () => { GET = get; try { j(); } finally { GET = null; } }); };
+    function put(c, L, px, x0, y0) { if (Q) { for (let i = 0; i < L.length; i += 3) { const l = L.slice(i, i + 3); later(k => put(k, l, px, x0, y0)); } return; } c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; for (const [n, v, x, y, s, fl, al] of L) { const m = o.models[n]; if (!m) continue; const S = s || 1, K = Math.max(24, Math.round(px * S / 8) * 8), p = pic(n, v % m[1], K); if (!p) continue; const z = px * S / p.k; c.globalAlpha = al == null ? 1 : al; c.save(); c.translate((x - x0) * px, (y - y0) * px); if (fl) c.scale(-1, 1); c.drawImage(p.cv, -p.ax * z, -p.ay * z, p.cv.width * z, p.cv.height * z); c.restore(); } c.restore(); }
     const done = () => { P.forEach(p => { if (p) p.cv.width = p.cv.height = 1; }); P.clear(); };
-    return { put, done, pic, get why() { return why; }, get n() { return P.size; } }; }
+    return { put, done, pic, steps, later, get why() { return why; }, get n() { return P.size; } }; }
   return { GLSL, set };
 })();
