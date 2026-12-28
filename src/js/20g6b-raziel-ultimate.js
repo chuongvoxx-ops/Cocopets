@@ -201,7 +201,7 @@ const RAZIEL_ULT = (() => {
       const S = poseOf(a); if (S) pose(J, S, t);
       // phase events
       if (t < UT.p1 && Math.random() < dtReal * 8 && !calm) X.shake(1 + t, 0.08);
-      if (cross(UT.roar)) { if (!calm) X.shake(12, 0.6); snd('crash'); J.ev.roar = 1; if (!gpu()) X.ring(a.x, a.y, 0.4, 5, 0.6, COL.fire, 0.3); }
+      if (cross(UT.roar)) { if (!calm) X.shake(12, 0.6); snd('crash'); J.ev.roar = 1; if (!gpu() && !STG) X.ring(a.x, a.y, 0.4, 5, 0.6, COL.fire, 0.3); }
       if (cross(UT.p1)) { snd('whoosh'); }
       if (cross(UT.p2 - 0.2) && !sg) { snd('hum'); X.shake(6, 0.4); }
       if (cross(UT.p3)) { snd('whoosh'); snd('crash'); if (!calm) X.shake(10, 0.5); }
@@ -238,12 +238,12 @@ const RAZIEL_ULT = (() => {
     }
     function burstAt(J, x, y, big, t) { const b = BUR[J.nb % BUR.length]; J.nb++; b.t0 = t; b.x = x; b.y = y; b.big = big; const a = J.a, P = pw(a); if (STG) RAZIEL_BOOK.burst(STG.X, x, y, big);
       for (const m of H.living()) { if (Math.hypot(m.x - x, m.y - y) > CFG.burstR * big + m.r) continue; fireHit(a, m, P * CFG.burst * 0.5, { noShock: true }); iceHit(a, m, P * CFG.burst * 0.5, { noShock: true }); shock(a, m, x, y, 1); }
-      if (!(STG && STG.X.calm)) X.shake(5 * big, 0.25); if (Math.random() < 0.6) snd('thud'); if (!gpu()) { X.ring(x, y, 0.3, 1.8 * big, 0.4, COL.cyan, 0.2); X.ring(x, y, 0.3, 1.4 * big, 0.35, COL.fire, 0.2); } }
+      if (!(STG && STG.X.calm)) X.shake(5 * big, 0.25); if (Math.random() < 0.6) snd('thud'); if (!gpu() && !STG) { X.ring(x, y, 0.3, 1.8 * big, 0.4, COL.cyan, 0.2); X.ring(x, y, 0.3, 1.4 * big, 0.35, COL.fire, 0.2); } }
     function mainHit(J) { const a = J.a, P = pw(a), C = CFG.ult, R = C.r[J.k - 1]; let n = 0;
       for (const m of H.living()) { const d = Math.hypot(m.x - J.tx, m.y - J.ty); if (d > R + m.r) continue; const core = d < C.core + m.r, k = C.k1 * (1 - 0.45 * cl(d / R)) + (core ? C.kc : 0);
         fireHit(a, m, P * k * 0.5, { big: true, noCrit: true, noShock: true, kb: core ? C.kb : C.kb * 0.6 }); iceHit(a, m, P * k * 0.5, { big: true, noCrit: true, noShock: true, freeze: C.freeze }); if (core) shock(a, m, J.tx, J.ty, C.ks); n++; }
       J.n1 = n; if (!STG) X.flash(0.28, '#FFF4E8'); if (!STG) X.shake(28, 0.9); else if (!STG.X.calm) X.shake(19, 0.8);   /* v664 HD: (its white is the stage's own) */ snd('crash'); X.after && X.after(0.2, () => snd('fanfare')); X.light && X.light(J.tx, J.ty, 12, 1.2); g.hitStop = Math.max(g.hitStop || 0, 0.09);
-      if (!gpu()) { X.boom(J.tx, J.ty, 5, '#FF6A1A', '#FFE7B0', { n: 40, shake: 0, smoke: 8 }); X.ring(J.tx, J.ty, 0.5, R, 0.8, COL.cyan, 0.4); X.ring(J.tx, J.ty, 0.5, R * 0.8, 0.7, COL.fire, 0.4); } }
+      if (!gpu() && !STG) { X.boom(J.tx, J.ty, 5, '#FF6A1A', '#FFE7B0', { n: 40, shake: 0, smoke: 8 }); X.ring(J.tx, J.ty, 0.5, R, 0.8, COL.cyan, 0.4); X.ring(J.tx, J.ty, 0.5, R * 0.8, 0.7, COL.fire, 0.4); } }
     function det(J, i) { const an = J.seed + i * 2.1, rr = 2.6, x = J.tx + Math.cos(an) * rr, y = J.ty + Math.sin(an) * rr * 0.75, a = J.a, P = pw(a);
       for (const m of H.living()) { if (Math.hypot(m.x - x, m.y - y) > CFG.ult.dR + m.r) continue; (i % 2 ? iceHit : fireHit)(a, m, P * CFG.ult.kd, { noShock: true }); }   // (no per-monster Thermal Shock here: the detonation is one; the main impact's shock has just landed)
       const b = BUR[J.nb % BUR.length]; J.nb++; b.t0 = J.t; b.x = x; b.y = y; b.big = 1.4; if (STG) RAZIEL_BOOK.burst(STG.X, x, y, 1.4); if (!(STG && STG.X.calm)) X.shake(12, 0.35); snd(i === 1 ? 'crash' : 'thud'); }

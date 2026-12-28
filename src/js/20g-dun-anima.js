@@ -50,6 +50,7 @@ const DunAnima = (() => {
     const proxy = m => !!(m.fobj && m.forward);
     const living = () => mons.filter(m => !m.dead && !m.under && !m.falling && !proxy(m));
     const near = (x, y, r) => living().filter(m => Math.hypot(m.x - x, m.y - y) < r + m.r).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y));
+    const rzNew = id => id === 'gemini' && typeof RAZIEL_FX !== 'undefined' && RAZIEL_FX && RAZIEL_FX.on();   /* v669: Raziel's new effects (31t4) play: none of the old ones round him */
     const hit = (m, d, o) => { if (proxy(m)) return 0; const r = X.hitMon(m, d, Object.assign({ src: 'anima' }, o || {})); if (m.dead && !m.boss && Math.random() < 0.3) { const a = S.list.find(b => b.st === 'fight'); if (a) emote(a, Math.random() < 0.5 ? 'star' : 'note'); } return r; };
     /* far-off monsters fester but are never killed by it: they're left weakened for when the pet arrives */
     const fester = (m, d, o) => { const room = m.hp - m.maxhp * 0.2; if (room > 0) hit(m, Math.min(d, room), o); };
@@ -433,7 +434,7 @@ const DunAnima = (() => {
       for (let i = S.q.length - 1; i >= 0; i--) if ((S.q[i].t -= dtReal) <= 0) { const f = S.q[i].f; S.q.splice(i, 1); f(); }
       if (!S.used && S.gauge < 1 && me.hp < ST().hp * 0.25 && !me.dead) { S.gauge = 1; X.sfx.chirp(); X.banner('Critical! Anima ready!', 'Tap the sigil to summon', ANIMAS[kit.main.id].glow, 1.8); }
       S.bulwark = 0; S.balance = 0; S.liberate = 0; if (S.dome > 0) S.dome -= dt;
-      if (S.circle) { const Cc = S.circle; Cc.t += dtReal; if (Cc.t < Cc.life - 0.4 && Math.random() < dtReal * 26) { const an = Math.random() * TAU, R = 1.5 + Math.random() * 0.2; X.part({ kind: 'star', x: me.x + Math.cos(an) * R, y: me.y + 0.1 + Math.sin(an) * R * 0.42, vx: 0, vy: -1.6 - Math.random() * 1.6, life: 0.7, max: 0.7, size: 2 + Math.random() * 2, color: Math.random() < 0.5 ? Cc.A.glow : '#FFFFFF' }); } if (Cc.t >= Cc.life) S.circle = null; }
+      if (S.circle) { const Cc = S.circle; Cc.t += dtReal; if (Cc.t < Cc.life - 0.4 && Math.random() < dtReal * 26 && !rzNew(Cc.id)) { const an = Math.random() * TAU, R = 1.5 + Math.random() * 0.2; X.part({ kind: 'star', x: me.x + Math.cos(an) * R, y: me.y + 0.1 + Math.sin(an) * R * 0.42, vx: 0, vy: -1.6 - Math.random() * 1.6, life: 0.7, max: 0.7, size: 2 + Math.random() * 2, color: Math.random() < 0.5 ? Cc.A.glow : '#FFFFFF' }); } if (Cc.t >= Cc.life) S.circle = null; }
       if (S.judg) stepJudgement(dtReal);
       if (S.cine) {
         const C = S.cine; C.t += dtReal; g.cineT = Math.max(0, C.dur - C.t); me.inv = Math.max(me.inv, 0.3);
@@ -449,8 +450,8 @@ const DunAnima = (() => {
         if (a.st === 'fight') { a.life -= dt; const c0 = a.cd, c2 = a.cd2, c3 = a.cd3, dsh = !!a.dash; if (B[a.id]) B[a.id].tick(a, dt); noticeStrike(a, c0, c2, c3, dsh); if (a.life <= 0) { a.st = 'awaken'; a.aw = 0; a.dash = null; emote(a, 'anger', true); } }
         else if (a.st === 'awaken') {
           a.aw += dt; if (!a.hold) heel(a, dt);   // (v426 BL: a.hold - Belial stands planted for its finale)
-          if (a.aw < 0.7 && Math.random() < 0.5) X.part({ kind: 'star', x: a.x + (Math.random() - 0.5) * 2, y: a.y - Math.random() * 2, vx: 0, vy: -1.5, life: 0.5, max: 0.5, size: 3, color: a.A.glow });
-          if (a.aw >= 0.25 && !a.awakened) { a.awakened = true; X.part({ kind: 'flare', x: a.x, y: a.y - 0.9, vx: 0, vy: 0, life: 0.7, max: 0.7, size: 6, color: a.A.color }); X.ring(a.x, a.y, 0.4, 3.5, 0.5, a.A.glow, 0.3); X.sfx.sparkle(); }
+          if (a.aw < 0.7 && Math.random() < 0.5 && !rzNew(a.id)) X.part({ kind: 'star', x: a.x + (Math.random() - 0.5) * 2, y: a.y - Math.random() * 2, vx: 0, vy: -1.5, life: 0.5, max: 0.5, size: 3, color: a.A.glow });
+          if (a.aw >= 0.25 && !a.awakened) { a.awakened = true; if (!rzNew(a.id)) { X.part({ kind: 'flare', x: a.x, y: a.y - 0.9, vx: 0, vy: 0, life: 0.7, max: 0.7, size: 6, color: a.A.color }); X.ring(a.x, a.y, 0.4, 3.5, 0.5, a.A.glow, 0.3); } X.sfx.sparkle(); }
           if (a.aw >= 0.7 && !a.finDone) { a.finDone = true; const other = S.list.find(b => b !== a && b.st === 'awaken');
             if (kit.resonance && other && !S.resDone && !other.finDone /* v435 AN: never a second finale for one that has already had its own */) {   // a pair: two banners, then the two attack as one
               S.resDone = true; other.finDone = true; const main = S.list[0] === other ? other : a, sec = main === a ? other : a, R = kit.resonance;
@@ -499,7 +500,7 @@ const DunAnima = (() => {
       const hover = Tz * ((GROUNDED[loco] || (BH && a.id === 'ophiuchus') /* BH: the model hovers by its pose's z */ || (MI && a.id === 'leo') /* v613 MI: it stands on its four legs; leaps lift it by its pose's z */ || (RZ && a.id === 'gemini') /* v464 RZ-A: it stands on its four legs (the model lifts itself when it flies) */ || (GB && a.id === 'virgo') /* v475 GA: the model flies by its pose's fly */ || (LV && a.id === 'pisces') /* v549 LV: the whale hovers by its pose */ || (JR && a.id === 'aquarius') /* v495 JA: the serpent places itself by S.fly and S.path */ ? 0.02 : loco === 'fly' ? 0.55 : 0.32) + (a.dropZ || 0)), sh = 1 - Math.min(1, (a.dropZ || 0) / 6);
       const lvW = LV && a.id === 'pisces' ? 2.4 : 1;   // (v549 LV: the whale is long: a long, soft shadow and less of the glow)
       if (!(SM && a.id === 'aries' && SAMAEL_GL.hd) && !(RZ && a.id === 'gemini' && RAZIEL_GL.hd) && !(GB && a.id === 'virgo' && GABRIEL_GL.hd)) /* v646 HD: Samael's soft shadows are his own (20g4 drawGround); v665: Raziel's too (31t4 ground); v666: Gabriel's (31u4) */ { c.save(); c.globalAlpha = 0.35 * a.alpha * sh / lvW * 1.4; c.fillStyle = '#000'; c.beginPath(); c.ellipse(X0, Y0 + Tz * 0.12, size * 0.32 * lvW * (0.5 + 0.5 * sh), size * 0.08 * (0.5 + 0.5 * sh), 0, 0, TAU); c.fill(); c.restore(); }
-      if (!(MI && a.id === 'leo' && MI.glBody && MI.glBody()) && !(BH && a.id === 'ophiuchus') /* BH: no summon glow over his black armour */) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.45 + (aw ? 0.35 : 0) + 0.1 * Math.sin(a.t * 4)) * a.alpha / (lvW > 1 ? 3 : 1); const gs = size * (aw ? 1.1 : 0.85); blitSized(c, glowSprite(a.A.glow), X0 - gs, Y0 - hover - size * 0.45 - gs, gs * 2, gs * 2); c.restore(); }   // v614 MI: no summon glow under Michael's GL body (it hazed the pearl and gold)
+      if (!(MI && a.id === 'leo' && MI.glBody && MI.glBody()) && !(BH && a.id === 'ophiuchus') /* BH: no summon glow over his black armour */ && !rzNew(a.id)) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.45 + (aw ? 0.35 : 0) + 0.1 * Math.sin(a.t * 4)) * a.alpha / (lvW > 1 ? 3 : 1); const gs = size * (aw ? 1.1 : 0.85); blitSized(c, glowSprite(a.A.glow), X0 - gs, Y0 - hover - size * 0.45 - gs, gs * 2, gs * 2); c.restore(); }   // v614 MI: no summon glow under Michael's GL body (it hazed the pearl and gold)
       const is3d = a.id === 'ophiuchus' || (typeof Anima3D !== 'undefined' && Anima3D.has(a.id)), tk = is3d ? 1 : Math.max(0.16, Math.abs(a.fk == null ? 1 : a.fk)), fy = Y0 - hover;
       c.save(); if (tk < 0.999) { c.translate(X0, fy); c.scale(tk, 1 + (1 - tk) * 0.08); c.translate(-X0, -fy); }
       AnimaArt.draw(c, a.id, k, X0, fy, size, a.at, { inst: a, fk: a.fk == null ? a.face : a.fk, flip: (a.fk == null ? a.face : a.fk) < 0, alpha: a.alpha * (a.judg ? a.jA : 1), mv: a.mv, ph: a.ph, atk: a.atk >= 0 ? a.atk : null, atkBig: a.atkBig, lag: a.lag, sq: a.sq, blink: a.blink, vx: a.vx, fall: a.st === 'enter' ? (a.dropZ || 0) / 5 : 0, tile: Tz /* v464 RZ-A: px a tile (Raziel's heads aim at world points) */ });
@@ -596,7 +597,7 @@ const DunAnima = (() => {
       if (MI) MI.drawGround(c);   // v613 MI
       if (BH) BH.drawGround(c);   // BH
       for (const f of S.fx) if (f.kind === 'heaven') drawHeaven(c, f, T(), X.sx(f.x), X.sy(f.y), false);
-      const Cc = S.circle; if (!Cc) return;
+      const Cc = S.circle; if (!Cc || (!Cc.res && rzNew(Cc.id))) return;   /* v669: (Raziel's coming has its own ground, 31t4) */
       const t = Cc.t, grow = ease(Math.min(1, t / 0.4)), fade = Math.min(1, (Cc.life - t) / 0.55), k = grow * fade;
       if (k <= 0) return;
       const Tz = T(), X0 = X.sx(me.x), Y0 = X.sy(me.y) + Tz * 0.12, R = Tz * 1.85 * (0.55 + 0.45 * grow), A = Cc.A, col = A.glow, col2 = A.color, pul = 0.85 + 0.15 * Math.sin(t * 9);
@@ -633,7 +634,7 @@ const DunAnima = (() => {
       if (MI) MI.drawCine(c, W, H);   // v613 MI
       if (BH) BH.drawCine(c, W, H);   // BH
       if (S.judg) drawJudgement(c, W, H);
-      if (!S.cine) return;
+      if (!S.cine || (!kit.res && rzNew(S.cine.a.id))) return;   /* v669 */
       const C = S.cine, A = C.a.A, t = C.t, k = Math.min(1, t / 0.25) * Math.min(1, (C.dur - t) / 0.6);
       // a soft vignette so the light reads
       const gr = c.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.25, W / 2, H * 0.5, Math.max(W, H) * 0.72); gr.addColorStop(0, 'rgba(8,4,24,0)'); gr.addColorStop(1, `rgba(8,4,24,${0.55 * k})`); c.fillStyle = gr; c.fillRect(0, 0, W, H);
