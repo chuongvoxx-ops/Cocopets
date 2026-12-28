@@ -1675,7 +1675,7 @@ Every new boss painter (rift fiends, Tower bosses, minis that get their own art)
 
 # v667 HD, GABRIEL: the third round (the user's notes of Dec 28)
 
-- The Oracle (31u1): ZG lowers the eyes, the brow and all of the mask 0.05 on her head and lifts mouth and chin 0.022, so eye to mouth is as long as eye to eye; the drawing (shader, gold, lashes)
+- The Oracle (31u1): ZG lowers the eyes, the brow and all of the mask 0.05 on her head and lifts the mouth 0.022 and the chin 0.038 (the outline of her face, Wd, is the one the user drew on Dec 28: measured from the picture), so eye to mouth is as long as eye to eye; the drawing (shader, gold, lashes)
   stays in its own heights. Xm: a slice of the lower head is widest further forward the lower it is: that edge is the line of her jaw. MASKZ is a half mask now (its copy in the shader of 3565 must
   match). The neck is 15% longer (0.60 to 0.69 of her measure, the head goes up with it). Hair: more, narrower, wavier locks.
 - Movement (pose() in 31u1, seen only, no rule reads it): BP0 is the beat's phase without the solver's corners (dH takes them out of every solved place); late(l) and slow(f, l) carry it from the
