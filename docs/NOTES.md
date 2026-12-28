@@ -1720,3 +1720,10 @@ Every new boss painter (rift fiends, Tower bosses, minis that get their own art)
 - He passes over what is in his way and rises for it (`ab.over`), waits at a place beside the pet that is open (`SLOT`, changed only when shut for 0.3 s, home again after 0.9 s), adds the pet's own speed to his (no rubber band), and his speed is eased twice.
 - The body (20g2 `travel`, `carried`; the boss in 20o2 uses them too): springs for lean, nod and heading, the head first; at speed the claws stream behind and the wings fold, braking they open like a sail.
 - `tests/_ab-rules.js` lays the old way under both sides, so every number of the powers is still compared; `WALK=new` compares the sums with the new way.
+
+# v674: Samael and Asmodeus no longer stick and stutter at objects (the user: "just samael and asmodeus, we will be remaking belial later")
+- The same fault as Abaddon's (v673): 20g4 and 20g5 `moveBy` sent every step through walkPoint (20b), which places things and throws a blocked body 0.3 tiles and more aside, sixty times a second.
+- They stand on the ground, so they go round: new 20g1w `animaWalk(X)`: `way` (a search over half tiles, 10 tiles about him, kept 0.2 s and followed by sight; when the goal is shut in, the nearest spot his feet reach), `step` (slides along what he brushes, radius 0.4), `leap` (where there is no way round, a gap or a ledge the pet has hopped: after 0.45 s one arc over it, `a.dropZ`). One for each kind; what it remembers of an Anima is `a.way`; `fin` clears it.
+- RULE: nothing that walks may be stepped with walkPoint. Belial (20g3 `moveBy`) still is: his remake should use animaWalk.
+- With nothing in the way the steps are the old ones to the last digit: `_sm-rules` 18 of 18 and `_as-rules` 27 of 27 against v673. Beside walls whole fights deal the same within a few percent (where he stands differs).
+- 32 s runs past solid things, jolts before and after: Samael tower 114, forest 12, garden 151, belfry 245, all 0 now; Asmodeus 200, 22, 183, 283, all 0 now.

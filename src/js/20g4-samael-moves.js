@@ -186,16 +186,17 @@ const SAMAEL_MOVES = (() => {
       return { x: best.reduce((s, m) => s + m.x, 0) / best.length, y: best.reduce((s, m) => s + m.y, 0) / best.length, n: best.length, m: best[0] };
     }
     /* ---- moving: quick and predatory (it turns into its heading fast); the gait's phase from the distance; the gallop for speed ---- */
-    function stepTo(a, dt, tx, ty, vmax) {
-      const ab = a.sm, dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy), head = Math.atan2(dy, dx), tk = d > 0.3 ? cl(1 - Math.abs(angD(head, ab.yaw)) / 1.8) : 0, want = d > 0.3 ? Math.min(vmax * (ab.cata > 0 ? CFG.ruin.spdK : 1), d * 1.4) * tk : 0;
+    const WK = animaWalk(X);   /* v674: round what is in the way (20g1w) */
+    function stepTo(a, dt, tx, ty, vmax, far) {
+      const ab = a.sm, dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy), head = Math.atan2(dy, dx), tk = d > 0.3 ? cl(1 - Math.abs(angD(head, ab.yaw)) / 1.8) : 0, want = d > 0.3 ? Math.min(vmax * (ab.cata > 0 ? CFG.ruin.spdK : 1), (far || d) * 1.4) * tk : 0;
       const acc = Math.min(1, dt * CFG.walk.acc); ab.vx += ((d > 0.3 ? dx / d * want : 0) - ab.vx) * acc; ab.vy += ((d > 0.3 ? dy / d * want : 0) - ab.vy) * acc;
       if (d > 0.3) ab.yawT = head;
       moveBy(a, ab.vx * dt, ab.vy * dt);
     }
-    function moveBy(a, mx, my) { const ab = a.sm, p = X.walkPoint(a.x + mx, a.y + my, { r: 0.6, mv: 0, x: a.x, y: a.y }), dd = Math.hypot(p.x - a.x, p.y - a.y); a.x = p.x; a.y = p.y;
+    function moveBy(a, mx, my) { const ab = a.sm, dd = WK.step(a, mx, my, ab);   // (v674: it slides along a wall; 20g1w)
       return dd; }
     /* v654: the hooves tell when they land and where (02f5 `motion`, M.steps): dust and a glowing print under the hoof itself, a thud and a small tremor for the heavy fore ones; a charge cracks the floor */
-    function hoofs(a) { const ab = a.sm, M = a.smM; if (!M || M.n === ab.sn) return; ab.sn = M.n; const A = ab.act, u = u2t(a), big = !!(A && A.kind === 'charge' && A.rt > A.wind && M.gw > 0.3);
+    function hoofs(a) { const ab = a.sm, M = a.smM; if (!M || M.n === ab.sn) return; ab.sn = M.n; if (a.way && a.way.leap) return; const A = ab.act, u = u2t(a), big = !!(A && A.kind === 'charge' && A.rt > A.wind && M.gw > 0.3);
       for (const s of M.steps) { const x = M.tx + s.x * u, y = M.ty + s.y * u * SEF, sd = (M.n * 7.31 + s.i * 3.7) % 50, soft = s.idle && !s.land;
         if (big) { FX.push({ kind: 'crack', x, y, R: 0.9, t: 0, life: 1.6, seed: sd, heat: 1.1 }); sparks(x, y, 3, 1.2); X.shake(2.5, 0.08); }
         FX.push({ kind: 'foot', x, y, R: s.land ? 1.0 : big ? 1.2 : (s.f ? 0.8 : 0.62) * (soft ? 0.72 : 1), t: 0, life: big ? 0.9 : 0.75, seed: sd, f: s.f ? 1 : 0, small: soft ? 1 : 0, big: big || s.land ? 1 : 0 });
@@ -206,8 +207,9 @@ const SAMAEL_MOVES = (() => {
       if (dp > 14) { const p = X.walkPoint(me.x + side * 2.2, me.y - 1.0, { r: 0.6, mv: 0, x: me.x, y: me.y }); a.x = p.x; a.y = p.y; ab.vx = ab.vy = 0; return; }
       const f = H.near(a.x, a.y, 9)[0]; let tx = me.x + side * 2.4 + (me.vx || 0) * 0.4, ty = me.y - 1.0 + (me.vy || 0) * 0.4;
       if (f) { tx = lerp(tx, f.x, 0.4); ty = lerp(ty, f.y, 0.4); }   // (it presses toward the fight: never idle while monsters are near)
-      if (Math.hypot(tx - a.x, ty - a.y) < 0.8) { ab.vx *= 1 - Math.min(1, dt * 3); ab.vy *= 1 - Math.min(1, dt * 3); moveBy(a, ab.vx * dt, ab.vy * dt); if (f) ab.yawT = Math.atan2(f.y - a.y, f.x - a.x); return; }
-      stepTo(a, dt, tx, ty, CFG.walk.speed * (dp > 6 ? 1.6 : 1));
+      const w = WK.way(a, tx, ty, dt); ab.gx = tx; ab.gy = ty;   // (v674)
+      if (w.d < 0.8) { ab.vx *= 1 - Math.min(1, dt * 3); ab.vy *= 1 - Math.min(1, dt * 3); moveBy(a, ab.vx * dt, ab.vy * dt); if (f) ab.yawT = Math.atan2(f.y - a.y, f.x - a.x); return; }
+      stepTo(a, dt, w.x, w.y, CFG.walk.speed * (dp > 6 || w.d > 8 ? 1.6 : 1), w.d);
     }
     /* ---- the mind: no cooldowns; when it is free it weighs the field and picks the power that fits it (a bias against repeating itself, a
        little chance: never a fixed rotation) ---- */
@@ -377,6 +379,7 @@ const SAMAEL_MOVES = (() => {
       if (ab.act) { act(a, dt); return; }
       if (!ab.first) { ab.first = true; return start(a, 'roar'); }
       if (!ab.ready) { ab.ready = true; }
+      if (WK.leap(a, dt, ab.gx, ab.gy, an => { ab.yawT = an; ab.gal = 1; ab.vx = ab.vy = 0; })) return;   // (v674: over a gap or a ledge with no way round)
       ab.gap -= dt;
       const ch = !H.noAuto && ab.gap <= 0 && a.life > 0.9 ? choose(a) : null;
       if (ch) return start(a, ch.kind, ch.o);
@@ -385,7 +388,7 @@ const SAMAEL_MOVES = (() => {
     /* ---- Wrath of the Fallen ---- */
     function fin(a) {
       const ab = stOf(a); if (a.smUlt || (UL && UL.a === a)) return; a.smUlt = true;   // (exactly once)
-      interrupt(a); a.dropZ = 0;
+      interrupt(a); a.dropZ = 0; a.way = null;
       const c = crowd(a.x, a.y, 10, 3.2), tx = c ? c.x : lerp(a.x, me.x, 0.35) + Math.cos(ab.yaw) * 2, ty = c ? c.y : lerp(a.y, me.y, 0.35) + Math.sin(ab.yaw) * 1.2, p = X.walkPoint(tx, ty, { r: 0.6, mv: 0, x: a.x, y: a.y });
       const dir = p.x >= a.x ? 1 : -1, cata = ab.cata > 0 ? cl(ab.cata / CFG.ruin.cata) * 0.7 + 0.3 : 0;
       UL = { a, t: 0, x0: a.x, y0: a.y, tx: p.x, ty: p.y, dir, k: kOf(a), seed: Math.random() * 1000, cata, hit: false, w2: false, w3: false, fb: false, yaw: dir > 0 ? 0.35 : Math.PI - 0.35, hx: p.x - dir * 3.2, hy: p.y - 0.6 };

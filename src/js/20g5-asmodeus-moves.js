@@ -186,11 +186,12 @@ const ASMODEUS_MOVES = (() => {
     /* the way it faces: toward its quarry, but always turned a little to the viewer (its crown of stingers reads front-on) */
     const faceTo = (a, x, y) => { const an = Math.atan2(y - a.y, x - a.x), d = angD(an, Math.PI / 2); return Math.PI / 2 + Math.max(-1.05, Math.min(1.05, d * 0.6)); };
     /* ---- moving: it glides on its six legs in any direction under its body (the feet carry it), quick bursts when it closes in ---- */
-    function stepTo(a, dt, tx, ty, vmax) {
-      const ab = a.as, dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy), want = d > 0.25 ? Math.min(vmax, d * 1.6) : 0, acc = Math.min(1, dt * CFG.walk.acc);
+    const WK = animaWalk(X);   /* v674: round what is in the way (20g1w) */
+    function stepTo(a, dt, tx, ty, vmax, far) {
+      const ab = a.as, dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy), want = d > 0.25 ? Math.min(vmax, (far || d) * 1.6) : 0, acc = Math.min(1, dt * CFG.walk.acc);
       ab.vx += ((d > 0.25 ? dx / d * want : 0) - ab.vx) * acc; ab.vy += ((d > 0.25 ? dy / d * want : 0) - ab.vy) * acc; moveBy(a, ab.vx * dt, ab.vy * dt);
     }
-    function moveBy(a, mx, my) { const ab = a.as, p = X.walkPoint(a.x + mx, a.y + my, { r: 0.6, mv: 0, x: a.x, y: a.y }), dd = Math.hypot(p.x - a.x, p.y - a.y); a.x = p.x; a.y = p.y;
+    function moveBy(a, mx, my) { const ab = a.as, dd = WK.step(a, mx, my, ab);   // (v674: it slides along a wall; 20g1w)
       if (dd > 1e-4) ab.mvA += angD(Math.atan2(my, mx), ab.mvA) * 0.5;
       const ph0 = ab.ph; ab.ph += dd / Math.max(0.05, stride(a) * Math.max(0.3, ab.mv)) * TAU; footfalls(a, ph0, ab.ph); return dd; }
     function footfalls(a, ph0, ph1) { const G = GLA(); if (!G) return; const ab = a.as;
@@ -204,8 +205,9 @@ const ASMODEUS_MOVES = (() => {
       const f = H.near(a.x, a.y, 9)[0]; let tx = me.x + side * 2.6 + (me.vx || 0) * 0.4, ty = me.y - 1.1 + (me.vy || 0) * 0.4;
       ab.lk = f || null;   // (v446 AL: the head tracks it)
       if (f) { tx = lerp(tx, f.x, 0.45); ty = lerp(ty, f.y, 0.45); ab.yawT = faceTo(a, f.x, f.y); } else ab.yawT = Math.PI / 2 - 0.3 * side;
-      if (Math.hypot(tx - a.x, ty - a.y) < 0.8) { ab.vx *= 1 - Math.min(1, dt * 3); ab.vy *= 1 - Math.min(1, dt * 3); moveBy(a, ab.vx * dt, ab.vy * dt); return; }
-      stepTo(a, dt, tx, ty, CFG.walk.speed * (dp > 6 ? 1.5 : 1));
+      const w = WK.way(a, tx, ty, dt); ab.gx = tx; ab.gy = ty;   // (v674)
+      if (w.d < 0.8) { ab.vx *= 1 - Math.min(1, dt * 3); ab.vy *= 1 - Math.min(1, dt * 3); moveBy(a, ab.vx * dt, ab.vy * dt); return; }
+      stepTo(a, dt, w.x, w.y, CFG.walk.speed * (dp > 6 || w.d > 8 ? 1.5 : 1), w.d);
     }
     /* ---- the mind: no cooldowns; when free it weighs the field (a bias against repeating itself, a little chance: never a fixed rotation) ---- */
     const labOn = () => FX.some(f => f.kind === 'lab' && f.t < f.life - 0.6);
@@ -331,6 +333,7 @@ const ASMODEUS_MOVES = (() => {
       if (ab.act) { act(a, dt); return; }
       if (!ab.first) { ab.first = true; return start(a, 'rise'); }
       if (!ab.ready) ab.ready = true;
+      if (WK.leap(a, dt, ab.gx, ab.gy, () => { ab.vx = ab.vy = 0; })) return;   // (v674: over a gap or a ledge with no way round)
       ab.gap -= dt;
       const ch = !H.noAuto && ab.gap <= 0 && a.life > 0.6 ? choose(a) : null;
       if (ch) return start(a, ch.kind, ch.o);
@@ -339,7 +342,7 @@ const ASMODEUS_MOVES = (() => {
     /* ---- The Seventh Sin ---- */
     function fin(a) {
       const ab = stOf(a); if (a.asUlt || (UL && UL.a === a)) return; a.asUlt = true;   // (exactly once)
-      interrupt(a); a.dropZ = 0;
+      interrupt(a); a.dropZ = 0; a.way = null;
       const foes = H.near(a.x, a.y, CFG.ult.r).sort((p, q) => debtOf(q) - debtOf(p) || (q.boss ? 1 : 0) - (p.boss ? 1 : 0)), tg = [];
       for (let i = 0; i < 6; i++) { const m = foes[i % Math.max(1, foes.length)]; if (m) tg.push({ x: m.x, y: m.y, m }); else { const an = i / 6 * TAU + 0.3; tg.push({ x: a.x + Math.cos(an) * 3.2, y: a.y + Math.sin(an) * 2.4, m: null }); } }
       const c = crowd(a.x, a.y, CFG.ult.r, 3.2), cx = c ? c.x : a.x + 2, cy = c ? c.y : a.y + 1;
