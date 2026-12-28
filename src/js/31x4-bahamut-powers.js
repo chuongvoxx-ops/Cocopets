@@ -4,7 +4,7 @@
      SCARLET CROSS   his two great blades draw their light through the air; two crescents of scarlet aether cut the ground open as they go; where they cross, the X is struck into the earth and lava stands in it
      AETHER BIND     his seal is cut into the ground; ropes of aether close round each captive and tighten; at the snap hard blades of aether leap out of the ground round them
      ECLIPSE SWEEP   the tail drives a standing wall of molten gold round him, turns up the ground behind it, throws slabs of it
-     v678 (the user: "polish off his strong attacks' effects, I want more beautiful effects and visuals there"): light with air and depth in it instead of flat shapes: threads that stream back from the crescents, a dark star that closes on every captive before it breaks,
+     v679 (the user: "polish off his strong attacks' effects, I want more beautiful effects and visuals there"): light with air and depth in it instead of flat shapes: threads that stream back from the crescents, a dark star that closes on every captive before it breaks,
      a wall of real fire with sparks torn off its crest, stars that fall with long tails; every blow lights the ground round it and leaves embers that rise
      STARFALL        six golden rings close in the sky, a lance of gold and black steel falls through each; the ground breaks round a molten heart; the last is the greatest
    create(H) -> { events..., update(dt), under(c, L, CR), air(c, L, CR), count(), clear() } ---------- */
@@ -29,7 +29,7 @@ var BAHAMUT_FX = (() => {
     /* a wall of aether running outward over the ground, and what it leaves */
     function ringOut(x, y, r1, u, hue, sd, h, near, k) { if (u <= 0 || u >= 1) return; const X = sx(x), Y = sy(y), Tz = T(), r = r1 * Tz * (0.12 + 0.88 * (1 - pow(1 - u, 2.4))), a = (1 - ss(0.62, 1, u)) * (k == null ? 1 : k), n = max(2, Math.round(r1 * 1.1)); if (!near) hoop('molt', X, Y, r * 0.74, r * 1.02, 0, 0.72, 0, TAU, a * 0.9, 1, sd * 0.31, n, 1 - u, 0.5); if (h > 0.12) hoop('tide', X, Y, r, r * 1.01, h * Tz * (1 - 0.5 * u), 0.72, near ? 0 : PI, PI, a, hue, sd * 0.13, n * 2, 1, ss(0.35, 1, u)); }
 
-    /* v678: a ring of heat that runs out over the ground, soft */
+    /* v679: a ring of heat that runs out over the ground, soft */
     const heat = (x, y, r1, u, a, sd) => { if (u <= 0 || u >= 1 || a < 0.01) return; const r = r1 * T() * (0.10 + 0.90 * (1 - pow(1 - u, 2.2))); hoop('ripple', sx(x), sy(y), r * 0.55, r * 1.12, 0, 0.72, 0, TAU, (1 - ss(0.45, 1, u)) * ss(0, 0.06, u) * a, 1, sd * 0.31, max(3, Math.round(r1 * 1.3)), 1); };
     /* threads of light drawn into a point (into 1) or let go of it (into 0) */
     const drawn = (X, Y, R0, t, rate, n, sd, a, hue, into) => { n = many(n); for (let i = 0; i < n; i++) { const p = (t * rate + hh(i, sd)) % 1, m = into ? 1 - p * p : p, g = hh(i, sd + 1) * TAU + p * 1.5 * (into ? 1 : 0.4), Q = R0 * (0.12 + 0.95 * m), k = a * sin(PI * p), c = cos(g), s = sin(g) * 0.72, L = R0 * (0.10 + 0.20 * p), w = R0 * 0.022, h = hypot(c, s) || 1, q = into ? -1 : 1; if (k > 0.03) quad('spark', X + c * Q, Y + s * Q, c / h * L * q, s / h * L * q, -s / h * w, c / h * w, k, i % 4 === 1 ? 1 : hue, 0.80); } };
