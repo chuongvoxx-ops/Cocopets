@@ -4,7 +4,7 @@
    The rules (20ge: whom it strikes, where, when and how hard, UT) know nothing of this file, and their clock is the fight's: 6.0 s. While the film runs the fight is slowed so that those 6.0 s last 15.6
    (20ge says g.filmTs; everything in the fight slows alike). F(t): the film's second for the fight's; rate(t): how many seconds of film a second of the fight lasts there.
      I    0     ASCENT        he draws his wings in; storm heads close the heavens, the land turns to burning basalt; a black disc slides over the sun; three strokes, the wings open pair by pair: 2.2 the crown of the eclipse stands round him
-     II   2.2   CONVERGENCE   his eight tendrils seize the great sphere of the Observatory and tear it out of its cradle; its rings line up before his jaws; the sun's crown is drawn down into the light he gathers; pieces of the plain rise
+     II   2.2   CONVERGENCE   he opens his jaws; thin threads of red and orange light are drawn into them from all round, and the sun's crown with them; three golden rings spin into being, one after another, where the ray will pass; pieces of the plain rise
      III  6.6   RELEASE       the ray through three golden rings into the ground
      IV   9.2   SILENCE       it thins to a thread; nothing moves
      V    9.8   DETONATION    the cloud the player knows, greater; the heavens torn open; he stands over it
