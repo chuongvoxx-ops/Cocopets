@@ -102,7 +102,7 @@ function startRift(id, stage, auto) {
   if (!st.unlockAll && !dev && !auto && st.energy < 8) { tiredToast(); return; }   // (R13 RM: auto, a rift's own transfer within a run: a teleporter, the way home; no energy, no Start panel)
   const RS = riftState(), Rf = RIFT_BY_ID[id]; if (stage == null) stage = Math.min((riftSealed(id) ? (RS.replay || {})[id] : RS.prog[id]) || 0, Rf.stages.length - 1);   // v466 CF: (a sealed rift: its replay checkpoint)
   const S = riftDef(id, stage);
-  S.party = partyPets().map(p => { const k = petKit(p); k.name = p.name; return { p, kit: k }; });
+  S.party = fieldParty() /* v682 HERO */.map(p => { const k = petKit(p); k.name = p.name; return { p, kit: k }; });
   S.pet = S.party[0].kit; const teamAnima = animaKitFor(partyPets()); S.party.forEach(m => { m.kit.anima = teamAnima; });
   riftSel = id; if (auto) S.autoGo = true;
   launchArc(DUN_W, S, 0, 1000 + stage, 'dungeon', Rf.name, `${riftStageLabel(Rf, stage)} · ${Rf.stages[stage].name}`);
@@ -200,7 +200,7 @@ function startGate(id) {
   const G = RIFT_GATES[id]; if (!G || !(gateOpen(id) || dev)) return;
   if (!st.unlockAll && !dev && st.energy < 8) { tiredToast(); return; }
   const S = riftDef(id, 0); S.rift = { id, stage: -1, kind: 'gate', name: G.name, total: 1, gate: true }; S.bossKind = BOSSES[0]; S.bossName = ''; S.boss = false; S.biome = G.biome || S.biome; S.band = null; S.rules = null; Object.assign(S, { rooms: 1, pack: 0, packsPer: 0, maxMons: 60, types: [], nests: 0, elite: 0, gremlin: 0, shrines: 0, hazards: false, traps: 0, stones: 0, events: false });   // (a gate is a trial: no floor rules, no rolled packs)
-  S.party = partyPets().map(p => { const k = petKit(p); k.name = p.name; return { p, kit: k }; });
+  S.party = fieldParty() /* v682 HERO */.map(p => { const k = petKit(p); k.name = p.name; return { p, kit: k }; });
   S.pet = S.party[0].kit; const teamAnima = animaKitFor(partyPets()); S.party.forEach(m => { m.kit.anima = teamAnima; });
   riftSel = id;
   launchArc(DUN_W, S, 0, 2000, 'dungeon', G.name, `Anima gate · ${ANIMAS[RIFT_PLAN.find(r => r.id === id).gate.anima].name}`);

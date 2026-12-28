@@ -58,7 +58,7 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
     const F = Object.assign(floorDef(n), { act: 0, boss: false, biome: bio, loop: 0, fiend: null, high: false, band: null, name: 'Ancient Forest', bossKind: BOSSES[0], bossName: '', events: false, dark: BIOMES[bio].dark || 0,
       rooms: 1, pack: 0, packsPer: 0, maxMons: 60, types: [], nests: 0, elite: 0, gremlin: 0, shrines: 0, hazards: false, traps: 0, stones: 0,
       forest: { v: 1, L, n, d: at.d, k: at.k, x: at.x, y: at.y, z: at.z || 0, start: { x: at.x, y: at.y } } });
-    F.party = pets.map(p => { const k = petKit(p); k.name = p.name; return { p, kit: k }; });
+    F.party = fieldParty() /* v682 HERO */.map(p => { const k = petKit(p); k.name = p.name; return { p, kit: k }; });
     F.pet = F.party[0].kit; const teamAnima = animaKitFor(pets); F.party.forEach(m => { m.kit.anima = teamAnima; });
     return F;
   };

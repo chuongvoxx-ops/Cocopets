@@ -73,6 +73,7 @@ function renderTeam() {
   if (area === 'team') body = `<section class="dun-box team-panel">
       <div class="mb-top"><h3 class="sec">Party</h3><span class="mono">${party.length}/${PARTY_MAX}</span></div>
       <div class="party-grid four">${slots.join('')}</div>
+      ${typeof HERO !== 'undefined' && HERO ? HERO.teamHTML() : '' /* v682 HERO */}
       ${sel}
       <h3 class="sec tm-sec">Abilities</h3>
       <div class="dp-slots">${SLOTS.map(sl => teamSlotHTML(sl, K.kit[sl])).join('')}${animaChip('data-go="team-anima"')}</div>

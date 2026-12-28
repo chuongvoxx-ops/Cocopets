@@ -8,7 +8,7 @@ const arc = { open: false, state: 'off', paused: false, game: null, api: null, s
 
 /* the pet as game sprites: normal, happy and hurt faces */
 async function loadSprites(f, extra) {
-  f = f || curForm(); const X0 = extra || {};
+  f = f || curForm(); const X0 = extra || {}; if (f.hero && typeof HERO !== 'undefined' && HERO) return HERO.sprites(f);   /* v682 HERO (31y3) */
   const [normal, happy, hurt] = await Promise.all([
     petImage(f, Object.assign({ eyes: 'normal', mouth: 'smile', lite: true }, X0)),
     petImage(f, Object.assign({ eyes: 'happy', mouth: 'open', lite: true }, X0)),
@@ -21,7 +21,7 @@ async function loadSprites(f, extra) {
    cut to what it holds, so the game can step the feet, swing the arms (and lift them for a skill), and beat the wings */
 const RIGS = new WeakMap();   // (a pet's parts are made once and kept while its form lasts: the next floor starts at once)
 async function loadRig(f) {
-  f = f || curForm();
+  f = f || curForm(); if (f.hero) return null;   /* v682 HERO: she has no parts of a pet's */
   if (RIGS.has(f)) return RIGS.get(f);
   const pr = makeRig(f); RIGS.set(f, pr); return pr;
 }
@@ -292,7 +292,7 @@ function drawRigYaw(c, RG, Y3, k, ppu, P, o, yaw, U) {
    h: the pet's height on the target canvas, ppx: the target's device pixels per unit */
 const PET_SNAP = { cv: null, g: null, box: null, dirty: null };
 function petSnap(h, o, ppx, S0, N0) {
-  const S = S0 || arc.sprites, s = S && S.normal, N = N0 || PET_SNAP;
+  const S = S0 || arc.sprites, s = S && S.normal, N = N0 || PET_SNAP; if (S && S.hero) return null;   /* v682 HERO */
   if (!(S && S.rig && S.rig.front && S.rig.front.normal && s && s.vb)) return null;
   // (a canvas with room round the whole picture for an arm raised overhead and the wings at the top of their beat; only
   // what is painted in it each frame is cleared and copied out, so a copy costs what the plain picture did)
@@ -383,6 +383,7 @@ function petShadow(c, X, Y, h, o, lift) {   /* lift: 0 on the ground .. 1 high a
 function drawPetSprite(c, x, y, h, o) {
   o = o || {};
   const S = o.sprites || arc.sprites, s = S && (S[o.face || 'normal'] || S.normal);
+  if (S && S.hero) { HERO.sprite(c, x, y, h, o); return; }   /* v682 HERO */
   c.save();
   c.translate(x, y);
   if (o.rot) { c.translate(0, -h * 0.5); c.rotate(o.rot); c.translate(0, h * 0.5); }
@@ -434,6 +435,7 @@ function petCircleK(key, t, moving, ultNow) {
      z, fl, bob }), body (false: the ground layer and pre only, a blink frame), breathe (default true), alpha } */
 function drawPetFull(c, X, Ybase, h, o) {
   o = o || {};
+  if (((o.sprites || arc.sprites) || {}).hero || (o.form && o.form.hero)) { HERO.full(c, X, Ybase, h, o); return; }   /* v682 HERO (31y3) */
   const S = o.sprites || arc.sprites, PF = o.form || (S && S.form) || curForm(), t = o.t || 0, unit = o.unit || h / 1.02, T = o.tile || unit;
   const LGc = PF.x && PF.x.gold && PF.stage >= 7 && PF.x.leg ? PF.x.leg : null, fl = o.float === false ? 0 : petFloatOf(PF, unit, t), z = o.z || 0;
   const CK = LGc && o.circle !== false ? petCircleK(PF.seed != null ? PF.seed : PF, t, !!o.moving, !!(o.ult || (o.pose && o.pose.ult))) : null;   // v478f

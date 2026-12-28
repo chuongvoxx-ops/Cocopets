@@ -84,6 +84,7 @@ const INNATE_ULT = {
 /* ---------- a pet's level, health and magic ---------- */
 const dunXpNeed = L => 40 + 25 * L + 2 * L * L, DLV_MAX = 200;
 function petCombat(p) {
+  if (p && p.hero && typeof HERO !== 'undefined' && HERO) return HERO.stats(p);   /* v682 HERO (31y3): the human in the party */
   const L = p.dlv || 1, stage = p.stage || 1;
   const sm = 1 + 0.22 * (stage - 1);   // evolving makes every ability stronger
   const f = formOf(p), AB = applyAbOv(petAbility(f, p.dna.seed), p);
@@ -175,6 +176,7 @@ function tierUlt(a) {
 /* the Guardian upgrade: the same Strong attack, a new name and far more power */
 function tierStrong(a) { return Object.assign({}, a, { tier: 2, name: a.name + ' +', baseName: a.name, mult: a.mult * 1.6, cd: Math.max(a.cd >= CD_MIN ? CD_MIN : a.cd, a.cd * 0.85), desc: a.desc + ' Guardian form: much stronger, and quicker to come back.' }); }
 function petKit(p) {
+  if (p && p.hero && typeof HERO !== 'undefined' && HERO) return HERO.kit(p);   /* v682 HERO */
   const AB = applyAbOv(petAbility(formOf(p), p.dna.seed), p), deck = cleanDeck(p.deck, p), kit = {};
   kitSlots(p).forEach(s => {
     const id = deck[s], mv = isSkillId(id), kc = keptCard(id);   // (v391 K: a developer's pick) (v480 SY: kc, a kept card)

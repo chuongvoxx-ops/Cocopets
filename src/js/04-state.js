@@ -294,6 +294,7 @@ function sanitize(o) {
   s.wpHist = (Array.isArray(o.wpHist) ? o.wpHist : []).filter(h => h && WEP_BY_ID[h.d]).slice(-100).map(h => ({ d: h.d, m: WEP_MARKS[h.m] ? h.m : 'edge', at: Math.floor(num(h.at, 0, 0, 1e14)) }));
   // the party: up to three pets beside the one you play, each one you still have, none twice
   if (Array.isArray(o.party)) { const ok = new Set(s.others.map(p => p.uid)), seen2 = new Set(); s.party = o.party.filter(u => typeof u === 'string' && ok.has(u) && u !== s.uid && !seen2.has(u) && seen2.add(u)).slice(0, 3); }
+  s.human = { on: !(o.human && o.human.on === false) };   /* v682 HERO: she leads until she is told to rest (31y3) */
   s.sound = o.sound !== false; s.retro = o.retro !== false; s.fast = !!o.fast; s.lowFx = !!o.lowFx; s.fps = o.fpsV ? !!o.fps : true; s.fpsV = 1; s.gq = ['high', 'balanced', 'perf'].includes(o.gq) ? o.gq : 'auto'; s.fpsD = !!o.fpsD; /* v439 SP */ /* v437 GR: the frame counter (Settings); v438: on by default, once, for every save (the user asked to see it; Settings turns it off) */ s.bellMute = !!o.bellMute; s.devMoves = !!o.devMoves; s.devFree = !!o.devFree;
   if (o.tips && typeof o.tips === 'object') for (const k in o.tips) if (o.tips[k] === true && k.length < 20) s.tips[k] = true;
   /* v630 AF-stage: the Ancient Forest's branch, st.af (30k3): cleaned branch by branch by the modules that own them; a save

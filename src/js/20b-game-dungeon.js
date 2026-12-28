@@ -1,13 +1,13 @@
 /* ---------- Dungeon: a top-down action game across sixteen lands. Your pet moves with the stick, attacks where you tap, uses its Strong
    attack and Ult, dodges through attacks and levels up. Every floor ends with a boss once its monsters are beaten. ---------- */
-const NORMAL_IV = { n_twin: 0.28, n_volley: 0.32, n_spread: 0.36, n_lance: 0.34, n_seeker: 0.36, n_wave: 0.3, n_burst: 0.2, n_chain: 0.36, n_orbit: 0.36, n_bouncer: 0.4, n_boomerang: 0.55, n_shard: 0.34,
+const NORMAL_IV = { h_blades: 0.42 /* v682 HERO: her four steps (31y4) */, n_twin: 0.28, n_volley: 0.32, n_spread: 0.36, n_lance: 0.34, n_seeker: 0.36, n_wave: 0.3, n_burst: 0.2, n_chain: 0.36, n_orbit: 0.36, n_bouncer: 0.4, n_boomerang: 0.55, n_shard: 0.34,
   firedart: 0.16, icicle: 0.3, leafblade: 0.3, sparkzap: 0.34, bubblebomb: 0.42, shadowclaw: 0.38, prismlaser: 0.3, starboom: 0.62, comet: 0.72 };
 const FOG_COL = { halls: '#07050E', swamp: '#0B1813', caves: '#05060F', high: '#E8F3FB', frost: '#081222', hell: '#140504', heaven: '#F6F0FF', keep: '#050309' };
 const DARK_COL = { halls: '4,3,12', swamp: '4,16,11', caves: '3,4,14', high: '0,0,0', frost: '4,10,24', hell: '26,5,2', heaven: '0,0,0', keep: '5,2,10' };
 /* random events that liven up a floor */
 const DUN_EVENTS = ['ambush', 'meteors', 'coinrain', 'quake', 'bloodmoon', 'surge', 'lightning', 'ambush', 'meteors'];
 /* how big a pet is in the Dungeon: babies are small, evolved pets tower over the monsters */
-function dunPetSize(p, form) { return clamp(((STAGES[p.stage] || STAGES[1]).scale) * ((form && form.grow) || 1) * ((p.dna && p.dna.size) || 1) / 0.84, 0.66, 1.5); }
+function dunPetSize(p, form) { if (p && p.hero) return 1;   /* v682 HERO */ return clamp(((STAGES[p.stage] || STAGES[1]).scale) * ((form && form.grow) || 1) * ((p.dna && p.dna.size) || 1) / 0.84, 0.66, 1.5); }
 GAMES.dungeon = {
   create(api) {
     const F = api.def; let PI = F.pet, AB = PI.AB, KIT = PI.kit, TW = AB.twist;
@@ -662,8 +662,9 @@ GAMES.dungeon = {
       if (i === cur && !forced) return false; const m = party[i]; if (!m || m.down || g.over) return false;
       if (!forced && RULES && RULES.blocks('noswitch')) { text(me.x, me.y - 1.2, 'Cursed: bound', '#E07BF0', 12); api.sfx.wrong(); return false; }
       if (!forced && g.trialLock) { lockSay(); return false; }   /* v391 B2: no party switching in a move-and-roll trial */
-      if (!forced && (g.swapCd > 0 || me.dodge || me.dash || me.leap || me.ride /* v488 WC */ || me.jump /* v490 JB */ || me.cspin /* v527 DC */ || me.beam || me.swIn || g.exitIn || (AN && AN.S.cine))) return false;   /* (v388 E: g.exitIn, no swap while walking into the exit) */
+      if (!forced && (g.swapCd > 0 || me.dodge || me.dash || me.leap || me.ride /* v488 WC */ || me.jump /* v490 JB */ || me.cspin /* v527 DC */ || me.beam || me.swIn || g.exitIn || (HEROD && P.hero && HEROD.lock()) /* v682 HERO */ || (AN && AN.S.cine))) return false;   /* (v388 E: g.exitIn, no swap while walking into the exit) */
       if (vehOn() && VEH.onSwitch) VEH.onSwitch();   /* (Sports Car: the driver leaves the car first; its cooldown starts, then is saved below) */
+      if (HEROD) HEROD.off();   /* v682 HERO: she and all that is hers leave the field whole */
       const old = party[cur], oldS = SIZE; old.hp = me.hp; old.mp = me.mp; old.cd = { cdS: g.cdS, cdS2: g.cdS2, cdS3: g.cdS3, cdU: g.cdU };
       cur = i; P = m.p; PI = m.kit; AB = PI.AB; KIT = PI.kit; TW = AB.twist; ST = m.ST; SSL = ['strong', 'strong2', 'strong3'].filter(k => KIT[k]); SIZE = dunPetSize(P, formOf(P)); OY = 0.25 * SIZE;
       me.hp = m.hp; me.mp = m.mp; me.r = 0.2 + 0.1 * SIZE; g.cdS = m.cd.cdS; g.cdS2 = m.cd.cdS2; g.cdS3 = m.cd.cdS3; g.cdU = m.cd.cdU; g.hpShow = me.hp / ST.hp;
@@ -780,7 +781,7 @@ GAMES.dungeon = {
     function reparty() {
       if (vehOn() && VEH.onSwitch) VEH.onSwitch();   /* (Sports Car: re-dressing the party ends the drive first) */
       const old = party[cur]; old.hp = me.hp; old.mp = me.mp; old.cd = { cdS: g.cdS, cdS2: g.cdS2, cdS3: g.cdS3, cdU: g.cdU };
-      const playing = old.p, list = partyPets(), anima = typeof animaKitFor === 'function' ? animaKitFor(list) : null;
+      const playing = old.p, list = party.some(m => m.p.hero) ? fieldParty() : partyPets() /* v682 HERO */, anima = typeof animaKitFor === 'function' ? animaKitFor(partyPets()) : null;
       const next = list.map(p => { const was = party.find(m => m.p === p), kit = petKit(p); kit.name = p.name; if (anima) kit.anima = anima;
         const ST2 = RU.curse && RU.curse.id === 'noacc' ? petCombat(Object.assign({}, p, { acc: {} })) : petCombat(p);
         const e = { p, kit, ST: ST2, hp: ST2.hp, mp: ST2.mp, cd: was ? was.cd : { cdS: 0, cdS2: 0, cdS3: 0, cdU: 0 }, down: was ? was.down : false, sprites: was ? was.sprites : null, el: petElement(p) };
@@ -845,9 +846,10 @@ GAMES.dungeon = {
     /* v622 CD (the user: "No cooldowns under 10 seconds"): a Strong or Ult cast starts its cooldown long enough that, at the
        recovery speed it has now (the arcane buff, the floor's rules, accessory haste, Zephyr's attack speed on the Strongs),
        it takes at least CD_MIN seconds to come back */
-    function cdFloor(cd, ult) { const k = (g.buff.arcane > 0 ? 1.6 : 1) * (RULES ? RULES.cdK() : 1) / (1 - Math.min(0.5, accK('cdr'))) * (ult ? 1 : zephK('as')); return Math.max(cd, (typeof CD_MIN !== 'undefined' ? CD_MIN : 10) * k); }
+    function cdFloor(cd, ult, ab) { if (ab && ab.hero) return cd; /* v682 HERO: her sheet's own cooldowns */ const k = (g.buff.arcane > 0 ? 1.6 : 1) * (RULES ? RULES.cdK() : 1) / (1 - Math.min(0.5, accK('cdr'))) * (ult ? 1 : zephK('as')); return Math.max(cd, (typeof CD_MIN !== 'undefined' ? CD_MIN : 10) * k); }
     function zephK(k) { const Z = g.zephyr; return Z && Z.t > 0 && !me.dead ? Z[k] || 1 : 1; }
     const normalHooks = [];
+    let HEROD = null;   /* v682 HERO: the human's moves (31y4), when she is in the party */
     let WEAP = null, normalId = 0, lastRepS = 0;   // (v561 WP: the weapon (20b5), the normal attacks' ids, the last normal's representative projectile damage)   // (listeners on the pet's normal attack: Dark's Thriller, 20k5j; ELEM's onNormal adds one)
     /* (hook for Light's Sports Car, 20k4p) a vehicle form that takes the controls while VEH.active: movement goes to
        VEH.drive(mx, my, dt), Dodge to VEH.dodge, the Strongs to VEH.strong(slot), the Ult to VEH.ult(), the Jump button / J key to
@@ -898,7 +900,7 @@ GAMES.dungeon = {
     /* one normal attack toward A, if the pet is ready for it */
     function tryFire(A) {
       if (g.trialLock) return false;   /* v391 B2: a trial that allows only movement and the dodge roll (the Belfry's Hundredfold Roll) */
-      if (me.dead || g.won || g.intro > 1.9 || g.bossIntro > 0.6 || me.dodge || me.dash || me.leap || me.cspin /* v527 DC */ || me.ride /* v488 WC */ || me.swIn || g.normalT > 0) return false;
+      if (me.dead || g.won || g.intro > 1.9 || g.bossIntro > 0.6 || me.dodge || me.dash || me.leap || me.cspin /* v527 DC */ || me.ride /* v488 WC */ || me.swIn || g.normalT > 0 || (HEROD && P.hero && HEROD.busy()) /* v682 HERO */) return false;
       if (vehOn()) { if (VEH.basic && VEH.basic(A)) { g.normalT = normalRate(); return true; } return false; }   /* (Sports Car: no ordinary attacks while driving; Susano O's robot (20k5w, VEH.basic) swings its sword instead, at the normal-attack cadence) */
       const melee = KIT.normal.key === 'shadowclaw';
       if (melee && A.t && hyp(A.t.x - me.x, A.t.y - me.y) > 3 + A.t.r) { const d = hyp(A.t.x - me.x, A.t.y - me.y); moveEnt(me, (A.t.x - me.x) / d * 0.5, (A.t.y - me.y) / d * 0.5, 0); }
@@ -1230,6 +1232,7 @@ GAMES.dungeon = {
       }
       me.sq = Math.max(me.sq, 0.35);
       lastRepS = shots.length > s0 ? shots[s0].dmg : ab.key === 'sparkzap' ? base * 0.9 : ab.key === 'shadowclaw' ? base * 1.25 : base;   /* (v561 WP: one primary projectile's damage, for the weapon's S) */
+      if (HEROD && ab.key === 'h_blades') return HEROD.normal(A, base, g.normalT);   /* v682 HERO: blades in her hands, no shot */
       if (Math.random() < 0.35) api.sfx.blip();
       // (the action's total: its shots' damage, or a direct strike's on its main target)
       let tot = ab.key === 'sparkzap' ? base * 0.9 : ab.key === 'shadowclaw' ? base * 1.25 : 0; for (let i = s0; i < shots.length; i++) tot += shots[i].dmg; return tot;
@@ -1251,11 +1254,11 @@ GAMES.dungeon = {
       const ab = KIT[slot];
       if (me.dead || g.won || g.intro > 1.9 || g.bossIntro > 0.6 || me.swIn) return;
       if (RULES && RULES.blocks('noskill')) { text(me.x, me.y - 1.1, 'Cursed: no skills', '#E07BF0', 13); api.sfx.wrong(); return; }
-      if (g[CDK[slot]] > 0) return;
+      if (g[CDK[slot]] > 0) return; if (HEROD && P.hero && HEROD.lock()) return;   /* v682 HERO */
       if (me.mp < ab.cost) { text(me.x, me.y - 1.1, 'Not enough MP', '#7FB6FF', 13); api.sfx.wrong(); return; }
-      me.mp -= ab.cost; g[CDK[slot]] = cdFloor(ab.cd, false); me.castT = me.castM = 0.55; me.castUlt = false; if (typeof SURGE !== 'undefined') SURGE.cast(ab.key); /* v645: (09c: skills on the field) */ if (typeof EARTH_HD !== 'undefined' && EARTH_HD && EARTH_HD.has(ab.key)) EARTH_HD.want([ab.key], { Tz: () => Tz() }); /* v647 HD (one put on during the stage) */   // (its arms thrust out with it)
+      me.mp -= ab.cost; g[CDK[slot]] = cdFloor(ab.cd, false, ab); me.castT = me.castM = 0.55; me.castUlt = false; if (typeof SURGE !== 'undefined') SURGE.cast(ab.key); /* v645: (09c: skills on the field) */ if (typeof EARTH_HD !== 'undefined' && EARTH_HD && EARTH_HD.has(ab.key)) EARTH_HD.want([ab.key], { Tz: () => Tz() }); /* v647 HD (one put on during the stage) */   // (its arms thrust out with it)
       const A = aim(), base = ST.atk * ab.mult, a = A.a, E = EL(ab.el), el = ab.el, tx = A.t ? A.t.x : me.x + Math.cos(a) * 3, ty = A.t ? A.t.y : me.y + Math.sin(a) * 3;
-      api.sfx.whoosh(); me.sq = 0.8;
+      api.sfx.whoosh(); me.sq = 0.8; if (ab.hero && HEROD) { me.sq = 0; me.castT = 0; HEROD.strong(ab.key, A, base); return; }   /* v682 HERO */
       switch (ab.key) {
         case 's_rush': case 'pounce': {
           const dist = ab.key === 'pounce' ? 4.5 : 4, t = ab.key === 'pounce' ? 0.32 : 0.24;
@@ -1297,13 +1300,14 @@ GAMES.dungeon = {
       if (me.dead || g.won || g.intro > 1.9 || g.bossIntro > 0.6 || me.swIn) return;
       if (vehOn()) { VEH.ult(); return; }   /* (Sports Car: the Ult button is the Supernova meter while driving; never a recast) */
       if (RULES && RULES.blocks('noult')) { text(me.x, me.y - 1.1, 'Cursed: no Ultimates', '#E07BF0', 13); api.sfx.wrong(); return; }
-      if (g.cdU > 0) return;
+      if (g.cdU > 0) return; if (HEROD && P.hero && HEROD.lock()) return;   /* v682 HERO */
       if (ab.elem && (ab.star || 0) < ELEM_ULT_STARS) { text(me.x, me.y - 1.1, 'Only a five-star pet can cast this', '#CFE2FF', 13); api.sfx.wrong(); return; }
       if (me.mp < ab.cost) { text(me.x, me.y - 1.1, `Ult needs ${ab.cost} MP`, '#7FB6FF', 13); api.sfx.wrong(); return; }
       /* (hook for Dark's Day of the Dead, 20k5q) an elemental Ultimate with nothing to act on refuses: no MP, no cooldown */
       if (ELEM && ELEM.refuse && ab.elem && String(ab.key).slice(0, 3) === 'ey_') { const why = ELEM.refuse('ult', ab.key.slice(3), ab.e8); if (why) { banner(why.toUpperCase(), ab.name, '#D0AEFF', 1.4); api.sfx.wrong(); return; } }
-      me.mp -= ab.cost; g.cdU = cdFloor(ab.cd, true); me.castT = me.castM = 1.0; me.castUlt = true; if (typeof SURGE !== 'undefined') SURGE.cast(ab.key); /* v645 */ if (typeof EARTH_HD !== 'undefined' && EARTH_HD && EARTH_HD.has(ab.key)) EARTH_HD.want([ab.key], { Tz: () => Tz() }); /* v647 HD (one put on during the stage) */   // (its arms go up high)
+      me.mp -= ab.cost; g.cdU = cdFloor(ab.cd, true, ab); me.castT = me.castM = 1.0; me.castUlt = true; if (typeof SURGE !== 'undefined') SURGE.cast(ab.key); /* v645 */ if (typeof EARTH_HD !== 'undefined' && EARTH_HD && EARTH_HD.has(ab.key)) EARTH_HD.want([ab.key], { Tz: () => Tz() }); /* v647 HD (one put on during the stage) */   // (its arms go up high)
       const E = EL(ab.el), base = ST.atk * ab.mult, A = aim(), up = ab.tier >= 2;
+      if (ab.hero && HEROD) { me.castT = 0; g.slowT = 0.25; g.zoomP = 1.14; g.zoomT = 1.1; HEROD.ult(A, base); return; }   /* v682 HERO: Midnight Cross */
       g.slowT = up ? 0.5 : 0.35; flash(up ? 0.7 : 0.55, E.color); g.zoomP = up ? 1.16 : 1.12; g.zoomT = up ? 0.7 : 0.5; shake(up ? 11 : 8, 0.35);
       // the cast: a column of light, a flare and two soft shockwaves
       part({ kind: 'pillar', cast: true, x: me.x, y: me.y, vx: 0, vy: 0, life: up ? 1.1 : 0.85, max: up ? 1.1 : 0.85, size: up ? 1.6 : 1.1, color: E.color });   /* (v389 E: cast, the soft wide column, castColumn) */
@@ -1466,6 +1470,7 @@ GAMES.dungeon = {
          the scripted hazards a landing must avoid */
       clear: (x, y, r) => !blocked(x, y, r, 0), hazardAt: (x, y) => hazards.some(h => !h.area && h.x != null && hyp(h.x - x, h.y - y) < 0.62) || zones.some(z => z.hz && z.r && hyp(z.x - x, z.y - y) < z.r + 0.2),
       shotSpeed: () => 11 * (AB.speed || 1), elCol: el => EL(el).color, gq: () => DQ /* v562 WP: its effects join the GPU batch (drawFx runs inside dqBegin..dqEnd) */, boom: (x, y, r, col) => { ring(x, y, 0.1, r, 0.25, col, 0.15); sparks(x, y, col, 10, 5); } }) : null;
+    if (party.some(m => m.p.hero) && typeof HERO_DUN !== 'undefined' && HERO_DUN) HEROD = HERO_DUN.create({ me, g, mons, on: () => !!P.hero, el: () => KIT.normal.el, hitMon, part, ring, sparks, text, light, shake, hitstop, flash, after, nearestMon, moveEnt, blocked, los, sfx: api.sfx, sx, sy, Tz: () => Tz(), break_: (x, y, r2, a) => { hitPots(x, y, Math.min(1.3, r2)); if (RES) RES.arcHit(me.x, me.y, r2, a, 1.15, KIT.normal.el, 1); } });   /* v682 HERO (31y4) */
     RES = DunResidue.create({ me, g, mons, props: propList, M, T_FLOOR, EL, e8Of, REACT_NAME: (a, b) => (REACTIONS[pairKey(a, b)] || {}).name, ST: () => ST, hitMon, part, boom, ring, sparks, text, light, drop, sfx: api.sfx, sx, sy, Tz: () => Tz() });
     if (typeof BREAK_FX !== 'undefined') BREAK_FX.bind({ me, g, sx, sy, Tz: () => Tz(), TS: () => TS, SK: () => SK(), W: () => api.W, H: () => api.H, tile: tileAt, shake, hitstop, light, sfx: api.sfx });   // v388 D: the shared destruction effect (20b2)
     RX = DunReact.create({ me, g, mons, eshots, ST: () => ST, AB: () => AB, hitMon, text, part, boom, zap, bolt: (x, y, color) => bolts.push({ pts: skyBolt(x, y), life: 0.3, max: 0.3, color, w: 5 }), sparks, ring, light, drop, heal, banner, sfx: api.sfx, sx, sy, Tz: () => Tz() });
@@ -1934,7 +1939,7 @@ GAMES.dungeon = {
         if (g.stormK > 0.5 && !me.dead && !g.won) { g.stormHurtT = (g.stormHurtT || 0) - dt; if (g.stormHurtT <= 0) { g.stormHurtT = 1; const d = Math.min(me.hp - 1, Math.max(1, Math.round(ST.hp * 0.006))); if (d > 0) { me.hp -= d; text(me.x + (Math.random() - 0.5) * 0.6, me.y - 1.1, `-${d}`, '#E8B36A', 10); } } } }
       if (FD) FD.update(dt);
       if (F.liveCap) liveCapTick(dt);
-      if (RX) RX.update(dt); if (self.REACT_HD) REACT_HD.update(); /* v651 */ if (STAR) STAR.update(dt); if (ELEM) ELEM.update(dt); if (WEAP) WEAP.update(dt); if (RES) RES.update(dt); if (typeof BREAK_FX !== 'undefined') BREAK_FX.update(dt); /* v388 D */ if (g.eclipseT > 0) g.eclipseT -= dt;
+      if (RX) RX.update(dt); if (self.REACT_HD) REACT_HD.update(); /* v651 */ if (STAR) STAR.update(dt); if (ELEM) ELEM.update(dt); if (WEAP) WEAP.update(dt); if (HEROD) HEROD.update(dt); /* v682 HERO */ if (RES) RES.update(dt); if (typeof BREAK_FX !== 'undefined') BREAK_FX.update(dt); /* v388 D */ if (g.eclipseT > 0) g.eclipseT -= dt;
       const cdK = (g.buff.arcane > 0 ? 1.6 : 1) * (RULES ? RULES.cdK() : 1) / (1 - Math.min(0.5, accK('cdr')));
       const cdA = cdK * zephK('as');   /* (Zephyr's attack speed: the Strongs only, never the Ultimate) */
       g.cdS = Math.max(0, g.cdS - dt * cdA); g.cdS2 = Math.max(0, g.cdS2 - dt * cdA); g.cdS3 = Math.max(0, g.cdS3 - dt * cdA); g.cdU = Math.max(0, g.cdU - dt * cdK);
@@ -1964,6 +1969,7 @@ GAMES.dungeon = {
         if (K.dodge && !g.dodgeHeld) { g.dodgeHeld = true; dodge(); } else if (!K.dodge) g.dodgeHeld = false;
       }
       swapUpdate(dt);
+      if (HEROD && P.hero && HEROD.lock()) mx = my = 0;   /* v682 HERO: a move carries her */
       mxIn = mx; myIn = my;
       const tile = tileAt(Math.floor(me.x), Math.floor(me.y));
       const spd = 4.3 * (1 + accK('spd')) * (RULES ? RULES.spdK() : 1) * (g.phoenixT > 0 ? 1.35 : 1) * (g.buff.haste > 0 ? 1.3 : 1) * (me.chill > 0 && zephK('mv') === 1 ? 0.6 : 1) * (tile === T_MUD && zephK('mv') === 1 ? 0.62 : 1) * (g.pw.giant ? 0.92 : 1) * zephK('mv') * mvModK();   /* (mvModK: keyed session modifiers, Dark's Susano O, 20k5w: x1.35 once, removed once) */
@@ -2746,7 +2752,7 @@ GAMES.dungeon = {
       // frame). What the fight adds (the phoenix wings, a supernova, a counter's glow) lies between the ground and the body
       const PF = formOf(P), fl = me.dead ? 0 : petFloatOf(PF, T * SIZE * PET_K, g.t);
       const blink = me.inv > 0.08 && !me.dash && !me.dodge && !me.swIn && !(g.cineT > 0) && !(AN && AN.S.circle) && Math.floor(g.t * 18) % 2 === 0 && g.shieldT <= 0;
-      let sxs = 1, sys = 1, rot = me.tilt + (me.hopLean || 0);   /* (hopDX / hopDY: a drawn lunge, hopLean: a lean; Earth's Rocky, 20k2k) */
+      let sxs = 1, sys = 1, rot = me.tilt + (me.hopLean || 0);   /* (v682 HERO: hers are poses, not turns of a picture: 31y4 reads me) */   /* (hopDX / hopDY: a drawn lunge, hopLean: a lean; Earth's Rocky, 20k2k) */
       if (me.spin) sxs = Math.cos(g.t * 30);
       sxs *= 1 + me.sq * 0.12; sys *= 1 - me.sq * 0.1;
       if (me.hopSq) { sxs *= 1 + me.hopSq * 0.3; sys *= 1 - me.hopSq * 0.3; }
@@ -2774,7 +2780,7 @@ GAMES.dungeon = {
       // v627 CP: calcified (Rift 9's gaze, 20zt2c PET_CALCITE): the pet drawn from its one picture of the frame (as for the Mirror
       // Twins), and the stone laid over that picture, cut to its outline
       const STN = typeof PET_CALCITE !== 'undefined' && !me.dead && !blink ? PET_CALCITE.state(g, me, h, T) : null, snapP = petSnapF || (STN && api.petSnap ? api.petSnap(c, h, L2) : null);
-      drawPetFull(c, X, Y0 + T * 0.18, h, { sprites: arc.sprites, form: PF, t: g.t, unit: T * SIZE * PET_K, tile: T, float: !me.dead, el: party[cur].el, z, moving, walk: me.bob, flip: me.face < 0, face: L2.face, pose: L2.pose, sx: sxs, sy: sys, rot, rig: !me.dead, snap: snapP, stone: snapP ? STN : null, body: !blink, aurora: me.aurK, pre: () => {
+      drawPetFull(c, X, Y0 + T * 0.18, h, { sprites: arc.sprites, form: PF, t: g.t, unit: T * SIZE * PET_K, tile: T, float: !me.dead, el: party[cur].el, z, moving, walk: me.bob, flip: me.face < 0, face: L2.face, pose: L2.pose, sx: sxs, sy: sys, rot, her: P.hero ? HEROD : null /* v682 HERO */, rig: !me.dead, snap: snapP, stone: snapP ? STN : null, body: !blink, aurora: me.aurK, pre: () => {
         if (typeof CATH_FINALE !== 'undefined' && !me.dead) CATH_FINALE.petHalo(c, P, X, Y0 + T * 0.18 - z - fl, h, g.t, me.face < 0);   /* v484 XC: the Unborn Halo (Rift 12's seal), behind the pet that wears it */
         if (g.phoenixT > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const wg = Math.sin(g.t * 10) * 0.3, cy = Y0 - T * 0.45 - z, fadeP = Math.min(1, g.phoenixT * 2);
           const as = T * 1.7; c.globalAlpha = 0.55 * fadeP; blitSized(c, glowSprite('#FF9F43'), X - as, cy - as, as * 2, as * 2);
@@ -3556,6 +3562,7 @@ GAMES.dungeon = {
       if (WEAP) for (const e of WEAP.ents()) ents.push([e[0], 13, e[1]]);   /* v561 WP: the weapon's blade(s), depth-sorted */
       if (ELEM) for (const f of ELEM.fx) if (f.drawEnt && f.entY != null) ents.push([f.entOf ? f.entOf() : f.entY, 12, f]);   /* v478g: entOf: the depth read now, not as the last update left it (Blades of Wind's far half drew over a pet walking up the screen) */   /* (an elemental move's actor standing among the others, depth-sorted: Earth's Titan, 20k2j) */
       ents.sort((a, b) => a[0] - b[0]);
+      if (HEROD && HEROD.hasFx) HEROD.drawGround(c, api.W, api.H);   /* v682 HERO */
       if (WEAP && WEAP.hasGround()) { dqBegin(c); try { WEAP.drawGround(c, DQ); } catch (e) {} dqEnd(c); }   /* v563 WP: the Claymore's scars on the floor, under everything */
       // copies of the pet out (Mirror Twins, Shadow Army, Mirror Image): the pet drawn in parts once, into one picture, and
       // it and every copy laid down from that, so the copies walk and move with it at no extra cost
@@ -3611,7 +3618,7 @@ GAMES.dungeon = {
       if (PF) PF('glows');
       const kSh = UV > 0 ? Math.min(kAir, (SAFE ? 1 - 0.75 * UV : 1) * (1 - SOLO)) : 1, apart = kSh < 1 && !(kAir < 1);   /* v667 OV: (shots lie behind an ultimate too; where the Anima's own light goes into the same pass, theirs gets one of its own) */
       if (kSh < 1) DIM.on(c, kSh); dqBegin(c);
-      drawShots(c); drawMirrorOrbs(c); /* v483 MO */ if (WEAP) WEAP.drawFx(c); /* v561 WP */ drawEShots(c); if (PF) PF('shots');
+      drawShots(c); drawMirrorOrbs(c); /* v483 MO */ if (WEAP) WEAP.drawFx(c); /* v561 WP */ if (HEROD && HEROD.hasFx) HEROD.drawFx(c, DQ); /* v682 HERO */ drawEShots(c); if (PF) PF('shots');
       if (apart) dqEnd(c); if (kSh < 1) DIM.off(c); if (apart) dqBegin(c); if (AN) AN.drawFx(c); if (kAir < 1) DIM.on(c, kAir);
       for (const r of rings) { const u = 1 - r.life / r.max, rr = lerp(r.r0, r.r1, 1 - Math.pow(1 - u, 2)) * Tz(), a = r.life / r.max; if (DQ && r.color && r.color[0] === '#' && rr > 2) { DQ.ewave(sx(r.x), sy(r.y), rr, hx6(r.color), 0.88, a * Math.min(1, 0.6 + r.w * 1.4), (r.sd = r.sd || Math.random() * 50), 1, Math.max(0.1, Math.min(0.4, r.w * 0.9))); } else if (r.color && r.color[0] === '#') { const s2 = rr / 0.86; c.globalAlpha = a * Math.min(1, 0.55 + r.w * 1.4); blitSized(c, shockSprite(r.color), sx(r.x) - s2, sy(r.y) - s2, s2 * 2, s2 * 2); } else { c.globalAlpha = a; c.strokeStyle = r.color; c.lineWidth = Math.max(1.5, r.w * TS * (1 - u * 0.6)); c.beginPath(); c.arc(sx(r.x), sy(r.y), rr, 0, 6.283); c.stroke(); } }
       c.globalAlpha = 1;
@@ -3705,7 +3712,7 @@ GAMES.dungeon = {
     }
     return {
       preloadJobs,   /* (v374: the loading screen's work: StageLoad.warm) */
-      _dbg: { petLook /* v608 AA (tests) */, normalRate, get WEAP() { return WEAP; }, get cam() { return cam; }, get RULES() { return RULES; }, get RIFT() { return RIFT; }, RU, lesserBoss, makeBoss, SKIP, stick, steerTo: (x, y) => { goTo(null, x, y); const d = navDir(1 / 60); nav.goal = null; return d; }, g, me, mons, M, get ST() { return ST; }, KIT, AB, useStrong, useUlt, dodge, hitMon, shots, eshots, zones, parts, texts /* v439 SP: the readout's label count */, rings, bolts, dragons, amb /* v440 SQ: tests (what a draw seeds lazily) and the long run's counts */, helpers, F, pots, picks, shrines, hazards, traps, stones, SIZE, chunks, walkAt, blocked, X, wakeBoss, takeStone, fireEvent, tapAt, toWorld, nav, holds, goTo, banners, get AN() { return AN; }, get FD() { return FD; }, get RX() { return RX; }, get STAR() { return STAR; }, get ELEM() { return ELEM; }, get RES() { return RES; }, propList, get KITR() { return KIT; }, setKit: (slot, a) => { KIT[slot] = a; }, get VEH() { return VEH; }, vehBtns, party, cur: () => cur, switchTo, hurtPet, btnSw, setBoss: id => { if (BOSS_BY_ID[id]) { BOSS_KIND = BOSS_BY_ID[id]; F.bossName = BOSS_KIND.name; } } },
+      _dbg: { petLook /* v608 AA (tests) */, normalRate, get WEAP() { return WEAP; }, get HEROD() { return HEROD; } /* v682 HERO */, get cam() { return cam; }, get RULES() { return RULES; }, get RIFT() { return RIFT; }, RU, lesserBoss, makeBoss, SKIP, stick, steerTo: (x, y) => { goTo(null, x, y); const d = navDir(1 / 60); nav.goal = null; return d; }, g, me, mons, M, get ST() { return ST; }, KIT, AB, useStrong, useUlt, dodge, hitMon, shots, eshots, zones, parts, texts /* v439 SP: the readout's label count */, rings, bolts, dragons, amb /* v440 SQ: tests (what a draw seeds lazily) and the long run's counts */, helpers, F, pots, picks, shrines, hazards, traps, stones, SIZE, chunks, walkAt, blocked, X, wakeBoss, takeStone, fireEvent, tapAt, toWorld, nav, holds, goTo, banners, get AN() { return AN; }, get FD() { return FD; }, get RX() { return RX; }, get STAR() { return STAR; }, get ELEM() { return ELEM; }, get RES() { return RES; }, propList, get KITR() { return KIT; }, setKit: (slot, a) => { KIT[slot] = a; }, get VEH() { return VEH; }, vehBtns, party, cur: () => cur, switchTo, hurtPet, btnSw, setBoss: id => { if (BOSS_BY_ID[id]) { BOSS_KIND = BOSS_BY_ID[id]; F.bossName = BOSS_KIND.name; } } },
       resize() { layout(); if (stick.id != null) { stick.ox = stick.x; stick.oy = stick.y; } },   /* (a resize, a browser bar sliding say, no longer drops a held stick: its base re-centres under the thumb) */
       /* a meal from the pantry while paused: heals the played pet and feeds it Tower experience */
       feed(k) {

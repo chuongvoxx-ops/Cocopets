@@ -279,9 +279,9 @@ function hubAnimWalker(e, dt, moving) {
   e.lean = (e.lean || 0) + (((e === hub.pet && hub.dashT > 0) ? -e.face * 0.2 : 0) - (e.lean || 0)) * Math.min(1, dt * 12);
 }
 function hubSyncParty(force) {
-  const party = partyPets(), sig = party.map(p => p.uid || 'me').join(',');
+  const party = fieldParty() /* v682 HERO: she leads, the pets trail her */, sig = party.map(p => p.uid || 'me').join(',');
   if (!force && sig === hub.partySig) return;
-  hub.partySig = sig;
+  hub.partySig = sig; hub.lead = party[0] || st;   /* v682 HERO */
   const old = new Map(hub.followers.map(f => [f.p.uid, f]));
   hub.followers = party.slice(1).map((p, i) => old.get(p.uid) || { p, x: hub.pet.x - 30 * (i + 1), y: hub.pet.y + 8 * (i + 1), lv: hub.pet.lv, face: 1, walk: 0, bob: 0, z: 0, idle: null, idleT: rand(6, 12), stuck: 0 });
   hub.followers.forEach(f => { if (!hubWalkable(f.x, f.y, f.lv)) { f.x = hub.pet.x; f.y = hub.pet.y; f.lv = hub.pet.lv; } hubSpritesFor(f.p); });
@@ -551,6 +551,7 @@ function hubPetEntity(p, e, me) {
    its lights circling, the shadow and element glow on the ground, the body in parts stepping, swinging its arms,
    beating its wings and breathing when still; happy when fed, petted or emoting, eyes shut for a blink or a doze */
 function hubDrawPet(c, p, e, me, X, Y, k, t) {
+  if (p.hero) { /* v682 HERO (31y3) */ const h = HUB_PET_H * k, em = hub.emote || e.emote, top = HERO.town(c, e, X, Y, h, t, (e.z || 0) * 0.5 * k, { wu: HUB_PET_H, glad: em && em.kind !== 'zzz', sleep: em && em.kind === 'zzz' }); if (em) { c.save(); c.translate(X, top - 20 * k); c.scale(k, k); drawEmote(c, 0, 0, em); c.restore(); } c.font = `800 ${Math.round(12 * k)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const w = c.measureText(p.name).width / k + 16; c.fillStyle = 'rgba(255,255,255,.9)'; GFX.rr(c, X - w / 2 * k, top - 24 * k, w * k, 18 * k, 9 * k); c.fill(); c.fillStyle = '#2B2433'; c.fillText(p.name, X, top - 11 * k); return; }
   const S = hubSpritesFor(p), h = HUB_PET_H * (me ? 1 : 0.92) * k, I = e.idle && !e.idle.go ? e.idle : null, moving = !!e.mv, z = (e.z || 0) * 0.5 * k;
   let sy = 1, sx = 1, rot = e.lean || 0;
   if (I) { if (I.kind === 'sit') sy = 0.86; else if (I.kind === 'curl') { sy = 0.78; sx = 1.08; } else if (I.kind === 'sniff') { rot += (e.face > 0 ? 1 : -1) * 0.22 + Math.sin(t * 6) * 0.05; } else if (I.kind === 'watch') { rot += Math.sin(t * 1.2) * 0.04; } }
@@ -580,7 +581,7 @@ function hubGatherEntities() {
   if (F && typeof F.extraEntities === 'function') { let X = null; try { X = F.extraEntities(); } catch (e) { X = null; } if (Array.isArray(X)) for (const e of X) { if (!e) continue; if (e.lv == null) e.lv = hubTerraceLv(e.x, e.y); if (e.lift == null || e._liftFor !== e.y) { e.lift = hubLiftAt(e.x, e.y, e.lv); e._liftFor = e.y; } e.tag = e.tag || 'extra'; E.push(e); } }
   for (const e of hub.dyn) { if (e.lv == null) e.lv = hubTerraceLv(e.x, e.y); e.lift = hubLiftAt(e.x, e.y, e.lv); e.tag = e.tag || 'dyn'; E.push(e); }
   hub.followers.forEach(f => E.push(hubPetEntity(f.p, f, false)));
-  E.push(hubPetEntity(st, hub.pet, true));
+  E.push(hubPetEntity(hub.lead || st /* v682 HERO */, hub.pet, true));
   return E;
 }
 function hubDraw(dt) {
@@ -815,7 +816,7 @@ hubCv.addEventListener('pointerup', hubStickEnd); hubCv.addEventListener('pointe
 hubCv.addEventListener('contextmenu', e => e.preventDefault());
 function hubPetTap(ent) {
   const F = globalThis.HubFacilities, p = ent.pet;
-  if (F && typeof F.onPet === 'function') { try { F.onPet(p); return; } catch (e) {} }
+  if (!p.hero /* v682 HERO: a tap on her is a wave */ && F && typeof F.onPet === 'function') { try { F.onPet(p); return; } catch (e) {} }
   hubCore.emitHearts(ent.walker.x, ent.walker.y - 40, 3); st.joy = Math.min(100, st.joy + 2); sfx.chirp(); ent.walker.emote = { kind: 'heart', t: 1.4 }; if (ent.me) hub.emote = { kind: 'heart', t: 1.4 };
 }
 document.addEventListener('keydown', e => {

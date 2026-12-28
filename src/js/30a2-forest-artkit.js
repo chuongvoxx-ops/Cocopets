@@ -49,6 +49,7 @@ var AF_ART = (() => {
   RANGES.push([4770, 4809, 'asmodeus'], [4810, 4849, 'asmodeusfx']);   /* v671 HD: the Scorpio Anima (31w1) and the light of the powers (31w3) */
   RANGES.push([4850, 4889, 'bahamut'], [4890, 4929, 'bahamutfx']);   /* v675 HD: the Ophiuchus Anima (31x1) and the matter of his powers (31x3) */
   RANGES.push([4960, 4979, 'gatecancer'], [4980, 4999, 'gatescorpio']);   /* v678 HD: what stands at the Cancer gate (31v9) and at the Scorpio gate (31w8): each made only when its gate is entered */
+  RANGES.push([5000, 5039, 'hero']);   /* v682 HERO: the girl Assassin (31y1): made only while she is in the party */
   RANGES.push([3640, 3679, 'raziel']);   /* v664 HD: the Gemini Anima (31t1) and his effects (31t3) */
   RANGES.push([3700, 3739, 'earthgh'], [3740, 3779, 'earthmh'], [3780, 3819, 'earthcc']);   /* v647 HD: the Earth skills God's Hand, Mercury's Hammer, Crystal Coronation (32a..32d, docs/EARTH-HD.md): each made only for a pet that wears it */
   RANGES.push([3820, 3859, 'garpavo']);   /* v649 HD: Pavonis the Stained Star, the Glassless Conservatory's guard (339c): made only for that stage */
@@ -252,7 +253,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
 
   /* ======================= the core materials 0..39 (anyone may use them; the vertex colour is the base tint) ======================= */
   const MAT = new Map();
-  function mat(id, o) { if (!(id >= 0 && id < 5000 /* v678: the gates 4960-4999; v675: Bahamut 4850-4929; v671: Asmodeus 4770-4849; v654: Rift 5 4320-4689; v653: Rift 4's guards 4200-4319; v651 (4100 before): reactions 4100-4139 (36a), ground zones 4140-4179 (36b), Exodus 4180-4199 */) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
+  function mat(id, o) { if (!(id >= 0 && id < 5040 /* v682: the hero 5000-5039; v678: the gates 4960-4999; v675: Bahamut 4850-4929; v671: Asmodeus 4770-4849; v654: Rift 5 4320-4689; v653: Rift 4's guards 4200-4319; v651 (4100 before): reactions 4100-4139 (36a), ground zones 4140-4179 (36b), Exodus 4180-4199 */) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
   const rangeOf = id => { for (const r of RANGES) if (id >= r[0] && id <= r[1]) return r[2]; return 'core'; };
   const progs = {};
   /* v664 HD dress(range, { lib, n, size, tex, relief }): what a range brings beside its materials. lib: GLSL of its own, before them; tex: GLSL with `vec4 sheet(int layer, vec2 u)`, n layers of size x size painted ONCE by the GPU
@@ -421,7 +422,7 @@ void main(){ o=clamp(sheet(int(uZ+.5),vT),0.,1.); }`;
   const PG = new Map(), PICS = new Map(); let LIGHT = 'lower', RES = 70 /* (the world's sharpness: HD.res, 30d artK) */, PAGE = 1024, CAP = 22e6, trimT = 0;
   /* v680 DRAWK (09c): RES is the world's, in a stage; what a picture without a size of its own (o.px) is made at, by whose mesh it is: a monster's or a boss's a little less, an Anima's or a skill's as sharp as the screen, as ever.
      o.px is taken as it is given: whoever gives one asks for mres (a monster's) instead of res */
-  const DW = typeof DRAWK !== 'undefined' ? DRAWK.world : 1, DM = typeof DRAWK !== 'undefined' ? DRAWK.mons : 1, HEROES = /^(samael|gabriel|abaddon|asmodeus|bahamut|raziel|levi|earth|react)/, BEASTS = /(mons|boss\d|guard\d)$|^(garpavo|dunashkar|duncymbrel|dunmorrow)$/;
+  const DW = typeof DRAWK !== 'undefined' ? DRAWK.world : 1, DM = typeof DRAWK !== 'undefined' ? DRAWK.mons : 1, HEROES = /^(hero|samael|gabriel|abaddon|asmodeus|bahamut|raziel|levi|earth|react)/, BEASTS = /(mons|boss\d|guard\d)$|^(garpavo|dunashkar|duncymbrel|dunmorrow)$/;
   const SHARP = new Map(), sharp = L => { const r = L.length ? rangeOf(L[0].G.own) : 'core'; let k = SHARP.get(r); if (k == null) SHARP.set(r, k = HEROES.test(r) ? 1 / DW : BEASTS.test(r) ? DM / DW : 1); return STAGE || k < 1 ? k : 1; };
   const ownerOf = k => { const i = k.indexOf(':'); return i < 0 ? 'misc' : k.slice(0, i); };
   function room(own, w, h) { let L = PG.get(own); if (!L) PG.set(own, L = []); w += 2; h += 2; for (const p of L) { let best = null; for (const s of p.sh) if (s.h >= h && s.h <= h * 1.35 + 6 && s.x + w <= p.w && (!best || s.h < best.h)) best = s; if (!best && p.y + h <= p.h && w <= p.w) { best = { y: p.y, h, x: 0 }; p.y += h; p.sh.push(best); } if (best) { const x = best.x; best.x += w; p.used += w * h; p.live++; return { p, x: x + 1, y: best.y + 1 }; } }

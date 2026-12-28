@@ -27,7 +27,7 @@ const E8 = {
 const E8_ORDER = ['wind', 'fire', 'ice', 'water', 'thunder', 'earth', 'dark', 'light'];
 const E8_OF = { fire: 'fire', frost: 'ice', leaf: 'wind', spark: 'thunder', cosmic: 'dark', bubble: 'water', candy: 'light', shadow: 'dark', gold: 'earth', prism: 'light' };
 const e8Of = k => E8_OF[k] || 'thunder';
-const petElement = p => e8Of(abilityElement(formOf(p).pal));
+const petElement = p => p.hero ? 'dark' /* v682 HERO (31y3) */ : e8Of(abilityElement(formOf(p).pal));
 const SHOTS = {
   twin: { name: 'Twin Shot', desc: 'Two quick shots side by side.' },
   spread: { name: 'Fan', desc: 'A wide fan of shots that covers the sky.' },

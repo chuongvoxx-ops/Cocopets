@@ -133,6 +133,8 @@ function partyPets() {
   st.party.forEach(u => { const o = st.others.find(p => p.uid === u); if (o && list.length < PARTY_MAX && !list.includes(o)) list.push(o); });
   return list;
 }
+/* v682 HERO: who goes into a stage and walks the town: the human and three pets when she leads (31y3), else the party */
+const fieldParty = () => (typeof HERO !== 'undefined' && HERO && st ? HERO.team() : partyPets());
 function inParty(uid) { return partyPets().some(p => p.uid === uid); }
 function togglePartyPet(uid) {
   partyPets();

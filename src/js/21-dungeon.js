@@ -277,7 +277,7 @@ function startDungeon(n, seed) {
   if (!st.unlockAll && !dev && st.energy < 8) { tiredToast(); return; }
   const S = floorDef(n);
   if (seed) S.seed = seed;
-  S.party = partyPets().map(p => { const k = petKit(p); k.name = p.name; return { p, kit: k }; });
+  S.party = fieldParty() /* v682 HERO */.map(p => { const k = petKit(p); k.name = p.name; return { p, kit: k }; });
   S.pet = S.party[0].kit; const teamAnima = animaKitFor(partyPets()); S.party.forEach(m => { m.kit.anima = teamAnima; });
   dunSel = n;
   launchArc(DUN_W, S, 0, n, 'dungeon', `Tower of Oblivion · Floor ${n}`, S.fiend ? `Super Fiend · ${S.fiend.name}` : S.boss ? bossName(S) : S.name);
