@@ -257,7 +257,7 @@ const BAHA_MOVES = (() => {
       ab.vx += ddx; ab.vy += ddy; step(a, dt); return d; }
     function brake(a, dt) { const ab = a.bh, sp = hypot(ab.vx, ab.vy); if (sp > 1e-4) { const k = max(0, sp - CFG.move.dec * dt) / sp; ab.vx *= k; ab.vy *= k; } step(a, dt); }
     function step(a, dt) { const ab = a.bh, B = ab.body; B.x = a.x; B.y = a.y; const mx = ab.vx * dt, my = ab.vy * dt; let hit = false;
-      if (abs(mx) + abs(my) > 1e-6) { try { hit = X.moveEnt ? X.moveEnt(B, mx, my, 1) : (B.x += mx, B.y += my, false); } catch (e) { B.x += mx; B.y += my; } }
+      B.x += mx; B.y += my;   /* (v672 HD: he flies over rocks, walls and trees; they threw him sideways and back when each step went through moveEnt. His place is always by the pet or by his mark, so he cannot be lost) */
       if (hit && dt > 0) { ab.vx = lerp(ab.vx, (B.x - a.x) / dt, 0.8); ab.vy = lerp(ab.vy, (B.y - a.y) / dt, 0.8); }
       if (B.x === B.x && B.y === B.y) { a.x = B.x; a.y = B.y; } ab.sp = hypot(ab.vx, ab.vy); return hit; }
     function faceTo(a, x, y) { const ab = a.bh; ab.fa.x = x; ab.fa.y = y; ab.faceAt = ab.fa; }
