@@ -16,7 +16,8 @@ def loc(i, tr=None):
 def glob(i, tr=None): M = loc(i, tr); return M if i not in par else glob(par[i], tr) @ M
 A = np.array([[0, 0, 1.], [-1, 0, 0], [0, 1, 0]])   # gltf -> the game's space
 js = J['skins'][0]['joints']; names = [N[j]['name'] for j in js]; bind = [glob(j) for j in js]; pos = {nm: K * A @ m[:3, 3] for nm, m in zip(names, bind)}
-MID = {'Portrait': 0, 'Amber': 1, 'Silk': 2, 'Chestnut': 3, 'Alloy': 4, 'Velvet': 2}
+MID = {'Portrait': 0, 'Amber': 1, 'Silk': 2, 'Chestnut': 3, 'Alloy': 4, 'Velvet': 2, 'Aether': 5, 'Corona': 6}
+LOOK = sys.argv[3] if len(sys.argv) > 3 else None   # an ascension's look ('a3', 'a5'): its body alone; bones, blades and pictures are the first model's
 def prims(mi, M, bone=None):
     out = []
     for p in J['meshes'][mi]['primitives']:
@@ -25,7 +26,7 @@ def prims(mi, M, bone=None):
         if bone is None:
             W = acc(a['WEIGHTS_0']); Q = acc(a['JOINTS_0']).astype(int); s = np.argsort(-W, 1)[:, :2]; w = np.take_along_axis(W, s, 1); q = np.take_along_axis(Q, s, 1); wb = w[:, 1] / w.sum(1)
         else: q = np.full((n0, 2), bone); wb = np.zeros(n0)
-        out.append(dict(m=MID[J['materials'][p['material']]['name']], P=K * P @ A.T, N=Nn @ A.T, C=C, U=U, I=I, q=q, w=wb))
+        out.append(dict(m=MID[J['materials'][p['material']]['name']], P=K * P @ A.T, W=(None if bone is not None or 'WEIGHTS_0' not in a else 1), N=Nn @ A.T, C=C, U=U, I=I, q=q, w=wb))
     return out
 nid = {q.get('name'): i for i, q in enumerate(N)}
 body = prims(N[nid['Assassin']]['mesh'], np.eye(4)); bl = prims(N[nid['Blade_Ivory']]['mesh'], glob(nid['Blade_Ivory']), 0) + prims(N[nid['Blade_Onyx']]['mesh'], glob(nid['Blade_Onyx']), 1)
@@ -61,6 +62,9 @@ def comps(p):
 def chain(u, root, first, n):   # soft joints; what lies before the first belongs to the root
     k = u * n - .5; i = np.clip(np.floor(k).astype(int), 0, n - 2); f = np.clip(k - i, 0, 1); a, b, w = first + i, first + i + 1, f; m = k < 0; return np.where(m, root, a), np.where(m, first, b), np.where(m, np.clip(u * n * 2, 0, 1), w)
 moved = {}
+if LOOK:   # the long coats: whatever hangs from the hips outside the legs goes with the eight panels, cloth and trim alike
+    for p in body:
+        p['hip'] = np.array([[names[j] == 'Hips' for j in r] for r in p['q']]); p['hip'] = np.where(p['hip'][:, 0], 1 - p['w'], 0) + np.where(p['hip'][:, 1], p['w'], 0)
 for p in body:
     q = np.array([[IDX.get(names[j], IDX['Hips'] if names[j] == 'Root' else 0) for j in r] for r in p['q']]); w = p['w'].copy(); k, L = comps(p)
     for c in range(k):
@@ -71,6 +75,12 @@ for p in body:
         elif p['m'] == 3 and J_ == {'Head'} and lo[2] < 1.20 and hi[2] < 1.40 and min(abs(lo[1]), abs(hi[1])) > .10: kind = 'lock'; a = np.full(len(X), IDX['Head']); b = np.full(len(X), IDX['Lock_R' if X[:, 1].mean() > 0 else 'Lock_L']); v = ss(1.365, 1.27, X[:, 2])
         elif p['m'] == 2 and J_ == {'Head'} and lo[1] < -.15 and hi[1] < -.05 and lo[2] < 1.40 and hi[2] < 1.64: kind = 'ribbon'; a = np.full(len(X), IDX['Head']); b = np.full(len(X), IDX['Ribbon']); v = ss(1.60, 1.50, X[:, 2])
         if kind: q[m] = np.stack([a, b], 1); w[m] = v; moved[kind] = moved.get(kind, 0) + 1
+    if LOOK and p['m'] in (2, 4):
+        X = p['P']
+        for c in range(k):
+            m = L == c; Y_ = X[m]
+            if p['hip'][m].mean() < .6 or Y_[:, 2].min() > .78: continue
+            g = m & (X[:, 2] < .835) & (np.hypot(X[:, 0], X[:, 1] / 1.2) > .095); an = (np.arctan2(X[:, 1] / 1.2, X[:, 0]) / (2 * np.pi) * NK) % NK; i = np.floor(an).astype(int) % NK; q[g] = np.stack([IDX['Skirt_0'] + i, IDX['Skirt_0'] + (i + 1) % NK], 1)[g]; w[g] = (an - np.floor(an))[g]; moved['coat'] = moved.get('coat', 0) + 1
     p['q'] = q; p['w'] = w
 print('hanging pieces', moved, len(NEW), 'bones')
 def pack(ps):
@@ -81,6 +91,18 @@ def pack(ps):
     raw = f(np.round((P - lo) / (hi - lo) * 65535), '<u2') + f(np.round((U - ul) / (uh - ul) * 65535), '<u2') + f(F.ravel(), '<u2') + f(np.round(np.concatenate([p['N'] for p in ps]) * 127), 'i1') + f(np.round(np.concatenate([p['C'] for p in ps]) ** (1 / 2.2) * 255), 'u1') + f(np.concatenate([p['q'] for p in ps]), 'u1') + f(np.round(np.concatenate([p['w'] for p in ps]) * 255), 'u1') + f(np.round(np.concatenate([p['ao'] for p in ps]) * 255), 'u1') + f(np.concatenate([np.full(len(p['P']), p['m']) for p in ps]), 'u1')
     print(nv, 'points', len(F), 'triangles', len(raw), 'bytes', 'ao', [round(float(p['ao'].mean()), 2) for p in ps]); r = lambda a: [round(float(x), 5) for x in a]
     return dict(n=nv, t=len(F), lo=r(lo), hi=r(hi), ul=r(ul), uh=r(uh), d=base64.b64encode(raw).decode())
+if LOOK:   # the aura: the floor's seal and the wisps turn about her (bone 47), the halo and the six blades go with her chest
+    ex = []
+    for nm in ('Aura_A3', 'Aura_A5', 'Eclipse_Blades'):
+        if nm in nid:
+            for p in prims(N[nid[nm]]['mesh'], np.eye(4), 0):
+                _, L = comps(p); q = np.full((len(p['P']), 2), 47)
+                for c in range(L.max() + 1):
+                    m = L == c; mid = p['P'][m].mean(0)
+                    if nm == 'Eclipse_Blades' or (mid[2] > 1.0 and mid[0] < .1): q[m] = IDX['Chest']
+                p['q'] = q; p['ao'] = np.ones(len(q)); ex.append(p)
+    print('extras', [(p['m'], len(p['P'])) for p in ex], [([round(float(v), 2) for v in p['P'].min(0)], [round(float(v), 2) for v in p['P'].max(0)]) for p in ex])
+    s = '/* ---------- v687 HERO: an ascension of the Assassin, the user\'s own model, packed by tools/hero/pack.py ---------- */\nvar HERO_%s = ' % LOOK.upper() + json.dumps(dict(body=pack(body + ex)), separators=(',', ':')) + ';\n'; open(sys.argv[2], 'w').write(s); print('file', len(s)); sys.exit()
 def tex(name, size):
     im = next(q for q in J['images'] if q['name'] == name); v = J['bufferViews'][im['bufferView']]; I = Image.open(io.BytesIO(B[v['byteOffset']:v['byteOffset'] + v['byteLength']])).convert('RGB')
     if I.size != (size, size): I = I.resize((size, size), Image.LANCZOS)

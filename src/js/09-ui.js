@@ -182,6 +182,7 @@ sheetWrap.addEventListener('click', e => {
     else if (k === 'pet-sw') { switchPet(+go.dataset.i); if (sheetKind === 'card') renderCard(); if (sheetKind === 'accs') renderAccs(); if (sheetKind === 'pocket') openPocket(); if (sheetKind === 'team') renderTeam(); renderDungeon(); }
     else if (k === 'team') openTeam(go.dataset.uid);
     else if (k === 'hub-tab') hubSetArea(go.dataset.a);   // v460 META: the Pets & Team hub (21c)
+    else if (k === 'hero-look') { if (typeof HERO !== 'undefined' && HERO) { HERO.nextLook(); sfx.boop(); HERO.ready().then(() => { HERO.still('icon'); if (sheetKind === 'team') renderTeam(); }); } }   /* v687 HERO: her ascensions' looks */
     else if (k === 'hero-toggle') { if (typeof HERO !== 'undefined' && HERO) { HERO.set(!HERO.on()); sfx.boop(); const f = () => { if (sheetKind === 'team') renderTeam(); }; f(); if (HERO.on()) HERO.ready().then(f); } }   /* v682 HERO (31y3) */
     else if (k === 'hub-fuse') fuseWith(go.dataset.uid);
     else if (k === 'team-pick') { if (typeof hubPick === 'function') hubPick(go); else { teamUid = go.dataset.uid; sfx.boop(); renderTeam(); } }   // (v460 META: the hub keeps the tapped pet under the finger, 21c)

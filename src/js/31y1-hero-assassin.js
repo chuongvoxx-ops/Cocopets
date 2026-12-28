@@ -45,6 +45,7 @@ vec3 pale(vec3 a){ return a*mix(1.,.78,sm(.45,.85,dot(a,vec3(.3,.55,.15)))); }  
     [SILK]: `s.a=pale(s.c.rgb); s.ro=.56; s.sh=.12; s.ri=.55; hero(s);`,
     [HAIR]: `s.a=s.c.rgb*tx(0.,s.q); s.ro=.46; s.sh=.10; s.ri=.55; hero(s); s.em+=s.a*.10;`,
     [ALLOY]: `s.a=pale(s.c.rgb); s.ro=.34; s.me=.30; s.ri=.5; hero(s); s.em+=s.a*.06;`,
+    /* v687 the light of her ascensions: the seal, the wisps, the jewels; the gold halo */ 5005: `s.a=vec3(0.); s.em=s.c.rgb*mix(1.35,.30,uF[1].y); s.ri=0.; s.sh=0.; s.oc=1.;`, 5006: `s.a=vec3(0.); s.em=max(s.c.rgb,vec3(.55,.34,.10))*vec3(1.25,1.0,.62)*mix(1.4,.25,uF[1].y); s.ri=0.; s.sh=0.; s.oc=1.;`,
     [TRAIL]: `float u=s.x.y,v=s.q.y; float k=pow(1.-u,1.5)*sm(.0,.55,v)*uF[0].x; k*=.35+.65*sm(.72,.97,v)+.35*sm(.2,.0,abs(v-.55)); s.a=vec3(0.); s.em=s.c.rgb*k*1.7; s.al=min(1.,k); s.ri=0.;`,
   };
   for (const id in MATS) AF_ART.mat(+id, { n: 'hero' + id, g: MATS[id] });
@@ -54,6 +55,8 @@ vec3 pale(vec3 a){ return a*mix(1.,.78,sm(.45,.85,dot(a,vec3(.3,.55,.15)))); }  
   let G = null, mk = null; const all3 = function* () { const g = {}; g.body = yield* unpack(V2.body); yield; g.blade = yield* unpack(V2.blade); yield; g.trail = trailMesh(); G = g; };
   function make(all) { if (G) return true; if (!mk) mk = all3(); let r; do r = mk.next(); while (all && !r.done); return !!G; }
   const made = () => !!G;
+  /* v687 her ascensions: the same bones, blades and pictures, another body (31y0b): made when it is first worn, the one taken off let go */
+  let worn = 'a1'; function wear(k) { if (k === worn || !G) return worn; const D = k === 'a3' && typeof HERO_A3 !== 'undefined' ? HERO_A3 : k === 'a5' && typeof HERO_A5 !== 'undefined' ? HERO_A5 : k === 'a1' ? V2 : null; if (!D) return worn; const it = unpack(D.body); let r; do r = it.next(); while (!r.done); const old = G.body; G.body = r.value; worn = k; try { AF_ART.freeMesh(old); } catch (e) {} return worn; }
 
   /* ================= the pose ================= */
   const NB = AF_ART.MAX_BONES * 8, memory = () => ({ body: new Float32Array(NB), blade: new Float32Array(NB), trail: new Float32Array(NB), pt: null, sc0: null, sc1: null, sk: new Float32Array(NK), skv: new Float32Array(NK), lk: new Float32Array(6), lkv: new Float32Array(6), yr: 0, tr: [[], []], cut: [0, 0], face: [0, 0, 0, 0], glow: [0, 0, 0, 0], at: {} });
@@ -95,6 +98,7 @@ vec3 pale(vec3 a){ return a*mix(1.,.78,sm(.45,.85,dot(a,vec3(.3,.55,.15)))); }  
     { const mvb = mv(mT(top), [sp[0], sp[1], 0]), vx = cl(mvb[0] * 0.075, -0.55, 0.55), vy = cl(mvb[1] * 0.075, -0.4, 0.4), fall = cl(-sp[2] * 0.10, -0.25, 0.85), pit = P.pr[1];
       for (let i = 0; i < NK; i++) { const a = i / NK * TAU, c = cos(a), q = sin(a), T1 = N.thR, T2 = N.thL, push = (T, g) => { const near1 = ss(-0.45, 0.65, q * g + 0.10); return max(0, c * (T[0] + 0.05)) * 0.80 * near1 + max(0, q * g * T[1]) * 0.80; }; let w = max(push(T1, 1), push(T2, -1)) - c * vx * 0.95 - q * vy + fall + swirl - pit * c * 0.55 + 0.035 * sin(t * 1.9 + i * 1.7) + 0.06 * abs(vx) * sin(t * 13 + i * 2); w = cl(w, -0.10, 1.15);
         A.skv[i] += (w - A.sk[i]) * 230 * h1; A.skv[i] *= Math.exp(-14 * h1); A.sk[i] = first ? w : A.sk[i] + A.skv[i] * h1; bone('Skirt_' + i, mm(pr, rotA([-q, c, 0], -A.sk[i])), add(po, mv(pr, sub(AT['Skirt_' + i], AT.Hips)))); } }
+    if (worn !== 'a1') put(body, 47, mm(rZ(P.yaw * 0), rZ(t * 0.35)), [off[0], off[1], max(0, off[2]) + 0.012], [0, 0, 0], 1);
     /* the hair: five bones on springs */
     const hp = p => add(ho, mv(hr0, sub(p, AT.Head))); if (!first) { for (const q of A.pt || []) q.p = sub(q.p, mul(dm, 0.55)); for (const k of ['sc0', 'sc1']) for (const q of A[k] || []) q.p = sub(q.p, mul(dm, 0.85)); }
     const wd = P.wind == null ? 1 : P.wind, gust = i => [0.5 * wd * sin(t * 1.3 + i * 0.6), 0.35 * wd * sin(t * 1.7 + i * 0.8 + 1), 0.4 * wd * sin(t * 1.1 + i * 0.5)];
@@ -114,6 +118,6 @@ vec3 pale(vec3 a){ return a*mix(1.,.78,sm(.45,.85,dot(a,vec3(.3,.55,.15)))); }  
   const slerpM = (a, b, t) => { const x = nrm(lerp([a[0], a[1], a[2]], [b[0], b[1], b[2]], t)), z0 = lerp([a[6], a[7], a[8]], [b[6], b[7], b[8]], t); return frame(x, z0); };
 
   function items(A, o) { if (!made()) return null; o = o || {}; const f = [A.face[0], A.face[1], A.face[2], A.face[3], A.glow[0], A.glow[1], A.glow[2], A.glow[3]], tint = o.tint || null, L = [['body', G.body, A.body]]; if (!o.bare) L.push(['blade', G.blade, A.blade]); const R = L.map(q => ({ g: q[1], bones: q[2], f, tint })); if (o.trail !== false && (A.cut[0] > 0.02 || A.cut[1] > 0.02)) R.push({ g: G.trail, bones: A.trail, f: [max(A.cut[0], A.cut[1]), 0, 0, 0, 0, 0, 0, 0], add: true, two: true, noShadow: true }); return R; }
-  return { pose, items, make, made, memory, LIGHT, get G() { return G; }, kit: { cl, mix, ss, add, sub, mul, dot, len, nrm, crs, lerp, mv, mm, mT, rX, rY, rZ, eul, put, frame }, free() { if (G) for (const k in G) AF_ART.freeMesh(G[k]); } };
+  return { pose, items, make, made, wear, get worn() { return worn; }, memory, LIGHT, get G() { return G; }, kit: { cl, mix, ss, add, sub, mul, dot, len, nrm, crs, lerp, mv, mm, mT, rX, rY, rZ, eul, put, frame }, free() { if (G) for (const k in G) AF_ART.freeMesh(G[k]); } };
 })();
 if (typeof window !== 'undefined') window.HERO_BODY = HERO_BODY;
