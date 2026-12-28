@@ -825,7 +825,7 @@ const SCORPIO_BOSS = (() => {
     if (S.sin) { const t = S.sin.t; dim = Math.max(dim, 0.5 * sstep(0, 1.4, t) * (1 - sstep(UT.det, UT.det + 0.35, t)) + 0.2 * sstep(UT.det, UT.det + 0.35, t)); }
     if (dim > 0.005) { const fx = sx(B.x), fy = sy(B.y) - T * 2, gr = c.createRadialGradient(fx, fy, Math.min(W, Hh) * 0.1, fx, fy, Math.max(W, Hh) * 0.8); gr.addColorStop(0, `rgba(12,4,10,${(dim * 0.4).toFixed(3)})`); gr.addColorStop(1, `rgba(5,1,4,${Math.min(0.9, dim * 1.4).toFixed(3)})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); }
     const r = B.asOut && B.asOut.r, al = B.alpha * (1 - (B.asP ? B.asP.dis || 0 : 0)), gone = S.molt && S.molt.gone;
-    if (!on) { if (typeof shadeSprite === 'function' && !gone) { c.globalAlpha = 0.4 * al; blitSized(c, shadeSprite('#05030A'), sx(B.x) - T * 2.2, sy(B.y) - T * 0.7, T * 4.4, T * 1.4); c.globalAlpha = 1; } drawGround2d(c); return; }
+    if (!on) { if (typeof shadeSprite === 'function' && !gone) { c.globalAlpha = 0.4 * al; blitSized(c, shadeSprite('#05030A'), sx(B.x) - T * 2.2, sy(B.y) - T * 0.7, T * 4.4, T * 1.4); c.globalAlpha = 1; } drawGround2d(c); plainGround(c); return; }
     { const Q = fgOpen(c); if (!gone) { if (r && al > 0.02) { Q.sshadow(r.ground[0], r.ground[1], T * 2.0, T * 0.85, 0.45 * al, '#0C0408'); for (const p of r.feet || []) Q.sshadow(p[0], p[1], T * 0.28, T * 0.13, 0.5 * al, '#0A0306'); } else Q.sshadow(sx(B.x), sy(B.y), T * 2.0, T * 0.85, 0.35 * B.alpha, '#0C0408'); } fgClose(c); }
     const gParts = alOff() ? null : [];   // (v446 AL: the Anima's ground meshes (spikes, shards) laid after every painter pass of this layer: one GL copy for the passes, not three)
     if (S.inst) try { const L = S.inst.fx.filter(f => f.kind !== 'sin'); if (L.length) S.inst.drawFxList(c, L, true, gParts); } catch (e) {}
@@ -851,8 +851,6 @@ const SCORPIO_BOSS = (() => {
       if (src) { const g0 = C ? sstep(0, 1, C.A.t / C.A.shat) : 1, cx0 = src.x, cy0 = src.y;
         for (const q of covers()) { const dx = q.x - cx0, dy = q.y - cy0, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, L = 2.6 + q.r; Q.quad(144, sx(q.x + ux * (L / 2 + q.r * 0.6)), sy(q.y + uy * (L / 2 + q.r * 0.6)), ux * L / 2 * T, uy * L / 2 * T, -uy * T * q.r * 1.2, ux * T * q.r * 1.2, UNDER, 0.25 * g0);
           Q.beam(sx(q.x + ux * q.r * 0.7), sy(q.y + uy * q.r * 0.7), sx(q.x + ux * (q.r + L)), sy(q.y + uy * (q.r + L)), T * q.r * 1.1, COL.cool, (0.12 + 0.14 * g0) * (0.7 + 0.3 * Math.sin(t * 5))); } } }
-    for (const f of S.furrows) { if (f.dead) continue; const u = cl(f.t / f.tell), x0 = sx(f.x), y0 = sy(f.y), hx = Math.cos(f.a) * f.L * T / 2, hy = Math.sin(f.a) * f.L * T / 2, fd = 1 - sstep(f.tell + f.L / f.spd, f.tell + f.L / f.spd + 0.6, f.t); Q.quad(144, x0 + hx, y0 + hy, hx, hy, -Math.sin(f.a) * f.w * T, Math.cos(f.a) * f.w * T, UNDER, 0.5 * fd); for (const q of [-1, 1]) Q.rbeam(x0 - Math.sin(f.a) * f.w * T * q, y0 + Math.cos(f.a) * f.w * T * q, x0 + 2 * hx - Math.sin(f.a) * f.w * T * q, y0 + 2 * hy + Math.cos(f.a) * f.w * T * q, T * 0.07, COL.rose, (0.4 + 0.5 * u) * fd, 0.2, 0.2); if (f.t > f.tell) { const s1 = Math.min(f.L, (f.t - f.tell) * f.spd); Q.glow(x0 + Math.cos(f.a) * s1 * T, y0 + Math.sin(f.a) * s1 * T, T * 1.4, COL.pale, 0.7 * fd); } }
-    for (const A of S.acts) if (A.kind === 'sun') for (const b of A.balls) if (b.k > 0.02) { Q.glow(sx(b.x), sy(b.y), T * 1.3, COL.rose, 0.7 * b.k); Q.quad(124, sx(b.x), sy(b.y), T * b.r, 0, 0, T * b.r, UNDER, 0.9 * b.k, 0.85, 0.12, 0); }
     // the web: each thread a dark band, the filament over it (its gap left dark, a cool glint either side), the amber knot at the rim
     if (S.web) { const Wb = S.web, fade = sstep(0, 0.5, Wb.t) * (1 - sstep(Wb.dur - 0.4, Wb.dur, Wb.t)), X0 = sx(Wb.x), Y0 = sy(Wb.y);
       for (const q of Wb.threads) { const cf = q.cut ? 1 - cl((Wb.t - q.cutT) / 0.4) : 1; if (cf < 0.01) continue; const ux = Math.cos(q.a), uy = Math.sin(q.a), seg = (a0, a1) => { if (a1 - a0 < 0.2) return; const x0 = X0 + ux * a0 * T, y0 = Y0 + uy * a0 * T, x1 = X0 + ux * a1 * T, y1 = Y0 + uy * a1 * T, hx = (x1 - x0) / 2, hy = (y1 - y0) / 2, hl = Math.hypot(hx, hy) || 1;
@@ -874,7 +872,7 @@ const SCORPIO_BOSS = (() => {
       if (onS > 0.01) for (const rf of J.refs) { const e = sstep(0.3 + rf.i * 0.22, 0.9 + rf.i * 0.22, tt) * onS, X0 = sx(rf.x), Y0 = sy(rf.y), R = TUNE.refR * T, pul = 0.5 + 0.5 * Math.sin(tt * 5 + rf.x);
         if (e < 0.01) continue; Q.glow(X0, Y0, R * 2.0, COL.star, (0.3 + 0.3 * hot) * e); Q.quad(330, X0, Y0, R * 1.1, 0, 0, R * 1.1, COL.cool, e, 1, tt * (rf.i % 2 ? 0.5 : -0.5), 1.0 + 0.5 * hot); Q.glow(X0, Y0, R * 0.9, '#FFFFFF', (0.14 + 0.3 * hot + 0.06 * pul) * e); } }
     if (S.mode === 'intro') { const e = S.introT, fade = 1 - sstep(4.4, 5.6, e); if (fade > 0.01) Q.glow(sx(B.x), sy(B.y), T * 4.4, COL.pink, 0.14 * fade); }
-    fgClose(c);
+    fgClose(c); plainGround(c);
     wavesGround(c, T);
     if (gParts && gParts.length) { const G = GLS(); if (G && glOn()) { gParts.sort((p, q) => p.z - q.z); c.save(); G.drawParts(c, gParts); c.restore(); } }
   }
@@ -895,6 +893,13 @@ const SCORPIO_BOSS = (() => {
     fgClose(c);
   }
   /* without the GPU painter: the tells as soft sprites (the existing 2D art stands for the body) */
+  /* v677 the furrows and the suns with a plain brush (low effects, no HD): a lane filled as its moment nears, then the tear running down it; a sun a dark disc rimmed in rose */
+  function plainGround(c) { const T = Tz(); c.save();
+    for (const f of S.furrows) { if (f.dead) continue; const u = cl(f.t / f.tell), n = Math.max(0, f.t - f.tell), fd = 1 - sstep(f.L / f.spd + 0.1, f.L / f.spd + 0.6, n), L = f.L * T, w = f.w * T; c.save(); c.translate(sx(f.x), sy(f.y)); c.rotate(f.a); c.globalAlpha = 0.34 * fd * sstep(0, 0.15, f.t); c.fillStyle = COL.rose; c.fillRect(0, -w, L, w * 2); c.globalAlpha = 0.45 * fd; c.fillRect(0, -w, L * u, w * 2); c.globalAlpha = 0.95 * fd * sstep(0, 0.15, f.t); c.strokeStyle = COL.pale; c.lineWidth = Math.max(1.5, T * 0.05); c.strokeRect(0, -w, L, w * 2);
+      if (n > 0) { const s1 = Math.min(f.L, n * f.spd) * T; c.fillStyle = COL.pale; for (let i = 0; i < s1; i += T * 0.7) { const k = 0.5 + 0.5 * hh2(i, f.seed || 1); c.globalAlpha = 0.9 * fd; c.beginPath(); c.moveTo(i, -w * 0.45); c.lineTo(i + T * (0.5 + 0.5 * k), 0); c.lineTo(i, w * 0.45); c.closePath(); c.fill(); } } c.restore(); }
+    for (const A of S.acts) if (A.kind === 'sun') for (const b of A.balls) if (b.k > 0.02) { const X0 = sx(b.x), Y0 = sy(b.y), R = T * Math.max(0.42, b.r || 0) * b.k; c.globalAlpha = 0.55 * b.k; blitSized(c, glowSprite(COL.rose), X0 - R * 2.4, Y0 - R * 2.4, R * 4.8, R * 4.8); c.globalAlpha = b.k; c.fillStyle = '#1A0420'; c.strokeStyle = COL.pale; c.lineWidth = Math.max(2, T * 0.07); c.beginPath(); c.arc(X0, Y0, R, 0, TAU); c.fill(); c.stroke(); }
+    c.restore(); }
+  const hh2 = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
   function drawGround2d(c) {
     const T = Tz(); c.save(); c.globalCompositeOperation = 'lighter';
     const blob = (x, y, R, col, a, spr) => { c.globalAlpha = a; blitSized(c, (spr || glowSprite)(col), sx(x) - R, sy(y) - R, R * 2, R * 2); };
@@ -902,8 +907,6 @@ const SCORPIO_BOSS = (() => {
     for (const k2 of S.marks) if (!k2.done) blob(k2.x, k2.y, k2.R * T, k2.big ? COL.gold : COL.rose, 0.3 + 0.4 * cl(k2.t / k2.tell), shockSprite);
     for (const A of S.acts) if (A.kind === 'lash' && A.t < A.tell) blob(S.m.x + Math.cos(A.a) * 2, S.m.y + Math.sin(A.a) * 2, T * 2, COL.rose, 0.4);
     if (S.pin) blob(S.pin.x, S.pin.y, T * 1.4, COL.gold, 0.6);
-    for (const f of S.furrows) if (!f.dead) for (let i = 0; i <= f.L; i++) blob(f.x + Math.cos(f.a) * i, f.y + Math.sin(f.a) * i, T * f.w * 1.3, COL.rose, 0.25 + 0.35 * cl(f.t / f.tell));
-    for (const A of S.acts) if (A.kind === 'sun') for (const b of A.balls) if (!b.dead) blob(b.x, b.y, T * 1.1, COL.rose, 0.8);
     for (const q of covers()) blob(q.x, q.y, T * q.r * 1.8, COL.cool, 0.35);
     if (S.web) for (const q of S.web.threads) if (!q.cut) { c.globalAlpha = 0.6; c.strokeStyle = COL.rose; c.lineWidth = Math.max(1.5, T * 0.08); c.beginPath(); c.moveTo(sx(S.web.x + Math.cos(q.a) * 0.4), sy(S.web.y + Math.sin(q.a) * 0.4)); c.lineTo(sx(S.web.x + Math.cos(q.a) * q.g0), sy(S.web.y + Math.sin(q.a) * q.g0)); c.moveTo(sx(S.web.x + Math.cos(q.a) * q.g1), sy(S.web.y + Math.sin(q.a) * q.g1)); c.lineTo(sx(q.kx), sy(q.ky)); c.stroke(); blob(q.kx, q.ky, T * 0.8, COL.knot, 0.6); }
     if (S.molt && S.molt.amb && !S.molt.amb.done) blob(S.molt.amb.x, S.molt.amb.y, TUNE.mtAmbR * T, COL.violet, 0.5, shockSprite);
