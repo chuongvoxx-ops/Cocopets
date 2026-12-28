@@ -7,7 +7,7 @@ var ABADDON_GATE = (() => {
   if (typeof ABADDON_FX === 'undefined' || !ABADDON_FX || typeof GATE_PEN === 'undefined' || !GATE_PEN) return null;
   const { sin, cos, min, max, abs, hypot, floor, pow, PI } = Math, TAU = PI * 2, P = ABADDON_PEN, K = ABADDON_FX.kit, { box, quad, along, hoop, pic, PT, hh } = P, GOLD = 2, DANGER = 3; /* one language for all of it: rose is where a blow will land, gold is where it won't */
   const cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), mix = (a, b, u) => a + (b - a) * u, ss = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eo = u => 1 - pow(1 - cl(u), 3);
-  const on = () => { try { return ABADDON_FX.on() && PEN.ready() && typeof ABADDON_ARENA !== 'undefined' && ABADDON_ARENA.ready(); } catch (e) { return false; } }, L0 = { k: 0.9, max: 1.0e6 }, L1 = { k: 0.8, max: 0.8e6 }, L2 = { k: 0.84, max: 0.85e6 };
+  const on = () => { try { return ABADDON_FX.on() && PEN.ready() && typeof ABADDON_ARENA !== 'undefined' && ABADDON_ARENA.ready(); } catch (e) { return false; } }, L0 = { k: 0.75, max: 5.5e5 }, L1 = { k: 0.55, max: 3.0e5 }, L2 = { k: 0.65, max: 4.0e5 };
   /* v676: a pen of the gate's own (31v0): every warning of this fight, the blades, and the live light of the arena (31v8) */
   const PEN = GATE_PEN.make({ name: 'abaddon gate', round: ['corona', 'glow', 'mark'], MAXQ: 1500, head: `vec3 TI(float h){return ra(vec3(.0,.006,.028),vec3(.010,.085,.360),vec3(.070,.400,1.),vec3(.440,.820,1.),vec3(.950,.992,1.),h);}
 vec3 MO(float h){return ra(vec3(.006,.008,.034),vec3(.060,.080,.420),vec3(.300,.420,1.),vec3(.690,.800,1.),vec3(.985,.992,1.),h);}
