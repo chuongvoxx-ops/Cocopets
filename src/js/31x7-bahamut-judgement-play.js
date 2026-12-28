@@ -5,6 +5,7 @@
      begin(o) -> X    step(X, t, dt)  (t the film's second)    blow(X)    ground(E, X) / air(E, X)    lit(X)    covers(X)    free(X)    can()
    o: { S (his pose as it begins), size (his in the fight), dir, seed, form, calm }    E: { c, W, H, me, sx, sy, T, him [x, y], cloud(c, x, y, tile, tau, how clear) } ---------- */
 var BAHAMUT_JUDGE = (() => {
+  'use strict';
   if (typeof BAHAMUT_MAKE === 'undefined' || !BAHAMUT_MAKE || typeof BAHAMUT_FX === 'undefined' || !BAHAMUT_FX || typeof BAHAMUT_FILM === 'undefined' || !BAHAMUT_FILM) return null;
   const { sin, cos, min, max, abs, hypot, floor, round, PI, pow, exp, sqrt, atan2 } = Math, TAU = PI * 2, G5 = 2.39996, P = BAHAMUT_PEN, MK = BAHAMUT_MAKE, SB = MK.SUB, FM = BAHAMUT_FILM, HD = BAHAMUT_HD, { box, quad, part, along, strip, ST, hoop, spr, pic, PT, hh, TA, TB } = P, { ss, bump, mix, cl, track, D } = FM, MG = 34, eo = u => 1 - pow(1 - cl(u), 3), back = u => { u = cl(u); const v = u - 1; return 1 + 2.4 * v * v * v + 1.4 * v * v; };
   const can = () => BAHAMUT_FX.on && BAHAMUT_FX.on() && MK.ready(), dev = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? max(0.25, hypot(m.a, m.b)) : 1; };

@@ -5,6 +5,7 @@
    pose(S, size, o)       the bones of a pose (once a moment of S; whoever asks again gets the same)
    draw(c, X, Y, size, S, o)   anchor(name, size, S, out, el)   bounds(size, S, out, el)   covers(size, S, x, y, r)   preview(c, w, h, S, o) ---------- */
 var BAHAMUT_HD = (() => {
+  'use strict';
   if (typeof HDBH === 'undefined' || !HDBH) return null;
   const { cl, add, mul, ss, mix } = AF_BM, W1 = typeof window !== 'undefined' ? window : {}, EL = 0.62, US = HDBH.US, now = () => performance.now(), LR = ['L', 'R'], { min, max, sin, cos, hypot, abs } = Math;
   const low = () => { try { return !!(typeof st !== 'undefined' && st && st.lowFx); } catch (e) { return false; } };

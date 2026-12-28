@@ -11,6 +11,7 @@
      VI   13.6  the light goes out of it; he goes up into it; the land comes back; 17.6
    begin(o) -> F; F.at(t, dt, G) -> fr { S (his pose), k, el, x, y (where his star stands, of the screen), hz } ---------- */
 var BAHAMUT_FILM = (() => {
+  'use strict';
   if (typeof HDBH === 'undefined' || !HDBH) return null;
   const { sin, cos, min, max, abs, PI, exp, hypot, ceil } = Math, cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), mix = (a, b, u) => a + (b - a) * u, ss = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, bump = (t, a, b, c, d) => ss(a, b, t) * (1 - ss(c, d, t));
   /* a curve through its keys [t, v]: smooth everywhere, never past a key's own value (a third number: its slope there) */

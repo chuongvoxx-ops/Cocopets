@@ -7,6 +7,7 @@
      TA, TB   two textures for the ultimate (30a2 live `into`: no copy): TA the figure, TB the ruins and the great sphere
      step(wait) -> true when made (a slice a call)    ready()    drop()    bytes() ---------- */
 var BAHAMUT_PEN = (() => {
+  'use strict';
   if (typeof AF_ART === 'undefined' || !AF_ART || typeof HDBH === 'undefined' || !HDBH) return null;
   const { sin, cos, min, max, abs, hypot, floor, PI } = Math, TAU = PI * 2, A0 = AF_ART, V3 = A0.V3, now = () => performance.now(), hh = (i, s) => A0.hsh(i, 29, s), mix = (a, b, u) => a + (b - a) * u, LIGHT = { l: [-0.42, 0.45, 0.79], key: [1.3, 1.1, 1.2], sky: [0.16, 0.10, 0.20], gnd: [0.12, 0.02, 0.05], rim: [0.5, 0.12, 0.3], shade: [0.4, 0.2, 0.6], ink: [0.03, 0.0, 0.02] };
 

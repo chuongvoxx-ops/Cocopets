@@ -8,6 +8,7 @@
    They are painted ONCE, while the loading screen is up or in idle moments, into BAHAMUT_PEN.TB (SUB: where); their shapes are let go again at once. The body has a finer shape for the stage too
    (31x1 near / far).   make(wait), ready(), drop()   with the pen and the body, as 31w6's ---------- */
 var BAHAMUT_MAKE = (() => {
+  'use strict';
   if (typeof HDBH === 'undefined' || !HDBH || typeof BAHAMUT_PEN === 'undefined' || !BAHAMUT_PEN) return null;
   const { sin, cos, min, max, abs, hypot, PI, pow, round, sqrt } = Math, TAU = PI * 2, A0 = AF_ART, P = BAHAMUT_PEN, once = P.once, hh = (i, s) => A0.hsh(i, 61, s), mix = (a, b, u) => a + (b - a) * u, F0 = [0, 0, 0, 0, 0, 0, 0, 0];
   /* the light: the sun behind them, low over the plain (crimson and gold along every edge), the fire of the plain from below, a little blue of his Star from the eye's side */

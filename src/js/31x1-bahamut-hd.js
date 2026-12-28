@@ -8,6 +8,7 @@
    HDBH.items(N, o)       his items for AF_ART. Materials 4850..4889 (range `bahamut`).
    Model space: x ahead, y to the left of the picture when he looks at us, z up; 1 = a hundred points of the sheet's great picture; the Star Core is the origin at rest. ---------- */
 var HDBH = (() => {
+  'use strict';
   if (typeof AF_ART === 'undefined' || typeof AF_BM === 'undefined' || typeof HDB1 === 'undefined' || !HDB1 || typeof HDRZ === 'undefined' || !HDRZ || !HDRZ.kit || typeof BAHA_GL === 'undefined') return null;
   const B = AF_BM, { TAU, PI, cl, mix, ss, add, sub, mul, mad, dot, len, nrm, crs, lerp, curve } = B, { mv, mm, mT, M3, I3, rotX, rotY, rotZ, rotA, frame, quat, slerp, hh } = HDB1, { smith, deferred, spr } = HDRZ.kit;
   const sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, pow = Math.pow, hyp = Math.hypot, floor = Math.floor, exp = Math.exp;
