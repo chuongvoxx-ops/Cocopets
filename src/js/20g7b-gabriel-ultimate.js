@@ -207,7 +207,7 @@ const GABRIEL_ULT = (() => {
       if (wh > 0.01) { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,236,246,${0.06 * wh})`; c.fillRect(0, 0, Wd, Hh); }
       c.restore(); }
     function warm() { gpu(); }
-    return { staged, staging: () => !!STG, covers: lit, skyLit: lit, start, update, drawGround, drawFx, drawSpec, drawCine, active, stop, warm, cam, UT, CFG, get ul() { return UL; } };
+    return { staged, staging: () => !!STG, covers: () => 0.96 * lit() /* v667: (never whole: the ground stays in sight below the garden, so 20b goes on painting it, dark) */, skyLit: lit, start, update, drawGround, drawFx, drawSpec, drawCine, active, stop, warm, cam, UT, CFG, get ul() { return UL; } };
   }
   return { create, UT, CFG };
 })();
