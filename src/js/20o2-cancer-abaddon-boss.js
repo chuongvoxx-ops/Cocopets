@@ -58,7 +58,7 @@ const CANCER_BOSS = (() => {
     dmg: 24, hard: 5,              // a unit blow, absolute (m.dmg), and the Belfry's rule (m.belHard: 5x): 120 a unit blow
     cuts: [1, 0.66, 0.33], desp: 0.12,   // the phases' thresholds (of its health); the last Ninth Tide
     size: 5.4, r: 1.75, hover: 0.5, keep: 5.2, spd: [1.5, 1.8, 2.1],   // drawn size (tiles tall), body radius, float height, distance it keeps, drift speed
-    intro: 4.8, death: 4.8,        // the intro and the fall (s)
+    intro: 5.6, death: 5.6,        // the intro and the fall (s)
     idle: [3.8, 3.3, 2.8],         // the breath between powers, by phase
     refDps: 150,                   // the damage a second it expects from the pet (Uldroth's bots: 85-145): the floor of its reading of the pet's
                                    // own (S.dps, an average over ~10 s of what the pet deals), which sizes the Carapace and the Requiem's charge
@@ -75,11 +75,15 @@ const CANCER_BOSS = (() => {
     eclSeal: [3.2, 2.9, 2.6], eclFill: 2.4, eclR0: 4.2, eclRmax: 7.6, eclK: 0.85, eclCap: 0.8,
     // claw sweep: its reach, the tell, the blow, how long the pet stays close first, its cooldown
     swR: 3.4, swTell: [0.55, 0.48, 0.42], swK: 1.2, swNear: 2.0, swCd: 20,
+    // Moonfall (v676): moons called down one after another: how many, the gap between, the tell (the circle fills like a moon), its reach, the blow. Every other one where the pet stands (a little ahead of it)
+    fallN: [5, 6, 7], fallGap: [0.46, 0.40, 0.34], fallTell: [1.25, 1.12, 1.0], fallR: 1.5, fallK: 0.72, fallWind: 0.5,
+    // Spring Tide (v676): a wall of the sea across the arena: the tell, its speed (tiles/s; the pet walks 4.3), the ways through (half their width), the blow
+    sprTell: [1.6, 1.45, 1.3], sprSpd: [5.6, 6.2, 6.8], sprGap: 1.45, sprK: 1.1, sprN: [1, 1, 2], sprNext: 3.4,
     // The Ninth Tide: its length, the blast, the window the blast holds, a pocket's radius, the blow outside (a share of the pet's health: never lethal from full)
     t9Len: 7.6, t9Open: 1.0, t9Strike: 5.5, t9Win: 0.7, t9PR: [1.45, 1.35, 1.25], t9K: 0.8,
   };
   const PH_NAMES = ['The Waxing Crescent', 'The Full Moon', 'The Black Moon'];
-  const CYC = { 1: ['rev', 'tide', 'car', 'rev', 'ecl'], 2: ['rev', 'tide', 'car', 'rev', 'ecl', 'tide'], 3: ['rev+tide', 'car', 'ecl+rev', 'tide'] };
+  const CYC = { 1: ['rev', 'tide', 'car', 'fall', 'ecl'], 2: ['spr', 'rev', 'car', 'fall', 'ecl', 'tide'], 3: ['rev+tide', 'car', 'spr', 'ecl+rev', 'fall', 'tide'] };   // (v676: Moonfall and the Spring Tide take turns the Reavers and the Tide had)
   let S = null;   // the fight in progress
   const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
   const gpu = () => { try { const N = NMv(); return !!(N && N.FGFX && N.FGFX.usable()); } catch (e) { return false; } };
@@ -111,8 +115,9 @@ const CANCER_BOSS = (() => {
     // the Anima's own effect layer, a private copy with no Anima of its own: its pictures (corona, requiem, shards, the claw's arc, seal, bloom)
     let inst = null; try { if (typeof ABADDON_MOVES !== 'undefined') inst = ABADDON_MOVES.create({ X: Object.assign(Object.create(X), { eshots: [] }) /* (no enemy shots for its eclipse to swallow here) */, me, g, T: () => X.Tz(), ST: X.ST, S: { list: [] }, P: () => 0, near: () => [], living: () => [], hit: () => 0, emote: () => {} }); } catch (e) { inst = null; }
     S = { X, H, self, mod: self && self.mod, g, me, m, B, inst, barHP, phase: 1, mode: 'intro', t: 0, introT: 0, deadT: 0, acts: [], pick: 0, idleT: 1.2, swT: 0, swCd: 1.5, near: 0,
-      slashes: [], fields: [], waves: [], sweeps: [], t9: null, pad: null, store: 0, charge: 0, dps: TUNE.refDps, lastM: hp, healAcc: 0, healCd: 0, despDone: false, seen: {}, petZ: 0, cine: false, lastG: null, objs: [], orig: null, zoomed: false,
-      stat: { rev: 0, revHit: 0, tide: 0, tideHit: 0, car: 0, carBroke: 0, ecl: 0, eclHit: 0, eclStored: 0, sw: 0, swHit: 0, t9: 0, t9Hit: 0, t9Safe: 0, phase2At: null, phase3At: null, t0: g.t, dmgIn: 0 } };
+      slashes: [], fields: [], waves: [], sweeps: [], falls: [], springs: [], t9: null, pad: null, store: 0, charge: 0, dps: TUNE.refDps, lastM: hp, healAcc: 0, healCd: 0, despDone: false, seen: {}, petZ: 0, cine: false, lastG: null, objs: [], orig: null, zoomed: false,
+      stat: { rev: 0, revHit: 0, fall: 0, fallHit: 0, spr: 0, sprHit: 0, tide: 0, tideHit: 0, car: 0, carBroke: 0, ecl: 0, eclHit: 0, eclStored: 0, sw: 0, swHit: 0, t9: 0, t9Hit: 0, t9Safe: 0, phase2At: null, phase3At: null, t0: g.t, dmgIn: 0 } };
+    S.come = { x0: AR.cx, y0: AR.cy - AR.ry - 1.45, rise: 0.9, over: 2.3, land: 3.5, hx: m.x, hy: m.y }; S.go = { burst: 3.1, end: TUNE.death }; B.sc = 1;   // (v676: his coming, out of the sea; his fall)
     X.mons.push(m); g.boss = m; g.bossShow = null; g.shownBoss = true; g.bossIntro = TUNE.intro;   // (the engine's intro hold: no attacks; its bar after 2.2 s; its own banner skipped: ours, below)
     m.ownBar = (c, W) => drawBar(c, W); m.goalFn = () => goalText();
     // the body, its ground and its sky: three of the gate's own objects, drawn in depth order with everything else
@@ -124,8 +129,6 @@ const CANCER_BOSS = (() => {
     try { const api = typeof arc !== 'undefined' && arc && arc.game; if (api && typeof api.destroy === 'function') { const d0 = api.destroy, dw = function () { try { stop(); } catch (e) {} return d0.apply(this, arguments); }; api.destroy = dw; S.api = api; S.d0 = d0; S.dw = dw; } } catch (e) { /* (no arcade: the gate's own stop) */ }
     // the entrance: the arena hushes, a lunar seal opens overhead, it comes down in its sealed shell
     S.cine = true; g.cineT = Math.max(g.cineT || 0, 0.1);
-    if (inst) inst.fx.push({ kind: 'seal', a: B, x: B.x, y: B.y, t: 0, life: 2.6 });
-    sfx('hum'); X.light(B.x, B.y, 5, 1.2); X.shake(4, 0.6);
     if (glOn()) try { if (ABADDON_GL.hd) ABADDON_GL.warm('gate'); /* v669 HD */ ABADDON_GL.warm(); } catch (e) { /* (no GPU: its cel model) */ }
     return m;
   }
@@ -151,6 +154,8 @@ const CANCER_BOSS = (() => {
   function unhook() { const mod = S && S.modRef, O = S && S.orig; if (!mod || !O) return; for (const k in O) { if (O[k].had) mod[k] = O[k].v; else delete mod[k]; } S.orig = null; S.modRef = null; }
   /* the camera: the whole god (its halo included) kept below the top HUD with a margin, and the pet above the buttons; the view
      widens (a little, on a phone) when that span will not fit, as it does while the god is risen for the Ninth Tide */
+  /* (v676) the arena goes with the fight: the moon waxes (I), stands full and high (II), goes black (III); it is whole again when he falls */
+  function moodTick(dt) { const A = typeof ABADDON_ARENA !== 'undefined' ? ABADDON_ARENA : null; if (!A) return; const M = A.mood, k = Math.min(1, dt * 0.9), dead = S.mode === 'dead' && S.deadT > S.go.burst - 1.2, f = dead || S.phase === 2 ? 1 : 0, d = dead ? 0 : S.phase >= 3 ? 1 : 0; M.full += (f - M.full) * k; M.high += ((S.phase >= 2 ? 1 : 0) - M.high) * k; M.dark = Math.max(0, Math.min(1, M.dark + Math.sign(d - M.dark) * Math.min(Math.abs(d - M.dark), dt / (dead ? 1.6 : 2.6)))); }
   const CAM = { top: 160, bot: 210, zFight: 0.7, zTide: 0.62, zMin: 0.5, zIn: 1.35 };
   function frame(topY, botY, x, z0) {
     const X = S.X, g = S.g, Hh = X.H(), TS = X.Tz() / Math.max(0.05, g.zoom || 1), room = Math.max(120, Hh - CAM.top - CAM.bot), span = Math.max(1, botY - topY);
@@ -159,11 +164,11 @@ const CANCER_BOSS = (() => {
     const yGod = topY + (Hh / 2 - CAM.top) / (TS * z), yPet = botY - (Hh / 2 - CAM.bot) / (TS * z), y = Math.max(yPet, Math.min(yGod, (topY + botY) / 2 + 2));
     return { x, y, k: 0.92, zoom: z };
   }
-  const godTop = () => { const B = S.B; return B.y - TUNE.hover - (B.drop || 0) - Math.max(0, B.lift || 0) - TUNE.size * 1.18 - 0.4; };
+  const godTop = () => { const B = S.B; return B.y - TUNE.hover - Math.max(0, B.drop || 0) - Math.max(0, B.lift || 0) - TUNE.size * 1.18 - 0.4; };
   function camOf() {
     const B = S.B, m = S.m, me = S.me;
-    if (S.mode === 'intro') return frame(godTop(), B.y + 2.5, B.x, 0.7);
-    if (S.mode === 'dead') return frame(godTop(), B.y + 2.5, B.x, 0.68);
+    if (S.mode === 'intro') { const M = S.come, u = sstep(M.over - 0.2, M.land + 0.3, S.introT); return frame(lerp(AR.cy - AR.ry - 7.4, godTop(), u), lerp(M.y0 + 4.4, Math.max(M.hy + 2.5, me.y + 1.0), u), lerp(M.x0, B.x, u), 0.7); }
+    if (S.mode === 'dead') { const u = sstep(S.go.burst + 0.3, S.go.burst + 1.5, S.deadT); return frame(lerp(godTop(), AR.cy - AR.ry - 7.4, u), B.y + 2.5 - u * 1.2, lerp(B.x, AR.cx, u * 0.6), 0.68); }
     if (S.t9) { const top = m.y - TUNE.hover - 1.1 - TUNE.size * 1.25 - 0.5, bot = Math.max(me.y, ...S.t9.pockets.map(p => p.y)) + 1.2; return frame(top, bot, lerp(m.x, me.x, 0.4), CAM.zTide); }
     return frame(godTop(), me.y + 1.0, (m.x + me.x) / 2, CAM.zFight);
   }
@@ -185,17 +190,18 @@ const CANCER_BOSS = (() => {
     hazardsTick(S.heldDt == null ? dt : S.heldDt, dt);
     liftTick(dt);
     if (S.mode !== 'dead') { B.x = m.x; B.y = m.y; }
-    poseOf(dt);
+    poseOf(dt); moodTick(dt);
     for (const o of S.objs) { o.x = B.x; o.y = B.y; }
     if (S.cine) g.cineT = Math.max(g.cineT || 0, 0.05);
   }
+  /* (v676) out of the sea before the great moon, shut in his shell; over the rim, down in the arena's far half; there he opens */
   function introTick(dt) {
-    const B = S.B, m = S.m, X = S.X, g = S.g, t0 = S.introT; S.introT += dt; const t = S.introT, cross = x => t0 < x && t >= x;
-    B.drop = 6 * (1 - eout(sstep(0.3, 2.4, t))); B.alpha = sstep(0.2, 1.2, t);
-    if (cross(2.4)) { if (S.inst) S.inst.fx.push({ kind: 'bloom', a: B, x: B.x, y: B.y, t: 0, life: 1.4 }); X.ring(B.x, B.y, 0.3, 3.2, 0.7, COL.ice, 0.16); X.shake(12, 0.7); X.flash(0.3, COL.ice); sfx('crash'); X.light(B.x, B.y, 7, 0.8);
-      for (let i = 0; i < 22 * LQ(); i++) { const an = Math.random() * TAU; X.part({ kind: 'star', x: B.x + Math.cos(an) * 1.6, y: B.y - 1.5 + Math.sin(an), vx: Math.cos(an) * 3.2, vy: Math.sin(an) * 2 - 0.6, life: 1, max: 1, size: 3, color: i % 2 ? COL.ice : COL.white, drag: 1.4 }); } }
-    if (cross(2.6)) { X.banner('ABADDON', 'The Eternal Moonlight', COL.lilac, 2.8, true, true); sfx('sparkle'); }
-    if (t >= TUNE.intro) { S.mode = 'fight'; S.cine = false; g.cineT = 0; m.act = 'fight'; B.drop = 0; B.alpha = 1; S.idleT = 0.8; say('p1', 'PHASE I', 'Abaddon · ' + PH_NAMES[0], COL.lilac, 1.8); }
+    const B = S.B, m = S.m, X = S.X, g = S.g, M = S.come, t0 = S.introT; S.introT += dt; const t = S.introT, cross = x => t0 < x && t >= x;
+    const u = sstep(M.over - 0.35, M.land, t), up = eout(sstep(M.rise, M.over, t)); m.x = lerp(M.x0, M.hx, u); m.y = lerp(M.y0, M.hy, u); B.sc = lerp(0.62, 1, u); B.drop = lerp(-5.4, 0.9, up) * (1 - u) + 2.6 * Math.sin(u * Math.PI) * (1 - 0.35 * u); if (u >= 1) B.drop = 0; B.under = t < M.over - 0.1; B.alpha = sstep(M.rise, M.rise + 0.12, t);
+    if (cross(0.15)) sfx('hum'); if (cross(M.rise)) { X.shake(8, 0.9); if (X.sfx && X.sfx.splash) sfx('splash'); else sfx('whoosh'); } if (cross(M.over)) sfx('whoosh');
+    if (cross(M.land)) { X.shake(14, 0.7); X.flash(0.25, COL.ice); sfx('crash'); X.light(B.x, B.y, 7, 0.8); }
+    if (cross(M.land + 0.15)) { X.banner('ABADDON', 'The Eternal Moonlight', COL.lilac, 2.4, true, true); sfx('sparkle'); }
+    if (t >= TUNE.intro) { S.mode = 'fight'; S.cine = false; g.cineT = 0; m.act = 'fight'; m.x = M.hx; m.y = M.hy; B.drop = 0; B.sc = 1; B.under = false; B.alpha = 1; S.idleT = 0.8; say('p1', 'PHASE I', 'Abaddon · ' + PH_NAMES[0], COL.lilac, 1.8); }
   }
   /* ---- the fight ---- */
   function fightTick(dt) {
@@ -216,7 +222,7 @@ const CANCER_BOSS = (() => {
     const f = realHp() / m.maxhp;
     if (!S.t9 && S.phase < 3 && f <= TUNE.cuts[S.phase]) phaseUp();
     else if (!S.t9 && S.phase === 3 && !S.despDone && f <= TUNE.desp) { S.despDone = true; abortActs(); startT9(true); }
-    if (me.dead) { if (S.acts.length || S.fields.length) abortActs(); if (S.t9) { S.t9 = null; if (S.pad && S.pad.kind === 'void') padEnd(); } setDown(); S.idleT = Math.max(S.idleT, 1.4); S.heldDt = 0; return; }   // (the pet down: its powers called off, the pet set down; the next pet in finds it waiting)
+    if (me.dead) { if (S.acts.length || S.fields.length || S.falls.length || S.springs.length) abortActs(); if (S.t9) { S.t9 = null; if (S.pad && S.pad.kind === 'void') padEnd(); } setDown(); S.idleT = Math.max(S.idleT, 1.4); S.heldDt = 0; return; }   // (the pet down: its powers called off, the pet set down; the next pet in finds it waiting)
     const held = g.stopT > 0 || (g.cineT > 0 && !S.cine), slow = (m.chill > 0 ? 0.8 : 1) * (g.warpT > 0 ? 0.4 : 1) * (m.curseT > 0 ? 0.85 : 1), da = held ? 0 : dt * slow;
     S.heldDt = da;
     if (m.stunT > 0) { m.stunT -= da; m.act = m.stunT > 0 ? 'stunned' : 'fight'; return; }   // (broken out of its Carapace: staggered, open)
@@ -258,6 +264,8 @@ const CANCER_BOSS = (() => {
     else if (kind === 'car') { if (S.pad) return null; A = { kind, t: 0, dur: 1.4 }; sfx('hum'); }
     else if (kind === 'ecl') { if (S.pad && S.pad.kind !== 'shell') return null; A = { kind, t: 0, seal: TUNE.eclSeal[k] }; A.dur = A.seal + 1.1; sfx('hum'); }
     else if (kind === 'sw') { A = { kind, t: 0, tell: TUNE.swTell[k], arm: me.x > m.x ? 0 : 1 }; A.dur = A.tell + 0.5; S.swCd = TUNE.swCd; S.near = 0; S.idleT += 1.4; /* (the claw takes its turn: the next power waits) */ S.sweeps.push({ t: 0, tell: A.tell, arm: A.arm, A, hit: false }); }
+    else if (kind === 'fall') { A = { kind, t: 0, n: TUNE.fallN[k], i: 0, gap: TUNE.fallGap[k], tell: TUNE.fallTell[k] }; A.dur = TUNE.fallWind + (A.n - 1) * A.gap + A.tell + 0.5; sfx('hum'); say('fall', 'MOONFALL', 'Leave each circle before its moon is full', COL.moon, 2.2); }
+    else if (kind === 'spr') { A = { kind, t: 0, n: TUNE.sprN[k], i: 0, tell: TUNE.sprTell[k] }; A.dur = (A.n - 1) * TUNE.sprNext + A.tell + 2.4; sfx('hum'); say('spr', 'SPRING TIDE', 'Stand where the way through is lit', COL.teal, 2.2); }
     if (!A) return null; S.stat[kind] = (S.stat[kind] || 0) + 1; S.acts.push(A); return A;
   }
   // a power's own clock: true when it is done
@@ -265,6 +273,8 @@ const CANCER_BOSS = (() => {
     const t = A.t, t0 = t - dt, cross = x => t0 < x && t >= x, m = S.m, X = S.X;
     if (A.kind === 'rev') { while (A.i < A.n && t >= TUNE.revWind + A.i * A.gap) { pair(A, A.i); A.i++; } return t >= A.dur; }
     if (A.kind === 'tide') return t >= A.dur;
+    if (A.kind === 'fall') { while (A.i < A.n && t >= TUNE.fallWind + A.i * A.gap) { moonAt(A, A.i); A.i++; } return t >= A.dur; }
+    if (A.kind === 'spr') { while (A.i < A.n && t >= A.i * TUNE.sprNext) { springFrom(A, A.i); A.i++; } return t >= A.dur; }
     if (A.kind === 'car') { if (cross(0.9) && !S.pad) shellUp(); return t >= A.dur; }
     if (A.kind === 'ecl') {
       if (cross(0.3)) { if (S.pad && S.pad.kind === 'shell') shellEnd(false); S.pad = { kind: 'seal', base: m.hp, buf: 1e7, t: 0 }; m.hp = S.pad.base + S.pad.buf;
@@ -282,6 +292,7 @@ const CANCER_BOSS = (() => {
     for (const s of S.slashes) if (s.t < s.tell) { s.dead = true; s.fade = s.t; }
     for (const f of S.fields) if (!f.end) { f.end = true; f.endT = f.t; }
     for (const w of S.sweeps) w.hit = true;
+    for (const L of [S.falls, S.springs]) for (const f of L) if (f.t < f.tell || f.dx != null) if (!f.dead) { f.dead = true; f.fade = f.t; }
     if (S.pad && S.pad.kind === 'shell') shellEnd(false);
     S.idleT = Math.max(S.idleT, 1.0);
   }
@@ -297,6 +308,18 @@ const CANCER_BOSS = (() => {
     for (let j = 0; j < 2; j++) { const a = a0 + j * Math.PI / 2 + (i ? 0 : (Math.random() - 0.5) * 0.5 * j), [s0, s1] = chord(p.x, p.y, a), ux = Math.cos(a), uy = Math.sin(a), e0 = s0 - 1.6, e1 = s1 + 1.6;
       S.slashes.push({ x0: p.x + ux * e0, y0: p.y + uy * e0, ux, uy, L: e1 - e0, cx: p.x, cy: p.y, t: -j * 0.08, tell: A.tell + j * 0.08, prog: 0, hit: false, dead: false, seed: Math.random() * 90, side: j, w }); }
     sfx('whoosh');
+  }
+  /* Moonfall: where the next moon comes down: on the pet's way, or beside it, never on another that is still to fall */
+  function moonAt(A, i) {
+    const me = S.me; let p = null; if (i % 2 === 0) p = clampA(me.x + (me.vx || 0) * 0.35, me.y + (me.vy || 0) * 0.35, 0.7);
+    else { let best = null; for (let n = 0; n < 14; n++) { const b = Math.random() * TAU, d = lerp(2.4, 4.6, Math.random()), q = clampA(me.x + Math.cos(b) * d, me.y + Math.sin(b) * d, 0.8); let c = Math.hypot(q.x - me.x, q.y - me.y); for (const f of S.falls) if (f.t < f.tell) c = Math.min(c, Math.hypot(q.x - f.x, q.y - f.y)); if (!best || c > best.c) best = { q, c }; if (c > TUNE.fallR * 1.5) break; } p = best.q; }
+    S.falls.push({ x: p.x, y: p.y, r: TUNE.fallR, t: 0, tell: A.tell, hit: false, dead: false, seed: Math.random() * 90, side: i % 2 ? 1 : -1 }); sfx('chirp');
+  }
+  /* Spring Tide: it comes from the far side, turned a little; cx, cy the arena's middle, d the way it goes, E how far from the middle it begins and ends, gaps: the ways through, measured along it. One of them is always near the pet */
+  function springFrom(A, i) {
+    const me = S.me, a = Math.PI / 2 + (Math.random() - 0.5) * 0.8, dx = Math.cos(a), dy = Math.sin(a), E = Math.hypot(AR.rx * dx, AR.ry * dy) + 0.6, E1 = Math.hypot(AR.rx * dy, AR.ry * dx) + 0.4, gh = TUNE.sprGap;
+    const mine = -(me.x - AR.cx) * dy + (me.y - AR.cy) * dx, lim = E1 - gh - 0.8, cl2 = v => Math.max(-lim, Math.min(lim, v)), sd = Math.random() < 0.5 ? -1 : 1; let g0 = cl2(mine + sd * lerp(1.8, 3.4, Math.random())); if (Math.abs(g0 - mine) < 1.2) g0 = cl2(mine - sd * 2.6); let g1 = g0 + (g0 > 0 ? -1 : 1) * lerp(5.5, 8, Math.random()); g1 = cl2(g1);
+    S.springs.push({ cx: AR.cx, cy: AR.cy, dx, dy, E, E1, gh, gaps: [g0, g1], s: -E, spd: TUNE.sprSpd[kOf()], t: 0, tell: A.tell, hit: false, dead: false, seed: Math.random() * 90 }); if (S.X.sfx && S.X.sfx.splash) sfx('splash'); else sfx('whoosh');
   }
   /* Lunar Carapace */
   function shellUp() { const m = S.m, k = kOf(), pool = dpsRef() * TUNE.carSec[k]; S.pad = { kind: 'shell', base: m.hp, pool, left: pool, t: 0, life: TUNE.carDur, hit: null }; m.hp += pool;
@@ -351,6 +374,13 @@ const CANCER_BOSS = (() => {
     for (let i = S.waves.length - 1; i >= 0; i--) { const w = S.waves[i]; w.t += dt; const rw = w.R * eout(w.t / 0.45);
       if (!w.hit && alive && !me.dead) { const d = Math.hypot(me.x - w.x, me.y - w.y); if (d - me.r <= rw && d + me.r >= w.prev - 0.6) { w.hit = true; if (hurt(w.dmg, { requiem: true })) { S.stat.eclHit++; const an = Math.atan2(me.y - w.y, me.x - w.x); me.push = { vx: Math.cos(an) * 10, vy: Math.sin(an) * 10, t: 0.25 }; } } }
       if (w.t >= 0.45 && !w.hit) w.hit = true; w.prev = rw; if (w.t >= 1.0) S.waves.splice(i, 1); }
+    for (let i = S.falls.length - 1; i >= 0; i--) { const f = S.falls[i], t0 = f.t; f.t += f.dead ? dt : da;
+      if (!f.dead && t0 < f.tell && f.t >= f.tell) { f.hit = true; X.shake(6, 0.2); sfx('thud'); if (alive && !me.dead && Math.hypot(me.x - f.x, me.y - f.y) < f.r + me.r * 0.4) { if (hurt(m.dmg * TUNE.fallK, { moon: true })) { S.stat.fallHit++; const an = Math.atan2(me.y - f.y, me.x - f.x); me.push = { vx: Math.cos(an) * 6, vy: Math.sin(an) * 6, t: 0.18 }; } } }
+      if (f.t >= (f.dead ? f.fade + 0.3 : f.tell + 0.85)) S.falls.splice(i, 1); }
+    for (let i = S.springs.length - 1; i >= 0; i--) { const w = S.springs[i]; w.t += w.dead ? dt : da;
+      if (!w.dead && w.t > w.tell) { if (!w.go) { w.go = true; X.shake(9, 0.6); sfx('crash'); } const p0 = w.s; w.s = Math.min(w.E + 1, -w.E + (w.t - w.tell) * w.spd); const rx = me.x - w.cx, ry = me.y - w.cy, al = rx * w.dx + ry * w.dy, q = -rx * w.dy + ry * w.dx;
+        if (!w.hit && alive && !me.dead && al > p0 - 0.35 && al < w.s + 0.45) { if (!w.gaps.some(g => Math.abs(q - g) < w.gh + me.r * 0.2)) { w.hit = true; if (hurt(m.dmg * TUNE.sprK, { spring: true })) { S.stat.sprHit++; me.push = { vx: w.dx * 9, vy: w.dy * 9, t: 0.22 }; } } } }
+      if (w.dead ? w.t >= w.fade + 0.3 : w.s >= w.E + 0.9) S.springs.splice(i, 1); }
     for (let i = S.sweeps.length - 1; i >= 0; i--) { const w = S.sweeps[i], t0 = w.t; w.t += w.hit ? dt : da;
       if (!w.hit && t0 < w.tell && w.t >= w.tell) { w.hit = true; if (S.inst) S.inst.fx.push({ kind: 'swipe', a: S.B, arm: w.arm, t: 0, life: 0.35 }); sfx('whoosh');
         if (alive && !me.dead) { const d = Math.hypot(me.x - m.x, me.y - m.y); if (d < TUNE.swR + me.r) { if (hurt(m.dmg * TUNE.swK, { claw: true })) { S.stat.swHit++; const an = Math.atan2(me.y - m.y, me.x - m.x); me.push = { vx: Math.cos(an) * 12, vy: Math.sin(an) * 12, t: 0.25 }; X.shake(8, 0.25); } } } }
@@ -395,18 +425,16 @@ const CANCER_BOSS = (() => {
   /* ---- the defeat: it staggers, its rings slow and fall still, the Heart dims, the shell closes, it sinks into a moon of light ---- */
   function onDeath() {
     if (!S || S.mode === 'dead' || S.mode === 'over') return; const m = S.m, X = S.X, g = S.g;
-    S.mode = 'dead'; S.deadT = 0; abortActs(); S.t9 = null; S.pad = null; setDown(); S.fields.length = 0; S.slashes.length = 0; S.waves.length = 0; S.sweeps.length = 0;
+    S.mode = 'dead'; S.deadT = 0; abortActs(); S.t9 = null; S.pad = null; setDown(); S.fields.length = 0; S.slashes.length = 0; S.waves.length = 0; S.sweeps.length = 0; S.falls.length = 0; S.springs.length = 0;
     S.cine = true; g.cineT = Math.max(g.cineT || 0, 0.1); g.slowT = 0; X.flash(0.8, '#FFFFFF'); g.hitStop = Math.max(g.hitStop || 0, 0.12); X.shake(18, 0.8); sfx('crash');
     S.B.dx = m.x; S.B.dy = m.y;
   }
   function deadTick(dt) {
     const B = S.B, X = S.X, g = S.g, t0 = S.deadT; S.deadT += dt; const t = S.deadT, cross = x => t0 < x && t >= x;
-    B.lift = -0.35 * sstep(1.2, 3.4, t); B.alpha = 1 - sstep(3.4, 4.3, t);
-    if (cross(0.5)) { for (let i = 0; i < 4; i++) X.after(i * 0.18, () => { if (!S) return; X.boom(B.x + (Math.random() - 0.5) * 2.4, B.y - 1.5 - Math.random() * 2, 1.2, i % 2 ? COL.ice : COL.lilac, '#FFFFFF', { n: 14, shake: 6 }); }); }
-    if (cross(1.6)) { X.banner('THE ETERNAL MOONLIGHT FALLS', 'Abaddon returns to its shell', COL.moon, 3.0, true, true); sfx('sparkle'); }
-    if (cross(3.3)) { if (S.inst) S.inst.fx.push({ kind: 'bloom', a: B, x: B.x, y: B.y, t: 0, life: 1.4 }); X.flash(0.5, '#FFFFFF'); X.ring(B.x, B.y, 0.3, 4, 0.9, COL.moon, 0.2); X.light(B.x, B.y, 8, 1.2); sfx('chirp');
-      for (let i = 0; i < 30 * LQ(); i++) { const an = Math.random() * TAU; X.part({ kind: 'star', x: B.x + Math.cos(an) * 1.2, y: B.y - 2 + Math.sin(an) * 1.2, vx: Math.cos(an) * 2.5, vy: -1.5 - Math.random() * 2.5, life: 1.4, max: 1.4, size: 3, color: i % 3 ? COL.ice : COL.moon, drag: 1.2 }); } }
-    if (t > 0.3 && t < 3.3 && Math.random() < dt * 14 * LQ()) X.part({ kind: 'star', x: B.x + (Math.random() - 0.5) * 3, y: B.y - Math.random() * 4.5, vx: (Math.random() - 0.5) * 0.6, vy: -0.8 - Math.random(), life: 1.1, max: 1.1, size: 2.4, color: Math.random() < 0.5 ? COL.ice : COL.lilac });
+    const M = S.go; B.lift = 0.9 * sstep(1.0, M.burst, t) - 0.25 * Math.sin(Math.min(1, t / 0.7) * Math.PI); B.alpha = 1 - sstep(M.burst, M.burst + 0.07, t);   // (v676: he shuts, rises, breaks: 31v7 fallenA)
+    if (cross(0.45) || cross(0.95) || cross(1.5)) { X.shake(6, 0.25); sfx('thud'); } if (cross(1.6)) sfx('hum');
+    if (cross(M.burst)) { X.flash(0.22, '#DDE8FF'); X.shake(18, 0.8); sfx('crash'); X.light(B.x, B.y, 9, 1.4); X.after(0.2, () => sfx('sparkle')); }
+    if (cross(M.burst + 0.35)) { X.banner('THE ETERNAL MOONLIGHT FALLS', 'Abaddon returns to its shell', COL.moon, 2.2, true, true); sfx('chirp'); }
     if (t >= TUNE.death) { const X2 = X; finish(); try { X2.winStage(); } catch (e) { /* (the stage already ended) */ } }
   }
   // the fight over (won): every hold and hook handed back; the body no longer drawn
@@ -415,7 +443,7 @@ const CANCER_BOSS = (() => {
   /* ================= clean-up ================= */
   function cleanup() {
     if (!S) return; const g = S.g, me = S.me, m = S.m;
-    try { S.acts.length = 0; S.slashes.length = 0; S.fields.length = 0; S.waves.length = 0; S.sweeps.length = 0; S.t9 = null; } catch (e) {}
+    try { S.acts.length = 0; S.slashes.length = 0; S.fields.length = 0; S.waves.length = 0; S.sweeps.length = 0; S.falls.length = 0; S.springs.length = 0; S.t9 = null; } catch (e) {}
     try { if (S.pad && m && !m.dead) { if (S.pad.kind === 'shell') { if (m.hp > S.pad.base) m.hp = S.pad.base; } else m.hp = S.pad.base; } S.pad = null; } catch (e) {}
     try { setDown(); } catch (e) {}
     try { if (S.cine) { S.cine = false; if (g.cineT > 0) g.cineT = 0; } if (g.zoomP !== 1 && S.zoomed) { g.zoomP = 1; g.zoomT = 0; } } catch (e) {}
@@ -430,20 +458,20 @@ const CANCER_BOSS = (() => {
 
   /* ================= the pose: the Anima's own (20g2: ABADDON_MOVES.poseFor for each power, easePose to ease it, ABADDON_GL.idlePose
      at rest), with what only the boss has laid over it: the intro's unfolding, the stagger, the shell, the phase's quickening, the fall ================= */
-  const KIND = { car: 'carapace', rev: 'reavers', tide: 'tide', ecl: 'eclipse', sw: 'swipe' };
+  const KIND = { car: 'carapace', rev: 'reavers', tide: 'tide', ecl: 'eclipse', sw: 'swipe', fall: 'reavers', spr: 'tide' };
   const MV = () => (typeof ABADDON_MOVES !== 'undefined' ? ABADDON_MOVES : null);
   function poseOf(dt) {
     const B = S.B, m = S.m, me = S.me, A = S.acts.find(q => q.kind !== 'sw'), W2 = S.acts.find(q => q.kind === 'sw'), okGL = typeof ABADDON_GL !== 'undefined', MVv = MV();
     const base = okGL ? ABADDON_GL.idlePose(3, B.at) : { arm: [{}, {}], open: 1, heart: 0.8, eye: 1 };
     const pf = (kind, t, o) => (MVv && MVv.poseFor ? MVv.poseFor(kind, t, Object.assign({ base, charge: S.charge || 0 }, o)) : null);
-    const tg = (A && S.mode === 'fight' && !S.t9 ? pf(KIND[A.kind], A.t, { seal: A.seal, dur: A.dur, n: A.kind === 'rev' ? A.n * 2 : undefined }) : null) || pf('rest', 0, {}) ||
+    const tg = (A && S.mode === 'fight' && !S.t9 ? pf(KIND[A.kind], A.t, { seal: A.seal, dur: A.dur, n: A.kind === 'rev' ? A.n * 2 : A.kind === 'fall' ? A.n : undefined }) : null) || pf('rest', 0, {}) ||
       { open: base.open, fold: 0, spread: 0, heart: base.heart, dark: 0, ringK: 1, align: 0, glow: 0, ringGlow: 0, seam: 0, eye: base.eye, lift: 0, pitch: 0, roll: 0, live: 1, arms: [Object.assign({}, base.arm[0]), Object.assign({}, base.arm[1])], tenK: 0, tenUp: 0, stagger: 0 };
     tg.ringK += (S.phase - 1) * 0.25; tg.glow += (S.phase - 1) * 0.06;
     // the claw: its arm (and the body's counter-turn) from the swipe's own pose, its anticipation stretched over the tell
     if (W2 && S.mode === 'fight' && !S.t9) { const tl = W2.tell, ts = W2.t < tl ? W2.t / tl * 0.18 : 0.18 + (W2.t - tl), P2 = pf('swipe', ts, { arm: W2.arm });
       if (P2) { tg.arms[W2.arm] = P2.arms[W2.arm]; tg.roll = (tg.roll || 0) + (P2.roll || 0); tg.pitch += P2.pitch || 0; tg.live = Math.min(tg.live == null ? 1 : tg.live, P2.live == null ? 1 : P2.live); } }
-    if (S.mode === 'intro') { const e = S.introT; tg.open = lerp(0, base.open, sstep(2.2, 3.6, e)); tg.heart = lerp(0.1, 2.2, sstep(0.6, 2.2, e)) - sstep(2.6, 3.8, e) * 1.2; tg.glow = 0.6 * (1 - sstep(2.6, 4.0, e)); tg.seam = 1 - sstep(2.4, 3.2, e); tg.ringK = 3 - sstep(2.6, 4.2, e) * 2; tg.fold = 1 - sstep(2.2, 3.4, e); tg.spread = 0.6 * sstep(2.6, 3.4, e) * (1 - sstep(3.6, 4.6, e)); tg.live = sstep(2.6, 4.2, e); }
-    else if (S.mode === 'dead') { const e = S.deadT; tg.stagger = Math.sin(Math.min(1, e / 0.6) * Math.PI) * 0.9; tg.fold = sstep(1.0, 3.0, e); tg.open = lerp(base.open, 0, sstep(1.2, 3.2, e)); tg.heart = lerp(1.4, 0.05, sstep(0.4, 2.8, e)); tg.dark = sstep(0.6, 2.4, e) * 0.7; tg.ringK = lerp(1, 0.05, sstep(0.3, 2.6, e)); tg.eye = lerp(base.eye, 0, sstep(0.5, 2.2, e)); tg.seam = sstep(2.4, 3.2, e); tg.pitch = 0.12 * sstep(0.6, 2.0, e); tg.live = 1 - sstep(0.3, 2.0, e); for (const q of tg.arms) { q.raise = -0.3 * sstep(0.6, 2.2, e); q.ext = 0.05; q.claw = 0.3; } }
+    if (S.mode === 'intro') { const e = S.introT; L = S.come.land; tg.open = lerp(0, base.open, sstep(L - 0.1, L + 0.9, e)); tg.heart = lerp(0.3, 2.2, sstep(0.9, L, e)) - sstep(L + 0.2, L + 1.4, e) * 1.2; tg.glow = 0.6 * (1 - sstep(L + 0.2, L + 1.5, e)); tg.seam = 1 - sstep(L, L + 0.7, e); tg.ringK = 3 - sstep(L, L + 1.6, e) * 2; tg.fold = 1 - sstep(L - 0.1, L + 0.8, e); tg.spread = 0.7 * sstep(L + 0.1, L + 0.7, e) * (1 - sstep(L + 1.1, L + 2.0, e)); tg.live = sstep(L + 0.2, L + 1.6, e); }
+    else if (S.mode === 'dead') { const e = S.deadT; tg.stagger = Math.sin(Math.min(1, e / 0.6) * Math.PI) * 0.9 + 0.35 * Math.sin(cl((e - 0.9) / 0.5) * Math.PI); tg.fold = sstep(1.0, 2.5, e); tg.open = lerp(base.open, 0, sstep(1.1, 2.7, e)); tg.heart = lerp(1.4, 0.05, sstep(0.4, 2.8, e)); tg.dark = sstep(0.6, 2.4, e) * 0.7; tg.ringK = lerp(1, 0.05, sstep(0.3, 2.6, e)); tg.eye = lerp(base.eye, 0, sstep(0.5, 2.2, e)); tg.seam = sstep(2.4, 3.2, e); tg.pitch = 0.12 * sstep(0.6, 2.0, e); tg.live = 1 - sstep(0.3, 2.0, e); for (const q of tg.arms) { q.raise = -0.3 * sstep(0.6, 2.2, e); q.ext = 0.05; q.claw = 0.3; } }
     if (S.pad && S.pad.kind === 'shell' && S.mode === 'fight') { tg.seam = Math.max(tg.seam, 0.5); tg.heart += 0.3 + 0.4 * (1 - S.pad.left / S.pad.pool); }
     if (m.stunT > 0 && S.mode === 'fight') { const u = Math.min(1, m.stunT / 0.6); tg.stagger = 0.6 * u + 0.25 * Math.sin(S.t * 7) * u; tg.pitch -= 0.1 * u; tg.ringK *= 0.4; tg.eye *= 0.5; tg.open = lerp(tg.open, 0.7, u); tg.live = (tg.live == null ? 1 : tg.live) * (1 - 0.6 * u); }
     if (m.flinch > 0) { m.flinch = Math.max(0, m.flinch - dt * 2.5); tg.stagger = Math.max(tg.stagger, Math.sin(m.flinch * Math.PI) * 0.7); }
@@ -467,7 +495,7 @@ const CANCER_BOSS = (() => {
     const T = Tz(), B = S.B, on = gpu(), g = S.g, al0 = B.alpha;
     // the shadow of a floating god (soft, larger and fainter as it rises)
     { const k2 = 1 / (1 + (B.drop || 0) * 0.4); if (typeof shadeSprite === 'function') { c.globalAlpha = 0.38 * al0 * k2; blitSized(c, shadeSprite('#05030A'), sx(B.x) - T * 2.1 / k2, sy(B.y) - T * 0.7 / k2, T * 4.2 / k2, T * 1.4 / k2); c.globalAlpha = 1; } }
-    if (!on) { drawGround2d(c); return; }
+    if (!on) { drawGround2d(c); plainGround(c); return; }
     const Q = fgOpen(c);
     for (const s of S.slashes) slashGround(Q, s, T);
     for (const f of S.fields) fieldGround(Q, f, T);
@@ -479,7 +507,7 @@ const CANCER_BOSS = (() => {
     for (const w of S.sweeps) if (w.t < w.tell) { const k2 = sstep(0, w.tell, w.t), X0 = sx(S.m.x), Y0 = sy(S.m.y), R = TUNE.swR * T, head = w.arm === 0 ? 0.35 : Math.PI - 0.35; Q.quad(145, X0, Y0, R / 0.8, 0, 0, R / 0.8, DUSK, 0.3 + 0.3 * k2, head + 1.6, 3.2, 0.32); Q.quad(120, X0, Y0, R / 0.8, 0, 0, R / 0.8, COL.sap, 0.45 + 0.55 * k2, head + 1.6, 3.2, 0.4); Q.quad(120, X0, Y0, R / 0.8, 0, 0, R / 0.8, COL.ice, 0.25 + 0.4 * k2, head + 1.6, 3.2, 0.1); }
     // the shell's field round its foot
     if (S.pad && S.pad.kind === 'shell') { const P = S.pad, X0 = sx(S.m.x), Y0 = sy(S.m.y), R = T * 2.6, k2 = P.left / P.pool, al = Math.min(1, P.t / 0.3) * Math.min(1, (P.life - P.t) / 0.4); Q.quad(121, X0, Y0, R, 0, 0, R, COL.sap, 0.55 * al, 1, g.t * 0.5, 0.8); Q.quad(120, X0, Y0, R * 1.1 / 0.8, 0, 0, R * 1.1 / 0.8, COL.ice, al * 0.8, Math.PI * 0.5 + k2 * Math.PI, k2 * TAU * 0.999, 0.05); }
-    fgClose(c);
+    fgClose(c); plainGround(c);
     if (S.t9) t9GroundLayer(c, T);
   }
   function slashGround(Q, s, T) {
@@ -499,6 +527,12 @@ const CANCER_BOSS = (() => {
     Q.quad(126, X0, Y0, R, 0, 0, R, COL.sap, (0.42 * live + 0.08) * fade, op, 1.2, 0.7 * fade); Q.quad(121, X0, Y0, R * 1.04, 0, 0, R * 1.04, COL.ice, 0.28 * fade, op, S.g.t * 0.4, 0.6);
     if (f.t > f.open && !f.end) Q.glow(X0, Y0, TUNE.tideCore * T, COL.sap, 0.08 + 0.16 * sstep(f.open + f.on - 1, f.open + f.on, f.t));
   }
+  /* (v676) Moonfall and the Spring Tide where the new light is not (fewer effects, no GPU): plain shapes, the same places and moments */
+  function plainGround(c) { const T = Tz(); c.save();
+    for (const f of S.falls) { if (f.dead) continue; const X0 = sx(f.x), Y0 = sy(f.y), R = f.r * T, k = cl(f.t / f.tell), v = f.t - f.tell; if (v < 0) { c.globalAlpha = 0.5; c.fillStyle = '#0A1030'; c.beginPath(); c.arc(X0, Y0, R, 0, TAU); c.fill(); c.globalAlpha = 0.8; c.fillStyle = '#C9D8FF'; c.beginPath(); c.arc(X0, Y0, R * Math.sqrt(k), 0, TAU); c.fill(); c.globalAlpha = 1; c.strokeStyle = COL.white; c.lineWidth = Math.max(2, T * 0.06); c.beginPath(); c.arc(X0, Y0, R, 0, TAU); c.stroke(); } else { c.globalAlpha = 0.8 * (1 - cl(v / 0.5)); c.strokeStyle = COL.white; c.lineWidth = T * 0.2; c.beginPath(); c.arc(X0, Y0, R * (0.7 + cl(v / 0.5) * 0.6), 0, TAU); c.stroke(); } }
+    for (const w of S.springs) { if (w.dead) continue; const P = (s, q) => [sx(w.cx + w.dx * s - w.dy * q), sy(w.cy + w.dy * s + w.dx * q)], strip = (s0, s1, a, b, col, al) => { c.globalAlpha = al; c.fillStyle = col; c.beginPath(); [[s0, a], [s0, b], [s1, b], [s1, a]].forEach((q, i) => { const p = P(q[0], q[1]); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.closePath(); c.fill(); }, G = w.gaps.slice().sort((x, y) => x - y), L = [[-w.E1, G[0] - w.gh], [G[0] + w.gh, G[1] - w.gh], [G[1] + w.gh, w.E1]], s0 = Math.max(-w.E, w.s);
+      for (const q of L) if (q[1] > q[0]) { strip(s0, w.E, q[0], q[1], '#1B4FC0', 0.2 + 0.2 * cl(w.t / w.tell)); if (w.t > w.tell) strip(w.s - 0.9, w.s, q[0], q[1], '#BFE4FF', 0.95); } for (const g of G) strip(s0, w.E, g - w.gh, g + w.gh, '#FFD98A', 0.35); }
+    c.restore(); }
   function drawGround2d(c) {
     const T = Tz(); c.save(); c.globalCompositeOperation = 'lighter';
     for (const s of S.slashes) { if (s.dead) continue; const k = s.t < s.tell ? cl(s.t / s.tell) : 1 - cl((s.t - s.tell) / 0.6); softRay(c, sx(s.x0), sy(s.y0), sx(s.x0 + s.ux * s.L), sy(s.y0 + s.uy * s.L), T * s.w, COL.ice, 0.25 + 0.4 * k); }
@@ -513,18 +547,18 @@ const CANCER_BOSS = (() => {
     drawBody(c, null);
   }
   function drawBody(c, Pover) {
-    const B = S.B, T = Tz(), X0 = sx(B.x), Y0 = sy(B.y) - hoverOf(), size = T * TUNE.size, al = B.alpha; if (!(al > 0.01)) return;
+    const B = S.B, T = Tz(), X0 = sx(B.x), Y0 = sy(B.y) - hoverOf(), size = T * TUNE.size * (B.sc || 1), al = B.alpha; if (!(al > 0.01)) return;
     const G = HG(); if (!G) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.32 + 0.08 * Math.sin(B.at * 2)) * al; const gs = size * 0.55; blitSized(c, glowSprite(S.phase >= 3 ? COL.violet : COL.sap), X0 - gs, Y0 - size * 0.5 - gs, gs * 2, gs * 2); c.restore(); }
     if (S.m.flash > 0 && S.mode === 'fight') { /* (a blow: a breath of light over it, below) */ }
     const keep = B.abP; if (Pover) B.abP = Pover;
-    B.abLit = G && !(S.t9 && S.mode === 'fight') ? G.LIT : null; c.save(); try { AnimaArt.draw(c, 'cancer', 3, X0, Y0, size, B.at, { inst: B, alpha: al, aura: false }); } finally { c.restore(); B.abP = keep; }
+    B.abLit = G && !(S.t9 && S.mode === 'fight') ? G.LIT : null; c.save(); if (B.under && S.mode === 'intro') { c.beginPath(); c.rect(0, -1e4, S.X.W(), 1e4 + sy(S.come.y0) + T * 0.12); c.clip(); } /* (what is still under the sea) */ try { AnimaArt.draw(c, 'cancer', 3, X0, Y0, size, B.at, { inst: B, alpha: al, aura: false }); } finally { c.restore(); B.abP = keep; }
     if (G) { try { G.light(c, hgD(), al); } catch (e) {} } else if (S.inst && B.abOut && B.abOut.r && gpu()) try { if (typeof S.inst.bodyLight === 'function') S.inst.bodyLight(c, B.abOut.r, Pover || B.abP || {}, al, B.at); else S.inst.drawBodyFx(c, B); } catch (e) {}
     if (S.m.flash > 0 && S.mode === 'fight') { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.22; const s2 = size * 0.4; blitSized(c, glowSprite('#FFFFFF'), X0 - s2, Y0 - size * 0.5 - s2, s2 * 2, s2 * 2); c.restore(); }
   }
   /* the sky: the hush of an eclipse or the Tide, the shell's panels, the blades, the fields' spheres, the Anima's own effects */
   function drawSkyLayer(c) {
     const T = Tz(), g = S.g, X = S.X, W = X.W(), Hh = X.H(), on = gpu(), B = S.B;
-    let dim = 0; if (S.mode === 'intro') dim = 0.45 * (1 - sstep(3.0, 4.6, S.introT)); if (S.mode === 'dead') dim = 0.35 * sstep(0, 0.6, S.deadT) * (1 - sstep(3.4, 4.6, S.deadT));
+    let dim = 0; if (S.mode === 'intro' && !HG()) dim = 0.45 * (1 - sstep(3.0, 4.6, S.introT)); if (S.mode === 'dead' && !HG()) dim = 0.35 * sstep(0, 0.6, S.deadT) * (1 - sstep(3.4, 4.6, S.deadT));
     if (S.t9 && !(S.t9.hd && HG()) /* v669 HD: his night is dark enough */) { const t = S.t9.t; dim = Math.max(dim, 0.6 * sstep(0, 0.6, t) * (1 - 0.35 * sstep(TUNE.t9Strike + 0.1, TUNE.t9Strike + 0.5, t)) * (1 - sstep(TUNE.t9Len - 1.4, TUNE.t9Len, t))); }   // (the hush holds through the blast: its light reads against the dark and is gone in a breath)
     const E = S.acts.find(A => A.kind === 'ecl'); if (E) dim = Math.max(dim, 0.26 * sstep(0, 0.5, E.t) * (1 - sstep(E.seal, E.seal + 0.25, E.t)));
     if (dim > 0.005) { c.save(); c.globalCompositeOperation = 'source-over'; const fx = sx(B.x), fy = sy(B.y) - hoverOf() - T * 2.6, gr = c.createRadialGradient(fx, fy, Math.min(W, Hh) * 0.12, fx, fy, Math.max(W, Hh) * 0.8); gr.addColorStop(0, `rgba(10,6,30,${dim * 0.6})`); gr.addColorStop(1, `rgba(4,2,16,${Math.min(0.92, dim * 1.4)})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
