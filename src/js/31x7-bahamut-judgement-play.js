@@ -1,4 +1,4 @@
-/* ---------- HD (v674) · FINAL JUDGEMENT: the stage ----------
+/* ---------- HD (v675) · FINAL JUDGEMENT: the stage ----------
    20ge keeps every rule of it and says only: begin, step, blow, draw. Here its film (31x5), what is modelled (31x6), the light of every moment (31x3) and the cloud the player knows (20gf's volume, lent by
    20ge: E.cloud) are put together in one place that grows out of the land and sinks back into it: nothing is cut. The heavens and the ruins lie over the land, down to the plain; the plain lies under the
    monsters.

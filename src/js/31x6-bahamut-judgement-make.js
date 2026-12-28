@@ -1,4 +1,4 @@
-/* ---------- HD (v674) · FINAL JUDGEMENT: what is modelled for it (31x5 how it moves, 31x3 the light, 31x7 the stage) ----------
+/* ---------- HD (v675) · FINAL JUDGEMENT: what is modelled for it (31x5 how it moves, 31x3 the light, 31x7 the stage) ----------
      what is left of the Observatory of the Thirteenth, on a plain of basalt, against the sun:
      the GATE       two pylons of black stone and gold with half an arch between them, a broken ring of the great sphere hung in it
      the COLONNADE  a row of fluted columns on three steps, some standing, some thrown down

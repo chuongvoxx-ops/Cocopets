@@ -31,7 +31,7 @@ const BAHA_ULT = (() => {
   function create(H) {
     const X = H.X, me = H.me, g = H.g, T = H.T, S = H.S, FX = H.FX, COL = H.COL, SND = H.SND, sx = H.sx, sy = H.sy, rmo = H.rmo, lowFx = H.lowFx, shk = H.shk, note = H.note, hiss = H.hiss;
     const sc = CFG.len / 6, UT = { asc: CFG.asc * sc, conv: CFG.conv * sc, rel: CFG.rel * sc, det: CFG.len * 0.6, len: CFG.len };   // (the detonation at 60% of the cast, whatever its length)
-    /* ---------- v674 HD: with the new body the judgement has a stage (31x7) and a film (31x5): what is SEEN. It gets the moment and the place and never gives a rule anything. The rules' clock stays the fight's
+    /* ---------- v675 HD: with the new body the judgement has a stage (31x7) and a film (31x5): what is SEEN. It gets the moment and the place and never gives a rule anything. The rules' clock stays the fight's
        own 6.0 s; the fight is slowed (g.filmTs, 20b) while the film runs, all of it alike, so that the film has its 15.6 s ---------- */
     let STG = null; const SB = () => { try { return H.hx && H.hx() && typeof BAHAMUT_JUDGE !== 'undefined' && BAHAMUT_JUDGE && BAHAMUT_JUDGE.can() ? BAHAMUT_JUDGE : null; } catch (e) { return null; } }, stageOff = () => { if (STG) { try { BAHAMUT_JUDGE.free(STG.X); } catch (e) {} STG = null; } }, stageBad = (n, e) => { try { console.warn('Final Judgement ' + n + ': ' + (e && e.stack || e)); } catch (q) {} stageOff(); };
     const FL = () => (STG ? BAHAMUT_JUDGE.film : null), secs = (a, b) => { const F = FL(); return F ? F.F(b / sc) - F.F(a / sc) : b - a; };   /* (how long a stretch of the fight's clock is on the film's: for the sounds) */
@@ -57,7 +57,7 @@ const BAHA_ULT = (() => {
       if (boss) { bx = boss.x; by = boss.y; }
       /* kept where the player can see it (the camera stays on the pet, and a phone's screen is under eight tiles wide): the judgement falls inside
          the view, its cloud under the top of the screen; who it strikes does not depend on this (the whole encounter within its radius) */
-      try { const W = X.W ? X.W() : 0, Hh = X.H ? X.H() : 0, zz = STG && J.zp ? J.zp : 1 /* (v674 HD: its film does not pull the game's camera back; whom it falls on is still chosen as if it did) */, kx = (sx(me.x + 1) - sx(me.x)) * zz; if (W > 0 && Hh > 0 && kx > 1) { const px = W / 2 + (sx(me.x) - W / 2) * zz, py = Hh / 2 + (sy(me.y) - Hh / 2) * zz, wx = p => me.x + (p - px) / kx, wy = p => me.y + (p - py) / kx, m = min(1.7 * kx, W * 0.3);
+      try { const W = X.W ? X.W() : 0, Hh = X.H ? X.H() : 0, zz = STG && J.zp ? J.zp : 1 /* (v675 HD: its film does not pull the game's camera back; whom it falls on is still chosen as if it did) */, kx = (sx(me.x + 1) - sx(me.x)) * zz; if (W > 0 && Hh > 0 && kx > 1) { const px = W / 2 + (sx(me.x) - W / 2) * zz, py = Hh / 2 + (sy(me.y) - Hh / 2) * zz, wx = p => me.x + (p - px) / kx, wy = p => me.y + (p - py) / kx, m = min(1.7 * kx, W * 0.3);
           bx = max(wx(m), min(wx(W - m), bx)); by = max(wy(Hh * 0.44), min(wy(Hh * 0.72), by)); } } catch (e) {}
       try { const p = X.walkPoint(bx, by, { r: 0.4, mv: 0, x: me.x, y: me.y }); if (p && p.x === p.x) { bx = p.x; by = p.y; } } catch (e) {}
       J.ix = bx; J.iy = by; }

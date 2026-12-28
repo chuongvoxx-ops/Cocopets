@@ -1472,7 +1472,7 @@ const BAHA_GL = (() => {
   let DTS = false; const dtSet = () => { if (!DTS && typeof GLM !== 'undefined' && GLM.skinDetail) { GLM.skinDetail(detailTex); DTS = true; } };
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Bahamut GL: ' + String(e && e.stack || e)); } catch (e2) {} };
-  /* v674 HD: the new body (31x2, BAHAMUT_HD) stands before this one wherever it can be drawn; null: this model, as ever. The rules (20gd: where he hangs) go on reading THIS model's crest and
+  /* v675 HD: the new body (31x2, BAHAMUT_HD) stands before this one wherever it can be drawn; null: this model, as ever. The rules (20gd: where he hangs) go on reading THIS model's crest and
      extents (anchor0, covers0), so his places in a fight are what they were; what is seen (every effect's joint, the veil) reads the body that is drawn */
   const HDX = () => { const h = typeof BAHAMUT_HD !== 'undefined' ? BAHAMUT_HD : null; return h && h.on() ? h : null; }, hdUp = () => { const h = HDX(); return h && (h.ready(1) || h.ready(0)) ? h : null; };
   const drawV = (c, X, Y, size, S, o) => { const h = HDX(); if (h && S) { o = o || {}; if (o.shadow !== false && S._bh && !S._bh.first) groundShadow(c, S, X, Y, size); const r = h.draw(c, X, Y, size, S, o); if (r) return true; if (!usable0()) return !!h.ready || false; } return draw(c, X, Y, size, S, o); };

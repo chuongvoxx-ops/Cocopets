@@ -160,7 +160,7 @@ The Cancer Anima made anew from the user's concept sheet (it stays out of the re
 | The Ninth Tide | 31v5-abaddon-tide-film.js (`ABADDON_FILM`: how he and the stage move; no picture), 31v6-abaddon-tide-play.js (`ABADDON_SEA`: sky, moon, sea, ruins, falls, him from a texture; `covers` is 1 only while sea and sky hide the place whole) |
 | The gate | 31v7-abaddon-gate-hd.js (`ABADDON_GATE`: the boss's tells and his Ninth Tide with the pockets; 20o2 asks it) |
 
-## Bahamut (v674)
+## Bahamut (v675)
 The thirteenth Anima (`ophiuchus`), after the user's sheet and his picture of the head (neither in the repo). Rules untouched: `node tests/_bh-rules.js origin/main` (11 situations; `FORM=1..3`; `STAGE=1` with the ultimate's stage).
 - `31x1` the body (`HDBH`): gunmetal scales under a silver edge, gold, six wings, eight tendrils with aether running in them, a tail of braided gold. 943k triangles close up, 104k in a fight, 140k in the ultimate (a third shape: the fight's with a closer coat and the whole of his head). His proportions are not in the sculpture but worn: `HS TS AS LS NS NKL` in `read()` / `stand()` (head, trunk, arms, legs, the neck's thickness and length), so a word from the user is one number.
 - `31x2` the door (`BAHAMUT_HD`): in a fight (`S.big`) he is drawn `GROW` = 1.575 times the size he flies at; `anchor / bounds / covers` answer for the drawn size, while 20gd keeps reckoning his place from `BIG` 1.46. `stage()` stands him on a page, `preview()` in a box. `31x3` the light (`BAHAMUT_PEN`), `31x4` the powers (`BAHAMUT_FX`), `31x5` the film's motion, `31x6` its ruins and rings (painted once into TB), `31x7` the stage (`BAHAMUT_JUDGE`).

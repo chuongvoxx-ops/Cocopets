@@ -62,7 +62,7 @@ function renderAnimas() {
   if (id === 'virgo' && (!k || canAscend(id)) && typeof GABRIEL_HD !== 'undefined' && GABRIEL_HD) GABRIEL_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'virgo'));   // v666 HD: and for Gabriel (31u2)
   if (id === 'cancer' && (!k || canAscend(id)) && typeof ABADDON_HD !== 'undefined' && ABADDON_HD) ABADDON_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'cancer'));   // v669 HD: and for Abaddon (31v2)
   if (id === 'scorpio' && (!k || canAscend(id)) && typeof ASMODEUS_HD !== 'undefined' && ASMODEUS_HD) ASMODEUS_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'scorpio'));   // v671 HD: and for Asmodeus (31w2)
-  if (id === 'ophiuchus' && (!k || canAscend(id)) && typeof BAHAMUT_HD !== 'undefined' && BAHAMUT_HD) BAHAMUT_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'ophiuchus'));   // v674 HD: and for Bahamut (31x2)
+  if (id === 'ophiuchus' && (!k || canAscend(id)) && typeof BAHAMUT_HD !== 'undefined' && BAHAMUT_HD) BAHAMUT_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'ophiuchus'));   // v675 HD: and for Bahamut (31x2)
   const realm = A.realm === 'heaven' ? 'Descended from the heavens' : 'Risen from the primordial void';
   const forms = [1, 2, 3].map(n => `<div class="an-form${n === k ? ' cur' : ''}${n > k ? ' dim' : ''}${hid ? ' hid' : ''}"><img alt="" src="${AnimaPortrait.portrait(id, n, 104, 132, { model: 1, zoom: id === 'aries' && typeof SAMAEL_GL !== 'undefined' && SAMAEL_GL.hd ? 1.3 : 1 })}"><small>${n > k ? `${ICON.lock || ''}` : ''}${hid ? '???' : esc(A.forms[n - 1])}</small></div>`).join('');
   const C = ascendCost(id);

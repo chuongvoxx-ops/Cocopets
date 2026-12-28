@@ -1,4 +1,4 @@
-// (v674 HD) Bahamut's rules are the ones they were: 20gd, 20ge, 20gg and the solver (02fc) of another commit and these, in the same made-up field with the same dice and the same clock (60 steps a
+// (v675 HD) Bahamut's rules are the ones they were: 20gd, 20ge, 20gg and the solver (02fc) of another commit and these, in the same made-up field with the same dice and the same clock (60 steps a
 // second): every blow, pull, place and moment of the powers and of Final Judgement compared, number for number. In node, no picture; the model says it can be drawn, so the rules read its joints.
 // usage: node tests/_bh-rules.js [commit, origin/main]     STAGE=1: this one with the new stage of the ultimate on (an empty stand-in for it): it may only change what is seen
 const { execSync } = require('child_process'), fs = require('fs'), path = require('path'), root = path.resolve(__dirname, '..'), REF = process.argv[2] || 'origin/main';

@@ -342,13 +342,13 @@ const AnimaPortrait = (() => {
   /* v632 BF (the user, of the Thirteenth's form cards: 'These pics in the menu got to be his 3d model'): three pictures of his own fight model, one a form,
      and his face for the small round icons (assets/anima/<key>-form1..3.webp, -icon.webp, rendered by tools/baha-forms.js). The menus drew his 2D stand-in,
      because the model is only built when a fight calls him */
-  const FORMS = { ophiuchus: 1 }, FORM_V = 674;
+  const FORMS = { ophiuchus: 1 }, FORM_V = 675;
   const pic = n => { let web = false; try { web = /github\.io$/.test(location.hostname); } catch (e) {} return `${web ? 'anima/' : 'assets/anima/'}${n}.webp?v=${FORM_V}`; };
   function formURL(id, k) { return FORMS[id] ? pic(`${id}-form${Math.max(1, Math.min(3, k | 0))}`) : null; }
   /* v646 HD: Samael's new body (31s2) is made in idle slices. A picture asked for before he is ready is his scene without him (the icon: an ember's glow);
      when he is, every <img> that shows the stand-in gets the finished picture, one a moment, and fades in */
   const LATE = new Map(); let filling = false;
-  const hdOf = id => (id === 'aries' && typeof SAMAEL_HD !== 'undefined' ? SAMAEL_HD : id === 'pisces' && typeof LEVI_HD !== 'undefined' ? LEVI_HD : id === 'gemini' && typeof RAZIEL_HD !== 'undefined' ? RAZIEL_HD /* v664 HD */ : id === 'virgo' && typeof GABRIEL_HD !== 'undefined' ? GABRIEL_HD /* v666 HD */ : id === 'cancer' && typeof ABADDON_HD !== 'undefined' ? ABADDON_HD /* v669 HD */ : id === 'scorpio' && typeof ASMODEUS_HD !== 'undefined' ? ASMODEUS_HD /* v671 HD */ : id === 'ophiuchus' && typeof BAHAMUT_HD !== 'undefined' ? BAHAMUT_HD /* v674 HD */ : null);   /* v650 HD: Leviathan (35b) the same way */
+  const hdOf = id => (id === 'aries' && typeof SAMAEL_HD !== 'undefined' ? SAMAEL_HD : id === 'pisces' && typeof LEVI_HD !== 'undefined' ? LEVI_HD : id === 'gemini' && typeof RAZIEL_HD !== 'undefined' ? RAZIEL_HD /* v664 HD */ : id === 'virgo' && typeof GABRIEL_HD !== 'undefined' ? GABRIEL_HD /* v666 HD */ : id === 'cancer' && typeof ABADDON_HD !== 'undefined' ? ABADDON_HD /* v669 HD */ : id === 'scorpio' && typeof ASMODEUS_HD !== 'undefined' ? ASMODEUS_HD /* v671 HD */ : id === 'ophiuchus' && typeof BAHAMUT_HD !== 'undefined' ? BAHAMUT_HD /* v675 HD */ : null);   /* v650 HD: Leviathan (35b) the same way */
   const late = id => { const h = !filling && hdOf(id); return !!h && h.on() && !h.ready(1); };
   function fill(id) { let e = null; for (const q of LATE) if (q[1].id === id) { e = q; break; } if (!e) return; LATE.delete(e[0]); let u = null; filling = true; try { u = e[1](); } catch (q) {} filling = false;
     if (u) for (const im of document.querySelectorAll('img')) if (im.src === e[0]) { im.src = u; try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) im.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' }); } catch (q) {} } setTimeout(() => fill(id), 40); }

@@ -1,4 +1,4 @@
-/* ---------- HD (v674) · BAHAMUT, THE THIRTEENTH ANIMA: a new body for the ophiuchus Anima on the forest's art kit ----------
+/* ---------- HD (v675) · BAHAMUT, THE THIRTEENTH ANIMA: a new body for the ophiuchus Anima on the forest's art kit ----------
    After the user's concept sheet (kept out of the repo): a small, hard dragon of gunmetal and gold that carries six vast wings. Every wing springs from a bearing of gold;
    its fingers are spars of black steel under overlapping silver blades, with a rail of gold below, and end in forked blades of gold or of steel; between them sails of blood
    crimson with light in their veins; three scythes hang under each main arm. A crown of swept horns, a throat of fire, chevrons of gold from the neck to the groin, the Star

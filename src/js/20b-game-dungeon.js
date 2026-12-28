@@ -1913,7 +1913,7 @@ GAMES.dungeon = {
       { const bossUp = g.boss && !g.boss.dead && g.boss.act !== 'sleep', fz = camPick() /* (Fire's Nidhogg, 20k6g: its flight zoom and Ultima framing) */, want = (fz && fz.zoom ? fz.zoom : FD ? (bossUp ? 0.66 : 0.78) : bossUp ? 0.86 : 1) * g.zoomP * (g.camK = F.rift && F.rift.kind === 'boss' ? 1.2 : 1) /* (v401: rift boss fights closer, 1.6; v404: eased back 25% to 1.2, the user 2026-11-19) */ /* (v404 BF: kept as g.camK, so a boss's framing can still fit its warnings on screen) */; g.zoom += (want - g.zoom) * Math.min(1, dtReal * 3); if (Math.abs(g.zoom - want) < 0.002) g.zoom = want; }
       if (g.hitStop > 0) { g.hitStop -= dtReal; return; }
       JUMP.tick(); if (JUMP.live !== jLive) JUMP.live = jLive;   /* v490 JB: a new frame for the devices' offers (20b4j); this game is the live one */
-      g.ts = (g.slowT > 0 ? 0.3 : 1) * (g.filmTs || 1) /* v674 HD: while Final Judgement's film runs the whole fight is slowed alike (20ge says it anew every frame) */; g.filmTs = 0; if (g.slowT > 0) g.slowT -= dtReal;
+      g.ts = (g.slowT > 0 ? 0.3 : 1) * (g.filmTs || 1) /* v675 HD: while Final Judgement's film runs the whole fight is slowed alike (20ge says it anew every frame) */; g.filmTs = 0; if (g.slowT > 0) g.slowT -= dtReal;
       const dt = dtReal * g.ts; curDt = dt;
       if (!g.won && !me.dead) g.elapsed += dt;
       if (g.intro > 0) g.intro -= dt; if (g.introK > 0) g.introK -= dt;
