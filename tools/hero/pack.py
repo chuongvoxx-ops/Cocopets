@@ -1,5 +1,5 @@
 """v684 HERO: the girl Assassin's model (Cocopets_Assassin_V2_Lite.glb) made into src/js/31y0-hero-model.js.
-   python3 -I tools/hero/pack.py model.glb out.js        needs numpy, Pillow, trimesh + embreex (the soft shadows where things touch, baked a point: vertex byte `occ`)
+   python3 -I tools/hero/pack.py model.glb out.js        needs numpy, scipy, Pillow, trimesh + embreex (the soft shadows where things touch, baked a point: vertex byte `occ`)
    The game's space: x ahead, y her right side, z up, 1 = a tile; the model's (gltf): x her left, y up, z ahead. K: her scale (feet to skull as the first model had it)."""
 import sys, json, struct, base64, io
 import numpy as np
@@ -39,6 +39,40 @@ def occl(ps):
     a = 1 - O / S; k = 0
     for p in ps: p['ao'] = a[k:k + len(p['P'])]; k += len(p['P'])
 occl(body); occl(bl)
+# ---- v685: her own bones, for what hangs: the tail in five, each scarf end in five, eight panels of skirt, a lock before each ear, the ribbon's ends. Root and the two grips hold no point: they go. 47 in all (a draw takes 48)
+ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+def walk(P, n):   # n + 1 points at even steps along a line of points
+    P = np.array(P); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; return [np.array([np.interp(v, l, P[:, k]) for k in range(3)]) for v in np.linspace(0, l[-1], n + 1)]
+def along(P, X):  # how far along the line each point lies, 0..1
+    P = np.array(P); L = np.linalg.norm(np.diff(P, axis=0), axis=1); at = np.r_[0, np.cumsum(L)]; best = np.full(len(X), 9.); u = np.zeros(len(X))
+    for i in range(len(L)):
+        d = P[i + 1] - P[i]; t = np.clip((X - P[i]) @ d / (d @ d), 0, 1); e = np.linalg.norm(X - (P[i] + t[:, None] * d), axis=1); m = e < best; best[m] = e[m]; u[m] = (at[i] + t[m] * L[i]) / at[-1]
+    return u
+KEEP = [n for n in names if n not in ('Root', 'Grip_R', 'Grip_L') and not n.startswith(('Ponytail', 'Sash'))]; NT = 5; NK = 8
+tail = [pos['Ponytail_1'], pos['Ponytail_2'], pos['Ponytail_3'], np.array([-0.395, -0.275, 1.300]), np.array([-0.430, -0.330, 1.200])]; tails = walk(tail, NT)
+scf = {s: walk([pos['Sash_%s_1' % s], pos['Sash_%s_2' % s], pos['Sash_%s_3' % s], pos['Sash_%s_3' % s] + (pos['Sash_%s_3' % s] - pos['Sash_%s_2' % s]) * 1.0 + np.array([.02, 0, -.10])], NT) for s in 'RL'}
+NEW = KEEP + ['Tail_%d' % (i + 1) for i in range(NT)] + ['Scarf_%s_%d' % (s, i + 1) for s in 'RL' for i in range(NT)] + ['Skirt_%d' % i for i in range(NK)] + ['Lock_R', 'Lock_L', 'Ribbon']; IDX = {n: i for i, n in enumerate(NEW)}; assert len(NEW) <= 48, len(NEW)
+at2 = {n: pos[n] for n in KEEP}; at2.update({'Tail_%d' % (i + 1): tails[i] for i in range(NT)}); at2.update({'Scarf_%s_%d' % (s, i + 1): scf[s][i] for s in 'RL' for i in range(NT)})
+for i in range(NK): a = i / NK * 2 * np.pi; at2['Skirt_%d' % i] = np.array([np.cos(a) * .085, np.sin(a) * .115, .835])
+at2['Lock_R'] = np.array([.075, .150, 1.360]); at2['Lock_L'] = np.array([.075, -.150, 1.360]); at2['Ribbon'] = np.array([-.045, -.095, 1.585])
+def comps(p):
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    _, w = np.unique(np.round(p['P'] * 4000).astype(int), axis=0, return_inverse=True); w = w.ravel(); I = w[p['I']]; n = w.max() + 1; g = coo_matrix((np.ones(len(I) * 2), (np.r_[I[:, 0], I[:, 1]], np.r_[I[:, 1], I[:, 2]])), (n, n)); k, l = connected_components(g, False); return k, l[w]
+def chain(u, root, first, n):   # soft joints; what lies before the first belongs to the root
+    k = u * n - .5; i = np.clip(np.floor(k).astype(int), 0, n - 2); f = np.clip(k - i, 0, 1); a, b, w = first + i, first + i + 1, f; m = k < 0; return np.where(m, root, a), np.where(m, first, b), np.where(m, np.clip(u * n * 2, 0, 1), w)
+moved = {}
+for p in body:
+    q = np.array([[IDX.get(names[j], IDX['Hips'] if names[j] == 'Root' else 0) for j in r] for r in p['q']]); w = p['w'].copy(); k, L = comps(p)
+    for c in range(k):
+        m = L == c; X = p['P'][m]; lo, hi = X.min(0), X.max(0); J_ = {names[j] for r, ww in zip(p['q'][m], p['w'][m]) for j, v in ((r[0], 1 - ww), (r[1], ww)) if v > .02}; kind = None
+        if any(n.startswith('Ponytail') for n in J_): kind = 'tail'; a, b, v = chain(along(tail, X), IDX['Head'], IDX['Tail_1'], NT)
+        elif any(n.startswith('Sash') for n in J_): s = 'R' if X[:, 1].mean() > 0 else 'L'; kind = 'scarf'; a, b, v = chain(along(scf[s], X), IDX['Chest'], IDX['Scarf_%s_1' % s], NT)
+        elif p['m'] == 2 and 'Hips' in J_ and m.sum() in (98, 40) and .78 < hi[2] < .89 and lo[2] < .72: kind = 'skirt'; an = (np.arctan2(X[:, 1] / 1.2, X[:, 0]) / (2 * np.pi) * NK) % NK; i = np.floor(an).astype(int) % NK; a, b, v = IDX['Skirt_0'] + i, IDX['Skirt_0'] + (i + 1) % NK, an - np.floor(an)
+        elif p['m'] == 3 and J_ == {'Head'} and lo[2] < 1.20 and hi[2] < 1.40 and min(abs(lo[1]), abs(hi[1])) > .10: kind = 'lock'; a = np.full(len(X), IDX['Head']); b = np.full(len(X), IDX['Lock_R' if X[:, 1].mean() > 0 else 'Lock_L']); v = ss(1.365, 1.27, X[:, 2])
+        elif p['m'] == 2 and J_ == {'Head'} and lo[1] < -.15 and hi[1] < -.05 and lo[2] < 1.40 and hi[2] < 1.64: kind = 'ribbon'; a = np.full(len(X), IDX['Head']); b = np.full(len(X), IDX['Ribbon']); v = ss(1.60, 1.50, X[:, 2])
+        if kind: q[m] = np.stack([a, b], 1); w[m] = v; moved[kind] = moved.get(kind, 0) + 1
+    p['q'] = q; p['w'] = w
+print('hanging pieces', moved, len(NEW), 'bones')
 def pack(ps):
     P = np.concatenate([p['P'] for p in ps]); lo, hi = P.min(0), P.max(0); U = np.concatenate([p['U'] for p in ps]); ul, uh = U.min(0), U.max(0) + 1e-9; nv = len(P)
     f = lambda a, t: a.astype(t).tobytes(); F = []; k = 0
@@ -53,9 +87,9 @@ def tex(name, size):
     s = io.BytesIO(); I.save(s, 'WEBP', quality=90, method=6); print(name, len(s.getvalue())); return 'data:image/webp;base64,' + base64.b64encode(s.getvalue()).decode()
 r = lambda a: [round(float(x), 5) for x in a]
 gb = {s: K * A @ glob(nid[q])[:3, 3] for s, q in (('R', 'Blade_Ivory'), ('L', 'Blade_Onyx'))}; gd = {s: r(A @ (glob(nid[q])[:3, :3] @ np.array([0, 0, -1.]))) for s, q in (('R', 'Blade_Ivory'), ('L', 'Blade_Onyx'))}; gw = {s: r(A @ (glob(nid[q])[:3, :3] @ np.array([1., 0, 0]))) for s, q in (('R', 'Blade_Ivory'), ('L', 'Blade_Onyx'))}
-out = dict(k=K, names=names, at=[r(pos[q]) for q in names], grip={s: r(v) for s, v in gb.items()}, dir=gd, wide=gw, body=pack(body), blade=pack(bl), tex=[tex('Chestnut_Flow', 512), tex('Amber_Iris', 512)])
+out = dict(k=K, names=NEW, at=[r(at2[q]) for q in NEW], tip=dict(tail=r(tails[-1]), R=r(scf['R'][-1]), L=r(scf['L'][-1])), grip={s: r(v) for s, v in gb.items()}, dir=gd, wide=gw, body=pack(body), blade=pack(bl), tex=[tex('Chestnut_Flow', 512), tex('Amber_Iris', 512)])
 if len(sys.argv) > 2:
-    s = "/* ---------- v684 HERO · the girl Assassin's model: the user's own Cocopets_Assassin_V2_Lite.glb, packed by tools/hero/pack.py (that file says how). Read by 31y1. ---------- */\nvar HERO_V2 = " + json.dumps(out, separators=(',', ':')) + ';\n'; open(sys.argv[2], 'w').write(s); print('file', len(s))
+    s = "/* ---------- v684, v685 HERO · the girl Assassin's model: the user's own Cocopets_Assassin_V2_Lite.glb, packed by tools/hero/pack.py (that file says how). Read by 31y1. ---------- */\nvar HERO_V2 = " + json.dumps(out, separators=(',', ':')) + ';\n'; open(sys.argv[2], 'w').write(s); print('file', len(s))
 # ---- her clips as this game's pose words (31y2): the guard out of Idle, checks for Run and Cut
 def samp(name, t):
     a = next(q for q in J['animations'] if q['name'] == name); tr = {}

@@ -13,6 +13,7 @@ GAMES.dungeon = {
     const F = api.def; let PI = F.pet, AB = PI.AB, KIT = PI.kit, TW = AB.twist;
     /* the party: up to four pets come in; one is played, the others wait to be switched in. Each keeps its own health, magic and cooldowns */
     const party = (F.party && F.party.length ? F.party : [{ p: st, kit: F.pet }]).map((m, i) => ({ p: m.p, kit: m.kit, ST: petCombat(m.p), hp: 0, mp: 0, cd: { cdS: 0, cdS2: 0, cdS3: 0, cdU: 0 }, down: false, sprites: (arc.partySprites && arc.partySprites[i]) || arc.sprites, el: petElement(m.p) }));
+    if (party[0] && party[0].p.hero && party[0].sprites) arc.sprites = party[0].sprites;   /* v685 HERO: she leads: what is stamped out of "the played one's" pictures (after-images) was the lead pet's until the first switch */
     party.forEach(m => { m.hp = m.ST.hp; m.mp = m.ST.mp; });
     let cur = 0, P = party[0].p;
     const R = mulberry32((F.seed || Math.floor(Math.random() * 2147483647)) >>> 0);
@@ -1097,7 +1098,7 @@ GAMES.dungeon = {
         if (C.tick <= 0 && C.t < C.dur) { C.tick = C.every; hitArea(me.x, me.y, C.r, C.dmg, { el: C.el, src: 'strong', kb: C.kb });
           const ns = low ? 3 : 7; for (let i = 0; i < ns; i++) { const aa = C.a0 + C.dir * C.t / C.dur * C.turns * 6.283 + i * 0.35 * C.dir, rr = C.r * (0.55 + 0.4 * Math.random()); part({ kind: 'spark', x: me.x + Math.cos(aa) * rr, y: me.y + Math.sin(aa) * rr, vx: -Math.sin(aa) * 8 * C.dir, vy: Math.cos(aa) * 8 * C.dir, life: 0.26, max: 0.26, size: 2.8, color: i % 3 ? E.color : '#FFFFFF' }); } }
         const turnT = C.dur / C.turns; if (Math.floor(C.t / turnT) !== C.lap) { C.lap = Math.floor(C.t / turnT); if (C.t < C.dur) { ring(me.x, me.y + 0.04, 0.3, C.r, C.step === 2 ? 0.3 : 0.24, E.color, C.step === 2 ? 0.34 : 0.24); if (RES) RES.areaHit(me.x, me.y, C.r, 0, { el: C.el, src: 'strong', react: true }); if (api.sfx.whoosh) api.sfx.whoosh(); } }
-        if (!low && Math.random() < 0.85) part({ kind: 'afterP', x: me.x, y: me.y, vx: 0, vy: 0, life: 0.2, max: 0.2, size: 1, color: E.color, face: me.face, rot: C.t / C.dur * C.turns * 6.283 * C.dir });   /* (the dodge's after-images) */
+        if (!P.hero /* v685 HERO: her own shadows, 31y4 */ && !low && Math.random() < 0.85) part({ kind: 'afterP', x: me.x, y: me.y, vx: 0, vy: 0, life: 0.2, max: 0.2, size: 1, color: E.color, face: me.face, rot: C.t / C.dur * C.turns * 6.283 * C.dir });   /* (the dodge's after-images) */
         if (C.t >= C.dur) me.cspin = null; }
       const D = g.dvc; if (!D) return;
       if (me.dead || g.won || me.swIn || me.ride || g.exitIn) { g.dvc = null; me.cspin = null; return; }
@@ -1984,7 +1985,7 @@ GAMES.dungeon = {
       else if (me.dodge) {
         const D = me.dodge; D.t += dt; const k2 = 1 - Math.pow(D.t / D.dur, 2) * 0.6;
         moveEnt(me, D.vx * dt * k2, D.vy * dt * k2, 0);
-        if (Math.random() < 0.8) part({ kind: 'afterP', x: me.x, y: me.y, vx: 0, vy: 0, life: 0.22, max: 0.22, size: 1, color: EL(AB.el).color, face: me.face, rot: D.t / D.dur * 6.283 * (D.vx >= 0 ? 1 : -1) });
+        if (!P.hero && Math.random() < 0.8) part({ kind: 'afterP', x: me.x, y: me.y, vx: 0, vy: 0, life: 0.22, max: 0.22, size: 1, color: EL(AB.el).color, face: me.face, rot: D.t / D.dur * 6.283 * (D.vx >= 0 ? 1 : -1) });
         if (D.t >= D.dur) { me.dodge = null; me.inv = Math.max(me.inv, 0.08); }
       } else if (me.push) {
         const P = me.push; P.t -= dt; moveEnt(me, P.vx * dt, P.vy * dt, 0); if (P.t <= 0) me.push = null; if (me.ank) me.ank = null;   /* v604 AK: a knock-back ends the shooting star */
@@ -2771,7 +2772,7 @@ GAMES.dungeon = {
         { const w = h * (0.45 + 0.55 * k); c.globalAlpha = 0.3 + 0.5 * k; blitSized(c, glowSprite(C), X - w, yg - w * 0.32, w * 2, w * 0.64); }   /* (the spot it will strike, gathering light) */
         if (dv) { const top = yg - (J.z0 + JSM.rise) * T - h * 0.55, bot = yg - z - h * 0.45, ww = h * 0.42; if (bot - top > 2) { c.globalAlpha = 0.85; blitSized(c, glowSprite(C), X - ww, top, ww * 2, bot - top + ww); c.globalAlpha = 0.6; blitSized(c, glowSprite('#FFFFFF'), X - ww * 0.4, top + (bot - top) * 0.35, ww * 0.8, (bot - top) * 0.65 + ww * 0.5); } }   /* (the streak of its dive) */
         c.restore(); }   /* v493 SM: the smash's dive: a streak of the element behind it and its mark on the floor (glow only) */
-      if (me.cspin) { const C = me.cspin, col = EL(C.el).color, k = C.t / C.dur, a = C.a0 + C.dir * k * C.turns * 6.283, R = C.r * T * Math.min(1, 0.55 + k * 4), yg = Y0 + T * 0.18, fade = Math.min(1, (1 - k) * 5, 0.4 + k * 8);   /* v527 DC: the spin's blades of light sweeping round the pet (one; two in the double spin) */
+      if (me.cspin && !(P.hero && HEROD) /* v685 HERO: hers are cut by 31y4 */) { const C = me.cspin, col = EL(C.el).color, k = C.t / C.dur, a = C.a0 + C.dir * k * C.turns * 6.283, R = C.r * T * Math.min(1, 0.55 + k * 4), yg = Y0 + T * 0.18, fade = Math.min(1, (1 - k) * 5, 0.4 + k * 8);   /* v527 DC: the spin's blades of light sweeping round the pet (one; two in the double spin) */
         c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; const nb = C.step === 2 ? 2 : 1, nl = jLow() ? 2 : 4;
         for (let b = 0; b < nb; b++) { const ab = a + b * Math.PI; for (let i = nl - 1; i >= 0; i--) { const span = 0.45 + i * 0.38; c.globalAlpha = fade * (0.8 - i * 0.17); c.strokeStyle = i ? col : '#FFFFFF'; c.lineWidth = Math.max(1.5, T * (C.step === 2 ? 0.26 : 0.2) * (1 - i * 0.2)); c.beginPath(); if (C.dir > 0) c.arc(X, yg, R * (0.94 - i * 0.04), ab - span, ab); else c.arc(X, yg, R * (0.94 - i * 0.04), ab, ab + span); c.stroke(); }
           const gw = T * 0.55; c.globalAlpha = fade * 0.85; blitSized(c, glowSprite(col), X + Math.cos(ab) * R * 0.94 - gw, yg + Math.sin(ab) * R * 0.94 - gw, gw * 2, gw * 2); }
