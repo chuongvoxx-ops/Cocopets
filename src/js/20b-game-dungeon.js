@@ -3489,7 +3489,7 @@ GAMES.dungeon = {
     const DIM = (() => { let K = 1, own = null, D = null; const st = [];
       const put = c => { if (own === c) return !!D; own = c; D = null; for (let p = Object.getPrototypeOf(c); p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, 'globalAlpha'); if (d) { if (d.get && d.set) D = d; break; } } if (!D) return false;
         try { Object.defineProperty(c, 'globalAlpha', { configurable: true, enumerable: true, get() { const v = D.get.call(c); return K === 1 ? v : Math.min(1, v / K); }, set(v) { if (K === 1) D.set.call(c, v); else if (v >= 0 && v <= 1) D.set.call(c, v * K); } }); } catch (e) { D = null; } return !!D; };
-      return { on(c, k) { c.fillRect(0, 0, 0, 0); /* (light kept back by the painter, 20k6h layRun, is laid at the strength it was made for) */ c.save(); st.push(K); if (put(c)) { const a = c.globalAlpha; K = Math.max(0.004, K * k); c.globalAlpha = a; } else c.globalAlpha *= k; }, off(c) { if (!st.length) return; c.fillRect(0, 0, 0, 0); K = st.pop(); c.restore(); },
+      return { on(c, k) { c.fillRect(0, 0, 0, 0); /* (light kept back by the painter, 20k6h layRun, is laid at the strength it was made for) */ c.save(); st.push(K); if (put(c)) { const a = c.globalAlpha; K = Math.max(0.004, K * k); c.globalAlpha = a; } else c.globalAlpha *= k; }, off(c) { if (!st.length) return; c.fillRect(0, 0, 0, 0); K = st.pop(); c.restore(); }, depth: () => st.length,
         reset(c) { while (st.length) { K = st.pop(); c.restore(); } K = 1; } }; })();
     /* the darkened place behind heavens that cover it whole: painted once, kept small and soft, and laid down again while the camera stays near: a frame of an ultimate then paints none of the land */
     const SNAP = (() => { let cv = null, x = 0, y = 0, T = 0, at = -9, W = 0, H = 0; const near = () => cv && W === api.W && H === api.H && Math.abs(Tz() / T - 1) < 0.05 && Math.abs(cam.x - x) * T < W * 0.16 && Math.abs(cam.y - y) * T < H * 0.09 && g.t - at < 20 && g.t >= at;
@@ -3565,10 +3565,11 @@ GAMES.dungeon = {
       const rollOn = rollActive();   /* v571 R13: surfaces of other orientations (Rift 13's ceilings and walls): each thing drawn upright on its own surface */
       const sf = VEIL.safe(), hush = UV > 0.6 && typeof AF_ART !== 'undefined' && AF_ART && AF_ART.hush; if (hush) AF_ART.hush(3);   /* v667 OV: (behind an ultimate a boss's live body is made anew every third frame) */
       const entK = (kind, e) => { if (kind === 4) return 1 - UV * (e.boss ? lerp(0.52, 0.58, sf) : lerp(0.60, 0.74, sf)) /* v670: (0.35 and 0.45 while the pet can be hurt: Ashkar stood bright before Leviathan) */; if (kind === 9 || kind === 10 || kind === 11) return 1 - Math.max(0.78 * UV, LY.all * lerp(0.7, 1, sf)); return kind === 6 ? 1 - 0.35 * UV : 1; };
-      for (const [depth, kind, e] of ents) {
+      const dim0 = DIM.depth(); for (const [depth, kind, e] of ents) {
         let rw = false; if (rollOn) { const ex = kind === 5 ? me.x : e.x, ey = kind === 5 ? me.y : e.y; if (ex != null) { const ang = kind === 5 ? petSurf() : surfAng(ex, ey);   /* (v578) the world is already turned by -roll: a thing on surface θ turns by θ, so it stands upright once the camera has rolled onto its surface */ if (Math.abs(ang) > 1e-3) { rw = true; const X = sx(ex), Y = sy(ey); c.save(); c.translate(X, Y); c.rotate(ang); c.translate(-X, -Y); } } }
+        if (SOLO >= 0.985) { if (rw) c.restore(); continue; }   /* v678: (nothing of the place is seen under the film. It has to be left here, before anything is made dim: left after that, the dimness stayed on the canvas and the heavens, Bahamut and the panels were painted all but invisible) */
         const see = LY && VEIL.of(c, kind, e, LY, depth); if (see) { if (see.a < 0.015) { if (rw) c.restore(); continue; } if (see.a < 1) DIM.on(c, see.a); }   /* v665 LY: scenery in front of an Anima or of what it does is seen through */
-        const ek = (UV > 0.004 && !see ? entK(kind, e) : 1) * (1 - SOLO); if (ek < 0.015) { if (rw) c.restore(); continue; } if (hush && kind === 8) AF_ART.hush(0); if (ek < 1) DIM.on(c, ek);   /* v667 OV */
+        const ek = (UV > 0.004 && !see ? entK(kind, e) : 1) * (1 - SOLO); if (ek < 0.015) { if (see) { if (see.a < 1) DIM.off(c); VEIL.end(c, e, see); } if (rw) c.restore(); continue; } if (hush && kind === 8) AF_ART.hush(0); if (ek < 1) DIM.on(c, ek);   /* v667 OV */
         if (kind === 1) drawProp(c, e);
         else if (kind === 2) drawPot(c, e);
         else if (kind === 3) drawShrine(c, e);
@@ -3585,6 +3586,7 @@ GAMES.dungeon = {
         if (ek < 1) DIM.off(c); if (hush && kind === 8) AF_ART.hush(3); if (see && see.a < 1) DIM.off(c); if (see) VEIL.end(c, e, see);
         if (rw) c.restore();
       }
+      while (DIM.depth() > dim0) DIM.off(c);   /* v678: (whatever happens to one of them, none leaves its dimness on what is painted after it) */
       if (LY && AN.tells && SOLO < 0.5) AN.tells((z, k) => { DIM.on(c, k); paintTell(c, z, Tz(), true); DIM.off(c); });   /* v677: an Anima is solid whatever it stands before: a warning that it covers is painted over it */
       petSnapF = null; if (hush) AF_ART.hush(0); if (kAir < 1) DIM.on(c, kAir);
       if (self.RELICS && !(LY && LY.all > 0.9)) RELICS.over(c, sx, sy, Tz(), g.t);   /* v398 PR: the shrines' and power stones' light in one GPU pass, their bursts */
