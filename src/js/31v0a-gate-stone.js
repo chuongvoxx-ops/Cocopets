@@ -1,4 +1,4 @@
-/* ---------- HD (v677) · GATE_STONE: worn stone, and what lies about on it, for the zodiac gates' floors (31v8, 31v9, 31w8, 31w91) ----------
+/* ---------- HD (v678) · GATE_STONE: worn stone, and what lies about on it, for the zodiac gates' floors (31v8, 31v9, 31w8, 31w91) ----------
    The user: "Polish off the graphics of the arenas and the environment of the puzzle parts. They need to match the details of rifts 1 to 5."
      GATE_STONE.GLSL   for a picture painted once (31v0 still): gstone(p, jd, s) one slab at p (tiles), jd tiles inside its joint, s 0 .. 1 its own number -> Gs { h its height, on 1 stone 0 joint, bev 0 at the edge .. 1, crk cracks, pit }:
                        ragged edges with chips out of them, a bevel, hairline cracks, pits, a skin; gtone(...) its colour: dark, body, worn edge, dust in the hollows, joint. glight(...) the light on it: low from the upper left, so that every edge shows

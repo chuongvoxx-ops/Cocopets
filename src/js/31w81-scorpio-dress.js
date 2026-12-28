@@ -1,4 +1,4 @@
-/* ---------- HD (v677) · SCORPIO_DRESS: what stands and lies about at Scorpio's gate, laid once into the pictures of the sanctum (31w8) and of the vigil's courtyard (31w91) ----------
+/* ---------- HD (v678) · SCORPIO_DRESS: what stands and lies about at Scorpio's gate, laid once into the pictures of the sanctum (31w8) and of the vigil's courtyard (31w91) ----------
    Crags of black glass in the chasm round both, a fence of iron thorns along the sanctum's far side, candles, urns, briars with roses, fallen stone; the courtyard's north wall in bays. No rule knows of any of it:
    what stands does so off the ground one walks on, or behind it; what lies on that ground is flat, and nothing here looks like cover.
      arena(c, px, x0, y0)   over the sanctum's floor (p from its middle)      court(c, px, x0, y0)   over the courtyard's (p from the door's foot) ---------- */

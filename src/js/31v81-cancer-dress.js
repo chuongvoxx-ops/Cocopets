@@ -1,4 +1,4 @@
-/* ---------- HD (v677) · CANCER_DRESS: what the sea has left at Cancer's gate, laid once into the pictures of the arena (31v8) and of the great shell (31v9) ----------
+/* ---------- HD (v678) · CANCER_DRESS: what the sea has left at Cancer's gate, laid once into the pictures of the arena (31v8) and of the great shell (31v9) ----------
    Wet rocks and a drowned colonnade round both, a balustrade along the arena's far side with lamps on it, coral, weed, shells, stars of the sea; the wall at the shell's hinge in bays. No rule knows of any of it:
    what stands does so off the ground one walks on, or behind it; what lies on that ground is flat.
      arena(c, px, x0, y0)   over the arena's floor (p from its middle)      shell(c, px, x0, y0)   over the shell's floor (p from the gate's foot)      done()  lets go of what they were made with ---------- */

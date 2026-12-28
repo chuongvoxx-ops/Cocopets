@@ -1,4 +1,4 @@
-/* ---------- HD (v677) · ASMODEUS_ARENA: the Court of the Scarlet Eclipse at Scorpio's gate (20s): a floor of black glass and old gold held up in a chasm of violet mist ----------
+/* ---------- HD (v678) · ASMODEUS_ARENA: the Court of the Scarlet Eclipse at Scorpio's gate (20s): a floor of black glass and old gold held up in a chasm of violet mist ----------
    Pictures painted once, behind the loading screen, in short jobs (jobs()), and never written again:
      floor   the whole sanctum (slabs, the heptagram and its rings, the scorpion at its heart, the basins, the sockets), cut to its rounded ellipse, with the near rim's foot and its lit windows
      mist    from the horizon to far under the court      sky   night      moon   the blood moon's face      ruins   a drowned cathedral's spires (meshes)

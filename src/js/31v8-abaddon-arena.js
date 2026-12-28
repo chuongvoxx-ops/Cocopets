@@ -1,4 +1,4 @@
-/* ---------- HD (v677) · ABADDON_ARENA: the Moonlit Arena at Cancer's gate (20o), an isle of wet moonstone in a sea at night ----------
+/* ---------- HD (v678) · ABADDON_ARENA: the Moonlit Arena at Cancer's gate (20o), an isle of wet moonstone in a sea at night ----------
    Pictures painted once, behind the loading screen, in short jobs (jobs()), and never written again:
      floor   the whole arena (relief, inlay, water standing in it) with the thickness of its near rim: 20o's decal over the ground chunks lays it down, cut to the ellipse
      sea     from the horizon to far under the arena      sky   night, cloud      moon   its face (31v3's mesh)      ruins   a drowned temple and spires on the horizon (31v3's meshes)

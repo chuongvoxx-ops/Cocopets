@@ -1,4 +1,4 @@
-/* ---------- HD (v677) · GATE_PEN: what the zodiac gates' boss fights are painted with ----------
+/* ---------- HD (v678) · GATE_PEN: what the zodiac gates' boss fights are painted with ----------
    One small pen a boss (Abaddon 31v7 and 31v8, Asmodeus 31w8 and 31w9), each with pictures of its own, in the kit's context (AF_ART, 30a2). Two things:
      GATE_PEN.make(o) -> pen   light, water, warnings of a fight, gathered over a frame and laid down as one picture on the kit's sheet (30a2 lay: one copy a frame for all of it)
          o = { name, head (GLSL: colours and helpers), kinds: { name: GLSL body }, round: [names laid down as eight sides], pieces: () => [[name, () => items, px a unit, opts]], range, light, AW, AH, MAXQ }

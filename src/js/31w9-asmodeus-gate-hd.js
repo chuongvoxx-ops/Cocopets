@@ -1,4 +1,4 @@
-/* ---------- HD (v677) · ASMODEUS AT SCORPIO'S GATE: what the boss fight (20s2) looks like ----------
+/* ---------- HD (v678) · ASMODEUS AT SCORPIO'S GATE: what the boss fight (20s2) looks like ----------
    20s2 keeps every rule; every warning keeps its place, its moment and its reach (a circle that says how far a blow goes is a true circle here). One language for all of it, the same as at Cancer's gate (31v7):
    rose is where a blow will land, gold is where it won't (starlight, a cover's lee, a gap, a seal) and what is worth striking (a knot, the stuck blade, the bared heart).
      ground(c, D) under everything that stands      sky(c, D) over it      body(c, D, al) the light over the body      vein(c, D) the venom in the floor and the basins' light, also before the fight

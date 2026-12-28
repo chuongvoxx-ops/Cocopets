@@ -1,4 +1,4 @@
-/* ---------- HD (v677) · CANCER_HD: the Oracle Shell before Abaddon's arena (20o): a great scallop lying open in the same night sea, its hinge at the moon gate ----------
+/* ---------- HD (v678) · CANCER_HD: the Oracle Shell before Abaddon's arena (20o): a great scallop lying open in the same night sea, its hinge at the moon gate ----------
    What it looks like, and nothing else: 20o keeps the riddles, the plan, every wall and every place.
      picture(name, v, P)   the pictures 20o1 keeps (clam, gate, leaves, ribs, coral, scallops, pillars, crescents), here off meshes with the kit (30a2): 20o1 asks here first
      clam(c, k, x, y, T)   the clam at any moment of its opening k 0 .. 1: twelve pictures of it, each whole, so nothing is squashed or swapped as it opens

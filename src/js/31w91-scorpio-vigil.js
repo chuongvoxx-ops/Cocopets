@@ -1,4 +1,4 @@
-/* ---------- HD (v677) · SCORPIO_HD: the Amber Vigil before Asmodeus's court (20s): a cloister of violet marble and old gold on the same black mist, its great door kept by a scorpion ----------
+/* ---------- HD (v678) · SCORPIO_HD: the Amber Vigil before Asmodeus's court (20s): a cloister of violet marble and old gold on the same black mist, its great door kept by a scorpion ----------
    What it looks like, and nothing else: 20s keeps the watch-stones' clock, the shadows, the threads, every wall and every place.
      picture(name, v, P)   the pictures 20s1 keeps (watch-stone, its eye at sixteen headings, chime, altar, shard, cover, posts, the door and its scorpion's parts), off meshes with the kit (30a2): 20s1 asks here first
      jobs()                the courtyard's floor, walls and parapet, painted once (31v0 still)      chunk(c, cx, cy, n, T)   a ground chunk of the whole stage: this and the sanctum's floor (31w8)
