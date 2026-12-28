@@ -114,6 +114,6 @@ var ASMODEUS_FX = (() => {
     E.marks((x, y, r, n, fl) => { const s = T * (0.40 + 0.012 * n) * (1 + 0.25 * fl); if (n >= 7) box('glow', x, y, s * 1.7, s * 1.7, 0.45, 0, 0.5, 0.2); box('debt', x, y, s, s, 1, 0, n, t + x * 0.01, 1, fl); });
     P.flush(c, t, 'asmodeus over', L1); }
 
-  return { on, ground, air, kit: { rise, thrown, ring, wall, crystals, cord, impact, geyser, back, eo, ss, bump, cl, mix } };
+  return { on, ground, air, kit: { ways, rise, thrown, ring, wall, crystals, cord, impact, geyser, back, eo, ss, bump, cl, mix } };
 })();
 if (typeof window !== 'undefined') window.ASMODEUS_FX = ASMODEUS_FX;
