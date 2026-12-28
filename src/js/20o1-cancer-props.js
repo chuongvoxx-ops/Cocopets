@@ -245,7 +245,7 @@ var CANCER_PROPS = (() => {
   /* ======================= the pictures ======================= */
   const DEFS = {
     clam: { light: 'oracle', box: () => [-2.3, -1.85, 2.3, 0.85], paint: paintClam },
-    clamf: { light: 'oracle', box: () => [-2.3, -1.85, 2.3, 0.85], paint: paintClam },   /* (v676 HD only: the clam at one moment of its opening) */
+    clamf: { light: 'oracle', box: () => [-2.3, -1.85, 2.3, 0.85], paint: paintClam },   /* (v677 HD only: the clam at one moment of its opening) */
     lid: { light: 'oracle', box: () => [-1.6, -1.95, 1.6, -0.2], paint: paintLid },
     lidup: { light: 'oracle', box: () => [-1.55, -(GEO.lidLen - GEO.hinge) - 0.15, 1.55, GEO.hinge + 0.15], paint: paintLidUp },
     door: { light: 'lunar', box: () => [-3.5, -4.8, 3.5, 0.75], paint: paintDoor },
@@ -258,7 +258,7 @@ var CANCER_PROPS = (() => {
     moon: { light: 'lunar', box: () => [-1.02, -1.02, 1.02, 1.02], paint: paintMoon } };
   const CACHE = new Map(); let BASE = 0, budT = 0, budMs = 0;
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  function paint(name, v, P) { if (typeof CANCER_HD !== 'undefined' && CANCER_HD) { const h = CANCER_HD.picture(name, v, P); if (h) { STATS.painted++; return h; } }   /* v676 HD: modelled, not painted (31v9) */ const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
+  function paint(name, v, P) { if (typeof CANCER_HD !== 'undefined' && CANCER_HD) { const h = CANCER_HD.picture(name, v, P); if (h) { STATS.painted++; return h; } }   /* v677 HD: modelled, not painted (31v9) */ const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
     try { S = K.surface(b[0], b[1], b[2], b[3], P); lit(K, D.light, () => { D.paint(K, S, v); S.unlock(); }); } catch (e) { if (typeof console !== 'undefined') console.warn('CANCER_PROPS', name, e); if (S) S.cv.width = S.cv.height = 1; return null; }
     const cv = document.createElement('canvas'); cv.width = S.w; cv.height = S.h; cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1;   // (the work canvas, read back often, given back at once: the plain copy is kept)
     const ms = now() - t0; STATS.painted++; STATS.paintMs += ms; budMs += ms; return { cv, ax: S.ax, ay: S.ay, P }; }

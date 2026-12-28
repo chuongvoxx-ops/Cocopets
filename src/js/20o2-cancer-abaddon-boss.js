@@ -75,15 +75,15 @@ const CANCER_BOSS = (() => {
     eclSeal: [3.2, 2.9, 2.6], eclFill: 2.4, eclR0: 4.2, eclRmax: 7.6, eclK: 0.85, eclCap: 0.8,
     // claw sweep: its reach, the tell, the blow, how long the pet stays close first, its cooldown
     swR: 3.4, swTell: [0.55, 0.48, 0.42], swK: 1.2, swNear: 2.0, swCd: 20,
-    // Moonfall (v676): moons called down one after another: how many, the gap between, the tell (the circle fills like a moon), its reach, the blow. Every other one where the pet stands (a little ahead of it)
+    // Moonfall (v677): moons called down one after another: how many, the gap between, the tell (the circle fills like a moon), its reach, the blow. Every other one where the pet stands (a little ahead of it)
     fallN: [5, 6, 7], fallGap: [0.46, 0.40, 0.34], fallTell: [1.25, 1.12, 1.0], fallR: 1.5, fallK: 0.72, fallWind: 0.5,
-    // Spring Tide (v676): a wall of the sea across the arena: the tell, its speed (tiles/s; the pet walks 4.3), the ways through (half their width), the blow
+    // Spring Tide (v677): a wall of the sea across the arena: the tell, its speed (tiles/s; the pet walks 4.3), the ways through (half their width), the blow
     sprTell: [1.6, 1.45, 1.3], sprSpd: [5.6, 6.2, 6.8], sprGap: 1.45, sprK: 1.1, sprN: [1, 1, 2], sprNext: 3.4,
     // The Ninth Tide: its length, the blast, the window the blast holds, a pocket's radius, the blow outside (a share of the pet's health: never lethal from full)
     t9Len: 7.6, t9Open: 1.0, t9Strike: 5.5, t9Win: 0.7, t9PR: [1.45, 1.35, 1.25], t9K: 0.8,
   };
   const PH_NAMES = ['The Waxing Crescent', 'The Full Moon', 'The Black Moon'];
-  const CYC = { 1: ['rev', 'tide', 'car', 'fall', 'ecl'], 2: ['spr', 'rev', 'car', 'fall', 'ecl', 'tide'], 3: ['rev+tide', 'car', 'spr', 'ecl+rev', 'fall', 'tide'] };   // (v676: Moonfall and the Spring Tide take turns the Reavers and the Tide had)
+  const CYC = { 1: ['rev', 'tide', 'car', 'fall', 'ecl'], 2: ['spr', 'rev', 'car', 'fall', 'ecl', 'tide'], 3: ['rev+tide', 'car', 'spr', 'ecl+rev', 'fall', 'tide'] };   // (v677: Moonfall and the Spring Tide take turns the Reavers and the Tide had)
   let S = null;   // the fight in progress
   const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
   const gpu = () => { try { const N = NMv(); return !!(N && N.FGFX && N.FGFX.usable()); } catch (e) { return false; } };
@@ -117,7 +117,7 @@ const CANCER_BOSS = (() => {
     S = { X, H, self, mod: self && self.mod, g, me, m, B, inst, barHP, phase: 1, mode: 'intro', t: 0, introT: 0, deadT: 0, acts: [], pick: 0, idleT: 1.2, swT: 0, swCd: 1.5, near: 0,
       slashes: [], fields: [], waves: [], sweeps: [], falls: [], springs: [], t9: null, pad: null, store: 0, charge: 0, dps: TUNE.refDps, lastM: hp, healAcc: 0, healCd: 0, despDone: false, seen: {}, petZ: 0, cine: false, lastG: null, objs: [], orig: null, zoomed: false,
       stat: { rev: 0, revHit: 0, fall: 0, fallHit: 0, spr: 0, sprHit: 0, tide: 0, tideHit: 0, car: 0, carBroke: 0, ecl: 0, eclHit: 0, eclStored: 0, sw: 0, swHit: 0, t9: 0, t9Hit: 0, t9Safe: 0, phase2At: null, phase3At: null, t0: g.t, dmgIn: 0 } };
-    S.come = { x0: AR.cx, y0: AR.cy - AR.ry - 1.45, rise: 0.9, over: 2.3, land: 3.5, hx: m.x, hy: m.y }; S.go = { burst: 3.1, end: TUNE.death }; B.sc = 1;   // (v676: his coming, out of the sea; his fall)
+    S.come = { x0: AR.cx, y0: AR.cy - AR.ry - 1.45, rise: 0.9, over: 2.3, land: 3.5, hx: m.x, hy: m.y }; S.go = { burst: 3.1, end: TUNE.death }; B.sc = 1;   // (v677: his coming, out of the sea; his fall)
     X.mons.push(m); g.boss = m; g.bossShow = null; g.shownBoss = true; g.bossIntro = TUNE.intro;   // (the engine's intro hold: no attacks; its bar after 2.2 s; its own banner skipped: ours, below)
     m.ownBar = (c, W) => drawBar(c, W); m.goalFn = () => goalText();
     // the body, its ground and its sky: three of the gate's own objects, drawn in depth order with everything else
@@ -154,7 +154,7 @@ const CANCER_BOSS = (() => {
   function unhook() { const mod = S && S.modRef, O = S && S.orig; if (!mod || !O) return; for (const k in O) { if (O[k].had) mod[k] = O[k].v; else delete mod[k]; } S.orig = null; S.modRef = null; }
   /* the camera: the whole god (its halo included) kept below the top HUD with a margin, and the pet above the buttons; the view
      widens (a little, on a phone) when that span will not fit, as it does while the god is risen for the Ninth Tide */
-  /* (v676) the arena goes with the fight: the moon waxes (I), stands full and high (II), goes black (III); it is whole again when he falls */
+  /* (v677) the arena goes with the fight: the moon waxes (I), stands full and high (II), goes black (III); it is whole again when he falls */
   function moodTick(dt) { const A = typeof ABADDON_ARENA !== 'undefined' ? ABADDON_ARENA : null; if (!A) return; const M = A.mood, k = Math.min(1, dt * 0.9), dead = S.mode === 'dead' && S.deadT > S.go.burst - 1.2, f = dead || S.phase === 2 ? 1 : 0, d = dead ? 0 : S.phase >= 3 ? 1 : 0; M.full += (f - M.full) * k; M.high += ((S.phase >= 2 ? 1 : 0) - M.high) * k; M.dark = Math.max(0, Math.min(1, M.dark + Math.sign(d - M.dark) * Math.min(Math.abs(d - M.dark), dt / (dead ? 1.6 : 2.6)))); }
   const CAM = { top: 160, bot: 210, zFight: 0.7, zTide: 0.62, zMin: 0.5, zIn: 1.35 };
   function frame(topY, botY, x, z0) {
@@ -194,7 +194,7 @@ const CANCER_BOSS = (() => {
     for (const o of S.objs) { o.x = B.x; o.y = B.y; }
     if (S.cine) g.cineT = Math.max(g.cineT || 0, 0.05);
   }
-  /* (v676) out of the sea before the great moon, shut in his shell; over the rim, down in the arena's far half; there he opens */
+  /* (v677) out of the sea before the great moon, shut in his shell; over the rim, down in the arena's far half; there he opens */
   function introTick(dt) {
     const B = S.B, m = S.m, X = S.X, g = S.g, M = S.come, t0 = S.introT; S.introT += dt; const t = S.introT, cross = x => t0 < x && t >= x;
     const u = sstep(M.over - 0.35, M.land, t), up = eout(sstep(M.rise, M.over, t)); m.x = lerp(M.x0, M.hx, u); m.y = lerp(M.y0, M.hy, u); B.sc = lerp(0.62, 1, u); B.drop = lerp(-5.4, 0.9, up) * (1 - u) + 2.6 * Math.sin(u * Math.PI) * (1 - 0.35 * u); if (u >= 1) B.drop = 0; B.under = t < M.over - 0.1; B.alpha = sstep(M.rise, M.rise + 0.12, t);
@@ -431,7 +431,7 @@ const CANCER_BOSS = (() => {
   }
   function deadTick(dt) {
     const B = S.B, X = S.X, g = S.g, t0 = S.deadT; S.deadT += dt; const t = S.deadT, cross = x => t0 < x && t >= x;
-    const M = S.go; B.lift = 0.9 * sstep(1.0, M.burst, t) - 0.25 * Math.sin(Math.min(1, t / 0.7) * Math.PI); B.alpha = 1 - sstep(M.burst, M.burst + 0.07, t);   // (v676: he shuts, rises, breaks: 31v7 fallenA)
+    const M = S.go; B.lift = 0.9 * sstep(1.0, M.burst, t) - 0.25 * Math.sin(Math.min(1, t / 0.7) * Math.PI); B.alpha = 1 - sstep(M.burst, M.burst + 0.07, t);   // (v677: he shuts, rises, breaks: 31v7 fallenA)
     if (cross(0.45) || cross(0.95) || cross(1.5)) { X.shake(6, 0.25); sfx('thud'); } if (cross(1.6)) sfx('hum');
     if (cross(M.burst)) { X.flash(0.22, '#DDE8FF'); X.shake(18, 0.8); sfx('crash'); X.light(B.x, B.y, 9, 1.4); X.after(0.2, () => sfx('sparkle')); }
     if (cross(M.burst + 0.35)) { X.banner('THE ETERNAL MOONLIGHT FALLS', 'Abaddon returns to its shell', COL.moon, 2.2, true, true); sfx('chirp'); }
@@ -527,7 +527,7 @@ const CANCER_BOSS = (() => {
     Q.quad(126, X0, Y0, R, 0, 0, R, COL.sap, (0.42 * live + 0.08) * fade, op, 1.2, 0.7 * fade); Q.quad(121, X0, Y0, R * 1.04, 0, 0, R * 1.04, COL.ice, 0.28 * fade, op, S.g.t * 0.4, 0.6);
     if (f.t > f.open && !f.end) Q.glow(X0, Y0, TUNE.tideCore * T, COL.sap, 0.08 + 0.16 * sstep(f.open + f.on - 1, f.open + f.on, f.t));
   }
-  /* (v676) Moonfall and the Spring Tide where the new light is not (fewer effects, no GPU): plain shapes, the same places and moments */
+  /* (v677) Moonfall and the Spring Tide where the new light is not (fewer effects, no GPU): plain shapes, the same places and moments */
   function plainGround(c) { const T = Tz(); c.save();
     for (const f of S.falls) { if (f.dead) continue; const X0 = sx(f.x), Y0 = sy(f.y), R = f.r * T, k = cl(f.t / f.tell), v = f.t - f.tell; if (v < 0) { c.globalAlpha = 0.5; c.fillStyle = '#0A1030'; c.beginPath(); c.arc(X0, Y0, R, 0, TAU); c.fill(); c.globalAlpha = 0.8; c.fillStyle = '#C9D8FF'; c.beginPath(); c.arc(X0, Y0, R * Math.sqrt(k), 0, TAU); c.fill(); c.globalAlpha = 1; c.strokeStyle = COL.white; c.lineWidth = Math.max(2, T * 0.06); c.beginPath(); c.arc(X0, Y0, R, 0, TAU); c.stroke(); } else { c.globalAlpha = 0.8 * (1 - cl(v / 0.5)); c.strokeStyle = COL.white; c.lineWidth = T * 0.2; c.beginPath(); c.arc(X0, Y0, R * (0.7 + cl(v / 0.5) * 0.6), 0, TAU); c.stroke(); } }
     for (const w of S.springs) { if (w.dead) continue; const P = (s, q) => [sx(w.cx + w.dx * s - w.dy * q), sy(w.cy + w.dy * s + w.dx * q)], strip = (s0, s1, a, b, col, al) => { c.globalAlpha = al; c.fillStyle = col; c.beginPath(); [[s0, a], [s0, b], [s1, b], [s1, a]].forEach((q, i) => { const p = P(q[0], q[1]); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.closePath(); c.fill(); }, G = w.gaps.slice().sort((x, y) => x - y), L = [[-w.E1, G[0] - w.gh], [G[0] + w.gh, G[1] - w.gh], [G[1] + w.gh, w.E1]], s0 = Math.max(-w.E, w.s);

@@ -38,7 +38,7 @@ const CANCER_RIDDLES = [
   const CP = () => (typeof CANCER_PROPS !== 'undefined' ? CANCER_PROPS : null);
   // (the boss, 20o2; tests may stand one in, window.__CX_BOSS, or leave it out, window.__CX_NOBOSS = 1, to play the gate's own ending)
   const CB = () => { const w = typeof window !== 'undefined' ? window : {}; if (w.__CX_BOSS) return w.__CX_BOSS; if (w.__CX_NOBOSS === 1) return null; return typeof CANCER_BOSS !== 'undefined' && CANCER_BOSS ? CANCER_BOSS : null; };
-  const HD9 = () => (typeof CANCER_HD !== 'undefined' && CANCER_HD && CANCER_HD.ready() ? CANCER_HD : null);   /* v676 HD: the shell (31v9) and the arena (31v8) as they are now; without them, what is below */
+  const HD9 = () => (typeof CANCER_HD !== 'undefined' && CANCER_HD && CANCER_HD.ready() ? CANCER_HD : null);   /* v677 HD: the shell (31v9) and the arena (31v8) as they are now; without them, what is below */
   const fgx = () => { try { if (typeof window !== 'undefined' && (window.__CX_GL === 0 || window.__DUN_GL === 0)) return null; const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } };
   const PINK = '#FFB3C8', PEARL = '#FFE6F0', LAV = '#B9A2FF', VIOLET = '#7B5BD6', MOONC = '#DCD4FF', GOLD = '#FFE3A0', MIST = '#8E72D8';
 
@@ -266,7 +266,7 @@ const CANCER_RIDDLES = [
       const R = { order: [], idx: 0, choices: [], open: false, el: null, tries: 0, lock: false, solved: 0, clamT: 0 };
       // the lands: the arena's tiles its own, the rest the shell's (the layout's frame was laid as the rift's land)
       { const li = BIOME_ORDER.indexOf('lunarfloor'), ni = BIOME_ORDER.indexOf('nursery'); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) M.BI[y * MW + x] = y <= 20 ? li : ni; }
-      M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* v676 HD */
+      M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* v677 HD */
       // the arena's edge, laid over every ground chunk it crosses
       if (M.decalsByChunk && typeof DunWorld !== 'undefined') { const CHn = DunWorld.CH || 8; for (let cy = 0; cy <= Math.floor((WALLY + 1) / CHn); cy++) for (let cx = 0; cx <= Math.floor((MW - 1) / CHn); cx++) { const key = cx + ',' + cy, L = M.decalsByChunk.get(key) || []; L.push({ kind: 'cxedge', x: 0, y: 0, s: 1, rot: 0, cx, cy, n: CHn }); M.decalsByChunk.set(key, L); } }
       // the void all round: the frame of the layout (laid as wall) and whatever lies past the map are sky

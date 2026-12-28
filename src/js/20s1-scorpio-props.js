@@ -239,7 +239,7 @@ var SCORPIO_PROPS = (() => {
   /* ======================= the pictures ======================= */
   const DEFS = {
     watch: { light: 'vigil', box: () => [-0.85, -3.35, 0.85, 0.55], paint: paintWatch },
-    eye: { box: () => [0, 0, 1, 1], paint: () => {} },   /* (v676 HD only: the watch-stone's eye at one of sixteen headings) */
+    eye: { box: () => [0, 0, 1, 1], paint: () => {} },   /* (v677 HD only: the watch-stone's eye at one of sixteen headings) */
     chime: { light: 'vigil', box: () => [-0.62, -2.3, 0.62, 0.45], paint: paintChime },
     altar: { light: 'vigil', box: () => [-0.9, -1.45, 0.9, 0.55], paint: paintAltar },
     shard: { light: 'vigil', box: () => [-0.42, -0.78, 0.42, 0.08], paint: paintShard },
@@ -260,7 +260,7 @@ var SCORPIO_PROPS = (() => {
   const CACHE = new Map(); let BASE = 0, budT = 0, budMs = 0;
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const HDP = () => typeof SCORPIO_HD !== 'undefined' && !!SCORPIO_HD && SCORPIO_HD.usable();
-  function paint(name, v, P) { if (HDP()) { const h = SCORPIO_HD.picture(name, v, P); if (h) { STATS.painted++; return h; } } if (name === 'eye') return null;   /* v676 HD: modelled, not painted (31w91, 31w8) */ const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
+  function paint(name, v, P) { if (HDP()) { const h = SCORPIO_HD.picture(name, v, P); if (h) { STATS.painted++; return h; } } if (name === 'eye') return null;   /* v677 HD: modelled, not painted (31w91, 31w8) */ const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
     try { S = K.surface(b[0], b[1], b[2], b[3], P); const go = () => { D.paint(K, S, v); S.unlock(); }; if (D.light) lit(K, D.light, go); else go(); } catch (e) { if (typeof console !== 'undefined') console.warn('SCORPIO_PROPS', name, e); if (S) S.cv.width = S.cv.height = 1; return null; }
     const cv = document.createElement('canvas'); cv.width = S.w; cv.height = S.h; cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1;   // (the work canvas, read back often, given back at once)
     const ms = now() - t0; STATS.painted++; STATS.paintMs += ms; budMs += ms; return { cv, ax: S.ax, ay: S.ay, P }; }

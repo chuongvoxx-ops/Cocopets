@@ -115,9 +115,9 @@ const SCORPIO_BOSS = (() => {
     webDur: [0, 8, 11], webSpin: [0, 0.16, 0.22], webPull: [0, 0.5, 0.7], webK: 0.35, webSlow: 1.1, webCd: 0.9, webGap: 1.5, knotHP: 700, webW: 0.32,
     // Eclipse Molt: shells by phase, the hunt (s), a shell's burst (its crack before, its radius, the blow, stacks), the ambush (its tell, radius, blow, stacks)
     mtN: [0, 2, 3], mtHunt: [0, 6.5, 5.5], mtCrack: 0.4, mtR: 2.1, mtK: 0.9, mtTell: 0.8, mtAmbR: 1.7, mtAmbK: 1.6, mtAmbStk: 2,
-    // v676 the Crimson Furrow: lanes at once (by phase), how far apart (rad), how many times, the pause between, the tell, a lane's half width, how fast it tears, the blow
+    // v677 the Crimson Furrow: lanes at once (by phase), how far apart (rad), how many times, the pause between, the tell, a lane's half width, how fast it tears, the blow
     fuN: [1, 2, 3], fuA: 0.46, fuReps: [2, 2, 2], fuGap: [1.25, 1.35, 1.4], fuTell: [1.05, 1.0, 0.95], fuW: 0.72, fuSpd: 12, fuK: 0.7,
-    // v676 the Black Sun: how long it is gathered, when it lands, its mark's tell, lock, radius, blow; the suns that run out of it (by phase), their speed, reach, radius, blow
+    // v677 the Black Sun: how long it is gathered, when it lands, its mark's tell, lock, radius, blow; the suns that run out of it (by phase), their speed, reach, radius, blow
     suGather: 0.95, suHit: 1.7, suTell: 1.25, suLock: 0.45, suR: 1.85, suK: 0.8, suN: [5, 6, 7], suSpd: 4.4, suL: 7.5, suBr: 0.55, suBk: 0.4,
     // the phase-break roar: its ring's reach, blow, gaps
     roarR: 10, roarK: 0.6, roarGapN: 3, roarGapW: 0.8,
@@ -137,7 +137,7 @@ const SCORPIO_BOSS = (() => {
   const NMv = () => (typeof self !== 'undefined' && self.NIDHOGG_MOVES) || null;
   const gpu = () => { try { const N = NMv(); return !!(N && N.FGFX && N.FGFX.usable()); } catch (e) { return false; } };
   const GLS = () => (typeof ASMODEUS_GL !== 'undefined' ? ASMODEUS_GL : null);
-  /* v676 HD: the fight's own light and arena (31w8, 31w9); its painter below stands in where they are not ready. OWN: the Anima's effects that the new ones stand in for */
+  /* v677 HD: the fight's own light and arena (31w8, 31w9); its painter below stands in where they are not ready. OWN: the Anima's effects that the new ones stand in for */
   const HDG = () => { try { return typeof ASMODEUS_GATE !== 'undefined' && ASMODEUS_GATE && ASMODEUS_GATE.on() ? ASMODEUS_GATE : null; } catch (e) { return null; } }, MD = () => (typeof ASMODEUS_ARENA !== 'undefined' && ASMODEUS_ARENA ? ASMODEUS_ARENA.mood : null);
   const OWN = new Set(['sig', 'fils', 'ringw', 'dome', 'wave', 'threads', 'lab', 'spark1']);
   const viewOf = () => ({ S, TUNE, AR, sx, sy, T: Tz(), W: S.X.W(), H: S.X.H(), covers, UT: UTo(), FALL: FALL() });
@@ -286,7 +286,7 @@ const SCORPIO_BOSS = (() => {
     if (cross(3.9)) { X.banner('ASMODEUS', 'The Fester', COL.rose, 2.8, true, true); sfx('sparkle'); }
     if (t >= TUNE.intro) { B.alpha = 1; B.en = -1; S.mode = 'fight'; S.cine = false; g.cineT = 0; m.act = 'fight'; S.idleT = 1.0; mood(0.7); say('p1', 'PHASE I', 'Asmodeus · ' + PH_NAMES[0], COL.rose, 1.8); }
   }
-  /* v676 the coming: out of the black sun in the crown's ring and down to its place, on its own legs (the gait runs by the ground it covers, at the size it has) */
+  /* v677 the coming: out of the black sun in the crown's ring and down to its place, on its own legs (the gait runs by the ground it covers, at the size it has) */
   function comeTick(dt) {
     const B = S.B, m = S.m, X = S.X, g = S.g, M = S.come, t0 = S.introT; S.introT += dt; const t = S.introT, cross = x => t0 < x && t >= x;
     const D0 = MD(); B.en = -1; B.alpha = sstep(M.walk - 0.1, M.walk + 0.35, t); B.sc = lerp(0.40, 1, sstep(M.walk, M.stop - 0.35, t)); B.z = 0.5 * (1 - sstep(M.walk + 0.15, M.walk + 0.8, t));

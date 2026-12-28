@@ -274,7 +274,7 @@
       shimmer: [], motes: '#FFC0E0', flies: '#FFB45A', light: 'vigil',
       sand: { lit: '#5A2C62', sh: '#20102A', deep: '#140818', glint: '#FFD0E8', kind: 'ripple' }, vein: '#FFB45A' };
     return D; }
-  const HD9 = () => (typeof SCORPIO_HD !== 'undefined' && SCORPIO_HD && SCORPIO_HD.ready() ? SCORPIO_HD : null);   /* v676 HD: the courtyard (31w91) and the sanctum (31w8) as they are now; without them, what is below */
+  const HD9 = () => (typeof SCORPIO_HD !== 'undefined' && SCORPIO_HD && SCORPIO_HD.ready() ? SCORPIO_HD : null);   /* v677 HD: the courtyard (31w91) and the sanctum (31w8) as they are now; without them, what is below */
   window.GAP_EXT = window.GAP_EXT || {};
   GAP_EXT.vigilsky = { base: '#0A0410',
     paint(c, S, R) { c.fillStyle = '#120618'; c.fillRect(0, 0, S, S); for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(255,220,240,${0.2 + R() * 0.5})`; c.beginPath(); c.arc(R() * S, R() * S, R() < 0.1 ? 1.2 : 0.6, 0, TAU); c.fill(); } },
@@ -319,7 +319,7 @@
       const S = { phase: 'puzzle', t: 0, open: 0, claw: 0, uncoil: 0, rise: 0, ignite: 0, run: 0, eyes: 0, litK: [0, 0, 0], openT: 0, sealT: 0, passable: false, mist: [], fade: 1, crownFade: 1, dt: 0.016, sig: 1, sigK: 1, moon: 1, moonK: 1, web: 1, webK: 1, font: [0.35, 0.35, 0.35], fontK: [0.35, 0.35, 0.35] };
       { const li = BIOME_ORDER.indexOf('vigilsanct'), ni = BIOME_ORDER.indexOf('vigil'); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) M.BI[y * MW + x] = y < WALLY ? li : ni; }
       if (M.decalsByChunk && typeof DunWorld !== 'undefined') { const CHn = DunWorld.CH || 8; for (let cy = 0; cy <= Math.floor((WALLY + 1) / CHn); cy++) for (let cx = 0; cx <= Math.floor((MW - 1) / CHn); cx++) { const key = cx + ',' + cy, L = M.decalsByChunk.get(key) || []; L.push({ kind: 'sgedge', x: 0, y: 0, s: 1, rot: 0, cx, cy, n: CHn }); M.decalsByChunk.set(key, L); } }
-      M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* v676 HD */
+      M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* v677 HD */
       M.fill = T_GAP; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (x === 0 || y === 0 || x === MW - 1 || y === MH - 1) X.setTile(x, y, T_GAP);
       if (typeof DunWorld !== 'undefined' && DunWorld.PROPS && !DunWorld.PROPS.sgnone) DunWorld.PROPS.sgnone = () => {};
       for (const [x, y] of SOLIDS) { X.setTile(x, y, T_SOLID); M.props.set(y * MW + x, 'sgnone'); }
