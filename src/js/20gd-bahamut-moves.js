@@ -41,7 +41,7 @@ const BAHA_MOVES = (() => {
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - pow(1 - cl(u), 3);
   const bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t)), ex = (r, dt) => 1 - exp(-r * dt);
   const angD = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
-  const BIG = 1.46;   // his size against the zodiac's (the model's `size` = a tile x ANIMA_SIZE[form] x BIG). The user, after the first previews: 'Bahamut should be 2x bigger' (it was 0.73): at full spread his wings now pass a phone's screen on both sides, by design; his place, the veil and the judgement's rise go by his BODY, never by his extents
+  const BIG = 2.3;   // his size against the zodiac's (the model's `size` = a tile x ANIMA_SIZE[form] x BIG). The user, after the first previews: 'Bahamut should be 2x bigger' (it was 0.73): at full spread his wings now pass a phone's screen on both sides, by design; his place, the veil and the judgement's rise go by his BODY, never by his extents
   /* the ability data: every timing, range and curve the attacks read (s, tiles); starting values, meant to be tuned here */
   const CFG = {
     life: 30, enter: 2.9,
