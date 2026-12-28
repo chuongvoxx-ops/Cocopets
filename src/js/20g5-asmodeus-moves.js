@@ -377,7 +377,7 @@ const ASMODEUS_MOVES = (() => {
           if (s) { let b = P * C.perStack * s * s * 0.3 + P * C.perStack * s; if (m.boss) b = Math.min(b, m.maxhp * CFG.debt.capUltBoss); hitM(a, m, b, { noCrit: true, big: true }); FX.push({ kind: 'det', x: m.x, y: m.y, t: 0, life: 0.8, n: s, seed: Math.random() * 40, cine: 1 }); dropDebt(m); }
           m.asSinT = g.t + C.weak; }
         clearDebt(); J.n = n; FX.push({ kind: 'testament', x: a.x, y: a.y, t: 0, life: 3.0, seed: J.seed, k: J.k, cine: 1 }); X.flash(0.5, '#FFE0EA'); X.shake(28, 0.9); sfx('crash'); X.after(0.3, () => sfx('fanfare')); X.light(a.x, a.y, 12, 1.2); g.hitStop = Math.max(g.hitStop || 0, 0.09);
-        X.after(0.6, () => X.text(me.x, me.y + 0.9, 'THE SEVENTH SIN', COL.pink, 15, { crit: true, life: 1.3 })); }
+        X.after(0.6, () => X.text(me.x, me.y + 0.9, 'THE SEVENTH SIN', COL.pink, STG ? 14 : 15, { crit: !STG /* v669 HD: (its leap to three times its size ran off a phone's view) */, life: 1.3 })); }
       if (t >= UT.len) endUL(true);
     }
     function endUL(done) { if (!UL) return; if (!done) stageOff(); const a = UL.a; if (g.cineT > 0 && UL.t < UT.det + 0.6) g.cineT = 0; g.zoomP = 1; g.zoomT = 0; a.judg = false; a.hold = false; a.dropZ = 0; a.jA = 1;
