@@ -15,6 +15,7 @@ var ASMODEUS_SIN = (() => {
   function step(X, t, dt) { X.t = t; X.dt += dt; return X; }
   function hit(X, i, x, y) { X.hits.push({ i, x, y, t: X.t }); }
   const lit = (X, t) => { t = t == null ? X.t : t; return 0.94 * ss(0.05, 1.3, t) * (1 - ss(12.2, D.end - 0.2, t)); };
+  /* how far the night and the water hide the place whole (20g layers, v667: at 1 the land is not painted; the dark behind it before and after is the game's own) */ const covers = X => { const t = X.t; return Math.min(ss(1.15, 1.45, t), 1 - ss(12.3, 12.7, t)); };
   const CAM = { x: 0, y: 0, k: 1 }; function focus(X, me) { const t = X.t, a = ss(0, 1.4, t) * (1 - ss(12.4, D.end, t)); if (a < 0.005) return null; CAM.x = me.x + max(-3.1, min(3.1, X.x - me.x)) * a; CAM.y = me.y + max(-5.6, min(4.6, X.y - 3.0 - me.y)) * a; return CAM; }
 
   /* ================= where everything is, this frame ================= */
@@ -35,7 +36,6 @@ var ASMODEUS_SIN = (() => {
   /* ================= the layer under the monsters: the water ================= */
   const env = t => ss(0.05, 1.2, t) * (1 - ss(12.4, D.end - 0.1, t)), hush = (X, t) => bump(t, X.o.UT.col - 0.05, X.o.UT.col + 0.22, X.o.UT.det - 0.02, X.o.UT.det + 0.04), rise = t => 1.12 * eo((t - 2.05) / 2.3), up = t => rise(t) * (1 - ss(11.3, 13.2, t));
   function ground(E, X) { if (X.dead) return; paint(E, X); const c = E.c, L = X.L, t = X.t, W = E.W, H = E.H, U = X.o.UT, on = env(t), hu = hush(X, t), T = L.T, w2 = W / 2 + MG, F = L.F; P.open(); TB.on = 1; if (on < 0.005) return;
-    c.save(); c.globalAlpha = 0.80 * on; c.fillStyle = '#0B0309'; c.fillRect(-MG, -MG, W + 2 * MG, H + 2 * MG); c.restore();
     /* it runs out from under it over the land */ { const g = ss(0.05, 1.5, t); if (g < 0.999) box('pool', L.x, L.y, W * 0.9 * (0.2 + g), W * 0.9 * (0.2 + g) * F, 1, 0, eo(t / 1.5), X.seed, 1, 0.6 * (1 - g)); }
     const wet = ss(0.35, 1.35, t) * (1 - ss(12.5, D.end - 0.15, t)), hb = H + MG - L.hz; if (wet > 0.01) { const asp = w2 * 2 / hb; quad('sea', W / 2, L.hz + hb / 2, w2, 0, 0, -hb / 2, wet, 0, (L.mx - W / 2) / w2, 0.5 + 0.8 * bump(t, U.det, U.det + 0.1, 11, 12), (0.35 + 0.65 * ss(0.8, 2.6, t)) * (1 - 0.72 * hu) * (1 + 0.5 * bump(t, U.det, U.det + 0.05, 10.9, 11.8)), asp);
       const v = up(t); if (v > 0.03) { const h = L.u * 5 * 0.62 * 0.34, k = 0.95 * wet * (1 - 0.7 * hu); for (const i of tiles(E, L)) pic(SB.nave, L.x + i * L.u * 9.98, L.hz + h - 2, L.u * 5, 0, 0, h, k, 0.62, 1.3, min(9, v), 0.34, 'mirror', 0.34); piers(E, X, true, k); }
@@ -52,7 +52,7 @@ var ASMODEUS_SIN = (() => {
   /* ================= the layer over them ================= */
   function air(E, X) { if (X.dead) return; paint(E, X); const c = E.c, L = X.L, t = X.t, W = E.W, H = E.H, U = X.o.UT, on = env(t), hu = hush(X, t), T = L.T, p = E.me, S2 = X.S2, w2 = W / 2 + MG, n1 = X.calm ? 0.5 : 1, fr = X.fr, r = X.r, bm = bump(t, U.det, U.det + 0.04, U.det + 0.25, U.det + 1.1); P.open(); TB.on = 1; X.fl = 0.30 * bm + 0.05 * bump(t, U.s7, U.s7 + 0.03, U.s7 + 0.1, U.s7 + 0.6); X.dk = 0.72 * hu + 0.10 * bump(t, 9.6, 10, U.det - 0.02, U.det);
     if (p) { S2.pet[0] = E.sx(p.x); S2.pet[1] = E.sy(p.y) - E.T * 0.35; S2.pet[2] = E.T * 1.2; S2.pet[3] = 0.85 * ss(0, 0.6, t); } else S2.pet[3] = 0;
-    /* ---- the night, down to the water ---- */ const sh = (L.hz + MG) / 2, ec = ss(U.p5 - 0.1, U.col + 0.1, t) * (1 - ss(U.det, U.det + 0.35, t)), red = 0.25 + 0.45 * ss(2, 4.4, t) + 0.3 * bm; if (on > 0.005) quad('sky', W / 2, sh - MG, w2, 0, 0, -sh, on, 0, red, (L.mx - W / 2) / w2, (0.45 + 0.55 * ss(0.6, 2.8, t)) * (1 - 0.72 * max(hu, 0.6 * ec)) + 0.5 * bm, w2 / sh); box('mist', W * 0.5, L.hz - 4, W * 0.75, L.q * 0.22, 0.9 * on, 0.1, 3, 0.2, 0.35, 0.7);
+    /* ---- the night, down to the water ---- */ const sh = (L.hz + 1 + MG) / 2, ec = ss(U.p5 - 0.1, U.col + 0.1, t) * (1 - ss(U.det, U.det + 0.35, t)), red = 0.25 + 0.45 * ss(2, 4.4, t) + 0.3 * bm; if (on > 0.005) quad('sky', W / 2, sh - MG, w2, 0, 0, -sh, on, 0, red, (L.mx - W / 2) / w2, (0.45 + 0.55 * ss(0.6, 2.8, t)) * (1 - 0.72 * max(hu, 0.6 * ec)) + 0.5 * bm, w2 / sh); { const e = ss(11.8, 12.8, t); box('mist', W * 0.5, L.hz - 4, W * 0.75, L.q * (0.22 + 0.30 * e), 0.9 * on, 0.1, 3 + e, 0.2, 0.35, 0.7); }
     if (t < 3.5) moon(E, X, on, ec, hu);
     /* ---- the cathedral ---- */ { const v = up(t), a = on; if (v > 0.02) { for (const i of tiles(E, L)) { const h = L.u * 5; pic(SB.nave, L.x + i * L.u * 9.98, L.hz - h + L.u * 0.30, h, 0, 0, -h, a, X.fl, X.dk, v, 0.7); } grow(E, X, v, a); } }
     { const k = ss(2.7, 3.5, t); if (k > 0.01) moon(E, X, on, ec, hu, k); } corona(E, X, on, ec, hu); rose(E, X, on, hu); lamps(E, X, on, hu); piers(E, X, false, on);
@@ -110,6 +110,6 @@ var ASMODEUS_SIN = (() => {
     /* it goes to petals and light from its hem up */ const d = ss(D.diss, D.gone + 0.4, t); if (d > 0.001 && d < 1) { for (let i = 0; i < 70 * n1; i++) { const u0 = hh(i, 211) * 0.62, m = (d - u0) / 0.38; if (m <= 0 || m >= 1) continue; const h = u0 / 0.62, s0 = (hh(i, 212) * 2 - 1) * (1.0 - 0.35 * h), x = L.x + s0 * L.q * 0.95 + sin(m * 5 + i) * T * 0.5, y = L.y - L.q * 2.3 * h - m * m * L.q * 0.9, w = sin(PI * min(1, m + 0.1)); if (i % 3) box('petal', x, y, T * 0.26, T * 0.26, w, 0, i + t * 2, t * 5 + i, 1, i); else quad('spark', x, y, T * 0.05, -T * 0.45, T * 0.06, 0, w, i % 2, 0.9); } }
     /* the last of it: the heart, small, over the water, gone */ const z = bump(t, 12.7, 13.1, 13.5, 14.2); if (z > 0.01) { const y = L.y - L.q * 1.6 - L.q * 0.25 * ss(12.8, 14.2, t); box('star', L.x, y, T * 3.0, T * 3.0, 0.8 * z, 0, 0, 0.9, 1.1, 0.5); } }
 
-  return { begin, step, follow, hit, ground, air, lit, focus, free, can };
+  return { begin, step, follow, hit, ground, air, lit, covers, focus, free, can };
 })();
 if (typeof window !== 'undefined') window.ASMODEUS_SIN = ASMODEUS_SIN;

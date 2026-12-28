@@ -618,7 +618,7 @@ const ASMODEUS_MOVES = (() => {
     function cast(a, kind, o) { stOf(a); a.as.ready = true; a.as.first = true; if (a.as.act) endAct(a); const c = crowd(a.x, a.y, 9, 2.6), m = H.near(a.x, a.y, 10)[0];
       if (kind === 'perd' || kind === 'molt') { const t2 = (o && o.m) || m; if (!t2) return false; start(a, kind, { m: t2 }); }
       else if (kind === 'lab') start(a, kind, o || (c ? { x: c.x, y: c.y } : m ? { x: m.x, y: m.y } : null)); else start(a, kind, o); return true; }
-    return { floor, covers: stageLit, skyLit: stageLit, drawUnder, staged: a => staged(a), warm() { const G = GLA(); if (G && !gone) G.warm(WHO); }, camFocus: () => { if (!STG || !me) return null; try { return ASMODEUS_SIN.focus(STG.X, me); } catch (e) { return null; } } /* v667 HD */, tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, drawFxList, drawSin, bodyLight, burstFx, waveFx, addDebt: (m, n) => addDebt(m, n, list()[0]), debtOf, CFG,
+    return { floor, covers: () => { if (!STG) return 0; try { return ASMODEUS_SIN.covers(STG.X); } catch (e) { return 0; } }, skyLit: stageLit, drawUnder, staged: a => staged(a), warm() { const G = GLA(); if (G && !gone) G.warm(WHO); }, camFocus: () => { if (!STG || !me) return null; try { return ASMODEUS_SIN.focus(STG.X, me); } catch (e) { return null; } } /* v667 HD */, tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, drawFxList, drawSin, bodyLight, burstFx, waveFx, addDebt: (m, n) => addDebt(m, n, list()[0]), debtOf, CFG,
       get ul() { return UL; }, get fx() { return FX; }, get debt() { return DEBT; } };
   }
   return { create, CFG, UT, BIG, poseFor, easePose, ultPose, strikeE };
