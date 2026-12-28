@@ -1,4 +1,4 @@
-/* ---------- HD (v667) · THE SEVENTH SIN: the stage ----------
+/* ---------- HD (v669) · THE SEVENTH SIN: the stage ----------
    20g5 keeps every rule of it and says only: begin, step, hit, draw. Here its film (31w5), what is modelled (31w6) and the light of every moment (31w3, 31w4's hands) are put together in one place that
    grows out of the land and sinks back into it: nothing is cut. The night and the cathedral lie over the land (a tree or a hedge never cuts them), down to the water; the water lies under the monsters.
      begin(o) -> X    step(X, t, dt)    hit(X, i, x, y)    ground(E, X) / air(E, X)    lit(X, t)    focus(X, me)    free(X)    can()
@@ -15,7 +15,7 @@ var ASMODEUS_SIN = (() => {
   function step(X, t, dt) { X.t = t; X.dt += dt; return X; }
   function hit(X, i, x, y) { X.hits.push({ i, x, y, t: X.t }); }
   const lit = (X, t) => { t = t == null ? X.t : t; return 0.94 * ss(0.05, 1.3, t) * (1 - ss(12.2, D.end - 0.2, t)); };
-  /* how far the night and the water hide the place whole (20g layers, v667: at 1 the land is not painted; the dark behind it before and after is the game's own) */ const covers = X => { const t = X.t; return Math.min(ss(1.15, 1.45, t), 1 - ss(12.3, 12.7, t)); };
+  /* how far the night and the water hide the place whole (20g layers, v669: at 1 the land is not painted; the dark behind it before and after is the game's own) */ const covers = X => { const t = X.t; return Math.min(ss(1.15, 1.45, t), 1 - ss(12.3, 12.7, t)); };
   const CAM = { x: 0, y: 0, k: 1 }; function focus(X, me) { const t = X.t, a = ss(0, 1.4, t) * (1 - ss(12.4, D.end, t)); if (a < 0.005) return null; CAM.x = me.x + max(-3.1, min(3.1, X.x - me.x)) * a; CAM.y = me.y + max(-5.6, min(4.6, X.y - 3.0 - me.y)) * a; return CAM; }
 
   /* ================= where everything is, this frame ================= */

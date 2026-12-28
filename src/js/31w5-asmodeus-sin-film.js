@@ -1,4 +1,4 @@
-/* ---------- HD (v667) · THE SEVENTH SIN: how Asmodeus and the eye move in it (the film: no picture here) ----------
+/* ---------- HD (v669) · THE SEVENTH SIN: how Asmodeus and the eye move in it (the film: no picture here) ----------
    One take: nothing is cut. The eye sinks from the land's own height to the water's, comes nearer, draws back for the blows and climbs again as it ends; every value is a curve without a corner.
    The rules (20g5: every blow, its place, moment and strength, UT) know nothing of this file: it only says how it is SEEN.
      I    0     THE SEVEN SEALS       night comes over the land, which turns to dark water; a blood moon climbs; Asmodeus grows and its seven blades light one by one

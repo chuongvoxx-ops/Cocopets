@@ -328,7 +328,7 @@ const ASMODEUS_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Asmodeus GL: ' + String(e && e.message || e)); } catch (e2) {} };
   const flag = k => { try { return typeof window !== 'undefined' ? window[k] : null; } catch (e) { return null; } };
-  /* v667 HD: the new body (31w2, ASMODEUS_HD) stands before this one wherever it can be drawn; null: this model, as ever */
+  /* v669 HD: the new body (31w2, ASMODEUS_HD) stands before this one wherever it can be drawn; null: this model, as ever */
   const HDX = () => { const h = typeof ASMODEUS_HD !== 'undefined' ? ASMODEUS_HD : null; return h && h.on() ? h : null; };
   function usable() { return !!HDX() || usable0(); }
   function usable0() {
@@ -567,7 +567,7 @@ const ASMODEUS_GL = (() => {
   /* o: X, Y (the floor point under its middle, on screen), K (px a model unit), P (a pose), k (form), alpha, inst (the motion), low, shell
      (drawn as its spectral crystal replica). Returns its screen points or null */
   function draw(c, o) {
-    { const h = HDX(), r = h ? h.draw(c, o) : null; if (r) return r; if (h && !data().ready && !ensure()) return null; } /* v667 HD */
+    { const h = HDX(), r = h ? h.draw(c, o) : null; if (r) return r; if (h && !data().ready && !ensure()) return null; } /* v669 HD */
     const d = data(); if (!d.ready || NOGL) return null;
     /* (v446 AL) o.cache (an object the caller keeps) with o.ckey: a still figure (a boss's decoy shell: the same pose, size and turn every
        frame) is drawn once into a 2D canvas of its own and laid from it while o.ckey holds (no model pass, no GL copy); moved with o.X, o.Y */
@@ -752,7 +752,7 @@ const ASMODEUS_GL = (() => {
   /* AnimaArt's route: the Anima at (x, y) (its feet), size px tall, at time t; o.asP (a pose from the fight) or the form's idle */
   function drawAnima(c, k, x, y, size, t, o) {
     o = o || {}; const hd = HDX(); if (!hd && !ensure()) return false;
-    const ip = o.inst && o.inst.asP, P = o.asP || ip || idlePose(k, t), fk = o.fk != null ? o.fk : o.flip ? -1 : 1; if (!o.asP && !ip) P.yaw = hd ? (fk < 0 ? Math.PI - 1.12 : 1.12) /* v667 HD: a still looks at us, as on the sheet */ : fk < 0 ? Math.PI - 0.5 : 0.5;
+    const ip = o.inst && o.inst.asP, P = o.asP || ip || idlePose(k, t), fk = o.fk != null ? o.fk : o.flip ? -1 : 1; if (!o.asP && !ip) P.yaw = hd ? (fk < 0 ? Math.PI - 1.12 : 1.12) /* v669 HD: a still looks at us, as on the sheet */ : fk < 0 ? Math.PI - 0.5 : 0.5;
     const K = size / HEIGHT[k];
     const r = draw(c, { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha, inst: o.inst });
     if (o.out) o.out.r = r; if (o.inst && ip) o.inst.asOut = { r };
@@ -801,7 +801,7 @@ const ASMODEUS_GL = (() => {
   if (typeof window !== 'undefined') setTimeout(() => { try { if (!HDX()) warm0(); } catch (e) {} }, 1900);   // (prepared at load, in idle time)
   /* a point of the model's space (the floor at z 0) in the tails' own (the upper body is drawn US larger about the waist): for aiming a strike */
   const toTail = p => [p[0] / US, p[1] / US, WAIST - 0.2 + (p[2] - WAIST + 0.2) / US];
-  return { toTail, US, get hd() { return !!HDX(); }, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v667 HD: for a loading screen */, usable, warm, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, footfalls, motion, tailChain, profile, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, HUB, CORE, ROOT, NSEG, BLL, FAN, TRIPOD,
+  return { toTail, US, get hd() { return !!HDX(); }, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v669 HD: for a loading screen */, usable, warm, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, footfalls, motion, tailChain, profile, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, HUB, CORE, ROOT, NSEG, BLL, FAN, TRIPOD,
     swingOf, legOff, homeOf, ready: () => !!(D && D.ready), get up() { return !!(D && D.up); }, get nv() { return D ? D.nv : 0; }, get off() { return NOGL; }, meshes: () => (D && D.M) || null /* v446 AL: for the tests */ };
 })();
 if (typeof self !== 'undefined') self.ASMODEUS_GL = ASMODEUS_GL;

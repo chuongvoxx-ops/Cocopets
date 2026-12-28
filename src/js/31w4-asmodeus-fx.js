@@ -1,4 +1,4 @@
-/* ---------- HD (v667) · ASMODEUS'S EFFECTS after the user's sheet, every one of them new: what the four powers, the coming and the light round the body look like with the new body ----------
+/* ---------- HD (v669) · ASMODEUS'S EFFECTS after the user's sheet, every one of them new: what the four powers, the coming and the light round the body look like with the new body ----------
    20g5 keeps every rule: it lays down records ({ kind, x, y, t, life, seed ... }) and steps the powers. Here a record is only DRAWN, with 31w3's light; the old pictures (20g5, the shared
    painter) are not drawn at all while ASMODEUS_FX.on(), and stand in wherever it is not.
      SEVENFOLD PERDITION   claws of light close on each quarry; the real blade comes down and leaves its cut in the air; the ground breaks, crystal and venom leap out of it
