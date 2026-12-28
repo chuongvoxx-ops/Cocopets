@@ -429,6 +429,7 @@ const DunAnima = (() => {
     }
     /* ---- the loop ---- */
     function update(dt, dtReal) {
+      ultStep(Math.min(0.1, dtReal || dt || 0));   /* v667 OV */
       for (let i = S.q.length - 1; i >= 0; i--) if ((S.q[i].t -= dtReal) <= 0) { const f = S.q[i].f; S.q.splice(i, 1); f(); }
       if (!S.used && S.gauge < 1 && me.hp < ST().hp * 0.25 && !me.dead) { S.gauge = 1; X.sfx.chirp(); X.banner('Critical! Anima ready!', 'Tap the sigil to summon', ANIMAS[kit.main.id].glow, 1.8); }
       S.bulwark = 0; S.balance = 0; S.liberate = 0; if (S.dome > 0) S.dome -= dt;
@@ -569,13 +570,19 @@ const DunAnima = (() => {
     /* v665 LY (the user: "sometimes their attacks are behind environmental layers, fix that"): how an Anima and what it does lie to the scenery. While one is there (and until its ground has cooled) 20b
        paints the land's own ground first, then this frame's Anima floor, then every warning; and what STANDS in the way is seen through: layers() -> null, or { all: 0..1 how far a staged ultimate covers
        the whole place (then nothing of the scenery is drawn over it), boxes: [x0, y0, x1, y1, z] in tiles: where an Anima or its floor is seen; only what has its foot below z can hide it } */
-    const LY = { all: 0, boxes: [] }; let lyT = -99;
+    const LY = { all: 0, ult: 0, deep: [6, 5, 14], boxes: [] }; let lyT = -99;
+    /* v667 OV: ult 0..1: any Anima's ultimate is running (from its awakening to its last blow; with heavens of its own, until they close): 20b then lays everything of the place behind it, in the dark (deep: that dark's
+       colour). all 0..1 (a kit's covers()): how far its OWN picture covers the whole place, so nothing of it needs painting. A new Anima has only to be 'awaken'ed as every other: the dark comes by itself */
+    const DEEP = { aries: [14, 4, 6], taurus: [12, 8, 4], gemini: [8, 6, 16], cancer: [4, 6, 20], leo: [9, 8, 16], virgo: [16, 5, 17], libra: [13, 10, 6], scorpio: [16, 3, 9], sagittarius: [9, 7, 20], capricorn: [13, 11, 5], aquarius: [2, 9, 21], pisces: [3, 9, 21], ophiuchus: [13, 3, 7] };
+    let ulK = 0, ulO = false; const ulting = () => { for (const a of S.list) if (a.awakened && a.st === 'awaken' && !(a.delay > 0)) return a; return S.judg ? S.judg.a : null; };
+    const coversNow = () => { let k = 0; for (const q of [SM, RZ, LV, GB, AS]) if (q && q.covers) try { k = Math.max(k, q.covers()); } catch (e) {} return Math.min(1, k); };
+    function ultStep(dt) { const a = ulting(), k = coversNow(); if (k > 0.9) ulO = true; if (a) LY.deep = DEEP[a.id] || LY.deep; else if (ulK <= 0) ulO = false; const to = a && !(ulO && k < 0.9) ? 1 : 0; ulK += Math.max(-dt / 0.9, Math.min(dt / 0.45, to - ulK)); if (ulK < 1e-4) ulK = 0; }
     function layers() {
       const B = LY.boxes, live = S.list.length > 0 || !!S.cine; B.length = 0; const add = (x, y, r, up) => { if (x === x && y === y && r > 0) B.push([x - r, y - up, x + r, y + r * 0.6, -1e9]); };
       for (const k of [SM, RZ, LV, GB, AS]) if (k && k.floor) try { k.floor(add); } catch (e) {}
       if (live || B.length) lyT = g.t; else if (g.t - lyT > 1.5 || g.t < lyT) return null;
       for (const a of S.list) { if (a.delay > 0 || (a.alpha != null && a.alpha < 0.15)) continue; const h = sizeOfA(a); B.push([a.x - h * 0.42, a.y - h, a.x + h * 0.42, a.y + 0.1, a.y]); }
-      let k = 0; for (const q of [SM, RZ, LV, GB, AS]) if (q && q.covers) try { k = Math.max(k, q.covers()); } catch (e) {} LY.all = Math.min(1, k); return LY; }
+      LY.all = coversNow(); LY.ult = Math.max(ulK, LY.all); return LY; }
     const sizeOfA = a => { try { return (ANIMA_SIZE[a.k] || 2.6) * (a.st === 'awaken' ? 1.18 : 1); } catch (e) { return 2.8; } };
     function drawUnder(c) { if (SM) SM.drawUnder(c); if (RZ && RZ.drawUnder) RZ.drawUnder(c); /* v664 HD */ if (GB && GB.drawUnder) GB.drawUnder(c); /* v666 HD */ if (AS && AS.drawUnder) AS.drawUnder(c); /* v667 HD */ if (LV && LV.drawUnder) LV.drawUnder(c); /* v650 HD: Leviathan's frost */ }   /* v646 HD */
     function drawGround(c) {
