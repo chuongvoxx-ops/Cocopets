@@ -38,10 +38,10 @@ function teamPet() {
    are on every area. Tap a pet anywhere to inspect it; double-tap (or double-click) a pet's icon to play as it (hubDbl,
    21e). Every old way in opens its area: Team → 'team', the card (name tag) → 'card', the pocket → 'pets' */
 let hubArea = 'team';
-const HUB_AREAS = [['team', 'Team'], ['card', 'Pet card'], ['pets', 'Collection']];
+const HUB_AREAS = [['team', 'Party'], ['card', 'Pet card'], ['pets', 'Collection']];
 function openHub(area, uid) {
   if (!st) return;
-  hubArea = HUB_AREAS.some(a => a[0] === area) ? area : 'team';
+  hubArea = HUB_AREAS.some(a => a[0] === area) ? area : 'team'; if (typeof pmReset === 'function') pmReset();   /* v689 PM */
   if (uid) teamUid = uid; else if (hubArea === 'team' && heroOn()) teamUid = HUID;
   if (!teamUid || !((teamUid === HUID && heroOn()) || teamUid === st.uid || st.others.some(o => o.uid === teamUid))) teamUid = st.uid;
   openSheet('team', ''); renderTeam();
@@ -57,6 +57,8 @@ const teamSlotHTML = (sl, a) => {
 };
 function renderTeam() {
   if (sheetKind !== 'team' || !st) return;
+  if (hubArea === 'team' && heroOn()) { renderParty(); return; }   /* v689 PM (21h): the Party screen; without her (no WebGL2) the older page below */
+  if (typeof pmOff === 'function') pmOff();
   const P = teamPet(), party = partyPets(), inP = party.includes(P), lead = P === st, K = petKit(P), S = K.stats, el = petElement(P);
   const full = party.length >= (heroOn() ? PARTY_MAX - 1 : PARTY_MAX), area = hubArea;
   // the party: four places, the pet you play first (v460 META: double-tap one to play as it)
@@ -65,10 +67,11 @@ function renderTeam() {
   const all = [{ p: st, i: -1 }].concat(st.others.map((p, i) => ({ p, i })));
   const grid = pocketGridHTML(all, { cls: 'scroll team-grid' + (area === 'pets' ? ' hub-big' : ''), cur: p => p === P, on: p => party.includes(p), attr: p => `data-go="team-pick" data-uid="${p.uid}" data-dbl="${p.uid}" aria-pressed="${p === P}"`, badge: p => (H1 && party.includes(p) ? `<em class="pk-badge">${party.indexOf(p) < PARTY_MAX - 1 ? `P${party.indexOf(p) + 1}` : 'WAITS'}</em>` : p === st ? '<em class="pk-badge pk-you">YOU</em>' : party.includes(p) ? `<em class="pk-badge">P${party.indexOf(p)}</em>` : '') });
   // what the chosen pet can do about the party
-  const partyBtn = lead ? `<span class="tm-tag">${ICON.star}${H1 ? 'Your first pet' : `You play ${esc(P.name)}`}</span>`
+  const partyBtn = lead ? `<span class="tm-tag">${ICON.star}${H1 ? 'Companion 1' : `You play ${esc(P.name)}`}</span>`
+    : H1 ? (inP ? `<span class="tm-tag">${ICON.star}In the party</span>` : `<button class="btn small primary" type="button" data-pm="edit" data-u="${P.uid}">Add to the party</button>`)
     : inP ? `<button class="btn small" type="button" data-go="team-party" data-uid="${P.uid}">Take out of the party</button>`
     : `<button class="btn small primary" type="button" data-go="team-party" data-uid="${P.uid}"${full ? ' aria-disabled="true"' : ''}>${full ? 'The party is full' : 'Add to the party'}</button>`;
-  const leadBtn = lead ? '' : runTeam ? (inP ? `<button class="btn small" type="button" data-go="team-lead" data-uid="${P.uid}">${ICON.paw || ''}Lead the run as ${esc(P.name)}</button>` : '') : `<button class="btn small" type="button" data-go="team-lead" data-uid="${P.uid}">${ICON.paw || ''}Play as ${esc(P.name)}</button>`;
+  const leadBtn = lead || H1 ? '' /* v689 PM: she leads */ : runTeam ? (inP ? `<button class="btn small" type="button" data-go="team-lead" data-uid="${P.uid}">${ICON.paw || ''}Lead the run as ${esc(P.name)}</button>` : '') : `<button class="btn small" type="button" data-go="team-lead" data-uid="${P.uid}">${ICON.paw || ''}Play as ${esc(P.name)}</button>`;
   const status = H1 && inP ? `In the party, behind the Assassin` : lead ? 'The pet you play: it leads the party' : inP ? `In the party (P${party.indexOf(P)})` : 'Resting in the pocket';
   const sel = P.hero ? '' : `<div class="tm-sel">
         ${teamStageHTML(P, S.L)}
@@ -82,7 +85,6 @@ function renderTeam() {
   if (P.hero) body = `<section class="dun-box team-panel">
       <div class="mb-top"><h3 class="sec">Party</h3><span class="mono">${Math.min(PARTY_MAX, party.length + 1)}/${PARTY_MAX}</span></div>
       <div class="party-grid four">${slots.join('')}</div>
-      ${HERO.page(P, S, K)}
       ${accRowHTML(P, { go: 'team-acc' })}
       ${typeof wepRowHTML === 'function' ? wepRowHTML(P) : ''}
       <h3 class="sec tm-sec">Anima</h3>
@@ -104,7 +106,7 @@ function renderTeam() {
       <h3 class="sec tm-sec">Feed ${esc(P.name)}</h3>
       ${teamFeedHTML(P)}
     </section>
-    <div class="mb-top tm-all"><h3 class="sec">All pets</h3><span class="mono">tap: inspect · double-tap: play as</span></div>
+    <div class="mb-top tm-all"><h3 class="sec">All pets</h3><span class="mono">${H1 ? 'tap to look, twice to open' : 'tap: inspect · double-tap: play as'}</span></div>
     ${grid}`;
   else if (area === 'card') body = `<section class="dun-box team-panel">
       <div class="mb-top"><h3 class="sec">Party</h3><span class="mono">${Math.min(PARTY_MAX, party.length + (H1 ? 1 : 0))}/${PARTY_MAX}</span></div>
@@ -112,7 +114,7 @@ function renderTeam() {
       ${sel}
     </section>
     ${hubCardHTML(P)}
-    <div class="mb-top tm-all"><h3 class="sec">All pets</h3><span class="mono">tap: inspect · double-tap: play as</span></div>
+    <div class="mb-top tm-all"><h3 class="sec">All pets</h3><span class="mono">${H1 ? 'tap to look, twice to open' : 'tap: inspect · double-tap: play as'}</span></div>
     ${grid}
     ${typeof cardSettingsHTML === 'function' && !runTeam ? cardSettingsHTML(true) : ''}`;   // (not mid-run: Start over, moving the save and the benchmark are for home)
   else body = `<section class="dun-box team-panel">
@@ -121,7 +123,7 @@ function renderTeam() {
       ${hubPickHTML(P, partyBtn, leadBtn, status)}
     </section>
     ${hubInvHTML()}
-    <div class="mb-top tm-all"><h3 class="sec">Collection · ${petCount()} of ${MAX_PETS}</h3><span class="mono">tap: inspect · double-tap: play as</span></div>
+    <div class="mb-top tm-all"><h3 class="sec">Collection · ${petCount()} of ${MAX_PETS}</h3><span class="mono">${H1 ? 'tap to look, twice to open' : 'tap: inspect · double-tap: play as'}</span></div>
     ${grid}`;
   const keepY = sheetEl.scrollTop, gridY = ($('.team-grid', sheetEl) || {}).scrollTop || 0;   // (v460 META: a redraw keeps the sheet and the grid where they were, so a second tap lands on the same pet)
   sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>
@@ -249,6 +251,7 @@ function hubPick(el) {
 /* play as this pet (the double-tap's action). Returns true when it switched (or, in a run, will switch on closing) */
 function hubPlayAs(uid) {
   if (!st) return false;
+  if (heroOn()) { teamUid = uid; hubArea = 'team'; renderTeam(); return true; }   /* v689 PM: nobody takes her place: a double tap opens the pet */
   const P = uid === st.uid ? st : (st.others || []).find(o => o.uid === uid); if (!P) return false;
   if (runTeam) return runPlayAs(uid);
   if (P === st) { teamUid = uid; toast(`You already play ${st.name}`); renderTeam(); return false; }

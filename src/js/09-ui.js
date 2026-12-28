@@ -133,7 +133,7 @@ function bindSnackTaps() {
 let sheetTimer = 0, sheetKind = null;
 function openSheet(kind, html) {
   closeTray();
-  sheetKind = kind;
+  sheetKind = kind; if (typeof pmOff === 'function') pmOff();   /* v689 PM: (the Party screen's full-screen dress comes off) */
   sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>${html}`;
   sheetWrap.hidden = false;
   sheetEl.scrollTop = 0;
@@ -142,7 +142,7 @@ function openSheet(kind, html) {
   setTimeout(() => { try { $('[data-sheet-close]', sheetEl).focus({ preventScroll: true }); } catch (e) {} }, 50);
 }
 function closeSheet() {
-  sheetWrap.hidden = true; sheetKind = null;
+  sheetWrap.hidden = true; sheetKind = null; if (typeof pmOff === 'function') pmOff();
   clearInterval(sheetTimer); disarmReset(); updateHint();
   if (typeof tsSleep === 'function') tsSleep();   // (the Team sheet's live stage stops and lets its pictures go, 21d)
   // (a sheet opened from a run's Team button: once no sheet follows it, the run carries on)
@@ -180,7 +180,7 @@ sheetWrap.addEventListener('click', e => {
     else if (k === 'fast') { st.fast = !st.fast; go.setAttribute('aria-checked', String(st.fast)); toast(st.fast ? 'Fast-forward on: 1 minute = 4 pet hours' : 'Back to real time'); saveSoon(); }
     else if (k.startsWith('pack')) buyPearls(+go.dataset.n);
     else if (k === 'pet-sw') { switchPet(+go.dataset.i); if (sheetKind === 'card') renderCard(); if (sheetKind === 'accs') renderAccs(); if (sheetKind === 'pocket') openPocket(); if (sheetKind === 'team') renderTeam(); renderDungeon(); }
-    else if (k === 'team') openTeam(go.dataset.uid);
+    else if (k === 'team') { const u = go.dataset.uid || teamUid, t = pmTab; openTeam(u); pmTab = t; if (sheetKind === 'team') renderTeam(); }   /* v689 PM: back to the same member and the same part */
     else if (k === 'hub-tab') hubSetArea(go.dataset.a);   // v460 META: the Pets & Team hub (21c)
     else if (k === 'hero-look') { if (typeof HERO !== 'undefined' && HERO) { HERO.setLook(go.dataset.k); sfx.boop(); renderTeam(); HERO.ready(); } }
     else if (k === 'hero-mv') { if (HERO.setMove(go.dataset.slot, go.dataset.k)) sfx.unlock(); else sfx.wrong(); renderTeam(); }
