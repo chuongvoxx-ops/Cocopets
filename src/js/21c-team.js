@@ -58,7 +58,7 @@ const teamSlotHTML = (sl, a) => {
 function renderTeam() {
   if (sheetKind !== 'team' || !st) return;
   if (hubArea === 'team' && heroOn()) { renderParty(); return; }   /* v689 PM (21h): the Party screen; without her (no WebGL2) the older page below */
-  if (typeof pmOff === 'function') pmOff();
+  if (typeof pmOff === 'function') { pmOff(); pmDress('team'); }
   const P = teamPet(), party = partyPets(), inP = party.includes(P), lead = P === st, K = petKit(P), S = K.stats, el = petElement(P);
   const full = party.length >= (heroOn() ? PARTY_MAX - 1 : PARTY_MAX), area = hubArea;
   // the party: four places, the pet you play first (v460 META: double-tap one to play as it)

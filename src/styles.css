@@ -1896,3 +1896,43 @@ body.pm-open #fpsMeter{display:none}
 @media (orientation:landscape) and (max-height:560px){.sheet.pm>*{max-width:900px}.pm-over{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto 1fr;column-gap:14px}.pm-main.pm-over>.pm-stage{grid-row:1/5;min-height:0;height:100%}}
 @media (prefers-reduced-motion:reduce){.sheet.pm>.pm-pop{animation:none}}
 .pm .wp-ghost{display:grid;place-items:center;color:#B9ACD8}.pm .wp-ghost svg{width:46%;height:46%}
+/* v690 PM: ascending */
+.pm-need{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid rgba(255,245,223,.14)}
+.pm-need .pm-gi{width:40px;height:40px;color:var(--gd)}.pm-need .pm-gi svg,.pm-need .pm-gi img{width:32px;height:32px}
+.pm-need .pm-rt b{font-size:14.5px}.pm-need em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;font-size:14px;color:#FF9DAE}
+.pm-need.ok em,.pm-need>svg{color:var(--tl)}.pm-need>svg{width:16px;height:16px}
+.pm-ascart.veil img{filter:brightness(.55) saturate(.8) drop-shadow(0 0 16px rgba(176,128,255,.7))}
+.sheet.pm>.pm-rise{position:absolute;inset:0;max-width:none;z-index:4;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px 20px calc(18px + env(safe-area-inset-bottom,0px));background:radial-gradient(80% 60% at 50% 38%,#7A4FC0 0,#2A1A5A 48%,#0B0A1E 100%);animation:fade .3s ease both}
+.pm-rise>*{position:relative}.pm-rise small{color:var(--gd);font-weight:700;font-size:14px}.pm-rise h3{font-size:34px}.pm-rise p{margin:0;color:#E4DBF5}
+.pm-rise .pm-b{flex:none;min-width:240px;min-height:50px;margin-top:8px}.pm-rise .pm-mvs{width:min(360px,100%)}
+.pr-art{flex:0 1 420px;min-height:160px;width:100%;animation:prUp 1.1s cubic-bezier(.2,.8,.2,1) both}.pr-art img{position:absolute;inset:0;filter:drop-shadow(0 0 22px rgba(201,162,255,.8))}
+.pm-rise>.pr-ray,.pm-rise>.pr-ring{position:absolute;left:50%;top:38%}
+.pr-ray{width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;background:repeating-conic-gradient(rgba(241,204,136,.13) 0 6deg,transparent 6deg 18deg);-webkit-mask-image:radial-gradient(circle,#000 0,transparent 46%);mask-image:radial-gradient(circle,#000 0,transparent 46%);animation:prTurn 40s linear infinite}
+.pr-ring{width:70vmin;height:70vmin;margin:-35vmin 0 0 -35vmin;border-radius:50%;border:3px solid var(--gd);box-shadow:0 0 40px rgba(201,162,255,.9),inset 0 0 40px rgba(201,162,255,.6);animation:prRing 1.2s ease-out both}
+.pm-rise>small,.pm-rise>h3,.pm-rise>p,.pm-rise>.pm-mvs,.pm-rise>.pm-b{animation:prIn .5s ease-out .55s both}
+@keyframes prUp{from{opacity:0;transform:scale(.7);filter:brightness(6)}to{opacity:1;transform:none;filter:none}}
+@keyframes prTurn{to{transform:rotate(1turn)}}
+@keyframes prRing{from{opacity:1;transform:scale(.1)}to{opacity:0;transform:scale(2.4)}}
+@keyframes prIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pm-rise,.pm-rise *{animation:none!important}.pr-ring{display:none}}
+
+/* v690 PMX: the pages behind the Party screen (accessories, armour, headgear, weapons, a pet's abilities, Collection, Pet card) in its colours: the page's own markup on night, violet, ivory and gold */
+.sheet-wrap.pmx-wrap{background:#101428;align-items:stretch}
+.sheet.pmx{--paper:#1E2145;--track:#141833;--line:rgba(241,204,136,.42);--fg:#FFF5DF;--muted:#CFC3EA;--stitch:#8B7BB4;--coral:#F1CC88;--coral-soft:rgba(241,204,136,.16);--on-accent:#20183A;--brass-ink:#F1CC88;--hint-bg:#FFF5DF;--hint-fg:#20183A;--glass:rgba(42,35,80,.8);--gd:#F1CC88;--tl:#71E3D3;color-scheme:dark;color:var(--fg);max-width:none;width:100%;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,calc(50% - 270px)) calc(22px + env(safe-area-inset-bottom,0px));background:radial-gradient(90% 420px at 50% 0,#4A3868 0,#2A2350 50%,transparent 100%) no-repeat,#151932}
+.pmx .sheet-grab{display:none}
+.pmx .eyebrow{color:var(--gd);letter-spacing:0;text-transform:none;font-size:13px}
+.pmx .title,.pmx h3:not(.sec){font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:600;letter-spacing:0;color:var(--fg)}
+.pmx .title{font-size:26px}
+.pmx .sec{color:var(--gd)}
+.sheet.pmx h2.title{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:600;font-size:26px}
+.pmx :is(.ctab,.tab,.toy)[aria-selected="true"],.pmx .acc-pet.on,.pmx .acc-pet.on small{background-color:var(--gd);color:#20183A}
+.pmx :is(.ctab,.tab)[aria-selected="true"] *{color:#20183A}
+.pmx .btn{font-weight:700}.pmx .btn.primary:not([aria-disabled="true"]):not(:disabled){background:linear-gradient(180deg,#FFF0C8,#F1CC88);color:#20183A}
+.pmx .portrait{background:radial-gradient(circle at 50% 35%,#6B5796,#2A2350)}
+.pmx .pt-pet:not(.hero){background:linear-gradient(180deg,#3A3170,#1B1F3F);border-color:#8B7BB4;box-shadow:none}
+.pmx .pt-pet.hero{box-shadow:none}.pmx .pt-pet.sel{outline-color:#FFF5DF}
+.pmx .pk-pet.on{border-color:var(--tl);box-shadow:0 0 0 1px var(--tl)}.pmx .pk-pet.cur{border-color:var(--gd);background:rgba(241,204,136,.14)}
+.pmx .pk-pet.on .pk-badge{background:var(--tl);color:#101428}
+.pmx .evo-node.cur :is(span,i,b):first-child{background-color:#3A3170}
+body:has(.sheet-wrap.pmx-wrap:not([hidden])) #fpsMeter{display:none}
+.pmx .cd-eq,.pmx .ad-cmp b.up{color:var(--tl)}.pmx .ad-cmp b.down{color:#FF9DAE}

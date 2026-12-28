@@ -133,7 +133,7 @@ function bindSnackTaps() {
 let sheetTimer = 0, sheetKind = null;
 function openSheet(kind, html) {
   closeTray();
-  sheetKind = kind; if (typeof pmOff === 'function') pmOff();   /* v689 PM: (the Party screen's full-screen dress comes off) */
+  sheetKind = kind; if (typeof pmOff === 'function') { pmOff(); pmDress(kind); }   /* v689 PM: (the Party screen's full-screen dress comes off) */
   sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>${html}`;
   sheetWrap.hidden = false;
   sheetEl.scrollTop = 0;
@@ -142,7 +142,7 @@ function openSheet(kind, html) {
   setTimeout(() => { try { $('[data-sheet-close]', sheetEl).focus({ preventScroll: true }); } catch (e) {} }, 50);
 }
 function closeSheet() {
-  sheetWrap.hidden = true; sheetKind = null; if (typeof pmOff === 'function') pmOff();
+  sheetWrap.hidden = true; sheetKind = null; if (typeof pmOff === 'function') { pmOff(); pmDress(''); }
   clearInterval(sheetTimer); disarmReset(); updateHint();
   if (typeof tsSleep === 'function') tsSleep();   // (the Team sheet's live stage stops and lets its pictures go, 21d)
   // (a sheet opened from a run's Team button: once no sheet follows it, the run carries on)
