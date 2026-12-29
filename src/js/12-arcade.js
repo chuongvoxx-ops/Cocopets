@@ -522,7 +522,7 @@ function arcPadForest() { let p = null;
    second strong, A ult, F normal attack (hold to keep attacking), W switch pet, E summon the anima; Shift dodges,
    Space jumps (v490 JB: the Jump button; a traversal device's action when one is offered, the car's Jump while driving); J jumps
    Light's Sports Car (nothing on foot) */
-const DUN_KEYMAP = { d: 'ab1', s: 'ab3', a: 'ab2', f: 'tap', w: 'swap', e: 'ab5', ' ': 'jump', Shift: 'dodge', j: 'carjump' /* (the Sports Car's Jump; nothing on foot) */, g: 'act', m: 'map' /* v630 AF-stage: the Ancient Forest's interact action and its map (30j; nothing anywhere else: the engine ignores a key it has no use for) */, ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Tab: 'swap', Enter: 'space' };
+const DUN_KEYMAP = { q: 'encore' /* v697 */, d: 'ab1', s: 'ab3', a: 'ab2', f: 'tap', w: 'swap', e: 'ab5', ' ': 'jump', Shift: 'dodge', j: 'carjump' /* (the Sports Car's Jump; nothing on foot) */, g: 'act', m: 'map' /* v630 AF-stage: the Ancient Forest's interact action and its map (30j; nothing anywhere else: the engine ignores a key it has no use for) */, ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Tab: 'swap', Enter: 'space' };
 const arcKey = e => DUN_KEYMAP[e.key.length === 1 ? e.key.toLowerCase() : e.key];
 document.addEventListener('keydown', e => {
   if (!arc.open) return;
