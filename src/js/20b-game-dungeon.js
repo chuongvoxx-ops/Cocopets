@@ -658,7 +658,7 @@ GAMES.dungeon = {
     }
     /* (hook for Light's Salvation) where party member i sits in the switch strip of drawParty, in screen pixels (null for the
        played pet, or a party of one): keep in step with drawParty's layout */
-    function partySlot(i) { if (i === cur || party.length < 2 || !party[i]) return null; const k = i < cur ? i : i - 1; return { x: 10 + 42 + k * 48 + 22, y: 10 + 48 + 11 }; }
+    function partySlot(i) { if (i === cur || party.length < 2 || !party[i]) return null; const k = i < cur ? i : i - 1; return { x: 68 + k * 42, y: 74 }; }
     /* ---------- switching pets: the new one takes the field where the old one stood ---------- */
     function switchTo(i, forced) {
       if (i === cur && !forced) return false; const m = party[i]; if (!m || m.down || g.over) return false;
@@ -804,16 +804,10 @@ GAMES.dungeon = {
     const btnTeam = () => ({ x: 10 + Math.min(150, api.W * 0.4) + 66, y: 26, r: 17 });
     const teamOk = () => !g.over && !me.dead && !(AN && AN.S.cine) && !(g.cineT > 0) && typeof openRunTeam === 'function';
     /* the party strip under the health bars: the played pet's element, and the others ready to tag in */
-    function drawParty(c, x0, y0, bw) {
-      const E = E8[party[cur].el]; c.save();   // the element shows on the pet's strip, and in the reaction call-outs when one fires
-      if (party.length > 1) { const sw = 24, y = y0 + 48, cdK = clamp(1 - (g.swapCd || 0) / 1.1, 0, 1); let x = x0 + 42;
-        party.forEach((m, i) => { if (i === cur) return; const EE = E8[m.el]; c.fillStyle = 'rgba(12,9,26,.72)'; GFX.rr(c, x, y, sw + 20, 22, 8); c.fill(); if (!m.down) { c.strokeStyle = cdK >= 1 ? EE.color : 'rgba(255,255,255,.25)'; c.lineWidth = 1.5; GFX.rr(c, x, y, sw + 20, 22, 8); c.stroke(); }
-          const s0 = arc.sprites; arc.sprites = m.sprites; c.save(); if (m.down) c.globalAlpha = 0.35; api.pet(c, x + 12, y + 20, 16, { icon: 1 }); c.restore(); arc.sprites = s0;
-          if (g.slotFx && g.slotFx.i === i && g.t - g.slotFx.t < 0.6) { c.save(); c.globalAlpha = 1 - (g.t - g.slotFx.t) / 0.6; c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; GFX.rr(c, x - 2, y - 2, sw + 24, 26, 9); c.stroke(); c.globalAlpha *= 0.35; c.fillStyle = EE.color; c.fill(); c.restore(); }   /* v692: called in for the Elemental Encore */
-          c.fillStyle = m.down ? 'rgba(255,92,92,.8)' : 'rgba(0,0,0,.5)'; GFX.rr(c, x + 24, y + 9, 16, 4, 2); c.fill(); if (!m.down) { c.fillStyle = m.hp / m.ST.hp < 0.3 ? '#FF5C5C' : '#8FE0A6'; GFX.rr(c, x + 24, y + 9, Math.max(2, 16 * clamp(m.hp / m.ST.hp, 0, 1)), 4, 2); c.fill(); }
-          x += sw + 24; });
-        const say = (q, X2, Y2) => { q.fillStyle = 'rgba(255,255,255,.55)'; q.font = `700 8px ${arcFont}`; q.textAlign = 'left'; q.textBaseline = 'middle'; q.fillText(touchUI ? 'TAP ME TO SWITCH' : 'TAB SWITCHES', X2, Y2); }; if (GFX.fontIn(`700 8px ${arcFont}`)) blitC(c, hudPic('swSay' + (touchUI ? 1 : 0), 92, 12, q => say(q, 0, 6)), x0 + 88, y + 30); else say(c, x0 + 42, y + 30); }   /* v654: (a picture: the words were set anew every frame) */
-      c.restore();
+    function drawParty(c) {   /* v709 GH: round portraits in rings of their own health (20b9) */
+      if (party.length < 2) return; const cdK = clamp(1 - (g.swapCd || 0) / 1.1, 0, 1);
+      party.forEach((m, i) => { const q = partySlot(i); if (!q) return; GLASS_HUD.mate(c, q.x, q.y, { sprites: m.sprites, col: E8[m.el].color, f: m.hp / m.ST.hp, down: !!m.down, ready: cdK, fx: g.slotFx && g.slotFx.i === i ? Math.max(0, 1 - (g.t - g.slotFx.t) / 0.6) : 0 /* v692: called in for the Elemental Encore */ }); });
+      SLEEK.label(c, [[touchUI ? 'Tap to switch' : 'Tab switches', 'rgba(255,255,255,.78)']], 52, 95, { size: 8, align: 'left', weight: 600 });
     }
     function result(win, msg) {
       const r = { stars: 1, score: g.coins, coins: g.coins, kills: g.kills, xp: g.xp, lvls: g.lvls, combo: g.comboBest, msg, boss: F.boss, bossName: F.bossName, gems: win ? g.gems.slice() : [], accs: g.accs.slice(), mats: (g.mats || []).slice(), time: g.elapsed, perfects: g.perfects, dodges: g.dodges, biome: F.biome, taps: g.taps, stones: g.stonesGot, fiend: F.fiend ? F.fiend.id : null, food: Object.assign({}, g.food) };
@@ -3396,24 +3390,12 @@ GAMES.dungeon = {
     function drawHUD(c) {
       const W = api.W, H = api.H, HPF = g.prof && g.profHud ? profPieces(c) : null;
       const x0 = 10, y0 = 10, bw = Math.min(150, W * 0.4);
-      c.fillStyle = 'rgba(12,9,26,.72)'; GFX.rr(c, x0 - 4, y0 - 4, bw + 52, 52, 12); c.fill();
-      // (the level's badge, a gradient disc and two words, kept as a picture for each level once the display font is in)
-      { const lvl = P.dlv || 1, fs = lvl > 99 ? 11 : 15, badge = x => { GFX.blob(x, 22, 22, 18, '#FFD447', 2.5); x.fillStyle = '#2B2433'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${fs}px ${arcFont}`; x.fillText(String(lvl), 22, 19); x.font = `800 8px ${arcFont}`; x.fillText('LV', 22, 32); };
-        if (GFX.fontIn(`800 ${fs}px ${arcFont}`) && GFX.fontIn(`800 8px ${arcFont}`)) blitC(c, hudPic('lvBadge|' + lvl, 44, 44, badge), x0 + 18, y0 + 22); else { c.save(); c.translate(x0 - 4, y0); badge(c); c.restore(); } }
-      const bx = x0 + 42;
-      const bar = (y, h, v, max, col, col2, label, trail) => { c.fillStyle = 'rgba(0,0,0,.55)'; GFX.rr(c, bx, y, bw, h, h / 2); c.fill(); if (trail != null && trail > v / max) { c.fillStyle = 'rgba(255,255,255,.75)'; GFX.rr(c, bx, y, Math.max(h, bw * clamp(trail, 0, 1)), h, h / 2); c.fill(); } const w = Math.max(0, bw * clamp(v / max, 0, 1)); if (w > 1) { const gr = c.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, col2); gr.addColorStop(1, col); c.fillStyle = gr; GFX.rr(c, bx, y, Math.max(h, w), h, h / 2); c.fill(); } if (label) GFX.labelS(c, label, bx + 6, y + h / 2 + 0.5, 10, 800, '#FFFFFF', 'rgba(0,0,0,.6)', 3, 'left'); };
-      bar(y0 + 1, 15, me.hp, ST.hp, '#E0344F', '#FF7A8A', `HP ${Math.ceil(me.hp)} / ${ST.hp}`, g.hpShow);
-      if (g.guardHP > 0) { c.fillStyle = 'rgba(143,227,240,.85)'; GFX.rr(c, bx, y0 + 1, Math.max(6, bw * clamp(g.guardHP / ST.hp, 0, 1)), 4, 2); c.fill(); }
-      bar(y0 + 20, 13, me.mp, ST.mp, '#2F6FE0', '#7FB6FF', `MP ${Math.floor(me.mp)} / ${ST.mp}`);
-      bar(y0 + 37, 5, P.dxp || 0, dunXpNeed(P.dlv || 1), '#E8B425', '#FFE37A', '');
-      drawParty(c, x0, y0, bw); /* (v568 WP: the weapon's combo pips are gone: the user found them unneeded) */ if (ELEM) ELEM.draw(c, 'hud'); /* (an elemental move's marks on the party strip: Light's Salvation) */ if (HPF) HPF('hud:top');
-      if (teamOk()) { const tb = btnTeam(); c.save(); c.fillStyle = 'rgba(12,9,26,.72)'; c.beginPath(); c.arc(tb.x, tb.y, tb.r, 0, 6.283); c.fill(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; c.stroke();
-        // (two little figures, the party)
-        c.fillStyle = '#FFFFFF'; [[-5, 0.85], [5, 1]].forEach(([dx, k]) => { c.globalAlpha = k; c.beginPath(); c.arc(tb.x + dx, tb.y - 4, 3.6, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(tb.x + dx, tb.y + 6, 5.6, 4.2, 0, Math.PI, 0); c.fill(); }); c.globalAlpha = 1;
-        c.font = `800 8px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'top'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = '#FFFFFF'; c.strokeText('TEAM', tb.x, tb.y + tb.r + 2); c.fillText('TEAM', tb.x, tb.y + tb.r + 2); c.restore(); }
+      GLASS_HUD.player(c, { x: 4, y: 4, sprites: arc.sprites, el: E8[party[cur].el] ? party[cur].el : 'dark', col: E8[party[cur].el].color, name: P.hero ? HERO.lookName() : P.name || '', lv: P.dlv || 1, xp: (P.dxp || 0) / Math.max(1, dunXpNeed(P.dlv || 1)), hp: me.hp, hpMax: ST.hp, trail: g.hpShow, guard: g.guardHP / ST.hp, mp: me.mp, mpMax: ST.mp, t: g.t, still: !!reduceMotion || jLow() });   /* v709 GH */
+      drawParty(c); /* (v568 WP: the weapon's combo pips are gone: the user found them unneeded) */ if (ELEM) ELEM.draw(c, 'hud'); /* (an elemental move's marks on the party strip: Light's Salvation) */ if (HPF) HPF('hud:top');
+      if (teamOk()) GLASS_HUD.team(c, btnTeam());
       // power-ups from shrines and perfect dodges
-      let bxx = x0 - 2; const py0 = party.length > 1 ? 40 : 0;
-      const chip = (col, label, t, max) => { c.fillStyle = 'rgba(12,9,26,.72)'; GFX.rr(c, bxx, y0 + 52 + py0, 62, 18, 9); c.fill(); c.fillStyle = col; GFX.rr(c, bxx + 2, y0 + 64 + py0, 58 * clamp(t / max, 0, 1), 3, 1.5); c.fill(); c.font = `800 9px ${arcFont}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(label, bxx + 7, y0 + 59.5 + py0); bxx += 66; };
+      let bxx = x0 - 2; const py0 = party.length > 1 ? 42 : 0;
+      const chip = (col, label, t, max) => { GLASS_HUD.tag(c, bxx, y0 + 53 + py0, { label, col, f: t / max }); bxx += 66; };
       for (const b of SHRINE_KEYS) if (g.buff[b] > 0) chip(SHRINES[b].color, SHRINES[b].name.toUpperCase(), g.buff[b], SHRINES[b].t);
       if (g.counterT > 0) chip('#FFE37A', 'COUNTER', g.counterT, 2.6);
       if (g.bloodT > 0) chip('#FF4D6D', 'BLOOD MOON', g.bloodT, 12);
@@ -3424,8 +3406,8 @@ GAMES.dungeon = {
       if (HPF) HPF('hud:chips');
       // minimap
       const mm = Math.min(88, W * 0.24), cell = mm / 26, mx0 = W - mm - 10, my0 = 10, cxm = Math.floor(me.x), cym = Math.floor(me.y);
-      c.fillStyle = 'rgba(12,9,26,.72)'; GFX.rr(c, mx0 - 4, my0 - 4, mm + 8, mm + 8, 10); c.fill();
-      c.save(); c.beginPath(); c.rect(mx0, my0, mm, mm); c.clip();
+      GLASS_HUD.pane(c, mx0 - 4, my0 - 4, mm + 8, mm + 8, 14);
+      c.save(); c.beginPath(); GFX.rr(c, mx0, my0, mm, mm, 11); c.clip();
       // the explored ground: one picture of the whole floor, a cell a tile, added to as tiles are explored; the window round
       // the pet is cut out of it
       const afMini = FR ? !!(FR.mini && FR.mini(c, { x0: mx0, y0: my0, mm, cell, cx: cxm, cy: cym, W, H })) : null;   /* AF H2: the forest draws its own window (30j), from AF_TERRAIN: true, and the marks below are its own too */
@@ -3484,8 +3466,8 @@ GAMES.dungeon = {
               if (lines.length > 2) { lines.length = 2; lines[1] += '…'; }
               rows.push({ lines, p: p == null ? null : Math.max(0, Math.min(1, p)), done, col }); }
             let h = 13; for (const r of rows) h += r.lines.length * LH + (r.p != null ? 5 : 0) + 3; c.restore(); objC = { key, rows, h: h + 2 }; }
-          const ph = objC.h; c.save(); c.fillStyle = 'rgba(12,9,26,.62)'; GFX.rr(c, px0, py0, pw, ph, 7); c.fill(); c.strokeStyle = 'rgba(255,233,160,.18)'; c.lineWidth = 1; c.stroke();
-          c.font = `800 6.5px ${fam}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = 'rgba(255,233,160,.85)'; c.fillText('OBJECTIVES', px0 + 6, py0 + 9.5);
+          const ph = objC.h; c.save(); GLASS_HUD.pane(c, px0, py0, pw, ph, 11);
+          c.font = `800 6.5px ${fam}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = 'rgba(214,204,255,.85)'; c.fillText('OBJECTIVES', px0 + 7, py0 + 10);
           let yy = py0 + 13; c.font = `700 ${FS}px ${fam}`;
           for (const r of objC.rows) { const bx = px0 + 6, done = r.done;
             if (done) { c.strokeStyle = '#8FE0A6'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(bx, yy + 4.5); c.lineTo(bx + 2.2, yy + 6.8); c.lineTo(bx + 6, yy + 1.5); c.stroke(); }
@@ -3893,7 +3875,7 @@ GAMES.dungeon = {
         if (!RHd && AN && PI.anima && !g.trialLock && AN.onBtn(x, y)) return;   /* v391 B2: no summons while g.trialLock */
         if (teamOk()) { const tb = btnTeam(); if (hyp(x - tb.x, y - tb.y) < tb.r + 8) { openRunTeam(); return; } }
         if (RIFT && RIFT.tap(x, y)) return;   // (a rift stage that takes the whole screen's taps: the Sandstorm Flight)
-        if (!RHd && party.length > 1) { if (x < 60 && y < 62) { switchNext(); return; } const b = btnSw(); if (hyp(x - b.x, y - b.y) < b.r + 8) { SLEEK.press('sw'); /* v483 UB */ switchNext(); return; } if (y > 56 && y < 84 && x > 50 && x < 60 + party.length * 48) { const k = Math.floor((x - 52) / 48); let idx = -1, seen = 0; for (let i = 0; i < party.length; i++) { if (i === cur) continue; if (seen === k) { idx = i; break; } seen++; } if (idx >= 0) { if (!switchTo(idx)) text(me.x, me.y - 1.2, party[idx].down ? 'Knocked out' : 'Not yet', '#CFE2FF', 12); return; } } }
+        if (!RHd && party.length > 1) { if (x < 60 && y < 62) { switchNext(); return; } const b = btnSw(); if (hyp(x - b.x, y - b.y) < b.r + 8) { SLEEK.press('sw'); /* v483 UB */ switchNext(); return; } if (y > 56 && y < 98 && x > 47 && x < 47 + (party.length - 1) * 42) { const k = Math.floor((x - 47) / 42); let idx = -1, seen = 0; for (let i = 0; i < party.length; i++) { if (i === cur) continue; if (seen === k) { idx = i; break; } seen++; } if (idx >= 0) { if (!switchTo(idx)) text(me.x, me.y - 1.2, party[idx].down ? 'Knocked out' : 'Not yet', '#CFE2FF', 12); return; } } }
         if (!RHd && jumpShown() && (!vehOn() || JUMP.ctx())) { const jb = btnJ(), dB2 = btnD(), dj = hyp(x - jb.x, y - jb.y); if (dj < jb.r + 8 && dj < hyp(x - dB2.x, y - dB2.y)) { SLEEK.press('j'); jumpPress(); return; } }   /* v490 JB: Jump (the nearer of it and Dodge takes a touch between them) */
         if (!RHd && vehOn()) { const VB = vehBtns(); if (onBtn(VB.u, x, y)) { useUlt(); return; } for (const b of VB.s) if (hyp(x - b.x, y - b.y) < b.r + 6) { useStrong(b.k); return; } const dj = VB.j ? hyp(x - VB.j.x, y - VB.j.y) : 1e9; if (VB.j && dj < VB.j.r + 8 && dj < hyp(x - VB.d.x, y - VB.d.y)) { carJump(); return; } if (onBtn(VB.d, x, y)) { dodge(); return; } }   /* (Sports Car: its own two-Strong layout; Jump above Drift, the nearer of the two takes a touch between them) */
         if (!RHd) if (onBtn(btnU(), x, y)) { SLEEK.press('u'); /* v483 UB: the pressed look */ useUlt(); return; }

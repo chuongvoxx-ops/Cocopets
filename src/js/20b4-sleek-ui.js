@@ -345,18 +345,18 @@ void main() {
   /* a label under a button: parts [[text, colour], ...] in the clean face, a soft shadow for any floor */
   const LABELS = new Map();
   function label(c, parts, x, y, o) {
-    o = o || {}; const fs = o.size || 9.5, wt = o.weight || 700, k = DPR(), key = parts.map(p => p[0] + '~' + p[1]).join('|') + '|' + fs + '|' + wt + '|' + k + '|' + FE;
+    o = o || {}; const fs = o.size || 9.5, wt = o.weight || 700, k = DPR(), key = parts.map(p => p[0] + '~' + p[1]).join('|') + '|' + fs + '|' + wt + '|' + k + '|' + FE + (o.soft ? '|s' : '');
     let p = LABELS.get(key);
     if (!p) {
       const mc = MC(); mc.font = font(wt, fs); const ws = parts.map(q => mc.measureText(q[0]).width), tw = ws.reduce((a, b) => a + b, 0);
       const w = Math.ceil(tw + 10), h = Math.ceil(fs * 1.6 + 6), cv = document.createElement('canvas'); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
       const x = cv.getContext('2d'); x.scale(k, k); x.font = font(wt, fs); x.textBaseline = 'middle'; x.textAlign = 'left'; x.lineJoin = 'round';
       let X0 = (w - tw) / 2; const Y = h / 2 + 0.5;
-      x.lineWidth = 2.6; x.strokeStyle = 'rgba(8,6,20,.62)'; let X = X0; parts.forEach((q, i) => { x.strokeText(q[0], X, Y); X += ws[i]; });
+      x.lineWidth = o.soft ? 1.4 : 2.6; x.strokeStyle = o.soft ? 'rgba(8,6,20,.38)' : 'rgba(8,6,20,.62)'; let X = X0; parts.forEach((q, i) => { x.strokeText(q[0], X, Y); X += ws[i]; });   /* (o.soft, v709: on glass, a breath of shade is enough) */
       x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 3; X = X0; parts.forEach((q, i) => { x.fillStyle = q[1]; x.fillText(q[0], X, Y); X += ws[i]; });
       p = { cv, w: cv.width / k, h: cv.height / k }; LABELS.set(key, p); if (LABELS.size > 80) LABELS.delete(LABELS.keys().next().value);
     }
-    const a0 = c.globalAlpha; if (o.alpha != null) c.globalAlpha = a0 * o.alpha; blit(c, p, x, y); c.globalAlpha = a0;
+    if (o.align) x += (o.align === 'right' ? -1 : 1) * (p.w / 2 - 5);   /* (v709: x its end or its beginning) */ const a0 = c.globalAlpha; if (o.alpha != null) c.globalAlpha = a0 * o.alpha; blit(c, p, x, y); c.globalAlpha = a0;
   }
 
   /* the move stick: its ring at (bx, by), its thumb at (kx, ky) */
