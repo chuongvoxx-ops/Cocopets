@@ -80,7 +80,7 @@ const ANKLETS_RT = (() => {
       if (!legal(m)) return { dealt: 0, hit: false }; const r = root(m), key = st.step * 16 + (sub | 0) + ':' + wid(r);
       const D = ctx.t.done || (ctx.t.done = new Set()); if (D.has(key)) return { dealt: 0, hit: false, dup: true }; D.add(key);
       const tb = extra || 0, mk = K.markK(m, st.step), raw = st.Sa * coef * (1 + mk + tb), hp0 = m.hp;
-      const dealt = H.hitMon(m, raw, Object.assign({ el: st.el, src: 'weapon', wpn: 1 }, o || {})) || 0, hit = dealt > 0;
+      const dealt = H.hitMon(m, raw, Object.assign({ el: st.el, src: 'weapon', wpn: 1 }, o || {})) || 0, hit = dealt > 0; if (hit && st.fin && H.finHit) H.finHit(st.nid, m);
       S.stats.hits++; S.stats.byStep[st.step] += dealt; const part = raw > 0 ? dealt * (tb / (1 + mk + tb)) : 0; S.stats.wep += dealt - part; S.stats.trait += part;
       if (S.log) S.log.push(['hit', st.step, sub | 0, wid(m), +raw.toFixed(3), +dealt.toFixed(3)]);
       if (hit) { const V = ctx.t.v || (ctx.t.v = [[], [], [], [], [], [], [], []]); if (!V[st.step].includes(r)) V[st.step].push(r); st.hits.push(r); K.fxPush({ kind: 'hit', x: m.x, y: m.y, life: 0.28, col: H.elCol(st.el), k: st.step >= 4 ? 1.3 : 0.8, sd: Math.random() * 9 }); }
@@ -253,7 +253,7 @@ const ANKLETS_RT = (() => {
       if (u >= 1) endFlight(fl, 'landed');
     }
     function endFlight(fl, why) {
-      fl.done = true; fl.why = why; fl.tEnd = g.t; if (me.ank === fl) me.ank = null; A.trail = { trail: fl.trail.slice(), star: fl.star, t0: g.t, lane: fl.lane, sw: id() === 'AN02', nz: id() === 'AN10' };   // (the effects trail outlives the dash)
+      fl.done = true; fl.why = why; fl.tEnd = g.t; if ((why === 'landed' || why === 'blocked') && K.finDone) K.finDone(fl.st); if (me.ank === fl) me.ank = null; A.trail = { trail: fl.trail.slice(), star: fl.star, t0: g.t, lane: fl.lane, sw: id() === 'AN02', nz: id() === 'AN10' };   // (the effects trail outlives the dash)
       if (why === 'landed') A.landT = g.t;
       if (why === 'landed') K.fxPush({ kind: 'ring', x: me.x, y: me.y, R: 0.9 * Wd, life: 0.4, col: fl.star.wake, sd: Math.random() * 9 });   // (v606: a landing ring, not another burst)
       if (S.log) S.log.push(['land', why, +me.x.toFixed(2), +me.y.toFixed(2), fl.n]);

@@ -351,7 +351,7 @@ GAMES.dungeon = {
       if (!m || m.dead || m.falling) return 0;
       if (FR && !FR.canHit(m, o)) return 0;   /* AF H7: no hit between floors or across a tall ledge */
       o = o || {}; if (g.rollOnly && !o.roll && !m.boss) { m.flash = 0.04; return 0; }
-      if (m.fobj) { if (m.forward) { if (m.onHit) m.onHit(m, dmg, o); if (FD && FD.S.m && !FD.S.m.dead) hitMon(FD.S.m, dmg * m.forward, Object.assign({}, o, { viaWeak: m.kind === 'weak', weakKey: m.key, viaProxy: true })); m.flash = 0.09; return dmg; } if (m.invuln) { m.flash = 0.06; return 0; } }
+      if (m.fobj) { if (m.forward) { if (m.onHit) m.onHit(m, dmg, o); if (FD && FD.S.m && !FD.S.m.dead) hitMon(FD.S.m, dmg * m.forward, Object.assign({}, o, { viaWeak: m.kind === 'weak', weakKey: m.key, viaProxy: true })); m.flash = 0.09; if (PSN && dmg > 0) psHit(PSN, m); return dmg; } if (m.invuln) { m.flash = 0.06; return 0; } }
       // a fiend under the ground or the water can't be struck directly, only through the parts of it still out (anchors, eyes)
       if (m.boss && (m.act === 'enter' || m.act === 'sleep' || (m.under && !o.viaProxy))) return 0;
       // a flat share of a monster's own health (Final Judgement's) lands as it is: no crit, no buff, no stun, mark or
@@ -394,10 +394,11 @@ GAMES.dungeon = {
       if (m.block > 0 && !o.dot) { dmg *= 0.3; if (Math.random() < 0.3) text(m.x, m.y - m.r - 0.3, 'Block!', '#CFE2FF', 12); }
       if (m.type === 'crab' && !m.block && (m.blockCd || 0) <= 0 && !o.dot && !(m.noBuffUntil > g.t) && Math.random() < 0.18) { m.block = 1.3; m.blockCd = 4.5; }
       if (m.shield > 0 && !o.dot) { const s = Math.min(m.shield, F.rift || F.forest /* AF H12 */ ? dmg * 0.6 : dmg); m.shield -= s; dmg -= s; m.shieldT = 4; ring(m.x, m.y, m.r * 1.2, m.r * 1.5, 0.15, '#8FE3F0', 0.08); if (m.shield <= 0) { text(m.x, m.y - m.r - 0.5, 'Shield broken!', '#8FE3F0', 13); sparks(m.x, m.y, '#8FE3F0', 14, 6); } if (dmg <= 0) return 0; }
+      if (PSN && dmg > 0 && !o.dot && !o.wsec && !o.react && !o.noShock && !o.viaProxy) psHit(PSN, m);
       m.hp -= dmg; m.flash = 0.09; m.hitSq = 1; g.lastHit = g.t;
       if (aqC) aqC.rec += dmg;   // the curse records the damage actually taken
       if (FD) { if (m.fiend) FD.onHit(m, dmg); else if (m.fobj) FD.objHit(m, dmg); }
-      if (RX && !m.fobj && !flat && !o.wsec) { RX.onDirectHit(m, dmg, o); RX.followUps(m, dmg, o); RX.onHit(m, dmg, o); }   /* (v561 WP: a weapon's secondary effect starts nothing) */
+      if (RX && !m.fobj && !flat && (!o.wsec || o.asst /* v693 PS */)) { RX.onDirectHit(m, dmg, o); RX.followUps(m, dmg, o); RX.onHit(m, dmg, o); }   /* (v561 WP: a weapon's secondary effect starts nothing) */
       if (!m.aggro && !o.noAggro) aggroPack(m);
       // MP is earned, not regenerated: every hit of a normal attack gives a little
       if (!o.dot && (!o.src || o.src === 'normal')) gainMP(ST.regen * (crit ? 2 : 1) * (g.buff.arcane > 0 ? 3 : 1));
@@ -407,7 +408,7 @@ GAMES.dungeon = {
         const big = o.src === 'ult' || dmg > ST.atk * 4;
         dmgText(m, dmg, crit ? '#FFE37A' : big ? '#FFB066' : o.dot ? (o.dotC || '#B6F09C') : '#FFFFFF', crit ? 21 : big ? 19 : o.dot ? 12 : 15, crit, !!o.dot);
         const rq = o.rz && typeof RAZIEL_FX !== 'undefined' && RAZIEL_FX && RAZIEL_FX.on(); /* v670: Raziel's blows show themselves (31t4) */ if (!o.dot && !rq) sparks(m.x, m.y - (m.z || 0), E.color, crit ? 10 : 5, crit ? 8 : 5);
-        if (crit) { if (!rq) ring(m.x, m.y, 0.1, 0.9, 0.2, '#FFE37A', 0.12); if (o.src && o.src !== 'normal') hitstop(0.03); }
+        if (crit) { if (!rq) ring(m.x, m.y, 0.1, 0.9, 0.2, '#FFE37A', 0.12); if (o.src && o.src !== 'normal' && !o.asst) hitstop(0.03); }
       }
       if (!o.dot && !o.wsec) {
         if (TW === 'burn' || o.burn) { m.burn = Math.max(m.burn, 3); m.burnD = Math.max(m.burnD, ST.atk * (o.burn ? 0.45 : 0.3)); }
@@ -424,7 +425,7 @@ GAMES.dungeon = {
       if (m.hp <= 0) {
         if (m.fiend && FD && FD.holdOn && FD.holdOn(m)) return dmg;
         if ((m.type === 'skull' || (MON[m.type] && MON[m.type].pile)) && !m.rose && !m.pile) { m.pile = true; m.pileT = 3.2; m.hp = m.maxhp * 0.22; m.kbx = m.kby = 0; text(m.x, m.y - m.r - 0.4, 'Smash the bones!', '#EDE6D6', 13); sparks(m.x, m.y, '#EDE6D6', 12, 5); api.sfx.crash(); return dmg; }
-        killMon(m, crit || o.src === 'ult');
+        killMon(m, (crit && !o.asst) || o.src === 'ult');
       }
       return dmg;
     }
@@ -853,6 +854,21 @@ GAMES.dungeon = {
     function zephK(k) { const Z = g.zephyr; return Z && Z.t > 0 && !me.dead ? Z[k] || 1 : 1; }
     const normalHooks = [];
     let HEROD = null;   /* v682 HERO: the human's moves (31y4), when she is in the party */
+    /* v693 PS · Partner Strike (the user's sheet): when the played pet's normal chain has struck its last blow, the Assassin of the party steps in at its shoulder and both strike once more together (31y7 partner: 0.25 s, one hit; she is gone at 0.5 s).
+       Here: which normal is a chain's finisher (atkFin: the weapon's own last step, or the fourth shot of an unarmed pet), whom it truly touched, and when all of it is over: its shots spent (0.35 s at most after a touch, for those that fly on) and, with a weapon, its last blow told (20b5 finDone).
+       One finisher, one event: psF is used up whatever comes of it. PSN: the normal whose blow is being dealt */
+    const PS = { frac: 0.18, linger: 0.35 }; let PSN = 0, psI = null, psF = null;
+    const psRoot = m => (m && m.fobj && m.forward && FD && FD.S && FD.S.m ? FD.S.m : m);
+    function psHit(nid, m) { if (!nid || !m) return; const F = psF && psF.nid === nid ? psF : null, pr = !!(F && F.prim && psRoot(m) === F.prim); if (F) { F.t = g.t; if (pr || !F.con || !F.con.pr) F.con = { x: m.x, y: m.y, m, pr }; } else psI = { nid, x: m.x, y: m.y, m, pr: false }; }
+    const psBusy = () => !!(me.dead || g.won || g.over || g.exitIn || g.lim || me.dodge || me.dash || me.leap || me.spin || me.cspin || me.beam || me.swIn || me.ride || me.petAlt || me.castT > 0 || me.push || g.cineT > 0 || g.trialLock || vehOn() || (me.jump && me.jump.kind !== 'hop') || (AN && AN.S && (AN.S.cine || AN.S.circle)) || (HEROD && HEROD.staged));
+    /* (made for this normal once it is known to be the finisher; dmg: what its own shots carry, S: the weapon's measure) */
+    function psArm(nid, wpn, A, dmg, S1) { const h = HEROD ? heroAt() : -1; psF = null; if (h < 0 || h === cur) return; const F = WEAP && WEAP.S && WEAP.S.F, n = wpn ? (F.every || 1) * F.steps.length : ATK_POSE.CFG.chainN; psF = { nid, n, w: wpn, cur, t: g.t, t0: g.t, prim: A.t ? psRoot(A.t) : null, budget: n * (dmg + (wpn ? (F.perN || 1.3) * S1 : 0)), el: KIT.normal.el, con: null, q: clamp(normalRate() / ((NORMAL_IV[KIT.normal.key] || 0.32) * (AB.rate || 1)), 0.4, 1) }; if (psI && psI.nid === nid) psHit(nid, psI.m); }
+    function psTick() {
+      const F = psF; if (!F) return; if (F.cur !== cur || psBusy() || g.t - F.t0 > 4) { psF = null; return; } if (F.w) return;
+      if (shots.some(b => b.nid === F.nid && b.life > 0) && !(F.con && g.t - F.t > PS.linger)) return;
+      psF = null; const h = heroAt(); if (!F.con || h < 0 || h === cur || party[h].down) return;
+      HEROD.partner({ x: F.con.x, y: F.con.y, m: psRoot(F.con.m), raw: F.budget * PS.frac, el: F.el, e8: e8Of(F.el), q: F.q, i: h, ctl: cur });
+    }
     let WEAP = null, normalId = 0, lastRepS = 0;   // (v561 WP: the weapon (20b5), the normal attacks' ids, the last normal's representative projectile damage)   // (listeners on the pet's normal attack: Dark's Thriller, 20k5j; ELEM's onNormal adds one)
     /* (hook for Light's Sports Car, 20k4p) a vehicle form that takes the controls while VEH.active: movement goes to
        VEH.drive(mx, my, dt), Dodge to VEH.dodge, the Strongs to VEH.strong(slot), the Ult to VEH.ult(), the Jump button / J key to
@@ -887,9 +903,9 @@ GAMES.dungeon = {
       const S = me.atk, W = WEAP && WEAP.S; let fin = false, hop = true, th = 0;
       if (W && W.d && !W.hide && W.lastNid === normalId) { fin = !!W.lastFin; th = W.lastHitT || 0; if (W.F && W.F.id === 'an') hop = false; }
       else if (!(W && W.d)) fin = S.cn > 0 && S.cn % ATK_POSE.CFG.chainN === 0;
-      if (!fin) return;
+      if (!fin) return 0;
       if (me.jump || (me.z || 0) > 0.01 || me.hopDX || me.hopDY || me.hopLean || me.akDX || me.akDY || me.ank || me.push) hop = false;
-      FINO.hop = hop; FINO.th = th; FINO.jumpH = JHOP.h; FINO.rm = !!reduceMotion; ATK_POSE.finisher(S, g.t, FINO);
+      FINO.hop = hop; FINO.th = th; FINO.jumpH = JHOP.h; FINO.rm = !!reduceMotion; ATK_POSE.finisher(S, g.t, FINO); return W && W.d && !W.hide ? 2 : 1;
     }
     function atkMuzzle(s0) {
       const S = me.atk; MZ.x = MZ.y = 0;
@@ -911,11 +927,11 @@ GAMES.dungeon = {
       me.face = A.x >= 0 ? 1 : -1;
       g.normalT = normalRate();
       const s0 = shots.length; atkFire(A);   /* v608 AA: the attack pose, once per committed normal (drawing only: nothing here moves a shot, a hit or the timing) */
-      const nDmg = fireNormal(A);
+      PSN = HEROD ? normalId + 1 : 0; let nDmg = 0; try { nDmg = fireNormal(A); } finally { PSN = 0; }   /* v693 PS: its shots and its blows carry its number */
       /* (v561 WP) the weapon follows this one committed normal: its id (deduplicated there), the representative projectile's damage
          (S x (1 + A): one primary projectile, never the volley), the interval and the aim (20b5) */
-      if (WEAP) { normalId++; try { WEAP.onNormal({ id: normalId, Sa: lastRepS, T: g.normalT, A, el: KIT.normal.el }); } catch (e) { try { console.warn('weapon', e); } catch (e2) {} } }
-      try { atkFin(); } catch (e) {}   /* v610 AB: the combo's final hit: the two-handed command and the charge-up hop (drawing only) */
+      normalId++; if (WEAP) { try { WEAP.onNormal({ id: normalId, Sa: lastRepS, T: g.normalT, A, el: KIT.normal.el }); } catch (e) { try { console.warn('weapon', e); } catch (e2) {} } }
+      try { const f = atkFin(); if (f && HEROD && !P.hero) psArm(normalId, f === 2, A, nDmg, lastRepS); } catch (e) {}   /* v610 AB: the combo's final hit: the two-handed command and the charge-up hop (drawing only) */
       atkMuzzle(s0);   /* (the shots drawn leaving from the commanding paw: visual only) */
       /* (hook for Dark's Thriller, 20k5j) once per normal-attack action: its total damage before defences */
       if (normalHooks.length) for (const fn of normalHooks.slice()) fn({ dmg: nDmg, el: KIT.normal.el, key: KIT.normal.key, A });
@@ -1219,7 +1235,7 @@ GAMES.dungeon = {
       if (TW === 'pierce' && b.src === 'normal') b.pierce += 1;
       if (g.pw.bounce && !b.bounce && !b.boom) b.bounce = 1 + g.pw.bounce;
       if (g.pw.homing && !b.home && !b.boom) b.home = 2.5 + 2 * g.pw.homing;
-      if (b.pierce || b.boom || b.multi) b.hits = new Map();
+      if (b.pierce || b.boom || b.multi) b.hits = new Map(); if (PSN && b.src === 'normal') b.nid = PSN;
       shots.push(b);
       return b;
     }
@@ -1511,8 +1527,8 @@ GAMES.dungeon = {
       /* (v604 AK) the Anklets' shooting star: the pet's own walker collider (walls, gaps and ledges, closed doors, the map's edge) and
          the scripted hazards a landing must avoid */
       clear: (x, y, r) => !blocked(x, y, r, 0), hazardAt: (x, y) => hazards.some(h => !h.area && h.x != null && hyp(h.x - x, h.y - y) < 0.62) || zones.some(z => z.hz && z.r && hyp(z.x - x, z.y - y) < z.r + 0.2),
-      shotSpeed: () => 11 * (AB.speed || 1), elCol: el => EL(el).color, gq: () => DQ /* v562 WP: its effects join the GPU batch (drawFx runs inside dqBegin..dqEnd) */, boom: (x, y, r, col) => { ring(x, y, 0.1, r, 0.25, col, 0.15); sparks(x, y, col, 10, 5); } }) : null;
-    if (party.some(m => m.p.hero) && typeof HERO_DUN !== 'undefined' && HERO_DUN) HEROD = HERO_DUN.create({ me, g, mons, on: () => !!P.hero, el: () => KIT.normal.el, hitMon, part, ring, sparks, text, light, shake, hitstop, flash, after, nearestMon, moveEnt, blocked, los, sfx: api.sfx, sx, sy, Tz: () => Tz(), rand: () => Math.random(), party: () => party, cur: () => cur, elOf: i => (i === cur ? KIT : party[i].kit.kit).normal.el, e8: i => e8Of((i === cur ? KIT : party[i].kit.kit).normal.el), unit: i => Tz() * 1.02 * dunPetSize(party[i].p, formOf(party[i].p)) * PET_K, wall: (x, y) => solidAt(Math.floor(x), Math.floor(y)), banner, slot: i => { g.slotFx = { i, t: g.t }; }, limitEnd: () => { g.lim = 0; g.normalT = Math.max(g.normalT, 0.12); if (blocked(me.x, me.y, me.r, 0)) unstick(me); },
+      finHit: (n, m) => psHit(n, m), finDone: n => { if (psF && psF.nid === n) { psF.w = false; } } /* v693 PS */, shotSpeed: () => 11 * (AB.speed || 1), elCol: el => EL(el).color, gq: () => DQ /* v562 WP: its effects join the GPU batch (drawFx runs inside dqBegin..dqEnd) */, boom: (x, y, r, col) => { ring(x, y, 0.1, r, 0.25, col, 0.15); sparks(x, y, col, 10, 5); } }) : null;
+    if (party.some(m => m.p.hero) && typeof HERO_DUN !== 'undefined' && HERO_DUN) HEROD = HERO_DUN.create({ me, g, mons, on: () => !!P.hero, el: () => KIT.normal.el, hitMon, part, ring, sparks, text, light, shake, hitstop, flash, after, nearestMon, moveEnt, blocked, los, sfx: api.sfx, sx, sy, Tz: () => Tz(), rand: () => Math.random(), party: () => party, cur: () => cur, elOf: i => (i === cur ? KIT : party[i].kit.kit).normal.el, e8: i => e8Of((i === cur ? KIT : party[i].kit.kit).normal.el), unit: i => Tz() * 1.02 * dunPetSize(party[i].p, formOf(party[i].p)) * PET_K, wall: (x, y) => solidAt(Math.floor(x), Math.floor(y)), banner, slot: i => { g.slotFx = { i, t: g.t }; }, psHer: P1 => cur === P1.i || !!g.lim || !party[P1.i], psOff: P1 => cur !== P1.ctl || psBusy() || !party[P1.i] || !!party[P1.i].down, root: psRoot, limitEnd: () => { g.lim = 0; g.normalT = Math.max(g.normalT, 0.12); if (blocked(me.x, me.y, me.r, 0)) unstick(me); },
       view: () => { const T = Tz(), w = api.W / 2 / T, h = api.H / 2 / T; return { x0: cam.x - w, x1: cam.x + w, y0: cam.y - h, y1: cam.y + h }; },
       /* v692 a pet of the party as a guest in a scene: a picture, no body, no turn of its own */ guest: (c, i, x, y, o) => { const m = party[i], fm = formOf(m.p), z0 = dunPetSize(m.p, fm), T = Tz(), h = T * 1.02 * z0 * PET_K; if (!m.sprites || !(o.alpha == null || o.alpha > 0.02)) return; drawPetFull(c, sx(x), sy(y) + T * 0.18, h, { sprites: m.sprites, form: fm, t: g.t, unit: T * z0 * PET_K, tile: T, float: false, el: m.el, z: (o.z || 0) * T, flip: o.face < 0, face: 'happy', rot: o.rot || 0, sx: o.sx || 1, sy: o.sy || 1, alpha: o.alpha == null ? 1 : o.alpha, circle: false, lights: false, glow: true, breathe: false }); },
       breakAll: (x, y, r) => { hitPots(x, y, r * 0.8); if (RES) RES.areaHit(x, y, r * 0.8, 0, { el: KIT.normal.el, src: 'ult', react: false }); } /* v686 */, break_: (x, y, r2, a) => { hitPots(x, y, Math.min(1.3, r2)); if (RES) RES.arcHit(me.x, me.y, r2, a, 1.15, KIT.normal.el, 1); } });   /* v682 HERO (31y4) */
@@ -1984,7 +2000,7 @@ GAMES.dungeon = {
         if (g.stormK > 0.5 && !me.dead && !g.won) { g.stormHurtT = (g.stormHurtT || 0) - dt; if (g.stormHurtT <= 0) { g.stormHurtT = 1; const d = Math.min(me.hp - 1, Math.max(1, Math.round(ST.hp * 0.006))); if (d > 0) { me.hp -= d; text(me.x + (Math.random() - 0.5) * 0.6, me.y - 1.1, `-${d}`, '#E8B36A', 10); } } } }
       if (FD) FD.update(dt);
       if (F.liveCap) liveCapTick(dt);
-      if (RX) RX.update(dt); if (self.REACT_HD) REACT_HD.update(); /* v651 */ if (STAR) STAR.update(dt); if (ELEM) ELEM.update(dt); if (WEAP) WEAP.update(dt); if (HEROD) HEROD.update(dt); /* v682 HERO */ if (RES) RES.update(dt); if (typeof BREAK_FX !== 'undefined') BREAK_FX.update(dt); /* v388 D */ if (g.eclipseT > 0) g.eclipseT -= dt;
+      if (RX) RX.update(dt); if (self.REACT_HD) REACT_HD.update(); /* v651 */ if (STAR) STAR.update(dt); if (ELEM) ELEM.update(dt); if (WEAP) WEAP.update(dt); if (HEROD) { psTick(); HEROD.update(dt); } /* v682 HERO */ if (RES) RES.update(dt); if (typeof BREAK_FX !== 'undefined') BREAK_FX.update(dt); /* v388 D */ if (g.eclipseT > 0) g.eclipseT -= dt;
       const cdK = (g.buff.arcane > 0 ? 1.6 : 1) * (RULES ? RULES.cdK() : 1) / (1 - Math.min(0.5, accK('cdr')));
       const cdA = cdK * zephK('as');   /* (Zephyr's attack speed: the Strongs only, never the Ultimate) */
       g.cdS = Math.max(0, g.cdS - dt * cdA); g.cdS2 = Math.max(0, g.cdS2 - dt * cdA); g.cdS3 = Math.max(0, g.cdS3 - dt * cdA); g.cdU = Math.max(0, g.cdU - dt * cdK);
@@ -2135,7 +2151,7 @@ GAMES.dungeon = {
       }
       for (let i = helpers.length - 1; i >= 0; i--) if (helpers[i].dead) helpers.splice(i, 1);
       // pet shots
-      for (const b of shots) {
+      for (const b of shots) { PSN = b.nid || 0;
         b.t += dt; b.life -= dt; if (b.onTick) b.onTick(b, dt);
         if (b.home) { const t = nearestMon(b.x, b.y, 7); if (t) { const s = hyp(b.vx, b.vy) || 1, ca = Math.atan2(b.vy, b.vx); let da = Math.atan2(t.y - b.y, t.x - b.x) - ca; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; const na = ca + clamp(da, -b.home * dt, b.home * dt), s2 = Math.min(13, s + 6 * dt); b.vx = Math.cos(na) * s2; b.vy = Math.sin(na) * s2; } }
         if (b.boom) { b.bt = (b.bt || 0) + dt; if (b.bt > b.boom) { const dx = me.x - b.x, dy = me.y - OY - b.y, dd = hyp(dx, dy) || 1; b.vx += (dx / dd * 16 - b.vx) * Math.min(1, dt * 5); b.vy += (dy / dd * 16 - b.vy) * Math.min(1, dt * 5); if (dd < 0.45) b.life = 0; } }
@@ -2163,6 +2179,7 @@ GAMES.dungeon = {
         }
         if (b.life > 0) for (const p of pots) if (!p.broken && hyp(p.x - b.x, p.y - b.y) < 0.4 + b.r) { breakPot(p); if (!b.pierce && !b.boom) b.life = 0; }
       }
+      PSN = 0;
       for (let i = shots.length - 1; i >= 0; i--) if (shots[i].life <= 0) { if (shots[i].onEnd) shots[i].onEnd(shots[i]); shots.splice(i, 1); }
       // monsters
       const edt = g.stopT > 0 || g.cineT > 0 ? 0 : dt;
@@ -2820,6 +2837,7 @@ GAMES.dungeon = {
       if (me.cspin) rot = me.cspin.t / me.cspin.dur * me.cspin.turns * 6.283 * me.cspin.dir;   /* v527 DC: the side spin rolls like the dodge */
       if (me.jump && me.jump.kind === 'dfin' && me.jump.t < me.jump.up + me.jump.hang) rot = Math.min(1, me.jump.t / (me.jump.up + me.jump.hang)) * 6.283 * -me.jump.dir;   /* (the final smash's somersault) */
       if (me.dead) rot = g.t * 4;
+      const PQ = HEROD && !P.hero && !me.dodge && !me.cspin && !me.dead && !(me.jump && me.jump.kind !== 'hop') ? HEROD.cue : null; if (PQ) { sxs *= 1 + PQ.sq; sys *= 1 - PQ.sq; rot += PQ.lean; }   /* v693 PS: its own part in the partner's blow: drawn back, thrown forward (the drawing's alone) */
       const moving = (me.vx || me.vy) && !me.dead, L2 = petLook();
       if (!me.dodge && !me.cspin && !me.dead && !(me.jump && me.jump.kind === 'dfin')) rot += me.atk.lean;   // v608 AA (leaning into a normal attack, kicking back on release)
       // (a six-star's aurora fades away quickly as it dodges, and back in once it has: it would spin with the roll)
@@ -2836,7 +2854,7 @@ GAMES.dungeon = {
       // v627 CP: calcified (Rift 9's gaze, 20zt2c PET_CALCITE): the pet drawn from its one picture of the frame (as for the Mirror
       // Twins), and the stone laid over that picture, cut to its outline
       const STN = typeof PET_CALCITE !== 'undefined' && !me.dead && !blink ? PET_CALCITE.state(g, me, h, T) : null, snapP = petSnapF || (STN && api.petSnap ? api.petSnap(c, h, L2) : null);
-      drawPetFull(c, X, Y0 + T * 0.18, h, { sprites: arc.sprites, form: PF, t: g.t, unit: T * SIZE * PET_K, tile: T, float: !me.dead, el: party[cur].el, z, moving, walk: me.bob, flip: me.face < 0, face: L2.face, pose: L2.pose, sx: sxs, sy: sys, rot, her: P.hero ? HEROD : null /* v682 HERO */, rig: !me.dead, snap: snapP, stone: snapP ? STN : null, body: !blink, aurora: me.aurK, pre: (c0, p) => {
+      drawPetFull(c, X + (PQ ? PQ.dx * T : 0), Y0 + (PQ ? PQ.dy * T : 0) + T * 0.18, h, { sprites: arc.sprites, form: PF, t: g.t, unit: T * SIZE * PET_K, tile: T, float: !me.dead, el: party[cur].el, z, moving, walk: me.bob, flip: me.face < 0, face: L2.face, pose: L2.pose, sx: sxs, sy: sys, rot, her: P.hero ? HEROD : null /* v682 HERO */, rig: !me.dead, snap: snapP, stone: snapP ? STN : null, body: !blink, aurora: me.aurK, pre: (c0, p) => {
         if (me.cspin && !P.hero && !me.dead) spinShades(c, p.X, p.Y, h, L2, rot, sxs, sys);   /* v686 */
         if (typeof CATH_FINALE !== 'undefined' && !me.dead) CATH_FINALE.petHalo(c, P, X, Y0 + T * 0.18 - z - fl, h, g.t, me.face < 0);   /* v484 XC: the Unborn Halo (Rift 12's seal), behind the pet that wears it */
         if (g.phoenixT > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const wg = Math.sin(g.t * 10) * 0.3, cy = Y0 - T * 0.45 - z, fadeP = Math.min(1, g.phoenixT * 2);

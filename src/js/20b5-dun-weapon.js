@@ -38,7 +38,7 @@ const DunWeapon = (() => {
     /* (v604 AK) the Anklets' runtime (20b5b) and what it shares of this one */
     let AK = null;
     const isAn = () => !!(AK && S.F && S.F.id === 'an');
-    function akBundle() { return { S, H, me, g, mons, legal, root, wid, order, inDisc, inLane, wallLen, seeFrom, bossy, bodyLen, markK, after, fxPush, impactAt, beamQ, ribbon }; }
+    function akBundle() { return { S, H, me, g, mons, legal, root, wid, order, inDisc, inLane, wallLen, seeFrom, bossy, bodyLen, markK, after, fxPush, impactAt, beamQ, ribbon, finDone }; }
     /* ---------------- helpers ---------------- */
     const bossy = m => !!(m && (m.boss || m.fiend || (m.fobj && m.forward)));
     function root(m) { const FD = H.fd && H.fd(); return m && m.fobj && m.forward && FD && FD.S && FD.S.m ? FD.S.m : m; }
@@ -64,10 +64,12 @@ const DunWeapon = (() => {
     function direct(ctx, st, m, coef, sub, extra) {
       const tb = (TR.bon ? TR.bon(ctx, st, m, sub) : 0) + (extra || 0), mk = markK(m, st.step), raw = st.Sa * coef * (1 + mk + tb); if (!(raw >= 0)) return { dealt: 0, killed: false };   /* (v637: never a hit that is not a number: a monster's health would be broken by it) */
       const hp0 = m.hp, dealt = H.hitMon(m, raw, { el: st.el, src: 'weapon', wpn: 1 }) || 0;
-      S.stats.hits++; S.stats.byStep[st.step] += dealt; if (S.fx.length < 70) fxPush({ kind: 'hit', x: m.x, y: m.y, life: 0.28, col: H.elCol(st.el), k: S.F.id === 'cl' ? 1.4 : S.F.id === 'dd' ? 0.7 : 1, sd: rnd() * 9 }); const part = raw > 0 ? dealt * (tb / (1 + mk + tb)) : 0; S.stats.wep += dealt - part; S.stats.trait += part;
+      if (dealt > 0 && st.fin && H.finHit) H.finHit(st.nid, m); S.stats.hits++; S.stats.byStep[st.step] += dealt; if (S.fx.length < 70) fxPush({ kind: 'hit', x: m.x, y: m.y, life: 0.28, col: H.elCol(st.el), k: S.F.id === 'cl' ? 1.4 : S.F.id === 'dd' ? 0.7 : 1, sd: rnd() * 9 }); const part = raw > 0 ? dealt * (tb / (1 + mk + tb)) : 0; S.stats.wep += dealt - part; S.stats.trait += part;
       if (S.log) S.log.push(['hit', st.step, sub | 0, wid(m), +raw.toFixed(3), +dealt.toFixed(3)]);
       return { dealt, killed: !!(m.dead || m.hp <= 0) && hp0 > 0 };
     }
+    /* v693 PS: the chain's last step has struck its last authored blow (what a signature adds later is no part of it): 20b is told, once */
+    const finDone = st => { if (st && st.fin && !st.told) { st.told = true; if (H.finDone) H.finDone(st.nid); } };
     function secondary(ctx, st, m, k, tag) {
       if (!legal(m)) return 0; const raw = st.Sa * k, dealt = H.hitMon(m, raw, { el: st.el, src: 'weapon', wsec: 1, noCrit: true, noText: false }) || 0;
       S.stats.sec += dealt; S.stats.trait += dealt; if (S.log) S.log.push(['sec', tag || '', wid(m), +raw.toFixed(3), +dealt.toFixed(3)]); return dealt;
@@ -98,7 +100,7 @@ const DunWeapon = (() => {
       const Rr = WEP_CFG.R, aimD = tgt ? hyp(tgt.x - me.x, tgt.y - me.y) : Math.min(Rr * 0.5, 4);
       const reach = wallLen(me.x, me.y, a, Math.max(0.5, aimD));
       const pt = tgt ? { x: tgt.x, y: tgt.y } : { x: me.x + Math.cos(a) * reach, y: me.y + Math.sin(a) * reach };
-      const st = { step, Sa, el: ev.el, T, a, tgt, pt, t0: g.t, cid: ctx.id, hits: [], from: { x: me.x, y: me.y } };
+      const st = { nid: ev.id, fin: S.lastFin, step, Sa, el: ev.el, T, a, tgt, pt, t0: g.t, cid: ctx.id, hits: [], from: { x: me.x, y: me.y } };
       S.lastSa = Sa; S.lastEl = ev.el;
       ctx.steps[step] = st; S.stats.steps++;
       if (TR.start) TR.start(ctx, st);
@@ -153,6 +155,7 @@ const DunWeapon = (() => {
         impactAt(c0.x, c0.y, false); fxPush({ kind: 'quake', x: c0.x, y: c0.y, R: 1.3 * Wd, life: 0.55, col: S.d.look.l, ec: H.elCol(st.el), big: 1, sd: rnd() * 9 }); }
       swingFx(st, sh, L.length);
       if (TR.after && !noAfter) TR.after(ctx, st);
+      if (!noAfter) finDone(st);
     }
     /* a dagger cut: each blade one enemy, both preferring the same; the second rechecks and may redirect once within 1.5 W */
     function cut(ctx, st, sub) {
@@ -218,6 +221,7 @@ const DunWeapon = (() => {
           const m = C.m && legal(C.m) && hyp(C.m.x - C.x, C.m.y - C.y) < 0.8 * Wd + C.m.r ? C.m : (order(inDisc(C.x, C.y, 0.6 * Wd, null), null)[0] || {}).m;
           if (m && legal(m)) direct(ctx, st, m, F.steps[7][1][2], 2, 0);   // (sub 2: a copy, no blade's signature bonus)
           fxPush({ kind: 'cut', x: C.x, y: C.y, a: -Math.PI / 2, life: 0.2, col: wc, ec, x2: false, dir: C.i ? -1 : 1, sd: rnd() * 9 }); sfxTick(); }));
+        after(0.1 + 7 * 0.055 + 0.2 + 0.005, () => finDone(st));
         after(0.1 + 8 * 0.055 + 0.2 + 0.35, () => { if (S.copies === cp0) S.copies = null; });
       });
     }
@@ -285,7 +289,7 @@ const DunWeapon = (() => {
       sfxCharge(ch); try { H.sfx.note(1320, 0.12, 'triangle', 0.06, 1980); } catch (e) {}
       S.minis.forEach((M, k) => after(0.12 + ch + k * 0.05, () => { if (!S.d || S.minis !== mini0) return; M.charge = null; M.recoil = 1;
         const pt = M.tg ? { x: M.tg.x, y: M.tg.y } : { x: me.x + Math.cos(M.an) * WEP_CFG.R * 0.5, y: me.y + Math.sin(M.an) * WEP_CFG.R * 0.5 };
-        fireBeam(ctx, st, { ox: M.x, oy: M.y, oz: M.z, tgt: M.tg, pt, coef: S.F.steps[4][1][k], cap: S.F.caps[4], Rb: 0.8 * Wd, life: 0.32, strong: true, big: k === 3, w: 0.85, sub: k });
+        fireBeam(ctx, st, { ox: M.x, oy: M.y, oz: M.z, tgt: M.tg, pt, coef: S.F.steps[4][1][k], cap: S.F.caps[4], Rb: 0.8 * Wd, life: 0.32, strong: true, big: k === 3, w: 0.85, sub: k }); if (k === 3) finDone(st);
         sfxBass(k === 3); }));
       const mini0 = S.minis;
       after(0.12 + ch + 0.15 + hold, () => { if (S.minis !== mini0) return; S.minis.forEach(M => { M.back = g.t; }); });
