@@ -398,7 +398,7 @@ GAMES.dungeon = {
       m.hp -= dmg; m.flash = 0.09; m.hitSq = 1; g.lastHit = g.t;
       if (aqC) aqC.rec += dmg;   // the curse records the damage actually taken
       if (FD) { if (m.fiend) FD.onHit(m, dmg); else if (m.fobj) FD.objHit(m, dmg); }
-      if (RX && !m.fobj && !flat && (!o.wsec || o.asst /* v693 PS */)) { RX.onDirectHit(m, dmg, o); RX.followUps(m, dmg, o); RX.onHit(m, dmg, o); }   /* (v561 WP: a weapon's secondary effect starts nothing) */
+      if (RX && !m.fobj && !flat && (!o.wsec || o.asst === 1 /* v693 PS */)) { RX.onDirectHit(m, dmg, o); RX.followUps(m, dmg, o); RX.onHit(m, dmg, o); }   /* (v561 WP: a weapon's secondary effect starts nothing) */
       if (!m.aggro && !o.noAggro) aggroPack(m);
       // MP is earned, not regenerated: every hit of a normal attack gives a little
       if (!o.dot && (!o.src || o.src === 'normal')) gainMP(ST.regen * (crit ? 2 : 1) * (g.buff.arcane > 0 ? 3 : 1));
@@ -854,7 +854,7 @@ GAMES.dungeon = {
     function zephK(k) { const Z = g.zephyr; return Z && Z.t > 0 && !me.dead ? Z[k] || 1 : 1; }
     const normalHooks = [];
     let HEROD = null;   /* v682 HERO: the human's moves (31y4), when she is in the party */
-    /* v693 PS · Partner Strike (the user's sheet): when the played pet's normal chain has struck its last blow, the Assassin of the party steps in at its shoulder and both strike once more together (31y7 partner: 0.25 s, one hit; she is gone at 0.5 s).
+    /* v693 PS · Partner Strike (the user's sheet): when the played pet's normal chain has struck its last blow, the Assassin of the party steps in at its shoulder and both strike once more together (31y7 partner: v695 three hits in 0.8 s, then she leaps out).
        Here: which normal is a chain's finisher (atkFin: the weapon's own last step, or the fourth shot of an unarmed pet), whom it truly touched, and when all of it is over: its shots spent (0.35 s at most after a touch, for those that fly on) and, with a weapon, its last blow told (20b5 finDone).
        One finisher, one event: psF is used up whatever comes of it. PSN: the normal whose blow is being dealt */
     const PS = { frac: 0.18, linger: 0.35 }; let PSN = 0, psI = null, psF = null;
@@ -862,7 +862,7 @@ GAMES.dungeon = {
     function psHit(nid, m) { if (!nid || !m) return; const F = psF && psF.nid === nid ? psF : null, pr = !!(F && F.prim && psRoot(m) === F.prim); if (F) { F.t = g.t; if (pr || !F.con || !F.con.pr) F.con = { x: m.x, y: m.y, m, pr }; } else psI = { nid, x: m.x, y: m.y, m, pr: false }; }
     const psBusy = () => !!(me.dead || g.won || g.over || g.exitIn || g.lim || me.dodge || me.dash || me.leap || me.spin || me.cspin || me.beam || me.swIn || me.ride || me.petAlt || me.castT > 0 || me.push || g.cineT > 0 || g.trialLock || vehOn() || (me.jump && me.jump.kind !== 'hop') || (AN && AN.S && (AN.S.cine || AN.S.circle)) || (HEROD && HEROD.staged));
     /* (made for this normal once it is known to be the finisher; dmg: what its own shots carry, S: the weapon's measure) */
-    function psArm(nid, wpn, A, dmg, S1) { const h = HEROD ? heroAt() : -1; psF = null; if (h < 0 || h === cur) return; const F = WEAP && WEAP.S && WEAP.S.F, n = wpn ? (F.every || 1) * F.steps.length : ATK_POSE.CFG.chainN; psF = { nid, n, w: wpn, cur, t: g.t, t0: g.t, prim: A.t ? psRoot(A.t) : null, budget: n * (dmg + (wpn ? (F.perN || 1.3) * S1 : 0)), el: KIT.normal.el, con: null, q: clamp(normalRate() / ((NORMAL_IV[KIT.normal.key] || 0.32) * (AB.rate || 1)), 0.4, 1) }; if (psI && psI.nid === nid) psHit(nid, psI.m); }
+    function psArm(nid, wpn, A, dmg, S1) { const h = HEROD ? heroAt() : -1; psF = null; if (h < 0 || h === cur) return; const F = WEAP && WEAP.S && WEAP.S.F, n = wpn ? (F.every || 1) * F.steps.length : ATK_POSE.CFG.chainN; psF = { nid, n, w: wpn, cur, t: g.t, t0: g.t, prim: A.t ? psRoot(A.t) : null, budget: n * (dmg + (wpn ? (F.perN || 1.3) * S1 : 0)), el: KIT.normal.el, con: null, q: clamp(Math.min(normalRate() / ((NORMAL_IV[KIT.normal.key] || 0.32) * (AB.rate || 1)), n * normalRate() / 1.12), 0.4, 1) };   /* (q: no longer than the chain itself takes, so a held attack never leaves her behind) */ if (psI && psI.nid === nid) psHit(nid, psI.m); }
     function psTick() {
       const F = psF; if (!F) return; if (F.cur !== cur || psBusy() || g.t - F.t0 > 4) { psF = null; return; } if (F.w) return;
       if (shots.some(b => b.nid === F.nid && b.life > 0) && !(F.con && g.t - F.t > PS.linger)) return;
