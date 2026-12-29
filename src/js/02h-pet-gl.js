@@ -846,7 +846,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
         gl.uniform1f(UA.uThr, thr ? 1 : 0); gl.uniform3f(UA.uAT, t, s0 * 10, aK * life * (near ? 0.6 : 0.95) * (thr ? 0.75 : 1));
         gl.drawElements(gl.TRIANGLES, G1.n, gl.UNSIGNED_SHORT, 0); }
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(curP || PR); };   // v477 PP (curP: the hq program)
-    if (LG && LG.aura) { const cy = LG.aura.cy, sp = t * 0.7, q = 1 + 0.04 * Math.sin(t * 2.1);
+    if (LG && LG.aura && !o.bare /* v704: only its body and wings, for the glow's outline (20b) */) { const cy = LG.aura.cy, sp = t * 0.7, q = 1 + 0.04 * Math.sin(t * 2.1);
       gl.blendFunc(gl.ONE, gl.ONE); const gq = 1.04 + 0.02 * Math.sin(t * 2.1), ga = 0.75 + 0.2 * Math.sin(t * 2.1);
       lay(L.laRotG, { free: true, A: place(0, cy, gq, sp, 0, 0, gq), alpha: ga }); lay(L.laRingG, { free: true, A: place(0, cy, gq, 0, 0, 0, gq), alpha: ga * 0.8 }); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       lay(L.laRot, { free: true, A: place(0, cy, 1, sp, 0, 0) }); lay(L.laStill, { free: true }); lay(L.laGlow, { free: true, A: place(0, cy, q, 0, 0, 0, q), alpha: 0.85 + 0.15 * Math.sin(t * 2.1) }); lay(L.laRing, { free: true, A: place(0, cy, 1, -sp, 0, 0) }); }
@@ -876,7 +876,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
           const b = tx.box, reach = Math.max(Math.hypot(b[0] - px, b[1] - py), Math.hypot(b[0] + b[2] - px, b[1] - py), Math.hypot(b[0] - px, b[1] + b[3] - py), Math.hypot(b[0] + b[2] - px, b[1] + b[3] - py));
           const wo = { fine: true, bend: [px, py, flex * sd * D, reach], A: [[M[0], M[1], px + dx - (M[0] * px + M[1] * py)], [M[2], M[3], py - (M[2] * px + M[3] * py)]] };
           // v477b PP: (the hq one: the wing's soft glow first, light added)
-          if (HQ) { lay(tx, Object.assign({}, wo, { grow: 9, alpha: 0.45 + 0.1 * Math.sin(t * 2.1 + i), hq: HQG })); gl.uniform2f(U.uErode, 3.5 / base.box[2], 3.5 / base.box[3]); }
+          if (HQ) { if (!o.bare) lay(tx, Object.assign({}, wo, { grow: 9, alpha: 0.45 + 0.1 * Math.sin(t * 2.1 + i), hq: HQG })); gl.uniform2f(U.uErode, 3.5 / base.box[2], 3.5 / base.box[3]); }
           lay(tx, wo); }); });
     }
     aurora(false);

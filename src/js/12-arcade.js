@@ -175,7 +175,7 @@ function drawPetRig(c, RG, S, h, o) {
       legPh: P.wingPh || 0, legAmp: P.wingAmp || 8, air: (o.air || 0) / k, lift: (o.lift || 0) / k, sq: o.sq || 0 /* v602: a worn wrap follows the jump and the squash */ };
     if (HG) { const fa = PET_HANG.foot(HG, 1), fb = PET_HANG.foot(HG, -1); GP.yaw = 0; GP.footL = [GP.footL[0] + fa[0], GP.footL[1] + fa[1]]; GP.footR = [GP.footR[0] + fb[0], GP.footR[1] + fb[1]]; GP.hangTop = -(HG.gy + HG.pr + 10);   /* v492 PH */
       if (HG.armed) { GP.armL = lerp(GP.armL, HG.gl.deg, HG.w); GP.armR = lerp(GP.armR, HG.gl.deg, HG.w); GP.armStr = { hv: HG.G.hv, cut: HG.G.cut, ext: HG.gl.ext * HG.w }; } }
-    if (PetGL.draw(c, S.form, k, GP, { lite: true, lights: !!o.glLights, aurora: o.aurora || 0, mirror: !!o.flip, live: true /* v478e: drawn every frame */, arm: o.arm /* v591 AR */, hg: o.hg /* v593 HG */ })) { if (HG && !HG.armed) PET_HANG.paws(c, HG, k, S.form, true); return; }   /* v492 PH (the paws on the bar) */
+    if (PetGL.draw(c, S.form, k, GP, { lite: true, bare: !!o.bare, lights: !!o.glLights, aurora: o.aurora || 0, mirror: !!o.flip, live: true /* v478e: drawn every frame */, arm: o.arm /* v591 AR */, hg: o.hg /* v593 HG */ })) { if (HG && !HG.armed) PET_HANG.paws(c, HG, k, S.form, true); return; }   /* v492 PH (the paws on the bar) */
     if (PetGL.pending(S.form)) { petWaiting(c, h, S); return; }   /* v662 */
   }
   // wings: a Legendary's pairs beat as they do in the room (rise and close, sweep down and open; each a moment after
@@ -474,7 +474,7 @@ function drawPetFull(c, X, Ybase, h, o) {
   lights(false);
   const pose = o.pose || { walk, moving, t, cast: o.cast || 0, ult: !!o.ult, wingPh: o.wingPh || 0, wingAmp: o.wingAmp != null ? o.wingAmp : moving ? 14 : fl ? 11 : 8, wingSmooth: !!o.wingSmooth };
   if (pose.hang > 0.001) { pose.hangSy = Math.abs(sy) || 1; pose.hangSx = Math.abs(sx) || 1; }   // v492 PH (PET_HANG: the grip in the pet's own units)
-  drawPetSprite(c, X, Y, h, { sprites: S, flip: !!o.flip, face: o.face || 'normal', sx, sy, rot: o.rot || 0, rig: o.rig !== false, pose, snap: o.snap, stone: o.snap ? o.stone : null /* v627 CP */, alpha: o.alpha, glLights: glL, aurora: o.aurora || 0, arm: o.arm /* v591 AR */, hg: o.hg /* v593 HG */, air: z /* v602 (a jump's height, px) */, lift: z + fl, sq });
+  drawPetSprite(c, X, Y, h, { sprites: S, flip: !!o.flip, face: o.face || 'normal', sx, sy, rot: o.rot || 0, rig: o.rig !== false, pose, snap: o.snap, stone: o.snap ? o.stone : null /* v627 CP */, alpha: o.alpha, glLights: glL, bare: !!o.bare, aurora: o.aurora || 0, arm: o.arm /* v591 AR */, hg: o.hg /* v593 HG */, air: z /* v602 (a jump's height, px) */, lift: z + fl, sq });
   lights(true);
 }
 
