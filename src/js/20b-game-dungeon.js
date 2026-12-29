@@ -2855,8 +2855,8 @@ GAMES.dungeon = {
       if (!C.shade) return; const k = C.t / C.dur, turned = Math.abs(rot), out = Math.min(1, (1 - k) * 4), n = jLow() ? 1 : 3; for (let i = n; i >= 1; i--) { const back = i * 0.40; if (back > turned + 0.2) continue; c.save(); api.pet(c, X, Y, h, { flip: me.face < 0, snap: C.shade, rot: rot - C.dir * back, sx: sxs, sy: sys, alpha: [0, 0.46, 0.30, 0.17][i] * out }); c.restore(); } }
     const NIGHT_FRONT = { 4: 1, 5: 1, 6: 1, 8: 1, 12: 1, 13: 1 };   /* (monsters, the one played, copies, an Anima, elemental actors, the weapon) */
     let petSnapF = null;   // this frame's picture of the pet, while copies of it are out
-    function drawPet(c, part) {   /* (part, v703: 'ground' only what lies under it, 'body' only itself; v704 'mask': a pet's body and wings without its lights, aurora or halo) */
-      const bare = part === 'mask'; if (bare) part = 'body';
+    function drawPet(c, layer) {   /* (layer, v703 (v707: not `part`: that is the maker of sparks, which this calls): 'ground' only what lies under it, 'body' only itself; v704 'mask': a pet's body and wings without its lights, aurora or halo) */
+      const bare = layer === 'mask'; if (bare) layer = 'body';
       if (HEROD && HEROD.staged) return;   /* v692 LB: whoever acts in the party's Limit is drawn there (31y7) */
       /* (hook for Dark's Dracula, 20k5o: me.petAlt is an elemental effect that draws the pet as something else; the pet is
          hidden only while that effect is still running and the pet is alive, so it reappears by itself if the effect ends) */
@@ -2882,7 +2882,7 @@ GAMES.dungeon = {
       if (!me.dodge && !me.cspin && !me.dead && !(me.jump && me.jump.kind === 'dfin')) rot += me.atk.lean;   // v608 AA (leaning into a normal attack, kicking back on release)
       // (a six-star's aurora fades away quickly as it dodges, and back in once it has: it would spin with the roll)
       { const want = me.dodge || me.dead ? 0 : 1, dA = clamp(g.t - (me.aurT == null ? g.t : me.aurT), 0, 0.1); me.aurT = g.t; me.aurK = me.aurK == null ? want : me.aurK + (want - me.aurK) * (1 - Math.exp(-dA * (want < me.aurK ? 30 : 4))); }
-      if (part !== 'body') {
+      if (layer !== 'body') {
       if (me.jump && z > 1) { const k = Math.max(0, 1 - me.jump.z / 2.6), w = h * (0.62 + 0.3 * k), a0 = c.globalAlpha; c.globalAlpha = a0 * 0.5 * (0.45 + 0.55 * k); blitSized(c, glowSprite('#05030C'), X - w, Y0 + T * 0.18 - w * 0.26, w * 2, w * 0.52); c.globalAlpha = a0; }
       if (me.jump && me.jump.dbl && me.jump.t < 0.34) { const k = me.jump.t / 0.34, w = h * (0.45 + (reduceMotion ? 0.3 : 0.95) * k), yz = Y0 + T * 0.18 - me.jump.z0 * T; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.85 * (1 - k); blitSized(c, shockSprite(EL(AB.el).color), X - w, yz - w * 0.3, w * 2, w * 0.6); c.globalAlpha = 0.5 * (1 - k); blitSized(c, shockSprite('#FFFFFF'), X - w * 0.7, yz - w * 0.21, w * 1.4, w * 0.42); c.restore(); }   /* v491 JB: the double jump kicks off a ring of light in the air */   /* v490 JB: a hop's shadow stays on the floor, smaller and fainter the higher it goes */
       if (me.jump && me.jump.kind === 'smash') { const J = me.jump, C = EL(AB.el).color, dv = J.t > J.hang, k = dv ? clamp((J.t - J.hang) / (J.dur - J.hang), 0, 1) : 0, yg = Y0 + T * 0.18; c.save(); c.globalCompositeOperation = 'lighter';
@@ -2896,7 +2896,7 @@ GAMES.dungeon = {
       // v627 CP: calcified (Rift 9's gaze, 20zt2c PET_CALCITE): the pet drawn from its one picture of the frame (as for the Mirror
       // Twins), and the stone laid over that picture, cut to its outline
       const STN = typeof PET_CALCITE !== 'undefined' && !me.dead && !blink ? PET_CALCITE.state(g, me, h, T) : null, snapP = petSnapF || (STN && api.petSnap ? api.petSnap(c, h, L2) : null);
-      drawPetFull(c, X + (PQ ? PQ.dx * T : 0), Y0 + (PQ ? PQ.dy * T : 0) + T * 0.18, h, { sprites: arc.sprites, form: PF, t: g.t, unit: T * SIZE * PET_K, tile: T, float: !me.dead, el: party[cur].el, z, moving, walk: me.bob, flip: me.face < 0, face: L2.face, pose: L2.pose, sx: sxs, sy: sys, rot, her: P.hero ? HEROD : null /* v682 HERO */, rig: !me.dead, snap: snapP, stone: snapP ? STN : null, body: !blink, part, bare, lights: bare ? false : undefined, aurora: bare ? 0 : me.aurK, pre: (c0, p) => {
+      drawPetFull(c, X + (PQ ? PQ.dx * T : 0), Y0 + (PQ ? PQ.dy * T : 0) + T * 0.18, h, { sprites: arc.sprites, form: PF, t: g.t, unit: T * SIZE * PET_K, tile: T, float: !me.dead, el: party[cur].el, z, moving, walk: me.bob, flip: me.face < 0, face: L2.face, pose: L2.pose, sx: sxs, sy: sys, rot, her: P.hero ? HEROD : null /* v682 HERO */, rig: !me.dead, snap: snapP, stone: snapP ? STN : null, body: !blink, part: layer, bare, lights: bare ? false : undefined, aurora: bare ? 0 : me.aurK, pre: (c0, p) => {
         if (me.cspin && !P.hero && !me.dead) spinShades(c, p.X, p.Y, h, L2, rot, sxs, sys);   /* v686 */
         if (typeof CATH_FINALE !== 'undefined' && !me.dead) CATH_FINALE.petHalo(c, P, X, Y0 + T * 0.18 - z - fl, h, g.t, me.face < 0);   /* v484 XC: the Unborn Halo (Rift 12's seal), behind the pet that wears it */
         if (g.phoenixT > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const wg = Math.sin(g.t * 10) * 0.3, cy = Y0 - T * 0.45 - z, fadeP = Math.min(1, g.phoenixT * 2);
@@ -2907,7 +2907,7 @@ GAMES.dungeon = {
         if (supernova > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.8; const s2 = T * (1 + (1 - supernova) * 2); blitSized(c, glowSprite('#FFE37A'), X - s2, Y0 - T * 0.5 - s2, s2 * 2, s2 * 2); c.restore(); }
         if (g.counterT > 0 || g.buff.fury > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + 0.15 * Math.sin(g.t * 12); const s2 = h * 0.9; blitSized(c, glowSprite(g.counterT > 0 ? '#FFE37A' : '#FF5C5C'), X - s2, Y0 - h * 0.5 - s2, s2 * 2, s2 * 2); c.restore(); }
       } });
-      if (part === 'ground' || bare) return;
+      if (layer === 'ground' || bare) return;
       if (typeof PET_CALCITE !== 'undefined') PET_CALCITE.after(c, g, sx, sy, T);   /* v627 CP: its chips and dust */
       if (!blink && me.chill > 0 && zephK('mv') === 1) { c.save(); c.globalAlpha = 0.3; c.fillStyle = '#9FD8F0'; c.beginPath(); c.ellipse(X, Y0 - h * 0.4 - z - fl, h * 0.45, h * 0.55, 0, 0, 6.283); c.fill(); c.restore(); }
       if (g.shieldT > 0 || g.guardHP > 0) { const gr = g.shieldT > 0 ? 1 : 0.6, R2 = h * 0.85, bx = X, by = Y0 - h * 0.35, flick = g.shieldT > 0 && g.shieldT < 1.5 && Math.floor(g.t * 10) % 2 ? 0.45 : 1, col = g.shieldT > 0 && KIT.ult.tier ? '#FFE9A8' : '#8FE3F0';
