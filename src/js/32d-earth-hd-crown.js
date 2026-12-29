@@ -225,6 +225,8 @@ var EARTH_HD_CC = (() => {
   /* once all three tiers are broken, what is left of them lies on the floor: laid before every red warning, pickup and body (20k2f's drawFloor) */
   const lies = o => o.t > o.XL + 0.35;
   function floor(c, f, o) { if (!lies(o) || !under(c, f, o)) return; place(c); c.save(); crowns(c, o, true, f); c.restore(); }
-  return { under: (c, f, o) => lies(o) ? !!(PC.bits && PC.bits.ready) : under(c, f, o), over, floor, PEN, PC, own, pk, flips, SCK, collar, CS, SH, solid, gem, cluster, azOf, tall, leanOf, GEM, ROCK, HT, O };
+  /* v701: one shard of the crystal, turning, for others (the Encore's earth, 31y8b): v which, turn its turning, s how large (tiles in px), rot its lie */
+  function sliver(c, v, turn, x, y, s, a, rot) { const S = PC['shard' + ((v % NS) + NS) % NS]; if (!S || !S.ready || a < 0.01) return; const F = S.fr[((Math.floor(turn) % SF) + SF) % SF]; if (!F) return; place(c); c.save(); turned(c, F, s / S.k, x, y, a, rot); c.restore(); }
+  return { sliver, under: (c, f, o) => lies(o) ? !!(PC.bits && PC.bits.ready) : under(c, f, o), over, floor, PEN, PC, own, pk, flips, SCK, collar, CS, SH, solid, gem, cluster, azOf, tall, leanOf, GEM, ROCK, HT, O };
 })();
 if (typeof self !== 'undefined') self.EARTH_HD_CC = EARTH_HD_CC;
