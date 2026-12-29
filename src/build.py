@@ -173,6 +173,12 @@ def build_web(dist):
         os.makedirs(os.path.join(dist, 'anklets'), exist_ok=True)
         for n in os.listdir(ksrc):
             shutil.copy(os.path.join(ksrc, n), os.path.join(dist, 'anklets', n))
+    # (v691) the boy Assassin's bodies and pictures, beside the page (hero/b1.js, hero/boy-a1.webp ...: 31y1 load, 31y3 pic)
+    bsrc = os.path.join(os.path.dirname(HERE), 'assets', 'hero')
+    if os.path.isdir(bsrc):
+        os.makedirs(os.path.join(dist, 'hero'), exist_ok=True)
+        for n in os.listdir(bsrc):
+            shutil.copy(os.path.join(bsrc, n), os.path.join(dist, 'hero', n))
     # (v615) the Anima artworks used as their menu pictures (anima/<key>.webp: 02g AnimaPortrait.artURL)
     msrc = os.path.join(os.path.dirname(HERE), 'assets', 'anima')
     if os.path.isdir(msrc):

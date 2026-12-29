@@ -1,5 +1,6 @@
 """v684 HERO: the girl Assassin's model (Cocopets_Assassin_V2_Lite.glb) made into src/js/31y0-hero-model.js.
    python3 -I tools/hero/pack.py model.glb out.js        needs numpy, scipy, Pillow, trimesh + embreex (the soft shadows where things touch, baked a point: vertex byte `occ`)
+   python3 -I tools/hero/pack.py boy.glb assets/hero/b1.js b1     (v691: the boy: b1 b3 b5, the same bones, blades and iris; a file beside the page each, fetched when he is worn; his hair's picture goes to the path in argv[4])
    The game's space: x ahead, y her right side, z up, 1 = a tile; the model's (gltf): x her left, y up, z ahead. K: her scale (feet to skull as the first model had it)."""
 import sys, json, struct, base64, io
 import numpy as np
@@ -17,7 +18,7 @@ def glob(i, tr=None): M = loc(i, tr); return M if i not in par else glob(par[i],
 A = np.array([[0, 0, 1.], [-1, 0, 0], [0, 1, 0]])   # gltf -> the game's space
 js = J['skins'][0]['joints']; names = [N[j]['name'] for j in js]; bind = [glob(j) for j in js]; pos = {nm: K * A @ m[:3, 3] for nm, m in zip(names, bind)}
 MID = {'Portrait': 0, 'Amber': 1, 'Silk': 2, 'Chestnut': 3, 'Alloy': 4, 'Velvet': 2, 'Aether': 5, 'Corona': 6}
-LOOK = sys.argv[3] if len(sys.argv) > 3 else None   # an ascension's look ('a3', 'a5'): its body alone; bones, blades and pictures are the first model's
+LOOK = sys.argv[3] if len(sys.argv) > 3 else None; BOY = bool(LOOK) and LOOK[0] == 'b'   # an ascension's look ('a3', 'a5'): its body alone; bones, blades and pictures are the first model's
 def prims(mi, M, bone=None):
     out = []
     for p in J['meshes'][mi]['primitives']:
@@ -28,6 +29,7 @@ def prims(mi, M, bone=None):
         else: q = np.full((n0, 2), bone); wb = np.zeros(n0)
         out.append(dict(m=MID[J['materials'][p['material']]['name']], P=K * P @ A.T, W=(None if bone is not None or 'WEIGHTS_0' not in a else 1), N=Nn @ A.T, C=C, U=U, I=I, q=q, w=wb))
     return out
+if BOY: MID['Chestnut'] = 7   # (his own hair picture)
 nid = {q.get('name'): i for i, q in enumerate(N)}
 body = prims(N[nid['Assassin']]['mesh'], np.eye(4)); bl = prims(N[nid['Blade_Ivory']]['mesh'], glob(nid['Blade_Ivory']), 0) + prims(N[nid['Blade_Onyx']]['mesh'], glob(nid['Blade_Onyx']), 1)
 def occl(ps):
@@ -72,10 +74,11 @@ for p in body:
         if any(n.startswith('Ponytail') for n in J_): kind = 'tail'; a, b, v = chain(along(tail, X), IDX['Head'], IDX['Tail_1'], NT)
         elif any(n.startswith('Sash') for n in J_): s = 'R' if X[:, 1].mean() > 0 else 'L'; kind = 'scarf'; a, b, v = chain(along(scf[s], X), IDX['Chest'], IDX['Scarf_%s_1' % s], NT)
         elif p['m'] == 2 and 'Hips' in J_ and m.sum() in (98, 40) and .78 < hi[2] < .89 and lo[2] < .72: kind = 'skirt'; an = (np.arctan2(X[:, 1] / 1.2, X[:, 0]) / (2 * np.pi) * NK) % NK; i = np.floor(an).astype(int) % NK; a, b, v = IDX['Skirt_0'] + i, IDX['Skirt_0'] + (i + 1) % NK, an - np.floor(an)
+        elif BOY and p['m'] == 2 and J_ == {'Head'} and hi[1] > .28 and lo[1] > .12: kind = 'ribbon'; a = np.full(len(X), IDX['Head']); b = np.full(len(X), IDX['Ribbon']); v = ss(.20, .30, X[:, 1])   # his headband's tails
         elif p['m'] == 3 and J_ == {'Head'} and lo[2] < 1.20 and hi[2] < 1.40 and min(abs(lo[1]), abs(hi[1])) > .10: kind = 'lock'; a = np.full(len(X), IDX['Head']); b = np.full(len(X), IDX['Lock_R' if X[:, 1].mean() > 0 else 'Lock_L']); v = ss(1.365, 1.27, X[:, 2])
         elif p['m'] == 2 and J_ == {'Head'} and lo[1] < -.15 and hi[1] < -.05 and lo[2] < 1.40 and hi[2] < 1.64: kind = 'ribbon'; a = np.full(len(X), IDX['Head']); b = np.full(len(X), IDX['Ribbon']); v = ss(1.60, 1.50, X[:, 2])
         if kind: q[m] = np.stack([a, b], 1); w[m] = v; moved[kind] = moved.get(kind, 0) + 1
-    if LOOK and p['m'] in (2, 4):
+    if LOOK and LOOK != 'b1' and p['m'] in (2, 4):
         X = p['P']
         for c in range(k):
             m = L == c; Y_ = X[m]
@@ -102,6 +105,11 @@ if LOOK:   # the aura: the floor's seal and the wisps turn about her (bone 47), 
                     if nm == 'Eclipse_Blades' or (mid[2] > 1.0 and mid[0] < .1): q[m] = IDX['Chest']
                 p['q'] = q; p['ao'] = np.ones(len(q)); ex.append(p)
     print('extras', [(p['m'], len(p['P'])) for p in ex], [([round(float(v), 2) for v in p['P'].min(0)], [round(float(v), 2) for v in p['P'].max(0)]) for p in ex])
+    if BOY:
+        s = 'window.HERO_BOY=window.HERO_BOY||{};window.HERO_BOY.%s=' % LOOK + json.dumps(dict(body=pack(body + ex)), separators=(',', ':')) + ';\n'; open(sys.argv[2], 'w').write(s); print('file', len(s))
+        if len(sys.argv) > 4:
+            im = next(q for q in J['images'] if q['name'] == 'Chestnut_Flow'); v = J['bufferViews'][im['bufferView']]; I = Image.open(io.BytesIO(B[v['byteOffset']:v['byteOffset'] + v['byteLength']])).convert('RGB').resize((512, 512), Image.LANCZOS); I.save(sys.argv[4], 'WEBP', quality=84, method=6)
+        sys.exit()
     s = '/* ---------- v687 HERO: an ascension of the Assassin, the user\'s own model, packed by tools/hero/pack.py ---------- */\nvar HERO_%s = ' % LOOK.upper() + json.dumps(dict(body=pack(body + ex)), separators=(',', ':')) + ';\n'; open(sys.argv[2], 'w').write(s); print('file', len(s)); sys.exit()
 def tex(name, size):
     im = next(q for q in J['images'] if q['name'] == name); v = J['bufferViews'][im['bufferView']]; I = Image.open(io.BytesIO(B[v['byteOffset']:v['byteOffset'] + v['byteLength']])).convert('RGB')

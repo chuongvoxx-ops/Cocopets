@@ -95,7 +95,7 @@ function renderTeam() {
   else if (area === 'team') body = `<section class="dun-box team-panel">
       <div class="mb-top"><h3 class="sec">Party</h3><span class="mono">${Math.min(PARTY_MAX, party.length + (H1 ? 1 : 0))}/${PARTY_MAX}</span></div>
       <div class="party-grid four">${slots.join('')}</div>
-      ${party.length > PARTY_MAX - 1 && heroOn() ? `<p class="note">${esc(party[PARTY_MAX - 1].name)} waits: she takes three pets with her.</p>` : ''}
+      ${party.length > PARTY_MAX - 1 && heroOn() ? `<p class="note">${esc(party[PARTY_MAX - 1].name)} waits: ${HERO.g('she takes three pets with her', 'he takes three pets with him')}.</p>` : ''}
       ${sel}
       <h3 class="sec tm-sec">Abilities</h3>
       <div class="dp-slots">${SLOTS.map(sl => teamSlotHTML(sl, K.kit[sl])).join('')}${animaChip('data-go="team-anima"')}</div>
@@ -130,7 +130,7 @@ function renderTeam() {
     <p class="eyebrow">Pets &amp; Team · ${petCount()} pet${petCount() > 1 ? 's' : ''}</p><h2 class="title" id="sheetTitle">Pets &amp; Team</h2>
     ${runTeam ? '<p class="note tm-run"><b>The run is paused.</b> Change the party, abilities and accessories, or feed a pet to level it: close this sheet to carry on with the changes.</p>' : ''}
     ${tabs}
-    ${area === 'team' ? `<p class="note">${H1 ? 'The Assassin leads, and three pets go with her. Tap her or a pet to choose its moves and equipment.' : 'Up to four pets climb the Tower together. Pick any pet to choose its abilities and accessories: what each one wears works for it whenever it fights, leader or not.'}</p>` : ''}
+    ${area === 'team' ? `<p class="note">${H1 ? 'The Assassin leads, and three pets go along. Tap any of them to choose moves and equipment.' : 'Up to four pets climb the Tower together. Pick any pet to choose its abilities and accessories: what each one wears works for it whenever it fights, leader or not.'}</p>` : ''}
     ${body}
     <div class="evo-actions"><button class="btn" type="button" data-go="team-anima">${ICON.star}Animas</button><button class="btn" type="button" data-go="team-cards">${ICON.cards || ICON.card}Card collection</button></div>`;
   sheetEl.scrollTop = keepY; { const gq = $('.team-grid', sheetEl); if (gq && gridY) gq.scrollTop = gridY; }
