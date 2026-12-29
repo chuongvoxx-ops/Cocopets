@@ -1333,6 +1333,7 @@ GAMES.dungeon = {
     let beamUlt = null, petalT = 0, blizT = 0, supernova = 0, swarmQ = 0, novaR = 11, STAR = null, ELEM = null, RES = null;
     const dragons = [];
     function useUlt() {
+      if (limitReady()) { g.limQ = g.t + 6; limitTick(); return; }   /* v696 the user: the full gauge turns this button into the Limit Break's; whoever plays presses it (no MP, whatever the ultimate's own cooldown) */
       if (me.ride) return;   /* v488 WC: riding a device: no Ultimate */
       if (me.jump) { if ((me.jump.kind === 'hop' || me.jump.kind === 'smash' || me.jump.kind === 'dive' || me.jump.kind === 'dfin' || me.jump.kind === 'slide' /* v493 SM, v526 DB, v527 DC, v692 SK */) && !me.dead) me.jump.q = 'ult'; return; }   /* v490 JB: pressed in the air: cast on landing */
       if (g.trialLock) { lockSay(); return; }   /* v391 B2 */
@@ -1379,23 +1380,28 @@ GAMES.dungeon = {
         default: if (STAR && ab.key.slice(0, 2) === 'y_') STAR.ult(ab.key.slice(2), { a: A.a, base, E, el: ab.el, A, up }); else if (ELEM && ab.key.slice(0, 3) === 'ey_') ELEM.ult(ab.key.slice(3), { a: A.a, base, E, el: ab.el, e8: ab.e8, evo: ab.evo || 1, sig: !!ab.sig, tx: A.t ? A.t.x : me.x + Math.cos(A.a) * 4, ty: A.t ? A.t.y : me.y + Math.sin(A.a) * 4, A, up }); break;
       }
     }
-    /* ---------- v692 LB: the party's LIMIT (the user's sheet). Ten tenths, one for each ultimate really cast by her or by a pet of the party (st.limit, kept in the save, whoever is played, from stage to stage). At ten it is kept
-       until the ultimate that filled it is over and somebody stands to be struck; then it goes off by itself, once: the highest form her rank in the job has earned (31y7 limit). She must stand, and one pet at least. It lights nothing itself ---------- */
+    /* ---------- v692 LB: the party's LIMIT (the user's sheet). Ten tenths, one for each ultimate really cast by her or by a pet of the party (st.limit, kept in the save, whoever is played, from stage to stage). At ten the
+       Ultimate's button becomes the Limit Break's, ready at once (v696 the user; it went off by itself before): pressed (g.limQ), it goes off as soon as whoever is played is free to act: the highest form her rank in the job has earned (31y7 limit). She must stand, and one pet at least. It lights nothing itself ---------- */
     const heroAt = () => party.findIndex(m => m.p.hero), limitN = () => clamp((st && st.limit) | 0, 0, 10), limitHas = () => !!(HEROD && heroAt() >= 0);
-    function limitAdd() { if (!limitHas() || g.lim || limitN() >= 10) return; st.limit = limitN() + 1; g.limFx = g.t; g.limT = g.t; if (typeof saveSoon === 'function') saveSoon(); if (st.limit === 10) { if (api.sfx.note) { api.sfx.note(1046, 0.3, 'triangle', 0.09, 2093); api.sfx.note(1568, 0.4, 'sine', 0.06, 1568, 0.1); } } }
+    function limitAdd() { if (!limitHas() || g.lim || limitN() >= 10) return; st.limit = limitN() + 1; g.limFx = g.t; g.limT = g.t; if (typeof saveSoon === 'function') saveSoon(); if (st.limit === 10) { text(me.x, me.y - 1.5, 'LIMIT BREAK READY', '#FFE3A0', 15); if (api.sfx.note) { api.sfx.note(1046, 0.3, 'triangle', 0.09, 2093); api.sfx.note(1568, 0.4, 'sine', 0.06, 1568, 0.1); } } }
     const limitWhy = () => { const h = heroAt(); return party[h].down || (h === cur && me.dead) ? 'THE ASSASSIN IS DOWN' : !party.some((m, i) => i !== h && !m.down) ? 'NEEDS A PET' : ''; };
+    /* (while she or every pet is down the button stays the ultimate's own, and the ring says why) */
+    const limitReady = () => limitHas() && !g.lim && limitN() >= 10 && !limitWhy() && !me.dead && !g.won && !g.over && !vehOn() && !g.trialLock && !(RULES && RULES.blocks('noult')), limitTier = () => { const r = HERO.rank(); return r >= 5 ? 3 : r >= 3 ? 2 : 1; };
     function limitTick() {
-      if (g.lim || !limitHas() || limitN() < 10 || me.dead || g.won || g.over || limitWhy()) return; const since = g.t - (g.limT == null ? -99 : g.limT); if (since < 2.2) return;
-      if (g.intro > 0 || g.bossIntro > 0 || g.cineT > 0 || g.exitIn || g.trialLock || vehOn() || (AN && AN.S.cine) || me.jump || me.dodge || me.dash || me.leap || me.swIn || me.ride || me.beam || me.spin || me.cspin || me.ank || me.castT > 0 || me.push || me.petAlt || HLOCK()) return;
-      if (since < 9 && (beamUlt || supernova > 0 || swarmQ > 0 || dragons.length || (ELEM && ELEM.fx && ELEM.fx.length))) return;   /* (the tenth ultimate is played out) */
-      const t = nearestMon(me.x, me.y, 7.5, null, true); if (!t || t.invuln || (t.boss && (t.act === 'enter' || t.act === 'sleep' || t.under))) return;
-      const h = heroAt(), pets = party.map((m, i) => i).filter(i => i !== h && !party[i].down), r = HERO.rank(), tier = r >= 5 ? 3 : r >= 3 ? 2 : 1, H0 = h === cur ? ST : party[h].ST, ku = party[h].kit.kit.normal;
+      if (!(g.limQ > 0)) return; if (g.t > g.limQ || !limitReady()) { g.limQ = 0; return; }
+      if (g.intro > 0 || g.bossIntro > 0 || g.cineT > 0 || g.exitIn || (AN && AN.S.cine) || me.jump || me.dodge || me.dash || me.leap || me.swIn || me.ride || me.beam || me.spin || me.cspin || me.ank || me.castT > 0 || me.push || me.petAlt || HLOCK()) return;
+      const t = nearestMon(me.x, me.y, 7.5, null, true); if (!t || t.invuln || (t.boss && (t.act === 'enter' || t.act === 'sleep' || t.under))) { g.limQ = 0; text(me.x, me.y - 1.3, 'No enemy in reach', '#FFE3A0', 13); api.sfx.wrong(); return; }   /* (it is kept) */
+      g.limQ = 0; const h = heroAt(), pets = party.map((m, i) => i).filter(i => i !== h && !party[i].down), tier = limitTier(), H0 = h === cur ? ST : party[h].ST, ku = party[h].kit.kit.normal;
       if (HEROD.limit({ tier, base: H0.atk * (ku ? ku.mult : 1), pets, hero: h, ctl: cur })) { g.lim = tier; st.limit = 0; g.tapBuf = 0; if (typeof saveSoon === 'function') saveSoon(); }
     }
-    /* the ring round the Ultimate's button: ten arcs from twelve o'clock, clockwise; a small crest and one pulse at ten */
-    function drawLimit(c, b) { if (!limitHas()) return; const n = g.lim ? 0 : limitN(), R = b.r + 6.5, full = n >= 10, since = g.t - (g.limFx == null ? -9 : g.limFx), pu = since < 0.7 && !reduceMotion ? 1 - since / 0.7 : 0; c.save(); c.lineCap = 'butt'; for (let i = 0; i < 10; i++) { const a0 = -Math.PI / 2 + i * 0.62832 + 0.055, a1 = a0 + 0.62832 - 0.11, on = i < n; c.globalAlpha = 1; c.strokeStyle = 'rgba(8,6,22,.75)'; c.lineWidth = 6.5; c.beginPath(); c.arc(b.x, b.y, R, a0 - 0.02, a1 + 0.02); c.stroke(); c.strokeStyle = on ? (full ? '#FFE3A0' : i % 2 ? '#E7B65C' : '#F1CC88') : 'rgba(214,200,255,.22)'; c.lineWidth = on ? 4 : 3; c.beginPath(); c.arc(b.x, b.y, R, a0, a1); c.stroke(); if (on && i === n - 1 && pu > 0) { c.globalAlpha = pu; c.strokeStyle = '#FFFFFF'; c.lineWidth = 4 + 5 * pu; c.beginPath(); c.arc(b.x, b.y, R, a0, a1); c.stroke(); } }
-      if (full) { if (pu > 0) { c.globalAlpha = 0.8 * pu; c.strokeStyle = '#FFE3A0'; c.lineWidth = 3; c.beginPath(); c.arc(b.x, b.y, R + 18 * (1 - pu), 0, 6.283); c.stroke(); } c.globalAlpha = 1; c.fillStyle = '#FFF6DC'; c.strokeStyle = '#8A5A10'; c.lineWidth = 1.4; c.beginPath(); for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + i * 0.7854, r = i % 2 ? 2.8 : 8.5; c.lineTo(b.x + Math.cos(a) * r, b.y - R + Math.sin(a) * r); } c.closePath(); c.stroke(); c.fill(); }
-      c.restore(); if (n) SLEEK.label(c, [[full ? limitWhy() || 'LIMIT READY' : `LIMIT ${n * 10}%`, full ? '#FFE3A0' : '#E9D3A4']], full ? Math.min(b.x, api.W - 52) : b.x, b.y - b.r - 22, { size: 9.5, weight: 800 }); }
+    /* the gauge round the Ultimate's button (SLEEK.gauge: the same glass as the buttons): it runs on to the new tenth; its words under the button's own line (v696; above it stood Dodge's name) */
+    function drawLimit(c, b) { if (!limitHas()) return; const n = g.lim ? 0 : limitN(), full = n >= 10, rdy = limitReady(), since = g.t - (g.limFx == null ? -9 : g.limFx), k = reduceMotion ? 1 : clamp(since / 0.45, 0, 1), v = n ? (n - 1 + 1 - Math.pow(1 - k, 3)) / 10 : 0; const R = SLEEK.gauge(c, b, { slot: 'lim', v, n: 10, col: '#FFC04D', dim: full && !rdy ? 0.75 : 1 });
+      if (rdy && !reduceMotion && !jLow()) { c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) { const a = g.t * 2.2 - i * 0.075, s = 6.5 * (1 - i / 11); c.globalAlpha = 0.85 * Math.pow(1 - i / 9, 1.6); blitSized(c, glowSprite(i ? '#FFDFA0' : '#FFFFFF'), b.x + Math.cos(a) * R - s, b.y + Math.sin(a) * R - s, s * 2, s * 2); } c.restore(); }   /* (one light gliding round it) */
+      if (n && since < 0.7 && !reduceMotion) { const u = since / 0.7; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.7 * (1 - u); c.strokeStyle = '#FFE3A0'; c.lineWidth = 1.5; c.beginPath(); c.arc(b.x, b.y, R + (full ? 20 : 8) * (1 - Math.pow(1 - u, 2)), 0, 6.283); c.stroke(); c.restore(); }
+      if (n && !rdy) SLEEK.label(c, [[full ? limitWhy() || 'LIMIT READY' : `LIMIT ${n * 10}%`, full ? '#FFE3A0' : '#E9D3A4']], full ? Math.min(b.x, api.W - 66) : b.x, b.y + b.r + 28, { size: 9, weight: 800 }); }
+    /* v696: the Limit Break's button: the Ultimate's place, the same glass lit gold, its emblem (by the form it will take), a soft halo, a bound when it first lights */
+    function drawLimitBtn(c, b) { const now = g.t, rm = !!reduceMotion, tI = now - (g.limFx == null ? -9 : g.limFx), sc = !rm && tI < 0.45 ? 1 + 0.20 * Math.sin(tI / 0.45 * Math.PI) : 1, br = rm || jLow() ? 0.8 : 0.72 + 0.28 * Math.sin(now * 3.4), s = b.r * 2.2 * sc; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (g.limQ > 0 ? 0.75 : 0.48) * br; blitSized(c, glowSprite('#FFB84A'), b.x - s, b.y - s, s * 2, s * 2); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      if (sc !== 1) { c.translate(b.x, b.y); c.scale(sc, sc); c.translate(-b.x, -b.y); } SLEEK.btn(c, b, { slot: 'u', col: '#FFC04D', ready: true, can: true, tier: true, cd: 0, cdMax: 1, glyph: 'lim' + limitTier(), pulse: true }); c.restore(); SLEEK.label(c, [['LIMIT BREAK', '#FFE3A0']], Math.min(b.x, api.W - 46), b.y + b.r + 15, { size: 10, weight: 800 }); }
     function meteorAt(dmg, range, r) {
       const tg = living().filter(m => hyp(m.x - me.x, m.y - me.y) < range);
       const m = tg.length ? tg[Math.floor(Math.random() * tg.length)] : null;
@@ -3498,7 +3504,7 @@ GAMES.dungeon = {
       if (g.trialLock) { btnSs().concat([uB]).forEach((b, i) => SLEEK.btn(c, b, { slot: 'lk' + i, col: '#BFE6FF', ready: false, glyph: 'lock', dim: 0.6 })); }   /* v391 B2: locked in a move-and-roll trial (v483 UB: sleek, a lock glyph) */
       else {
       btnSs().forEach((b, i) => { const ab = KIT[b.k], cd = g[CDK[b.k]]; drawBtn(b, ab, cd, ab.cd, me.mp >= ab.cost && cd <= 0, false, SSL.length > 1 ? i + 1 : 0); });
-      drawBtn(uB, KIT.ult, g.cdU, KIT.ult.cd, me.mp >= KIT.ult.cost && g.cdU <= 0, true); drawLimit(c, uB); }
+      if (limitReady()) drawLimitBtn(c, uB); else drawBtn(uB, KIT.ult, g.cdU, KIT.ult.cd, me.mp >= KIT.ult.cost && g.cdU <= 0, true); drawLimit(c, uB); }
       const DVN = diveOK() ? 1 : comboOK() ? g.dvc.step + 1 : 0;   /* v527 DC: DIVE BOMB, then DOUBLE SPIN, then FINAL SMASH; v693: then SLIDE, SLIDE BACK, SKYBREAKER */
       if (DVN) { const col = EL(AB.el).color, now = g.t, rm = !!reduceMotion, low = jLow();   /* v526 DB: up in a double jump the button is the DIVE BOMB, lit in the pet's element */
         if (DBS.on !== DVN) { DBS.on = DVN; DBS.t0 = now; } const tIn = now - DBS.t0, sc = !rm && tIn < 0.3 ? 1 + 0.24 * Math.sin(tIn / 0.3 * Math.PI) : 1;

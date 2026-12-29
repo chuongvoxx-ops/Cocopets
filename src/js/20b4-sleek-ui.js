@@ -251,6 +251,10 @@ void main() {
     zoomr: [['s', 'M16.6 6.8a5.2 5.2 0 1 1 0 10.4a5.2 5.2 0 1 1 0-10.4z'], ['f', 'M16.6 10.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0-3.6z'], ['s', 'M2.6 9.3h7.6M1.8 12h9.4M2.6 14.7h7.6']],
     dive: [['s', 'M4.2 3.6l9.4 9.4'], ['s', 'M8.6 13.4h5.2V8.2'], ['s', 'M15.4 19.6c2.8.2 5.2-.9 5.2-2.4 0-1.2-1.6-2-3.6-2.2'], ['s', 'M3.4 19.8h8.2'], ['s', 'M6.4 16.8l-1.6-1.4M11.6 16.6l1-1.6']],   /* v526 DB: DIVE BOMB (a dive down and right into the ground, its whirl) */
     trav: [['s', 'M2.8 20.4h6.4'], ['s', 'M14.8 3.6h6.4'], ['s', 'M6 17.4C5.6 10.4 10.4 6.4 17.2 7.2'], ['s', 'M14.2 4.9l3 2.3-2.4 2.9']],   /* (R13 TV) TRAVERSE: an arc from a pad on the floor over to a pad hung upside down */
+    /* v696: the party's Limit Break, by the form it will take: the knot of three threads cut (Midnight Relay), the raven stooping (Requiem of Ravens), the black sun in its crown of blades (Crown of Totality) */
+    lim1: [['f', 'M8.29 14.48L15.5 6.98L20.37 4.63L18.02 9.5L10.52 16.71zM5.87 14.08L6.37 13L12 18.63L10.92 19.13zM4.46 19.31L7.78 15.99L9.01 17.22L5.69 20.54zM3.12 20.5a1.38 1.38 0 1 0 2.75 0a1.38 1.38 0 1 0 -2.75 0z'], ['f', 'M13.48 16.71L5.98 9.5L3.63 4.63L8.5 6.98L15.71 14.48zM13.08 19.13L12 18.63L17.63 13L18.13 14.08zM18.31 20.54L14.99 17.22L16.22 15.99L19.54 19.31zM18.12 20.5a1.38 1.38 0 1 0 2.75 0a1.38 1.38 0 1 0 -2.75 0z'], ['f', 'M12 6.5L9.77 3.4L12 0.3L14.23 3.4zM3 14.9L1.2 12.4L3 9.9L4.8 12.4zM21 14.9L19.2 12.4L21 9.9L22.8 12.4z'], ['d', 'M10.3 9.7L8.9 11.1M15.1 14.5L13.7 15.9']],
+    lim2: [['f', 'M12 9.4C16.2 7.6 19.6 5.0 23.2 1.4C23.4 4.4 23.2 6.6 22.2 8.0C21.6 8.2 21 8.2 20.6 8.0C20.6 10.2 20.2 11.4 19 12.2C18.6 12.6 18.2 12.8 17.8 12.6C16.8 14.2 14.6 14.6 12 14.6z'], ['f', 'M12 9.4C7.8 7.6 4.4 5.0 0.8 1.4C0.6 4.4 0.8 6.6 1.8 8.0C2.4 8.2 3 8.2 3.4 8.0C3.4 10.2 3.8 11.4 5 12.2C5.4 12.6 5.8 12.8 6.2 12.6C7.2 14.2 9.4 14.6 12 14.6z'], ['f', 'M12 7.4C14.6 8.4 15.6 11 14.8 13.8 14.2 16.2 12.9 18.6 12 22.8 11.1 18.6 9.8 16.2 9.2 13.8 8.4 11 9.4 8.4 12 7.4z'], ['d', 'M9.9 11.6L11.5 13M14.1 11.6L12.5 13']],
+    lim3: [['s', 'M7.8 11.2a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0 -8.4 0z'], ['f', 'M12 4.9L13.8 3.3L12 -0.4L10.2 3.3zM8.12 6.24L8.32 4.05L5.47 2.85L5.95 5.9zM15.88 6.24L18.05 5.9L18.53 2.85L15.68 4.05zM5.84 9.89L4.56 8.19L1.83 9.04L3.98 10.93zM18.16 9.89L20.02 10.93L22.17 9.04L19.44 8.19z'], ['f', 'M18.58 13.53L19.64 14.17L14.97 18.84L14.33 17.78zM17.83 15.69L21.16 19.01L19.81 20.36L16.49 17.03zM19.69 20.39a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0zM9.67 17.78L9.03 18.84L4.36 14.17L5.42 13.53zM7.51 17.03L4.19 20.36L2.84 19.01L6.17 15.69zM1.31 20.39a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z'], ['f', 'M14.4 11.2L12 12L9.6 11.2L12 10.4zM12 13.6L11.2 11.2L12 8.8L12.8 11.2z']],
     smash: [['s', 'M12 3v10.4'], ['s', 'M7.4 9.2L12 13.8l4.6-4.6'], ['s', 'M5 19.4h14'], ['s', 'M4.6 16.4l-2.4-1.8M19.4 16.4l2.4-1.8M8.2 16.2l-.9-1.5M15.8 16.2l.9-1.5']],   /* v493 SM: SMASH (an arrow driven down into the ground, the impact flying off it) */
   };
   const OWNP = {};
@@ -306,7 +310,7 @@ void main() {
     const S = Math.ceil(r * 2 + Math.max(14, r * 0.9));
     const p = pic(o.slot, key, S, S, { kind, r, col, s: [rd, can, prs, tier], cd: cool, g: gq }, (x, w, h) => {
       const cx = w / 2, cy = h / 2 - (kind === 'btn' ? (r > 32 ? 2 : 1) : 0), A = lift(rgb(col));
-      if (o.glyph || o.glyphFn) { const al = num ? 0.2 : cool ? 0.45 : rd ? 1 : 0.55, glow = rd && !cool ? css(A, 0.9) : null; if (o.glyphFn) o.glyphFn(x, cx, cy, r, al, glow); else icon(x, o.glyph, cx, cy, r * (kind === 'btn' ? 0.92 : 0.8), al, glow); }
+      if (o.glyph || o.glyphFn) { const al = num ? 0.2 : cool ? 0.45 : rd ? 1 : 0.55, glow = rd && !cool ? css(A, 0.9) : null; if (o.glyphFn) o.glyphFn(x, cx, cy, r, al, glow); else icon(x, o.glyph, cx, cy, r * (kind === 'btn' ? 0.92 : 0.8) * (o.glyph.slice(0, 3) === 'lim' ? 1.32 : 1), al, glow); }
     }, kind === 'anima' ? key.replace('|' + gq + '|', '|g|') : null);   /* (a filling gauge: painted at most every 33 ms) */
     if (o.pulse && rd && !prs && !cool) { const still = low() || calm(), a = still ? 0.5 : 0.28 + 0.34 * (0.5 + 0.5 * Math.sin(now() / 1000 * 3.4)); const hp = pic('halo', ['halo', r, col].join('|'), r * 3.4, r * 3.4, { kind: 'halo', r, col }); c.save(); c.globalCompositeOperation = 'lighter'; blit(c, hp, b.x, b.y, a); c.restore(); }
     blit(c, p, b.x, b.y, o.dim);
@@ -319,6 +323,21 @@ void main() {
       if (num) { const t = cdFmt(o.cd); blit(c, numPic(t, Math.round(r * (t.length > 3 ? 0.4 : 0.46) * 2) / 2), b.x, b.y - (r > 32 ? 1 : 0), al); }
     }
     return p;
+  }
+
+  /* v696: a gauge round a button (the user: "the same stylistic design as the other icon, the sleek contemporary design"): a fine rim of the same glass a breath outside it, filled from twelve o'clock with one smooth line of light,
+     a hair's breadth between its tenths, a point of light at its head. o { slot, v 0..1, n (parts), col, dim }. A kept picture, as the button's face is */
+  function gauge(c, b, o) {
+    const r = b.r, v = Math.round(clamp01(o.v) * 200) / 200, n = o.n || 10, col = o.col || '#FFC04D', R = r + 5.4, S = Math.ceil(r * 2 + 40);
+    const p = pic(o.slot || 'gauge', ['gauge', r, v, n, col].join('|'), S, S, null, (x, w, h) => { const cx = w / 2, cy = h / 2, A = rgb(col), a0 = -Math.PI / 2, a1 = a0 + v * TAU, ring = (rr, lw, st, f0, f1) => { x.lineWidth = lw; x.strokeStyle = st; x.beginPath(); x.arc(cx, cy, rr, f0 == null ? 0 : f0, f1 == null ? TAU : f1); x.stroke(); };
+      x.lineCap = 'round'; x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 5; x.shadowOffsetY = 1.5; ring(R, 3.4, 'rgba(16,12,36,.62)'); x.restore();
+      const tg = x.createLinearGradient(cx - R, cy - R, cx + R * 0.6, cy + R); tg.addColorStop(0, 'rgba(226,218,255,.40)'); tg.addColorStop(1, 'rgba(120,108,168,.20)'); ring(R, 2.4, tg);
+      if (v > 0.001) { const lg = x.createLinearGradient(cx - R, cy - R, cx + R * 0.6, cy + R); lg.addColorStop(0, css(mix(A, WH, 0.62))); lg.addColorStop(0.55, css(A)); lg.addColorStop(1, css(mix(A, [0.75, 0.32, 0.10], 0.35)));
+        x.save(); x.shadowColor = css(A, 0.85); x.shadowBlur = 7; ring(R, 3.2, lg, a0, a1); x.restore(); ring(R + 0.75, 0.8, 'rgba(255,255,255,.55)', a0, a1); }
+      x.save(); x.globalCompositeOperation = 'destination-out'; x.lineCap = 'butt'; x.lineWidth = 1.3; for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, ca = Math.cos(a), sa = Math.sin(a); x.beginPath(); x.moveTo(cx + ca * (R - 2.6), cy + sa * (R - 2.6)); x.lineTo(cx + ca * (R + 2.6), cy + sa * (R + 2.6)); x.stroke(); } x.restore();
+      if (v > 0.001 && v < 0.999) { const hx = cx + Math.cos(a1) * R, hy = cy + Math.sin(a1) * R; x.save(); x.shadowColor = css(mix(A, WH, 0.3)); x.shadowBlur = 8; x.fillStyle = '#FFFFFF'; x.beginPath(); x.arc(hx, hy, 2.5, 0, TAU); x.fill(); x.fill(); x.restore(); }
+    }, ['gauge', r, n, col].join('|'));
+    blit(c, p, b.x, b.y, o.dim); return R;
   }
 
   /* a label under a button: parts [[text, colour], ...] in the clean face, a soft shadow for any floor */
@@ -543,7 +562,7 @@ void main() {
     lay(c, p, W, y, e, clamp01(a), (t - IN.t0) / 1000, b);
   }
   function release() { SLOTS.forEach(S => S.pics.forEach(p => { p.cv.width = p.cv.height = 1; })); SLOTS.clear(); LABELS.clear(); }
-  return { FT, font, rgb, btn, label, stick, chip, icon, press, pressed, banners, notes, noteOf, popped, intro, layout, parts, release, blit, glReady,
+  return { FT, font, rgb, btn, gauge, label, stick, chip, icon, press, pressed, banners, notes, noteOf, popped, intro, layout, parts, release, blit, glReady,
     get stats() { return Object.assign({ glOn: !!gl && !!prog && !gLost && !gFail }, ST); }, get fontEpoch() { return FE; } };
 })();
 try { if (typeof self !== 'undefined') self.SLEEK = SLEEK; } catch (e) {}   /* (v483 UB: reachable from the page, as TRAP_ART and the moves' painters are, for the readout and the tests) */
