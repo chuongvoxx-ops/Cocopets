@@ -1048,7 +1048,7 @@ GAMES.dungeon = {
       me.jump = { kind: 'dive', t: 0, dur: JDV.hang + JDV.fall, hang: JDV.hang, z0, z: z0, z1: 0, h: 0, x0: me.x, y0: me.y, x1: tx, y1: ty, q: J0.q, ux, uy };
       if (WEAP) { try { WEAP.move('dive', { dur: JDV.hang + JDV.fall, hang: JDV.hang, ux, uy, S: lastRepS || ST.atk, el: KIT.normal.el }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
       if (Math.abs(ux) > 0.1) me.face = ux > 0 ? 1 : -1;
-      me.vx = me.vy = 0; g.movedOnce = true; JUMP.stats.dives = (JUMP.stats.dives || 0) + 1; g.dvc = skyMax() ? { n: skyMax(), step: 0, tc: g.t + JDV.hang + JDV.fall, q: false } : null;
+      me.vx = me.vy = 0; g.movedOnce = true; JUMP.stats.dives = (JUMP.stats.dives || 0) + 1; g.dvc = { step: 1, n: 3 + skyMax(), win: JCB.win, q: 0 };
       const E = EL(AB.el); sparks(me.x, me.y - z0 * 0.85, E.color, jLow() ? 4 : 10, 3.5); ring(me.x, me.y - z0 * 0.85, 0.1, 0.7, 0.18, E.color, 0.2);
       if (api.sfx.note) { api.sfx.note(784, 0.05, 'triangle', 0.1, 392); api.sfx.note(147, 0.18, 'sawtooth', 0.06, 62, 0.05); } if (api.sfx.whoosh) api.sfx.whoosh();
       return true;
@@ -1067,7 +1067,7 @@ GAMES.dungeon = {
       const n = hitArea(x, y, R, dmg, { el, src: 'strong', stun: 0.4, kb: 3.5 });
       if (RES) RES.areaHit(x, y, R, 0, { el, src: 'ult', react: true });
       if (WEAP) { try { WEAP.land('dive', { x, y, r: R }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
-      if (g.dvc) { g.dvc.tc = g.t; g.dvc.at = [x, y]; } cspinStart();   /* v527 DC: then the wide side spin (was the whirl's flip) */
+      cspinStart(1);   /* v527 DC: then the wide side spin (was the whirl's flip) */
       JUMP.stats.lastDive = { x, y, r: R, dmg, spin: base * JCB.s1.k, el, hits: n, t: g.t };
       g.jLand = 0.2; me.hopSq = 0.8;
       ring(x, y + 0.04, 0.2, R, 0.36, E.color, 0.4); ring(x, y + 0.04, 0.5, R * 0.75, 0.24, '#FFFFFF', 0.16); if (!low) ring(x, y + 0.04, 0.3, R * 1.35, 0.55, E.color, 0.14);
@@ -1090,23 +1090,21 @@ GAMES.dungeon = {
        a big knock-back). A press during a move is kept for when it ends. The whole combo comes to about 3.0 of the Strong's base,
        near one Strong Slam, with no MP and no cooldown. me.cspin = { step, t, dur, turns, r, every, tick, dmg, el, dir }; g.dvc =
        { step (the last move begun), win (the beat left to press after it), q (a kept press) } */
-    /* v692 SK: SKYBREAKER takes the place of the double spin and the final smash (the user's Assassin combat sheet). The dive, its landing blow and its one side spin stay as they were; what comes after is earned by the
-       rank of whoever dives (skyMax: hers in her job, a pet's from its stage), each step by a press of its own on the same button: from 0.14 s before a blow lands to 0.24 s after it, one kept at a time (the dive's own press buys
-       nothing). III, IV: slide through, slide back; V: a somersault into a smash too. D = the dive's whole budget on one foe (its landing 1.0 and three turns of 0.1 of the Strong's base): 0.30, 0.35 and 0.85 of it, so 1.65 D or 2.5 D in all.
-       g.dvc = { n (steps earned), step (steps begun), tc (when the last blow lands), q (one press kept) }; me.jump { kind: 'slide' | 'dfin' } moves it */
-    const JCB = { s1: { turns: 1, dur: 0.42, r: 2.5, every: 0.14, k: 0.1, kb: 2 }, fin: { rise: 2.1, up: 0.36, hang: 0.07, fall: 0.20, r: 2.4, k: 0.85 * 1.3, reach: 1.2 } }, SKY = { pre: 0.14, post: 0.24, lead: [0, 0.20, 0.27], len: 1.65, k: [0, 0.30 * 1.3, 0.35 * 1.3], w: 0.95 };
+    /* v693 SK: the user: the spins and the final smash stay as they always were, and SKYBREAKER is chained on top of them. So: DIVE and its side spin, DOUBLE SPIN, FINAL SMASH (whoever dives, whatever the rank), then what the rank of
+       the one who dives has earned (skyMax: hers in her job, a pet's from its stage): III, IV: SLIDE and SLIDE BACK; V: SKYBREAKER too. One press each on the same button, kept as before (two at most, and 0.8 s to press after a move).
+       D = the dive's whole budget on one foe (1.3 of the Strong's base): the slides 0.30 and 0.35 of it, the last smash 0.85.
+       g.dvc = { step (the last move begun: 1 the dive's spin, 2 double spin, 3 final smash, 4 slide, 5 slide back, 6 skybreaker), n (the last one earned), win, q, at, u } */
+    const JCB = { win: 0.8, s1: { turns: 1, dur: 0.42, r: 2.5, every: 0.14, k: 0.1, kb: 2 }, s2: { turns: 2, dur: 0.8, r: 3.1, every: 0.1, k: 0.07, kb: 3 }, fin: { rise: 1.7, up: 0.24, hang: 0.07, fall: 0.13, r: 3.0, k: 1.2, reach: 1.4 } }, SKY = { fin: { rise: 2.1, up: 0.36, hang: 0.07, fall: 0.20, r: 2.4, k: 0.85 * 1.3, reach: 1.2 }, lead: [0, 0.20, 0.27], len: 1.65, k: [0, 0.30 * 1.3, 0.35 * 1.3], w: 0.95 };
     const ownRank = () => (P.hero ? HERO.rank() : [1, 1, 1, 2, 3, 3, 4, 5][P.stage | 0] || 1) /* (a pet's: Junior II, Adept and Guardian III, Mythic IV, Celestial V) */, skyMax = () => { const r = ownRank(); return r >= 5 ? 3 : r >= 3 ? 2 : 0; };
-    const comboOK = () => !!(g.dvc && g.dvc.step < g.dvc.n && !me.dead && !g.won && !me.ride && !me.swIn && !g.exitIn && !vehOn() && !g.trialLock && !me.dodge && !me.dash && !me.leap && (!me.jump || me.jump.kind === 'dive' || me.jump.kind === 'slide'));
-    const comboOpen = () => !!(g.dvc && !g.dvc.q && g.t >= g.dvc.tc - SKY.pre && g.t <= g.dvc.tc + SKY.post);
-    const comboBusy = () => !!(me.jump && (me.jump.kind === 'dive' || me.jump.kind === 'dfin' || (me.jump.kind === 'slide' && !me.jump.hit)));
-    function comboPress() { if (comboOK() && comboOpen()) g.dvc.q = true; }
-    function comboNext() { const D = g.dvc; D.q = false; D.step++; if (D.step < 3) slideStart(D.step); else finStart(); }
-    function spinTail() { const C = me.cspin; if (!C) return; me.cspin = null; for (let t = C.t + Math.max(0, C.tick); t < C.dur; t += C.every) after(t - C.t, () => { if (!me.dead) hitArea(me.x, me.y, C.r, C.dmg, { el: C.el, src: 'strong', kb: C.kb }); }); }   /* (the dive's own turn is not lost to a quick press: its blows still fall) */
+    const comboOK = () => !!(g.dvc && g.dvc.step < g.dvc.n && !me.dead && !g.won && !me.ride && !me.swIn && !g.exitIn && !vehOn() && !g.trialLock && !me.dodge && !me.dash && !me.leap && (!me.jump || me.jump.kind === 'dive' || me.jump.kind === 'dfin' || me.jump.kind === 'slide'));
+    const comboBusy = () => !!(me.cspin || (me.jump && (me.jump.kind === 'dive' || me.jump.kind === 'dfin' || (me.jump.kind === 'slide' && !me.jump.hit))));
+    function comboPress() { if (!comboOK()) return; if (comboBusy()) { g.dvc.q = Math.min(2, (g.dvc.q | 0) + 1); return; } comboNext(); }   /* (up to two presses kept) */
+    function comboNext() { const D = g.dvc; if (!D) return; if (D.step === 1) cspinStart(2); else if (D.step === 2) finStart(); else if (D.step === 3) slideStart(1); else if (D.step === 4) slideStart(2); else if (D.step === 5) finStart(true); }
     function slideStart(step) {
-      spinTail(); const el = AB.el, base = ST.atk * (KIT.strong ? KIT.strong.mult : 1), I = g.dvc.at || (g.dvc.at = [me.x, me.y]); let ux, uy;
+      const el = AB.el, base = ST.atk * (KIT.strong ? KIT.strong.mult : 1), I = step === 1 ? (g.dvc.at = [me.x, me.y]) : g.dvc.at; g.dvc.step = 3 + step; g.dvc.win = JCB.win; let ux, uy;
       if (step === 1) { let dx = mxIn, dy = myIn; if (!dx && !dy) { const t = nearestMon(me.x, me.y, 3.4); if (t) { dx = t.x - me.x; dy = t.y - me.y; } } if (hyp(dx, dy) < 0.12) { dx = me.face || 1; dy = 0; } const d = hyp(dx, dy); ux = dx / d; uy = dy / d; } else { const sg = me.face < 0 ? 1 : -1, tx = I[0] - g.dvc.u[1] * 0.38 * sg, ty = I[1] + g.dvc.u[0] * 0.38 * sg, d = hyp(tx - me.x, ty - me.y); if (d < 0.3) { ux = -g.dvc.u[0]; uy = -g.dvc.u[1]; } else { ux = (tx - me.x) / d; uy = (ty - me.y) / d; } }
       g.dvc.u = [ux, uy]; let tx = me.x, ty = me.y; for (let s2 = 0.15; s2 <= SKY.len + 1e-6; s2 += 0.15) { const px = me.x + ux * s2, py = me.y + uy * s2; if (blocked(px, py, me.r, 0)) break; tx = px; ty = py; }
-      const lead = SKY.lead[step]; me.jump = { kind: 'slide', step, t: 0, lead, dur: lead + 0.16, x0: me.x, y0: me.y, x1: tx, y1: ty, ux, uy, z: 0, z0: 0, z1: 0, h: 0, hit: false, dmg: base * SKY.k[step], el, q: null }; g.dvc.tc = g.t + lead; me.vx = me.vy = 0; me.z = 0; g.jLand = 0; g.movedOnce = true; if (Math.abs(ux) > 0.1) me.face = ux > 0 ? 1 : -1;
+      const lead = SKY.lead[step]; me.jump = { kind: 'slide', step, t: 0, lead, dur: lead + 0.16, x0: me.x, y0: me.y, x1: tx, y1: ty, ux, uy, z: 0, z0: 0, z1: 0, h: 0, hit: false, dmg: base * SKY.k[step], el, q: null }; me.vx = me.vy = 0; me.z = 0; g.jLand = 0; g.movedOnce = true; if (Math.abs(ux) > 0.1) me.face = ux > 0 ? 1 : -1;
       JUMP.stats.slides = (JUMP.stats.slides || 0) + 1; if (HEROD) HEROD.sky2(step === 1 ? 'one' : 'two', { x0: me.x, y0: me.y, x1: tx + ux * 0.5, y1: ty + uy * 0.5, a: Math.atan2(uy, ux), e8: e8Of(el), hero: !!P.hero }); else { ring(me.x, me.y, 0.1, 1.2, 0.2, EL(el).color, 0.2); sparks(me.x, me.y, EL(el).color, 8, 5); api.sfx.whoosh(); }
     }
     function slideTick(J, dt) {
@@ -1123,36 +1121,36 @@ GAMES.dungeon = {
         /* v686: (its after-images are laid behind it by drawPet, spinShades: twelve see-through pets piled on the real one made one smear of it) */
         if (C.t >= C.dur) me.cspin = null; }
       const D = g.dvc; if (!D) return;
-      if (me.dead || g.won || me.swIn || me.ride || g.exitIn || me.dodge) { g.dvc = null; if (me.dead || g.won) me.cspin = null; return; }
+      if (me.dead || g.won || me.swIn || me.ride || g.exitIn) { g.dvc = null; me.cspin = null; return; }
       if (comboBusy()) return;
-      if (D.q && D.step < D.n && (!me.jump || me.jump.kind === 'slide')) { comboNext(); return; }
-      if (g.t > D.tc + SKY.post) g.dvc = null;
+      if (D.q > 0 && D.step < D.n) { D.q--; comboNext(); return; }
+      if ((D.win -= dt) <= 0) g.dvc = null;
     }
-    function cspinStart() {
-      const step = 1, S = JCB.s1, el = AB.el, E = EL(el), base = ST.atk * (KIT.strong ? KIT.strong.mult : 1);
+    function cspinStart(step) {
+      const S = step === 1 ? JCB.s1 : JCB.s2, el = AB.el, E = EL(el), base = ST.atk * (KIT.strong ? KIT.strong.mult : 1);
       let dir = me.face < 0 ? -1 : 1; if (mxIn) dir = mxIn < 0 ? -1 : 1;
       me.cspin = { step, t: 0, dur: S.dur, turns: S.turns, r: S.r, every: S.every, tick: 0.02, dmg: base * S.k, kb: S.kb, el, dir, a0: Math.random() * 6.283, lap: -1 };
-      me.spin = null; g.movedOnce = true;   /* (a press made during the dive is kept for the double spin) */
+      g.dvc = { step, n: 3 + skyMax(), win: JCB.win, q: g.dvc ? g.dvc.q | 0 : 0 }; me.spin = null; g.movedOnce = true;   /* (a press made during the dive is kept for the double spin) */
       JUMP.stats.lastSpin = { step, r: S.r, dmg: base * S.k, t: g.t };
       if (WEAP) { try { WEAP.move('spin', { step, dur: S.dur, turns: S.turns, r: S.r, dir, S: lastRepS || ST.atk, el: KIT.normal.el }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
       if (step === 2) { ring(me.x, me.y + 0.04, 0.4, S.r * 1.1, 0.4, E.color, 0.3); part({ kind: 'glow', x: me.x, y: me.y, vx: 0, vy: 0, life: 0.3, max: 0.3, size: S.r, color: E.color }); if (!reduceMotion) shake(4, 0.12);
         if (api.sfx.note) { api.sfx.note(523, 0.08, 'triangle', 0.09, 784); api.sfx.note(196, 0.2, 'sawtooth', 0.05, 98, 0.04); } }
     }
-    function finStart() {
-      spinTail(); let dx = mxIn, dy = myIn, reach = JCB.fin.reach;
+    function finStart(sky) {
+      const F = sky ? SKY.fin : JCB.fin; me.cspin = null; let dx = mxIn, dy = myIn, reach = F.reach;
       if (!dx && !dy) { const t = nearestMon(me.x, me.y, 4); if (t) { dx = t.x - me.x; dy = t.y - me.y; reach = Math.min(reach, Math.max(0, hyp(dx, dy) - 0.3)); } else { dx = me.face || 1; dy = 0; reach = 0.6; } }
       const d = hyp(dx, dy) || 1, ux = dx / d, uy = dy / d; let tx = me.x, ty = me.y;
       for (let s2 = 0.2; s2 <= reach + 1e-6; s2 += 0.2) { const px = me.x + ux * s2, py = me.y + uy * s2; if (blocked(px, py, me.r, 0)) break; tx = px; ty = py; }
-      const F = JCB.fin; me.jump = { kind: 'dfin', t: 0, up: F.up, hang: F.hang, dur: F.up + F.hang + F.fall, z0: 0, z: 0, z1: 0, h: 0, x0: me.x, y0: me.y, x1: tx, y1: ty, ux, uy, dir: ux < 0 ? -1 : 1, q: null };
+      me.jump = { kind: 'dfin', sky: !!sky, t: 0, up: F.up, hang: F.hang, dur: F.up + F.hang + F.fall, z0: 0, z: 0, z1: 0, h: 0, x0: me.x, y0: me.y, x1: tx, y1: ty, ux, uy, dir: ux < 0 ? -1 : 1, q: null };
       if (Math.abs(ux) > 0.1) me.face = ux > 0 ? 1 : -1;
-      g.dvc.tc = g.t + F.up + F.hang + F.fall; me.vx = me.vy = 0; me.hopLean = 0; me.hopSq = 0;
+      Object.assign(g.dvc, { step: sky ? 6 : 3, win: JCB.win }); me.vx = me.vy = 0; me.hopLean = 0; me.hopSq = 0;
       if (WEAP) { try { WEAP.move('fin', { up: F.up, hang: F.hang, dur: F.up + F.hang + F.fall, ux, uy, S: lastRepS || ST.atk, el: KIT.normal.el }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
-      if (HEROD) { HEROD.sky2('up', { x: me.x, y: me.y, dur: F.up + F.hang + F.fall, e8: e8Of(AB.el), hero: !!P.hero, at: () => [me.x, me.y, me.z || 0] }); return; }
+      if (HEROD && sky) { HEROD.sky2('up', { x: me.x, y: me.y, dur: F.up + F.hang + F.fall, e8: e8Of(AB.el), hero: !!P.hero, at: () => [me.x, me.y, me.z || 0] }); return; }
       const E = EL(AB.el); ring(me.x, me.y + 0.04, 0.2, 1.2, 0.2, E.color, 0.2); sparks(me.x, me.y, E.color, jLow() ? 4 : 10, 4);
       if (api.sfx.note) { api.sfx.note(392, 0.06, 'triangle', 0.1, 784); api.sfx.note(587, 0.1, 'triangle', 0.08, 1175, 0.06); } if (api.sfx.whoosh) api.sfx.whoosh();
     }
     function finTick(J, dt) {
-      const F = JCB.fin;
+      const F = J.sky ? SKY.fin : JCB.fin;
       if (J.t < J.up) { const k = J.t / J.up; J.z = F.rise * Math.sin(k * Math.PI / 2); me.hopSq = -0.3 * (1 - k); me.x = lerp(J.x0, J.x1, k * 0.35); me.y = lerp(J.y0, J.y1, k * 0.35); }
       else if (J.t < J.up + J.hang) { J.z = F.rise; me.hopSq = 0.35; }
       else { const v = clamp((J.t - J.up - J.hang) / F.fall, 0, 1), e = v * v; J.z = F.rise * (1 - e); me.x = lerp(J.x0, J.x1, 0.35 + 0.65 * e); me.y = lerp(J.y0, J.y1, 0.35 + 0.65 * e); me.hopSq = -0.3 - 0.3 * v;
@@ -1160,16 +1158,16 @@ GAMES.dungeon = {
       me.hopLean = 0; me.z = J.z; me.vx = me.vy = 0; if (J.t >= J.dur) finLand(J);
     }
     function finLand(J) {
-      me.jump = null; me.z = 0; me.x = J.x1; me.y = J.y1; g.dvc = null;
-      if (FR && FR.land(J)) return;   /* AF H4 */
+      me.jump = null; me.z = 0; me.x = J.x1; me.y = J.y1; if (J.sky || !g.dvc || g.dvc.step >= g.dvc.n) g.dvc = null;
+      if (FR && FR.land(J)) { g.dvc = null; return; }   /* AF H4 */
       if (blocked(me.x, me.y, me.r, 0)) unstick(me);
-      const F = JCB.fin, el = AB.el, E = EL(el), base = ST.atk * (KIT.strong ? KIT.strong.mult : 1), dmg = base * F.k, R = F.r, x = me.x, y = me.y, low = jLow(), rm = !!reduceMotion;
+      const F = J.sky ? SKY.fin : JCB.fin, el = AB.el, E = EL(el), base = ST.atk * (KIT.strong ? KIT.strong.mult : 1), dmg = base * F.k, R = F.r, x = me.x, y = me.y, low = jLow(), rm = !!reduceMotion;
       const n = hitArea(x, y, R, dmg, { el, src: 'strong', stun: 0.6, kb: 5 });
       if (RES) RES.areaHit(x, y, R, 0, { el, src: 'ult', react: true });
       if (WEAP) { try { WEAP.land('fin', { x, y, r: R }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
       JUMP.stats.lastFin = { x, y, r: R, dmg, el, hits: n, t: g.t };
       g.jLand = 0.22; me.hopSq = 0.95;
-      if (HEROD) { HEROD.sky2('smash', { x, y, r: R, e8: e8Of(el), hero: !!P.hero }); if (J.q && !me.dead) { g.jLand = 0; me.hopSq = 0; if (J.q === 'ult') useUlt(); else useStrong(J.q); } return; }
+      if (HEROD && J.sky) { HEROD.sky2('smash', { x, y, r: R, e8: e8Of(el), hero: !!P.hero }); if (J.q && !me.dead) { g.dvc = null; g.jLand = 0; me.hopSq = 0; if (J.q === 'ult') useUlt(); else useStrong(J.q); } return; }
       ring(x, y + 0.04, 0.2, R, 0.42, E.color, 0.5); ring(x, y + 0.04, 0.5, R * 0.7, 0.26, '#FFFFFF', 0.2); ring(x, y + 0.04, 0.3, R * 1.5, 0.7, E.color, 0.16); if (!low) ring(x, y + 0.04, 0.2, R * 1.9, 0.9, E.color, 0.08);
       part({ kind: 'glow', x, y, vx: 0, vy: 0, life: 0.5, max: 0.5, size: R * 1.3, color: E.color }); part({ kind: 'glow', x, y, vx: 0, vy: 0, life: 0.16, max: 0.16, size: R * 0.5, color: E.core || '#FFFFFF' });
       const ns = low ? 10 : 24; for (let i = 0; i < ns; i++) { const a = i / ns * 6.283, v = 6 + Math.random() * 3; part({ kind: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.65, life: 0.45, max: 0.45, size: 3.4, color: i % 2 ? E.color : '#FFFFFF' }); }
@@ -1178,7 +1176,7 @@ GAMES.dungeon = {
       if (!rm) { shake(11, 0.28); flash(0.1, E.color); }
       if (n) hitstop(0.07);
       api.sfx.crash(); if (api.sfx.note) { api.sfx.note(73, 0.3, 'sine', 0.26, 37); api.sfx.note(220, 0.35, 'sawtooth', 0.05, 110, 0.05); api.sfx.note(660, 0.3, 'triangle', 0.05, 1320, 0.1); }
-      if (J.q && !me.dead) { g.jLand = 0; me.hopSq = 0; if (J.q === 'ult') useUlt(); else useStrong(J.q); }
+      if (J.q && !me.dead) { g.dvc = null; g.jLand = 0; me.hopSq = 0; if (J.q === 'ult') useUlt(); else useStrong(J.q); }
     }
     /* the boarding leap (JUMP.leap): from where the pet is (mid-hop too) onto (x, y), ending at height o.z1; o.done() on touch-down */
     function jumpLeap(x, y, o) {
@@ -3483,15 +3481,14 @@ GAMES.dungeon = {
       else {
       btnSs().forEach((b, i) => { const ab = KIT[b.k], cd = g[CDK[b.k]]; drawBtn(b, ab, cd, ab.cd, me.mp >= ab.cost && cd <= 0, false, SSL.length > 1 ? i + 1 : 0); });
       drawBtn(uB, KIT.ult, g.cdU, KIT.ult.cd, me.mp >= KIT.ult.cost && g.cdU <= 0, true); drawLimit(c, uB); }
-      const DVN = diveOK() ? 1 : comboOK() ? g.dvc.step + 2 : 0;   /* v527 DC: DIVE BOMB, then DOUBLE SPIN, then FINAL SMASH */
+      const DVN = diveOK() ? 1 : comboOK() ? g.dvc.step + 1 : 0;   /* v527 DC: DIVE BOMB, then DOUBLE SPIN, then FINAL SMASH; v693: then SLIDE, SLIDE BACK, SKYBREAKER */
       if (DVN) { const col = EL(AB.el).color, now = g.t, rm = !!reduceMotion, low = jLow();   /* v526 DB: up in a double jump the button is the DIVE BOMB, lit in the pet's element */
         if (DBS.on !== DVN) { DBS.on = DVN; DBS.t0 = now; } const tIn = now - DBS.t0, sc = !rm && tIn < 0.3 ? 1 + 0.24 * Math.sin(tIn / 0.3 * Math.PI) : 1;
         c.save(); const br = rm || low ? 0.8 : 0.62 + 0.38 * Math.sin(now * 6), s = dB.r * 2.7 * sc; c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.62 * br; blitSized(c, glowSprite(col), dB.x - s, dB.y - s, s * 2, s * 2);
         if (!rm && !low) for (let i = 0; i < 3; i++) { const a = -now * 3.6 + i * 2.094, rr = dB.r * sc + 6, ss = 5.5; c.globalAlpha = 0.9; blitSized(c, glowSprite('#FFFFFF'), dB.x + Math.cos(a) * rr - ss, dB.y + Math.sin(a) * rr - ss, ss * 2, ss * 2); }
         c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; if (sc !== 1) { c.translate(dB.x, dB.y); c.scale(sc, sc); c.translate(-dB.x, -dB.y); }
-        SLEEK.btn(c, dB, { slot: 'dv' + DVN, col, ready: true, cd: 0, cdMax: 1, glyph: DVN === 1 ? 'dive' : DVN < 4 ? 'dodge' : 'smash', noText: true, pulse: true }); c.restore();
-        if (DVN > 1 && comboOpen()) { c.save(); c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.lineCap = c.lineJoin = 'round'; for (let i = 0; i < 2; i++) { c.globalAlpha = 0.95 - i * 0.4; c.beginPath(); c.moveTo(dB.x - 8, dB.y - dB.r - 5 - i * 7); c.lineTo(dB.x, dB.y - dB.r - 12 - i * 7); c.lineTo(dB.x + 8, dB.y - dB.r - 5 - i * 7); c.stroke(); } c.restore(); }   /* v692: a press counts now */
-        SLEEK.label(c, [[['', 'DIVE BOMB', 'SLIDE', 'SLIDE BACK', 'SKYBREAKER'][DVN], col]], dB.x, dB.y + dB.r + 9, { size: 10.5, weight: 800 }); }
+        SLEEK.btn(c, dB, { slot: 'dv' + DVN, col, ready: true, cd: 0, cdMax: 1, glyph: DVN === 1 ? 'dive' : DVN === 3 || DVN === 6 ? 'smash' : 'dodge', noText: true, pulse: true }); c.restore();
+        SLEEK.label(c, [[['', 'DIVE BOMB', 'DOUBLE SPIN', 'FINAL SMASH', 'SLIDE', 'SLIDE BACK', 'SKYBREAKER'][DVN], col]], dB.x, dB.y + dB.r + 9, { size: 10.5, weight: 800 }); }
       else { DBS.on = 0; const ready = g.dodgeCd <= 0 && !me.dodge;   /* v483 UB: sleek, GPU-drawn (SLEEK, 20b4) */
         SLEEK.btn(c, dB, { slot: 'd', col: '#7FD3F2', ready, cd: g.dodgeCd, cdMax: 0.85 * (g.dodgeK || 1), glyph: 'dodge', noText: true });
         SLEEK.label(c, [['DODGE', '#D8F3FF']], dB.x, dB.y + dB.r + 9); }
