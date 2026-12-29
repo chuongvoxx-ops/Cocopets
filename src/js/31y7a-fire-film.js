@@ -10,10 +10,12 @@ var FIRE_FILM = (() => {
   let st8 = 0, last = 0, timer = null; const now = () => performance.now();
   const load = S => new Promise((yes, no) => { const im = new Image(); im.onload = () => { try { const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0); S.cv = cv; yes(); } catch (e) { no(e); } }; im.onerror = no; im.src = S.src; });
   function free() { for (const S of [B, J]) if (S.cv) { S.cv.width = S.cv.height = 1; S.cv = null; } st8 = 0; }
-  function warm() { last = now(); if (st8) return; st8 = 1; Promise.all([load(B), load(J)]).then(() => { st8 = 2; if (!timer) timer = setInterval(() => { if (now() - last > 45000) { clearInterval(timer); timer = null; free(); } }, 9000); }, () => { st8 = 3; }); }
+  function warm() { last = now(); if (st8 === 9) st8 = 0; if (st8) return; st8 = 1; Promise.all([load(B), load(J)]).then(() => { st8 = 2; if (!timer) timer = setInterval(() => { if (now() - last > 45000) { clearInterval(timer); timer = null; free(); } }, 9000); }, () => { st8 = 3; }); }
   /* one moment of a film: the frame, and the next one over it as far as time has gone toward it */
   function cell(c, S, i, k, al, x, y, w, h) { const put = (j, a) => { if (a < 0.01) return; c.globalAlpha = a; c.drawImage(S.cv, (j % S.c) * S.w + 0.5, Math.floor(j / S.c) * S.h + 0.5, S.w - 1, S.h - 1, x, y, w, h); }; put(i, al); put(S === J ? (i + 1) % S.n : Math.min(S.n - 1, i + 1), al * k); }
-  return { warm, free, get ok() { return st8 === 2; },
+  /* v703: the two sheets for whoever makes something else of them (HFX: textures); done(): no longer needed here */
+  let lent = 0; const sheets = () => { lent++; const give = () => ({ B: B.cv, J: J.cv, done() { if (--lent <= 0) { lent = 0; if (st8 === 9) free(); } } }); if (st8 === 2) return Promise.resolve(give()); const was = st8; return Promise.all([B.cv ? 0 : load(B), J.cv ? 0 : load(J)]).then(() => { if (was !== 1 && st8 !== 2) st8 = 9; return give(); }); };
+  return { sheets, warm, free, get ok() { return st8 === 2; },
     burst(c, x, y, w, u, o) { if (st8 !== 2 || u < 0 || u >= 1) return false; last = now(); o = o || {}; const f = u * (B.use - 1), i = Math.floor(f), h = w * B.h / B.w; c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); if (o.flip) c.scale(-1, 1); const oy = o.mid ? 0.62 : B.gy; cell(c, B, i, i < 11 ? 0 : f - i /* (it still grows fast: two moments at once would show two edges) */, o.al == null ? 1 : o.al, -w / 2, -h * oy, w, h); c.restore(); return true; },
     jet(c, x, y, len, a, t, o) { if (st8 !== 2) return false; last = now(); o = o || {}; const f = ((t * 30 + (o.sd || 0) * 5.3) % J.n + J.n) % J.n, i = Math.floor(f), w = len * J.w / J.h * (o.k || 1); c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2); if (o.flip) c.scale(-1, 1); cell(c, J, i, f - i, o.al == null ? 1 : o.al, -w / 2, -len, w, len); c.restore(); return true; } };
 })();

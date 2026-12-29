@@ -438,8 +438,8 @@ function drawPetFull(c, X, Ybase, h, o) {
   if (((o.sprites || arc.sprites) || {}).hero || (o.form && o.form.hero)) { HERO.full(c, X, Ybase, h, o); return; }   /* v682 HERO (31y3) */
   const S = o.sprites || arc.sprites, PF = o.form || (S && S.form) || curForm(), t = o.t || 0, unit = o.unit || h / 1.02, T = o.tile || unit;
   const LGc = PF.x && PF.x.gold && PF.stage >= 7 && PF.x.leg ? PF.x.leg : null, fl = o.float === false ? 0 : petFloatOf(PF, unit, t), z = o.z || 0;
-  const CK = LGc && o.circle !== false ? petCircleK(PF.seed != null ? PF.seed : PF, t, !!o.moving, !!(o.ult || (o.pose && o.pose.ult))) : null;   // v478f
-  if (LGc && o.circle !== false && CK.v > 0.01) {
+  const CK = LGc && o.circle !== false && o.part !== 'body' ? petCircleK(PF.seed != null ? PF.seed : PF, t, !!o.moving, !!(o.ult || (o.pose && o.pose.ult))) : null;   // v478f
+  if (LGc && o.circle !== false && CK && CK.v > 0.01) {
     // (or its ring: smooth light, spiked metal or its element, turning faster; drawn from pictures made once)
     // v478f: shown as much as CK.v (eased), springing in for an Ult (CK.pop: from small, turning on, with a flash of its glow)
     const cv2 = CK.v * CK.v * (3 - 2 * CK.v), pp = CK.pop, pz = 1 - 0.55 * pp * pp * (1 + 1.6 * (1 - pp)) + 0.08 * Math.sin((1 - pp) * Math.PI) * (pp > 0 ? 1 : 0);
@@ -454,12 +454,12 @@ function drawPetFull(c, X, Ybase, h, o) {
       c.rotate(-t * 6.283 / 16 * sp2 - pp * pp * 5); c.drawImage(B, -R2, -R2, R2 * 2, R2 * 2); c.restore(); }
   }
   // a soft contact shadow that lifts with jumps, and the pet's element glowing faintly on the ground beneath it
-  if (o.shadow !== false) petShadow(c, X, Ybase, h, o, Math.min(1, Math.max(0, z + fl) / (T * 1.2)));   /* v662 (it was a hard-edged oval) */
+  if (o.shadow !== false && o.part !== 'body') petShadow(c, X, Ybase, h, o, Math.min(1, Math.max(0, z + fl) / (T * 1.2)));   /* v662 (it was a hard-edged oval) */
   const EC = o.el && typeof E8 !== 'undefined' && E8[o.el] ? E8[o.el].color : null;
-  if (EC && o.glow !== false) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.14 + 0.05 * Math.sin(t * 3); blitSized(c, glowSprite(EC), X - unit * 0.9, Ybase - unit * 0.4, unit * 1.8, unit * 0.8); c.restore(); }
+  if (EC && o.glow !== false && o.part !== 'body') { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.14 + 0.05 * Math.sin(t * 3); blitSized(c, glowSprite(EC), X - unit * 0.9, Ybase - unit * 0.4, unit * 1.8, unit * 0.8); c.restore(); }
   const moving = !!o.moving, walk = o.walk || 0, bob = moving ? Math.abs(Math.sin(walk)) * T * 0.06 : 0, Y = Ybase - z - bob - fl;
-  if (o.pre) o.pre(c, { X, Y, z, fl, bob });
-  if (o.body === false) return;
+  if (o.pre && o.part !== 'body') o.pre(c, { X, Y, z, fl, bob });
+  if (o.body === false || o.part === 'ground') return;
   let sx = o.sx || 1, sy = o.sy || 1, sq = 0;   // (v602 sq: the squash this frame, for a worn wrap's sides)
   // stepping squashes it a little with each footfall; standing, it breathes
   if (o.breathe !== false && !(o.pose && o.pose.hang > 0.01) /* v492 PH: (hanging from a grip: held still, so the paws stay on it) */) { if (moving) { const s2 = Math.sin(walk * 2) * 0.06; sx *= 1 + s2; sy *= 1 - s2; sq = -s2; } else { const br = Math.sin(t * 2.4) * 0.025; sx *= 1 + br; sy *= 1 - br; sq = -br; } }

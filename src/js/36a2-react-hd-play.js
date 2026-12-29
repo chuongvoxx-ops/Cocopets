@@ -29,6 +29,7 @@ const REACT_HD = (() => {
     marks: () => { const o = {}; for (const k in G.COL) o[k] = P('rxs', 'g' + k, () => G.gem(k), { k: 1.15 }); return o; },
     core: () => ({ c: seq(5, i => P('rxs', 'c' + i, () => G.core(i / 5), { k: 0.85 })) }),
     star: () => ({ s: seq(5, i => P('rxs', 's' + i, () => G.star(i / 5))) }),
+    /* v703: a grove of the same ice, larger, for the dive of an ice pet (20b8) */ grove: () => ({ v: seq(4, i => P('rxi', 'gv' + i, () => G.SPIRE.ice(i + 3), { k: i < 2 ? 2.3 : 1.4 })), b: seq(3, i => P('rxi', 'gb' + i, () => G.bit('ice', i), { k: 2.6 })) }),
     falls: () => ({ i: P('rxs', 'ici', () => G.icicle()), r: seq(2, i => P('rxs', 'rk' + i, () => G.boulder(i))) , h: P('rxs', 'hand', () => G.hand()) }) };
   for (const k of KINDS) DEF['s_' + k] = () => { const n = AN[k] || 2, o = { v: seq(n, i => P('rxs', k + i, () => (AN[k] ? G.SPIRE[k](1, i / n) : G.SPIRE[k](i + 1, 0)))) }; if (k === 'fire') o.fl = seq(4, i => P('rxs', 'fl' + i, () => G.flame(i / 4), { ink: 0, k: 0.8 })); if (G.BITM[k]) o.bit = seq(2, i => P('rxs', 'b_' + k + i, () => G.bit(k, i))); return o; };
   const can = () => W1.__RX_HD !== 0 && held;   /* (what is painted is a 2D picture: it stands when the context is lost) */
@@ -37,7 +38,7 @@ const REACT_HD = (() => {
   function of(n) { if (!can()) return null; const g = want(n); if (!g) return null; if (!g.ok) { for (const p of g.pics) if (!p.fr.length) return null; g.ok = true; } return g.o; }
 
   /* ---- made ahead ---- */
-  const NEED = { any: ['foot', 'marks', 'star', 'ice', 'falls', 's_ice', 's_earth', 's_thorn'], ice: ['ice'], water: ['ice'], dark: ['cage', 's_grave'], earth: ['quake', 's_earth'] };
+  const NEED = { any: ['foot', 'marks', 'star', 'ice', 'falls', 's_ice', 's_earth', 's_thorn'], ice: ['ice', 'grove'], water: ['ice'], dark: ['cage', 's_grave'], earth: ['quake', 's_earth'] };
   let TRY = 0;
   function begin(X2) { if (!X && X2 && X2.g) X = X2; /* v652: only a real game: the loading screen's list hands over { F, TS } */ TRY = 1; if (W1.__RX_HD === 0) return false; try { const a = typeof arc !== 'undefined' ? arc : null, T = X2 && X2.TS ? X2.TS() : 47; PX = cl(T * min(1.5, (a && a.dpr) || 1.5), 40, 72) * (low() ? 0.75 : 1); } catch (e) {} held = AF_ART.hold('react', { own: OWN, ranges: ['react'], cap: 16e6 }); if (!held) S.why = AF_ART.S.why || 'no kit'; return held; }
   /* the land's own colour, for what is thrown out of the ground */

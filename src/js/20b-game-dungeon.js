@@ -742,6 +742,7 @@ GAMES.dungeon = {
       const seen = new Set(); for (const m of mons) { if (m.dead || m.boss) continue; const rpx = m.r * TS * SK(), key = m.type + '|' + Math.round(rpx) + '|' + m.color; if (seen.has(key)) continue; seen.add(key);
         const nf = (DunArt.NF && DunArt.NF[m.type]) || 4; for (let f = 0; f < nf; f++) for (const fl of [false, true]) jobs.push(() => { try { DunArt.monSprite(m.type, rpx, (f + 0.5) / nf, m.color, typeof m.mode === 'string' ? m.mode : '', fl); } catch (e) {} }); }
       preloadMore(c, jobs, seen);
+      if (typeof HFX !== 'undefined') { jobs.push(() => HFX.want()); for (let i = 0; i < 6; i++) jobs.push(() => { HFX.on(); }); }   /* v703 */
       /* v651: the reactions this party can cause, and the spikes its moves throw (36a2) */ if (self.REACT_HD) try { const els = new Set(), sp = []; for (const m of party) { const ks = m.kit && m.kit.kit || {}, e0 = e8Of(m.kit && m.kit.AB && m.kit.AB.el); els.add(e0); for (const q in ks) { const v = ks[q]; if (!v || typeof v !== 'object') continue; const e = v.el ? e8Of(v.el) : e0; els.add(e); const id = v.key; if (id === 's_spikes') sp.push('s_' + e); if (id === 'thorns') sp.push('s_thorn'); } } for (const j of REACT_HD.jobs([...els], { F, TS: () => TS }, sp)) jobs.push(j); } catch (e) { console.warn('REACT_HD', e); }
       return jobs; }
     /* (v387, Rift 0 loading pass) the rest of what a floor's first minute would otherwise make mid-play, as more of the
@@ -757,7 +758,7 @@ GAMES.dungeon = {
       if (!(F.rift && F.rift.gate)) jobs.push(() => { const K = AN && AN.kit, on = K ? [K.main && K.main.id, K.res && K.res.id] : [], G = { cancer: () => ABADDON_GL, taurus: () => BELIAL_GL, aries: () => SAMAEL_GL, scorpio: () => ASMODEUS_GL, gemini: () => RAZIEL_GL, virgo: () => GABRIEL_GL, aquarius: () => JORM_GL, leo: () => MICH_GL, ophiuchus: () => BAHA_GL };
         for (const id in G) if (!on.includes(id)) try { const m = G[id](); if (m && m.release) m.release(); } catch (e) {} try { if (typeof LEVI_GL !== 'undefined' && LEVI_GL.free && (!on.includes('pisces') || (typeof LEVI_HD !== 'undefined' && LEVI_HD && LEVI_HD.on()))) LEVI_GL.free(); } catch (e) {} });
       /* v647 HD: the Earth skills with new pictures (32a) that anyone in the party wears, made whole behind the loading screen */
-      if (typeof EARTH_HD !== 'undefined' && EARTH_HD) { const W = new Set(typeof window !== 'undefined' && window.__EARTH_WANT || []); for (const m of party) { const K0 = m.kit && m.kit.kit; if (K0) for (const k in K0) if (K0[k] && EARTH_HD.has(K0[k].key)) W.add(K0[k].key); } if (party.some(m => m.p.hero) && party.some(m => !m.p.hero && m.kit && m.kit.kit && m.kit.kit.normal && e8Of(m.kit.kit.normal.el) === 'earth')) W.add('coronation'); /* v701: the earth Encore stands on its crystals (31y8b) */ if (W.size) jobs.push(...EARTH_HD.jobs([...W], { Tz: () => Tz() })); }
+      if (typeof EARTH_HD !== 'undefined' && EARTH_HD) { const W = new Set(typeof window !== 'undefined' && window.__EARTH_WANT || []); for (const m of party) { const K0 = m.kit && m.kit.kit; if (K0) for (const k in K0) if (K0[k] && EARTH_HD.has(K0[k].key)) W.add(K0[k].key); } if (party.some(m => !m.p.hero && m.kit && ((m.kit.kit && m.kit.kit.normal && e8Of(m.kit.kit.normal.el) === 'earth') || (m.kit.AB && e8Of(m.kit.AB.el) === 'earth')))) W.add('coronation'); /* v701: the earth Encore stands on its crystals (31y8b); v703: and so does an earth pet's own dive (20b8) */ if (W.size) jobs.push(...EARTH_HD.jobs([...W], { Tz: () => Tz() })); }
       for (const m of g.reserve || []) { if (m.dead || m.boss) continue; const rpx = m.r * TS * SK(), key = m.type + '|' + Math.round(rpx) + '|' + m.color; if (seen.has(key)) continue; seen.add(key);
         const nf = (DunArt.NF && DunArt.NF[m.type]) || 4; for (let f = 0; f < nf; f++) for (const fl of [false, true]) jobs.push(() => { try { DunArt.monSprite(m.type, rpx, (f + 0.5) / nf, m.color, '', fl); } catch (e) {} }); }
       const pk = new Set(); for (const p of propList) { const key = p.kind + '|' + p.v + '|' + p.biome; if (pk.has(key)) continue; pk.add(key); jobs.push(() => { try { DunWorld.propSprite(p.kind, TS, SK(), p.v, p.biome); } catch (e) {} }); }
@@ -968,6 +969,7 @@ GAMES.dungeon = {
        at its top), with a ring of light kicked off under it and a chime; never a third.
        me.jump = { kind: 'hop' | 'leap', t, dur, h, z, z0, z1, x0, y0, x1, y1, done, q, dbl } */
     const JHOP = { dur: 0.55, h: 1.0, cd: 0, dur2: 0.62, h2: 1.55 };
+    /* v703: the GPU's energy, fire and stone (20b8): can it draw, and in whose colours (a hero's job, a pet's element) */ const hfx = () => typeof HFX !== 'undefined' && HFX && HFX.on(), hfEl = () => (P.hero ? 'hero' : e8Of(AB.el));
     const jLow = () => !!(typeof st !== 'undefined' && st && st.lowFx);
     const jumpAir = () => !!(me.jump && me.jump.z > 0.2);
     const jumpShown = () => !g.trialLock && !(RIFT && RIFT.hud && RIFT.hud());
@@ -1065,14 +1067,14 @@ GAMES.dungeon = {
       if (WEAP) { try { WEAP.move('dive', { dur: JDV.hang + JDV.fall, hang: JDV.hang, ux, uy, S: lastRepS || ST.atk, el: KIT.normal.el }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
       if (Math.abs(ux) > 0.1) me.face = ux > 0 ? 1 : -1;
       me.vx = me.vy = 0; g.movedOnce = true; JUMP.stats.dives = (JUMP.stats.dives || 0) + 1; g.dvc = { step: 1, n: 3 + skyMax(), win: JCB.win, q: 0 };
-      const E = EL(AB.el); sparks(me.x, me.y - z0 * 0.85, E.color, jLow() ? 4 : 10, 3.5); ring(me.x, me.y - z0 * 0.85, 0.1, 0.7, 0.18, E.color, 0.2);
+      const E = EL(AB.el), JH = me.jump; if (hfx()) HFX.comet({ at: () => (me.jump === JH ? (JH.hp = [me.x, me.y, me.z || 0]) : JH.hp), life: JDV.hang + JDV.fall, from: JDV.hang * 0.7 / (JDV.hang + JDV.fall), lean: -ux * 0.9, s: 1, el: hfEl() }); else { sparks(me.x, me.y - z0 * 0.85, E.color, jLow() ? 4 : 10, 3.5); ring(me.x, me.y - z0 * 0.85, 0.1, 0.7, 0.18, E.color, 0.2); }
       if (api.sfx.note) { api.sfx.note(784, 0.05, 'triangle', 0.1, 392); api.sfx.note(147, 0.18, 'sawtooth', 0.06, 62, 0.05); } if (api.sfx.whoosh) api.sfx.whoosh();
       return true;
     }
     function diveTick(J, dt) {
       if (J.t < J.hang) { const k = J.t / J.hang; J.z = J.z0 + 0.18 * Math.sin(k * Math.PI / 2); me.hopSq = 0.38 * Math.sin(k * Math.PI / 2); me.hopLean = -0.35 * (J.ux >= 0 ? 1 : -1) * k; }
       else { const v = clamp((J.t - J.hang) / (J.dur - J.hang), 0, 1), e = v * v; me.x = lerp(J.x0, J.x1, e); me.y = lerp(J.y0, J.y1, e); J.z = (J.z0 + 0.18) * (1 - e); me.hopSq = -0.25 - 0.3 * v; me.hopLean = 0.9 * (J.ux >= 0 ? 1 : -1);
-        if (!jLow() && Math.random() < 0.7) { const E = EL(AB.el); part({ kind: 'spark', x: me.x, y: me.y - J.z * 0.85, vx: -J.ux * 3 + (Math.random() - 0.5) * 2, vy: -J.uy * 3 - 2.5, life: 0.28, max: 0.28, size: 3, color: E.color }); } }
+        if (!jLow() && Math.random() < 0.7 && !hfx()) { const E = EL(AB.el); part({ kind: 'spark', x: me.x, y: me.y - J.z * 0.85, vx: -J.ux * 3 + (Math.random() - 0.5) * 2, vy: -J.uy * 3 - 2.5, life: 0.28, max: 0.28, size: 3, color: E.color }); } }
       me.z = J.z; me.vx = me.vy = 0; if (J.t >= J.dur) diveLand(J);
     }
     function diveLand(J) {
@@ -1086,10 +1088,11 @@ GAMES.dungeon = {
       cspinStart(1);   /* v527 DC: then the wide side spin (was the whirl's flip) */
       JUMP.stats.lastDive = { x, y, r: R, dmg, spin: base * JCB.s1.k, el, hits: n, t: g.t };
       g.jLand = 0.2; me.hopSq = 0.8;
+      if (!(hfx() && HFX.slam({ x, y, r: R, s: 1, el: hfEl() }))) {   /* v703: drawn on the GPU (20b8); below, what there was */
       ring(x, y + 0.04, 0.2, R, 0.36, E.color, 0.4); ring(x, y + 0.04, 0.5, R * 0.75, 0.24, '#FFFFFF', 0.16); if (!low) ring(x, y + 0.04, 0.3, R * 1.35, 0.55, E.color, 0.14);
       part({ kind: 'glow', x, y, vx: 0, vy: 0, life: 0.4, max: 0.4, size: R * 1.2, color: E.color }); part({ kind: 'glow', x, y, vx: 0, vy: 0, life: 0.14, max: 0.14, size: R * 0.4, color: E.core || '#FFFFFF' });
       const ns = low ? 8 : 18; for (let i = 0; i < ns; i++) { const a = i / ns * 6.283, v = 5 + Math.random() * 2; part({ kind: 'spark', x: x + Math.cos(a) * 0.4, y: y + Math.sin(a) * 0.25, vx: Math.cos(a + 1.2) * v, vy: Math.sin(a + 1.2) * v * 0.6, life: 0.4, max: 0.4, size: 3, color: i % 2 ? E.color : '#FFFFFF' }); }   /* (a pinwheel thrown off as it starts to spin) */
-      const nd = low ? 4 : 10; for (let i = 0; i < nd; i++) { const a = Math.random() * 6.283; part({ kind: 'shard', x, y, vx: Math.cos(a) * 4, vy: Math.sin(a) * 4 - 2, g: 10, life: 0.5, max: 0.5, size: 4, rot: a, vr: 10, color: i % 3 ? PB.top : E.color }); }
+      const nd = low ? 4 : 10; for (let i = 0; i < nd; i++) { const a = Math.random() * 6.283; part({ kind: 'shard', x, y, vx: Math.cos(a) * 4, vy: Math.sin(a) * 4 - 2, g: 10, life: 0.5, max: 0.5, size: 4, rot: a, vr: 10, color: i % 3 ? PB.top : E.color }); } }
       light(x, y, R * 2.8, 0.5);
       if (!rm) { shake(8, 0.22); flash(0.08, E.color); }
       if (n) hitstop(0.05);
@@ -1121,7 +1124,7 @@ GAMES.dungeon = {
       if (step === 1) { let dx = mxIn, dy = myIn; if (!dx && !dy) { const t = nearestMon(me.x, me.y, 3.4); if (t) { dx = t.x - me.x; dy = t.y - me.y; } } if (hyp(dx, dy) < 0.12) { dx = me.face || 1; dy = 0; } const d = hyp(dx, dy); ux = dx / d; uy = dy / d; } else { const sg = me.face < 0 ? 1 : -1, tx = I[0] - g.dvc.u[1] * 0.38 * sg, ty = I[1] + g.dvc.u[0] * 0.38 * sg, d = hyp(tx - me.x, ty - me.y); if (d < 0.3) { ux = -g.dvc.u[0]; uy = -g.dvc.u[1]; } else { ux = (tx - me.x) / d; uy = (ty - me.y) / d; } }
       g.dvc.u = [ux, uy]; let tx = me.x, ty = me.y; for (let s2 = 0.15; s2 <= SKY.len + 1e-6; s2 += 0.15) { const px = me.x + ux * s2, py = me.y + uy * s2; if (blocked(px, py, me.r, 0)) break; tx = px; ty = py; }
       const lead = SKY.lead[step]; me.jump = { kind: 'slide', step, t: 0, lead, dur: lead + 0.16, x0: me.x, y0: me.y, x1: tx, y1: ty, ux, uy, z: 0, z0: 0, z1: 0, h: 0, hit: false, dmg: base * SKY.k[step], el, q: null }; me.vx = me.vy = 0; me.z = 0; g.jLand = 0; g.movedOnce = true; if (Math.abs(ux) > 0.1) me.face = ux > 0 ? 1 : -1;
-      JUMP.stats.slides = (JUMP.stats.slides || 0) + 1; if (HEROD) HEROD.sky2(step === 1 ? 'one' : 'two', { x0: me.x, y0: me.y, x1: tx + ux * 0.5, y1: ty + uy * 0.5, a: Math.atan2(uy, ux), e8: e8Of(el), hero: !!P.hero }); else { ring(me.x, me.y, 0.1, 1.2, 0.2, EL(el).color, 0.2); sparks(me.x, me.y, EL(el).color, 8, 5); api.sfx.whoosh(); }
+      JUMP.stats.slides = (JUMP.stats.slides || 0) + 1; if (hfx()) HFX.dash({ step, x0: me.x, y0: me.y, x1: tx + ux * 0.5, y1: ty + uy * 0.5, wait: 0.03, el: hfEl() }); if (HEROD) HEROD.sky2(step === 1 ? 'one' : 'two', { x0: me.x, y0: me.y, x1: tx + ux * 0.5, y1: ty + uy * 0.5, a: Math.atan2(uy, ux), e8: e8Of(el), hero: !!P.hero }); else { if (!hfx()) { ring(me.x, me.y, 0.1, 1.2, 0.2, EL(el).color, 0.2); sparks(me.x, me.y, EL(el).color, 8, 5); } api.sfx.whoosh(); }
     }
     function slideTick(J, dt) {
       const u = clamp(J.t / J.lead, 0, 1), e = 1 - (1 - u) * (1 - u), dir = J.ux >= 0 ? 1 : -1; me.x = lerp(J.x0, J.x1, e); me.y = lerp(J.y0, J.y1, e); me.vx = me.vy = 0; me.z = 0; const k = Math.sin(Math.min(1, J.t / J.dur) * Math.PI);
@@ -1132,8 +1135,8 @@ GAMES.dungeon = {
     function comboTick(dt) {
       if (me.cspin) { const C = me.cspin, E = EL(C.el), low = jLow(); C.t += dt; C.tick -= dt;
         if (C.tick <= 0 && C.t < C.dur) { C.tick = C.every; hitArea(me.x, me.y, C.r, C.dmg, { el: C.el, src: 'strong', kb: C.kb });
-          const ns = low ? 3 : 7; for (let i = 0; i < ns; i++) { const aa = C.a0 + C.dir * C.t / C.dur * C.turns * 6.283 + i * 0.35 * C.dir, rr = C.r * (0.55 + 0.4 * Math.random()); part({ kind: 'spark', x: me.x + Math.cos(aa) * rr, y: me.y + Math.sin(aa) * rr, vx: -Math.sin(aa) * 8 * C.dir, vy: Math.cos(aa) * 8 * C.dir, life: 0.26, max: 0.26, size: 2.8, color: i % 3 ? E.color : '#FFFFFF' }); } }
-        const turnT = C.dur / C.turns; if (Math.floor(C.t / turnT) !== C.lap) { C.lap = Math.floor(C.t / turnT); if (C.t < C.dur) { ring(me.x, me.y + 0.04, 0.3, C.r, C.step === 2 ? 0.3 : 0.24, E.color, C.step === 2 ? 0.34 : 0.24); if (RES) RES.areaHit(me.x, me.y, C.r, 0, { el: C.el, src: 'strong', react: true }); if (api.sfx.whoosh) api.sfx.whoosh(); } }
+          const ns = hfx() ? 0 : low ? 3 : 7; for (let i = 0; i < ns; i++) { const aa = C.a0 + C.dir * C.t / C.dur * C.turns * 6.283 + i * 0.35 * C.dir, rr = C.r * (0.55 + 0.4 * Math.random()); part({ kind: 'spark', x: me.x + Math.cos(aa) * rr, y: me.y + Math.sin(aa) * rr, vx: -Math.sin(aa) * 8 * C.dir, vy: Math.cos(aa) * 8 * C.dir, life: 0.26, max: 0.26, size: 2.8, color: i % 3 ? E.color : '#FFFFFF' }); } }
+        const turnT = C.dur / C.turns; if (Math.floor(C.t / turnT) !== C.lap) { C.lap = Math.floor(C.t / turnT); if (C.t < C.dur) { if (!hfx()) ring(me.x, me.y + 0.04, 0.3, C.r, C.step === 2 ? 0.3 : 0.24, E.color, C.step === 2 ? 0.34 : 0.24); if (RES) RES.areaHit(me.x, me.y, C.r, 0, { el: C.el, src: 'strong', react: true }); if (api.sfx.whoosh) api.sfx.whoosh(); } }
         /* v686: (its after-images are laid behind it by drawPet, spinShades: twelve see-through pets piled on the real one made one smear of it) */
         if (C.t >= C.dur) me.cspin = null; }
       const D = g.dvc; if (!D) return;
@@ -1149,7 +1152,8 @@ GAMES.dungeon = {
       g.dvc = { step, n: 3 + skyMax(), win: JCB.win, q: g.dvc ? g.dvc.q | 0 : 0 }; me.spin = null; g.movedOnce = true;   /* (a press made during the dive is kept for the double spin) */
       JUMP.stats.lastSpin = { step, r: S.r, dmg: base * S.k, t: g.t };
       if (WEAP) { try { WEAP.move('spin', { step, dur: S.dur, turns: S.turns, r: S.r, dir, S: lastRepS || ST.atk, el: KIT.normal.el }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
-      if (step === 2) { ring(me.x, me.y + 0.04, 0.4, S.r * 1.1, 0.4, E.color, 0.3); part({ kind: 'glow', x: me.x, y: me.y, vx: 0, vy: 0, life: 0.3, max: 0.3, size: S.r, color: E.color }); if (!reduceMotion) shake(4, 0.12);
+      const CS = me.cspin, hf = hfx() && HFX.spin({ step, live: () => me.cspin === CS, at: () => [me.x, me.y], life: S.dur, turns: S.turns, r: S.r, dir, a0: CS.a0, el: hfEl() });
+      if (step === 2) { if (!hf) { ring(me.x, me.y + 0.04, 0.4, S.r * 1.1, 0.4, E.color, 0.3); part({ kind: 'glow', x: me.x, y: me.y, vx: 0, vy: 0, life: 0.3, max: 0.3, size: S.r, color: E.color }); } if (!reduceMotion) shake(4, 0.12);
         if (api.sfx.note) { api.sfx.note(523, 0.08, 'triangle', 0.09, 784); api.sfx.note(196, 0.2, 'sawtooth', 0.05, 98, 0.04); } }
     }
     function finStart(sky) {
@@ -1161,8 +1165,9 @@ GAMES.dungeon = {
       if (Math.abs(ux) > 0.1) me.face = ux > 0 ? 1 : -1;
       Object.assign(g.dvc, { step: sky ? 6 : 3, win: JCB.win }); me.vx = me.vy = 0; me.hopLean = 0; me.hopSq = 0;
       if (WEAP) { try { WEAP.move('fin', { up: F.up, hang: F.hang, dur: F.up + F.hang + F.fall, ux, uy, S: lastRepS || ST.atk, el: KIT.normal.el }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
+      { const JF = me.jump, fd = F.up + F.hang + F.fall, u0 = F.up + F.hang, s0 = sky ? 1.35 : 1.1, at = () => (me.jump === JF ? (JF.hp = [me.x, me.y, me.z || 0]) : JF.hp || [JF.x1, JF.y1, 0]); if (hfx()) { HFX.rise({ x: me.x, y: me.y, at, to: () => [JF.x1, JF.y1], life: u0, s: s0, el: hfEl() }); HFX.comet({ at, life: fd, from: u0 / fd, lean: -ux * 0.6, s: sky ? 1.5 : 1.2, el: hfEl() }); } }
       if (HEROD && sky) { HEROD.sky2('up', { x: me.x, y: me.y, dur: F.up + F.hang + F.fall, e8: e8Of(AB.el), hero: !!P.hero, at: () => [me.x, me.y, me.z || 0] }); return; }
-      const E = EL(AB.el); ring(me.x, me.y + 0.04, 0.2, 1.2, 0.2, E.color, 0.2); sparks(me.x, me.y, E.color, jLow() ? 4 : 10, 4);
+      const E = EL(AB.el); if (!hfx()) { ring(me.x, me.y + 0.04, 0.2, 1.2, 0.2, E.color, 0.2); sparks(me.x, me.y, E.color, jLow() ? 4 : 10, 4); }
       if (api.sfx.note) { api.sfx.note(392, 0.06, 'triangle', 0.1, 784); api.sfx.note(587, 0.1, 'triangle', 0.08, 1175, 0.06); } if (api.sfx.whoosh) api.sfx.whoosh();
     }
     function finTick(J, dt) {
@@ -1170,7 +1175,7 @@ GAMES.dungeon = {
       if (J.t < J.up) { const k = J.t / J.up; J.z = F.rise * Math.sin(k * Math.PI / 2); me.hopSq = -0.3 * (1 - k); me.x = lerp(J.x0, J.x1, k * 0.35); me.y = lerp(J.y0, J.y1, k * 0.35); }
       else if (J.t < J.up + J.hang) { J.z = F.rise; me.hopSq = 0.35; }
       else { const v = clamp((J.t - J.up - J.hang) / F.fall, 0, 1), e = v * v; J.z = F.rise * (1 - e); me.x = lerp(J.x0, J.x1, 0.35 + 0.65 * e); me.y = lerp(J.y0, J.y1, 0.35 + 0.65 * e); me.hopSq = -0.3 - 0.3 * v;
-        if (!jLow()) { const E = EL(AB.el); part({ kind: 'spark', x: me.x + (Math.random() - 0.5) * 0.4, y: me.y - J.z * 0.85, vx: (Math.random() - 0.5) * 2, vy: -3, life: 0.25, max: 0.25, size: 3, color: E.color }); } }
+        if (!jLow() && !hfx()) { const E = EL(AB.el); part({ kind: 'spark', x: me.x + (Math.random() - 0.5) * 0.4, y: me.y - J.z * 0.85, vx: (Math.random() - 0.5) * 2, vy: -3, life: 0.25, max: 0.25, size: 3, color: E.color }); } }
       me.hopLean = 0; me.z = J.z; me.vx = me.vy = 0; if (J.t >= J.dur) finLand(J);
     }
     function finLand(J) {
@@ -1183,11 +1188,13 @@ GAMES.dungeon = {
       if (WEAP) { try { WEAP.land('fin', { x, y, r: R }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
       JUMP.stats.lastFin = { x, y, r: R, dmg, el, hits: n, t: g.t };
       g.jLand = 0.22; me.hopSq = 0.95;
+      const hf = hfx() && HFX.slam({ x, y, r: J.sky ? R * 1.25 : R, s: J.sky ? 1.9 : 1.4, el: hfEl() });
       if (HEROD && J.sky) { HEROD.sky2('smash', { x, y, r: R, e8: e8Of(el), hero: !!P.hero }); if (J.q && !me.dead) { g.dvc = null; g.jLand = 0; me.hopSq = 0; if (J.q === 'ult') useUlt(); else useStrong(J.q); } return; }
+      if (!hf) {
       ring(x, y + 0.04, 0.2, R, 0.42, E.color, 0.5); ring(x, y + 0.04, 0.5, R * 0.7, 0.26, '#FFFFFF', 0.2); ring(x, y + 0.04, 0.3, R * 1.5, 0.7, E.color, 0.16); if (!low) ring(x, y + 0.04, 0.2, R * 1.9, 0.9, E.color, 0.08);
       part({ kind: 'glow', x, y, vx: 0, vy: 0, life: 0.5, max: 0.5, size: R * 1.3, color: E.color }); part({ kind: 'glow', x, y, vx: 0, vy: 0, life: 0.16, max: 0.16, size: R * 0.5, color: E.core || '#FFFFFF' });
       const ns = low ? 10 : 24; for (let i = 0; i < ns; i++) { const a = i / ns * 6.283, v = 6 + Math.random() * 3; part({ kind: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.65, life: 0.45, max: 0.45, size: 3.4, color: i % 2 ? E.color : '#FFFFFF' }); }
-      const nd = low ? 5 : 14; for (let i = 0; i < nd; i++) { const a = Math.random() * 6.283, v = 3 + Math.random() * 3; part({ kind: 'shard', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, g: 11, life: 0.6, max: 0.6, size: 4.5, rot: a, vr: 12, color: i % 3 ? PB.top : E.color }); }
+      const nd = low ? 5 : 14; for (let i = 0; i < nd; i++) { const a = Math.random() * 6.283, v = 3 + Math.random() * 3; part({ kind: 'shard', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, g: 11, life: 0.6, max: 0.6, size: 4.5, rot: a, vr: 12, color: i % 3 ? PB.top : E.color }); } }
       light(x, y, R * 3, 0.6);
       if (!rm) { shake(11, 0.28); flash(0.1, E.color); }
       if (n) hitstop(0.07);
@@ -1490,6 +1497,7 @@ GAMES.dungeon = {
       // v418 AB: (Abaddon's Lunar Carapace, Eclipse Requiem and the Ninth Tide's lunar shield, 20g2) a ward in hurtPet, as ELEM's addWard; returns the remover
       addWard: (fn, first) => { if (first) petWards.unshift(fn); else petWards.push(fn); return () => { const i = petWards.indexOf(fn); if (i >= 0) petWards.splice(i, 1); }; },
     }));
+    if (typeof HFX !== 'undefined') HFX.bind({ g, me, mons: () => mons, sx, sy, Tz: () => Tz(), low: () => jLow(), calm: () => !!reduceMotion });   /* v703 */
     STAR = DunStar.create({ me, g, mons, eshots, zones, ST: () => ST, shot, hitMon, hitArea, part, ring, boom, zap, bolt: (x, y, color) => bolts.push({ pts: skyBolt(x, y), life: 0.3, max: 0.3, color, w: 5 }), sparks, after, nearestMon, text, banner, flash, shake, hitstop, heal, light, moveEnt, walkPoint, blocked, meteorAt, sfx: api.sfx, sx, sy, Tz: () => Tz(), warn: (x, y, r, life, col, fn) => zones.push({ kind: 'warn', x, y, r, life, max: life, own: 'pet', color: col, fn }), blizzard: t => { blizT = Math.max(blizT, t); }, supernova: r => { supernova = 1; me.inv = 2; novaR = r; }, dragon: d => dragons.push(d), gq: () => DQ });
     /* (an elemental Ultimate in a kit may prepare in idle time before it is cast: Earth's Titan bakes its pictures, 20k2j) */
     for (const m of party) { const u = m.kit && m.kit.kit && m.kit.kit.ult, I = u && u.e8 && ELEM_IMPL[u.e8] && ELEM_IMPL[u.e8].ult[String(u.key || '').slice(3)]; if (I && I.warm) I.warm({ evo: u.evo || 1, T: () => Tz() }); }
@@ -2781,7 +2789,7 @@ GAMES.dungeon = {
         c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + g.t * 0.25 * (i % 2 ? 1 : -1), d = Rr * (0.35 + ((i * 37) % 50) / 100), tw = 0.5 + 0.5 * Math.sin(g.t * 3 + i * 1.7); c.save(); c.translate(Math.cos(a) * d, Math.sin(a) * d); c.rotate(g.t * 0.6 + i); c.globalAlpha = 0.25 + 0.45 * tw; c.strokeStyle = '#E8FAFF'; c.lineWidth = 1.2; const k = T * (0.09 + 0.05 * tw); c.beginPath(); for (let j = 0; j < 3; j++) { const b = j / 3 * Math.PI; c.moveTo(Math.cos(b) * k, Math.sin(b) * k); c.lineTo(-Math.cos(b) * k, -Math.sin(b) * k); } c.stroke(); c.restore(); }
         c.restore();
         if (Math.random() < 0.5) { const a = Math.random() * 6.283, d = Math.random() * (3 + P.frost * 0.5); part({ kind: 'snow', x: me.x + Math.cos(a) * d, y: me.y + Math.sin(a) * d * 0.72 - 1.2, vx: (Math.random() - 0.5) * 0.4, vy: 0.9, life: 1.2, max: 1.2, size: 1.6 + Math.random(), color: '#FFFFFF' }); } }
-      if (P.swords) { const n = 2 + P.swords, rr = 1.35 * T; for (let i = 0; i < n; i++) { const aa = g.swordA + i * 6.283 / n, bx = X + Math.cos(aa) * rr, by = Y + Math.sin(aa) * rr; c.save(); c.translate(bx, by); c.rotate(aa + Math.PI / 2); blitSized(c, glowSprite('#CFE2FF'), -T * 0.5, -T * 0.5, T, T); c.fillStyle = '#E8EEF8'; c.strokeStyle = GFX.line; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -T * 0.42); c.lineTo(T * 0.09, -T * 0.1); c.lineTo(T * 0.09, T * 0.2); c.lineTo(-T * 0.09, T * 0.2); c.lineTo(-T * 0.09, -T * 0.1); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#F2C94C'; c.fillRect(-T * 0.16, T * 0.2, T * 0.32, T * 0.06); c.fillStyle = '#8C6450'; c.fillRect(-T * 0.04, T * 0.26, T * 0.08, T * 0.14); c.restore(); } }
+      if (P.swords && hfx()) HFX.knives(c, X, Y, T, 2 + P.swords, 1.35 * T, g.swordA, hfEl()); else if (P.swords) { const n = 2 + P.swords, rr = 1.35 * T; for (let i = 0; i < n; i++) { const aa = g.swordA + i * 6.283 / n, bx = X + Math.cos(aa) * rr, by = Y + Math.sin(aa) * rr; c.save(); c.translate(bx, by); c.rotate(aa + Math.PI / 2); blitSized(c, glowSprite('#CFE2FF'), -T * 0.5, -T * 0.5, T, T); c.fillStyle = '#E8EEF8'; c.strokeStyle = GFX.line; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -T * 0.42); c.lineTo(T * 0.09, -T * 0.1); c.lineTo(T * 0.09, T * 0.2); c.lineTo(-T * 0.09, T * 0.2); c.lineTo(-T * 0.09, -T * 0.1); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#F2C94C'; c.fillRect(-T * 0.16, T * 0.2, T * 0.32, T * 0.06); c.fillStyle = '#8C6450'; c.fillRect(-T * 0.04, T * 0.26, T * 0.08, T * 0.14); c.restore(); } }
       if (P.chainsaws) { const n = 1 + P.chainsaws, rr = 2.3 * T; for (let i = 0; i < n; i++) { const aa = -g.swordA * 0.8 + i * 6.283 / n, bx = X + Math.cos(aa) * rr, by = Y + Math.sin(aa) * rr, r = T * 0.5; c.strokeStyle = 'rgba(255,159,67,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(X, Y); c.lineTo(bx, by); c.stroke(); c.save(); c.translate(bx, by); c.rotate(g.t * 25 * (i % 2 ? -1 : 1)); blitSized(c, glowSprite('#FF9F43'), -r * 1.6, -r * 1.6, r * 3.2, r * 3.2); c.beginPath(); for (let j = 0; j < 14; j++) { const a2 = j / 14 * 6.283, a3 = a2 + 0.22; c.lineTo(Math.cos(a2) * r, Math.sin(a2) * r); c.lineTo(Math.cos(a3) * r * 0.74, Math.sin(a3) * r * 0.74); } c.closePath(); c.fillStyle = '#C9D2DC'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = GFX.line; c.stroke(); c.fillStyle = '#FF6F59'; c.beginPath(); c.arc(0, 0, r * 0.3, 0, 6.283); c.fill(); c.stroke(); c.restore(); } }
       if (P.shieldorbs) { const n = 2 + P.shieldorbs, rr = 1.1 * T; for (let i = 0; i < n; i++) { const aa = g.swordA * 0.7 + i * 6.283 / n, bx = X + Math.cos(aa) * rr, by = Y + Math.sin(aa) * rr; blitSized(c, glowSprite('#8FE3F0'), bx - T * 0.4, by - T * 0.4, T * 0.8, T * 0.8); c.fillStyle = '#CFF7FF'; c.beginPath(); c.arc(bx, by, T * 0.11, 0, 6.283); c.fill(); c.strokeStyle = '#8FE3F0'; c.lineWidth = 2; c.stroke(); } }
     }
@@ -2827,11 +2835,27 @@ GAMES.dungeon = {
     function spinBlades(c, X, Y, T) { const C = me.cspin; let worn = false; try { worn = typeof wepOf === 'function' && !!wepOf(P); } catch (e) {} if (worn) return; const col = EL(C.el).color, k = C.t / C.dur, a = C.a0 + C.dir * k * C.turns * 6.283, R = C.r * T * Math.min(1, 0.55 + k * 4), fade = Math.min(1, (1 - k) * 5, 0.4 + k * 8), S = swooshOf(col), nb = C.step === 2 ? 2 : 1;
       c.save(); c.translate(X, Y); c.scale(1, 0.80); for (let b = 0; b < nb; b++) { const ab = a + b * Math.PI; c.save(); c.rotate(ab); c.scale(1, C.dir); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.95 * fade; c.drawImage(S, -R, -R, R * 2, R * 2); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.28 * fade; c.drawImage(S, -R * 1.03, -R * 1.03, R * 2.06, R * 2.06); c.restore(); }
       c.globalCompositeOperation = 'lighter'; for (let b = 0; b < nb; b++) { const ab = a + b * Math.PI, gw = T * 0.62; c.globalAlpha = fade * 0.8; blitSized(c, glowSprite(col), Math.cos(ab) * R * 0.88 - gw, Math.sin(ab) * R * 0.88 - gw, gw * 2, gw * 2); } c.restore(); }
+    /* v703 THE AURA, the user: "During combat, the hero is often a bit hard to see ... glowing with an aura of some sort ... according to the job/element they have, same with pets". What lies on the floor is drawn first (its shadow, a
+       six-star's circle), then the body alone into a small picture: flames of its colour rise off that outline (20b8), an edge of light is laid round it, and the body over them. The edge is laid once more, fainter, when everybody stands: a crowd
+       does not hide who is played */
+    let auCv = null, auSm = null, auRm = null, auAt = null, auK = 0.6, auT = 0; const AUW = 3.8, AUH = 3.5;
+    const auOff = () => !!(typeof window !== 'undefined' && window.__AURA === 0) || me.dead || !!(HEROD && HEROD.staged) || !!(AN && AN.S && AN.S.circle);
+    function drawPetLit(c) { auAt = null; const m = c.getTransform(); if (auOff() || Math.abs(m.b) > 1e-4 || Math.abs(m.c) > 1e-4) { drawPet(c); return; }
+      { const dt = clamp(g.t - auT, 0, 0.1); auT = g.t; let near = false; for (const q of mons) if (!q.dead && !q.under && hyp(q.x - me.x, q.y - me.y) < 8) { near = true; break; } auK += ((near ? 1 : 0.55) - auK) * (1 - Math.exp(-dt * 4)); }
+      drawPet(c, 'ground'); const T = Tz(), X = sx(me.x + (me.hopDX || 0) + (me.akDX || 0)), h = T * 1.02 * SIZE * PET_K * (g.pw.giant ? 1.35 : 1) * (g.petK || 1), Y = sy(me.y + (me.hopDY || 0) + (me.akDY || 0)) - (me.z || 0) * T, ka = Math.abs(m.a) || 1, H0 = P.hero ? 1.35 : 1, w0 = h * AUW * H0, h0 = h * AUH * H0, dx0 = Math.floor(m.a * (X - w0 / 2) + m.e), dy0 = Math.floor(m.d * (Y + h * 0.75 - h0) + m.f), W2 = Math.ceil(w0 * ka), H2 = Math.ceil(h0 * ka); if (W2 > 1400 || H2 > 1400) { drawPet(c, 'body'); return; }
+      const mk = (q, w, hh) => { if (!q) q = document.createElement('canvas'); if (q.width !== w || q.height !== hh) { q.width = w; q.height = hh; } return q; }; const ex = Math.ceil(W2 / 32) * 32, ey = Math.ceil(H2 / 32) * 32; auCv = mk(auCv, Math.max(auCv && auCv.width < ex * 1.6 ? auCv.width : 0, ex), Math.max(auCv && auCv.height < ey * 1.6 ? auCv.height : 0, ey));
+      const o = auCv.getContext('2d'); o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, auCv.width, auCv.height); o.setTransform(m.a, 0, 0, m.d, m.e - dx0, m.f - dy0); o.save(); try { drawPet(o, 'body'); } catch (e) {} o.restore(); o.setTransform(1, 0, 0, 1, 0, 0);
+      const el = hfEl(), PL = typeof HFX !== 'undefined' ? HFX.PAL[el] || HFX.PAL.thunder : null; if (!PL) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(auCv, 0, 0, W2, H2, dx0, dy0, W2, H2); c.restore(); return; }
+      /* the edge: the outline laid eight times round itself at half the sharpness, coloured, the body cut out of it */ const q = 0.5, w5 = Math.ceil(W2 * q), h5 = Math.ceil(H2 * q); auRm = mk(auRm, Math.ceil(auCv.width * q), Math.ceil(auCv.height * q)); const r = auRm.getContext('2d'), e1 = 2.1 * ka * q; r.setTransform(1, 0, 0, 1, 0, 0); r.globalCompositeOperation = 'source-over'; r.globalAlpha = 1; r.clearRect(0, 0, auRm.width, auRm.height); for (let i = 0; i < 8; i++) { const a = i * 0.7854; r.drawImage(auCv, 0, 0, W2, H2, Math.cos(a) * e1, Math.sin(a) * e1, w5, h5); }
+      r.globalCompositeOperation = 'source-in'; const G2 = r.createLinearGradient(0, h5 * 0.15, 0, h5); G2.addColorStop(0, PL[3]); G2.addColorStop(0.60, PL[2]); G2.addColorStop(0.80, PL[2]); G2.addColorStop(0.92, PL[1] + '55'); G2.addColorStop(1, PL[1] + '00'); r.fillStyle = G2; r.fillRect(0, 0, auRm.width, auRm.height); r.globalCompositeOperation = 'destination-out'; r.drawImage(auCv, 0, 0, W2, H2, 0, 0, w5, h5); r.globalCompositeOperation = 'source-over';
+      const bx = (dx0 - m.e) / m.a, by = (dy0 - m.f) / m.d, bw = W2 / m.a, bh = H2 / m.d; if (hfx() && !(typeof GQ !== 'undefined' && GQ.ease && GQ.ease() < 0.45) /* (the phone is far behind: the edge alone) */) { auSm = mk(auSm, 160, Math.round(160 * H2 / W2)); const s = auSm.getContext('2d'); s.globalCompositeOperation = 'copy'; s.drawImage(auCv, 0, 0, W2, H2, 0, 0, auSm.width, auSm.height); HFX.aura(c, auSm, auSm.width, auSm.height, [bx, by, bw, bh], el, auK); }
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.95 * auK; c.drawImage(auRm, 0, 0, w5, h5, dx0, dy0, W2, H2); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45 * auK; c.drawImage(auRm, 0, 0, w5, h5, dx0 - ka, dy0 - ka, W2 + 2 * ka, H2 + 2 * ka); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.drawImage(auCv, 0, 0, W2, H2, dx0, dy0, W2, H2); c.restore(); auAt = [w5, h5, dx0, dy0, W2, H2]; }
+    function drawRimOver(c) { if (!auAt || !auRm || g.exitIn) return; const [w5, h5, x, y, w, h] = auAt; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.80 * auK; c.drawImage(auRm, 0, 0, w5, h5, x, y, w, h); c.restore(); auAt = null; }
     let shadeCv = null; function spinShades(c, X, Y, h, look, rot, sxs, sys) { const C = me.cspin; if (C.shade === undefined) { C.shade = null; try { const N = api.petSnap ? api.petSnap(c, h, look) : null; if (N && N.sw > 1) { const q = Math.min(1, 260 / Math.max(N.sw, N.sh)), w = Math.max(1, Math.round(N.sw * q)), hh = Math.max(1, Math.round(N.sh * q)), cv = shadeCv || (shadeCv = document.createElement('canvas')); cv.width = w; cv.height = hh; const x = cv.getContext('2d'); x.drawImage(N.cv, N.sx, N.sy, N.sw, N.sh, 0, 0, w, hh); x.globalCompositeOperation = 'source-atop'; const col = hx6(EL(C.el).color), G = x.createLinearGradient(0, 0, 0, hh); G.addColorStop(0, mixHex(col, '#FFFFFF', 0.30)); G.addColorStop(1, mixHex(col, '#1A1030', 0.35)); x.globalAlpha = 0.86; x.fillStyle = G; x.fillRect(0, 0, w, hh); C.shade = Object.assign({}, N, { cv, sx: 0, sy: 0, sw: w, sh: hh }); } } catch (e) { C.shade = null; } }
       if (!C.shade) return; const k = C.t / C.dur, turned = Math.abs(rot), out = Math.min(1, (1 - k) * 4), n = jLow() ? 1 : 3; for (let i = n; i >= 1; i--) { const back = i * 0.40; if (back > turned + 0.2) continue; c.save(); api.pet(c, X, Y, h, { flip: me.face < 0, snap: C.shade, rot: rot - C.dir * back, sx: sxs, sy: sys, alpha: [0, 0.46, 0.30, 0.17][i] * out }); c.restore(); } }
     const NIGHT_FRONT = { 4: 1, 5: 1, 6: 1, 8: 1, 12: 1, 13: 1 };   /* (monsters, the one played, copies, an Anima, elemental actors, the weapon) */
     let petSnapF = null;   // this frame's picture of the pet, while copies of it are out
-    function drawPet(c) {
+    function drawPet(c, part) {   /* (part, v703: 'ground' only what lies under it, 'body' only itself) */
       if (HEROD && HEROD.staged) return;   /* v692 LB: whoever acts in the party's Limit is drawn there (31y7) */
       /* (hook for Dark's Dracula, 20k5o: me.petAlt is an elemental effect that draws the pet as something else; the pet is
          hidden only while that effect is still running and the pet is alive, so it reappears by itself if the effect ends) */
@@ -2857,19 +2881,21 @@ GAMES.dungeon = {
       if (!me.dodge && !me.cspin && !me.dead && !(me.jump && me.jump.kind === 'dfin')) rot += me.atk.lean;   // v608 AA (leaning into a normal attack, kicking back on release)
       // (a six-star's aurora fades away quickly as it dodges, and back in once it has: it would spin with the roll)
       { const want = me.dodge || me.dead ? 0 : 1, dA = clamp(g.t - (me.aurT == null ? g.t : me.aurT), 0, 0.1); me.aurT = g.t; me.aurK = me.aurK == null ? want : me.aurK + (want - me.aurK) * (1 - Math.exp(-dA * (want < me.aurK ? 30 : 4))); }
+      if (part !== 'body') {
       if (me.jump && z > 1) { const k = Math.max(0, 1 - me.jump.z / 2.6), w = h * (0.62 + 0.3 * k), a0 = c.globalAlpha; c.globalAlpha = a0 * 0.5 * (0.45 + 0.55 * k); blitSized(c, glowSprite('#05030C'), X - w, Y0 + T * 0.18 - w * 0.26, w * 2, w * 0.52); c.globalAlpha = a0; }
       if (me.jump && me.jump.dbl && me.jump.t < 0.34) { const k = me.jump.t / 0.34, w = h * (0.45 + (reduceMotion ? 0.3 : 0.95) * k), yz = Y0 + T * 0.18 - me.jump.z0 * T; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.85 * (1 - k); blitSized(c, shockSprite(EL(AB.el).color), X - w, yz - w * 0.3, w * 2, w * 0.6); c.globalAlpha = 0.5 * (1 - k); blitSized(c, shockSprite('#FFFFFF'), X - w * 0.7, yz - w * 0.21, w * 1.4, w * 0.42); c.restore(); }   /* v491 JB: the double jump kicks off a ring of light in the air */   /* v490 JB: a hop's shadow stays on the floor, smaller and fainter the higher it goes */
       if (me.jump && me.jump.kind === 'smash') { const J = me.jump, C = EL(AB.el).color, dv = J.t > J.hang, k = dv ? clamp((J.t - J.hang) / (J.dur - J.hang), 0, 1) : 0, yg = Y0 + T * 0.18; c.save(); c.globalCompositeOperation = 'lighter';
         { const w = h * (0.45 + 0.55 * k); c.globalAlpha = 0.3 + 0.5 * k; blitSized(c, glowSprite(C), X - w, yg - w * 0.32, w * 2, w * 0.64); }   /* (the spot it will strike, gathering light) */
         if (dv) { const top = yg - (J.z0 + JSM.rise) * T - h * 0.55, bot = yg - z - h * 0.45, ww = h * 0.42; if (bot - top > 2) { c.globalAlpha = 0.85; blitSized(c, glowSprite(C), X - ww, top, ww * 2, bot - top + ww); c.globalAlpha = 0.6; blitSized(c, glowSprite('#FFFFFF'), X - ww * 0.4, top + (bot - top) * 0.35, ww * 0.8, (bot - top) * 0.65 + ww * 0.5); } }   /* (the streak of its dive) */
         c.restore(); }   /* v493 SM: the smash's dive: a streak of the element behind it and its mark on the floor (glow only) */
-      if (me.jump && me.jump.kind === 'dive' && me.jump.t > me.jump.hang && !P.hero) { const J = me.jump, C = EL(AB.el).color, k = clamp((J.t - J.hang) / (J.dur - J.hang), 0, 1), x0 = sx(J.x0), y0 = sy(J.y0) - (J.z0 + 0.18) * T - h * 0.35, x1 = X, y1 = Y0 - z - h * 0.35, L = hyp(x1 - x0, y1 - y0); if (L > 4) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x0, y0); c.rotate(Math.atan2(y1 - y0, x1 - x0)); const b = L * k * 0.45, w = h * 0.5; c.globalAlpha = 0.75 * (0.4 + 0.6 * k); blitSized(c, beamSprite(C), b, -w, L - b, w * 2); c.globalAlpha *= 0.8; blitSized(c, beamSprite('#FFFFFF'), b + (L - b) * 0.4, -w * 0.35, (L - b) * 0.6, w * 0.7); c.restore(); } }   /* v686: the dive bomb leaves a streak of its element down the way it falls */
-      if (me.cspin && !(P.hero && HEROD) /* v685 HERO: hers are cut by 31y4 */) spinBlades(c, X, Y0 + T * 0.18 - h * 0.18, T);   /* v527 DC: the spin's blades of light sweeping round the pet (one; two in the double spin) */
-      if (me.jump && me.jump.kind === 'dfin') { const J = me.jump, C = EL(AB.el).color, yg = Y0 + T * 0.18, k = clamp(J.t / J.dur, 0, 1), w = h * (0.5 + 0.9 * k); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25 + 0.55 * k; blitSized(c, glowSprite(C), X - w, yg - w * 0.32, w * 2, w * 0.64); c.restore(); }   /* (where the final smash will land, gathering light) */
+      if (me.jump && me.jump.kind === 'dive' && me.jump.t > me.jump.hang && !P.hero && !hfx()) { const J = me.jump, C = EL(AB.el).color, k = clamp((J.t - J.hang) / (J.dur - J.hang), 0, 1), x0 = sx(J.x0), y0 = sy(J.y0) - (J.z0 + 0.18) * T - h * 0.35, x1 = X, y1 = Y0 - z - h * 0.35, L = hyp(x1 - x0, y1 - y0); if (L > 4) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x0, y0); c.rotate(Math.atan2(y1 - y0, x1 - x0)); const b = L * k * 0.45, w = h * 0.5; c.globalAlpha = 0.75 * (0.4 + 0.6 * k); blitSized(c, beamSprite(C), b, -w, L - b, w * 2); c.globalAlpha *= 0.8; blitSized(c, beamSprite('#FFFFFF'), b + (L - b) * 0.4, -w * 0.35, (L - b) * 0.6, w * 0.7); c.restore(); } }   /* v686: the dive bomb leaves a streak of its element down the way it falls */
+      if (me.cspin && !(P.hero && HEROD) /* v685 HERO: hers are cut by 31y4 */ && !hfx()) spinBlades(c, X, Y0 + T * 0.18 - h * 0.18, T);   /* v527 DC: the spin's blades of light sweeping round the pet (one; two in the double spin) */
+      if (me.jump && me.jump.kind === 'dfin' && !hfx()) { const J = me.jump, C = EL(AB.el).color, yg = Y0 + T * 0.18, k = clamp(J.t / J.dur, 0, 1), w = h * (0.5 + 0.9 * k); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25 + 0.55 * k; blitSized(c, glowSprite(C), X - w, yg - w * 0.32, w * 2, w * 0.64); c.restore(); }   /* (where the final smash will land, gathering light) */
+      }
       // v627 CP: calcified (Rift 9's gaze, 20zt2c PET_CALCITE): the pet drawn from its one picture of the frame (as for the Mirror
       // Twins), and the stone laid over that picture, cut to its outline
       const STN = typeof PET_CALCITE !== 'undefined' && !me.dead && !blink ? PET_CALCITE.state(g, me, h, T) : null, snapP = petSnapF || (STN && api.petSnap ? api.petSnap(c, h, L2) : null);
-      drawPetFull(c, X + (PQ ? PQ.dx * T : 0), Y0 + (PQ ? PQ.dy * T : 0) + T * 0.18, h, { sprites: arc.sprites, form: PF, t: g.t, unit: T * SIZE * PET_K, tile: T, float: !me.dead, el: party[cur].el, z, moving, walk: me.bob, flip: me.face < 0, face: L2.face, pose: L2.pose, sx: sxs, sy: sys, rot, her: P.hero ? HEROD : null /* v682 HERO */, rig: !me.dead, snap: snapP, stone: snapP ? STN : null, body: !blink, aurora: me.aurK, pre: (c0, p) => {
+      drawPetFull(c, X + (PQ ? PQ.dx * T : 0), Y0 + (PQ ? PQ.dy * T : 0) + T * 0.18, h, { sprites: arc.sprites, form: PF, t: g.t, unit: T * SIZE * PET_K, tile: T, float: !me.dead, el: party[cur].el, z, moving, walk: me.bob, flip: me.face < 0, face: L2.face, pose: L2.pose, sx: sxs, sy: sys, rot, her: P.hero ? HEROD : null /* v682 HERO */, rig: !me.dead, snap: snapP, stone: snapP ? STN : null, body: !blink, part, aurora: me.aurK, pre: (c0, p) => {
         if (me.cspin && !P.hero && !me.dead) spinShades(c, p.X, p.Y, h, L2, rot, sxs, sys);   /* v686 */
         if (typeof CATH_FINALE !== 'undefined' && !me.dead) CATH_FINALE.petHalo(c, P, X, Y0 + T * 0.18 - z - fl, h, g.t, me.face < 0);   /* v484 XC: the Unborn Halo (Rift 12's seal), behind the pet that wears it */
         if (g.phoenixT > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const wg = Math.sin(g.t * 10) * 0.3, cy = Y0 - T * 0.45 - z, fadeP = Math.min(1, g.phoenixT * 2);
@@ -2880,6 +2906,7 @@ GAMES.dungeon = {
         if (supernova > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.8; const s2 = T * (1 + (1 - supernova) * 2); blitSized(c, glowSprite('#FFE37A'), X - s2, Y0 - T * 0.5 - s2, s2 * 2, s2 * 2); c.restore(); }
         if (g.counterT > 0 || g.buff.fury > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + 0.15 * Math.sin(g.t * 12); const s2 = h * 0.9; blitSized(c, glowSprite(g.counterT > 0 ? '#FFE37A' : '#FF5C5C'), X - s2, Y0 - h * 0.5 - s2, s2 * 2, s2 * 2); c.restore(); }
       } });
+      if (part === 'ground') return;
       if (typeof PET_CALCITE !== 'undefined') PET_CALCITE.after(c, g, sx, sy, T);   /* v627 CP: its chips and dust */
       if (!blink && me.chill > 0 && zephK('mv') === 1) { c.save(); c.globalAlpha = 0.3; c.fillStyle = '#9FD8F0'; c.beginPath(); c.ellipse(X, Y0 - h * 0.4 - z - fl, h * 0.45, h * 0.55, 0, 0, 6.283); c.fill(); c.restore(); }
       if (g.shieldT > 0 || g.guardHP > 0) { const gr = g.shieldT > 0 ? 1 : 0.6, R2 = h * 0.85, bx = X, by = Y0 - h * 0.35, flick = g.shieldT > 0 && g.shieldT < 1.5 && Math.floor(g.t * 10) % 2 ? 0.45 : 1, col = g.shieldT > 0 && KIT.ult.tier ? '#FFE9A8' : '#8FE3F0';
@@ -3667,7 +3694,7 @@ GAMES.dungeon = {
       if (WEAP) for (const e of WEAP.ents()) ents.push([e[0], 13, e[1]]);   /* v561 WP: the weapon's blade(s), depth-sorted */
       if (ELEM) for (const f of ELEM.fx) if (f.drawEnt && f.entY != null) ents.push([f.entOf ? f.entOf() : f.entY, 12, f]);   /* v478g: entOf: the depth read now, not as the last update left it (Blades of Wind's far half drew over a pet walking up the screen) */   /* (an elemental move's actor standing among the others, depth-sorted: Earth's Titan, 20k2j) */
       ents.sort((a, b) => a[0] - b[0]);
-      if (HEROD && HEROD.hasFx) HEROD.drawGround(c, api.W, api.H);   /* v682 HERO */
+      if (HEROD && HEROD.hasFx) HEROD.drawGround(c, api.W, api.H);   /* v682 HERO */ if (hfx()) HFX.under(c);   /* v703 */
       if (WEAP && WEAP.hasGround()) { dqBegin(c); try { WEAP.drawGround(c, DQ); } catch (e) {} dqEnd(c); }   /* v563 WP: the Claymore's scars on the floor, under everything */
       // copies of the pet out (Mirror Twins, Shadow Army, Mirror Image): the pet drawn in parts once, into one picture, and
       // it and every copy laid down from that, so the copies walk and move with it at no extra cost
@@ -3689,7 +3716,7 @@ GAMES.dungeon = {
         else if (kind === 2) drawPot(c, e);
         else if (kind === 3) drawShrine(c, e);
         else if (kind === 4) drawMon(c, e);
-        else if (kind === 5) { if (!g.exitIn) drawPet(c); }   /* (v388 E: walking into an exit it is drawn after them all, below) */
+        else if (kind === 5) { if (!g.exitIn) drawPetLit(c); }   /* (v388 E: walking into an exit it is drawn after them all, below) */
         else if (kind === 7) drawStone(c, e);
         else if (kind === 8) AN.drawAnima(c, e);
         else if (kind === 9) FD.drawProp(c, e);
@@ -3728,7 +3755,7 @@ GAMES.dungeon = {
       nightly(() => { if (PF) PF('glows'); });
       const kSh = UV > 0 ? Math.min(kAir, (SAFE ? 1 - 0.75 * UV : 1) * (1 - SOLO)) : 1, apart = kSh < 1 && !(kAir < 1);   /* v667 OV: (shots lie behind an ultimate too; where the Anima's own light goes into the same pass, theirs gets one of its own) */
       if (kSh < 1) DIM.on(c, kSh); dqBegin(c);
-      drawShots(c); drawMirrorOrbs(c); /* v483 MO */ if (WEAP) WEAP.drawFx(c); /* v561 WP */ if (HEROD && HEROD.hasFx) HEROD.drawFx(c, DQ); /* v682 HERO */ drawEShots(c); if (PF) PF('shots');
+      drawShots(c); drawMirrorOrbs(c); /* v483 MO */ if (WEAP) WEAP.drawFx(c); /* v561 WP */ if (hfx()) HFX.over(c); /* v703 */ if (HEROD && HEROD.hasFx) HEROD.drawFx(c, DQ); /* v682 HERO */ drawRimOver(c); /* v703: the edge of whoever is played, seen through what stands or burns before it */ drawEShots(c); if (PF) PF('shots');
       if (apart) dqEnd(c); if (kSh < 1) DIM.off(c); if (apart) dqBegin(c); if (AN) AN.drawFx(c); if (kAir < 1) DIM.on(c, kAir);
       for (const r of rings) { const u = 1 - r.life / r.max, rr = lerp(r.r0, r.r1, 1 - Math.pow(1 - u, 2)) * Tz(), a = r.life / r.max; if (DQ && r.color && r.color[0] === '#' && rr > 2) { DQ.ewave(sx(r.x), sy(r.y), rr, hx6(r.color), 0.88, a * Math.min(1, 0.6 + r.w * 1.4), (r.sd = r.sd || Math.random() * 50), 1, Math.max(0.1, Math.min(0.4, r.w * 0.9))); } else if (r.color && r.color[0] === '#') { const s2 = rr / 0.86; c.globalAlpha = a * Math.min(1, 0.55 + r.w * 1.4); blitSized(c, shockSprite(r.color), sx(r.x) - s2, sy(r.y) - s2, s2 * 2, s2 * 2); } else { c.globalAlpha = a; c.strokeStyle = r.color; c.lineWidth = Math.max(1.5, r.w * TS * (1 - u * 0.6)); c.beginPath(); c.arc(sx(r.x), sy(r.y), rr, 0, 6.283); c.stroke(); } }
       c.globalAlpha = 1;
@@ -3840,7 +3867,7 @@ GAMES.dungeon = {
       /* AF H9: the run's loot so far, handed over and zeroed (the forest banks it at camps, every 20 s out of combat, on leave and on page hide);
          food is already in the pantry (gotFood) and experience on the pets: they are reported, not owed */
       takeLoot() { return takeLoot(); },
-      destroy() { if (AN) AN.stop(); if (WEAP) WEAP.end();
+      destroy() { if (AN) AN.stop(); if (WEAP) WEAP.end(); try { if (typeof HFX !== 'undefined') HFX.letGo(); } catch (e) {}   /* v703 */
         try { if (typeof EARTH_HD !== 'undefined' && EARTH_HD) EARTH_HD.letGo(); } catch (e) {}   /* v647 HD */
         try { if (FR && FR.destroy) FR.destroy(); } catch (e) {}   /* AF: the forest's modules let go of what they hold */
         try { if (typeof SNAKEFLAME_GL !== 'undefined') SNAKEFLAME_GL.release(); } catch (e) {}   /* v450 SF: Snake Flame's GPU buffers given back with the stage (its meshes kept for the next one) */
