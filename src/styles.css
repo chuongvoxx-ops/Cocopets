@@ -1938,3 +1938,5 @@ body:has(.sheet-wrap.pmx-wrap:not([hidden])) #fpsMeter{display:none}
 .pmx .cd-eq,.pmx .ad-cmp b.up{color:var(--tl)}.pmx .ad-cmp b.down{color:#FF9DAE}
 .pm-gb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 4px}.pm-gb button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:6px 10px;border-radius:14px;border:1.5px solid rgba(255,245,223,.22)!important;background:rgba(16,20,40,.45)!important}
 .pm-gb .on{border-color:var(--gd)!important;background:rgba(241,204,136,.14)!important}.pm-gb span{width:46px;height:46px}.pm-gb b{font-size:16px}
+.pm-job{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 6px;padding:8px 0}.pm-job span{display:grid;gap:1px;padding:6px 8px;border-radius:10px;background:rgba(16,20,40,.45);border:1px solid rgba(255,245,223,.14)}
+.pm-job small{font-size:11.5px;color:#CFC3EA}.pm-job b{font-size:16px;color:var(--tl);font-variant-numeric:tabular-nums}.pm-job i{font-style:normal;font-size:11.5px;color:#B9ACD8}

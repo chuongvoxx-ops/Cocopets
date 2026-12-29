@@ -20,7 +20,7 @@ Every recipe below is read from the live tables and functions named in its "read
 
 Not upgrades, listed so nothing is hidden: the Armoury forge makes a *new* piece (Anvil forge 20 scrap + 600 coins; Starfire forge 60 scrap + 2500 coins; scrap comes only from salvage); Blank Cards (150 / 500 crystals) keep a released pet's move; an Anima sigil (450 crystals) unseals an Anima early; town buildings cost coins, pearls and crystals. The forest sells none of these.
 
-**The "no upgrade" claim, checked:** every statement that writes a roll or a rarity (`.q`, `.r`, `.s.hp`, `.s.def`) in the source files that handle pieces at all (outside the forest's own) was listed: 5 found, none of them an upgrade (Developer tools setting its own sample pieces, a drawing rectangle, a save migration, a boss's animation): `03b2-armour.js` `a.r = rr`; `03b2b-armour30.js` `a.r = s.r // 0`; `03c-weapons.js` `.s.def = ringToDef(rr, 'atk', v // ACC_M`; `20zzm5x-r13-xoth.js` `A.r = (t - A.tell) * T.v`; `20zzm5x-r13-xoth.js` `a.q = a.wantQ`.
+**The "no upgrade" claim, checked:** every statement that writes a roll or a rarity (`.q`, `.r`, `.s.hp`, `.s.def`) in the source files that handle pieces at all (outside the forest's own) was listed: 6 found, none of them an upgrade (Developer tools setting its own sample pieces, a drawing rectangle, a save migration, a boss's animation): `03b2-armour.js` `a.r = rr`; `03b2b-armour30.js` `a.r = s.r // 0`; `03c-weapons.js` `.s.def = ringToDef(rr, 'atk', v // ACC_M`; `20b-game-dungeon.js` `D.q = false`; `20zzm5x-r13-xoth.js` `A.r = (t - A.tell) * T.v`; `20zzm5x-r13-xoth.js` `a.q = a.wantQ`.
 
 ## 2. Decisions this report is built on
 
