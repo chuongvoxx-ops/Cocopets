@@ -35,7 +35,7 @@ function setMeter(k, v) {
 }
 function updateHud() {
   if (!st) return;
-  if (typeof updateAnimaBtn === 'function') updateAnimaBtn();
+  if (typeof updateAnimaBtn === 'function') updateAnimaBtn(); if (typeof arcCrystals === 'function') arcCrystals();
   $('#petName').textContent = st.name;
   $('#tagStage').textContent = String(st.stage);
   const g = st.stage >= 2 ? GEMS[STAGE_GEM[st.stage]] : null;
@@ -131,8 +131,22 @@ function bindSnackTaps() {
 
 /* ---------- sheets ---------- */
 let sheetTimer = 0, sheetKind = null;
+/* v710 NAV (the user: "clicking x will just take you back to the previous page you were on, not exiting the menu entirely"): the pages of the Party menu remember how they were left. Opening one from another lays the first on the pile; X takes the top one
+   off and opens it as it was; opening a page that is already in the pile goes back to it. Whatever closes the sheet for good empties the pile */
+let NAV = [], navGo = false, hubFrom = false;
+function navHere() { const y = sheetEl.scrollTop;
+  if (sheetKind === 'team') { const u = teamUid, a = hubArea, t = pmTab, f = hubFrom, o = pmO && (pmO.k === 'wep' || pmO.k === 'edit' || pmO.k === 'an') ? Object.assign({}, pmO) : null, m = $('.pm-main', sheetEl), my = m ? m.scrollTop : 0; return { k: 'team', go() { openHub(a, u); hubFrom = f; pmTab = t; pmO = o; renderTeam(); sheetEl.scrollTop = y; const q = $('.pm-main', sheetEl); if (q) q.scrollTop = my; } }; }
+  if (sheetKind === 'weps') { const u = wpFor, f = wpFrom, s = wpSel; return { k: 'weps', go() { openWeps(u, f); wpSel = s; renderWeps(); sheetEl.scrollTop = y; } }; }
+  if (sheetKind === 'wsmith') { const u = wpSmithSel; return { k: 'wsmith', go() { openSmith(u); sheetEl.scrollTop = y; } }; }
+  if (sheetKind === 'accs') { const t = accTab, u = accFor, f = accFrom, s = accSel; return { k: 'accs', go() { openAccs(t, u, f); accSel = s; renderAccs(); sheetEl.scrollTop = y; } }; }
+  if (sheetKind === 'cards') { const s = cardsSlot, u = cardsUid, f = cardsFrom; return { k: 'cards', go() { openCards(s, u, f); sheetEl.scrollTop = y; } }; }
+  return null; }
+function navNote(kind) { if (navGo || kind === sheetKind || sheetWrap.hidden) return; const i = NAV.findIndex(e => e.k === kind); if (i >= 0) { NAV.length = i; return; } let e = null; try { e = navHere(); } catch (x) {} if (e) { NAV.push(e); if (NAV.length > 8) NAV.shift(); } }
+function navBack() { if (sheetKind === 'team' && hubArea === 'team') return false;   /* (the Party's own X leaves the menu) */
+  if (sheetKind === 'team' && hubArea !== 'team' && hubFrom && heroOn()) { hubFrom = false; hubArea = 'team'; if (!(teamUid === HUID || pmTrio().some(p => p.uid === teamUid))) teamUid = HUID; sfx.boop(); renderTeam(); return true; }   /* (Collection and Pet card, opened from the Party) */
+  const e = NAV.pop(); if (!e) return false; navGo = true; sfx.boop(); try { e.go(); } catch (x) { console.error(x); NAV = []; navGo = false; return false; } navGo = false; return true; }
 function openSheet(kind, html) {
-  closeTray();
+  closeTray(); navNote(kind);
   sheetKind = kind; if (typeof pmOff === 'function') { pmOff(); pmDress(kind); }   /* v689 PM: (the Party screen's full-screen dress comes off) */
   sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>${html}`;
   sheetWrap.hidden = false;
@@ -142,13 +156,14 @@ function openSheet(kind, html) {
   setTimeout(() => { try { $('[data-sheet-close]', sheetEl).focus({ preventScroll: true }); } catch (e) {} }, 50);
 }
 function closeSheet() {
-  sheetWrap.hidden = true; sheetKind = null; if (typeof pmOff === 'function') { pmOff(); pmDress(''); }
+  sheetWrap.hidden = true; sheetKind = null; NAV = []; hubFrom = false; if (typeof pmOff === 'function') { pmOff(); pmDress(''); }
   clearInterval(sheetTimer); disarmReset(); updateHint();
   if (typeof tsSleep === 'function') tsSleep();   // (the Team sheet's live stage stops and lets its pictures go, 21d)
   // (a sheet opened from a run's Team button: once no sheet follows it, the run carries on)
   if (typeof runTeam !== 'undefined' && runTeam) setTimeout(() => { if (sheetWrap.hidden && runTeam) endRunTeam(); }, 0);
 }
 sheetWrap.addEventListener('click', e => {
+  if (e.target !== sheetWrap && e.target.closest('.sheet-close, .pm-x') && navBack()) return;   /* v710 NAV */
   if (e.target === sheetWrap || e.target.closest('[data-sheet-close]')) { closeSheet(); return; }
   const go = e.target.closest('[data-go]');
   if (go) {

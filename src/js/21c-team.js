@@ -40,14 +40,14 @@ function teamPet() {
 let hubArea = 'team';
 const HUB_AREAS = [['team', 'Party'], ['card', 'Pet card'], ['pets', 'Collection']];
 function openHub(area, uid) {
-  if (!st) return;
+  if (!st) return; hubFrom = false;
   hubArea = HUB_AREAS.some(a => a[0] === area) ? area : 'team'; if (typeof pmReset === 'function') pmReset();   /* v689 PM */
   if (uid) teamUid = uid; else if (hubArea === 'team' && heroOn()) teamUid = HUID;
   if (!teamUid || !((teamUid === HUID && heroOn()) || teamUid === st.uid || st.others.some(o => o.uid === teamUid))) teamUid = st.uid;
   openSheet('team', ''); renderTeam();
   clearInterval(sheetTimer); sheetTimer = setInterval(() => { if (sheetKind === 'team' && hubArea === 'card') renderCardLive(); }, 1000);
 }
-function hubSetArea(area) { if (!HUB_AREAS.some(a => a[0] === area) || area === hubArea) return; hubArea = area; sfx.boop(); renderTeam(); try { const t = $('.hub-tabs', sheetEl); if (t) t.scrollIntoView({ block: 'start' }); } catch (e) {} }
+function hubSetArea(area) { if (!HUB_AREAS.some(a => a[0] === area) || area === hubArea) return; hubFrom = area !== 'team' && (hubFrom || hubArea === 'team'); hubArea = area; sfx.boop(); renderTeam(); try { const t = $('.hub-tabs', sheetEl); if (t) t.scrollIntoView({ block: 'start' }); } catch (e) {} }
 function openTeam(uid, area) { openHub(area || 'team', uid); }
 /* (v391 K: a slot holding the pet's own skill says so: "Own skill", its element or star pool; a developer's pick says that) */
 const teamSlotHTML = (sl, a) => {

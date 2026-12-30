@@ -343,6 +343,7 @@ const AnimaPortrait = (() => {
      and his face for the small round icons (assets/anima/<key>-form1..3.webp, -icon.webp, rendered by tools/baha-forms.js). The menus drew his 2D stand-in,
      because the model is only built when a fight calls him */
   const FORMS = { ophiuchus: 1 }, FORM_V = 675;
+  const tile = id => (ART[id] ? artURL(id).replace(/\.webp/, '-tile.webp') : null);   /* v710: a small square of the artwork, for lists */
   const pic = n => { let web = false; try { web = /github\.io$/.test(location.hostname); } catch (e) {} return `${web ? 'anima/' : 'assets/anima/'}${n}.webp?v=${FORM_V}`; };
   function formURL(id, k) { return FORMS[id] ? pic(`${id}-form${Math.max(1, Math.min(3, k | 0))}`) : null; }
   /* v646 HD: Samael's new body (31s2) is made in idle slices. A picture asked for before he is ready is his scene without him (the icon: an ember's glow);
@@ -388,5 +389,5 @@ const AnimaPortrait = (() => {
     } catch (e) { no(); }
   }
   function face(id) { const F = faces.get(id); if (!F) { loadFace(id); return null; } return F.cv || null; }
-  return { render, canvas, portrait, splash, artURL, formURL, icon, ART, FACE, face, loadFace };
+  return { tile, render, canvas, portrait, splash, artURL, formURL, icon, ART, FACE, face, loadFace };
 })();

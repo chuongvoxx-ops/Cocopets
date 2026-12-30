@@ -584,10 +584,12 @@ arcCanvas.addEventListener('contextmenu', e => e.preventDefault());
 arcReady.addEventListener('click', () => { if (arc.state === 'ready') beginPlay(); });
 
 /* HUD */
-function arcHudSet(o) {
+/* v710 (the user: "This icon here on the upper right of screen should be total crystals player currently has"): the number by the pause bar is what is in the purse; the run's score is kept (arc.score) and shown at the end */
+let arcCr = null;
+function arcCrystals() { const n = (st && st.crystals) || 0; if (n === arcCr) return; const el = $('#arcScore'), up = arcCr != null && n > arcCr; arcCr = n; if (!el.firstElementChild) el.innerHTML = `${ICON.crystal}<b></b>`; el.lastElementChild.textContent = n.toLocaleString('en-US'); el.setAttribute('aria-label', `${n} crystals`); if (up) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
+function arcHudSet(o) { arcCrystals();
   if (o.score != null && o.score !== arc.score) {
-    const up = o.score > arc.score; arc.score = o.score; const el = $('#arcScore'); el.textContent = fmtNum(o.score);
-    if (up) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+    arc.score = o.score;
   }
   if (o.hearts != null && (o.hearts !== arc.hearts || o.max != null)) {
     arc.hearts = o.hearts; if (o.max != null) arc.maxHearts = o.max;
@@ -682,7 +684,7 @@ function beginPlay() {
 }
 function arcFrame(ms) {
   if (!arc.open) return;
-  arc.raf = requestAnimationFrame(arcFrame);
+  arc.raf = requestAnimationFrame(arcFrame); arcCrystals();   /* v710 */
   arcPad();   /* (R13 TV) a controller's A: the Jump binding */
   const SPq = typeof GQ !== 'undefined' && window.__SP_OFF !== 1;   /* (v439 SP) the visual quality, the readout, the benchmark */
   if (SPq && arc.state === 'play' && !arc.paused && GQ.pace(ms, arc.last)) return;   /* (paced 30: this display frame skipped) */

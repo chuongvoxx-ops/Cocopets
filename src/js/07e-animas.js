@@ -35,6 +35,7 @@ function openAnimas(sel) {
   if (!st) return;
   animaRecognise();
   animaSel = sel || animaSel || st.animas.eq || 'aries';
+  if (heroOn()) { if (!(sheetKind === 'team' && hubArea === 'team')) openHub('team', HUID); pmTab = 'anima'; pmO = sel ? { k: 'an', u: sel } : null; renderTeam(); return; }   /* v710: a part of the Party screen (21i) */
   openSheet('animas', '');
   renderAnimas();
 }
@@ -51,18 +52,24 @@ function animaXIII(id, k) {
 const gemsHave = g => (st.gems && st.gems[g]) || 0;
 function ascendCost(id) { const k = animaK(id); return k >= 1 && k < 3 ? ASCEND[k + 1] : null; }
 function canAscend(id) { const C = ascendCost(id), A = ANIMAS[id]; return !!C && gemsHave(A.gem) >= C.gems && gemsHave('starstone') >= C.star && (st.crystals || 0) >= C.crystals; }
+/* v710: what a ceremony will show is made while its Anima's page is open (either screen) */
+const animaShown = id => animaSel === id && (sheetKind === 'animas' || (sheetKind === 'team' && pmTab === 'anima' && !!pmO && pmO.k === 'an'));
+function animaWarm(id, k) {
+  if (id === 'ophiuchus' && k >= 1 && k < 3 && typeof BAHA_GL !== 'undefined' && BAHA_GL.warm && canAscend(id)) setTimeout(() => { try { BAHA_GL.warm(); } catch (e) {} }, 300);   // v632 BF: his ascension ceremony shows the model, so it is built (in idle slices) while his page is open
+  if (id === 'aries' && (!k || canAscend(id)) && typeof SAMAEL_HD !== 'undefined' && SAMAEL_HD) SAMAEL_HD.keep(() => ascending || animaShown('aries'));   // v646 HD: his ceremony shows him: made in idle slices while his page is open
+  if (id === 'pisces' && (!k || canAscend(id)) && typeof LEVI_HD !== 'undefined' && LEVI_HD) LEVI_HD.keep(() => ascending || animaShown('pisces'));   // v650 HD: the same for Leviathan (35b)
+  if (id === 'gemini' && (!k || canAscend(id)) && typeof RAZIEL_HD !== 'undefined' && RAZIEL_HD) RAZIEL_HD.keep(() => ascending || animaShown('gemini'));   // v664 HD: and for Raziel (31t2)
+  if (id === 'virgo' && (!k || canAscend(id)) && typeof GABRIEL_HD !== 'undefined' && GABRIEL_HD) GABRIEL_HD.keep(() => ascending || animaShown('virgo'));   // v666 HD: and for Gabriel (31u2)
+  if (id === 'cancer' && (!k || canAscend(id)) && typeof ABADDON_HD !== 'undefined' && ABADDON_HD) ABADDON_HD.keep(() => ascending || animaShown('cancer'));   // v669 HD: and for Abaddon (31v2)
+  if (id === 'scorpio' && (!k || canAscend(id)) && typeof ASMODEUS_HD !== 'undefined' && ASMODEUS_HD) ASMODEUS_HD.keep(() => ascending || animaShown('scorpio'));   // v671 HD: and for Asmodeus (31w2)
+  if (id === 'ophiuchus' && (!k || canAscend(id)) && typeof BAHAMUT_HD !== 'undefined' && BAHAMUT_HD) BAHAMUT_HD.keep(() => ascending || animaShown('ophiuchus'));   // v675 HD: and for Bahamut (31x2)
+}
 function renderAnimas() {
+  if (sheetKind === 'team' && st && heroOn()) { if (pmTab === 'anima') renderTeam(); updateAnimaBtn(); return; }   /* v710 */
   if (sheetKind !== 'animas' || !st) return;
   const id = animaSel, A = ANIMAS[id], k = animaK(id), eq = st.animas.eq, opp = A.opp ? ANIMAS[A.opp] : null, R = A.opp ? resonanceOf(id, A.opp) : null, hid = A.secret && !k;
   st.animas.seen[id] = true;
-  if (id === 'ophiuchus' && k >= 1 && k < 3 && typeof BAHA_GL !== 'undefined' && BAHA_GL.warm && canAscend(id)) setTimeout(() => { try { BAHA_GL.warm(); } catch (e) {} }, 300);   // v632 BF: his ascension ceremony shows the model, so it is built (in idle slices) while his page is open
-  if (id === 'aries' && (!k || canAscend(id)) && typeof SAMAEL_HD !== 'undefined' && SAMAEL_HD) SAMAEL_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'aries'));   // v646 HD: his ceremony shows him: made in idle slices while his page is open
-  if (id === 'pisces' && (!k || canAscend(id)) && typeof LEVI_HD !== 'undefined' && LEVI_HD) LEVI_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'pisces'));   // v650 HD: the same for Leviathan (35b)
-  if (id === 'gemini' && (!k || canAscend(id)) && typeof RAZIEL_HD !== 'undefined' && RAZIEL_HD) RAZIEL_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'gemini'));   // v664 HD: and for Raziel (31t2)
-  if (id === 'virgo' && (!k || canAscend(id)) && typeof GABRIEL_HD !== 'undefined' && GABRIEL_HD) GABRIEL_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'virgo'));   // v666 HD: and for Gabriel (31u2)
-  if (id === 'cancer' && (!k || canAscend(id)) && typeof ABADDON_HD !== 'undefined' && ABADDON_HD) ABADDON_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'cancer'));   // v669 HD: and for Abaddon (31v2)
-  if (id === 'scorpio' && (!k || canAscend(id)) && typeof ASMODEUS_HD !== 'undefined' && ASMODEUS_HD) ASMODEUS_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'scorpio'));   // v671 HD: and for Asmodeus (31w2)
-  if (id === 'ophiuchus' && (!k || canAscend(id)) && typeof BAHAMUT_HD !== 'undefined' && BAHAMUT_HD) BAHAMUT_HD.keep(() => ascending || (sheetKind === 'animas' && animaSel === 'ophiuchus'));   // v675 HD: and for Bahamut (31x2)
+  animaWarm(id, k);
   const realm = A.realm === 'heaven' ? 'Descended from the heavens' : 'Risen from the primordial void';
   const forms = [1, 2, 3].map(n => `<div class="an-form${n === k ? ' cur' : ''}${n > k ? ' dim' : ''}${hid ? ' hid' : ''}"><img alt="" src="${AnimaPortrait.portrait(id, n, 104, 132, { model: 1, zoom: id === 'aries' && typeof SAMAEL_GL !== 'undefined' && SAMAEL_GL.hd ? 1.3 : 1 })}"><small>${n > k ? `${ICON.lock || ''}` : ''}${hid ? '???' : esc(A.forms[n - 1])}</small></div>`).join('');
   const C = ascendCost(id);
