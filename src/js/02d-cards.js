@@ -194,7 +194,7 @@ function petKit(p) {
 }
 
 /* ---------- the gift box: 3 ability cards, 3 gemstones, a bundle, an energy drink and a bond treat ---------- */
-const GIFT_PRICE = '$10.00', GIFT_PEARLS = 500, GIFT_PITY = 10, GIFT_CRYSTALS = 1000;
+const GIFT_PRICE = '$10.00', GIFT_PITY = 10, GIFT_CRYSTALS = 1000;
 const CARD_ODDS = [['common', 60], ['rare', 28], ['epic', 10], ['legend', 2]];
 const CARD_ODDS_RARE = [['rare', 75], ['epic', 20], ['legend', 5]];
 const GIFT_GEMS = [['quartz', 26], ['amethyst', 22], ['citrine', 18], ['emerald', 15], ['sapphire', 12], ['starstone', 7]];
@@ -211,7 +211,7 @@ function rollGiftBox(rng, pity) {
   const b = rng();
   let bundle;
   if (b < 0.5) bundle = { kind: 'coins', n: 300 + 50 * Math.floor(rng() * 9) };
-  else if (b < 0.75) bundle = { kind: 'pearls', n: 20 + 5 * Math.floor(rng() * 7) };
+  else if (b < 0.75) bundle = { kind: 'crystals', n: 20 + 5 * Math.floor(rng() * 7) };
   else { const crop = wkeyR(rng, [['sunberry', 35], ['carrot', 30], ['pumpkin', 22], ['starfruit', 13]]); bundle = { kind: 'food', crop, n: { sunberry: 8, carrot: 6, pumpkin: 4, starfruit: 2 }[crop] }; }
   const drink = rng() < 0.7 ? 'soda' : 'tea';
   // and a jar of Ambrosia in every third box or so: a third of a pet level for whichever pet eats it
@@ -236,7 +236,7 @@ function applyGiftBox(roll) {
   roll.gems.forEach(g => { st.gems[g] = Math.min(99, (st.gems[g] || 0) + 1); out.push({ kind: 'gem', gem: g }); });
   const b = roll.bundle;
   if (b.kind === 'coins') st.coins += b.n;
-  else if (b.kind === 'pearls') st.pearls += b.n;
+  else if (b.kind === 'crystals') st.crystals = (st.crystals || 0) + b.n;
   else st.pantry[b.crop] = Math.min(999, (st.pantry[b.crop] || 0) + b.n);
   out.push(Object.assign({}, b));
   st.pantry[roll.drink] = Math.min(999, (st.pantry[roll.drink] || 0) + 1);

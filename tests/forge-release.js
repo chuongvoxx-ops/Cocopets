@@ -25,7 +25,7 @@ const path = require('path'), fs = require('fs');
       accs: s.accs.length, accsSrc: (src.accs || []).length, accsWorn, accsWornSrc, cards: JSON.stringify(s.cards), cardsSrc: JSON.stringify(src.cards), decksSame: decks.every((d, i) => d === decksSrc[i]), party: JSON.stringify(s.party), partySrc: JSON.stringify(src.party),
       gems: JSON.stringify(s.gems), gemsSrc: JSON.stringify(src.gems || {}), pantry: JSON.stringify(s.pantry), pantrySrc: JSON.stringify(src.pantry || {}), scrap: s.scrap, blank: s.blank, mega: s.megaBlank, kc: s.kcards.length };
   }, oldSave);
-  ok(old.pets === old.petsSrc && old.coins === old.coinsSrc && old.crystals === old.crSrc && old.pearls === old.pearlsSrc && old.stones === old.stonesSrc, `an older save keeps its pets and currencies${oldSave ? ' (' + process.env.OLDSAVE + ')' : ''}`, old);
+  ok(old.pets === old.petsSrc && old.coins === old.coinsSrc && old.crystals === old.crSrc + (old.pearlsSrc || 0) /* v718: pearls became crystals */ && !old.pearls && old.stones === old.stonesSrc, `an older save keeps its pets and currencies${oldSave ? ' (' + process.env.OLDSAVE + ')' : ''}`, old);
   ok(old.accs === old.accsSrc && old.accsWorn === old.accsWornSrc && old.cards === old.cardsSrc && old.decksSame && old.gems === old.gemsSrc && old.pantry === old.pantrySrc && (old.partySrc === undefined || old.party === old.partySrc), 'its accessories (and who wears them), cards, decks, party, gems and pantry too', old);
   ok(old.scrap === 0 && old.blank === 0 && old.mega === 0 && old.kc === 0, 'the new counters start at zero');
 

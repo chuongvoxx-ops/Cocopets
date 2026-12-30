@@ -51,7 +51,7 @@ const path = require('path');
   await page.evaluate(() => { window.__pp.doSummon(10); });
   await page.waitForTimeout(500);
   const sub = await page.evaluate(() => (document.querySelector('#gwSub') || {}).textContent || '');
-  ok(/guaranteed/.test(sub), `the ceremony says so: "${sub}"`);
+  ok(/certain/.test(sub), `the ceremony says so: "${sub}"`);
   await page.evaluate(() => { const g = document.querySelector('#giftWrap'); if (g) g.hidden = true; window.__pp.closeSheet(); });
 
   // ---- star ranks by fusion ----
@@ -100,15 +100,15 @@ const path = require('path');
   const ui = await page.evaluate(() => {
     const P = window.__pp, R = P.mulberry32(11), mk = (s, nm) => P.newPetFields(nm, P.summonGenome(s, R));
     const out = {};
-    const pair = (s, t) => { P.st.others = [mk(s, 'Ann'), mk(t, 'Bo')]; P.st.fusionStones = 9; P.openFusion(); P.fuseSel.a = 0; P.fuseSel.b = 1; P.fuseSel.pick = null; P.openFusion(); return ((document.querySelector('.rank-note,.gold-note') || {}).textContent || '').replace(/\s+/g, ' ').trim(); };
+    const pair = (s, t) => { P.st.others = [mk(s, 'Ann'), mk(t, 'Bo')]; P.st.fusionStones = 9; P.openFusion(); P.fuseSel.a = 0; P.fuseSel.b = 1; P.fuseSel.pick = null; P.openFusion(); return ((document.querySelector('.fu-child') || {}).textContent || '').replace(/\s+/g, ' ').trim(); };
     out.p3 = pair(3, 3); out.p4 = pair(4, 4); out.p5 = pair(5, 5); out.mix = pair(3, 4);
     return out;
   });
   ok(/20%/.test(ui.p3) && /4★/.test(ui.p3), `two 3★: "${ui.p3.slice(0, 80)}"`);
   ok(/25%/.test(ui.p4), `two 4★: "${ui.p4.slice(0, 80)}"`);
-  ok(/5%/.test(ui.p5) && /Legendary/.test(ui.p5), `two 5★: "${ui.p5.slice(0, 80)}"`);
-  ok(/higher rank/.test(ui.mix), `mixed ranks: "${ui.mix.slice(0, 80)}"`);
-  await page.evaluate(() => document.querySelector('.rank-note').scrollIntoView({ block: 'center' })); await shot('fuse-note');
+  ok(/\d%/.test(ui.p5) && /6★/.test(ui.p5), `two 5★: "${ui.p5.slice(0, 80)}"`);
+  ok(!/%/.test(ui.mix), `mixed ranks: "${ui.mix.slice(0, 80)}"`);
+  await page.evaluate(() => document.querySelector('.fu-child').scrollIntoView({ block: 'center' })); await shot('fuse-note');
   // a group of four 4★ of one element: the list shows 35%, the merge sheet too, and a lucky merge rises
   const grp = await page.evaluate(() => {
     const P = window.__pp, R = P.mulberry32(19), want = [];
@@ -116,13 +116,13 @@ const path = require('path');
     const four = want.filter(p => P.petElement(p) === el0).slice(0, 4); four.forEach((p, i) => { p.name = 'Kin' + i; });
     P.st.others = four; P.st.fusionStones = 9; P.closeSheet(); P.openFusion();
     const gi = P.sameKindGroups().findIndex(g => g.stars === 4 && g.pets.length === 4);
-    const chip = [...document.querySelectorAll('.sk-up')].map(e => e.textContent).join(' | ');
+    document.querySelector('[data-fu="tab"][data-t="group"]').click(); const chip = [...document.querySelectorAll('.fu-row small')].map(e => e.textContent).join(' | ');
     P.fuseAll(gi, false);
-    const note = ((document.querySelector('.rank-note') || {}).textContent || '').replace(/\s+/g, ' ').trim();
+    const note = ((document.querySelector('.fu-foot.in') || {}).textContent || '').replace(/\s+/g, ' ').trim();
     return { gi, chip, note, n: four.length };
   });
   ok(grp.n === 4 && grp.gi >= 0, 'four 4★ pets of one element make a group');
-  ok(/35% to 5★/.test(grp.chip), `the group shows "${grp.chip}"`);
+  ok(/35% chance of 5★/.test(grp.chip), `the group shows "${grp.chip}"`);
   ok(/35%/.test(grp.note), `the merge sheet: "${grp.note.slice(0, 80)}"`);
   await shot('merge-sheet');
   await page.evaluate(() => { const P = window.__pp, rnd = Math.random; Math.random = () => 0.01; try { P.fuseAll(P.sameKindGroups().findIndex(g => g.stars === 4), true); } finally { Math.random = rnd; } });
@@ -148,7 +148,7 @@ const path = require('path');
   });
   console.log('  dev', JSON.stringify(dv));
   ok(dv.sw && dv.on && dv.all6 && dv.one6, 'developer switch on: a 10-egg summon gives ten six-stars, a single egg a six-star');
-  ok(dv.kept && dv.note && /every egg a ★6/.test(dv.sub), 'it is saved, and the summon screen and ceremony say it is on');
+  ok(dv.kept && dv.note && /every egg a 6★/.test(dv.sub), 'it is saved, and the summon screen and ceremony say it is on');
   ok(dv.off && dv.six < 10, `switched off, eggs roll their usual odds again (${dv.six} six-stars in 50 eggs)`);
   console.log('errors', errors.length, errors.slice(0, 4)); ok(!errors.length, 'no page errors');
   console.log(fails ? `${fails} FAILED` : 'all passed');

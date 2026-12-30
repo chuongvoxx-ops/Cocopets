@@ -93,7 +93,7 @@ function houseRetire(o, s) {
 function newState(name, genome) {
   const t = Date.now();
   const s = Object.assign(newPetFields(name, genome), {
-    v: 4, hid: 'h' + t.toString(36), savedAt: t, lightsOff: false, gems: {}, coins: 300, pearls: 10, crystals: 0, fusionStones: 0, fuseRolls: 0, lastGiftDay: null, animas: { have: {}, eq: null, res: null, seen: {} },
+    v: 4, hid: 'h' + t.toString(36), savedAt: t, lightsOff: false, gems: {}, coins: 300, pearls: 0, crystals: 0, fusionStones: 0, fuseRolls: 0, lastGiftDay: null, animas: { have: {}, eq: null, res: null, seen: {} },
     pantry: {}, others: [],
     cards: {}, accs: [], weps: [], wmats: {}, wepV: WEP_V, wpity: 0, eggHist: [], dun: { best: 0, runs: 0, kills: 0, boxes: 0, pity: 0, god: false, tab: 'world', seen: {}, grades: {} }, rift: { seals: {}, prog: {}, gates: {}, rlyeh: 0, ver: { belfry: 4, garden: 2, dunes: 3 /* v460 R3: Rift 03's eight-stage route; v462 R3b: nine (the Grub Mounds back) */, threshold: 3 /* v485 YC: Rift 12's nine stages (its three elemental dungeons); v487 YC: eight (the Funeral dropped) */, sepulchre: 2 /* v525 DO: Rift 04's ten stages (the Drowsing Orrery in place of the Hall in Two Ages and the Room That Remembers) */ }, bel: {} },   // v437 GR: (the Garden's nine-stage layout: 2)   // v394 B1: the Belfry's layout 4 (eight stages, three dungeons)   // (v391 B1: ver, a rift's stage-layout version (the Belfry rebuilt: 2); bel, the Belfry's small checkpoint numbers)
     sound: true, retro: true, fast: false, fps: true, fpsV: 1 /* v438: the frame counter on for a new game too */, gq: 'auto', fpsD: false /* v439 SP: visual quality, the frame counter's details */, tips: {}, dev: false, unlockAll: false,
@@ -217,6 +217,8 @@ function sanitize(o) {
   // v626 HS: an older save's house, retired once (houseRetire above); the record of it is kept
   if (o.houseGone && typeof o.houseGone === 'object') { const G = o.houseGone; s.houseGone = { rooms: Math.floor(num(G.rooms, 0, 0, 99)), coins: Math.floor(num(G.coins, 0, 0, 1e6)), pearls: Math.floor(num(G.pearls, 0, 0, 1e6)), pieces: Math.floor(num(G.pieces, 0, 0, 9999)), crops: Math.floor(num(G.crops, 0, 0, 99)), at: Math.floor(num(G.at, 0, 0, 1e14)), told: G.told ? 1 : 0 }; }
   else { const g = houseRetire(o, s); if (g) s.houseGone = Object.assign(g, { told: 0 }); }
+  // v718: pearls are gone (the user: "Remove pearls, not needed anymore"): what a save holds becomes crystals, one for one (pearlsWas: the number, told once at the start)
+  s.pearlsWas = Math.floor(num(o.pearlsWas, 0, 0, 1e7)); if (s.pearls > 0) { s.crystals = Math.min(1e9, s.crystals + s.pearls); s.pearlsWas = s.pearls; s.pearls = 0; }
   if (o.cards && typeof o.cards === 'object') for (const k in o.cards) if (CARDS[k]) { const n = Math.floor(num(o.cards[k], 0, 0, CARD_MAX_LV)); if (n) s.cards[k] = n; }
   // v480 SY: forge scrap, the Blank / Mega Blank Cards and the kept ability cards (an older save has none: all start at 0)
   s.scrap = Math.floor(num(o.scrap, 0, 0, 1e7)); s.blank = Math.floor(num(o.blank, 0, 0, 999)); s.megaBlank = Math.floor(num(o.megaBlank, 0, 0, 999)); s.kcards = typeof cleanKcards === 'function' ? cleanKcards(o.kcards) : [];
@@ -451,13 +453,8 @@ function addCoins(n) {
   sfx.coin();
   updateHud();
 }
-function addPearls(n) {
-  st.pearls += n;
-  updateHud();
-}
 function spend(price) {
   if (!price) return true;
-  if (price.p) { if (st.pearls < price.p) return false; st.pearls -= price.p; }
   else { if (st.coins < price.c) return false; st.coins -= price.c; }
   updateHud();
   return true;
@@ -477,10 +474,10 @@ function registerMeal() {
 }
 const shownStreak = () => dayGap(st.lastFedDay, dayKey(Date.now())) <= 1 ? st.streak : 0;
 function streakReward() {
-  // Daily care pays out: day 3 brings the next gemstone, every 7th day brings pearls.
+  // Daily care pays out: day 3 brings the next gemstone, every 7th day brings crystals.
   const e = evoStatus();
   if (st.streak === 3 && e && !e.gemOk) { st.gems[e.nx.gem] = (st.gems[e.nx.gem] || 0) + 1; return `3 days in a row! Here's a ${GEMS[e.nx.gem].name}.`; }
-  if (st.streak > 0 && st.streak % 7 === 0) { st.pearls += 5; return `${st.streak} days in a row! +5 pearls.`; }
+  if (st.streak > 0 && st.streak % 7 === 0) { st.crystals = (st.crystals || 0) + 5; return `${st.streak} days in a row! +5 crystals.`; }
   return null;
 }
 function dailyGift() {

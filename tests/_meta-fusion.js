@@ -33,7 +33,7 @@ const HTML = process.env.HTML || 'test.html', SHOTS = process.argv[2] || null;
     const pr = await page.evaluate(r => { const P = window.__pp, M = P.meta, ids = window.__five.filter(u => P.st.others.some(p => p.uid === u)).slice(0, 2);
       const ia = P.st.others.findIndex(p => p.uid === ids[0]), ib = P.st.others.findIndex(p => p.uid === ids[1]);
       M.openFusion(); M.fuseSel = { a: ia, b: ib, seed: 77, pick: null }; M.renderFusion();
-      const ui = { chance: (document.querySelector('.fuse-uses .fu-chance b') || {}).textContent, names: [...document.querySelectorAll('.fuse-uses .fu-list li b')].map(b => b.textContent), note: !!document.querySelector('[data-k="six-chance"]') };
+      document.querySelector('[data-t="pair"]').click(); const ui = { chance: (document.querySelector('.fu-up') || {}).textContent.split(' ')[0], names: [...document.querySelectorAll('.fu-slot b')].map(b => b.textContent), note: /6★/.test((document.querySelector('.fu-up') || {}).textContent) };
       const n0 = P.meta.petCount(), s0 = P.st.fusionStones, Rr = Math.random; Math.random = () => r;
       try { M.fusePets(); } finally { Math.random = Rr; }
       const saved = JSON.parse(localStorage.getItem('pocket-pet-v1'));
@@ -44,7 +44,7 @@ const HTML = process.env.HTML || 'test.html', SHOTS = process.argv[2] || null;
     await finish(); await page.waitForTimeout(300);
   }
   // the pair screen, for the record
-  await page.evaluate(() => { const P = window.__pp, M = P.meta, ids = window.__five.filter(u => P.st.others.some(p => p.uid === u)).slice(0, 2); M.openFusion(); M.fuseSel = { a: P.st.others.findIndex(p => p.uid === ids[0]), b: P.st.others.findIndex(p => p.uid === ids[1]), seed: 9, pick: null }; M.renderFusion(); const el = document.querySelector('.fuse-uses'); if (el) el.scrollIntoView({ block: 'center' }); });
+  await page.evaluate(() => { const P = window.__pp, M = P.meta, ids = window.__five.filter(u => P.st.others.some(p => p.uid === u)).slice(0, 2); M.openFusion(); M.fuseSel = { a: P.st.others.findIndex(p => p.uid === ids[0]), b: P.st.others.findIndex(p => p.uid === ids[1]), seed: 9, pick: null }; M.renderFusion(); const el = document.querySelector('.fu-foot'); if (el) el.scrollIntoView({ block: 'center' }); });
   await page.waitForTimeout(400); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'fusion-pair-chance-dpr1.png') });
   await page.evaluate(() => window.__pp.closeSheet());
 
@@ -58,9 +58,9 @@ const HTML = process.env.HTML || 'test.html', SHOTS = process.argv[2] || null;
       // leave out all but n, by tapping (fuseAllToggle) the weakest
       const order = M.fuseAllList(g).map(x => x.p.uid); for (const u of order.slice(n).reverse()) M.fuseAllToggle(gi, u);
       const L = M.fuseAllList(M.sameKindGroups()[gi]).map(x => x.p.uid);
-      const ui = { chance: (document.querySelector('.fuse-uses .fu-chance b') || {}).textContent, listed: [...document.querySelectorAll('.fuse-uses .fu-list li')].length, over: /cannot raise it further/.test((document.querySelector('[data-k="six-chance"]') || {}).textContent || ''), go: !!document.querySelector('[data-go="fuse-all-go"]'), stonesTxt: (document.querySelector('.fuse-uses .fu-top') || {}).textContent };
+      const ui = { chance: (document.querySelector('.fu-foot.in b') || {}).textContent, listed: document.querySelectorAll('.fu-pick [aria-pressed="true"]').length, over: !!document.querySelector('.fu-warn'), go: !!document.querySelector('[data-fu="allgo"]'), stonesTxt: (document.querySelector('.fu-foot.in') || {}).textContent };
       return { L, ui }; }, [G.gi, n, r]);
-    if (SHOTS && n === 25) { await page.evaluate(() => { const el = document.querySelector('.fuse-uses'); if (el) el.scrollIntoView({ block: 'center' }); }); await page.waitForTimeout(300); await page.screenshot({ path: path.join(SHOTS, 'fusion-merge25-chance-dpr1.png') }); }
+    if (SHOTS && n === 25) { await page.evaluate(() => { const el = document.querySelector('.fu-foot'); if (el) el.scrollIntoView({ block: 'center' }); }); await page.waitForTimeout(300); await page.screenshot({ path: path.join(SHOTS, 'fusion-merge25-chance-dpr1.png') }); }
     const pct = Math.round(Math.min(1, 0.1 + 0.05 * (n - 2)) * 100) + '%';
     ok(res.L.length === n && res.ui.chance === pct && res.ui.listed === n && res.ui.over === (n > 20) && res.ui.go, `merge ${n}: live chance ${pct}, exactly ${n} pets listed${n > 20 ? ', and "more pets cannot raise it further"' : ''}`, res.ui);
     const ex = await page.evaluate(([gi, n, r, L]) => { const P = window.__pp, M = P.meta; const n0 = M.petCount(), s0 = P.st.fusionStones, need = P.shop.fuseStonesFor(n), others0 = P.st.others.filter(p => !L.includes(p.uid)).map(p => p.uid); const lead0 = P.st.uid;
@@ -74,7 +74,7 @@ const HTML = process.env.HTML || 'test.html', SHOTS = process.argv[2] || null;
 
   // 4. not enough stones: nothing consumed
   const ns = await page.evaluate(() => { const P = window.__pp, M = P.meta; const gs = M.sameKindGroups(); const gi = gs.findIndex(g => g.pets.length >= 3); if (gi < 0) return null; P.st.fusionStones = 0; const n0 = M.petCount(); M.fuseAll(gi, true); return { n: M.petCount(), n0, sheet: P.sheetKind }; });
-  ok(!ns || (ns.n === ns.n0 && ns.sheet === 'crystals'), 'no stones: the merge does nothing and opens the crystal shop', ns);
+  ok(!ns || (ns.n === ns.n0 && ns.sheet === 'shop'), 'no stones: the merge does nothing and opens the shop at Fusion Stones', ns);
 
   console.log(passes.map(p => 'PASS ' + p).join('\n'));
   console.log(fails.map(p => 'FAIL ' + p).join('\n'));

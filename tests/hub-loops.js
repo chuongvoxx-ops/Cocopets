@@ -49,8 +49,8 @@ const path = require('path'), fs = require('fs');
     byId('altar').open(); await new Promise(r => setTimeout(r, 40)); document.querySelector('#sheet [data-hub="go"][data-k="evolve"]').click(); await new Promise(r => setTimeout(r, 60)); res.altarEvolve = P.sheetKind; P.closeSheet();
     return res;
   });
-  const want = { cottage: 'hub-care', shed: 'hub-shed', dojo: 'hub-dojo', altar: 'hub-altar', shrineL: 'fusion', shrineR: 'animas', kitchen: 'hub-kitchen', stallD: 'shop', workshop: 'hub-work', gate: 'map:dungeon', riftgate: 'map:rift', 'npc-ova': 'hub-npc', 'npc-moss': 'hub-npc', 'npc-sentinel': 'hub-npc', dummies: 'cards', plot0: 'hub-plot', ovaSummon: 'summon', glimStones: 'lab', dojoTeam: 'team', dojoCards: 'cards', altarEvolve: 'card' };
-  want.shrineL = opens.shrineL === 'crystals' ? 'crystals' : 'fusion';   // (openFusion sends a one-pet house to the crystal shop)
+  const want = { cottage: 'hub-care', shed: 'hub-shed', dojo: 'hub-dojo', altar: 'hub-altar', shrineL: 'fusion', shrineR: 'animas', kitchen: 'hub-kitchen', stallD: 'shop', workshop: 'hub-work', gate: 'map:dungeon', riftgate: 'map:rift', 'npc-ova': 'hub-npc', 'npc-moss': 'hub-npc', 'npc-sentinel': 'hub-npc', dummies: 'cards', plot0: 'hub-plot', ovaSummon: 'summon', glimStones: 'shop', dojoTeam: 'team', dojoCards: 'cards', altarEvolve: 'card' };
+  want.shrineL = 'fusion';
   const bad = Object.keys(want).filter(k => opens[k] !== want[k]).map(k => `${k}: ${opens[k]} (want ${want[k]})`);
   check('every place opens its screen', !bad.length, bad.length ? bad : Object.keys(want).length + ' places');
 
@@ -130,8 +130,8 @@ const path = require('path'), fs = require('fs');
   // the scenic spots: the lookout's pearls once (v626 HS: it was a decoration for the house), the hidden garden's pearl once a day, resting places
   const spots = await page.evaluate(() => {
     const P = window.__pp, F = globalThis.HubFacilities, h = P.st.hub, res = {}, by = id => F.places().find(p => p.id === id);
-    const n = F.LOOKOUT_PEARLS, pl0 = P.st.pearls; res.p0 = by('lookout').prompt(); by('lookout').open(); res.inv = (P.st.pearls - pl0) / n; res.found = h.found.lookout; res.p1 = by('lookout').prompt(); by('lookout').open(); res.inv2 = (P.st.pearls - pl0) / n;
-    const pearls = P.st.pearls; by('hidden').open(); res.pearl = P.st.pearls - pearls; by('hidden').open(); res.pearl2 = P.st.pearls - pearls; res.day = h.pearlDay;
+    const n = F.LOOKOUT_FIND, pl0 = P.st.crystals; res.p0 = by('lookout').prompt(); by('lookout').open(); res.inv = (P.st.crystals - pl0) / n; res.found = h.found.lookout; res.p1 = by('lookout').prompt(); by('lookout').open(); res.inv2 = (P.st.crystals - pl0) / n;
+    const pearls = P.st.crystals; by('hidden').open(); res.pearl = P.st.crystals - pearls; by('hidden').open(); res.pearl2 = P.st.crystals - pearls; res.day = h.pearlDay;
     by('reading').open(); res.rest = F.resting() && F.resting().kind; res.idle = F.petIdle({ x: 1690, y: 1860 }, { index: 1 }); res.idleFar = F.petIdle({ x: 300, y: 300 }, {});
     res.bench = F.petIdle({ x: 1180, y: 1060 }, { kind: 'bench', x: 1180, y: 1062 }); res.none = F.petIdle({ x: 0, y: 0 }, { kind: 'lanternpost' });
     by('dockend').open(); res.dock = F.resting().kind; by('hideaway').open(); res.hide = F.resting().kind;

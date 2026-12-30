@@ -1,169 +1,124 @@
 /* ---------- the gift box shop and its opening ceremony ---------- */
-function giftSVG() { return treasureSVG(); }
-/* the treasure chest: an open chest brimming with crystals, gemstones, coins and pearls */
-function treasureSVG(opts) {
-  const L = 'stroke="#2B2433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"', closed = opts && opts.closed;
-  const crystal = (x, y, h, c1, c2, rot) => `<g transform="translate(${x} ${y}) rotate(${rot || 0})"><path d="M0 ${-h}L7 ${-h * 0.55}L7 0L-7 0L-7 ${-h * 0.55}Z" fill="${c1}" ${L}/><path d="M0 ${-h}L7 ${-h * 0.55}L2 ${-h * 0.5}Z" fill="#FFFFFF" opacity=".55"/><path d="M-7 ${-h * 0.55}L-2 ${-h * 0.5}L-2 0L-7 0Z" fill="${c2}" opacity=".6"/></g>`;
-  const gem = (x, y, r, c) => `<g transform="translate(${x} ${y})"><path d="M${-r} ${-r * 0.2}L${-r * 0.5} ${-r}L${r * 0.5} ${-r}L${r} ${-r * 0.2}L0 ${r}Z" fill="${c}" ${L}/><path d="M${-r * 0.5} ${-r}L${r * 0.5} ${-r}L0 ${-r * 0.2}Z" fill="#FFFFFF" opacity=".5"/></g>`;
-  const coin = (x, y) => `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="9" ry="6" fill="#FFD447" ${L}/><ellipse cx="0" cy="-1" rx="5.5" ry="3.2" fill="none" stroke="#C98A12" stroke-width="2"/></g>`;
-  const pearl = (x, y) => `<circle cx="${x}" cy="${y}" r="4.5" fill="#F4F0FF" ${L}/><circle cx="${x - 1.5}" cy="${y - 1.5}" r="1.4" fill="#FFFFFF"/>`;
-  const loot = closed ? '' : `<g class="loot">
-      ${coin(44, 60)}${coin(52, 56)}${coin(60, 60)}${coin(92, 59)}${coin(100, 56)}${coin(84, 62)}
-      ${crystal(58, 58, 30, '#B983F5', '#7A4FC2', -14)}${crystal(70, 54, 40, '#D2A4FF', '#9A64DE', 0)}${crystal(84, 57, 28, '#B983F5', '#7A4FC2', 16)}
-      ${gem(40, 50, 7, '#FF6F59')}${gem(100, 48, 7, '#4FA8F0')}${gem(70, 66, 7, '#8FE0A6')}${gem(52, 66, 6, '#FFD447')}${gem(90, 68, 6, '#FF9BD2')}
-      ${pearl(34, 62)}${pearl(106, 64)}${pearl(64, 72)}
-      <path d="${starPath(26, 34, 4)}" fill="#FFF3B0"/><path d="${starPath(116, 30, 5)}" fill="#FFF3B0"/><path d="${starPath(70, 18, 3.5)}" fill="#FFFFFF"/><circle cx="36" cy="22" r="2" fill="#FFF3B0"/><circle cx="104" cy="16" r="2.2" fill="#FFF3B0"/>
-    </g>`;
-  return `<svg class="giftsvg treasure" viewBox="0 0 140 120" aria-hidden="true">
-    <g class="gift-lid"><path d="M22 ${closed ? 56 : 46}C22 ${closed ? 30 : 22} 40 ${closed ? 20 : 8} 70 ${closed ? 20 : 8}C100 ${closed ? 20 : 8} 118 ${closed ? 30 : 22} 118 ${closed ? 56 : 46}Z" fill="#A8743F" ${L}/><path d="M30 ${closed ? 56 : 46}C30 ${closed ? 36 : 28} 44 ${closed ? 27 : 15} 70 ${closed ? 27 : 15}C96 ${closed ? 27 : 15} 110 ${closed ? 36 : 28} 110 ${closed ? 56 : 46}" fill="none" stroke="#5E4630" stroke-width="2"/><rect x="62" y="${closed ? 20 : 8}" width="16" height="${closed ? 36 : 38}" fill="#FFD447" ${L}/></g>
-    <g class="gift-body"><rect x="20" y="54" width="100" height="56" rx="7" fill="#C98A5E" ${L}/><rect x="20" y="54" width="100" height="10" fill="#8C5A32" stroke="#2B2433" stroke-width="3"/><path d="M20 86h100" stroke="#5E4630" stroke-width="3"/><rect x="62" y="54" width="16" height="56" fill="#FFD447" ${L}/><rect x="64" y="74" width="12" height="12" rx="3" fill="#2B2433"/><circle cx="70" cy="80" r="2.5" fill="#FFD447"/>
-      <rect x="20" y="62" width="100" height="6" fill="#2B2433" opacity=".25"/>${loot}</g>
-  </svg>`;
-}
-function giftOddsHTML() {
-  const per = r => CARDS_BY_R[r].length;
-  return `<details class="odds"><summary>Drop rates</summary>
-    <table><thead><tr><th>Card rarity</th><th>Cards 1 and 2</th><th>Card 3</th></tr></thead><tbody>
-      <tr><td>Common</td><td>60%</td><td>none</td></tr><tr><td>Rare</td><td>28%</td><td>75%</td></tr><tr><td>Epic</td><td>10%</td><td>20%</td></tr><tr><td>Legendary</td><td>2%</td><td>5%</td></tr></tbody></table>
-    <p>Within a rarity every card is equally likely (${per('common')} Common, ${per('rare')} Rare, ${per('epic')} Epic, ${per('legend')} Legendary). If ${GIFT_PITY - 1} boxes in a row have no Legendary, the next box's third card is Legendary. Counting that guarantee, about 1 box in 7 holds a Legendary card.</p>
-    <p>Gemstones: Rose Quartz 26%, Amethyst 22%, Citrine 18%, Emerald 15%, Sapphire 12%, Starstone 7%.</p>
-    <p>Every box holds ${fmtNum(GIFT_CRYSTALS)} crystals. Bundle: coins 50% (300 to 700), pearls 25% (20 to 50), farm food 25%. Energy drink: Star soda 70% (+40 energy), Comet tea 30% (+100 energy). Ambrosia (a third of a pet level, for any pet): 35% of boxes. Bond treat, in every box: Heart tart 72% (+2 bond levels), Kindred sundae 28% (+3 bond levels). Level food: Moon honeycomb 25% of boxes (half a pet level), Grand feast 5% (twenty pet levels).</p>
-    <p>A card you already have gains a level, up to Lv ${CARD_MAX_LV}. After that it turns into coins.</p></details>`;
-}
 /* (v717: the Gift Boxes tab of the shop, 22d) */
 function openGiftShop() { openShop('gifts'); }
-function giftListHTML() {
-  return `<ul class="gift-list">
-      <li>${ICON.crystal}<span><b>${nComma(GIFT_CRYSTALS)} crystals</b>In every box. Summon eggs, evolve pets and forge Fusion Stones.</span></li>
-      <li>${ICON.cards}<span><b>3 ability cards</b>For your pets' Normal, Strong and Ult slots. The third is always Rare or better.</span></li>
-      <li>${gemSVG('amethyst')}<span><b>3 gemstones</b>For evolving your pets.</span></li>
-      <li>${ICON.coin}<span><b>A bundle</b>Coins, pearls or farm food.</span></li>
-      <li>${SNACK_SVG.soda}<span><b>An energy drink</b>Refills energy for more adventures.</span></li>
-      <li>${SNACK_SVG.ambrosia}<span><b>Ambrosia</b>Sometimes. Feeds any pet a third of the way to its next level.</span></li>
-      <li>${SNACK_SVG.hearttart}<span><b>A bond treat</b>In every box: a heart tart (two bond levels) or a kindred sundae (three).</span></li>
-      <li>${SNACK_SVG.honeycomb}<span><b>Level food</b>Often moon honeycomb (half a pet level), rarely a grand feast (twenty pet levels).</span></li>
-    </ul>`;
-}
 function confirmGiftBuy() { if (sheetKind !== 'shop') openShop('gifts'); shAsk('gifts', 'buy'); }
-function buyGift(how) {
+function buyGift() {
   if (!st) return;
-  if (how === 'pearls') {
-    if (st.pearls < GIFT_PEARLS) { openPearlShop(GIFT_PEARLS - st.pearls); return; }
-    st.pearls -= GIFT_PEARLS;
-  }
   const back = smBack(); closeSheet();   /* v716: a box opened from the Summon page: back to it after the reveal */
   const items = applyGiftBox(rollGiftBox(Math.random, st.dun.pity || 0));
   saveLocalNow(); updateHud();
   playGiftCeremony(items); giftBack = back;
 }
 
-/* the ceremony: the box shakes, bursts, and the rewards flip over one by one */
+/* ---------- the opening (v718, the user: "redesign the summoning screen where we summon eggs and weapons ... contemporary and sleek like the other pages") ----------
+   One screen for a summon and for a box, dressed like the pages it opens from: the pool's own picture far back, one thing floating in the middle (a jewelled egg, an astral ring, the gift box), a tap, a burst of light in the colour of the best
+   thing inside, then the cards turn over one by one, the six-stars (a jackpot's three, a pair of twins) large above the rest. A second tap turns them all. Stages: 1 waiting, 2 opening and turning, 3 all shown */
 const giftWrap = $('#giftWrap'), gwBox = $('#gwBox'), gwItems = $('#gwItems'), gwActions = $('#gwActions');
-let giftItems = null, giftStage = 0, giftT = 0;
-const PET_STAR_R = { 3: 'common', 4: 'epic', 5: 'legend', 6: 'legend' };
+let giftItems = null, giftStage = 0, giftT = 0, giftTs = [], giftAgain = 0;
+const PET_STAR_R = { 3: 'common', 4: 'epic', 5: 'legend', 6: 'legend' }, GW_STAR = { 3: '#7FC4FF', 4: '#BE95FF', 5: '#FF92BE', 6: '#FFD36E' };
 const giftBest = items => items.map(i => i.kind === 'card' ? CARDS[i.id].r : i.kind === 'pet' || i.kind === 'weapon' ? PET_STAR_R[i.stars] : 'common').sort((a, b) => R_ORDER.indexOf(b) - R_ORDER.indexOf(a))[0] || 'common';
 let giftBack = null, giftMode = 'box', giftTwinMsg = false;   // (v460 META: the first twins' message, shown by this reveal)
+const GW_POOL = { eggs: ['Starlight Hatchery', 'hatchery', 'summon', 'Tap to hatch'], weapons: ['Astral Arsenal', 'arsenal', 'summon', 'Tap to summon'], box: ['Gift Boutique', 'boutique', 'shop', 'Tap to open'] };
+const giftLater = (f, ms) => { giftTs.push(setTimeout(f, ms)); };
 function playGiftCeremony(items, o) {
-  o = o || {}; giftItems = items; giftStage = 1; giftMode = o.mode || 'box'; giftTwinMsg = !!o.twinMsg;
+  o = o || {}; smFonts(); giftItems = items; giftStage = 1; giftMode = o.mode || 'box'; giftTwinMsg = !!o.twinMsg; giftAgain = o.again || 0; giftTs.forEach(clearTimeout); giftTs = [];
   { const m = $('#gwTwinMsg'); if (m) m.remove(); } giftWrap.dataset.twins = items.some(i => i.twin) ? '1' : '';
-  const best = giftBest(items);
-  giftWrap.dataset.best = best; giftWrap.dataset.mode = giftMode; giftWrap.dataset.gold = items.some(i => (i.kind === 'pet' || i.kind === 'weapon') && i.stars >= 6) ? '1' : ''; giftWrap.style.setProperty('--gc', CARD_R[best].c);
-  $('#gwTitle').textContent = o.title || 'Tap the box!';
-  $('#gwSub').textContent = o.sub || `${fmtNum(GIFT_CRYSTALS)} crystals, 3 cards, 3 gemstones, a bundle and an energy drink`;
-  gwBox.innerHTML = o.box || treasureSVG({ closed: true }); gwBox.hidden = false; gwBox.className = 'gw-box idle';
+  const best = giftBest(items), top = items.reduce((m, i) => Math.max(m, i.stars || 0), 0), pool = giftMode !== 'summon' ? 'box' : items.length && items.every(i => i.kind === 'weapon') ? 'weapons' : 'eggs', G = GW_POOL[pool];
+  giftWrap.dataset.best = best; giftWrap.dataset.mode = giftMode; giftWrap.dataset.pool = pool; giftWrap.dataset.stage = '1'; giftWrap.dataset.gold = top >= 6 ? '1' : ''; giftWrap.style.setProperty('--gc', top ? GW_STAR[top] : { common: '#9FC8FF', rare: '#7FC4FF', epic: '#BE95FF', legend: '#FFD36E' }[best] || '#9FC8FF');
+  $('#gwBg').style.backgroundImage = st && st.lowFx ? '' : `url("${smURL(G[1] + '-896.webp', G[2])}")`;
+  $('#gwEye').textContent = G[0]; $('#gwTitle').textContent = o.title || 'Treasure box'; $('#gwSub').textContent = o.sub || ''; $('#gwHint').textContent = G[3];
+  gwBox.innerHTML = o.box || giftBoxHTML(); gwBox.hidden = false; gwBox.className = 'gw-box idle';
   gwItems.innerHTML = ''; gwItems.hidden = true; gwActions.hidden = true;
-  giftWrap.hidden = false;
+  $('[data-gw="cards"]', gwActions).hidden = !items.some(i => i.kind === 'card'); $('[data-gw="again"]', gwActions).hidden = !(giftAgain && sheetKind === 'summon');
+  giftWrap.hidden = false; giftWrap.scrollTop = 0;
   sfx.hum();
-  clearTimeout(giftT); giftT = setTimeout(openGiftBox, 6000);
+  clearTimeout(giftT); giftT = setTimeout(openGiftBox, 9000);
   setTimeout(() => { try { gwBox.focus({ preventScroll: true }); } catch (e) {} }, 60);
 }
 function giftConfetti(n, big) {
-  const box = $('#gwConfetti');
-  const cols = ['#FF9BD2', '#FFE37A', '#7FD3F2', '#8FE0A6', '#B983F5', '#FFFFFF', getComputedStyle(giftWrap).getPropertyValue('--gc').trim() || '#FFD447'];
+  if (st && st.lowFx || reduceMotion) return;
+  const box = $('#gwConfetti'), cols = ['#FFF6D2', '#FFE09A', '#FFFFFF', '#C9B4FF', getComputedStyle(giftWrap).getPropertyValue('--gc').trim() || '#FFD36E']; n = Math.min(n, 54);
   let html = '';
-  for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, d = (big ? 160 : 110) + Math.random() * (big ? 220 : 140); html += `<i style="--x:${(Math.cos(a) * d).toFixed(0)}px;--y:${(Math.sin(a) * d - 60).toFixed(0)}px;--r:${(Math.random() * 720 - 360).toFixed(0)}deg;--c:${cols[i % cols.length]};--dl:${(Math.random() * 0.12).toFixed(2)}s"></i>`; }
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, d = (big ? 150 : 100) + Math.random() * (big ? 210 : 130); html += `<i style="--x:${(Math.cos(a) * d).toFixed(0)}px;--y:${(Math.sin(a) * d * 1.15 - 20).toFixed(0)}px;--s:${(0.5 + Math.random() * 1.1).toFixed(2)};--c:${cols[i % cols.length]};--dl:${(Math.random() * 0.14).toFixed(2)}s"></i>`; }
   box.insertAdjacentHTML('beforeend', html);
   setTimeout(() => { box.innerHTML = ''; }, 1700);
 }
 function openGiftBox() {
   if (giftStage !== 1) return;
-  giftStage = 2; clearTimeout(giftT);
+  giftStage = 2; giftWrap.dataset.stage = '2'; clearTimeout(giftT);
   gwBox.className = 'gw-box shake';
   sfx.twang(); buzz(20);
-  setTimeout(() => {
+  giftLater(() => {
     gwBox.className = 'gw-box pop';
     const fl = $('#gwFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
     sfx.crash(); sfx.sparkle(); buzz(50);
-    giftConfetti(46, giftBest(giftItems) === 'legend');
-    setTimeout(revealGifts, 420);
-  }, reduceMotion ? 50 : 800);
+    giftConfetti(34, giftBest(giftItems) === 'legend');
+    giftLater(revealGifts, reduceMotion ? 60 : 420);
+  }, reduceMotion ? 50 : 760);
 }
+/* one card: its picture, its stars, its name */
 function giftTile(it) {
   if (it.kind === 'weapon') return wepGiftTile(it);   // v561 WP
-  if (it.kind === 'card') return { r: CARDS[it.id].r, html: abilityCardHTML(cardAbility(it.id, it.lv), { isNew: it.isNew, up: it.up, maxed: it.maxed }), sub: it.maxed ? `Max level: +${it.coins} coins` : it.isNew ? 'New card!' : `Level up to Lv ${it.lv}` };
-  if (it.kind === 'crystals') return { r: 'crystals', html: `<span class="gw-item gw-crystals">${ICON.crystal}<b>+${fmtNum(it.n)}</b></span>`, sub: 'Crystals' };
-  if (it.kind === 'pet') return { r: PET_STAR_R[it.stars], html: `<span class="gw-item gw-pet s${it.stars}">${petSVG(it.form, { frame: 'fit', eyes: 'happy', mouth: 'smile' })}${starsHTML(it.stars)}</span>`, sub: it.name };
-  if (it.kind === 'gem') return { r: 'gem', html: `<span class="gw-item" style="--gcol:${GEMS[it.gem].color}">${gemSVG(it.gem)}<b>${GEMS[it.gem].name}</b></span>`, sub: 'Gemstone' };
-  if (it.kind === 'stones') return { r: 'item', html: `<span class="gw-item">${ICON.fusion}<b>×${it.n}</b></span>`, sub: it.n > 1 ? 'Fusion Stones' : 'Fusion Stone' };
-  if (it.kind === 'coins') return { r: 'item', html: `<span class="gw-item">${ICON.coin}<b>+${fmtNum(it.n)}</b></span>`, sub: 'Coins' };
-  if (it.kind === 'pearls') return { r: 'item', html: `<span class="gw-item">${ICON.pearl}<b>+${it.n}</b></span>`, sub: 'Pearls' };
-  if (it.kind === 'food') return { r: 'item', html: `<span class="gw-item">${SNACK_SVG[it.crop]}<b>×${it.n}</b></span>`, sub: SNACKS[it.crop].name };
-  return { r: 'item', html: `<span class="gw-item">${SNACK_SVG[it.id]}<b>+${DRINKS[it.id].energy}</b></span>`, sub: DRINKS[it.id].name };
+  if (it.kind === 'card') return { r: CARDS[it.id].r, c: CARD_R[CARDS[it.id].r].c, full: abilityCardHTML(cardAbility(it.id, it.lv), { isNew: it.isNew, up: it.up, maxed: it.maxed }) };
+  if (it.kind === 'pet') { const E = E8[e8Of(abilityElement(it.form.pal))] || E8.light; return { r: PET_STAR_R[it.stars], stars: it.stars, html: petSVG(it.form, { frame: 'fit', eyes: 'happy', mouth: 'smile' }), name: it.name, sub: `<i class="sm-el" style="--ec:${E.color}"></i>${E.name}` }; }
+  if (it.kind === 'crystals') return { r: 'item', c: '#6FD0FF', html: SMI.gem, name: `+${nComma(it.n)}`, sub: 'Crystals' };
+  if (it.kind === 'gem') return { r: 'item', c: GEMS[it.gem].color, html: gemSVG(it.gem), name: GEMS[it.gem].name, sub: 'Gem' };
+  if (it.kind === 'stones') return { r: 'item', c: '#E08BFF', html: shPic('stone-96'), name: `×${it.n}`, sub: it.n > 1 ? 'Fusion Stones' : 'Fusion Stone' };
+  if (it.kind === 'coins') return { r: 'item', c: '#FFCF73', html: TWI.coin, name: `+${nComma(it.n)}`, sub: 'Coins' };
+  if (it.kind === 'food') return { r: 'item', c: '#FFB48A', html: SNACK_SVG[it.crop], name: SNACKS[it.crop].name, sub: `×${it.n}` };
+  return { r: 'item', c: '#8FE6D2', html: SNACK_SVG[it.id], name: DRINKS[it.id].name, sub: `+${DRINKS[it.id].energy} energy` };
 }
+function giftCard(it, d) { const t = giftTile(it), s = t.stars || 0;
+  return `<div class="gw-tile k-${it.kind} r-${t.r}${s ? ` s${s}` : ''}" style="--d:${d.toFixed(2)}s;--rc:${s ? GW_STAR[s] : t.c || '#9FC8FF'}"><div class="gw-flip"><div class="gw-back">${SMI.spark}</div><div class="gw-front">${t.full || `<span class="gw-art">${t.html}</span><span class="gw-cap">${s ? clStars(s) : ''}<b>${esc(t.name)}</b><small>${t.sub || ''}</small></span>`}</div></div></div>`; }
 function revealGifts() {
-  gwBox.hidden = true;
-  const best = giftBest(giftItems);
-  const pets = giftMode === 'summon';
-  const gold = giftItems.some(i => (i.kind === 'pet' || i.kind === 'weapon') && i.stars >= 6), weps = giftItems.length && giftItems.every(i => i.kind === 'weapon');   // (v561 WP: a weapon summon)
-  const jacks = giftItems.filter(i => i.jack === 'a').length, late = giftItems.filter(i => i.jack && i.owed).length;   // v716
-  const twins = giftItems.filter(i => i.twin === 'a').length;   // v460 META: twin pairs
-  $('#gwTitle').textContent = weps ? (gold ? `JACKPOT!${jacks > 1 ? ` ×${jacks}` : ''}` : best === 'legend' ? 'A FIVE-STAR WEAPON!' : best === 'epic' ? 'A four-star weapon!' : 'New weapons!') : pets ? (twins ? (twins > 1 ? `${twins} SETS OF SIX-STAR TWINS!` : 'SIX-STAR TWINS!') : gold ? 'A SIX-STAR LEGENDARY!' : best === 'legend' ? 'A FIVE-STAR PET!' : best === 'epic' ? 'A four-star pet!' : 'New pets!') : best === 'legend' ? 'LEGENDARY!' : best === 'epic' ? 'An epic haul!' : 'Your treasure!';
-  $('#gwSub').textContent = weps ? `${jacks ? `${jacks > 1 ? `${jacks * WEP_CFG.jackpot}` : 'Three'} six-star weapons! ` : ''}${late ? `${late} wait for room in your weapon bag` : 'They are in your weapon bag'}` : pets ? (twins ? `Two six-star Legendaries from one egg${twins > 1 ? ', more than once' : ''}. They have moved into your house` : 'They have moved into your house') : 'Tap Collect to keep them all';
+  gwBox.hidden = true; giftWrap.dataset.stage = '3';
+  const best = giftBest(giftItems), pets = giftMode === 'summon', top = giftItems.reduce((m, i) => Math.max(m, i.stars || 0), 0), weps = giftItems.length && giftItems.every(i => i.kind === 'weapon');   // (v561 WP: a weapon summon)
+  const jacks = giftItems.filter(i => i.jack === 'a').length, twins = giftItems.filter(i => i.twin === 'a').length, wait = giftItems.filter(i => i.owed).length, n = giftItems.length, W = ['', '', '', '', 'Four-star', 'Five-star', 'Six-star'][top];   // v716, v460 META
+  $('#gwTitle').textContent = jacks ? `Jackpot${jacks > 1 ? ` ×${jacks}` : ''}` : twins ? `Six-star twins${twins > 1 ? ` ×${twins}` : ''}` : weps || pets ? (top >= 4 ? `${W} ${weps ? 'weapon' : top === 6 ? 'Legendary' : 'pet'}` : `New ${weps ? 'weapon' : 'pet'}${n > 1 ? 's' : ''}`) : best === 'legend' ? 'Legendary' : 'Your treasure';
+  $('#gwSub').textContent = wait ? `${wait} wait${wait > 1 ? '' : 's'} for room in your ${weps ? 'weapon bag' : 'pet house'}` : '';
   if (giftTwinMsg) { const m = document.createElement('p'); m.id = 'gwTwinMsg'; m.className = 'gw-twinmsg'; m.textContent = TWIN_MSG; $('#gwSub').after(m); giftTwinMsg = false; if (st && st.twinIntro === 1) { st.twinIntro = 2; saveSoon(); } }
-  const step = reduceMotion ? 0.02 : 0.2;
-  // (a twin pair is one wide tile: both pets side by side under one "Twins" ribbon)
-  const shown = []; giftItems.forEach((it, i) => { if (it.jack === 'b' && shown.length) { shown[shown.length - 1].push(it); return; } if (it.twin === 'b' && shown.length && shown[shown.length - 1][0].twin === 'a') shown[shown.length - 1].push(it); else shown.push([it]); });
-  gwItems.innerHTML = shown.map((grp, i) => {
-    if (grp[0].jack) return `<div class="gw-tile k-weapon k-jack r-legend" style="--d:${(i * step).toFixed(2)}s"><div class="gw-flip"><div class="gw-back"><span class="wp-orbit-back"><i></i><i></i></span></div><div class="gw-front"><span class="gw-jack">${grp.map(it => giftTile(it).html).join('')}</span><b class="gw-twin-rib">Jackpot</b></div></div><small>${grp.map(it => esc(wepDef(it.w).name)).join(' · ')}</small></div>`;
-    if (grp.length === 2) { const fr = grp.map(it => giftTile(it).html).join(''); return `<div class="gw-tile k-pet k-twins r-legend" style="--d:${(i * step).toFixed(2)}s"><div class="gw-flip"><div class="gw-back">${ICON.egg}</div><div class="gw-front"><span class="gw-twin-pair">${fr}</span><b class="gw-twin-rib">Twins</b></div></div><small>${esc(grp[0].name)} &amp; ${esc(grp[1].name)}${grp[1].owed ? ' · the twin waits for room in your house' : ''}</small></div>`; }
-    const it = grp[0], t = giftTile(it); return `<div class="gw-tile k-${it.kind} r-${t.r}" style="--d:${(i * step).toFixed(2)}s"><div class="gw-flip"><div class="gw-back">${it.kind === 'pet' ? ICON.egg : it.kind === 'weapon' ? '<span class="wp-orbit-back"><i></i><i></i></span>' : ICON.gift}</div><div class="gw-front">${t.html}</div></div><small>${esc(t.sub)}</small></div>`; }).join('');
-  gwItems.hidden = false;
-  shown.forEach((grp, i) => setTimeout(() => {
-    if (giftStage < 2) return;
-    const it = grp[0], r = it.kind === 'card' ? CARDS[it.id].r : it.kind === 'pet' || it.kind === 'weapon' ? PET_STAR_R[it.stars] : '';
-    if ((it.kind === 'pet' || it.kind === 'weapon') && it.stars >= 6) { sfx.fanfare(); setTimeout(() => sfx.fanfare(), 380); if (grp.length > 1) setTimeout(() => sfx.fanfare(), 760); giftConfetti(grp.length > 1 ? 120 : 80, true); buzz([60, 40, 90]); }
-    else if (r === 'legend') { sfx.fanfare(); giftConfetti(40, true); buzz(60); }
+  /* the six-stars that came together stand in a row of their own, above, and turn last */
+  const wide = [], rest = []; giftItems.forEach(it => { if (it.jack === 'b' || it.twin === 'b') { if (wide.length) { wide[wide.length - 1].push(it); return; } } if (it.jack || it.twin === 'a') wide.push([it]); else rest.push(it); });
+  const step = reduceMotion ? 0.02 : 0.13, big = wide.length * 1, cols = rest.length === 1 && !big ? 1 : rest.length <= 2 && !big ? 2 : rest.length <= 6 && !big ? 3 : big && rest.length > 4 ? 5 : 4; let d = 0; const at = [];
+  const low = rest.map(it => { const h = giftCard(it, d); at.push([d, it, 0]); d += step; return h; }).join(''), high = wide.map(g => { d += reduceMotion ? 0 : 0.25; const h = `<div class="gw-wide ${g[0].jack ? 'k-jack' : 'k-twins'}">${wide.length > 1 ? `<em style="--d:${d.toFixed(2)}s">${g[0].jack ? 'Jackpot' : 'Twins'}</em>` : ''}<div>${g.map((it, i) => giftCard(it, d + i * step)).join('')}</div></div>`; at.push([d, g[0], 1]); d += g.length * step; return h; }).join('');
+  gwItems.className = 'gw-items'; gwItems.dataset.n = cols; gwItems.innerHTML = high + (low ? `<div class="gw-grid" style="--n:${cols}">${low}</div>` : ''); gwItems.hidden = false;
+  at.forEach(([t, it, w]) => giftLater(() => {
+    if (giftStage < 2) return; const r = it.kind === 'card' ? CARDS[it.id].r : it.stars ? PET_STAR_R[it.stars] : '';
+    if (it.stars >= 6) { sfx.fanfare(); giftLater(() => sfx.fanfare(), 380); giftConfetti(w ? 54 : 44, true); buzz([60, 40, 90]); }
+    else if (r === 'legend') { sfx.fanfare(); giftConfetti(26, true); buzz(60); }
     else if (r === 'epic') sfx.sparkle();
     else sfx.blip();
-  }, (i * step + 0.3) * 1000));
-  setTimeout(() => { if (giftStage >= 2) { gwActions.hidden = false; giftStage = 3; try { $('[data-gw="done"]', gwActions).focus({ preventScroll: true }); } catch (e) {} } }, (shown.length * step + 0.6) * 1000);
+  }, (t + 0.3) * 1000));
+  giftLater(giftDone, (d + 0.55) * 1000);
 }
+function giftDone() { if (giftStage < 2 || giftStage === 3) return; giftStage = 3; gwActions.hidden = false; try { $('[data-gw="done"]', gwActions).focus({ preventScroll: true }); } catch (e) {} }
+/* a tap while they turn: all at once */
+function giftSkip() { if (giftStage !== 2 || gwItems.hidden) return; giftTs.forEach(clearTimeout); giftTs = []; gwItems.classList.add('now'); if (giftBest(giftItems) === 'legend') sfx.fanfare(); else sfx.sparkle(); giftLater(giftDone, 260); }
 function closeGift(toCards) {
-  giftWrap.hidden = true; giftStage = 0; clearTimeout(giftT);
-  $('#gwConfetti').innerHTML = '';
+  giftWrap.hidden = true; giftStage = 0; clearTimeout(giftT); giftTs.forEach(clearTimeout); giftTs = [];
+  $('#gwConfetti').innerHTML = ''; gwItems.innerHTML = ''; $('#gwBg').style.backgroundImage = '';
   updateHud();
   if (mapOpen && mapTab === 'dungeon') renderDungeon();
   if (sheetKind === 'summon') renderSummon();   /* v716: the new balance, places and count */
   { const f = giftBack; giftBack = null; if (f) f(); }
   if (toCards) openCards(cardsSlot);
 }
+giftWrap.addEventListener('click', e => { if (giftStage === 1 && !e.target.closest('#gwBox')) { sfx.unlock(); openGiftBox(); } });
 gwBox.addEventListener('click', () => { sfx.unlock(); openGiftBox(); });
 giftWrap.addEventListener('click', e => {
   const b = e.target.closest('[data-gw]');
-  if (b) { if (b.dataset.gw === 'cards') closeGift(true); else closeGift(false); return; }
-  if (giftStage === 2 && e.target.closest('#gwItems')) { // skip the wait
-    $$('.gw-flip', gwItems).forEach(x => { x.style.animationDelay = '0s'; });
-  }
+  if (b) { const n = giftAgain; closeGift(b.dataset.gw === 'cards'); if (b.dataset.gw === 'again' && sheetKind === 'summon') { const Q = smQuote(summonTab, n >= 10); if (!Q.why) smO = { k: 'ask', Q }; sfx.boop(); renderSummon(); } return; }
+  giftSkip();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !giftWrap.hidden) { e.stopImmediatePropagation(); if (giftStage === 1) openGiftBox(); else if (giftStage === 3) closeGift(false); } }, true);
 
 /* ---------- summoning: crystals become eggs, eggs become pets. 84% three-star, 10% four-star, 5% five-star, 1% six-star ---------- */
 const SUMMON_COST = 1000, SUMMON_N = 10, SUMMON_ONE = 120;
-function eggsSVG() {
-  const egg = (x, y, sc, s) => `<g transform="translate(${x} ${y}) scale(${sc})"><path d="M0 -34C13 -34 22 -14 22 1C22 14 12 21 0 21C-12 21 -22 14 -22 1C-22 -14 -13 -34 0 -34Z" fill="${s[0]}" stroke="#2B2433" stroke-width="3"/><ellipse cx="-8" cy="-14" rx="4" ry="5" fill="${s[1]}" opacity=".85"/><circle cx="8" cy="-4" r="4" fill="${s[2]}" opacity=".85"/><circle cx="-4" cy="8" r="3" fill="${s[1]}" opacity=".7"/></g>`;
-  return `<svg class="giftsvg eggs" viewBox="0 0 140 120" aria-hidden="true"><g class="gift-lid"><path d="${starPath(22, 30, 4)}" fill="#FFF3B0"/><path d="${starPath(118, 26, 5)}" fill="#FFF3B0"/><path d="${starPath(70, 12, 3.5)}" fill="#FFFFFF"/></g>
-    <g class="gift-body"><ellipse cx="70" cy="104" rx="56" ry="10" fill="#2B2433" opacity=".2"/>${egg(34, 78, 0.9, EGG_SHELLS[0])}${egg(106, 78, 0.9, EGG_SHELLS[2])}${egg(52, 60, 0.95, EGG_SHELLS[1])}${egg(88, 60, 0.95, EGG_SHELLS[3])}${egg(70, 84, 1.15, EGG_SHELLS[1])}</g></svg>`;
-}
+/* a jewelled egg like the one on the Hatchery's picture; for ten, four more behind it */
+function eggsSVG(n) { const shell = 'M0-92C41-92 71-24 71 22 71 69 39 94 0 94S-71 69-71 22C-71-24-41-92 0-92Z', dots = (a, b, c) => `<g opacity=".95"><ellipse cx="-31" cy="-22" rx="17" ry="19" fill="${a}"/><ellipse cx="24" cy="-50" rx="13" ry="14" fill="${b}"/><ellipse cx="44" cy="-4" rx="13" ry="16" fill="${c}"/><ellipse cx="4" cy="-6" rx="9" ry="10" fill="${b}"/><ellipse cx="-14" cy="-66" rx="9" ry="8" fill="${c}"/><ellipse cx="-38" cy="66" rx="13" ry="11" fill="${b}"/><ellipse cx="34" cy="68" rx="15" ry="12" fill="${a}"/></g>`;
+  const egg = (x, y, k, a, b, c, main) => `<g transform="translate(${x} ${y}) scale(${k})"><g clip-path="url(#gwEc)"><path d="${shell}" fill="url(#gwEs)"/>${dots(a, b, c)}<path d="${shell}" fill="url(#gwEd)"/></g>${main ? `<path d="M-70.500 30Q0 66 70.500 30L68 48Q0 86-68 48Z" fill="url(#gwEg)" stroke="#9a5a2a" stroke-width="1.600" stroke-linejoin="round"/><path d="M-69 37Q0 74 69 37" fill="none" stroke="#fff3c4" stroke-width="1.800" opacity=".8"/>${[-50, -36, 36, 50].map(x => `<circle cx="${x}" cy="${(57 - x * x * 0.0052).toFixed(1)}" r="4" fill="#c23fc4" stroke="#fff0b9" stroke-width="1.400"/>`).join('')}<path d="M0 19 21 48 0 78-21 48Z" fill="url(#gwEg)" stroke="#9a5a2a" stroke-width="1.600"/><path d="M0 28 14.500 48 0 69-14.500 48Z" fill="#c23fc4"/><path d="M0 28 14.500 48H-14.500Z" fill="#f08bea"/><path d="M0 28 5 48-5 48Z" fill="#ffe3fb"/><path class="gw-crack" pathLength="1" d="M-60-6-42-20-28-4-10-24 6-6 24-26 40-8 58-20" fill="none" stroke="#fff7d6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>` : ''}<path d="${shell}" fill="none" stroke="#7d4f86" stroke-width="${main ? 2 : 2.6}" opacity=".7"/><ellipse cx="-34" cy="-48" rx="10" ry="22" transform="rotate(26 -34 -48)" fill="#fff" opacity=".85"/></g>`;
+  return `<svg class="gw-egg" viewBox="-130 -120 260 250" aria-hidden="true"><defs><clipPath id="gwEc"><path d="${shell}"/></clipPath><radialGradient id="gwEs" cx=".36" cy=".26" r=".95"><stop offset="0" stop-color="#fffdf7"/><stop offset=".5" stop-color="#fdeee9"/><stop offset="1" stop-color="#e2c6e6"/></radialGradient><radialGradient id="gwEd" cx=".34" cy=".24" r="1"><stop offset=".45" stop-color="#5b2f77" stop-opacity="0"/><stop offset="1" stop-color="#5b2f77" stop-opacity=".62"/></radialGradient><linearGradient id="gwEg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6cf"/><stop offset=".5" stop-color="#ffcb66"/><stop offset="1" stop-color="#cf8438"/></linearGradient></defs>${n > 1 ? egg(-84, 42, 0.5, '#9fd4ff', '#ffd27a', '#c5a2f6') + egg(84, 42, 0.5, '#ffb0a0', '#c5a2f6', '#ffd27a') + egg(-55, 8, 0.6, '#c5a2f6', '#8fe3cf', '#f6a3cc') + egg(55, 8, 0.6, '#8fe3cf', '#f6a3cc', '#9fd4ff') : ''}${egg(0, n > 1 ? 18 : 6, n > 1 ? 0.98 : 1.16, '#f59cc9', '#ffcf73', '#c09bf2', 1)}</svg>`; }
+const giftBoxHTML = () => shPic('box', 'gw-pic', 384);
 function pityLeft() { return Math.max(0, PITY_N - (st && st.pity10 || 0)); }
 /* (the page that shows all this: 22c-summon.js, v716) */
 function doSummon(n) {
@@ -194,7 +149,7 @@ function doSummon(n) {
   st.eggHist = (Array.isArray(st.eggHist) ? st.eggHist : []).concat(items.map(i => ({ s: i.stars, n: i.name, e: e8Of(abilityElement(i.form.pal)), t: i.twin === 'b' ? 1 : 0, at: Date.now() }))).slice(-100);   // v716: what this summon brought (the History page)
   if (sheetKind && sheetKind !== 'summon') closeSheet(); petsChanged();   /* (the Summon page stays under the reveal) */
   saveLocalNow(); updateHud();
-  playGiftCeremony(items, { mode: 'summon', twinMsg: intro, title: count > 1 ? 'Tap the eggs!' : 'Tap the egg!', sub: st.dev6 ? `${count} egg${count > 1 ? 's' : ''} · developer test: every egg a ★6` : free ? `${count} free eggs: the welcome gift` : sure ? `${count} eggs · a ★6 Legendary is guaranteed!` : `${count} egg${count > 1 ? 's' : ''}`, box: eggsSVG() });
+  playGiftCeremony(items, { mode: 'summon', twinMsg: intro, again: n, title: count > 1 ? `${count} eggs` : 'One egg', sub: st.dev6 ? 'Developer test: every egg a 6★' : free ? 'Your welcome gift' : sure ? 'A 6★ is certain' : '', box: eggsSVG(count) });
   return { ok: true, items, cost, sure };
 }
 
@@ -203,8 +158,8 @@ function doSummon(n) {
    afterwards: 50% (TWIN_CHANCE; 25% until v716, the user: "the rule about 50% chance of a twin 6 star summons") to award two 6★ pets, else one. The account's first-ever 6★ roll is twins for certain
    (st.twinGuaranteeUsed: set in the same save as the pets it awarded, so a reload or a retry cannot repeat it; an old save
    that already owns a 6★ from an egg counts as used, 04-state). The base 6★ rate is untouched; the bonus pet never rolls
-   again; nothing lower than 6★ is ever a twin; fusion never reads or spends any of this. The twin is the same golden body
-   (copied form) with its own seed, so its own skills, and its own instance id. A twin the house has no room for waits
+   again; nothing lower than 6★ is ever a twin; fusion never reads or spends any of this. v718, the user: "I don't mean the exact same 6 star
+   cocopets twice, I meant 2 different randomised 6 stars pets": the second is a 6★ roll of its own (another element, another face; it was a copy). A twin the house has no room for waits
    (st.twinOwed) and hatches as soon as a place frees up */
 const TWIN_CHANCE = 0.5, TWIN_MSG = 'congrats, sometimes there’s a twins and this can happen';
 const TWIN_RNG = { f: null };   // (the twin check's dice: Math.random, unless a test seeds it)
@@ -218,11 +173,12 @@ function twinResolve(rolls, used, R) {
   });
   return { list, used: u };
 }
-const twinName = name => String(name || 'Pip').slice(0, 11) + ' II';
+/* the second of the two: a six-star rolled afresh, until it is another element, another kind of ears or body, and another name than the first */
+function twinGenome(a) { let g = null; const face = f => [f.ears && f.ears.t, f.body && f.body.t, f.tail && f.tail.t].join(), el = f => e8Of(abilityElement(f.pal)), nm = f => speciesName(f).split(' ').pop();
+  for (let i = 0; i < 40; i++) { g = summonGenome(6); if (!a || (el(g.form) !== el(a) && face(g.form) !== face(a) && nm(g.form) !== nm(a))) break; } return { g, name: nm(g.form) }; }
 /* the bonus pet of a twin roll: into the house now (fits), or owed until a place frees up. Returns its reveal item */
 function twinAward(f, g, fits) {
-  const name = twinName(f.name), seed = ((Math.imul((g.dna.seed | 0) || 7, 2654435761) ^ 0x7A1235) >>> 0) % 1999999999 + 1;
-  const dna = Object.assign({}, g.dna, { seed }), form = JSON.parse(JSON.stringify(g.form));
+  const T = twinGenome(g.form), name = T.name, dna = T.g.dna, form = T.g.form;
   if (!fits) { st.twinOwed = (Array.isArray(st.twinOwed) ? st.twinOwed : []).concat([{ name, dna, form }]).slice(-20); return { kind: 'pet', stars: 6, form, name, uid: null, twin: 'b', owed: true }; }
   const t = newPetFields(name, { dna, form });
   st.others.push(t);
@@ -239,7 +195,7 @@ function eggTwinCheck(p) {
   if (T.sure) st.twinIntro = 1;
   petsChanged(); saveLocalNow(); Store.touch(); updateHud();
   const a = { kind: 'pet', stars: 6, form: formOf(p), name: p.name, uid: p.uid, twin: 'a' };
-  setTimeout(() => playGiftCeremony([a, b], { mode: 'summon', twinMsg: T.sure, title: 'Twins inside!', sub: `${p.name}'s egg held two six-star Legendaries`, box: eggsSVG() }), 900);
+  setTimeout(() => playGiftCeremony([a, b], { mode: 'summon', twinMsg: T.sure, title: 'Twins inside', sub: `${p.name}'s egg held two`, box: eggsSVG(1) }), 900);
 }
 /* an owed twin hatches once there is room; the first-time message, if the app closed before the reveal showed it */
 function twinOwedCheck() {
@@ -247,9 +203,9 @@ function twinOwedCheck() {
   const owed = Array.isArray(st.twinOwed) ? st.twinOwed : [], room = MAX_PETS - petCount();
   if (owed.length && room > 0) {
     const n = Math.min(owed.length, room), items = [];
-    owed.slice(0, n).forEach(w => { const f = newPetFields(w.name, { dna: w.dna, form: w.form }); st.others.push(f); items.push({ kind: 'pet', stars: starsOf(f.rarity), form: f.forms[0], name: f.name, uid: f.uid }); });
+    owed.slice(0, n).forEach(w0 => { let w = w0; if (/ II$/.test(w.name)) { const T = twinGenome(w.form); w = { name: T.name, dna: T.g.dna, form: T.g.form }; }   /* (one owed as a copy, before v718) */ const f = newPetFields(w.name, { dna: w.dna, form: w.form }); st.others.push(f); items.push({ kind: 'pet', stars: starsOf(f.rarity), form: f.forms[0], name: f.name, uid: f.uid }); });
     st.twinOwed = owed.slice(n); petsChanged(); saveLocalNow(); updateHud();
-    playGiftCeremony(items, { mode: 'summon', title: 'Your waiting twin!', sub: 'A six-star twin that was waiting for room has moved in', box: eggsSVG() });
+    playGiftCeremony(items, { mode: 'summon', title: 'Your waiting twin', sub: '', box: eggsSVG(items.length) });
     return;
   }
   if (st.twinIntro === 1) { st.twinIntro = 2; saveSoon(); toast(TWIN_MSG, 4200); }
@@ -271,6 +227,6 @@ function lv10Check() {
     st.others.push(f); items.push({ kind: 'pet', stars, form: g.form, name, uid: f.uid });
   }
   st.lv10Owed = owed - count; petsChanged(); saveLocalNow(); updateHud();
-  playGiftCeremony(items, { mode: 'summon', title: 'Level 10! Tap the eggs!', sub: `A gift for reaching level 10: ${count} egg${count > 1 ? 's' : ''}, each a ★3 to ★5 pet${st.lv10Owed ? ` · ${st.lv10Owed} more when your house has room` : ''}`, box: eggsSVG() });
+  playGiftCeremony(items, { mode: 'summon', title: 'Level 10 gift', sub: `${count} egg${count > 1 ? 's' : ''}${st.lv10Owed ? ` · ${st.lv10Owed} more when there is room` : ''}`, box: eggsSVG(count) });
 }
 setInterval(lv10Check, 1500);

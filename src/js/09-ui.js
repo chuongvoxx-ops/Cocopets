@@ -72,6 +72,7 @@ trayInner.addEventListener('click', e => {
 });
 $('#btnMap').addEventListener('click', () => { sfx.unlock(); doneTip('map'); openMap(); });
 $('#btnTeam').addEventListener('click', () => { sfx.unlock(); openTeam(); });
+$('#btnFuse').addEventListener('click', () => { sfx.unlock(); sfx.boop(); openFusion(); });
 $('#btnSummon').addEventListener('click', () => { sfx.unlock(); openSummon((st && st.freeTen > 0) ? 'eggs' : undefined); });
 $('#btnShop').addEventListener('click', () => { sfx.unlock(); openShop(); });
 
@@ -91,7 +92,8 @@ let NAV = [], navGo = false, hubFrom = false;
 function navHere() { const y = sheetEl.scrollTop;
   if (sheetKind === 'team') { const u = teamUid, a = hubArea, t = pmTab, f = hubFrom, o = pmO && (pmO.k === 'eq' || pmO.k === 'edit' || pmO.k === 'an') ? Object.assign({}, pmO) : null, m = $('.pm-main', sheetEl), my = m ? m.scrollTop : 0; return { k: 'team', go() { openHub(a, u); hubFrom = f; pmTab = t; pmO = o; renderTeam(); sheetEl.scrollTop = y; const q = $('.pm-main', sheetEl); if (q) q.scrollTop = my; } }; }
   if (sheetKind === 'shop') { const t = shTab, sh = shShort; return { k: 'shop', go() { openShop(t); shShort = sh; renderShop(); } }; }   /* v717 */
-  if (sheetKind === 'supply') return { k: 'supply', go() { openSupply(); sheetEl.scrollTop = y; } };
+  if (sheetKind === 'coll') { const c = clHere(); return { k: 'coll', go() { clBack(c); } }; }   /* v718 */
+  if (sheetKind === 'fusion') { const c = fuHere(); return { k: 'fusion', go() { fuBack(c); } }; }
   if (sheetKind === 'wallet') return { k: 'wallet', go() { openWallet(); } };
   if (sheetKind === 'tmenu') return { k: 'tmenu', go() { openTownMenu(); } };
   if (sheetKind === 'summon') { const t = summonTab; return { k: 'summon', go() { openSummon(t); } }; }   /* v716 */
@@ -123,7 +125,7 @@ function closeSheet() {
 }
 sheetWrap.addEventListener('click', e => {
   if (e.target !== sheetWrap && e.target.closest('.sheet-close, .pm-x') && navBack()) return;   /* v710 NAV */
-  if (e.target === sheetWrap && NAV.length && ['summon', 'shop', 'wallet', 'tmenu'].includes(NAV[NAV.length - 1].k) && navBack()) return;   /* v716: beside a page opened from Summon (v717: the shop, the wallet): back to it */
+  if (e.target === sheetWrap && NAV.length && ['summon', 'shop', 'coll', 'fusion', 'wallet', 'tmenu'].includes(NAV[NAV.length - 1].k) && navBack()) return;   /* v716: beside a page opened from Summon (v717: the shop, the wallet): back to it */
   if (e.target === sheetWrap || e.target.closest('[data-sheet-close]')) { closeSheet(); return; }
   const go = e.target.closest('[data-go]');
   if (go) {
@@ -153,7 +155,6 @@ sheetWrap.addEventListener('click', e => {
     else if (k === 'benchlong') { if (typeof PERF !== 'undefined') { closeSheet(); if (!PERF.bench({ long: true })) toast('The benchmark could not start here'); } }   // v440 SQ: the benchmark's Long run (10 minutes)
     else if (k === 'retro') { st.retro = st.retro === false; go.setAttribute('aria-checked', String(st.retro)); retro.frame(); saveSoon(); }
     else if (k === 'fast') { st.fast = !st.fast; go.setAttribute('aria-checked', String(st.fast)); toast(st.fast ? 'Fast-forward on: 1 minute = 4 pet hours' : 'Back to real time'); saveSoon(); }
-    else if (k.startsWith('pack')) buyPearls(+go.dataset.n);
     else if (k === 'pet-sw') { switchPet(+go.dataset.i); if (sheetKind === 'card') renderCard(); if (sheetKind === 'accs') renderAccs(); if (sheetKind === 'pocket') openPocket(); if (sheetKind === 'team') renderTeam(); renderDungeon(); }
     else if (k === 'team') { const u = go.dataset.uid || teamUid, t = pmTab; openTeam(u); pmTab = t; if (sheetKind === 'team') renderTeam(); }   /* v689 PM: back to the same member and the same part */
     else if (k === 'hub-tab') hubSetArea(go.dataset.a);   // v460 META: the Pets & Team hub (21c)
@@ -187,14 +188,11 @@ sheetWrap.addEventListener('click', e => {
     else if (k === 'gift') openGiftShop();
     else if (k === 'gift-buy') confirmGiftBuy();
     else if (k === 'gift-confirm') buyGift('buy');
-    else if (k === 'gift-pearls') buyGift('pearls');
     else if (k === 'dungeon') { closeSheet(); openMap(); setMapTab('dungeon', true); }
     else if (k === 'egg') openEggShop();
-    else if (k === 'egg-buy') confirmEggBuy();
     else if (k === 'egg-confirm') startAdopt('buy');
     else if (k === 'summon') openSummon('eggs');
     else if (k === 'pocket') openPocket();
-    else if (k === 'egg-pearls') startAdopt('pearls');
     else if (k === 'crystals') openCrystalShop();
     else if (k === 'crystal-buy') confirmCrystalBuy();
     else if (k === 'shop') openShop(go.dataset.sec);
@@ -206,15 +204,6 @@ sheetWrap.addEventListener('click', e => {
     else if (k === 'pay-mock') mockPay(go.dataset.r);
     else if (k === 'crystal-test') crystalTestBuy(go.dataset.id);   // v462b
     else if (k === 'fusion') openFusion();
-    else if (k === 'fuse-pick') fusePick(go.dataset.slot, +go.dataset.i);
-    else if (k === 'fuse-roll') fuseRoll();
-    else if (k === 'fuse-ab') fuseAbPick(go.dataset.slot, go.dataset.src);
-    else if (k === 'fuse-all-ab') fuseAllAb(+go.dataset.g, go.dataset.slot, go.dataset.id);   // v391 K: merge all, the child's skills
-    else if (k === 'fuse-pair') fusePair(+go.dataset.g);
-    else if (k === 'fuse-all') fuseAll(+go.dataset.g);
-    else if (k === 'fuse-all-go') fuseAll(+go.dataset.g, true);
-    else if (k === 'fuse-all-tog') fuseAllToggle(+go.dataset.g, go.dataset.uid);   // v460 META: which pets of the group merge
-    else if (k === 'fuse-go') fusePets();
     else if (k === 'laboratory') openLaboratory(go.dataset.tab);
     else if (k === 'animas') { closeSheet(); openAnimas(go.dataset.id); }
     else if (k === 'an-pick') { animaSel = go.dataset.id; sfx.boop(); renderAnimas(); }
@@ -258,7 +247,7 @@ function evoSectionHTML() {
     nodes += `<div class="evo-node${done ? ' done' : ''}${cur ? ' cur' : ''}" style="--gc:${gk ? GEMS[gk].color : 'var(--brass-hi)'}"><i>${inner}</i><span>${STAGES[n].name}</span></div>`;
   }
   let body = '';
-  if (!e) body = `<p class="note">${esc(st.name)} has reached the final stage. Every day it finds a pearl for you.</p>`;
+  if (!e) body = `<p class="note">${esc(st.name)} has reached the final stage.</p>`;
   else {
     const g = GEMS[e.nx.gem], have = st.gems[e.nx.gem] || 0;
     body = `<ul class="reqs"><li><span class="ck${e.bondOk ? ' ok' : ''}">${e.bondOk ? '✓' : ''}</span>Bond level ${e.nx.bond} <span class="mono" id="cBond">(now ${e.level})</span></li><li><span class="ck${e.gemOk ? ' ok' : ''}">${e.gemOk ? '✓' : ''}</span>${gemSVG(e.nx.gem)} ${g.name} ${have ? `<span class="mono">×${have}</span>` : ''}</li></ul>`;
@@ -392,22 +381,6 @@ function resetTap() {
   const r = $('#resetBtn');
   if (!r.classList.contains('armed')) { r.classList.add('armed'); r.textContent = 'Tap again to confirm'; resetTimer = setTimeout(disarmReset, 4000); return; }
   disarmReset(); closeSheet(); doReset();
-}
-
-/* pearls: the premium currency, simulated in this prototype */
-function openPearlShop(short) {
-  const packs = [[60, '$1.99'], [150, '$4.99'], [400, '$9.99']];
-  openSheet('pearls', `
-    <p class="eyebrow">Shop</p><h2 class="title" id="sheetTitle">Get pearls</h2>
-    <p class="note">${short ? `You need ${short} more pearls. ` : ''}Pearls buy mystery eggs and gift boxes. Everything else can be won by playing.</p>
-    <div class="packs">${packs.map(p => `<button class="pack" type="button" data-go="pack" data-n="${p[0]}">${ICON.pearl}<b>${p[0]} pearls</b><span class="mono">${p[1]}</span></button>`).join('')}</div>
-    <div class="packs"><button class="pack" type="button" data-go="gift">${shPic('box-96')}<b>Treasure box</b><span class="mono">${GIFT_PRICE} or ${GIFT_PEARLS} pearls</span></button></div>
-    <p class="demo-note">Prototype: tapping a pack adds the pearls for free so you can try the shop. In the real app this opens the App Store or Google Play payment sheet. Prices are examples.</p>`);
-}
-function buyPearls(n) {
-  st.pearls += n; updateHud(); saveSoon(); sfx.coin();
-  closeSheet();
-  toast(`Added ${n} pearls (prototype, nothing was charged)`);
 }
 
 /* ---------- evolution ceremony ---------- */

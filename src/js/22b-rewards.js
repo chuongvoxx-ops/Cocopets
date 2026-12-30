@@ -1,7 +1,7 @@
 /* ---------- the welcome gift and the daily rewards ----------
    Welcome (a new player, once): 5000 crystals, a treasure box, three gemstones for evolving (the one the pet needs
    next among them) and a free 10-egg summon (st.freeTen), which the summon screen then offers. Daily rewards: a calendar for each month; each day the player comes home they claim the next day on
-   it: 100 crystals every third day, goodies between (gemstones, the foods that level pets, coins, pearls, drinks, bond
+   it: 100 crystals every third day, goodies between (gemstones, the foods that level pets, coins, drinks, bond
    treats, a Fusion Stone, treasure boxes), and on the month's last day 1000 crystals. A new month starts over.
    st.welcome: 0 waiting, 1 given. st.login: { m: 'YYYY-MM', n: days claimed this month, last: day of the last claim,
    seen: day the calendar last opened by itself } */
@@ -9,10 +9,10 @@ const WELCOME_CRYSTALS = 5000, LOGIN_FINAL = 1000, LOGIN_CRYSTALS = 100;
 // the goodies between the crystal days, by day of the claim (a crystal day every third)
 const LOGIN_GOODS = {
   1: [{ kind: 'coins', n: 200 }], 2: [{ kind: 'gem' }], 4: [{ kind: 'food', crop: 'honeycomb', n: 1 }], 5: [{ kind: 'drink', id: 'soda' }, { kind: 'drink', id: 'tea' }],
-  7: [{ kind: 'food', crop: 'ambrosia', n: 2 }], 8: [{ kind: 'pearls', n: 20 }], 10: [{ kind: 'gem' }, { kind: 'gem' }], 11: [{ kind: 'food', crop: 'hearttart', n: 1 }],
+  7: [{ kind: 'food', crop: 'ambrosia', n: 2 }], 8: [{ kind: 'crystals', n: 20 }], 10: [{ kind: 'gem' }, { kind: 'gem' }], 11: [{ kind: 'food', crop: 'hearttart', n: 1 }],
   13: [{ kind: 'stones', n: 1 }], 14: [{ kind: 'box' }], 16: [{ kind: 'coins', n: 400 }], 17: [{ kind: 'food', crop: 'honeycomb', n: 2 }],
-  19: [{ kind: 'gem' }], 20: [{ kind: 'food', crop: 'sundae', n: 1 }], 22: [{ kind: 'pearls', n: 30 }], 23: [{ kind: 'food', crop: 'feast', n: 1 }],
-  25: [{ kind: 'gem' }, { kind: 'gem' }], 26: [{ kind: 'food', crop: 'ambrosia', n: 3 }], 28: [{ kind: 'box' }], 29: [{ kind: 'coins', n: 500 }], 31: [{ kind: 'pearls', n: 50 }],
+  19: [{ kind: 'gem' }], 20: [{ kind: 'food', crop: 'sundae', n: 1 }], 22: [{ kind: 'crystals', n: 30 }], 23: [{ kind: 'food', crop: 'feast', n: 1 }],
+  25: [{ kind: 'gem' }, { kind: 'gem' }], 26: [{ kind: 'food', crop: 'ambrosia', n: 3 }], 28: [{ kind: 'box' }], 29: [{ kind: 'coins', n: 500 }], 31: [{ kind: 'crystals', n: 50 }],
 };
 const monthKey = t => dayKey(t).slice(0, 7);
 const daysInMonth = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); };
@@ -25,7 +25,6 @@ function rewardGem() { const e = evoStatus(); if (e && !e.gemOk && Math.random()
 function grantReward(r) {
   if (r.kind === 'crystals') { st.crystals = (st.crystals || 0) + r.n; return [r]; }
   if (r.kind === 'coins') { st.coins += r.n; return [r]; }
-  if (r.kind === 'pearls') { st.pearls += r.n; return [r]; }
   if (r.kind === 'gem') { const g = r.gem || rewardGem(); st.gems[g] = Math.min(99, (st.gems[g] || 0) + 1); return [{ kind: 'gem', gem: g }]; }
   if (r.kind === 'food') { st.pantry[r.crop] = Math.min(999, (st.pantry[r.crop] || 0) + r.n); return [r]; }
   if (r.kind === 'drink') { st.pantry[r.id] = Math.min(999, (st.pantry[r.id] || 0) + 1); return [r]; }
@@ -37,7 +36,6 @@ function grantReward(r) {
 function rewardChip(r) {
   if (r.kind === 'crystals') return [ICON.crystal, `${fmtNum(r.n)}`];
   if (r.kind === 'coins') return [ICON.coin, `${r.n}`];
-  if (r.kind === 'pearls') return [ICON.pearl, `${r.n}`];
   if (r.kind === 'gem') return [gemSVG(r.gem || 'quartz'), 'Gem'];
   if (r.kind === 'food') return [SNACK_SVG[r.crop], `×${r.n}`];
   if (r.kind === 'drink') return [SNACK_SVG[r.id], 'Drink'];

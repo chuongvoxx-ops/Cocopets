@@ -51,8 +51,8 @@ const HTML = process.env.HTML || 'test.html', SHOTS = process.argv[2] || null;
   ok(g1.add === 2 && g1.stars.every(s => s === 6) && g1.uids[0] !== g1.uids[1], 'first-ever 6★ roll awards two 6★ pets with separate ids (even with the dice at 0.99)', g1);
   ok(g1.used === 1 && g1.ls.twinGuaranteeUsed === 1 && g1.uids.every(u => g1.ls.others.some(p => p.uid === u)), 'the guarantee is saved in the same save as both pets', { used: g1.used, saved: g1.ls.twinGuaranteeUsed });
   await page.waitForTimeout(700); await openBox(); await page.waitForTimeout(2600);
-  const rv = await page.evaluate(() => ({ title: document.querySelector('#gwTitle').textContent, msg: (document.querySelector('#gwTwinMsg') || {}).textContent || null, tiles: document.querySelectorAll('.gw-tile.k-twins').length, pets: document.querySelectorAll('.gw-tile.k-twins .gw-item.gw-pet.s6').length, intro: window.__pp.st.twinIntro }));
-  ok(rv.title === 'SIX-STAR TWINS!' && rv.tiles === 1 && rv.pets === 2, 'the twins reveal: one Twins tile showing both 6★ pets', rv);
+  const rv = await page.evaluate(() => ({ title: document.querySelector('#gwTitle').textContent, msg: (document.querySelector('#gwTwinMsg') || {}).textContent || null, tiles: document.querySelectorAll('.gw-wide.k-twins').length, pets: document.querySelectorAll('.k-twins .gw-tile.k-pet.s6').length, intro: window.__pp.st.twinIntro }));
+  ok(rv.title === 'Six-star twins' && rv.tiles === 1 && rv.pets === 2, 'the twins reveal: one Twins tile showing both 6★ pets', rv);
   ok(rv.msg === 'congrats, sometimes there’s a twins and this can happen' && rv.intro === 2, 'the exact message shows with the first guaranteed twins, and is marked shown', rv);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'twins-reveal-dpr1.png') });
   await page.click('[data-gw="done"]'); await page.waitForTimeout(300);
@@ -62,20 +62,25 @@ const HTML = process.env.HTML || 'test.html', SHOTS = process.argv[2] || null;
   await page.waitForTimeout(700); await openBox(); await page.waitForTimeout(1800);
   const m2 = await page.evaluate(() => ({ msg: !!document.querySelector('#gwTwinMsg'), title: document.querySelector('#gwTitle').textContent }));
   await page.click('[data-gw="done"]'); await page.waitForTimeout(200);
-  ok(g2.add === 1 && !m2.msg && m2.title === 'A SIX-STAR LEGENDARY!', 'a later 6★ with the dice at 0.70: one pet, no message', { g2, m2 });
+  ok(g2.add === 1 && !m2.msg && m2.title === 'Six-star Legendary', 'a later 6★ with the dice at 0.70: one pet, no message', { g2, m2 });
   const g3 = await page.evaluate(() => { const P = window.__pp, n0 = P.st.others.length; P.meta.TWIN_RNG.f = () => 0.1; P.doSummon(1); const add = P.st.others.slice(n0); return { add: add.length, stars: add.map(p => P.starsOf(p.rarity)) }; });
   await page.waitForTimeout(700); await openBox(); await page.waitForTimeout(1800);
   const m3 = await page.evaluate(() => ({ msg: !!document.querySelector('#gwTwinMsg'), title: document.querySelector('#gwTitle').textContent }));
   await page.click('[data-gw="done"]'); await page.waitForTimeout(200);
-  ok(g3.add === 2 && g3.stars.every(s => s === 6) && !m3.msg && m3.title === 'SIX-STAR TWINS!', 'a later 6★ with the dice at 0.10: twins, both 6★, no message', { g3, m3 });
+  ok(g3.add === 2 && g3.stars.every(s => s === 6) && !m3.msg && m3.title === 'Six-star twins', 'a later 6★ with the dice at 0.10: twins, both 6★, no message', { g3, m3 });
+
+  // v718: the two are different six-stars: another element, another face, another name, their own seeds
+  const df = await page.evaluate(() => { const P = window.__pp; P.meta.TWIN_RNG.f = () => 0.1; let n = 0, bad = 0, els = new Set(); const t0 = performance.now(); for (let i = 0; i < 60; i++) { P.st.others = []; P.st.crystals = 1e6; P.doSummon(1); document.querySelector('#giftWrap').hidden = true; const [a, b] = P.st.others; n++; els.add(P.petElement(b)); if (P.starsOf(b.rarity) !== 6 || P.petElement(a) === P.petElement(b) || a.name === b.name || a.dna.seed === b.dna.seed || JSON.stringify(a.forms[0]) === JSON.stringify(b.forms[0])) bad++; } return { n, bad, els: els.size, ms: (performance.now() - t0) / n }; });
+  ok(df.bad === 0 && df.els >= 5, 'sixty pairs of twins: always two different six-stars', df);
+  await page.evaluate(() => { const g = document.querySelector('[data-gw="done"]'); g.click(); window.__pp.st.others = []; }); await page.waitForTimeout(300);
 
   // 4. a ten-roll, resolved in order: guarantee (reset by the developer button) on the first 6★ only
   const g4 = await page.evaluate(() => { const P = window.__pp; P.st.twinGuaranteeUsed = 0; P.st.twinIntro = 0; const n0 = P.st.others.length; let k = 0; P.meta.TWIN_RNG.f = () => [0.9, 0.1, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9][k++] ?? 0.9; P.doSummon(10); const add = P.st.others.slice(n0); return { add: add.length, names: add.map(p => p.name), stars: add.map(p => P.starsOf(p.rarity)), draws: k, used: P.st.twinGuaranteeUsed }; });
   // eggs: 1st 6★ = guaranteed twin (no draw), 2nd..10th draw 0.9, 0.1 (twin), 0.9...: 10 + 1 + 1 = 12 pets, twin pets right after their egg
-  ok(g4.add === 12 && g4.draws === 9 && g4.stars.every(s => s === 6) && /II$/.test(g4.names[1]) && /II$/.test(g4.names[4]) && g4.used === 1, 'ten 6★ eggs: guaranteed twins on egg 1, one more by the dice on egg 3, in order', g4);
+  ok(g4.add === 12 && g4.draws === 9 && g4.stars.every(s => s === 6) && g4.names[1] !== g4.names[0] && g4.names[4] !== g4.names[3] && g4.used === 1, 'ten 6★ eggs: guaranteed twins on egg 1, one more by the dice on egg 3, in order', g4);
   await page.waitForTimeout(700); await openBox(); await page.waitForTimeout(3600);
-  const m4 = await page.evaluate(() => ({ msg: (document.querySelector('#gwTwinMsg') || {}).textContent || null, twins: document.querySelectorAll('.gw-tile.k-twins').length, tiles: document.querySelectorAll('.gw-tile').length }));
-  ok(m4.twins === 2 && m4.tiles === 10 && m4.msg, 'the ten-roll reveal: 10 tiles, two of them Twins', m4);
+  const m4 = await page.evaluate(() => ({ msg: (document.querySelector('#gwTwinMsg') || {}).textContent || null, twins: document.querySelectorAll('.gw-wide.k-twins').length, tiles: document.querySelectorAll('.gw-tile').length }));
+  ok(m4.twins === 2 && m4.tiles === 12 && m4.msg, 'the ten-roll reveal: 12 cards, two pairs of Twins', m4);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'twins-ten-roll-dpr1.png') });
   await page.click('[data-gw="done"]'); await page.waitForTimeout(200);
 
@@ -112,10 +117,10 @@ const HTML = process.env.HTML || 'test.html', SHOTS = process.argv[2] || null;
 
   // 8. the mystery egg is a gacha roll too: a 6★ hatch gets the same check (guarantee unspent → twins)
   const eg = await page.evaluate(() => { const P = window.__pp; P.meta.TWIN_RNG.f = () => 0.99; const g = P.summonGenome(6, P.mulberry32(3)); const f = P.newPetFields('Eggy', g); P.st.others.push(f); const n0 = P.st.others.length; P.meta.eggTwinCheck(f); return { add: P.st.others.length - n0, used: P.st.twinGuaranteeUsed, last: P.starsOf(P.st.others[P.st.others.length - 1].rarity), name: P.st.others[P.st.others.length - 1].name }; });
-  ok(eg.add === 1 && eg.used === 1 && eg.last === 6 && eg.name === 'Eggy II', 'a 6★ mystery egg spends the guarantee on twins', eg);
+  ok(eg.add === 1 && eg.used === 1 && eg.last === 6 && eg.name && eg.name !== 'Eggy' && !/ II$/.test(eg.name), 'a 6★ mystery egg spends the guarantee on twins', eg);
   await page.waitForTimeout(1200); await page.evaluate(() => { const b = document.querySelector('#gwBox'); if (b && !document.querySelector('#giftWrap').hidden) b.click(); }); await page.waitForTimeout(1600);
 
-  // 9. a full house: the twin waits (owed, same golden body) and moves in when a place frees up
+  // 9. a full house: the twin waits (owed) and moves in when a place frees up
   const ow = await page.evaluate(() => { const P = window.__pp; P.closeSheet(); document.querySelector('[data-gw="done"]') && document.querySelector('#giftWrap').hidden === false && document.querySelector('[data-gw="done"]').click();
     while (P.meta.petCount() < 49) { const g = P.makeGenome(P.mulberry32(P.meta.petCount() * 7 + 1)); P.st.others.push(P.newPetFields('Fill', g)); }
     P.st.dev6 = true; P.st.crystals = 10000; P.meta.TWIN_RNG.f = () => 0.0; P.doSummon(1); P.st.dev6 = false;

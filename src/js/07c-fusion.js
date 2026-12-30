@@ -103,12 +103,6 @@ function fuseSkillChoices(parents, child, slot) {
   return { tier, e8, list: out, pool: skillPool(tier, e8, slot).length };
 }
 const fuseSkillDefault = C => { const ok = C.list.find(x => !x.why); return ok ? ok.k : 'r'; };
-function fuseSkillRowHTML(C, slot, cur, go) {
-  const btn = x => { const E = ELEMENTS[x.ab.el] || ELEMENTS.spark; return `<button class="fab-opt${cur === x.k ? ' on' : ''}${x.why ? ' off' : ''}" type="button" ${go(x.k)} aria-pressed="${cur === x.k}"${x.why ? ' aria-disabled="true" disabled' : ''}><span class="fab-art" style="--ec:${E.color}">${glyphSVG(x.ab.glyph)}</span><b>${esc(x.ab.name)}</b><small>${esc(x.who)}${x.ab.e8 ? ` · ${E8[x.ab.e8].name}` : x.ab.star ? ` · ${x.ab.star}★ move` : ''}</small>${x.why ? `<em class="fab-why">${esc(x.why)}</em>` : ''}</button>`; };
-  const roll = `<button class="fab-opt fab-roll${cur === 'r' ? ' on' : ''}" type="button" ${go('r')} aria-pressed="${cur === 'r'}"><span class="fab-art" style="--ec:#FFD447">${ICON.dice}</span><b>Roll a random one</b><small>${C.tier <= 4 ? '1–4★ pool' : `${E8[C.e8].name} ${C.tier}★ list`} · ${C.pool} moves</small><em class="fab-why ok">decided when you fuse</em></button>`;
-  return `<div class="fab-row${C.list.length > 2 ? ' many' : ''}"><span class="fab-slot">${SLOT_INFO[slot].short}</span>${C.list.map(btn).join('')}${roll}</div>`;
-}
-const fuseSkillNote = (child, n) => { const t = skillTier(child), el = E8[petElement(child)].name; return `<p class="note sk-fnote">The child will be a <b>${t}★ ${el}</b> pet, so it can only have a move from the ${t <= 4 ? '<b>1–4★ pool</b> (no elemental moves)' : `<b>${el} ${t}★ list</b>`}. A parent's move outside that pool is greyed out. "Roll a random one" picks from that pool when you fuse: the result is final.${n ? ` If the child rises a rank, a move its new rank can't have is rolled from the new pool.` : ''}</p>`; };
 /* star rank by fusion: the child takes its parents' rank (the higher, when they differ). Two or more of the same rank
    may rise one rank: three-stars 20% (+5% for each pet past two, up to 50%), four-stars 25% (+5% each, up to 50%),
    five-stars (v460 META) min(100%, 10% + 5 points for each five-star past two) to a six-star golden Legendary: 2 → 10%,
@@ -170,8 +164,8 @@ function buyFusionStone() {
 let fuseSel = { a: -1, b: 0, seed: 1 };
 const fusePetAt = i => (i < 0 ? st : st.others[i]);
 const allPets = () => [{ p: st, i: -1 }].concat(st.others.map((p, i) => ({ p, i })));
-function openFusion() {
-  if (!st || petCount() < 2) { openCrystalShop(); return; }
+function openFusion() {   /* (the page: 22f, v718) */
+  if (!st) return; smFonts(); fuO = null; if (petCount() < 2) { openSheet('fusion', ''); renderFusion(); return; }
   if (fuseSel.a === fuseSel.b || !fusePetAt(fuseSel.a) || !fusePetAt(fuseSel.b)) { fuseSel = { a: -1, b: 0, seed: fuseSel.seed }; }
   fuseSel.seed = (fusePetAt(fuseSel.a).dna.seed * 31 + fusePetAt(fuseSel.b).dna.seed * 17 + (st.fuseRolls || 0)) >>> 0;
   openSheet('fusion', '');
@@ -185,66 +179,7 @@ function fuseWith(uid) {
   const two = (same.length ? same : rest).slice().sort(byPower)[0];
   fuseSel = { a: me.i, b: two.i, seed: 1, pick: null }; st.fuseRolls = 0;
   fuseSel.seed = (fusePetAt(fuseSel.a).dna.seed * 31 + fusePetAt(fuseSel.b).dna.seed * 17) >>> 0;
-  openSheet('fusion', ''); renderFusion();
-}
-function renderFusion() {
-  if (sheetKind !== 'fusion' || !st) return;
-  const a = fusePetAt(fuseSel.a), b = fusePetAt(fuseSel.b);
-  if (!fuseSel.pick) fuseSel.pick = {};
-  const opts = fuseOptions(a, b, fuseChild(a, b, fuseSel.seed));
-  ['normal'].forEach(slot => { if (!fuseSel.pick[slot]) { const o = opts[slot], t = k => o[k].star || 3; fuseSel.pick[slot] = t('a') > Math.max(t('b'), t('c')) ? 'a' : t('b') > Math.max(t('a'), t('c')) ? 'b' : 'c'; } });
-  // v391 K: the Strong and Ult: a parent's move the child's pool allows, or a roll (a pick the new mix no longer allows falls back)
-  const pre = fuseChild(a, b, fuseSel.seed), skC = {}; SKILL_SLOTS.forEach(slot => { const C = skC[slot] = fuseSkillChoices([a, b], pre, slot), x = C.list.find(y => y.k === fuseSel.pick[slot]); if (!(fuseSel.pick[slot] === 'r' || (x && !x.why))) fuseSel.pick[slot] = fuseSkillDefault(C); });
-  const child = fuseChild(a, b, fuseSel.seed, fuseSel.pick), cf = child.forms[child.forms.length - 1];
-  const abRow = slot => { if (slot !== 'normal') return fuseSkillRowHTML(skC[slot], slot, fuseSel.pick[slot], k => `data-go="fuse-ab" data-slot="${slot}" data-src="${k}"`); /* (v391 K) */ const o = opts[slot]; return `<div class="fab-row"><span class="fab-slot">${SLOT_INFO[slot].short || SLOT_INFO[slot].name}</span>${[['a', a.name], ['b', b.name], ['c', 'New roll']].map(([k, who]) => { const ab = o[k], E = ELEMENTS[ab.el] || ELEMENTS.spark; return `<button class="fab-opt${fuseSel.pick[slot] === k ? ' on' : ''}" type="button" data-go="fuse-ab" data-slot="${slot}" data-src="${k}" aria-pressed="${fuseSel.pick[slot] === k}"><span class="fab-art" style="--ec:${E.color}">${glyphSVG(ab.glyph)}</span><b>${esc(ab.name)}</b><small>${esc(who)}${ab.star ? ` · ${ab.star}★` : ''}</small></button>`; }).join('')}</div>`; };
-  const tile = (slot, cur) => pocketGridHTML(allPets(), { cls: 'scroll', cur: (p, i) => i === cur, disabled: (p, i) => i === (slot === 'a' ? fuseSel.b : fuseSel.a), attr: (p, i) => `data-go="fuse-pick" data-slot="${slot}" data-i="${i}"${i === cur ? ' aria-current="true"' : ''}` });
-  const stones = st.fusionStones || 0;
-  const traits = traitList(cf).slice(0, 8).map(t => `<span class="trait" style="--rc:${RARITY[t.r].c}"><i></i>${esc(t.label)}</span>`).join('');
-  sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>
-    <p class="eyebrow">Fusion</p><h2 class="title" id="sheetTitle">Fuse two pets</h2>
-    <p class="note">Two pets become one new pet with traces of both: colours blend, body parts come from either parent, and wings or horns can double up. It keeps the higher stage and level. Both parents say goodbye, which frees a space in your house.</p>
-    <div class="fuse-stage">
-      <div class="fuse-parent"><span class="ps-art">${petSVG(formOf(a), { frame: 'fit' })}</span><b>${esc(a.name)}</b></div>
-      <span class="fuse-plus">${ICON.fusion}</span>
-      <div class="fuse-parent"><span class="ps-art">${petSVG(formOf(b), { frame: 'fit' })}</span><b>${esc(b.name)}</b></div>
-      <span class="fuse-arrow">→</span>
-      <div class="fuse-child"><span class="ps-art">${petSVG(cf, { frame: 'fit', eyes: 'happy', mouth: 'open' })}</span><b>${esc(child.name)}</b><small>${esc(speciesName(cf))} · Stage ${child.stage} · Lv ${child.dlv}</small></div>
-    </div>
-    <div class="traits">${traits}</div>
-    ${fuseGoldNote(a, b, 2)}
-    <div class="evo-actions"><button class="btn small" type="button" data-go="fuse-roll">${ICON.dice}Different mix</button></div>
-    <h3 class="sec">Inherit abilities</h3>
-    <p class="note">Choose which Normal attack the child keeps (either parent's, or its own new roll), and its Strong attack and Ultimate: a parent's move, or a random roll.</p>
-    ${fuseSkillNote(pre, fuseCanRise(a, b))}
-    <div class="fab" data-k="fuse-skills">${FUSE_SLOTS.map(abRow).join('')}</div>
-    ${sameKindHTML()}
-    <h3 class="sec">First parent</h3>${tile('a', fuseSel.a)}
-    <h3 class="sec">Second parent</h3>${tile('b', fuseSel.b)}
-    <div class="box"><div class="box-top"><span>Fusion Stones</span><span class="mono">${stones}</span></div>
-      <p class="note">${stones ? 'Fusing uses one Fusion Stone.' : `You need a Fusion Stone: ${FUSION_COST} crystals in the crystal shop. You have ${fmtNum(st.crystals || 0)} crystals.`}</p>
-      ${fuseUsesHTML([a, b], 1, fuseCanRise(a, b) ? starsOf(a.rarity) : 0, 'Both say goodbye; the child becomes the pet you play.')}
-      <div class="evo-actions">${stones ? `<button class="btn primary" type="button" data-go="fuse-go">${ICON.fusion}Fuse ${esc(a.name)} and ${esc(b.name)}</button>` : `<button class="btn primary" type="button" data-go="crystals">${ICON.crystal}Crystal shop</button>`}</div>
-    </div>
-    <p class="note">The mix shown is exactly what you get${fuseCanRise(a, b) ? `, unless it rises to ${starsOf(a.rarity) + 1}★${starsOf(a.rarity) === 5 ? ' and becomes a Legendary' : ''}` : ''}. "Different mix" rolls another combination of the same two parents.</p>`;
-}
-/* the star-rank chance, told where it applies: a golden parent, two of the same rank, or two of different ranks */
-function fuseGoldNote(a, b, n) {
-  const sa = starsOf(a.rarity), sb = starsOf(b.rarity), pc = v => `${Math.round(v * 100)}%`;
-  const W = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][n] || String(n);
-  if (sa >= 6 || sb >= 6) return `<p class="note gold-note">${starsHTML(6)} A Legendary parent passes it on: the child will be a six-star Legendary, in colours all its own.</p>`;
-  const full = fuseUpFull(sa), over = n > full ? ` <b>More pets cannot raise it further:</b> ${full} already make it ${pc(fuseUpChance(sa, full))}.` : '';   // (v460 META)
-  if (sa === 5 && sb === 5) return `<p class="note gold-note" data-k="six-chance">${starsHTML(6)} ${W} five-stars: a <b>${pc(fuseUpChance(5, n))}</b> chance the child is born a six-star Legendary, with angel or dragon wings that grow as it evolves, a radiant aura and golden signature moves. One roll, when you fuse; otherwise the child is an ordinary five-star, exactly as shown.${n > 2 ? '' : ' Merging more five-stars at once adds 5 percentage points for each: 3 make it 15%, 10 make it 50%, 20 or more make it certain.'}${over}</p>`;
-  if (sa === sb) return `<p class="note rank-note">${starsHTML(sa + 1)} ${W} ${sa}-star pets: a <b>${pc(fuseUpChance(sa, n))}</b> chance the child rises to ${sa + 1}★, with the signature moves of its new rank. It is decided when you fuse${n > 2 ? '' : `; merging more ${sa}-stars at once adds 5% for each, up to 50%`}.${over}</p>`;
-  return `<p class="note rank-note">${starsHTML(Math.max(sa, sb))} Different star ranks: the child takes the higher rank. Only pets of the same rank can rise.</p>`;
-}
-/* v460 META: before any fusion is confirmed, exactly what it consumes (every pet by name, the stones) and the live rise
-   chance (rise: the rank that may rise, 0 when it cannot). Shown beside the confirm button */
-function fuseUsesHTML(list, stones, rise, after) {
-  const n = list.length, ch = rise ? fuseUpChance(rise, n) : 0;
-  return `<div class="fuse-uses" data-k="fuse-uses"><p class="fu-top"><b>This fusion uses ${n} pet${n > 1 ? 's' : ''}${stones ? ` and ${stones} Fusion Stone${stones > 1 ? 's' : ''}` : ''}:</b></p>
-    <ul class="fu-list">${list.map(p => `<li><span class="fu-art">${petSVG(formOf(p), { frame: 'fit' })}</span><b>${esc(p.name)}</b><small>${starsOf(p.rarity)}★ · Lv ${p.dlv || 1}${p === st ? ' · the pet you play' : inParty(p.uid) ? ' · in the party' : ''}</small></li>`).join('')}</ul>
-    ${rise ? `<p class="fu-chance"><span>Chance to ${rise === 5 ? 'become a six-star' : `rise to ${rise + 1}★`}</span><b>${Math.round(ch * 100)}%</b></p>` : '<p class="fu-chance none"><span>Rank rise</span><b>none</b></p>'}
-    ${after ? `<p class="note fu-team">${after}</p>` : ''}</div>`;
+  smFonts(); fuO = null; fuTab = 'pair'; openSheet('fusion', ''); renderFusion();
 }
 const bornGold = (a, b, child) => child.rarity >= 5 && starsOf(a.rarity) < 6 && starsOf(b.rarity) < 6;
 const roseLine = (a, b, child) => bornGold(a, b, child) ? '<li><b>Born a six-star Legendary!</b></li>' : child.rose ? `<li><b>Rose to ${starsOf(child.rarity)}★!</b></li>` : '';
@@ -295,11 +230,6 @@ function sameKindGroups() {
   allPets().forEach(({ p, i }) => { const k = petElement(p) + '|' + starsOf(p.rarity); if (!groups.has(k)) groups.set(k, { el: petElement(p), stars: starsOf(p.rarity), pets: [] }); groups.get(k).pets.push({ p, i }); });
   return [...groups.values()].filter(g => g.pets.length >= 2).sort((a, b) => b.stars - a.stars || b.pets.length - a.pets.length);
 }
-function sameKindHTML() {
-  const groups = sameKindGroups(); if (!groups.length) return '';
-  return `<h3 class="sec">Same kind</h3><p class="note">Pets that share an element and a star rank. "Pair" loads the two strongest into the slots; "Merge all" fuses the whole group one after another into a single pet, keeping the best abilities: two Fusion Stones for up to six pets, three for more. The more pets of one rank merge together, the better the chance the child rises a rank.</p>
-    <div class="sk-list">${groups.map((g, gi) => { const E = E8[g.el], n = g.pets.length; return `<div class="sk-row"><span class="sk-kind"><em class="rx-el small" style="--ec:${E.color}"><i></i>${E.name}</em>${starsHTML(g.stars)}<b>× ${n}</b>${g.stars < 6 ? `<small class="sk-up">${Math.round(fuseUpChance(g.stars, n) * 100)}% to ${g.stars + 1}★</small>` : ''}</span><span class="sk-pets">${g.pets.slice(0, 6).map(({ p }) => `<span class="sk-art" title="${esc(p.name)}">${petSVG(formOf(p), { frame: 'fit' })}</span>`).join('')}${n > 6 ? `<small>+${n - 6}</small>` : ''}</span><span class="sk-acts"><button class="btn small" type="button" data-go="fuse-pair" data-g="${gi}">Pair</button>${n >= 3 ? `<button class="btn small primary" type="button" data-go="fuse-all" data-g="${gi}">Merge all (${fuseStonesFor(n)} ${ICON.fusion})</button>` : ''}</span></div>`; }).join('')}</div>`;
-}
 const byPower = (a, b) => ((b.p.dlv || 1) - (a.p.dlv || 1)) || ((b.p.stage || 1) - (a.p.stage || 1));
 function fusePair(gi) {
   const g = sameKindGroups()[gi]; if (!g) return;
@@ -307,7 +237,6 @@ function fusePair(gi) {
   fuseSel.a = two[0].i; fuseSel.b = two[1].i; fuseSel.pick = null; st.fuseRolls = 0;
   fuseSel.seed = (fusePetAt(fuseSel.a).dna.seed * 31 + fusePetAt(fuseSel.b).dna.seed * 17) >>> 0;
   sfx.boop(); renderFusion();
-  setTimeout(() => { try { $('.fuse-stage', sheetEl).scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 50);
 }
 /* v391 K: the merged child's line, the same chain fuseAll makes (up: the rise roll, given to the last fusion) */
 const fuseBestPick = (a, b) => { const opts = fuseOptions(a, b, fuseChild(a, b, 1)), pick = {}; FUSE_SLOTS.forEach(slot => { const o = opts[slot], t = k => o[k].star || 3; pick[slot] = t('a') >= t('b') ? 'a' : 'b'; }); return pick; };
@@ -340,21 +269,11 @@ const fuseSkillLines = c => SKILL_SLOTS.map(s => { const S = c.skills && c.skill
 /* merge a whole group: fuse the two strongest, then fold each remaining pet into the child, best abilities kept */
 function fuseAll(gi, go) {
   const g = sameKindGroups()[gi]; if (!g || fusing || evolving) return;
-  const L = fuseAllList(g), n = L.length, need = fuseStonesFor(n), haveSt = st.fusionStones || 0, rise = g.stars < 6 ? g.stars : 0;   // (v460 META: the pets chosen)
-  if (go && haveSt < need) { toast(`Merging ${n} pets needs ${need} Fusion Stones. You have ${haveSt}.`); openCrystalShop(need * FUSION_COST); return; }
+  const L = fuseAllList(g), n = L.length, need = fuseStonesFor(n), haveSt = st.fusionStones || 0;   // (v460 META: the pets chosen)
+  if (go && haveSt < need) { toast(`Merging ${n} pets needs ${need} Fusion Stones. You have ${haveSt}.`); openShop('stones'); return; }
   if (n < 2) return;
-  const SK = fuseAllSkills(gi);   // (v391 K)
-  if (!go) { const sel = new Set(L.map(x => x.p.uid));
-    openSheet('fusion', `<p class="eyebrow">Merge all</p><h2 class="title" id="sheetTitle">Merge ${n} ${E8[g.el].name} ${g.stars}★ pets?</h2>
-    <p class="note">Tap a pet to leave it out of the merge, or to put it back. Any number can merge${rise ? `; the more there are, the better the chance` : ''}.</p>
-    <div class="sk-pets big fa-pick">${g.pets.slice().sort(byPower).map(({ p }) => `<button class="sk-art${sel.has(p.uid) ? ' on' : ' off'}" type="button" data-go="fuse-all-tog" data-g="${gi}" data-uid="${p.uid}" aria-pressed="${sel.has(p.uid)}" title="${esc(p.name)}" aria-label="${esc(p.name)}${sel.has(p.uid) ? ', merging' : ', left out'}">${petSVG(formOf(p), { frame: 'fit' })}</button>`).join('')}</div>
-    ${fuseGoldNote(L[0].p, L[1].p, n)}
-    <h3 class="sec">The child's skills</h3>
-    ${fuseSkillNote(SK.pre, g.stars < 6)}
-    <div class="fab" data-k="fuse-all-skills">${SKILL_SLOTS.map(s => fuseSkillRowHTML(SK.C[s], s, fuseAllSel[s], k => `data-go="fuse-all-ab" data-g="${gi}" data-slot="${s}" data-id="${k}"`)).join('')}</div>
-    <p class="note">They fuse one after another into a single pet that keeps the best Normal attack among them, the Strong and Ultimate chosen above, the highest stage and level. This uses <b>${need}</b> Fusion Stone${need > 1 ? 's' : ''} (you have ${haveSt}). The others say goodbye.</p>
-    ${fuseUsesHTML(L.map(x => x.p), need, rise, L.some(x => x.p === st) ? 'The child takes the place of the pet you play.' : 'The child joins your pets; any of these in the party leave it.')}
-    <div class="evo-actions">${haveSt >= need ? `<button class="btn primary" type="button" data-go="fuse-all-go" data-g="${gi}">${ICON.fusion}Merge these ${n}</button>` : `<button class="btn primary" type="button" data-go="crystals">${ICON.crystal}Needs ${need} stones · get more</button>`}<button class="btn" type="button" data-go="fusion">Back</button></div>`); return; }
+  if (!go) { if (!(fuO && fuO.k === 'all' && fuO.gi === gi)) fuO = { k: 'all', gi }; fuTab = 'group'; if (sheetKind !== 'fusion') openSheet('fusion', ''); renderFusion(); return; }
+  fuseAllSkills(gi);   // (v391 K: the chosen Strong and Ult)
   const list = L.map(x => x.p), leadIn = list.includes(st);
   const uids = new Set(list.map(p => p.uid));
   // one roll for the whole group, its chance set by how many merge, given to the last fusion of the chain
@@ -382,21 +301,6 @@ function fuseAll(gi, go) {
     $('#evoDone').hidden = false;
     petsChanged(); updateHud(); levelSeen = 0; fusing = false;
   });
-}
-
-/* the Fusion Stone counter in the shop room */
-function openStoneShop() {
-  const stones = st.fusionStones || 0, cr = st.crystals || 0;
-  openSheet('crystals', `
-    <p class="eyebrow">Shop</p><h2 class="title" id="sheetTitle">Fusion Stones</h2>
-    <div class="egg-hero small crystal-hero">${ICON.fusion}</div>
-    <p class="note">A Fusion Stone fuses two pets into one. You have <b>${stones}</b> stone${stones === 1 ? '' : 's'} and <b>${fmtNum(cr)}</b> crystals.</p>
-    ${stonePacksHTML()}
-    <div class="packs egg-buy">
-      <button class="pack" type="button" data-go="stone-buy"${cr < FUSION_COST ? ' aria-disabled="true"' : ''}>${ICON.fusion}<b>1 Fusion Stone</b><span class="mono">${FUSION_COST} crystals</span></button>
-      <button class="pack" type="button" data-go="crystals">${ICON.crystal}<b>Crystals</b><span class="mono">Crystal packs</span></button>
-    </div>
-    <div class="evo-actions"><button class="btn" type="button" data-go="fusion"${petCount() < 2 ? ' aria-disabled="true"' : ''}>${ICON.fusion}Fuse pets</button><button class="btn" type="button" data-go="pocket">${ICON.sparkle}Pocket dimension</button></div>`);
 }
 
 /* ---- the fusion cinematic: any number of parents circle in, collapse into light, and the child bursts out ---- */

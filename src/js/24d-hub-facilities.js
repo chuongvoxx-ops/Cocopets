@@ -9,18 +9,18 @@
    plots → plant / water / harvest in place; the kitchen → cooking (RECIPES, 03-items: crops in, special foods out, real
    time); the dojo → Training (openTeam) and Skills (openCards), the dummies → Skills; the altar → Evolve (openCard) and the
    Laboratory; the left shrine → Fusion, the right shrine → Animas (ascension); stall A Madame Ova (eggs), stall B Marina
-   (pearls), stall C Glim (the forge: Fusion Stones and the fusion lab), stall D → the Shop (openShop), Pockets the treasure
+   (crystals), stall C Glim (the forge: Fusion Stones and the fusion lab), stall D → the Shop (openShop), Pockets the treasure
    merchant by the kitchen's crates; the workshop → the town upgrades (st.hub.up) and the Weaponsmith; the Tower gate → the
    dungeon tab (the Sentinel stands by it); the rift gate → the rifts tab (v480 MG: the six mini-game houses and their
-   stage cards are gone with the mini-games); Grandpa Moss in the plaza; and the scenic spots: the lookout (a few pearls, once), the hidden garden
-   (a pearl a day), the reading bench, the dock's end and the hideaway under the big tree (the pets rest beside you).
+   stage cards are gone with the mini-games); Grandpa Moss in the plaza; and the scenic spots: the lookout (a few crystals, once), the hidden garden
+   (a crystal a day), the reading bench, the dock's end and the hideaway under the big tree (the pets rest beside you).
    Saved in st.hub (04-state sanitizes it): plots, cook, up, found, seeds, pearlDay. */
 const HubFacilities = (() => {
   const LIFT = 70;
   /* the townsfolk, ported from Pocket Town (23-town): the same characters, now at the market's stalls, in the plaza and by the gate */
   const NPCS = [
     { id: 'ova', name: 'Madame Ova', role: 'Egg summoner', kind: 'owl', at: 'stallA', lines: ['Every egg is a little universe, dear. Shall we crack one open?', 'Ten eggs for a thousand crystals. The five-star ones glow before they hatch, you know.', 'I once hatched a pet that sneezed snowflakes. Lovely creature.'], act: [['summon', 'Summon eggs'], ['crystals', 'Get crystals']] },
-    { id: 'marina', name: 'Marina', role: 'Pearl diver', kind: 'frog', at: 'stallB', lines: ['Ribbit. Pearls from the deep. Earn them by playing, or buy a pouch if you\'re in a hurry.', 'Five hundred pearls buys a treasure box. Three hundred, an egg.', 'The river runs right past my stall now. I dive off the dock when nobody\'s looking.'], act: [['pearls', 'Pearl pouch']] },
+    { id: 'marina', name: 'Marina', role: 'Crystal diver', kind: 'frog', at: 'stallB', lines: ['Ribbit. Crystals from the deep. Earn them by playing, or buy a pack if you\'re in a hurry.', 'The river runs right past my stall now. I dive off the dock when nobody\'s looking.'], act: [['crystals', 'Get crystals']] },
     { id: 'glim', name: 'Glim', role: 'Crystal smith', kind: 'mole', at: 'stallC', lines: ['Crystals in, Fusion Stones out. Two pets become one, and the one is stronger.', 'Evolution takes five hundred crystals now. Inflation. Don\'t look at me.', 'I can\'t see much up here, but I can hear a five-star pet from across the plaza.'], act: [['fusion', 'Fusion lab'], ['stones', 'Fusion Stones']] },
     { id: 'pockets', name: 'Pockets', role: 'Treasure merchant', kind: 'raccoon', x: 1585, y: 1498, lines: ['Psst. Treasure boxes. A thousand crystals in every one, plus cards, gems, the works.', 'Found this chest in the Tower. Finders keepers, sellers... also keepers.', 'A legendary card is guaranteed every ten boxes. I keep count so you don\'t have to.'], act: [['gift', 'Treasure box'], ['cards', 'Ability cards']] },
     { id: 'moss', name: 'Grandpa Moss', role: 'Town elder', kind: 'tortoise', x: 1400, y: 985, lines: ['Welcome to Cocopets Town, young one. The cottage up the hill to the west is where pets get their baths and naps, the farm down the lane, the market south of the fountain.', 'Elements, child. Fire melts frost, water quenches fire, and light and dark make an eclipse. Break the scenery and see what it leaves behind.', 'The Tower has a hundred floors. Every tenth one, a Super Fiend. I climbed to floor three once.', 'Grow sunberries, cook them into jam at the kitchen, and your pet grows faster than any shop food could manage.', 'Climb to the lookout some evening. The whole town, and the hills beyond it. Nobody knows what\'s past them yet.'], act: [] },
@@ -36,7 +36,7 @@ const HubFacilities = (() => {
     { id: 'workshop', name: 'Better workshop', desc: 'A second bench, more tools and a brighter hearth.', cost: { c: 1000 } },
   ];
   const FLAG_OF = { cottage: 'porch', dojo: 'dojo', shrineL: 'shrine', shrineR: 'shrine', workshop: 'workshop' };
-  const LOOKOUT_PEARLS = 3;   // v626 HS: the lookout's find (it was a lamp for the house)
+  const LOOKOUT_FIND = 3;   // v626 HS: the lookout's find (it was a lamp for the house)
   let core = null, places = [], plotEnts = [], npcEnts = [], fx = [], rest = null, greenhouse = null, cookTold = '', lastPet = 0, talkIdx = {}, geo = null;
 
   /* ---- small helpers: the core's API when it is there, the game's own functions otherwise ---- */
@@ -184,13 +184,13 @@ const HubFacilities = (() => {
   }
 
   /* ---- the workshop: the town upgrades ---- */
-  const costText = c => c.cr ? `${I('crystal')}${c.cr}` : c.p ? `${I('pearl')}${c.p}` : `${I('coin')}${c.c}`;
-  const canPay = c => c.cr ? (st.crystals || 0) >= c.cr : c.p ? st.pearls >= c.p : st.coins >= c.c;
+  const costText = c => c.cr ? `${I('crystal')}${c.cr}` : `${I('coin')}${c.c}`;
+  const canPay = c => c.cr ? (st.crystals || 0) >= c.cr : st.coins >= c.c;
   function openWorkshop() {
     const h = hub();
     const rows = UPGRADES.map(u => { const got = !!h.up[u.id]; return `<div class="shop-row"><span class="shop-ic">${I(u.id === 'greenhouse' ? 'sprout' : u.id === 'dojo' ? 'sword' : u.id === 'shrine' ? 'crystal' : u.id === 'porch' ? 'house' : 'wrench')}</span><span class="shop-copy"><b>${E(u.name)}</b><small>${E(u.desc)}</small></span><span class="shop-buy">${got ? '<span class="mc-state done">Built</span>' : `<button class="btn small${canPay(u.cost) ? ' primary' : ''}" type="button" data-hub="up" data-k="${u.id}"${canPay(u.cost) ? '' : ' aria-disabled="true"'}>${costText(u.cost)}</button>`}</span></div>`; }).join('');
     sheet('hub-work', `<p class="eyebrow">Workshop</p><h2 class="title" id="sheetTitle">Workshop</h2>
-      <div class="shop-wallet"><span>${I('coin')}${num(st.coins)}</span><span>${I('crystal')}${num(st.crystals || 0)}</span><span>${I('pearl')}${num(st.pearls || 0)}</span></div>
+      <div class="shop-wallet"><span>${I('coin')}${num(st.coins)}</span><span>${I('crystal')}${num(st.crystals || 0)}</span></div>
       <div class="evo-actions"><button class="btn" type="button" data-wp="smith">${I('wrench')}Weaponsmith</button></div>
       <h3 class="sec">Town upgrades</h3>
       <p class="note">Built once, kept for good. The greenhouse speeds the farm; the rest change their building.</p>
@@ -198,8 +198,8 @@ const HubFacilities = (() => {
   }
   function buyUpgrade(id) {
     const u = UPGRADES.find(x => x.id === id), h = hub(); if (!u || h.up[id]) return;
-    if (!canPay(u.cost)) { snd('wrong'); say(`${u.name} costs ${u.cost.cr ? `${u.cost.cr} crystals` : u.cost.p ? `${u.cost.p} pearls` : `${u.cost.c} coins`}.`); return; }
-    if (u.cost.cr) st.crystals -= u.cost.cr; else if (u.cost.p) st.pearls -= u.cost.p; else st.coins -= u.cost.c;
+    if (!canPay(u.cost)) { snd('wrong'); say(`${u.name} costs ${u.cost.cr ? `${u.cost.cr} crystals` : `${u.cost.c} coins`}.`); return; }
+    if (u.cost.cr) st.crystals -= u.cost.cr; else st.coins -= u.cost.c;
     h.up[id] = 1; snd('sparkle');
     if (id === 'greenhouse') { greenhouse = makeGreenhouse(); say('The greenhouse is up on the farm! The town\'s crops grow half again as fast.', 3600); }
     else say(`${u.name}: built!`, 3000);
@@ -264,11 +264,10 @@ const HubFacilities = (() => {
     switch (k) {
       case 'summon': run(() => call(() => openSummon('eggs'))); break;
       case 'crystals': run(() => call(() => openCrystalShop())); break;
-      case 'pearls': run(() => call(() => openPearlShop())); break;
       case 'gift': run(() => call(() => openGiftShop())); break;
       case 'cards': run(() => call(() => openCards('normal'))); break;
       case 'fusion': run(() => call(() => openFusion())); break;
-      case 'stones': run(() => call(() => openLaboratory('shop'))); break;
+      case 'stones': run(() => call(() => openShop('stones'))); break;
       case 'lab': run(() => call(() => openLaboratory('fuse'))); break;
       case 'team': run(() => call(() => openTeam())); break;
       case 'evolve': run(() => call(() => openCard())); break;
@@ -281,18 +280,18 @@ const HubFacilities = (() => {
   }
   /* (v480 MG: openGame and gamePrompt, the mini-game houses' doors, are gone with the mini-games) */
 
-  /* ---- the scenic spots: a find at the lookout, a pearl a day in the hidden garden, resting places where the pets settle ---- */
+  /* ---- the scenic spots: a find at the lookout, a crystal a day in the hidden garden, resting places where the pets settle ---- */
   function lookout() {
     const h = hub(), p = petPos();
-    if (!h.found.lookout) { h.found.lookout = 1; if (typeof addPearls === 'function') addPearls(LOOKOUT_PEARLS); else st.pearls += LOOKOUT_PEARLS; say(`From up here you can see the whole town. Tucked behind the telescope: ${LOOKOUT_PEARLS} pearls!`, 4200); hud(); snd('sparkle'); burst(2330, 282, 2, '', '#FFE37A'); heartsAt(p.x, p.y - 40); save(); return; }
+    if (!h.found.lookout) { h.found.lookout = 1; st.crystals = (st.crystals || 0) + LOOKOUT_FIND; say(`From up here you can see the whole town. Tucked behind the telescope: ${LOOKOUT_FIND} crystals!`, 4200); hud(); snd('sparkle'); burst(2330, 282, 2, '', '#FFE37A'); heartsAt(p.x, p.y - 40); save(); return; }
     const n = (typeof partyPets === 'function' ? partyPets().length : 1);
     say(n > 1 ? `The whole town below you. ${st.name} and the others line up along the rail to look.` : `The whole town below you. ${st.name} leans on the rail beside you.`, 3200);
     rest = { kind: 'watch', x: 2330, y: 300, lv: 2, until: Date.now() + 8000 };
   }
   function hiddenGarden() {
     const h = hub(), today = (typeof dayKey === 'function' ? dayKey(Date.now()) : String(Math.floor(Date.now() / 864e5))), p = petPos();
-    if (h.pearlDay !== today) { h.pearlDay = today; if (typeof addPearls === 'function') addPearls(1); else st.pearls += 1; snd('sparkle'); burst(330, 822, 0, '+1', '#F4F7FF'); say('A pearl glints among the flowers. +1 pearl. Another grows here tomorrow.', 3400); if (!h.found.hidden) h.found.hidden = 1; save(); heartsAt(p.x, p.y - 40); return; }
-    say(`The hidden garden hums with bees. ${st.name} sniffs every flower in turn. Come back tomorrow for another pearl.`, 3200);
+    if (h.pearlDay !== today) { h.pearlDay = today; st.crystals = (st.crystals || 0) + 1; snd('sparkle'); burst(330, 822, 0, '+1', '#F4F7FF'); say('A crystal glints among the flowers. +1 crystal. Another grows here tomorrow.', 3400); if (!h.found.hidden) h.found.hidden = 1; save(); heartsAt(p.x, p.y - 40); return; }
+    say(`The hidden garden hums with bees. ${st.name} sniffs every flower in turn. Come back tomorrow for another crystal.`, 3200);
     rest = { kind: 'sniff', x: 330, y: 836, lv: 0, until: Date.now() + 6000 };
   }
   function restAt(kind, x, y, lv, msg) {
@@ -400,7 +399,7 @@ const HubFacilities = (() => {
 
   /* ---- the contract ---- */
   const api = {
-    NPCS, UPGRADES, LOOKOUT_PEARLS, care, openCare,
+    NPCS, UPGRADES, LOOKOUT_FIND, care, openCare,
     init(c) {
       core = c || null; geo = typeof HubGeo !== 'undefined' && HubGeo && typeof HubGeo.make === 'function' ? HubGeo : null;
       if (!st) return;

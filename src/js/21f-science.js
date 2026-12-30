@@ -42,14 +42,6 @@ function blankCardSVG(mega, cls) {
     + `<path d="M17 11.5l2.4 2.6L24 9.5l4.6 4.6 2.4-2.6-1 5H18z" fill="#FFD447" stroke="#2B2433" stroke-width="1.2" stroke-linejoin="round"/>`
     + `<circle cx="14" cy="50" r="1.4" fill="#FFF4C2"/><circle cx="35" cy="20" r="1.2" fill="#FFF4C2"/><path d="M9 54L39 14" stroke="#FFFFFF" stroke-width="3.4" opacity=".22" stroke-linecap="round"/></svg>`;
 }
-/* the Shop's rows (07g renderShop) */
-function blankShopHTML() {
-  if (!st) return '';
-  const cr = st.crystals || 0;
-  const row = B => { const have = st[B.key] || 0, btn = n => `<button class="btn small" type="button" data-sci="buy" data-k="${B.key}" data-n="${n}"${cr < B.cost * n ? ' aria-disabled="true"' : ''} aria-label="Buy ${n} ${B.name}${n > 1 ? 's' : ''} for ${B.cost * n} crystals">×${n} ${ICON.crystal}${fmtNum(B.cost * n)}</button>`;
-    return `<div class="shop-row sy-blank-row"><span class="shop-ic">${blankCardSVG(B === BLANKS.mega)}</span><span class="shop-copy"><b>${B.name}</b><small>${B.what}</small><small class="shop-have">${have ? `You have ${have}` : 'None yet'}</small></span><span class="shop-buy">${btn(1)}${btn(5)}</span></div>`; };
-  return `<h3 class="sec" data-shop-sec="blanks">Blank Cards</h3><div class="shop-list">${row(BLANKS.blank)}${row(BLANKS.mega)}</div><p class="note">Used at the Science building in town: when a pet is released to the wild, a Blank Card keeps its Strong attack and a Mega Blank Card its Ultimate, for any pet to equip.</p>`;
-}
 function buyBlanks(key, n) {
   const B = key === 'megaBlank' ? BLANKS.mega : key === 'blank' ? BLANKS.blank : null; if (!B || !st) return false;
   n = Math.max(1, Math.min(99, n | 0 || 1));
@@ -57,7 +49,7 @@ function buyBlanks(key, n) {
   if (have < cost) { sfx.wrong(); toast(`${n} ${B.name}${n > 1 ? 's' : ''} cost${n > 1 ? '' : 's'} ${fmtNum(cost)} crystals. You have ${fmtNum(have)}.`, 3000); return false; }
   st.crystals = have - cost; st[B.key] = Math.min(BLANK_MAX, (st[B.key] || 0) + n);
   sfx.coin(); toast(`${n} ${B.name}${n > 1 ? 's' : ''} bought: you have ${st[B.key]}`); updateHud(); saveSoon();
-  if (sheetKind === 'supply') renderSupply(); else if (sheetKind === 'science') renderScience();
+  if (sheetKind === 'coll') renderColl(); else if (sheetKind === 'science') renderScience();
   return true;
 }
 
@@ -195,7 +187,7 @@ function sciClick(e) {
   else if (k === 'cards') { const c = sciBye && sciBye.made[0], slot = c ? skillSlotOf(c.id) : (st.kcards || []).length && skillSlotOf(st.kcards[st.kcards.length - 1].id); openCards(slot === 'ult' ? 'ult' : 'strong'); }
 }
 sheetWrap.addEventListener('click', sciClick);
-const Science = { BLANKS, BLANK_COST, MEGA_COST, cleanKcards, blankCardSVG, blankShopHTML, buyBlanks, open: openScience, render: renderScience, releasePet, releaseWhyNot, releasePlan, keptAlready, get state() { return { uid: sciUid, step: sciStep, keep: Object.assign({}, sciKeep), bye: sciBye }; }, pick(uid) { sciUid = uid; sciStep = 'pet'; sciKeep = { strong: true, ult: true }; renderScience(); }, keep(slot, on) { sciKeep[slot] = !!on; renderScience(); } };
+const Science = { BLANKS, BLANK_COST, MEGA_COST, cleanKcards, blankCardSVG, buyBlanks, open: openScience, render: renderScience, releasePet, releaseWhyNot, releasePlan, keptAlready, get state() { return { uid: sciUid, step: sciStep, keep: Object.assign({}, sciKeep), bye: sciBye }; }, pick(uid) { sciUid = uid; sciStep = 'pet'; sciKeep = { strong: true, ult: true }; renderScience(); }, keep(slot, on) { sciKeep[slot] = !!on; renderScience(); } };
 globalThis.Science = Science;   // (tests reach it here; the town's door calls openScience)
 /* the Science building's styles, the kept cards' frames and the goodbye (kept here so styles.css stays the core's) */
 try { const css = document.createElement('style'); css.id = 'sySciCss'; css.textContent = [

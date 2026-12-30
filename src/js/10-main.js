@@ -32,7 +32,8 @@ function startGame(fresh) {
   // the session opens in Cocopets Town (24a): the game's only main screen (v626 HS: the house is gone)
   if (typeof hubBoot === 'function') hubBoot(!!fresh);
   // v626 HS: an older save's house was retired as it loaded (04-state houseRetire): say once what came back
-  const G = st.houseGone; if (G && !G.told) { G.told = 1; const back = [G.coins ? `${fmtNum(G.coins)} coins` : '', G.pearls ? `${fmtNum(G.pearls)} pearls` : ''].filter(Boolean).join(' and '); setTimeout(() => { if (running) toast(`Your pets live in Cocopets Town now: the house is gone.${back ? ` ${back} came back for the rooms${G.pearls ? ' and pearl furniture' : ''} you had.` : ''}${G.crops ? ' Your farm-room crops moved to the town farm.' : ''}`, 6500); }, 2600); saveSoon(); }
+  const G = st.houseGone; if (G && !G.told) { G.told = 1; const back = [G.coins ? `${fmtNum(G.coins)} coins` : '', G.pearls ? `${fmtNum(G.pearls)} crystals` : ''].filter(Boolean).join(' and '); setTimeout(() => { if (running) toast(`Your pets live in Cocopets Town now: the house is gone.${back ? ` ${back} came back for the rooms you had.` : ''}${G.crops ? ' Your farm-room crops moved to the town farm.' : ''}`, 6500); }, 2600); saveSoon(); }
+  if (st.pearlsWas > 0) { const n = st.pearlsWas; st.pearlsWas = 0; setTimeout(() => { if (running) toast(`Pearls are gone from the game: your ${fmtNum(n)} became ${fmtNum(n)} crystals.`, 5200); }, 3200); saveSoon(); }   // v718
   // (v373) a returning player: the start-up loading screen prepares what every stage needs (12b); it takes over the
   // page's own loading view (06-shell); otherwise that view goes now
   if (!fresh && typeof BootLoad !== 'undefined') BootLoad.run(); else bootDone();

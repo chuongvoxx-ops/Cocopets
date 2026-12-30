@@ -43,7 +43,8 @@ function smImg(k) { let I = SM_IMG[k]; if (I && !I.bad) return I.el; const el = 
 let smWarmT = 0;
 function smWarm() { clearTimeout(smWarmT); smWarmT = setTimeout(() => { if (sheetKind !== 'summon' || (st && st.lowFx)) return; const k = summonTab === 'weapons' ? 'eggs' : 'weapons', go = () => { if (sheetKind === 'summon' && SM_IMG[summonTab] && SM_IMG[summonTab].ok) smImg(k); }; if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2500 }); else go(); }, 900); }
 /* (whatever closes or replaces the page: 09 openSheet and closeSheet) */
-function smOff(kind) { sheetEl.classList.remove('wal'); if (kind === 'summon') return; if (kind === 'shop') { smO = null; clearTimeout(smWarmT); return; } shO = null; sheetEl.classList.remove('sm'); if (!sheetEl.classList.contains('pm')) sheetWrap.classList.remove('pm-wrap'); document.body.classList.remove('sm-open'); smO = null; clearTimeout(smWarmT); if (!kind) { for (const k in SM_IMG) { const I = SM_IMG[k]; I.el.onload = I.el.onerror = null; I.el.remove(); I.el.removeAttribute('src'); delete SM_IMG[k]; } smEx = null; } }
+const SM_PAGES = { summon: 1, shop: 1, coll: 1, fusion: 1 };   /* v718: the full-screen pages that share this dress */
+function smOff(kind) { sheetEl.classList.remove('wal'); if (kind !== 'shop') shO = null; if (kind !== 'coll') clO = null; if (kind !== 'fusion') fuO = null; if (SM_PAGES[kind]) { if (kind !== 'summon') { smO = null; clearTimeout(smWarmT); } return; } sheetEl.classList.remove('sm'); if (!sheetEl.classList.contains('pm')) sheetWrap.classList.remove('pm-wrap'); document.body.classList.remove('sm-open'); smO = null; clearTimeout(smWarmT); if (!kind) { for (const k in SM_IMG) { const I = SM_IMG[k]; I.el.onload = I.el.onerror = null; I.el.remove(); I.el.removeAttribute('src'); delete SM_IMG[k]; } smEx = null; } }
 
 /* ---- the page ---- */
 /* no tab named: the one last looked at, Eggs at first */
@@ -109,13 +110,13 @@ function smSpend() { if (smBusy || !smO || smO.k !== 'ask') return; const A = sm
 /* ---- to other pages and back ---- */
 /* the way back from here to the Summon page the player left (null: they did not come from it) */
 function smBack() { const reopen = (e, L) => () => { if (!st || !sheetWrap.hidden || !giftWrap.hidden) return; e.go(); NAV = L; };
-  if (sheetKind === 'shop') { const e = navHere(); return e && reopen(e, NAV.slice()); }   /* v717: something bought and opened from the shop itself */
-  let i = -1; NAV.forEach((e, n) => { if (e.k === 'summon' || e.k === 'shop') i = n; }); return i < 0 ? null : reopen(NAV[i], NAV.slice(0, i)); }
+  if (sheetKind !== 'summon' && SM_PAGES[sheetKind]) { const e = navHere(); return e && reopen(e, NAV.slice()); }   /* v717: something bought and opened from the shop itself (v718: the Collection, the Fusion page) */
+  let i = -1; NAV.forEach((e, n) => { if (SM_PAGES[e.k]) i = n; }); return i < 0 ? null : reopen(NAV[i], NAV.slice(0, i)); }
 function smManage() { if (summonTab !== 'weapons') { if (runTeam) return; openFusion(); return; } const L = NAV.slice(); openWeps(null, null); if (sheetKind === 'team' && pmO && pmO.k === 'eq') pmO.ret = L; }
 /* (the weapon window opened from here: its X comes back, 21h) */
 function smReturn(L) { pmO = null; navGo = true; try { openSummon('weapons'); } finally { navGo = false; } NAV = L; sfx.boop(); }
 /* Escape: what is open over the page, then a page back, then the page (10) */
-function smEscape() { if (sheetKind === 'summon' && smO) { smO = null; sfx.boop(); renderSummon(); return true; } if (sheetKind === 'team' && pmO && pmO.ret) { smReturn(pmO.ret); return true; } if (sheetKind === 'shop' && shO) { shO = null; sfx.boop(); renderShop(); return true; } return (['summon', 'shop', 'supply'].includes(sheetKind) || NAV.some(e => ['summon', 'shop', 'wallet', 'tmenu'].includes(e.k))) && navBack(); }
+function smEscape() { if (sheetKind === 'summon' && smO) { smO = null; sfx.boop(); renderSummon(); return true; } if (sheetKind === 'team' && pmO && pmO.ret) { smReturn(pmO.ret); return true; } if (sheetKind === 'shop' && shO) { shO = null; sfx.boop(); renderShop(); return true; } if (sheetKind === 'coll' && clO) { clO = null; sfx.boop(); renderColl(); return true; } if (sheetKind === 'fusion' && fuO) { fuO = null; sfx.boop(); renderFusion(); return true; } return (SM_PAGES[sheetKind] || NAV.some(e => SM_PAGES[e.k] || e.k === 'wallet' || e.k === 'tmenu')) && navBack(); }
 sheetEl.addEventListener('click', e => { const b = e.target.closest('[data-sm]'); if (!b || sheetKind !== 'summon' || !st || b.disabled) return; const k = b.dataset.sm; if (k === 'shut' && b.classList.contains('sm-pop') && e.target !== b) return; e.stopPropagation(); sfx.unlock(); if (smBusy) return;
   if (k === 'tab') { if (summonTab === b.dataset.t) return; summonTab = b.dataset.t; smMore = 0; sfx.boop(); renderSummon('glint'); smWarm(); const t = $(`#smT-${summonTab}`); if (t) t.focus({ preventScroll: true }); return; }
   if (k === 'spend') { smSpend(); return; }

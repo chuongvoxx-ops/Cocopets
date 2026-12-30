@@ -40,14 +40,14 @@ function teamPet() {
 let hubArea = 'team';
 const HUB_AREAS = [['team', 'Party'], ['card', 'Pet card'], ['pets', 'Collection']];
 function openHub(area, uid) {
-  if (!st) return; hubFrom = false;
+  if (!st) return; if (area === 'pets') { openColl('pets', uid); return; }   /* v718: the Collection is a page of its own (22e) */ hubFrom = false;
   hubArea = HUB_AREAS.some(a => a[0] === area) ? area : 'team'; if (typeof pmReset === 'function') pmReset();   /* v689 PM */
   if (uid) teamUid = uid; else if (hubArea === 'team' && heroOn()) teamUid = HUID;
   if (!teamUid || !((teamUid === HUID && heroOn()) || teamUid === st.uid || st.others.some(o => o.uid === teamUid))) teamUid = st.uid;
   openSheet('team', ''); renderTeam();
   clearInterval(sheetTimer); sheetTimer = setInterval(() => { if (sheetKind === 'team' && hubArea === 'card') renderCardLive(); }, 1000);
 }
-function hubSetArea(area) { if (!HUB_AREAS.some(a => a[0] === area) || area === hubArea) return; hubFrom = area !== 'team' && (hubFrom || hubArea === 'team'); hubArea = area; sfx.boop(); renderTeam(); try { const t = $('.hub-tabs', sheetEl); if (t) t.scrollIntoView({ block: 'start' }); } catch (e) {} }
+function hubSetArea(area) { if (area === 'pets') { sfx.boop(); openColl('pets', hubArea === 'card' ? teamUid : null); return; } if (!HUB_AREAS.some(a => a[0] === area) || area === hubArea) return; hubFrom = area !== 'team' && (hubFrom || hubArea === 'team'); hubArea = area; sfx.boop(); renderTeam(); try { const t = $('.hub-tabs', sheetEl); if (t) t.scrollIntoView({ block: 'start' }); } catch (e) {} }
 function openTeam(uid, area) { openHub(area || 'team', uid); }
 /* (v391 K: a slot holding the pet's own skill says so: "Own skill", its element or star pool; a developer's pick says that) */
 const teamSlotHTML = (sl, a) => {
@@ -65,7 +65,7 @@ function renderTeam() {
   const slots = partySlotsHTML(party, P), H1 = heroOn();   /* v688 HERO */
   // every pet you have: tap to inspect it, double-tap to play as it (v460 META: data-dbl, 21e)
   const all = [{ p: st, i: -1 }].concat(st.others.map((p, i) => ({ p, i })));
-  const grid = pocketGridHTML(all, { cls: 'scroll team-grid' + (area === 'pets' ? ' hub-big' : ''), cur: p => p === P, on: p => party.includes(p), attr: p => `data-go="team-pick" data-uid="${p.uid}" data-dbl="${p.uid}" aria-pressed="${p === P}"`, badge: p => (H1 && party.includes(p) ? `<em class="pk-badge">${party.indexOf(p) < PARTY_MAX - 1 ? `P${party.indexOf(p) + 1}` : 'WAITS'}</em>` : p === st ? '<em class="pk-badge pk-you">YOU</em>' : party.includes(p) ? `<em class="pk-badge">P${party.indexOf(p)}</em>` : '') });
+  const grid = pocketGridHTML(all, { cls: 'scroll team-grid' + '', cur: p => p === P, on: p => party.includes(p), attr: p => `data-go="team-pick" data-uid="${p.uid}" data-dbl="${p.uid}" aria-pressed="${p === P}"`, badge: p => (H1 && party.includes(p) ? `<em class="pk-badge">${party.indexOf(p) < PARTY_MAX - 1 ? `P${party.indexOf(p) + 1}` : 'WAITS'}</em>` : p === st ? '<em class="pk-badge pk-you">YOU</em>' : party.includes(p) ? `<em class="pk-badge">P${party.indexOf(p)}</em>` : '') });
   // what the chosen pet can do about the party
   const partyBtn = lead ? `<span class="tm-tag">${ICON.star}${H1 ? 'Companion 1' : `You play ${esc(P.name)}`}</span>`
     : H1 ? (inP ? `<span class="tm-tag">${ICON.star}In the party</span>` : `<button class="btn small primary" type="button" data-pm="edit" data-u="${P.uid}">Add to the party</button>`)
@@ -117,14 +117,6 @@ function renderTeam() {
     <div class="mb-top tm-all"><h3 class="sec">All pets</h3><span class="mono">${H1 ? 'tap to look, twice to open' : 'tap: inspect · double-tap: play as'}</span></div>
     ${grid}
     ${typeof cardSettingsHTML === 'function' && !runTeam ? cardSettingsHTML(true) : ''}`;   // (not mid-run: Start over, moving the save and the benchmark are for home)
-  else body = `<section class="dun-box team-panel">
-      <div class="mb-top"><h3 class="sec">Party</h3><span class="mono">${Math.min(PARTY_MAX, party.length + (H1 ? 1 : 0))}/${PARTY_MAX}</span></div>
-      <div class="party-grid four">${slots.join('')}</div>
-      ${hubPickHTML(P, partyBtn, leadBtn, status)}
-    </section>
-    ${hubInvHTML()}
-    <div class="mb-top tm-all"><h3 class="sec">Collection · ${petCount()} of ${MAX_PETS}</h3><span class="mono">${H1 ? 'tap to look, twice to open' : 'tap: inspect · double-tap: play as'}</span></div>
-    ${grid}`;
   const keepY = sheetEl.scrollTop, gridY = ($('.team-grid', sheetEl) || {}).scrollTop || 0;   // (v460 META: a redraw keeps the sheet and the grid where they were, so a second tap lands on the same pet)
   sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>
     <p class="eyebrow">Pets &amp; Team · ${petCount()} pet${petCount() > 1 ? 's' : ''}</p><h2 class="title" id="sheetTitle">Pets &amp; Team</h2>
@@ -134,22 +126,8 @@ function renderTeam() {
     ${body}
     <div class="evo-actions"><button class="btn" type="button" data-go="team-anima">${ICON.star}Animas</button><button class="btn" type="button" data-go="team-cards">${ICON.cards || ICON.card}Card collection</button></div>`;
   sheetEl.scrollTop = keepY; { const gq = $('.team-grid', sheetEl); if (gq && gridY) gq.scrollTop = gridY; }
-  if (area !== 'pets' && !P.hero) teamStageMount(P);   // (the live stage: its canvas moves into this render, 21d)
+  if (!P.hero) teamStageMount(P);   // (the live stage: its canvas moves into this render, 21d)
   else if (typeof tsSleep === 'function') tsSleep();
-}
-/* the Collection area's inspector: the chosen pet small, with what can be done with it right here */
-function hubPickHTML(P, partyBtn, leadBtn, status) {
-  const E = E8[petElement(P)], ev = evoReadyOf(P);
-  return `<div class="tm-sel hub-pick"><span class="hp-art">${petSVG(formOf(P), { frame: 'fit' })}</span>
-    <div class="hp-copy"><b>${esc(P.name)}</b>${starsHTML(starsOf(P.rarity))}<small><em class="rx-el small" style="--ec:${E.color}"><i></i>${E.name}</em> · Lv ${P.dlv || 1} · Stage ${P.stage}${ev ? ' · can evolve' : ''}</small><small>${status}</small></div>
-    <div class="dp-row tm-acts hp-acts">${partyBtn}${leadBtn}<button class="btn small" type="button" data-go="hub-tab" data-a="card">${ICON.card}Pet card</button><button class="btn small" type="button" data-go="hub-tab" data-a="team">${ICON.team}Abilities and gear</button>${petCount() >= 2 && !runTeam ? `<button class="btn small" type="button" data-go="hub-fuse" data-uid="${P.uid}">${ICON.fusion}Fuse ${esc(P.name)}</button>` : ''}</div></div>`;
-}
-/* the inventory: how many pets, stones and crystals; fusing, summoning, eggs (the old pocket dimension's box) */
-function hubInvHTML() {
-  const stones = st.fusionStones || 0, groups = typeof sameKindGroups === 'function' ? sameKindGroups().length : 0;
-  return `<div class="box hub-inv"><div class="box-top"><span>Pets ${petCount()} / ${MAX_PETS}</span><span class="mono">${ICON.fusion}${stones} · ${ICON.crystal}${fmtNum(st.crystals || 0)}</span></div>
-    <p class="note">The four party pets walk the town with you; the rest rest in the pocket dimension, safe and happy.${groups ? ` ${groups} group${groups > 1 ? 's' : ''} of the same kind could merge.` : ''}</p>
-    <div class="evo-actions hub-inv-acts">${runTeam ? '' : `<button class="btn small primary" type="button" data-go="fusion"${petCount() < 2 ? ' aria-disabled="true"' : ''}>${ICON.fusion}Fuse pets</button><button class="btn small" type="button" data-go="summon">${ICON.egg}Summon eggs</button><button class="btn small" type="button" data-go="stone-buy"${(st.crystals || 0) < FUSION_COST ? ' aria-disabled="true"' : ''}>${ICON.fusion}1 Fusion Stone · ${FUSION_COST}</button><button class="btn small" type="button" data-go="crystals">${ICON.crystal}Stone and crystal packs</button>`}</div></div>`;
 }
 /* the Pet card area: who the chosen pet is (the old pet card's identity, evolution line, bond, traits, space ability,
    record), for any pet you own; renaming it; and, for the pet you play, the evolution box with its reset */

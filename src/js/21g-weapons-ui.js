@@ -101,7 +101,8 @@ function renderWeps() {
   if (sel && sel.nw) { sel.nw = 0; saveSoon(); }
 }
 /* ---------------- the Weapon Summon: the page is 22c-summon.js (v716); here its reveal ---------------- */
-function wepSummonSVG() { const D = WEP_DEFS.filter(d => d.s === 6); return `<div class="wp-hero">${[D[1], D[4], D[9], D[2]].map((d, i) => `<span class="wp-hero-i i${i}">${wepArtHTML(d, 84)}</span>`).join('')}<span class="wp-orbit"></span></div>`; }
+function wepSummonSVG() { const tk = (n, r, a, b, w) => Array.from({ length: n }, (_, i) => `<path d="M0-${a}V-${b}" transform="rotate(${(i / n * 360).toFixed(1)})" stroke-width="${w}"/>`).join(''), v = d => `<svg viewBox="-120 -120 240 240" fill="none" stroke="#f0c779" aria-hidden="true">${d}</svg>`, st4 = (r, q) => `M0-${r} ${q}-${q} ${r} 0 ${q} ${q} 0 ${r}-${q} ${q}-${r} 0-${q}-${q}Z`;   /* (v718: an astral ring like the one on the Arsenal's picture) */
+  return `<span class="gw-ring"><i class="a">${v(`<circle r="112" stroke-width="1.400"/><circle r="100" stroke-width="3"/>${tk(60, 0, 109, 103, 1.2)}${tk(12, 0, 98, 88, 2.4)}<path d="${st4(12, 3)}" transform="translate(0 -106)" fill="#fff1bd" stroke="none"/><path d="${st4(9, 2.4)}" transform="translate(0 106)" fill="#fff1bd" stroke="none"/>`)}</i><i class="b">${v(`<circle r="76" stroke-width="2"/><ellipse rx="76" ry="28" stroke-width="1.300"/><ellipse rx="28" ry="76" stroke-width="1.300"/>${tk(24, 0, 84, 78, 1.4)}<circle cx="76" r="5" fill="#bfe4ff" stroke="none"/><circle cx="-76" r="4" fill="#ffc4ef" stroke="none"/>`)}</i><i class="c"><svg viewBox="-60 -60 120 120" aria-hidden="true"><defs><linearGradient id="gwSt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbeeff"/><stop offset=".5" stop-color="#b28cff"/><stop offset="1" stop-color="#5f45d6"/></linearGradient></defs><path d="${st4(54, 14)}" fill="url(#gwSt)" stroke="#fff3da" stroke-width="2.600" stroke-linejoin="round"/><path d="${st4(26, 6)}" fill="#fff"/></svg></i></span>`; }
 function doWepSummon(n) {
   if (!st) return { ok: false, why: 'state' };
   const tx = 'w' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); if (wpTx === tx) return { ok: false, why: 'busy' }; wpTx = tx;
@@ -109,11 +110,11 @@ function doWepSummon(n) {
   if (sheetKind && sheetKind !== 'summon') closeSheet(); saveLocalNow(); updateHud();   /* (the Summon page stays under the reveal) */
   /* (v716: a six-star hit's three come one after another in the list: shown together, as one wide tile, after the others) */
   const items = [], jack = []; for (let i = 0; i < r.list.length; i++) { const w = r.list[i], it = { kind: 'weapon', w, stars: wepDef(w).s }; if (it.stars < 6) { items.push(it); continue; } for (let k = 0; k < WEP_CFG.jackpot && r.list[i + k]; k++) jack.push({ kind: 'weapon', w: r.list[i + k], stars: 6, jack: k ? 'b' : 'a', owed: !(st.weps || []).includes(r.list[i + k]) }); i += WEP_CFG.jackpot - 1; } items.push(...jack);
-  playGiftCeremony(items, { mode: 'summon', title: n > 1 ? 'Tap the orbits!' : 'Tap the orbit!', sub: r.sure ? `${n} weapons · a ★6 jackpot is guaranteed!` : `${n} weapon${n > 1 ? 's' : ''}`, box: wepSummonSVG() });
+  playGiftCeremony(items, { mode: 'summon', again: n, title: n > 1 ? `${n} weapons` : 'One weapon', sub: r.sure ? 'A 6★ jackpot is certain' : '', box: wepSummonSVG() });
   return r;
 }
 /* the reveal's tile for a weapon (22-gift giftTile) */
-function wepGiftTile(it) { const d = wepDef(it.w); return { r: PET_STAR_R[d.s], html: `<span class="gw-item gw-wep s${d.s}">${wepArtHTML(d, 96)}${starsHTML(d.s)}<b>${esc(WEP_MARKS[it.w.m].name)}</b></span>`, sub: `${d.name} · ${d.tn}` }; }
+function wepGiftTile(it) { const d = wepDef(it.w); return { r: PET_STAR_R[d.s], stars: d.s, html: wepArtHTML(d, 160), name: d.name, sub: esc(d.tn) }; }
 /* ---------------- the Weaponsmith (the anvil by the town workshop) ---------------- */
 let wpPrevRAF = 0;
 function openSmith(u) { wpSmithSel = u || wpSmithSel; openSheet('wsmith', ''); renderSmith(); }

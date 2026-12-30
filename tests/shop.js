@@ -19,20 +19,18 @@ const path = require('path');
   });
   // 1. the Shop in town (v626 HS: the house's shop room is gone): stall D and the coin pill open it
   await page.evaluate(() => { const F = globalThis.HubFacilities; F.places().find(p => p.id === 'stallD').open(); }); await page.waitForTimeout(400);
-  const sh = await page.evaluate(() => ({ kind: window.__pp.sheetKind, txt: document.querySelector('#sheet').textContent.replace(/\s+/g, ' '), rows: [...document.querySelectorAll('.shop-row')].map(r => r.querySelector('b').textContent) }));
+  const sh = await page.evaluate(() => ({ kind: window.__pp.sheetKind, txt: document.querySelector('#sheet').textContent.replace(/\s+/g, ' '), rows: [...document.querySelectorAll('.cl-c.food > b')].map(b => b.textContent) }));
   check(sh.kind === 'shop', 'the town stall opens the Shop');
   check(/5,?000 crystals/.test(sh.txt) && /\$10\.00/.test(sh.txt) && /TEST MODE/.test(sh.txt), 'the Shop sells 5000 crystals for $10 as a test purchase');
   check(/Fusion Stones/.test(sh.txt) && /Gift Boxes/.test(sh.txt), 'with tabs for Fusion Stones and gift boxes');
-  await page.evaluate(() => document.querySelector('[data-sh="more"]').click()); await page.waitForTimeout(300);   // v717: food, eggs, cards and pearls: one page away
-  Object.assign(sh, await page.evaluate(() => ({ txt: document.querySelector('#sheet').textContent.replace(/\s+/g, ' '), rows: [...document.querySelectorAll('.shop-row')].map(r => r.querySelector('b').textContent) })));
-  check(/Mystery egg/.test(sh.txt) && /Pearls/.test(sh.txt), 'and eggs and pearls');
+  await page.evaluate(() => document.querySelector('[data-sh="more"]').click()); await page.waitForTimeout(300);   // v718: the Collection's Food
+  Object.assign(sh, await page.evaluate(() => ({ txt: document.querySelector('#sheet').textContent.replace(/\s+/g, ' '), rows: [...document.querySelectorAll('.cl-c.food > b')].map(b => b.textContent) })));
   check(['Ambrosia', 'Moon honeycomb', 'Grand feast', 'Heart tart', 'Kindred sundae', 'Carrots', 'Star soda'].every(n => sh.rows.includes(n)), 'and every food: ' + sh.rows.join(', '));
   await page.screenshot({ path: path.resolve(__dirname, '../shots/shop-sheet.png') });
-  await page.evaluate(() => { const el = document.querySelector('[data-shop-sec="levels"]'); el.scrollIntoView(); }); await page.waitForTimeout(200);
   await page.screenshot({ path: path.resolve(__dirname, '../shots/shop-food.png') });
   // 2. buying food: coins for most, crystals for the feast; refusing when short
-  const buy = (k, n) => page.evaluate(([k, n]) => { const b = document.querySelector(`[data-go="shop-buy"][data-k="${k}"][data-n="${n}"]`); b.click(); const P = window.__pp; return { coins: P.st.coins, crystals: P.st.crystals, have: P.st.pantry[k] || 0, sheet: P.sheetKind }; }, [k, n]);
-  const b1 = await buy('hearttart', 5); check(b1.coins === 5000 - 2000 && b1.have === 5 && b1.sheet === 'supply', 'five heart tarts cost 2000 coins and land in the pantry');
+  const buy = (k, n) => page.evaluate(([k, n]) => { document.querySelector(`[data-cl="open"][data-id="${k}"]`).click(); const b = document.querySelector(`[data-cl="buy"][data-n="${n}"]`); b.click(); document.querySelector('.cl-s .pm-x').click(); const P = window.__pp; return { coins: P.st.coins, crystals: P.st.crystals, have: P.st.pantry[k] || 0, sheet: P.sheetKind }; }, [k, n]);
+  const b1 = await buy('hearttart', 5); check(b1.coins === 5000 - 2000 && b1.have === 5 && b1.sheet === 'coll', 'five heart tarts cost 2000 coins and land in the pantry');
   const b2 = await buy('honeycomb', 1); check(b2.coins === 3000 - 250 && b2.have === 1, 'moon honeycomb costs 250 coins');
   const b3 = await buy('feast', 1); check(b3.crystals === 100 && b3.have === 1, 'a grand feast costs 600 crystals');
   const b4 = await buy('feast', 1); check(b4.crystals === 100 && b4.have === 1, 'without the crystals the feast is refused');

@@ -10,11 +10,11 @@ const path = require('path');
   const out = {};
   out.rates = await page.evaluate(() => { const P = window.__pp; P.quickStart('Summoner'); const R = P.mulberry32(99); const t = { 3: 0, 4: 0, 5: 0 }; for (let i = 0; i < 4000; i++) t[P.rollStars(R)]++; const g = P.summonGenome(5, P.mulberry32(5)); return { t, fiveOk: P.starsOf(P.rarityOf ? P.rarityOf(g.form) : 3) }; });
   // the treasure box
-  await page.evaluate(() => { const P = window.__pp; P.st.crystals = 0; P.st.pearls = 5000; P.openMap(); P.dun.setMapTab('dungeon', true); });
+  await page.evaluate(() => { const P = window.__pp; P.st.crystals = 0; P.openMap(); P.dun.setMapTab('dungeon', true); });
   await page.waitForTimeout(400); await page.screenshot({ path: path.resolve(__dirname, '../shots/summon-tower.png') });
   await page.evaluate(() => window.__pp.dun.openGiftShop()); await page.waitForTimeout(500);
   await page.screenshot({ path: path.resolve(__dirname, '../shots/summon-giftshop.png') });
-  await page.evaluate(() => window.__pp.dun.buyGift('pearls')); await page.waitForTimeout(900);
+  await page.evaluate(() => window.__pp.dun.buyGift()); await page.waitForTimeout(900);
   await page.screenshot({ path: path.resolve(__dirname, '../shots/summon-box-closed.png') });
   await page.click('#gwBox'); await page.waitForTimeout(3200);
   await page.screenshot({ path: path.resolve(__dirname, '../shots/summon-box-open.png') });

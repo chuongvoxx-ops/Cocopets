@@ -6,7 +6,7 @@
 let pmTab = 'over', pmO = null, pmArm = false;
 const pmReset = () => { pmTab = 'over'; pmO = null; pmArm = false; };
 /* v690: the pages reached from here (accessories, headgear, armour, weapons, a pet's abilities, Collection, Pet card) wear the same dress: their own markup, 'pmx' in the styles */
-const PMX = { supply: 1, pearls: 1, login: 1, egg: 1, accs: 1, weps: 1, wsmith: 1, wtrain: 1, cards: 1, team: 1 };
+const PMX = { login: 1, accs: 1, weps: 1, wsmith: 1, wtrain: 1, cards: 1, team: 1 };
 function pmDress(kind) { const on = !!PMX[kind] && heroOn(); sheetEl.classList.toggle('pmx', on); sheetWrap.classList.toggle('pmx-wrap', on); }
 function pmOff() { sheetEl.classList.remove('pm'); sheetWrap.classList.remove('pm-wrap'); document.body.classList.remove('pm-open'); }
 const PMI = (() => { const s = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`; return {

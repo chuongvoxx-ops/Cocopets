@@ -54,48 +54,11 @@ function petStripHTML() {
 }
 /* the pocket dimension: every pet you own, with the party marked; tap one to play with it. v460 META: now the
    Collection area of the Pets & Team hub (21c); the old sheet below is kept only for a build without the hub */
-function openPocket() {
-  if (typeof openHub === 'function') { openHub('pets'); return; }
-  const party = partyPets(), list = [{ p: st, i: -1 }].concat(st.others.map((p, i) => ({ p, i })));
-  const grid = pocketGridHTML(list, { cur: p => p === st, on: p => party.includes(p), attr: (p, i) => i < 0 ? 'aria-current="true"' : `data-go="pet-sw" data-i="${i}"`, badge: p => party.includes(p) ? `<em class="pk-badge">${p === st ? 'YOU' : 'P' + party.indexOf(p)}</em>` : '' });
-  openSheet('pocket', `
-    <p class="eyebrow">Pocket dimension</p><h2 class="title" id="sheetTitle">Your pets</h2>
-    <p class="note">The four party pets live in the house and walk the town; the rest rest here, safe and happy. Tap a pet to play with it (it joins the party). ${petCount()} of ${MAX_PETS} pets.</p>
-    <button class="btn primary tm-open" type="button" data-go="team">${ICON.team}Team: set the party, every pet's abilities and accessories</button>
-    ${grid}
-    <div class="box"><div class="box-top"><span>Fusion Stones</span><span class="mono">${st.fusionStones || 0}</span></div><p class="note">Each fusion uses one. A stone costs ${FUSION_COST} crystals; you have ${fmtNum(st.crystals || 0)}.</p>
-      <div class="evo-actions"><button class="btn primary" type="button" data-go="stone-buy"${(st.crystals || 0) < FUSION_COST ? ' aria-disabled="true"' : ''}>${ICON.fusion}Buy a Fusion Stone · ${FUSION_COST}</button><button class="btn" type="button" data-go="crystals">${ICON.crystal}Get crystals</button></div></div>
-    <div class="evo-actions"><button class="btn" type="button" data-go="fusion">${ICON.fusion}Fuse pets</button><button class="btn" type="button" data-go="summon">${ICON.egg}Summon eggs</button></div>`);
-}
-function openEggShop() {
-  const full = petCount() >= MAX_PETS;
-  openSheet('egg', `
-    <p class="eyebrow">Shop</p><h2 class="title" id="sheetTitle">Mystery egg</h2>
-    <div class="egg-hero">${eggSVG()}</div>
-    <p class="note">Every egg hatches a one-of-a-kind pet: its own body, colours, personality and space ability. It moves into your house and plays with your other pets.</p>
-    ${full ? `<p class="note"><b>Your house is full.</b> You can keep up to ${MAX_PETS} pets.</p>` : `<div class="packs egg-buy">
-      <button class="pack" type="button" data-go="egg-buy">${ICON.egg}<b>Mystery egg</b><span class="mono">$4.00</span></button>
-      <button class="pack" type="button" data-go="egg-pearls"${st.pearls < EGG_PEARLS ? ' aria-disabled="true"' : ''}>${ICON.pearl}<b>${EGG_PEARLS} pearls</b><span class="mono">You have ${fmtNum(st.pearls)}</span></button>
-    </div>`}
-    <div class="evo-actions"><button class="btn primary" type="button" data-go="summon">${ICON.egg}Summon with crystals · ${SUMMON_N} eggs for ${fmtNum(SUMMON_COST)}</button></div>
-    <p class="note">You have ${petCount()} of ${MAX_PETS} pets. Odds per egg: ${starsHTML(3)} 85% · ${starsHTML(4)} 10% · ${starsHTML(5)} 5%.</p>
-    <p class="demo-note">Prototype: the $4.00 button is a test purchase and nothing is charged. In the real app it opens the App Store or Google Play payment sheet. Pearls are earned by playing.</p>`);
-}
-const EGG_PEARLS = 300;
-function confirmEggBuy() {
-  openSheet('egg', `
-    <p class="eyebrow">Test purchase</p><h2 class="title" id="sheetTitle">Buy a mystery egg?</h2>
-    <div class="egg-hero small">${eggSVG()}</div>
-    <p class="note">In the store version this charges <b>$4.00</b> through the App Store or Google Play. This prototype charges nothing.</p>
-    <div class="evo-actions"><button class="btn primary" type="button" data-go="egg-confirm">Get the egg</button><button class="btn" type="button" data-go="egg">Back</button></div>`);
-}
+function openPocket() { openColl('pets'); }   /* v718 (22e) */
+function openEggShop() { openColl('gifts'); }   /* v718: the Collection's Treasures (22e) */
 let adopting = false;
 function startAdopt(how) {
   if (!st || petCount() >= MAX_PETS) return;
-  if (how === 'pearls') {
-    if (st.pearls < EGG_PEARLS) { openPearlShop(EGG_PEARLS - st.pearls); return; }
-    st.pearls -= EGG_PEARLS; updateHud();
-  }
   closeSheet();
   closeTray();
   saveLocalNow();

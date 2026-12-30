@@ -135,7 +135,6 @@ function renderDev() {
     <h3 class="sec">Resources</h3>
     <div class="evo-actions">
       <button class="btn small" type="button" data-go="dev-coins">${ICON.coin}+1,000 coins</button>
-      <button class="btn small" type="button" data-go="dev-pearls">${ICON.pearl}+100 pearls</button>
       <button class="btn small" type="button" data-go="dev-crystals">${ICON.crystal}+1,000 crystals</button>
       <button class="btn small" type="button" data-go="dev-gems">${gemSVG('starstone')}One of each gem</button>
     </div>`;
@@ -249,7 +248,6 @@ function devAction(k, btn) {
     case 'cards': CARD_IDS.forEach(id => { st.cards[id] = Math.max(st.cards[id] || 0, 1); }); saveSoon(); toast(`All ${CARD_IDS.length} ability cards added`); renderDungeon(); return;
     case 'coins': st.coins += 1000; updateHud(); saveSoon(); sfx.coin(); toast('+1,000 coins'); return;
     case 'crystals': st.crystals = (st.crystals || 0) + 1000; updateHud(); saveSoon(); sfx.coin(); toast('+1,000 crystals'); return;
-    case 'pearls': st.pearls += 100; updateHud(); saveSoon(); sfx.coin(); toast('+100 pearls'); return;
     case 'gems': GEM_ORDER.forEach(g => { st.gems[g] = (st.gems[g] || 0) + 1; }); updateHud(); saveSoon(); sfx.sparkle(); toast('One of each gemstone added'); return;
   }
 }

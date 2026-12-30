@@ -18,43 +18,13 @@ const SHOP_WHAT = {
   sunberry: 'Food and a little bond', carrot: 'Food and bond', pumpkin: 'A big meal and bond', starfruit: 'Joy and a lot of bond',
   soda: '+40 energy for adventures', tea: '+100 energy for adventures',
 };
-/* (v717: crystals, Fusion Stones and the Treasure box have the shop's three tabs, 22d-shop.js openShop; everything else is this page, 'supply') */
-function openSupply(section) {
-  labCtx = false; crysFrom = null;
-  openSheet('supply', ''); renderSupply();
-  if (section) setTimeout(() => { try { const el = $(`[data-shop-sec="${section}"]`, sheetEl); if (el) el.scrollIntoView({ block: 'start' }); } catch (e) {} }, 40);
-}
-function shopPrice(it, n) { const v = (it.cr || it.c) * (n || 1); return `${it.cr ? ICON.crystal : ICON.coin}${fmtNum(v)}`; }
-function shopRowHTML(it) {
-  const s = SNACKS[it.k], have = st.pantry[it.k] || 0, cur = it.cr ? (st.crystals || 0) : st.coins;
-  const btn = n => `<button class="btn small" type="button" data-go="shop-buy" data-k="${it.k}" data-n="${n}"${cur < (it.cr || it.c) * n ? ' aria-disabled="true"' : ''} aria-label="Buy ${n} ${esc(s.name)} for ${(it.cr || it.c) * n} ${it.cr ? 'crystals' : 'coins'}">×${n} ${shopPrice(it, n)}</button>`;
-  return `<div class="shop-row"><span class="shop-ic">${SNACK_SVG[it.k] || ''}</span><span class="shop-copy"><b>${esc(s.name)}</b><small>${SHOP_WHAT[it.k] || ''}</small><small class="shop-have">${have ? `In the pantry: ${have}` : 'None in the pantry'}</small></span><span class="shop-buy">${btn(1)}${btn(5)}</span></div>`;
-}
-function renderSupply() {
-  if (sheetKind !== 'supply' || !st) return; const y = sheetEl.scrollTop;
-  sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>
-    <p class="eyebrow">Shop</p><h2 class="title" id="sheetTitle">Food, eggs and cards</h2>
-    <div class="shop-wallet"><span>${ICON.coin}${fmtNum(st.coins)}</span><span>${ICON.crystal}${fmtNum(st.crystals || 0)}</span><span>${ICON.pearl}${fmtNum(st.pearls || 0)}</span></div>
-    <div class="packs">
-      <button class="pack" type="button" data-go="egg">${ICON.egg}<b>Mystery egg</b><span class="mono">$4.00 · test purchase, or ${EGG_PEARLS} pearls</span></button>
-      <button class="pack" type="button" data-go="pearls">${ICON.pearl}<b>Pearls</b><span class="mono">Pearl packs</span></button>
-    </div>
-    ${typeof blankShopHTML === 'function' ? blankShopHTML() : ''}${'' /* (v480 SY: Blank and Mega Blank Cards, 21f-science.js) */}
-    <h3 class="sec" data-shop-sec="levels">Food for pet levels</h3>
-    <div class="shop-list">${SHOP_FOOD.levels.map(shopRowHTML).join('')}</div>
-    <h3 class="sec" data-shop-sec="bond">Food for bond</h3>
-    <div class="shop-list">${SHOP_FOOD.bond.map(shopRowHTML).join('')}</div>
-    <h3 class="sec" data-shop-sec="pantry">Pantry and energy</h3>
-    <div class="shop-list">${SHOP_FOOD.pantry.map(shopRowHTML).join('')}</div>
-    <p class="note">Food goes to the pantry. Give it to a pet in <b>Party</b>: pick the pet, then Evolve.</p>
-    <div class="evo-actions"><button class="btn" type="button" data-go="team">${ICON.paw || ICON.star}Party</button></div>
-    <p class="demo-note">Prototype: the $4.00 button is a test purchase and nothing is charged. In the real app it opens the App Store or Google Play payment sheet.</p>`; sheetEl.scrollTop = y;
-}
+/* (v718: the food page is the Collection's Food, 22e; eggs and Blank Cards its Treasures) */
+function openSupply(section) { openColl(section === 'blanks' || section === 'eggs' ? 'gifts' : 'food'); }
 function shopBuy(k, n) {
   const it = SHOP_ITEMS.find(x => x.k === k); if (!it || !st) return;
   n = Math.max(1, Math.min(99, n | 0 || 1));
   const cost = (it.cr || it.c) * n, key = it.cr ? 'crystals' : 'coins', have = st[key] || 0, name = SNACKS[k].name;
   if (have < cost) { sfx.wrong(); toast(`${n} ${name} cost${n > 1 ? '' : 's'} ${fmtNum(cost)} ${key}. You have ${fmtNum(have)}.`); return; }
   st[key] = have - cost; st.pantry[k] = Math.min(999, (st.pantry[k] || 0) + n);
-  sfx.coin(); toast(`${n} ${name} put in the pantry`); updateHud(); saveSoon(); renderSupply();
+  sfx.coin(); toast(`${n} ${name} put in the pantry`); updateHud(); saveSoon(); if (sheetKind === 'coll') renderColl();
 }

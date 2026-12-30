@@ -181,7 +181,7 @@ function renderDungeon() {
       <div class="dp-row"><button class="btn" type="button" data-dun="cards">${ICON.cards}Ability cards <span class="mono">${owned}/${CARD_IDS.length}</span></button></div>
     </section>
     <section class="dun-box dun-gift">
-      <span class="dg-box">${treasureSVG()}</span>
+      <span class="dg-box">${shPic('box', '', 192)}</span>
       <div><b>Treasure box</b><span>${fmtNum(GIFT_CRYSTALS)} crystals, 3 ability cards, 3 gemstones, a bundle and an energy drink.</span></div>
       <button class="btn primary" type="button" data-dun="gift">${ICON.gift}Shop</button>
     </section>
@@ -374,10 +374,10 @@ function dunFinish(win, msg, data) {
     if (first) { st.dun.best = n; const R10 = n % 10 === 0 ? RIFT_PLAN.find(q => q.n === n / 10 && !q.final) : null; if (R10 && riftBuilt(R10.id) && !riftSealed(R10.id)) lines.push([ICON.star, `Rift ${R10.n} is open: ${R10.name}`]); if (n < TOWER_TOP && !dunFloorOpen(n + 1)) lines.push([ICON.door, floorLockText(n + 1)]); else if (n < TOWER_TOP) lines.push([ICON.door, `Floor ${n + 1} is open${fiendFor(n + 1) ? ': a Super Fiend waits!' : (n + 1) % ACT_LEN === 0 ? ': the act finale!' : ''}`]); else lines.push([ICON.trophy, 'The top of the Tower of Oblivion!']); animaRecognise().forEach(a => lines.push([AnimaArt.sigilSVG(a, ANIMAS[a].color), ANIMAS[a].secret ? `${ANIMAS[a].name}, ${ANIMAS[a].title}, is at peace and answers your call: ${ANIMAS[a].sign}, the thirteenth Anima!` : `${ANIMAS[a].name} ${ANIMAS[a].title} recognises you! A new Anima answers your call.`])); }
     if (GR) { const gi = GRADE_IDX[GR.g]; if (gi > (st.dun.grades[n] || 0)) { if (st.dun.grades[n]) lines.push([ICON.trophy, `New best grade on floor ${n}: ${GR.g}`]); st.dun.grades[n] = gi; } }
     if (F.boss) {
-      if (first) { st.pearls += 20; lines.push([ICON.pearl, '+20 pearls for your first win']); }
+      if (first) { st.crystals = (st.crystals || 0) + 20; lines.push([ICON.crystal, '+20 crystals for your first win']); }
       if (first || Math.random() < 0.25 + (GR ? GR.card : 0)) { const id = rollCardId(Math.random, bossCardRarity(n)); card = Object.assign(grantCard(id), { id }); }
     } else if (Math.random() < 0.08 + (GR ? GR.card : 0)) { const id = rollCardId(Math.random, bossCardRarity(Math.max(1, n - 4))); card = Object.assign(grantCard(id), { id }); }
-    if (F.fiend) { const rb = F.fiend.baseBars || F.fiend.bars, cr = 100 * rb, pr = 40 + 10 * rb; if (first) { st.crystals = (st.crystals || 0) + cr; lines.push([ICON.crystal, `+${cr} crystals for the Super Fiend`]); } st.pearls += pr; st.gems.starstone = Math.min(99, (st.gems.starstone || 0) + 1); lines.push([ICON.pearl, `+${pr} pearls`], [gemSVG('starstone'), 'A Starstone']); if (!card) { const id = rollCardId(Math.random, n >= 50 ? 'legend' : 'epic'); card = Object.assign(grantCard(id), { id }); } }
+    if (F.fiend) { const rb = F.fiend.baseBars || F.fiend.bars, cr = 100 * rb, pr = 40 + 10 * rb; if (first) { st.crystals = (st.crystals || 0) + cr; lines.push([ICON.crystal, `+${cr} crystals for the Super Fiend`]); } st.crystals = (st.crystals || 0) + pr; st.gems.starstone = Math.min(99, (st.gems.starstone || 0) + 1); lines.push([ICON.crystal, `+${pr} crystals`], [gemSVG('starstone'), 'A Starstone']); if (!card) { const id = rollCardId(Math.random, n >= 50 ? 'legend' : 'epic'); card = Object.assign(grantCard(id), { id }); } }
     if (bossFl && !first) lines.push([ICON.crystal, 'Boss crystals were your first-win prize']);
     if (data.bossName) lines.push([ICON.sword, `${data.bossName} defeated`]);
   } else { addXP(3); lines.push([ICON.heart, '+3 bond for trying']); }

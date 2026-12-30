@@ -25,6 +25,7 @@
     <div class="dock-inner">
       <button class="toy" id="btnMap" type="button"><span class="ti"></span><span>Adventure</span></button>
       <button class="toy" id="btnTeam" type="button" aria-haspopup="dialog"><span class="ti"></span><span>Party</span><span class="badge" id="evoBadge" hidden></span></button>
+      <button class="toy" id="btnFuse" type="button" aria-haspopup="dialog"><span class="ti"></span><span>Fusion</span></button>
       <button class="toy" id="btnSummon" type="button" aria-haspopup="dialog"><span class="ti"></span><span>Summon</span></button>
       <button class="toy" id="btnShop" type="button" aria-haspopup="dialog"><span class="ti"></span><span>Shop</span></button>
     </div>
@@ -70,11 +71,13 @@
   </section>
 
   <div class="gift-wrap" id="giftWrap" hidden role="dialog" aria-modal="true" aria-labelledby="gwTitle">
-    <div class="gw-rays" aria-hidden="true"></div>
-    <div class="gw-head"><p class="eyebrow">Rewards</p><h2 id="gwTitle">Tap the box!</h2><p id="gwSub"></p></div>
+    <div class="gw-bg" id="gwBg" aria-hidden="true"></div>
+    <div class="gw-aura" aria-hidden="true"></div>
+    <div class="gw-head"><p id="gwEye"></p><h2 id="gwTitle"></h2><p id="gwSub"></p></div>
     <button class="gw-box idle" id="gwBox" type="button" aria-label="Open it"></button>
+    <p class="gw-hint" id="gwHint" aria-hidden="true"></p>
     <div class="gw-items" id="gwItems" hidden></div>
-    <div class="gw-actions" id="gwActions" hidden><button class="btn" type="button" data-gw="cards">Equip cards</button><button class="btn primary" type="button" data-gw="done">Collect</button></div>
+    <div class="gw-actions" id="gwActions" hidden><button type="button" data-gw="cards">Equip cards</button><button type="button" data-gw="again">Summon again</button><button class="gold" type="button" data-gw="done">Collect</button></div>
     <div class="gw-confetti" id="gwConfetti" aria-hidden="true"></div>
     <div class="gw-flash" id="gwFlash" aria-hidden="true"></div>
   </div>
