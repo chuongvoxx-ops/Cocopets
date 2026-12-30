@@ -56,7 +56,7 @@ function wepRowHTML(p) {
     <div class="wp-row">${tile}<div class="wp-row-copy"><p class="wp-amp"><b>+${wepPct(amp)}</b> attack amplification${leg && leg >= (w ? wepAmpOf(w) : 0) ? ` <span class="wp-leg">legacy minimum from its old Ring</span>` : ''}</p><p class="note">${note}</p></div></div>`;
 }
 /* ---------------- the bag ---------------- */
-function openWeps(uid, from) { wpFor = uid && uid !== st.uid ? uid : null; wpFrom = from || null; wpSel = null; wpArm = null; openSheet('weps', ''); renderWeps(); }
+function openWeps(uid, from) { if (eqOpen('weapon', uid)) return;   /* v711 (21j) */ wpFor = uid && uid !== st.uid ? uid : null; wpFrom = from || null; wpSel = null; wpArm = null; openSheet('weps', ''); renderWeps(); }
 const wepRank = w => { const d = wepDef(w); return (d ? d.s : 0) * 100 + (w.k | 0) * 5 + (wepOwner(w.u) ? 1 : 0); };
 function wpSheet(html) { const top = sheetEl.scrollTop; sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>${html}`; sheetEl.scrollTop = top; }
 function wepFiltered() {

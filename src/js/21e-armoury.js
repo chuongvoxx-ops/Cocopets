@@ -105,7 +105,7 @@ function armClick(e) {
   else if (k === 'back') { armLast = null; sfx.boop(); renderArmoury(); }
   else if (k === 'salvage') { accScrapLow(); renderArmoury(); }
   else if (k === 'accs') openAccs(armT);
-  else if (k === 'wear') { const a = (st.accs || []).find(x => x.u === b.dataset.u), m = !a && (st.arms || []).find(x => x.u === b.dataset.u); openAccs(a ? a.t : m ? 'armour' : armT); if (a || m) { accSel = (a || m).u; renderAccs(); } }   // (v596 AW: an armour piece)
+  else if (k === 'wear') { const a = (st.accs || []).find(x => x.u === b.dataset.u), m = !a && (st.arms || []).find(x => x.u === b.dataset.u); openAccs(a ? a.t : m ? 'armour' : armT); if (a || m) { accSel = (a || m).u; if (sheetKind === 'team' && pmO && pmO.k === 'eq') { pmO.u = accSel; accSel = null; renderTeam(); } else renderAccs(); } }   // (v596 AW: an armour piece)
 }
 sheetWrap.addEventListener('click', armClick);
 const Armoury = { FORGE_GRADES, forgeOdds, forgeRoll, open: openArmoury, render: renderArmoury, forge: forgeNow, refresh() { if (sheetKind === 'armoury' && !armLast) renderArmoury(); }, get state() { return { t: armT, g: armG, last: armLast, busy: armBusy() }; }, set(t, g) { if (ACC_TYPES.includes(t)) armT = t; if (g) armG = FORGE_G(g).id; armLast = null; renderArmoury(); } };

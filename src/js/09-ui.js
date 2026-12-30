@@ -135,7 +135,7 @@ let sheetTimer = 0, sheetKind = null;
    off and opens it as it was; opening a page that is already in the pile goes back to it. Whatever closes the sheet for good empties the pile */
 let NAV = [], navGo = false, hubFrom = false;
 function navHere() { const y = sheetEl.scrollTop;
-  if (sheetKind === 'team') { const u = teamUid, a = hubArea, t = pmTab, f = hubFrom, o = pmO && (pmO.k === 'wep' || pmO.k === 'edit' || pmO.k === 'an') ? Object.assign({}, pmO) : null, m = $('.pm-main', sheetEl), my = m ? m.scrollTop : 0; return { k: 'team', go() { openHub(a, u); hubFrom = f; pmTab = t; pmO = o; renderTeam(); sheetEl.scrollTop = y; const q = $('.pm-main', sheetEl); if (q) q.scrollTop = my; } }; }
+  if (sheetKind === 'team') { const u = teamUid, a = hubArea, t = pmTab, f = hubFrom, o = pmO && (pmO.k === 'eq' || pmO.k === 'edit' || pmO.k === 'an') ? Object.assign({}, pmO) : null, m = $('.pm-main', sheetEl), my = m ? m.scrollTop : 0; return { k: 'team', go() { openHub(a, u); hubFrom = f; pmTab = t; pmO = o; renderTeam(); sheetEl.scrollTop = y; const q = $('.pm-main', sheetEl); if (q) q.scrollTop = my; } }; }
   if (sheetKind === 'weps') { const u = wpFor, f = wpFrom, s = wpSel; return { k: 'weps', go() { openWeps(u, f); wpSel = s; renderWeps(); sheetEl.scrollTop = y; } }; }
   if (sheetKind === 'wsmith') { const u = wpSmithSel; return { k: 'wsmith', go() { openSmith(u); sheetEl.scrollTop = y; } }; }
   if (sheetKind === 'accs') { const t = accTab, u = accFor, f = accFrom, s = accSel; return { k: 'accs', go() { openAccs(t, u, f); accSel = s; renderAccs(); sheetEl.scrollTop = y; } }; }

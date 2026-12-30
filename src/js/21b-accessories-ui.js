@@ -16,7 +16,7 @@ function accRowHTML(p, o) {
       : `<button class="aslot empty" type="button" ${act} data-t="${t}" aria-label="${accTabName(t)}: empty"><span class="as-art">${accSVG({ t, r: 0 }, { cls: 'acc-ghost' })}</span><small>${accTabName(t)}</small><b>${(st.accs || []).some(x => x.t === t && !accWearer(x.u)) ? 'Tap to wear' : 'Empty'}</b>${n ? `<i class="as-new">${n}</i>` : ''}</button>`; }).join('');
   return `<div class="mb-top dp-acc-top"><h3 class="sec">Accessories</h3><span class="dp-acc-n"><b>${accBagN(st.accs)}/${ACC_BAG}</b> in the bag</span></div><div class="dp-acc">${tiles}</div>${sum.length ? `<p class="note dp-accsum">${esc(sum.join(' · '))}</p>` : `<p class="note dp-accsum">${armOn(st) ? 'Bracelets' : 'Rings, bracelets'} and headgears drop in the Tower, rarer the higher you climb. Each one makes the pet that wears it stronger.</p>`}`;
 }
-function openAccs(t, uid, from) { accTab = ACC_TYPES.includes(t) || (t === 'armour' && armOn(st)) ? t : 'ring'; if (accTab === 'ring' && armOn(st)) accTab = 'armour';   // (v591 AR)
+function openAccs(t, uid, from) { if (eqOpen(t, uid)) return;   /* v711 (21j) */ accTab = ACC_TYPES.includes(t) || (t === 'armour' && armOn(st)) ? t : 'ring'; if (accTab === 'ring' && armOn(st)) accTab = 'armour';   // (v591 AR)
   accSel = null; accArm = null; accFor = uid || null; accFrom = from || null; openSheet('accs', ''); renderAccs(); }
 const accRank = a => a.r * 10 + (a.s[ACC_TYPE[a.t].main] || 0);
 function renderAccs() {
@@ -199,14 +199,14 @@ function armStageFor(P) {
 }
 function armStageTick(now) {
   const cv = ARMST.cv; ARMST.raf = 0;
-  if (!cv || !cv.isConnected || sheetKind !== 'accs') { armPreview(null); if (typeof hgPreview === 'function') hgPreview(null); return; }
+  if (!cv || !cv.isConnected || !(sheetKind === 'accs' || (sheetKind === 'team' && pmO && pmO.k === 'eq'))) { armPreview(null); if (typeof hgPreview === 'function') hgPreview(null); return; }
   const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr));
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const c = ARMST.c, t = (now - ARMST.t0) / 1000; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
   // v592 AR2: (the whole pet in frame: crown, horns and wings clear of the top and the sides)
   // v593 HG: (with a headgear on or tried on: the pet, its wings and the headgear framed together, with ~8 % room round them for
   // its movement: the pet set lower and the frame used to its height before anything is made smaller; the tips stay inside)
-  if (ARMST.S) { let h = Math.min(H * 0.44, W * 0.3), yb = H * 0.84; const HF = typeof hgFrame === 'function' ? hgFrame(ARMST.S, W, H) : null; if (HF) { h = HF.h; yb = HF.yb; } try { drawPetFull(c, W / 2, yb, h, { sprites: ARMST.S, form: ARMST.S.form, t, rig: true, el: petElement(ARMST.p), circle: false, lights: false, wingSmooth: true, wingPh: t * 3 }); } catch (e) {} }
+  if (ARMST.S) { const eq = sheetKind === 'team';   /* (v711: the small stage of the equipment window: the wings may reach past it) */ let h = Math.min(H * (eq ? 0.5 : 0.44), W * (eq ? 0.46 : 0.3)), yb = H * (eq ? 0.8 : 0.84); const HF = typeof hgFrame === 'function' ? hgFrame(ARMST.S, eq ? W * 1.5 : W, H) : null; if (HF) { h = HF.h; yb = HF.yb; } try { drawPetFull(c, W / 2, yb, h, { sprites: ARMST.S, form: ARMST.S.form, t, rig: true, el: petElement(ARMST.p), circle: false, lights: false, wingSmooth: true, wingPh: t * 3 }); } catch (e) {} }
   ARMST.raf = requestAnimationFrame(armStageTick);
 }
 
