@@ -1,7 +1,8 @@
 /* ---------- v712 GAIA: the ground of the world map (the user's own kit, "Cocopets Gaia across three continents": art/gaia.png, src/world.js) ----------
    A painted relief: the picture (assets/gaia/gaia.webp, 1024 x 1536) is a projection from one reference eye, and every point of the ground, the landmarks and the bowl of the whirlpool
    stands at its height on that eye's rays, so the painting lines up exactly from the front and has depth as the camera leans. Scene 0 is Gaia, scene 1 the Dunes seen closer.
-   Kept as the kit has it (coordinates, terraces, profiles, camera, shaders); its demo progress, places and page are not here: the game's own are in 23c. */
+   v715 added: the sea past the painting (assets/gaia/sea.webp, woven from the painting's own waves).
+   Otherwise kept as the kit has it (coordinates, terraces, profiles, camera, shaders); its demo progress, places and page are not here: the game's own are in 23c. */
 const GAIA_RELIEF = (() => {
 const TAU=2*Math.PI,{sin,cos,sqrt,hypot,abs,pow,min,max,floor,PI,round}=Math;
 const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t;
@@ -329,6 +330,8 @@ function mesh(k,nx=144){
   }
  }
 
+ // v715: the sea around the painting lies on the same level as the painted one, a few points under it, so that nothing shifts or gapes as the camera turns
+ if(!k)for(const [a,b,c,d] of [[-4,5,-4,.003],[-4,5,.997,5],[-4,.004,0,1],[.996,5,0,1]]){const q=v.length/8;for(const y of [c,d])for(const x of [a,b])surfacePoint(x*W,y*H,0);patch(q)}
  const surface=e.length;
  // A deep backdrop, separated from the ground by an air gap.
  let base=v.length/8
@@ -420,7 +423,7 @@ in vec2 uv;
 in vec3 world,fx;
 uniform vec4 screen;
 uniform float dusk,desert,awakening;
-uniform sampler2D atlas;
+uniform sampler2D atlas,sea;
 out vec4 pixel;
 float hash(vec2 v){vec3 r=fract(vec3(v.xyx)*vec3(.1031,.1030,.0973));r+=dot(r,r.yzx+33.33);return fract((r.x+r.y)*r.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -461,13 +464,22 @@ void main(){
  vec3 c=texture(atlas,clamp(sampleUV,vec2(.001),vec2(.999))).rgb;
  float b=min(min(sampleUV.x,1.-sampleUV.x),min(sampleUV.y,1.-sampleUV.y));
  float seaFade=(1.-smoothstep(.24,.53,c.g))*(1.-smoothstep(.08,.26,c.r))*smoothstep(.07,.15,c.b-c.r);
- float edge=1.-smoothstep(0.,desert>.5?.013:mix(.012,.085,seaFade),b);
- float cover=mix(noise(gl_FragCoord.xy*.002+vec2(.054*t,.021*t)),noise(P*.004+vec2(.054*t,.021*t)),smoothstep(0.,.04,b));
+ float edge=1.-smoothstep(0.,.013,b);
+ // v715: past the painting the same sea goes on, to the ends of the screen: a tile woven from the painting's own waves, drifting a little.
+ // The painted water gives way to it along an uneven line, the shores only at the very rim.
+ vec2 gx=dFdx(P),gy=dFdy(P);
+ if(desert<.5){float bp=min(min(P.x,1024.-P.x),min(P.y,1536.-P.y));edge=bp>96.?0.:1.-smoothstep(0.,mix(9.,34.+60.*noise(P*.021),seaFade),bp);}
+ float cover=noise(P*.004+vec2(.054*t,.021*t));
  vec3 deep=mix(vec3(.020,.141,.220),vec3(.012,.243,.365),cover);
+ if(desert<.5&&edge>0.){
+  vec2 q=P+3.*vec2(sin(P.y*.021+t*.55),sin(P.x*.017-t*.43)),q2=mat2(.86,.51,-.51,.86)*q*.79+vec2(191.,77.);
+  deep=mix(textureGrad(sea,q/504.,gx/504.,gy/504.).rgb,textureGrad(sea,q2/504.,gx*.79/504.,gy*.79/504.).rgb,smoothstep(.38,.62,noise(P*.0031+7.)));
+  deep*=mix(.84,1.,smoothstep(-40.,190.,P.y))*mix(1.,.8,smoothstep(1340.,1560.,P.y));
+ }
  if(desert>.5)deep=mix(vec3(.15,.083,.19),vec3(.49,.23,.18),cover);
  c=mix(c,deep,edge);
  float water=desert>.5?0.:smoothstep(.048,.27,min(c.b-c.r,c.g-c.r))*smoothstep(.09,.6,c.b)*(1.-smoothstep(61.,84.,world.z));
- water*=smoothstep(.0,.035,b);if(water>0.){
+ if(water>0.){
   vec2 n=P*vec2(.068,.27);
   float sw=noise(n*.39+vec2(t*.4,-t*.8));
   float shine=noise(n+sw*1.72+vec2(.15*t,-.91*t));
