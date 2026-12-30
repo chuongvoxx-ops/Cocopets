@@ -22,15 +22,6 @@ function animaKitFor(p) {
   const res = A.res && A.res !== A.eq && animaK(A.res) && stage >= RESONANCE_STAGE ? { id: A.res, k: animaK(A.res) } : null;
   return { main, res, resonance: res ? pairResonance(main.id, res.id) : null };
 }
-/* the round button in town is the egg summon shortcut; Animas are managed from the Tower tab */
-function updateAnimaBtn() {
-  const b = $('#animaBtn'); if (!b || !st) return;
-  b.hidden = false;
-  const cr = st.crystals || 0, can = cr >= SUMMON_ONE;
-  b.innerHTML = `<span class="ab-egg">${eggSVG()}</span><span class="ab-sig ab-cr">${ICON.crystal}</span>`;
-  b.classList.toggle('new', can);
-  b.setAttribute('aria-label', `Egg summon. You have ${fmtNum(cr)} crystals`);
-}
 function openAnimas(sel) {
   if (!st) return;
   animaRecognise();
@@ -140,4 +131,3 @@ function unsealAnima(id) {
   updateHud(); saveSoon(); renderAnimas();
   ascendCinematic(id, 1, () => { renderAnimas(); toast(`${ANIMAS[id].name} ${ANIMAS[id].title} is freed from the stars`); });
 }
-$('#animaBtn').addEventListener('click', () => { sfx.unlock(); openSummon('eggs'); });

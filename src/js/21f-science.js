@@ -57,7 +57,7 @@ function buyBlanks(key, n) {
   if (have < cost) { sfx.wrong(); toast(`${n} ${B.name}${n > 1 ? 's' : ''} cost${n > 1 ? '' : 's'} ${fmtNum(cost)} crystals. You have ${fmtNum(have)}.`, 3000); return false; }
   st.crystals = have - cost; st[B.key] = Math.min(BLANK_MAX, (st[B.key] || 0) + n);
   sfx.coin(); toast(`${n} ${B.name}${n > 1 ? 's' : ''} bought: you have ${st[B.key]}`); updateHud(); saveSoon();
-  if (sheetKind === 'shop' && typeof renderShop === 'function') renderShop(); else if (sheetKind === 'science') renderScience();
+  if (sheetKind === 'supply') renderSupply(); else if (sheetKind === 'science') renderScience();
   return true;
 }
 

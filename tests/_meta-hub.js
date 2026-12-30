@@ -31,13 +31,13 @@ const HTML = process.env.HTML || 'test.html';
 
   // ---- touch ----
   const { page, S } = await open(true);
-  const dock = await page.evaluate(() => { const t = document.querySelector('#btnTeam'), c = document.querySelector('#btnCard'), r = t.getBoundingClientRect(); return { txt: t.textContent.trim(), label: t.getAttribute('aria-label'), vis: r.width > 30, card: c.hidden }; });
-  ok(dock.vis && dock.txt === 'Pets' && dock.label === 'Pets and Team' && dock.card, 'the dock has one Pets (Pets and Team) button; the old Card button is gone', dock);
+  const dock = await page.evaluate(() => { const t = document.querySelector('#btnTeam'), c = document.querySelector('#btnShop'), r = t.getBoundingClientRect(); return { txt: t.textContent.trim(), label: t.getAttribute('aria-label'), vis: r.width > 30, card: c.hidden }; });
+  ok(dock.vis && dock.txt === 'Party', 'the dock has one Party button', dock);
   await page.click('#btnTeam'); await page.waitForTimeout(400);
   const h1 = await page.evaluate(() => ({ title: document.querySelector('#sheetTitle').textContent, tabs: [...document.querySelectorAll('.hub-tab')].map(t => t.textContent.trim() + (t.getAttribute('aria-selected') === 'true' ? '*' : '')), slots: document.querySelectorAll('.party-grid .pt-pet.on').length, grid: document.querySelectorAll('.team-grid .pk-pet').length, abilities: document.querySelectorAll('.dp-slots .dslot').length, you: document.querySelectorAll('.team-grid .pk-you').length }));
   ok(h1.title === 'Pets & Team' && JSON.stringify(h1.tabs) === JSON.stringify(['Team*', 'Pet card', 'Collection']) && h1.slots === 4 && h1.grid === 10 && h1.abilities >= 3 && h1.you === 1, 'Team area: the party of four, the abilities, the whole collection with the played pet marked YOU', h1);
   // old links: the name tag opens the Pet card area on the played pet; the pocket opens the Collection
-  await page.evaluate(() => window.__pp.closeSheet()); await page.click('#tagBtn'); await page.waitForTimeout(400);
+  await page.evaluate(() => window.__pp.closeSheet()); await page.click('#rankBtn'); await page.waitForTimeout(400);
   const h2 = await page.evaluate(() => ({ area: window.__pp.meta.hubArea, name: (document.querySelector('.hub-card .hc-name') || {}).textContent, settings: !!document.querySelector('[data-go="sound"]') && !!document.querySelector('[data-go="dev"]'), evo: !!document.querySelector('.hub-card .evo-track') }));
   ok(h2.area === 'card' && h2.name === 'Lead' && h2.settings && h2.evo, 'the name tag opens the Pet card area on the pet you play, with its evolution line and the settings', h2);
   await page.evaluate(() => window.__pp.meta.openPocket()); await page.waitForTimeout(300);

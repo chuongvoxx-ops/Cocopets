@@ -14,7 +14,7 @@ document.addEventListener('keydown', e => {
 let lastStatAt = Date.now(), fastAcc = 0;
 function applyStateToScene() {
   if (typeof hubPetsChanged === 'function') hubPetsChanged();
-  syncDock(); updateHud(); updateHint();
+  updateHud(); updateHint();
 }
 function startGame(fresh) {
   running = true;

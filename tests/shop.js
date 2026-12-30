@@ -21,28 +21,32 @@ const path = require('path');
   await page.evaluate(() => { const F = globalThis.HubFacilities; F.places().find(p => p.id === 'stallD').open(); }); await page.waitForTimeout(400);
   const sh = await page.evaluate(() => ({ kind: window.__pp.sheetKind, txt: document.querySelector('#sheet').textContent.replace(/\s+/g, ' '), rows: [...document.querySelectorAll('.shop-row')].map(r => r.querySelector('b').textContent) }));
   check(sh.kind === 'shop', 'the town stall opens the Shop');
-  check(/5,?000 crystals/.test(sh.txt) && /\$10\.00 · test purchase/.test(sh.txt), 'the Shop sells 5000 crystals for $10 as a test purchase');
-  check(/Treasure box/.test(sh.txt) && /Mystery egg/.test(sh.txt) && /Fusion Stone/.test(sh.txt), 'and treasure boxes, eggs and Fusion Stones');
+  check(/5,?000 crystals/.test(sh.txt) && /\$10\.00/.test(sh.txt) && /TEST MODE/.test(sh.txt), 'the Shop sells 5000 crystals for $10 as a test purchase');
+  check(/Fusion Stones/.test(sh.txt) && /Gift Boxes/.test(sh.txt), 'with tabs for Fusion Stones and gift boxes');
+  await page.evaluate(() => document.querySelector('[data-sh="more"]').click()); await page.waitForTimeout(300);   // v717: food, eggs, cards and pearls: one page away
+  Object.assign(sh, await page.evaluate(() => ({ txt: document.querySelector('#sheet').textContent.replace(/\s+/g, ' '), rows: [...document.querySelectorAll('.shop-row')].map(r => r.querySelector('b').textContent) })));
+  check(/Mystery egg/.test(sh.txt) && /Pearls/.test(sh.txt), 'and eggs and pearls');
   check(['Ambrosia', 'Moon honeycomb', 'Grand feast', 'Heart tart', 'Kindred sundae', 'Carrots', 'Star soda'].every(n => sh.rows.includes(n)), 'and every food: ' + sh.rows.join(', '));
   await page.screenshot({ path: path.resolve(__dirname, '../shots/shop-sheet.png') });
   await page.evaluate(() => { const el = document.querySelector('[data-shop-sec="levels"]'); el.scrollIntoView(); }); await page.waitForTimeout(200);
   await page.screenshot({ path: path.resolve(__dirname, '../shots/shop-food.png') });
   // 2. buying food: coins for most, crystals for the feast; refusing when short
   const buy = (k, n) => page.evaluate(([k, n]) => { const b = document.querySelector(`[data-go="shop-buy"][data-k="${k}"][data-n="${n}"]`); b.click(); const P = window.__pp; return { coins: P.st.coins, crystals: P.st.crystals, have: P.st.pantry[k] || 0, sheet: P.sheetKind }; }, [k, n]);
-  const b1 = await buy('hearttart', 5); check(b1.coins === 5000 - 2000 && b1.have === 5 && b1.sheet === 'shop', 'five heart tarts cost 2000 coins and land in the pantry');
+  const b1 = await buy('hearttart', 5); check(b1.coins === 5000 - 2000 && b1.have === 5 && b1.sheet === 'supply', 'five heart tarts cost 2000 coins and land in the pantry');
   const b2 = await buy('honeycomb', 1); check(b2.coins === 3000 - 250 && b2.have === 1, 'moon honeycomb costs 250 coins');
   const b3 = await buy('feast', 1); check(b3.crystals === 100 && b3.have === 1, 'a grand feast costs 600 crystals');
   const b4 = await buy('feast', 1); check(b4.crystals === 100 && b4.have === 1, 'without the crystals the feast is refused');
   const b5 = await buy('sundae', 1); check(b5.have === 1 && b5.coins === 2750 - 600, 'a kindred sundae costs 600 coins');
   // 3. crystals bought from the Shop come back to the Shop, and so does a Fusion Stone
   // (v460 META: crystal packs go through the checkout; with none set up only the development-only mock can add them)
-  await page.evaluate(() => { window.__pp.st.devPay = true; window.__pp.shop.openShop(); document.querySelector('[data-go="crystal-pack"][data-id="cr5k"]').click(); }); await page.waitForTimeout(250);
+  await page.evaluate(() => { window.__pp.st.devPay = true; window.__pp.shop.openShop('crystals'); document.querySelector('[data-sh="pack"][data-id="cr5k"]').click(); }); await page.waitForTimeout(250);
   const cf = await page.evaluate(() => ({ kind: window.__pp.sheetKind, back: [...document.querySelectorAll('#sheet [data-go]')].map(b => b.dataset.go) }));
   check(cf.kind === 'checkout' && cf.back.includes('pay-mock') && cf.back.includes('shop'), 'the (mock) checkout goes back to the Shop');
   await page.evaluate(() => { document.querySelector('[data-go="pay-mock"][data-r="success"]').click(); document.querySelector('#sheet [data-go="shop"]').click(); window.__pp.st.devPay = false; }); await page.waitForTimeout(300);
   const c2 = await page.evaluate(() => ({ c: window.__pp.st.crystals, kind: window.__pp.sheetKind }));
   check(c2.c === 5100 && c2.kind === 'shop', 'the mock purchase adds 5000 crystals, then back to the Shop');
-  await page.evaluate(() => document.querySelector('[data-go="stone-buy"]').click()); await page.waitForTimeout(300);
+  await page.evaluate(() => { window.__pp.shop.openShop('stones'); document.querySelector('[data-sh="stone"][data-id="one"]').click(); }); await page.waitForTimeout(500);
+  await page.evaluate(() => document.querySelector('[data-sh="buy"]').click()); await page.waitForTimeout(300);
   const s2 = await page.evaluate(() => ({ c: window.__pp.st.crystals, s: window.__pp.st.fusionStones, kind: window.__pp.sheetKind }));
   check(s2.c === 4600 && s2.s === 1 && s2.kind === 'shop', 'a Fusion Stone costs 500 crystals and the Shop stays open');
   // 4. feeding another pet from Team: half a level, twenty levels, two and three bond levels
@@ -62,19 +66,9 @@ const path = require('path');
   check(T.after2.L === T.L1 + 20 && T.after2.x === T.x1, 'a grand feast is twenty levels, progress kept');
   check(T.B1.level === T.B0.level + 2 && Math.abs(T.B1.into - T.B0.into) < 1 && T.B2.level === T.B0.level + 5 && Math.abs(T.B2.into - T.B0.into) < 1, 'a heart tart is two bond levels and a kindred sundae three, progress kept');
   await page.screenshot({ path: path.resolve(__dirname, '../shots/shop-team-feed.png') });
-  // 5. the pet you play eats a heart tart from the Feed tray: two bond levels
-  await page.evaluate(() => window.__pp.closeSheet()); await page.waitForTimeout(200);
-  const F0 = await page.evaluate(async () => {
-    const P = window.__pp, A = P.shop; P.st.food = 20; const b0 = A.bondInfo(P.st.xp).level;
-    document.querySelector('#btnFeed').click(); await new Promise(r => setTimeout(r, 300));
-    const tile = document.querySelector('.tile.snack[data-snack="hearttart"]'); if (!tile) return { b0, txt: null };
-    const r = tile.getBoundingClientRect(); return { b0, txt: tile.textContent, x: r.x + r.width / 2, y: r.y + r.height / 2 };
-  });
-  if (F0.x) await page.mouse.click(F0.x, F0.y);
-  await page.waitForTimeout(7000);
-  const F = await page.evaluate(b => ({ b0: b.b0, b1: window.__pp.shop.bondInfo(window.__pp.st.xp).level, txt: b.txt }), F0);
-  check(F.txt && /\+2 bond levels/.test(F.txt), 'the Feed tray lists the heart tart: ' + F.txt);
-  check(F.b1 >= F.b0 + 2, `eating it gives the pet you play two bond levels (${F.b0} → ${F.b1})`);
+  // 5. v717: the pet you play is fed in the Party too (the Feed button is gone); a day's first meal counts for the feeding streak
+  const F = await page.evaluate(async () => { const P = window.__pp, A = P.shop; P.st.pantry.hearttart = 2; P.st.lastFedDay = null; const b0 = A.bondInfo(P.st.xp).level; P.team.openTeam(P.st.uid); await new Promise(r => setTimeout(r, 300)); const b = document.querySelector('[data-go="team-feed"][data-k="hearttart"]'); if (b) b.click(); return { has: !!b, b0, b1: A.bondInfo(P.st.xp).level, fed: P.st.lastFedDay }; });
+  check(F.has && F.b1 >= F.b0 + 2 && F.fed, `a heart tart gives the pet you play two bond levels (${F.b0} → ${F.b1})`);
   // 6. treasure boxes always hold a bond treat; the Tower drops the new foods; the pantry survives a save
   const G = await page.evaluate(() => {
     const P = window.__pp, A = P.shop; let treats = 0, lv = 0; const R = P.mulberry32(77);

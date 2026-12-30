@@ -12,7 +12,7 @@ const path = require('path');
   await page.waitForFunction(() => window.__pp, null, { timeout: 15000 }); await page.waitForTimeout(300);
   await page.evaluate(() => { const P = window.__pp; P.quickStart('Taro'); P.st.dun.best = 12; P.st.crystals = 5000; P.st.gems = { citrine: 20, emerald: 20, sapphire: 20, amethyst: 20, quartz: 20, starstone: 10 }; P.st.stage = 4; });
   await page.waitForTimeout(500);
-  await page.click('#animaBtn'); await page.waitForTimeout(400);
+  await page.click('#btnSummon'); await page.waitForTimeout(400);
   await page.click(`[data-go="an-pick"][data-id="${id}"]`); await page.waitForTimeout(300);
   const locked = await page.evaluate(() => !!document.querySelector('.an-res.locked'));
   // ascend: watch the rite

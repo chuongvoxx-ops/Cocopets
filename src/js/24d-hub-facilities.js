@@ -102,7 +102,7 @@ const HubFacilities = (() => {
     burst(px, py, 0, `+${c.yield}`); snd('sparkle');
     if (typeof addXP === 'function') addXP(3);
     q.crop = null; q.g = 0; q.water = false;
-    say(`+${c.yield} ${c.name.toLowerCase()} went to the pantry. ${st.tips && st.tips.hubCook ? '' : 'Cook them at the kitchen, or feed them from the Feed tray.'}`, 3400);
+    say(`+${c.yield} ${c.name.toLowerCase()} went to the pantry. ${st.tips && st.tips.hubCook ? '' : 'Cook them at the kitchen, or give them to a pet in Party, Evolve.'}`, 3400);
     if (st.tips) st.tips.hubCook = true;
     save(); hud();
   }
@@ -166,7 +166,7 @@ const HubFacilities = (() => {
     const [k, n] = r.out; st.pantry[k] = Math.min(999, (st.pantry[k] || 0) + n); h.cook = null;
     const d = doorOf(building('kitchen')); burst(d.x, d.y, 0, `+${n}`); snd('sparkle');
     if (typeof addXP === 'function') addXP(4);
-    say(`${r.name} done: ${n} ${SNACKS[k].name.toLowerCase()} in the pantry (${effect(k)} each). Feed it from the Feed tray, or to any pet from Team.`, 4200);
+    say(`${r.name} done: ${n} ${SNACKS[k].name.toLowerCase()} in the pantry (${effect(k)} each). Give it to a pet in Party, Evolve.`, 4200);
     save(); hud(); if (kindIs('hub-kitchen')) openKitchen(); return true;
   }
   function openKitchen() {
@@ -455,7 +455,7 @@ const HubFacilities = (() => {
     onPlay() {
       if (!st) return false;
       if (st.asleep) care('wake');
-      if (st.energy < 8) { say(`${st.name} is too sleepy to play. A nap (Feed & care) recharges them.`, 3200); snd('sleepy'); return false; }
+      if (st.energy < 8) { say(`${st.name} is too sleepy to play. A nap at the cottage recharges them.`, 3200); snd('sleepy'); return false; }
       const now = Date.now(), p = petPos(), lv = (has('pet') && core.pet().lv) || 0;
       if (now - playAt < 6000) { say(`${st.name} is catching their breath`); return false; }
       playAt = now;

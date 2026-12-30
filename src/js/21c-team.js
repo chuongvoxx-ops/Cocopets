@@ -186,7 +186,7 @@ function hubCardHTML(P) {
       <div class="fact"><dt>Tower level</dt><dd>${P.dlv || 1}</dd></div>
       <div class="fact"><dt>Tower best</dt><dd>Floor ${st.dun.best || 0}</dd></div>${'' /* v480 MG: (was the arcade stars and stages played) */}
     </dl>
-    ${runTeam ? '' : `<div class="evo-actions"><button class="btn small" type="button" data-go="dungeon">${ICON.sword}Open the Tower</button><button class="btn small" type="button" data-go="gift">${ICON.gift}Gift box</button>${petCount() >= 2 ? `<button class="btn small" type="button" data-go="hub-fuse" data-uid="${P.uid}">${ICON.fusion}Fuse ${esc(P.name)}</button>` : ''}</div>`}
+    ${runTeam ? '' : `<div class="evo-actions"><button class="btn small" type="button" data-go="dungeon">${ICON.sword}Open the Tower</button><button class="btn small" type="button" data-go="gift">${shPic('box-96')}Treasure box</button>${petCount() >= 2 ? `<button class="btn small" type="button" data-go="hub-fuse" data-uid="${P.uid}">${ICON.fusion}Fuse ${esc(P.name)}</button>` : ''}</div>`}
   </div>`;
 }
 /* feeding any pet from the pantry: its level and its bond, with every food that does either, and the Shop for more */
@@ -196,7 +196,7 @@ function teamFeedHTML(P) {
   return `<div class="feed-panel tm-feed"><div class="fp-top"><span><b>Level ${L}</b>${maxed ? ' · max' : ` · ${fmtNum(Math.max(0, need - have))} XP to ${L + 1}`}</span><span><b>Bond ${B.level}</b> · ${fmtNum(B.into)} / ${fmtNum(B.need)}</span></div>
     <span class="bar fp-bar"><i style="width:${clamp(have / need * 100, 0, 100).toFixed(1)}%"></i></span>
     ${keys.length ? `<div class="fp-row">${keys.map(k => `<button class="btn small" type="button" data-go="team-feed" data-k="${k}"${maxed && !SNACKS[k].bondLv ? ' disabled' : ''}>${SNACK_SVG[k] || ''}${esc(SNACKS[k].name)} <span class="mono">×${st.pantry[k]}</span><small>${foodEffect(k, P)}</small></button>`).join('')}</div>` : '<p class="note">Nothing in the pantry yet.</p>'}
-    <div class="dp-row"><button class="btn small" type="button" data-go="shop">${ICON.gift}Shop for food</button></div></div>`;
+    <div class="dp-row"><button class="btn small" type="button" data-go="shop" data-sec="levels">${ICON.gift}Shop for food</button></div></div>`;
 }
 /* in or out of the party; the pet you play is always in */
 function teamToggleParty(uid) {

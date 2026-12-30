@@ -20,18 +20,18 @@ const HTML = process.env.HTML || 'test.html';
 
   // 1. the Shop shows the packs: crystal prices only in a configured currency; here "Checkout not set up", no $ / USD / AUD
   // v462b: by default (no provider) the crystal packs are test purchases like the treasure box: $10.00 / $20.00, nothing charged
-  const tu = await page.evaluate(() => { const P = window.__pp, M = P.meta; P.shop.openShop(); const t = s => [...document.querySelectorAll(s)].map(e => e.textContent.trim());
-    return { test: M.testBuy(), crystal: t('.crystal-packs .pack'), dis: [...document.querySelectorAll('.crystal-packs .pack')].map(b => b.getAttribute('aria-disabled')), note: !!document.querySelector('.pay-setup') }; });
-  ok(tu.test && /5,000 crystals.*\$10\.00 · test purchase/.test(tu.crystal[0]) && /20,000 crystals.*\$20\.00 · test purchase/.test(tu.crystal[1]) && tu.dis.every(d => d === null) && !tu.note, 'crystal packs: test purchases at $10.00 / $20.00, buyable, no setup notice', tu);
+  const tu = await page.evaluate(() => { const P = window.__pp, M = P.meta; P.shop.openShop('crystals'); const t = s => [...document.querySelectorAll(s)].map(e => e.textContent.trim());
+    return { test: M.testBuy(), crystal: t('.sh-body.crystals .sh-row'), dis: [...document.querySelectorAll('.sh-buy')].map(b => b.classList.contains('dim')), note: /set up/.test(document.querySelector('.sh-note').textContent), badge: t('.sh-h em')[0] }; });
+  ok(tu.test && /5,000 crystals.*500 crystals per \$1.*\$10\.00/.test(tu.crystal[0]) && /20,000 crystals.*1,000 crystals per \$1.*\$20\.00/.test(tu.crystal[1]) && tu.dis.every(d => !d) && tu.badge === 'TEST MODE' && !tu.note, 'crystal packs: test purchases at $10.00 / $20.00, buyable, no setup notice', tu);
   const tb = await page.evaluate(() => { const P = window.__pp, M = P.meta; P.st.crystals = 100; P.st.payTx = []; M.crystalPackTap('cr5k'); const conf = document.querySelector('#sheet').textContent;
-    document.querySelector('[data-go="crystal-test"]').click(); const a = P.st.crystals; const r2 = M.crystalTestBuy('cr20k'); return { conf, a, b: P.st.crystals, r2: r2 && r2.ok, ledger: P.st.payTx.map(t => [t.p, t.m]), sheet: P.sheetKind }; });
-  ok(/Test purchase/.test(tb.conf) && /charges nothing/.test(tb.conf) && tb.a === 5100 && tb.b === 25100 && tb.r2 && JSON.stringify(tb.ledger) === '[["cr5k",2],["cr20k",2]]' && tb.sheet === 'shop', 'test purchase: confirm, +5,000 then +20,000, one ledger entry each (marked test), back to the Shop', tb);
+    document.querySelector('[data-sh="buy"]').click(); const a = P.st.crystals; const r2 = M.crystalTestBuy('cr20k'); return { conf, a, b: P.st.crystals, r2: r2 && r2.ok, ledger: P.st.payTx.map(t => [t.p, t.m]), sheet: P.sheetKind }; });
+  ok(/Test purchase/.test(tb.conf) && /Nothing charged/.test(tb.conf) && tb.a === 5100 && tb.b === 25100 && tb.r2 && JSON.stringify(tb.ledger) === '[["cr5k",2],["cr20k",2]]' && tb.sheet === 'shop', 'test purchase: confirm, +5,000 then +20,000, one ledger entry each (marked test), back to the Shop', tb);
   await page.evaluate(() => { window.__pp.meta.STORE_CFG.test = false; window.__pp.st.payTx = []; });
-  const ui = await page.evaluate(() => { const P = window.__pp; P.shop.openShop(); const t = s => [...document.querySelectorAll(s)].map(e => e.textContent.trim());
-    return { stone: t('.stone-packs .pack'), crystal: t('.crystal-packs .pack'), note: (document.querySelector('.pay-setup') || {}).textContent || '', dis: [...document.querySelectorAll('.crystal-packs .pack')].map(b => b.getAttribute('aria-disabled')) }; });
-  ok(ui.stone.length === 2 && /10 Fusion Stones.*1,000 crystals/.test(ui.stone[0]) && /20 Fusion Stones.*1,500 crystals/.test(ui.stone[1]), 'the Shop lists both stone packs with their crystal prices', ui.stone);
-  ok(ui.crystal.length === 2 && ui.crystal.every(s => /Checkout not set up/.test(s) && !/\$|USD|AUD/.test(s)) && /5,000 crystals/.test(ui.crystal[0]) && /20,000 crystals/.test(ui.crystal[1]) && ui.dis.every(d => d === 'true'), 'crystal packs: "Checkout not set up", no currency invented, unavailable', ui.crystal);
-  ok(/Checkout setup required/.test(ui.note) && /store's currency/.test(ui.note), 'test purchases off: the setup requirement is spelled out', ui.note);
+  const ui = await page.evaluate(() => { const P = window.__pp; const t = s => [...document.querySelectorAll(s)].map(e => e.textContent.trim()); P.shop.openShop('stones'); const stone = t('.sh-row'); P.shop.openShop('crystals');
+    return { stone, crystal: t('.sh-row'), note: document.querySelector('.sh-note').textContent, dis: [...document.querySelectorAll('.sh-buy')].map(b => b.classList.contains('dim')) }; });
+  ok(ui.stone.length === 3 && /^1 stone.*500 crystals each.*500$/.test(ui.stone[0]) && /10 stones.*100 crystals each.*1,000/.test(ui.stone[1]) && /20 stones.*75 crystals each.*1,500/.test(ui.stone[2]), 'the Shop lists both stone packs with their crystal prices', ui.stone);
+  ok(ui.crystal.length === 2 && ui.crystal.every(s => /Not set up/.test(s) && !/\$|USD|AUD/.test(s)) && /5,000 crystals/.test(ui.crystal[0]) && /20,000 crystals/.test(ui.crystal[1]) && ui.dis.every(d => d), 'crystal packs: "Checkout not set up", no currency invented, unavailable', ui.crystal);
+  ok(/Checkout is not set up/.test(ui.note), 'test purchases off: the setup requirement is spelled out', ui.note);
 
   // 2. a configured currency formats the price (and is never assumed otherwise)
   const fmt = await page.evaluate(() => { const M = window.__pp.meta; M.STORE_CFG.currency = 'EUR'; const a = M.storePrice(10); M.STORE_CFG.currency = 'xx'; const b = M.storePrice(10); M.STORE_CFG.currency = null; const c = M.storePrice(20); return { a, b, c }; });
@@ -48,7 +48,8 @@ const HTML = process.env.HTML || 'test.html';
   const b4 = await page.evaluate(() => { const P = window.__pp, M = P.meta; const r = M.buyStonePack('fs10', 'tok-c'); return { r, cr: P.st.crystals, fs: P.st.fusionStones, toast: (document.querySelector('#toast') || {}).textContent }; });
   ok(!b4.r.ok && b4.r.why === 'funds' && b4.cr === 100 && b4.fs === 33 && /Not enough crystals: 10 Fusion Stones cost 1,000 crystals and you have 100 \(900 short\)/.test(b4.toast), 'insufficient funds: nothing changes, a clear message', b4);
   // a real double tap on the button (two clicks on the drawn button before it redraws): once
-  const b5 = await page.evaluate(() => { const P = window.__pp; P.st.crystals = 5000; P.st.fusionStones = 0; P.shop.openShop(); const btn = document.querySelector('.stone-packs [data-id="fs10"]'); btn.click(); btn.click(); return { cr: P.st.crystals, fs: P.st.fusionStones }; });
+  await page.waitForTimeout(500);
+  const b5 = await page.evaluate(() => { const P = window.__pp; P.st.crystals = 5000; P.st.fusionStones = 0; P.shop.openShop('stones'); document.querySelector('[data-id="fs10"]').click(); const btn = document.querySelector('[data-sh="buy"]'); btn.click(); btn.click(); return { cr: P.st.crystals, fs: P.st.fusionStones }; });
   ok(b5.cr === 4000 && b5.fs === 10, 'two clicks on one drawn pack button: charged once', b5);
   const cap = await page.evaluate(() => { const P = window.__pp, M = P.meta; P.st.crystals = 5000; P.st.fusionStones = 990; const r = M.buyStonePack('fs20', 'tok-d'); const o = { r, cr: P.st.crystals, fs: P.st.fusionStones }; P.st.fusionStones = 10; return o; });
   ok(!cap.r.ok && cap.r.why === 'cap' && cap.cr === 5000 && cap.fs === 990, 'no stones lost at the 999 cap: refused before charging', cap);

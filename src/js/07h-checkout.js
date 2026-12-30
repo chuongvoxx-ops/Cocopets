@@ -66,7 +66,7 @@ function buyStonePack(id, tok) {
 /* the screen the stones were bought from, drawn again (with new one-time tokens) */
 function stonesRedraw() {
   if (sheetKind === 'shop') renderShop(); else if (sheetKind === 'team') renderTeam(); else if (sheetKind === 'fusion') renderFusion();
-  else if (labCtx) openLaboratory('shop'); else if (sheetKind === 'crystals') openCrystalShop();
+  else if (labCtx) openLaboratory('shop');
 }
 
 /* ---- crystal packs: the checkout ---- */
@@ -116,7 +116,7 @@ function checkoutNoteHTML() {
 function crystalPackTap(id) {
   const P = packOf(id); if (!P) return;
   const r = Checkout.begin(id);
-  if (r.ok && r.test) { Checkout.open.delete(r.id); confirmCrystalTest(P); return; }   // v462b
+  if (r.ok && r.test) { Checkout.open.delete(r.id); if (sheetKind !== 'shop') openShop('crystals'); shAsk('crystals', P.id); return; }   // v462b (v717: the shop's review, 22d)
   if (r.ok) { openMockCheckout(r.id, P); return; }
   sfx.wrong();
   openSheet('crystals', `<p class="eyebrow">Shop</p><h2 class="title" id="sheetTitle">${nComma(P.crystals)} crystals</h2>
@@ -125,13 +125,7 @@ function crystalPackTap(id) {
     <p class="note">Crystals also come from play: every rift stage you clear gives ${CRYSTALS_PER_STAGE}${'' /* v480 MG: (was every Adventure stage) */}, every Tower floor ${CRYSTALS_PER_FLOOR}, every treasure box ${fmtNum(GIFT_CRYSTALS)}.</p>
     <div class="evo-actions"><button class="btn" type="button" data-go="shop" data-sec="crystals">Back to the Shop</button></div>`);
 }
-/* v462b: a crystal pack as a test purchase: confirm, then the crystals are added (nothing charged) */
-function confirmCrystalTest(P) {
-  openSheet('crystals', `<p class="eyebrow">Test purchase</p><h2 class="title" id="sheetTitle">Buy ${nComma(P.crystals)} crystals?</h2>
-    <div class="egg-hero small crystal-hero">${ICON.crystal}</div>
-    <p class="note">In the store version this charges <b>${testPrice(P.price)}</b>. This prototype charges nothing.</p>
-    <div class="evo-actions"><button class="btn primary" type="button" data-go="crystal-test" data-id="${P.id}">Get ${nComma(P.crystals)} crystals</button><button class="btn" type="button" data-go="shop" data-sec="crystals">Back</button></div>`);
-}
+/* v462b: a crystal pack as a test purchase: after its review the crystals are added (nothing charged) */
 function crystalTestBuy(id) {
   const P = packOf(id); if (!P) return null;
   const r = Checkout.begin(id); if (!r.ok || !r.test) { crystalPackTap(id); return null; }
@@ -139,7 +133,7 @@ function crystalTestBuy(id) {
   if (!res.ok) { sfx.wrong(); return res; }
   sfx.coin(); toast(`Added ${nComma(res.crystals)} crystals (test purchase, nothing charged). You have ${nComma(st.crystals)}.`);
   try { renderDungeon(); } catch (e) {}
-  openShop('crystals');
+  if (sheetKind === 'shop') renderShop(); else openShop('crystals');
   return res;
 }
 /* the development-only mock checkout: no money, no provider; it calls Checkout.complete as a verified server would */

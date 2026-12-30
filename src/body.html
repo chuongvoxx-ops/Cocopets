@@ -7,42 +7,26 @@
   </div>
   <div class="hub-wrap" id="hubWrap" hidden><canvas id="hubCv" aria-label="Cocopets Town. Tap anywhere to walk."></canvas><div class="hub-ui" id="hubUi"></div><button class="hub-map-btn" id="hubMapBtn" type="button" aria-label="Town map"></button></div>
 
+  <!-- v717 TS: the town's top row (23d-town-hud.js): rank, job and energy; crystals (the wallet) and +; the town menu. The care meters, the coin and pearl pills and the streak are gone -->
   <header class="hud" id="hud">
-    <div class="hud-inner">
-      <div class="hud-row">
-        <button class="tag" id="tagBtn" type="button" aria-label="Open pet card">
-          <span class="tag-ring" aria-hidden="true"></span>
-          <span class="tag-plate"><span class="tag-gem" id="tagStage" aria-hidden="true">1</span><span class="tag-name" id="petName">Pet</span></span>
-          <span class="tag-pets" id="tagPets" hidden></span>
-        </button>
-        <button class="pill first" id="coinPill" type="button" aria-label="Coins. Open the shop"><span id="coinIcon"></span><span id="coinNum">0</span></button>
-        <button class="pill" id="pearlPill" type="button" aria-label="Pearls. Get more pearls"><span id="pearlIcon"></span><span id="pearlNum">0</span></button>
-        <button class="pill crystal" id="crystalPill" type="button" aria-label="Crystals. Open the crystal shop and fusion"><span id="crystalIcon"></span><span id="crystalNum">0</span></button>
-        <button class="pill streak" id="streakPill" type="button" aria-label="Days fed in a row"><span id="streakIcon"></span><span id="streakNum">0</span></button>
-      </div>
-      <div class="meters" role="group" aria-label="Needs">
-        <div class="meter" data-k="food" role="meter" aria-label="Food" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="mi"></span><span class="bar"><i></i></span></div>
-        <div class="meter" data-k="joy" role="meter" aria-label="Happiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="mi"></span><span class="bar"><i></i></span></div>
-        <div class="meter" data-k="energy" role="meter" aria-label="Energy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="mi"></span><span class="bar"><i></i></span></div>
-        <div class="meter" data-k="clean" role="meter" aria-label="Cleanliness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="mi"></span><span class="bar"><i></i></span></div>
-      </div>
+    <div class="tw-top">
+      <button class="tw-rank" id="rankBtn" type="button"><span class="tw-med" aria-hidden="true"><b id="rankNum"></b><i id="rankStar"></i></span><span class="tw-id"><b id="rankName"></b><span class="tw-en"><span id="enIcon" aria-hidden="true"></span><i role="meter" id="enBar" aria-label="Energy" aria-valuemin="0" aria-valuemax="100"><u></u></i></span></span></button>
+      <div class="tw-cr"><button id="walletBtn" type="button"><span id="crystalIcon"></span><b id="crystalNum">0</b></button><button id="crystalPlus" type="button" aria-label="Get crystals"><i></i></button></div>
+      <button class="tw-menu" id="townMenuBtn" type="button" aria-haspopup="dialog" aria-label="Town menu"><i></i></button>
     </div>
   </header>
 
-  <button class="anima-btn" id="animaBtn" type="button" hidden aria-label="Animas"></button>
   <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
   <p class="hint" id="hint" aria-live="polite" hidden></p>
 
   <div class="tray" id="tray" hidden><div class="tray-inner" id="trayInner"></div></div>
 
-  <nav class="dock" id="dock" aria-label="Care">
+  <nav class="dock" id="dock" aria-label="Town">
     <div class="dock-inner">
-      <button class="toy" id="btnFeed" type="button" aria-expanded="false" aria-controls="tray"><span class="ti"></span><span>Feed</span></button>
-      <button class="toy" id="btnPlay" type="button" aria-expanded="false" aria-controls="tray"><span class="ti"></span><span>Play</span></button>
-      <button class="toy toy-map" id="btnMap" type="button"><span class="ti"></span><span>Adventure</span></button>
-      <!-- v460 META: one Pets & Team hub (21c) for the old Team and Card buttons; the Card button stays in the page, hidden, for the code that reaches for it -->
-      <button class="toy" id="btnTeam" type="button" aria-haspopup="dialog" aria-label="Pets and Team"><span class="ti"></span><span>Pets</span><span class="badge" id="evoBadge" hidden></span></button>
-      <button class="toy" id="btnCard" type="button" aria-haspopup="dialog" hidden><span class="ti"></span><span>Card</span></button>
+      <button class="toy" id="btnMap" type="button"><span class="ti"></span><span>Adventure</span></button>
+      <button class="toy" id="btnTeam" type="button" aria-haspopup="dialog"><span class="ti"></span><span>Party</span><span class="badge" id="evoBadge" hidden></span></button>
+      <button class="toy" id="btnSummon" type="button" aria-haspopup="dialog"><span class="ti"></span><span>Summon</span></button>
+      <button class="toy" id="btnShop" type="button" aria-haspopup="dialog"><span class="ti"></span><span>Shop</span></button>
     </div>
   </nav>
 

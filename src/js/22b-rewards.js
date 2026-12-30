@@ -42,7 +42,7 @@ function rewardChip(r) {
   if (r.kind === 'food') return [SNACK_SVG[r.crop], `×${r.n}`];
   if (r.kind === 'drink') return [SNACK_SVG[r.id], 'Drink'];
   if (r.kind === 'stones') return [ICON.fusion, 'Stone'];
-  if (r.kind === 'box') return [ICON.gift, 'Box'];
+  if (r.kind === 'box') return [shPic('box-96'), 'Box'];
   return ['', ''];
 }
 const loginState = () => (st.login || (st.login = { m: '', n: 0, last: '', seen: '' }));

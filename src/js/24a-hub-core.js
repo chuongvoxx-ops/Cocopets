@@ -295,7 +295,8 @@ function hubLayout() {
   hub.k = clamp(1 + (hub.W - 390) / 600, 1, 1.3) * 1.15;   /* (v376: the camera 15% closer) */
   const dr = dockEl.getBoundingClientRect(); hub.bot = dr.height ? Math.round(dr.top - r.top) : hub.H - 80;
   hubUi.style.bottom = (hub.H - hub.bot + 170) + 'px';
-  { const R = hubMiniRect(); document.body.style.setProperty('--hub-mm-bottom', (R.y + R.h) + 'px'); }   // (the anima orb moves below the mini-map while in town)
+  /* v717 TS: where the top row ends, and the sides a notch takes (landscape): the round map and the controls keep their places from there */
+  { const a = $('#rankBtn').getBoundingClientRect(), b = $('#townMenuBtn').getBoundingClientRect(); hub.top = a.height ? a.bottom - r.top : 59; hub.sl = a.width ? Math.max(0, a.left - r.left - 12) : 0; hub.sr = b.width ? Math.max(0, r.right - b.right - 12) : 0; }
 }
 /* ---------- screen flow ---------- */
 function enterHub(quiet) {
@@ -349,7 +350,7 @@ function hubFallbackPlaces() {
   return HUB.buildings.filter(b => b.door).map(b => {
     const [x, y] = b.door, pr = HUB_FB_PROMPT[b.id] || ['door', b.kind];   // v480 MG: (no mini-game houses: tb and b.game gone)
     const open = () => {
-      if (b.id === 'cottage') toast('Feed & care: bath, brush and naps are in the Feed tray.');
+      if (b.id === 'cottage') toast('The cottage is still being built.');
       else if (b.id === 'gate') { openMap(); setMapTab('dungeon', true); }
       else if (b.id === 'riftgate') { openMap(); setMapTab('rift', true); }
       else if (b.id === 'dojo') openTeam();
@@ -396,8 +397,8 @@ function hubUsePlace(pl) {
 }
 
 /* ---------- movement ---------- */
-const hubStickHome = () => ({ x: 76, y: hub.bot - 76 });
-const hubBtns = () => ({ jump: { x: hub.W - 60, y: hub.bot - 54, r: 36, label: 'JUMP' }, dash: { x: hub.W - 136, y: hub.bot - 92, r: 28, label: 'DASH' } });   // (jump is the big thumb button in the corner, dash the smaller one above-left of it; emotes are on the keyboard: Q / E)
+const hubStickHome = () => ({ x: 66 + (hub.sl || 0), y: hub.bot - 72 });   /* v717 TS: the user's places (390 x 680: 66,517; Dash 261,492; Jump 335,524) */
+const hubBtns = () => { const x = hub.W - (hub.sr || 0); return { jump: { x: x - 55, y: hub.bot - 65, r: 36 }, dash: { x: x - 129, y: hub.bot - 97, r: 28 } }; };   // (jump is the big thumb button in the corner, dash the smaller one above-left of it; emotes are on the keyboard: Q / E)
 function hubDash() { if (hub.dashCd > 0 || hub.dashT > 0) return; hub.dashT = 0.32; hub.dashCd = 0.9; if (sfx.whoosh) sfx.whoosh(); for (let i = 0; i < 6; i++) hub.dust.push({ x: hub.pet.x + rand(-8, 8), y: hub.pet.y + rand(-3, 3), lv: hub.pet.lv, life: 0.5, max: 0.5 }); }
 function hubJump() { if (hub.pet.z > 0) return; hub.pet.zv = 320; sfx.boop(); }
 function hubEmote() { hub.emoteI = (hub.emoteI + 1) % TOWN_EMOTES.length; hub.emote = { kind: TOWN_EMOTES[hub.emoteI], t: 1.6 }; sfx.chirp(); hub.followers.forEach((f, i) => setTimeout(() => { if (hub) f.emote = { kind: TOWN_EMOTES[hub.emoteI], t: 1.4 }; }, 150 + i * 120)); }
@@ -496,7 +497,7 @@ function hubUpdateFollowers(dt) {
     if (!resting && f.idle) f.idle = null;
     if (f.idle) {
       const I = f.idle;
-      if (I.go) { const dx = I.x - f.x, dy = I.y - f.y, d = Math.hypot(dx, dy); if (d < 6) { I.go = false; I.t = I.dur; if (I.face) f.face = I.face; if (I.kind === 'cuddle') { f.face = P.x > f.x ? 1 : -1; f.emote = { kind: 'heart', t: 1.6 }; hubCore.emitHearts(f.x, f.y - 50, 2); } if (I.kind === 'curl') f.emote = { kind: 'zzz', t: I.dur }; } else { const mv = Math.min(d, spd * 0.6 * dt); if (!hubSteerMove(f, dx / d * mv, dy / d * mv)) { f.idle = null; } else { f.face = dx > 0 ? 1 : -1; f.walk += dt * 10; f.bob = Math.abs(Math.sin(f.walk)) * 4; } } }
+      if (I.go) { const dx = I.x - f.x, dy = I.y - f.y, d = Math.hypot(dx, dy); if (d < 6) { I.go = false; I.t = I.dur; if (I.face) f.face = I.face; if (I.kind === 'cuddle') { f.face = P.x > f.x ? 1 : -1; } if (I.kind === 'curl') f.emote = { kind: 'zzz', t: I.dur }; } else { const mv = Math.min(d, spd * 0.6 * dt); if (!hubSteerMove(f, dx / d * mv, dy / d * mv)) { f.idle = null; } else { f.face = dx > 0 ? 1 : -1; f.walk += dt * 10; f.bob = Math.abs(Math.sin(f.walk)) * 4; } } }
       else { I.t -= dt; f.bob *= 0.8; if (I.t <= 0) f.idle = null; }
       return;
     }
@@ -551,7 +552,7 @@ function hubPetEntity(p, e, me) {
    its lights circling, the shadow and element glow on the ground, the body in parts stepping, swinging its arms,
    beating its wings and breathing when still; happy when fed, petted or emoting, eyes shut for a blink or a doze */
 function hubDrawPet(c, p, e, me, X, Y, k, t) {
-  if (p.hero) { /* v682 HERO (31y3) */ const h = HUB_PET_H * k, em = hub.emote || e.emote, top = HERO.town(c, e, X, Y, h, t, (e.z || 0) * 0.5 * k, { wu: HUB_PET_H, glad: em && em.kind !== 'zzz', sleep: em && em.kind === 'zzz' }); if (em) { c.save(); c.translate(X, top - 20 * k); c.scale(k, k); drawEmote(c, 0, 0, em); c.restore(); } c.font = `800 ${Math.round(12 * k)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const w = c.measureText(p.name).width / k + 16; c.fillStyle = 'rgba(255,255,255,.9)'; GFX.rr(c, X - w / 2 * k, top - 24 * k, w * k, 18 * k, 9 * k); c.fill(); c.fillStyle = '#2B2433'; c.fillText(p.name, X, top - 11 * k); return; }
+  if (p.hero) { /* v682 HERO (31y3) */ const h = HUB_PET_H * k, em = hub.emote || e.emote, top = HERO.town(c, e, X, Y, h, t, (e.z || 0) * 0.5 * k, { wu: HUB_PET_H, glad: em && em.kind !== 'zzz', sleep: em && em.kind === 'zzz' }); if (em) { c.save(); c.translate(X, top - 20 * k); c.scale(k, k); drawEmote(c, 0, 0, em); c.restore(); } return; }   /* v717 TS: (the name is in the top row now, 23d) */
   const S = hubSpritesFor(p), h = HUB_PET_H * (me ? 1 : 0.92) * k, I = e.idle && !e.idle.go ? e.idle : null, moving = !!e.mv, z = (e.z || 0) * 0.5 * k;
   let sy = 1, sx = 1, rot = e.lean || 0;
   if (I) { if (I.kind === 'sit') sy = 0.86; else if (I.kind === 'curl') { sy = 0.78; sx = 1.08; } else if (I.kind === 'sniff') { rot += (e.face > 0 ? 1 : -1) * 0.22 + Math.sin(t * 6) * 0.05; } else if (I.kind === 'watch') { rot += Math.sin(t * 1.2) * 0.04; } }
@@ -570,7 +571,6 @@ function hubDrawPet(c, p, e, me, X, Y, k, t) {
   // v593 HG: (and over a headgear's tips: a tall hat no longer hides under the name)
   if (typeof hgTopOf === 'function' && S.bodyTop > 0) { const ht = hgTopOf(form, (S.rig && S.rig.armSc) || 1); if (ht != null) top = Math.min(top, Y - z - petFloatOf(form, h / 1.02, t) + ht * (h / S.bodyTop) * (sy || 1) + 6 * k); }
   if (em) { c.save(); c.translate(X, top - 20 * k); c.scale(k, k); drawEmote(c, 0, 0, em); c.restore(); }
-  if (me) { c.font = `800 ${Math.round(12 * k)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = 'rgba(255,255,255,.9)'; GFX.rr(c, X - 30 * k, top - 24 * k, 60 * k, 18 * k, 9 * k); c.fill(); c.fillStyle = '#2B2433'; c.fillText(p.name, X, top - 11 * k); }
 }
 function hubDrawPetStandIn(c, X, Y, h, face, sx, sy) {
   c.save(); c.translate(X, Y); petWaiting(c, h, null); c.restore();   /* v662 (it was a pink bean) */
@@ -637,32 +637,23 @@ function hubDrawBubble(c, X, Y, bb, k) {
   c.fillStyle = '#2B2433'; lines.forEach((l, i) => c.fillText(l, bx + bw / 2, by + 6 * k + lh * (i + 0.78)));
   c.restore();
 }
-function hubDrawControls(c) {
-  c.save(); c.font = '800 10px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-  const label = (x, y, s) => { c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(s, x, y); c.fillStyle = '#FFFDF8'; c.fillText(s, x, y); };
-  const S = hub.stick, home = hubStickHome(), bx = S ? S.ox : home.x, by = S ? S.oy : home.y;
-  c.globalAlpha = S ? 0.9 : 0.5; c.fillStyle = 'rgba(20,16,40,.55)'; c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2.5; c.beginPath(); c.arc(bx, by, TOWN_STICK_R, 0, 6.283); c.fill(); c.stroke();
-  c.fillStyle = 'rgba(255,255,255,.35)'; [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([dx, dy]) => { c.beginPath(); c.moveTo(bx + dx * (TOWN_STICK_R - 10) + dy * 5, by + dy * (TOWN_STICK_R - 10) + dx * 5); c.lineTo(bx + dx * (TOWN_STICK_R - 4), by + dy * (TOWN_STICK_R - 4)); c.lineTo(bx + dx * (TOWN_STICK_R - 10) - dy * 5, by + dy * (TOWN_STICK_R - 10) - dx * 5); c.fill(); });
+function hubDrawControls(c) {   /* v717 TS: the user's drawings (23d twArt) */
+  const S = hub.stick, home = hubStickHome(), bx = S ? S.ox : home.x, by = S ? S.oy : home.y; c.save();
   let kx = bx, ky = by; if (S) { const dx = S.x - S.ox, dy = S.y - S.oy, d = Math.hypot(dx, dy), m = Math.min(d, TOWN_STICK_R * 0.7); if (d > 0) { kx = bx + dx / d * m; ky = by + dy / d * m; } }
-  const kg = c.createRadialGradient(kx - 6, ky - 6, 2, kx, ky, 24); kg.addColorStop(0, 'rgba(200,190,230,.95)'); kg.addColorStop(1, 'rgba(90,80,130,.95)'); c.fillStyle = kg; c.beginPath(); c.arc(kx, ky, 24, 0, 6.283); c.fill(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 2; c.stroke();
-  c.globalAlpha = 0.9; label(bx, by + TOWN_STICK_R + 14, 'MOVE');
-  const B = hubBtns(), cols = { dash: ['#FF9F43', '#FFE37A'], jump: ['#6CC15A', '#E8FFC2'] };
-  for (const k in B) { const b = B[k], fl = hub.btnFlash && hub.btnFlash.k === k ? 1 : 0, cd = k === 'dash' ? hub.dashCd / 0.9 : 0; c.globalAlpha = 0.9; const g = c.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, 2, b.x, b.y, b.r); g.addColorStop(0, fl ? '#FFFFFF' : cols[k][1]); g.addColorStop(1, cols[k][0]); c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 6.283); c.fill(); c.strokeStyle = '#2B2433'; c.lineWidth = 3; c.stroke();
-    if (cd > 0) { c.fillStyle = 'rgba(20,16,40,.45)'; c.beginPath(); c.moveTo(b.x, b.y); c.arc(b.x, b.y, b.r, -Math.PI / 2, -Math.PI / 2 + cd * 6.283); c.closePath(); c.fill(); }
-    c.fillStyle = '#2B2433'; c.strokeStyle = '#2B2433'; c.lineWidth = 3; c.lineCap = 'round';
-    const q = b.r / 32;   // (the glyph scales with the button)
-    if (k === 'dash') { c.beginPath(); c.moveTo(b.x - 12 * q, b.y); c.lineTo(b.x + 10 * q, b.y); c.moveTo(b.x + 2 * q, b.y - 8 * q); c.lineTo(b.x + 10 * q, b.y); c.lineTo(b.x + 2 * q, b.y + 8 * q); c.moveTo(b.x - 16 * q, b.y - 7 * q); c.lineTo(b.x - 8 * q, b.y - 7 * q); c.moveTo(b.x - 16 * q, b.y + 7 * q); c.lineTo(b.x - 8 * q, b.y + 7 * q); c.stroke(); }
-    else { c.lineWidth = 3.5; c.beginPath(); c.moveTo(b.x - 12 * q, b.y + 9 * q); c.quadraticCurveTo(b.x, b.y - 18 * q, b.x + 12 * q, b.y + 9 * q); c.stroke(); c.beginPath(); c.arc(b.x, b.y - 4 * q, 4.5 * q, 0, 6.283); c.fill(); }
-    label(b.x, b.y + b.r + 12, b.label); }
+  twPut(c, 'stick', bx, by); twPut(c, 'knob', kx, ky);
+  const B = hubBtns(); for (const k in B) { const b = B[k], fl = hub.btnFlash && hub.btnFlash.k === k ? 1 : 0, cd = k === 'dash' ? hub.dashCd / 0.9 : 0; twPut(c, k, b.x, b.y, fl ? { s: 0.93 } : null);
+    if (cd > 0) { c.fillStyle = 'rgba(20,16,40,.45)'; c.beginPath(); c.moveTo(b.x, b.y); c.arc(b.x, b.y, b.r - 3, -Math.PI / 2, -Math.PI / 2 + cd * 6.283); c.closePath(); c.fill(); }
+    twPut(c, k + 'T', b.x, b.y + b.r + 2.75); }
   if (hub.btnFlash) { hub.btnFlash.t -= 0.016; if (hub.btnFlash.t <= 0) hub.btnFlash = null; }
   c.restore();
 }
-/* ---------- the mini-map: the whole town in the top-right corner under the HUD, always showing; the shape of the land,
-   a symbol for every facility, the camera's view, the party as dots; a tap opens the signpost map ---------- */
-function hubMiniRect() { const w = Math.round(clamp(hub.W * 0.29, 112, 200)), h = Math.round(w * 86 / 112); return { x: hub.W - 12 - w, y: 100, w, h }; }
-const hubMiniHit = (sx, sy) => { const R = hubMiniRect(); return sx >= R.x - 4 && sx <= R.x + R.w + 4 && sy >= R.y - 4 && sy <= R.y + R.h + 4; };
-/* the map's inner frame: the scale from world px and the origin, worked out once per size */
-function hubMiniGeo(R) { const pad = 5, s = Math.min((R.w - pad * 2) / HUB.W, (R.h - pad * 2) / HUB.H); return { s, ox: R.x + (R.w - HUB.W * s) / 2, oy: R.y + (R.h - HUB.H * s) / 2, pad }; }
+/* ---------- the mini-map (v717 TS: round, the user's frame): the town around the player, north up, in its true proportions;
+   a symbol for every facility (one past the rim is a dot of its colour on the rim, in its direction), the party as dots, the
+   player an arrow turned the way it walks; a tap opens the signpost map ---------- */
+const HUB_MM_R = 41.3, HUB_MM_S = 41.3 / 740;   // (the round window, and its scale: 740 world px from the middle to the rim)
+const hubMiniAt = () => ({ x: hub.W - 60 - (hub.sr || 0), y: (hub.top || 59) + 61 });
+const hubMiniHit = (sx, sy) => { const M = hubMiniAt(); return Math.hypot(sx - M.x, sy - M.y) < 52 || Math.hypot(sx - M.x - 33, sy - M.y - 33) < 22; };
+const HUB_MINI_COL = { house: '#FF8E72', leaf: '#6CC15A', sword: '#D8DEE8', gem: '#B9A3F2', coin: '#FFD447', pot: '#F2B13C', hammer: '#C99A6E', flower: '#FF9BD2', star: '#FFE37A', gate: '#B4ACC4', crystal: '#8FE3F0', forge: '#FFA24E' };
 const HUB_MINI_SYM = [   // [symbol, world x, world y]
   ['house', 720, 520], ['leaf', 470, 1240], ['sword', 2080, 800], ['gem', 1300, 230], ['coin', 1200, 1460], ['pot', 1500, 1400], ['hammer', 1960, 1400], ['flower', 1250, 1830], ['star', 2330, 280], ['gate', 2560, 1000], ['crystal', 2460, 230],
   ['forge', 1990, 250], ['game', 540, 1560], ['game', 1700, 300], ['game', 860, 300], ['game', 2340, 1420], ['game', 2160, 1880], ['game', 640, 1880] ];
@@ -686,46 +677,33 @@ function hubMiniGlyph(c, kind, x, y, r) {
   }
   c.restore();
 }
-/* the still picture: the panel, the land, the river, the plaza ring and the symbols, made once per size */
-function hubMiniPicture(R) {
-  const dpr = hub.dpr, key = R.w + 'x' + R.h + '@' + dpr;
-  if (hub.miniCv && hub.miniKey === key) return hub.miniCv;
-  const cv = hub.miniCv || document.createElement('canvas'); cv.width = Math.round((R.w + 8) * dpr); cv.height = Math.round((R.h + 8) * dpr);
-  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, R.w + 8, R.h + 8); c.translate(4 - R.x, 4 - R.y);
-  const G = hubMiniGeo(R), s = G.s, ox = G.ox, oy = G.oy, P = (x, y) => [ox + x * s, oy + y * s];
-  c.fillStyle = 'rgba(20,16,40,.58)'; GFX.rr(c, R.x, R.y, R.w, R.h, 12); c.fill();
-  c.save(); GFX.rr(c, R.x + G.pad, R.y + G.pad, R.w - G.pad * 2, R.h - G.pad * 2, 8); c.clip();
-  c.fillStyle = '#5FA653'; c.fillRect(R.x, R.y, R.w, R.h);
-  // the ground inside the world, the terraces a shade lighter the higher they stand
-  c.fillStyle = '#74B962'; c.fillRect(ox, oy, HUB.W * s, HUB.H * s);
-  HUB.terraces.forEach(T => { c.fillStyle = T.lv === 2 ? '#A9DB8E' : '#8FCB78'; c.beginPath(); T.poly.forEach(([x, y], i) => { const [X, Y] = P(x, y); i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.closePath(); c.fill(); });
-  // the plaza ring, the paths, the river with its bridges
-  { const [X, Y] = P(1300, 1000); c.fillStyle = '#F0D3CF'; c.beginPath(); c.arc(X, Y, 210 * s, 0, 6.283); c.fill(); c.strokeStyle = '#E39DAA'; c.lineWidth = Math.max(1, 26 * s); c.beginPath(); c.arc(X, Y, 150 * s, 0, 6.283); c.stroke(); }
-  c.strokeStyle = 'rgba(240,226,200,.7)'; c.lineCap = 'round'; c.lineJoin = 'round'; HUB.paths.forEach(Pp => { c.lineWidth = Math.max(1, Pp.w * s * 0.8); c.beginPath(); Pp.pts.forEach(([x, y], i) => { const [X, Y] = P(x, y); i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke(); });
-  c.strokeStyle = '#4FA8F0'; c.lineWidth = Math.max(2, HUB.river.w * s); c.beginPath(); HUB.river.pts.forEach(([x, y], i) => { const [X, Y] = P(x, y); i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke();
-  c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1; c.stroke();
-  HUB.bridges.forEach(b => { const [X, Y] = P(b.x, b.y); c.fillStyle = '#B98A57'; c.fillRect(X, Y, Math.max(2, b.w * s), Math.max(2, b.h * s)); });
-  // the symbols
-  const r = Math.max(2.6, 3.4 * R.w / 112);
-  HUB_MINI_SYM.forEach(([kind, x, y]) => { const [X, Y] = P(x, y); hubMiniGlyph(c, kind, X, Y, kind === 'game' ? r * 0.8 : r); });
-  c.restore();
-  c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1.5; GFX.rr(c, R.x, R.y, R.w, R.h, 12); c.stroke();
-  hub.miniCv = cv; hub.miniKey = key; hub.miniGeo = G;
+/* the still picture: the whole town at the map's scale (the land, the river, the plaza ring, the symbols), made once */
+function hubMiniPicture() {
+  const dpr = hub.dpr, s = HUB_MM_S; if (hub.miniCv && hub.miniKey === dpr) return hub.miniCv;
+  const cv = hub.miniCv || document.createElement('canvas'); cv.width = Math.round(HUB.W * s * dpr); cv.height = Math.round(HUB.H * s * dpr);
+  const c = cv.getContext('2d'), P = (x, y) => [x * s, y * s]; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = '#7FBB6B'; c.fillRect(0, 0, HUB.W * s, HUB.H * s);
+  HUB.terraces.forEach(T => { c.fillStyle = T.lv === 2 ? '#B4DE99' : '#97CB80'; c.beginPath(); T.poly.forEach(([x, y], i) => { const [X, Y] = P(x, y); i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.closePath(); c.fill(); });
+  { const [X, Y] = P(1300, 1000); c.fillStyle = '#F0D3CF'; c.beginPath(); c.arc(X, Y, 210 * s, 0, 6.283); c.fill(); c.strokeStyle = '#E39DAA'; c.lineWidth = 26 * s; c.beginPath(); c.arc(X, Y, 150 * s, 0, 6.283); c.stroke(); }
+  c.strokeStyle = '#E1DAA0'; c.lineCap = 'round'; c.lineJoin = 'round'; HUB.paths.forEach(Pp => { c.lineWidth = Math.max(1.6, Pp.w * s * 0.8); c.beginPath(); Pp.pts.forEach(([x, y], i) => { const [X, Y] = P(x, y); i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke(); });
+  [['#A7E8EC', 1.8], ['#4AA3B1', 0]].forEach(([col, w]) => { c.strokeStyle = col; c.lineWidth = HUB.river.w * s + w; c.beginPath(); HUB.river.pts.forEach(([x, y], i) => { const [X, Y] = P(x, y); i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke(); });
+  HUB.bridges.forEach(b => { const [X, Y] = P(b.x, b.y); c.fillStyle = '#C48F55'; c.fillRect(X, Y, Math.max(2, b.w * s), Math.max(2, b.h * s)); });
+  HUB_MINI_SYM.forEach(([kind, x, y]) => { const [X, Y] = P(x, y); hubMiniGlyph(c, kind, X, Y, kind === 'game' ? 3 : kind === 'forge' ? 3.4 : 4.6); });
+  hub.miniCv = cv; hub.miniKey = dpr;
   return cv;
 }
 function hubDrawMini(c) {
-  const R = hubMiniRect(), cv = hubMiniPicture(R), G = hub.miniGeo, s = G.s;
-  c.save(); c.globalAlpha = hub.mapOn ? 0.5 : 0.92;
-  c.drawImage(cv, R.x - 4, R.y - 4, R.w + 8, R.h + 8);
-  // the camera's view, kept inside the frame
-  const x0 = Math.max(R.x + G.pad, G.ox + (hub.cam.x - hub.W / hub.k / 2) * s), x1 = Math.min(R.x + R.w - G.pad, G.ox + (hub.cam.x + hub.W / hub.k / 2) * s), y0 = Math.max(R.y + G.pad, G.oy + (hub.cam.y - hub.bot / hub.k / 2) * s), y1 = Math.min(R.y + R.h - G.pad, G.oy + (hub.cam.y + hub.bot / hub.k / 2) * s);
-  c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1; c.strokeRect(Math.round(x0) + 0.5, Math.round(y0) + 0.5, Math.round(x1 - x0), Math.round(y1 - y0));
-  // the party as tiny dots in their element's colour, the player a white dot with a soft pulse
-  const dot = (x, y, rr, col) => { c.fillStyle = col; c.strokeStyle = '#2B2433'; c.lineWidth = 1; c.beginPath(); c.arc(G.ox + x * s, G.oy + y * s, rr, 0, 6.283); c.fill(); c.stroke(); };
-  hub.followers.forEach(f => { let col = '#FFE37A'; try { col = E8[petElement(f.p)].color; } catch (e) {} dot(f.x, f.y, 2, col); });
-  if (hub.dest) dot(hub.dest.x, hub.dest.y, 2.5, '#FFE37A');
-  { const px = G.ox + hub.pet.x * s, py = G.oy + hub.pet.y * s, pu = 0.5 + 0.5 * Math.sin(hub.t * 4); c.fillStyle = `rgba(255,255,255,${0.25 * pu})`; c.beginPath(); c.arc(px, py, 5 + pu * 3, 0, 6.283); c.fill(); dot(hub.pet.x, hub.pet.y, 3, '#FFFFFF'); }
-  c.restore();
+  const M = hubMiniAt(), s = HUB_MM_S, cv = hubMiniPicture(), P = hub.pet, at = (x, y) => [M.x + (x - P.x) * s, M.y + (y - P.y) * s];
+  if (hub.mmX != null) { const dx = P.x - hub.mmX, dy = P.y - hub.mmY; if (Math.hypot(dx, dy) > 0.6 && Math.hypot(dx, dy) < 80) hub.mmA = Math.atan2(dx, -dy); } hub.mmX = P.x; hub.mmY = P.y;   // (the way it walks, kept while it stands)
+  c.save(); if (hub.mapOn) c.globalAlpha = 0.6; twPut(c, 'under', M.x, M.y);
+  c.save(); c.beginPath(); c.arc(M.x, M.y, HUB_MM_R, 0, 6.2832); c.clip(); c.fillStyle = '#5E9A58'; c.fillRect(M.x - 43, M.y - 43, 86, 86);
+  { const [X, Y] = at(0, 0); c.drawImage(cv, X, Y, HUB.W * s, HUB.H * s); }
+  const dot = (X, Y, rr, col) => { c.fillStyle = col; c.strokeStyle = '#2B2433'; c.lineWidth = 1; c.beginPath(); c.arc(X, Y, rr, 0, 6.283); c.fill(); c.stroke(); };
+  const rim = (x, y, rr, col, far) => { let [X, Y] = at(x, y); const d = Math.hypot(X - M.x, Y - M.y), R = HUB_MM_R - 3.6; if (d > R) { X = M.x + (X - M.x) / d * R; Y = M.y + (Y - M.y) / d * R; } else if (far) return; dot(X, Y, rr, col); };
+  HUB_MINI_SYM.forEach(([k, x, y]) => { if (HUB_MINI_COL[k]) rim(x, y, 2.1, HUB_MINI_COL[k], true); });
+  hub.followers.forEach(f => { let col = '#FFE37A'; try { col = E8[petElement(f.p)].color; } catch (e) {} const [X, Y] = at(f.x, f.y); dot(X, Y, 2, col); });
+  if (hub.dest) rim(hub.dest.x, hub.dest.y, 3.4, '#FFE37A');
+  c.restore(); twPut(c, 'me', M.x, M.y, { a: hub.mmA || 0 }); twPut(c, 'frame', M.x, M.y); c.restore();
 }
 /* the signpost map: the districts, where you are, and a tap sets a destination marker */
 function hubMapRect() { const w = Math.min(hub.W - 24, 330), h = Math.round(w * HUB.H / HUB.W) + 44; return { x: (hub.W - w) / 2, y: Math.max(130, (hub.bot - h) / 2 - 20), w, h, s: (w - 20) / HUB.W }; }
@@ -815,9 +793,8 @@ const hubStickEnd = ev => { if (hub && hub.stick && hub.stick.id === ev.pointerI
 hubCv.addEventListener('pointerup', hubStickEnd); hubCv.addEventListener('pointercancel', hubStickEnd);
 hubCv.addEventListener('contextmenu', e => e.preventDefault());
 function hubPetTap(ent) {
-  const F = globalThis.HubFacilities, p = ent.pet;
-  if (!p.hero /* v682 HERO: a tap on her is a wave */ && F && typeof F.onPet === 'function') { try { F.onPet(p); return; } catch (e) {} }
-  hubCore.emitHearts(ent.walker.x, ent.walker.y - 40, 3); st.joy = Math.min(100, st.joy + 2); sfx.chirp(); ent.walker.emote = { kind: 'heart', t: 1.4 }; if (ent.me) hub.emote = { kind: 'heart', t: 1.4 };
+  if (ent.pet === st && st.asleep) { const F = globalThis.HubFacilities; if (F && F.care) { F.care('wake'); return; } }
+  sfx.chirp(); ent.walker.emote = { kind: 'note', t: 1.4 }; if (ent.me) hub.emote = { kind: 'note', t: 1.4 };   /* v717 TS: a wave back (no hearts, no affection in town) */
 }
 document.addEventListener('keydown', e => {
   if (!hub || !hubOn || hub.paused || mapOpen || arc.open || !trayEl.hidden) return;

@@ -30,13 +30,11 @@ function giftOddsHTML() {
     <p>Every box holds ${fmtNum(GIFT_CRYSTALS)} crystals. Bundle: coins 50% (300 to 700), pearls 25% (20 to 50), farm food 25%. Energy drink: Star soda 70% (+40 energy), Comet tea 30% (+100 energy). Ambrosia (a third of a pet level, for any pet): 35% of boxes. Bond treat, in every box: Heart tart 72% (+2 bond levels), Kindred sundae 28% (+3 bond levels). Level food: Moon honeycomb 25% of boxes (half a pet level), Grand feast 5% (twenty pet levels).</p>
     <p>A card you already have gains a level, up to Lv ${CARD_MAX_LV}. After that it turns into coins.</p></details>`;
 }
-function openGiftShop() {
-  const left = GIFT_PITY - (st.dun.pity || 0);
-  openSheet('gift', `
-    <p class="eyebrow">Shop</p><h2 class="title" id="sheetTitle">Treasure box</h2>
-    <div class="gift-hero">${treasureSVG()}</div>
-    <ul class="gift-list">
-      <li>${ICON.crystal}<span><b>${fmtNum(GIFT_CRYSTALS)} crystals</b>In every box. Summon eggs, evolve pets and forge Fusion Stones.</span></li>
+/* (v717: the Gift Boxes tab of the shop, 22d) */
+function openGiftShop() { openShop('gifts'); }
+function giftListHTML() {
+  return `<ul class="gift-list">
+      <li>${ICON.crystal}<span><b>${nComma(GIFT_CRYSTALS)} crystals</b>In every box. Summon eggs, evolve pets and forge Fusion Stones.</span></li>
       <li>${ICON.cards}<span><b>3 ability cards</b>For your pets' Normal, Strong and Ult slots. The third is always Rare or better.</span></li>
       <li>${gemSVG('amethyst')}<span><b>3 gemstones</b>For evolving your pets.</span></li>
       <li>${ICON.coin}<span><b>A bundle</b>Coins, pearls or farm food.</span></li>
@@ -44,22 +42,9 @@ function openGiftShop() {
       <li>${SNACK_SVG.ambrosia}<span><b>Ambrosia</b>Sometimes. Feeds any pet a third of the way to its next level.</span></li>
       <li>${SNACK_SVG.hearttart}<span><b>A bond treat</b>In every box: a heart tart (two bond levels) or a kindred sundae (three).</span></li>
       <li>${SNACK_SVG.honeycomb}<span><b>Level food</b>Often moon honeycomb (half a pet level), rarely a grand feast (twenty pet levels).</span></li>
-    </ul>
-    <div class="packs egg-buy">
-      <button class="pack" type="button" data-go="gift-buy">${ICON.gift}<b>Treasure box</b><span class="mono">${GIFT_PRICE}</span></button>
-      <button class="pack" type="button" data-go="gift-pearls"${st.pearls < GIFT_PEARLS ? ' aria-disabled="true"' : ''}>${ICON.pearl}<b>${GIFT_PEARLS} pearls</b><span class="mono">You have ${fmtNum(st.pearls)}</span></button>
-    </div>
-    <p class="note">${left <= 1 ? 'Your next box is guaranteed a Legendary card.' : `A Legendary card is guaranteed within ${left} boxes.`} Boxes opened: ${st.dun.boxes || 0}.</p>
-    ${giftOddsHTML()}
-    <p class="demo-note">Prototype: the ${GIFT_PRICE} button is a test purchase and nothing is charged. In the real app it opens the App Store or Google Play payment sheet.</p>`);
+    </ul>`;
 }
-function confirmGiftBuy() {
-  openSheet('gift', `
-    <p class="eyebrow">Test purchase</p><h2 class="title" id="sheetTitle">Buy a treasure box?</h2>
-    <div class="gift-hero small">${treasureSVG()}</div>
-    <p class="note">In the store version this charges <b>${GIFT_PRICE}</b> through the App Store or Google Play. This prototype charges nothing.</p>
-    <div class="evo-actions"><button class="btn primary" type="button" data-go="gift-confirm">Open the box</button><button class="btn" type="button" data-go="gift">Back</button></div>`);
-}
+function confirmGiftBuy() { if (sheetKind !== 'shop') openShop('gifts'); shAsk('gifts', 'buy'); }
 function buyGift(how) {
   if (!st) return;
   if (how === 'pearls') {

@@ -446,7 +446,7 @@ function renderCards() {
     <p class="eyebrow cd-sub">Ability cards</p>
     <div class="cgrid">${grid}</div>
     <p class="note">Ability cards come from gift boxes and boss chests. Every pet in your house can use them. Getting a card again levels it up, to Lv ${CARD_MAX_LV}.${slotType(cardsSlot) === 'normal' ? '' : ` Kept cards hold the ${slotType(cardsSlot) === 'ult' ? 'Ultimates' : 'Strong attacks'} of pets released at the Science building in town${kepts.length ? '' : ': none yet'}.`}</p>${'' /* (v480 SY: kept cards) */}
-    <button class="btn" type="button" data-go="gift">${ICON.gift}Gift box shop</button>`;
+    <button class="btn" type="button" data-go="gift">${shPic('box-96')}Treasure box</button>`;
 }
 function equipCard(id) {
   if (!st) return;

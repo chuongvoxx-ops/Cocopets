@@ -4,8 +4,8 @@
    Leaving for another page (crystal shop, Treasure box, fusion, weapons) lays this one on the back pile (09 NAV); its X, or the end of what was done there, comes back to the same tab (smBack). Artwork: assets/summon (his two pictures; the phone's
    file up to 460 px of width, the large one above), decoded once and kept only while the page is open */
 let smO = null, smBusy = 0, smEx = null, smFam = 'bs', smMore = 0;
-const smURL = (() => { let web = false; try { web = /github\.io$/.test(location.hostname); } catch (e) {} return n => `${web ? 'summon/' : 'assets/summon/'}${n}?v=1`; })();
-const SM_ART = { eggs: 'hatchery', weapons: 'arsenal' }, SM_IMG = {};
+const smURL = (() => { let web = false; try { web = /github\.io$/.test(location.hostname); } catch (e) {} return (n, d) => `${web ? '' : 'assets/'}${d || 'summon'}/${n}?v=2`; })();
+const SM_ART = { eggs: 'hatchery', weapons: 'arsenal', crystals: 'vault', stones: 'forge', gifts: 'boutique' }, SM_DIR = { crystals: 'shop', stones: 'shop', gifts: 'shop' }, SM_IMG = {};
 let smFontsOn = false;
 function smFonts() { if (smFontsOn || typeof FontFace === 'undefined') return; smFontsOn = true;
   [['SmNun', 'nunito-700', '700'], ['SmSans', 'dmsans-400', '400'], ['SmSans', 'dmsans-700', '700'], ['SummonTitle', 'title-700', '700']].forEach(([f, n, w]) => { try { const F = new FontFace(f, `url(${smURL(n + '.woff2')}) format("woff2")`, { weight: w, display: 'swap' }); document.fonts.add(F); F.load().catch(() => {}); } catch (e) {} }); }
@@ -39,11 +39,11 @@ function smTitle(k, P) { const e = k !== 'weapons', x = e ? 63.5 : 66, z = e ? 2
 /* ---- the pictures ---- */
 const smBig = () => Math.min(innerWidth, 480) > 460 && !(st && st.lowFx);
 function smImg(k) { let I = SM_IMG[k]; if (I && !I.bad) return I.el; const el = new Image(); I = SM_IMG[k] = { el, bad: false, ok: false }; el.alt = ''; el.draggable = false; el.decoding = 'async'; el.width = 366; el.height = 183; el.className = 'sm-img';
-  const src = big => { el.src = smURL(`${SM_ART[k]}${big ? '' : '-896'}.webp`); }; let big = smBig(); el.onload = () => { I.ok = true; el.classList.add('in'); }; el.onerror = () => { if (big) { big = false; src(false); } else I.bad = true; }; src(big); return el; }
+  const src = big => { el.src = smURL(`${SM_ART[k]}${big ? '' : '-896'}.webp`, SM_DIR[k]); }; let big = smBig(); el.onload = () => { I.ok = true; el.classList.add('in'); }; el.onerror = () => { if (big) { big = false; src(false); } else I.bad = true; }; src(big); return el; }
 let smWarmT = 0;
 function smWarm() { clearTimeout(smWarmT); smWarmT = setTimeout(() => { if (sheetKind !== 'summon' || (st && st.lowFx)) return; const k = summonTab === 'weapons' ? 'eggs' : 'weapons', go = () => { if (sheetKind === 'summon' && SM_IMG[summonTab] && SM_IMG[summonTab].ok) smImg(k); }; if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2500 }); else go(); }, 900); }
 /* (whatever closes or replaces the page: 09 openSheet and closeSheet) */
-function smOff(kind) { if (kind === 'summon') return; sheetEl.classList.remove('sm'); if (!sheetEl.classList.contains('pm')) sheetWrap.classList.remove('pm-wrap'); document.body.classList.remove('sm-open'); smO = null; clearTimeout(smWarmT); if (!kind) { for (const k in SM_IMG) { const I = SM_IMG[k]; I.el.onload = I.el.onerror = null; I.el.remove(); I.el.removeAttribute('src'); delete SM_IMG[k]; } smEx = null; } }
+function smOff(kind) { sheetEl.classList.remove('wal'); if (kind === 'summon') return; if (kind === 'shop') { smO = null; clearTimeout(smWarmT); return; } shO = null; sheetEl.classList.remove('sm'); if (!sheetEl.classList.contains('pm')) sheetWrap.classList.remove('pm-wrap'); document.body.classList.remove('sm-open'); smO = null; clearTimeout(smWarmT); if (!kind) { for (const k in SM_IMG) { const I = SM_IMG[k]; I.el.onload = I.el.onerror = null; I.el.remove(); I.el.removeAttribute('src'); delete SM_IMG[k]; } smEx = null; } }
 
 /* ---- the page ---- */
 /* no tab named: the one last looked at, Eggs at first */
@@ -108,12 +108,14 @@ function smSpend() { if (smBusy || !smO || smO.k !== 'ask') return; const A = sm
 
 /* ---- to other pages and back ---- */
 /* the way back from here to the Summon page the player left (null: they did not come from it) */
-function smBack() { const i = NAV.findIndex(e => e.k === 'summon'); if (i < 0) return null; const e = NAV[i], L = NAV.slice(0, i); return () => { if (!st || !sheetWrap.hidden || !giftWrap.hidden) return; e.go(); NAV = L; }; }
+function smBack() { const reopen = (e, L) => () => { if (!st || !sheetWrap.hidden || !giftWrap.hidden) return; e.go(); NAV = L; };
+  if (sheetKind === 'shop') { const e = navHere(); return e && reopen(e, NAV.slice()); }   /* v717: something bought and opened from the shop itself */
+  let i = -1; NAV.forEach((e, n) => { if (e.k === 'summon' || e.k === 'shop') i = n; }); return i < 0 ? null : reopen(NAV[i], NAV.slice(0, i)); }
 function smManage() { if (summonTab !== 'weapons') { if (runTeam) return; openFusion(); return; } const L = NAV.slice(); openWeps(null, null); if (sheetKind === 'team' && pmO && pmO.k === 'eq') pmO.ret = L; }
 /* (the weapon window opened from here: its X comes back, 21h) */
 function smReturn(L) { pmO = null; navGo = true; try { openSummon('weapons'); } finally { navGo = false; } NAV = L; sfx.boop(); }
 /* Escape: what is open over the page, then a page back, then the page (10) */
-function smEscape() { if (sheetKind === 'summon' && smO) { smO = null; sfx.boop(); renderSummon(); return true; } if (sheetKind === 'team' && pmO && pmO.ret) { smReturn(pmO.ret); return true; } return (sheetKind === 'summon' || NAV.some(e => e.k === 'summon')) && navBack(); }
+function smEscape() { if (sheetKind === 'summon' && smO) { smO = null; sfx.boop(); renderSummon(); return true; } if (sheetKind === 'team' && pmO && pmO.ret) { smReturn(pmO.ret); return true; } if (sheetKind === 'shop' && shO) { shO = null; sfx.boop(); renderShop(); return true; } return (['summon', 'shop', 'supply'].includes(sheetKind) || NAV.some(e => ['summon', 'shop', 'wallet', 'tmenu'].includes(e.k))) && navBack(); }
 sheetEl.addEventListener('click', e => { const b = e.target.closest('[data-sm]'); if (!b || sheetKind !== 'summon' || !st || b.disabled) return; const k = b.dataset.sm; if (k === 'shut' && b.classList.contains('sm-pop') && e.target !== b) return; e.stopPropagation(); sfx.unlock(); if (smBusy) return;
   if (k === 'tab') { if (summonTab === b.dataset.t) return; summonTab = b.dataset.t; smMore = 0; sfx.boop(); renderSummon('glint'); smWarm(); const t = $(`#smT-${summonTab}`); if (t) t.focus({ preventScroll: true }); return; }
   if (k === 'spend') { smSpend(); return; }

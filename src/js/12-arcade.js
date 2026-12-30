@@ -632,7 +632,7 @@ function drawFx(c, dt) {
 let arcFont = 'sans-serif';
 function tiredToast() {
   const d = Object.keys(DRINKS).find(k => st.pantry[k]);
-  toast(d ? `${st.name} is too tired. Drink a ${DRINKS[d].name.toLowerCase()} (Feed menu or the Tower tab), or let them nap.` : `${st.name} is too tired for an adventure. Let them nap, or use Fill needs in developer tools.`, 4200);
+  toast(d ? `${st.name} is too tired. Drink a ${DRINKS[d].name.toLowerCase()} (the Tower's page, Rest), or let them nap at the cottage.` : `${st.name} is too tired for an adventure. Let them nap at the cottage.`, 4200);
 }
 async function launchArc(W, S, w, s, mode, title, sub) {
   try { if (typeof AF !== 'undefined' && AF.game && AF.game.live && AF.game.live()) AF.game.close(); } catch (e) {}   /* (AF-int) a stage opened over a forest that was not left first: it is left now, with what the party holds */

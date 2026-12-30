@@ -63,7 +63,7 @@ const fs = require('fs'), path = require('path');
     if (!c.fuse) fail('Fuse tile missing on the card with two pets');
     await page.screenshot({ path: path.join(out, 'sm-card.png') });
     await page.evaluate(() => window.__pp.closeSheet());
-    await page.click('#crystalPill'); await page.waitForTimeout(250);
+    await page.click('#crystalPlus'); await page.waitForTimeout(250);
     if ((await page.evaluate(() => window.__pp.sheetKind)) !== 'crystals') fail('crystal pill does not open the shop');
     await page.evaluate(() => window.__pp.closeSheet());
     // the map and the dungeon lobby
@@ -74,7 +74,7 @@ const fs = require('fs'), path = require('path');
     await page.evaluate(() => window.__pp.closeMap());
     // narrow and desktop
     await page.setViewportSize({ width: 320, height: 640 }); await page.waitForTimeout(500);
-    const nr = await page.evaluate(() => { const t = document.querySelector('#petName'); return { tag: t.scrollWidth <= t.clientWidth + 1, text: t.textContent, w: t.clientWidth }; });
+    const nr = await page.evaluate(() => { const t = document.querySelector('#rankName'); return { tag: t.scrollWidth <= t.clientWidth + 1, text: t.textContent, w: t.clientWidth }; });
     if (!nr.tag) fail('pet name truncated at 320px: ' + JSON.stringify(nr));
     await page.screenshot({ path: path.join(out, 'sm-room-320.png') });
     await page.setViewportSize({ width: 1100, height: 760 }); await page.waitForTimeout(500);

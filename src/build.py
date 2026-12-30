@@ -197,6 +197,12 @@ def build_web(dist):
         os.makedirs(os.path.join(dist, 'summon'), exist_ok=True)
         for n in os.listdir(qsrc):
             shutil.copy(os.path.join(qsrc, n), os.path.join(dist, 'summon', n))
+    # (v717) the shop's three pictures and its items (shop/<name>: 22d)
+    qsrc = os.path.join(os.path.dirname(HERE), 'assets', 'shop')
+    if os.path.isdir(qsrc):
+        os.makedirs(os.path.join(dist, 'shop'), exist_ok=True)
+        for n in os.listdir(qsrc):
+            shutil.copy(os.path.join(qsrc, n), os.path.join(dist, 'shop', n))
     open(os.path.join(dist, '.nojekyll'), 'w').close()
 
 if __name__ == '__main__':

@@ -1,20 +1,8 @@
 /* ---------- static icons ---------- */
-$('#coinIcon').innerHTML = ICON.coin;
-$('#pearlIcon').innerHTML = ICON.pearl;
-$('#crystalIcon').innerHTML = ICON.crystal;
-$('#streakIcon').innerHTML = ICON.cal;
-$$('.meter').forEach(m => { $('.mi', m).innerHTML = { food: ICON.bowl, joy: ICON.heart, energy: ICON.bolt, clean: ICON.drop }[m.dataset.k]; });
-$('#btnFeed .ti').innerHTML = ICON.bowl;
-$('#btnPlay .ti').innerHTML = ICON.ball;
-$('#btnMap .ti').innerHTML = ICON.planet;
 $('#mapBack .bi').innerHTML = ICON.back;
 $('#mapView .mbolt').innerHTML = ICON.bolt;
 $('#arcPauseBtn').innerHTML = ICON.pause;
-$('#btnCard .ti').innerHTML = ICON.card;
-$('#btnTeam .ti').innerHTML = ICON.team;
 $$('.paws span').forEach(s => { s.innerHTML = ICON.paw; });
-const meters = {};
-$$('.meter').forEach(el => { meters[el.dataset.k] = { el, fill: $('.bar i', el), w: -1 }; });
 
 /* ---------- top bar ---------- */
 let toastTimer = 0;
@@ -26,34 +14,11 @@ function toast(msg, ms) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { toastEl.hidden = true; hintEl.style.visibility = ''; }, ms || 2800);
 }
-function setMeter(k, v) {
-  const m = meters[k], w = Math.round(v);
-  if (m.w === w) return;
-  m.w = w; m.fill.style.width = w + '%';
-  m.el.setAttribute('aria-valuenow', String(w));
-  m.el.classList.toggle('low', v < 25);
-}
-function updateHud() {
+function updateHud() {   /* (the town's top row itself: 23d townHud) */
   if (!st) return;
-  if (typeof updateAnimaBtn === 'function') updateAnimaBtn(); if (typeof arcCrystals === 'function') arcCrystals();
-  $('#petName').textContent = st.name;
-  $('#tagStage').textContent = String(st.stage);
-  const g = st.stage >= 2 ? GEMS[STAGE_GEM[st.stage]] : null;
-  $('#tagStage').style.background = g ? g.color : '';
-  $('#coinNum').textContent = fmtNum(st.coins);
-  $('#pearlNum').textContent = fmtNum(st.pearls);
-  $('#crystalNum').textContent = fmtNum(st.crystals || 0);
-  $('#crystalPill').classList.toggle('ready', (st.crystals || 0) >= FUSION_COST || st.fusionStones > 0);
-  setMeter('food', st.food); setMeter('joy', st.joy); setMeter('energy', st.energy); setMeter('clean', st.clean);
-  const gap = dayGap(st.lastFedDay, dayKey(Date.now()));
-  $('#streakNum').textContent = String(shownStreak());
-  $('#streakPill').classList.toggle('due', gap !== 0);
-  btnFeed.classList.toggle('due', gap !== 0 && st.food < 60);
-  $('#streakPill').setAttribute('aria-label', gap === 0 ? `Fed today. ${shownStreak()} days in a row` : 'Not fed yet today');
+  if (typeof arcCrystals === 'function') arcCrystals();
+  if (typeof townHud === 'function') townHud();
   syncEvoBadge();
-  const tp = $('#tagPets'), n = st.others.length;
-  tp.hidden = !n; if (n) tp.textContent = '+' + n;
-  $('#tagBtn').setAttribute('aria-label', n ? `Open ${st.name}'s card and switch between your ${n + 1} pets` : 'Open pet card');
   if (widgetOpen) refreshWidgets();
 }
 function syncEvoBadge() {
@@ -69,11 +34,7 @@ function updateHint() { hintEl.hidden = true; }
 
 /* ---------- trays: feed, play, care ---------- */
 let trayKind = null;
-function syncDock() {
-  btnFeed.setAttribute('aria-expanded', String(trayKind === 'feed'));
-  btnPlay.setAttribute('aria-expanded', String(trayKind === 'play'));
-}
-function closeTray() { trayEl.hidden = true; trayKind = null; hubSnackHook = null; syncDock(); updateHint(); }
+function closeTray() { trayEl.hidden = true; trayKind = null; hubSnackHook = null; updateHint(); }
 function openTray(kind) {
   if (trayKind === kind) { closeTray(); return; }
   trayKind = kind;
@@ -96,7 +57,7 @@ function openTray(kind) {
   }
   trayInner.innerHTML = html;
   trayEl.hidden = false;
-  syncDock(); updateHint();
+  updateHint();
   if (kind === 'feed') bindSnackTaps();
 }
 trayInner.addEventListener('click', e => {
@@ -109,17 +70,10 @@ trayInner.addEventListener('click', e => {
     else if (typeof HubFacilities !== 'undefined') HubFacilities.care(k);   // v626 HS: bath, brush and naps happen in town (24d)
   }
 });
-const btnFeed = $('#btnFeed'), btnPlay = $('#btnPlay');
-btnFeed.addEventListener('click', () => { sfx.unlock(); if (trayKind === 'feed') { closeTray(); return; } if (typeof HubFacilities !== 'undefined') HubFacilities.openFeedTray(); else openTray('feed'); });
-btnPlay.addEventListener('click', () => { sfx.unlock(); closeTray(); if (typeof HubFacilities !== 'undefined') HubFacilities.onPlay(); });
 $('#btnMap').addEventListener('click', () => { sfx.unlock(); doneTip('map'); openMap(); });
-$('#btnCard').addEventListener('click', () => { sfx.unlock(); openCard(); });
 $('#btnTeam').addEventListener('click', () => { sfx.unlock(); openTeam(); });
-$('#tagBtn').addEventListener('click', openCard);
-$('#streakPill').addEventListener('click', openCard);
-$('#coinPill').addEventListener('click', () => { sfx.unlock(); openShop(); });   // v626 HS: (was the furniture shop)
-$('#pearlPill').addEventListener('click', () => openPearlShop(0));
-$('#crystalPill').addEventListener('click', () => openCrystalShop(0));
+$('#btnSummon').addEventListener('click', () => { sfx.unlock(); openSummon((st && st.freeTen > 0) ? 'eggs' : undefined); });
+$('#btnShop').addEventListener('click', () => { sfx.unlock(); openShop(); });
 
 /* the town (24d): while the Feed tray is open, a tapped snack goes to HubFacilities.onFeed (set by
    HubFacilities.openFeedTray, cleared when the tray closes). v626 HS: (snacks were dragged onto the room's floor) */
@@ -136,6 +90,10 @@ let sheetTimer = 0, sheetKind = null;
 let NAV = [], navGo = false, hubFrom = false;
 function navHere() { const y = sheetEl.scrollTop;
   if (sheetKind === 'team') { const u = teamUid, a = hubArea, t = pmTab, f = hubFrom, o = pmO && (pmO.k === 'eq' || pmO.k === 'edit' || pmO.k === 'an') ? Object.assign({}, pmO) : null, m = $('.pm-main', sheetEl), my = m ? m.scrollTop : 0; return { k: 'team', go() { openHub(a, u); hubFrom = f; pmTab = t; pmO = o; renderTeam(); sheetEl.scrollTop = y; const q = $('.pm-main', sheetEl); if (q) q.scrollTop = my; } }; }
+  if (sheetKind === 'shop') { const t = shTab, sh = shShort; return { k: 'shop', go() { openShop(t); shShort = sh; renderShop(); } }; }   /* v717 */
+  if (sheetKind === 'supply') return { k: 'supply', go() { openSupply(); sheetEl.scrollTop = y; } };
+  if (sheetKind === 'wallet') return { k: 'wallet', go() { openWallet(); } };
+  if (sheetKind === 'tmenu') return { k: 'tmenu', go() { openTownMenu(); } };
   if (sheetKind === 'summon') { const t = summonTab; return { k: 'summon', go() { openSummon(t); } }; }   /* v716 */
   if (sheetKind === 'weps') { const u = wpFor, f = wpFrom, s = wpSel; return { k: 'weps', go() { openWeps(u, f); wpSel = s; renderWeps(); sheetEl.scrollTop = y; } }; }
   if (sheetKind === 'wsmith') { const u = wpSmithSel; return { k: 'wsmith', go() { openSmith(u); sheetEl.scrollTop = y; } }; }
@@ -165,7 +123,7 @@ function closeSheet() {
 }
 sheetWrap.addEventListener('click', e => {
   if (e.target !== sheetWrap && e.target.closest('.sheet-close, .pm-x') && navBack()) return;   /* v710 NAV */
-  if (e.target === sheetWrap && NAV.length && NAV[NAV.length - 1].k === 'summon' && navBack()) return;   /* v716: beside a page opened from Summon: back to it */
+  if (e.target === sheetWrap && NAV.length && ['summon', 'shop', 'wallet', 'tmenu'].includes(NAV[NAV.length - 1].k) && navBack()) return;   /* v716: beside a page opened from Summon (v717: the shop, the wallet): back to it */
   if (e.target === sheetWrap || e.target.closest('[data-sheet-close]')) { closeSheet(); return; }
   const go = e.target.closest('[data-go]');
   if (go) {
@@ -211,7 +169,7 @@ sheetWrap.addEventListener('click', e => {
     else if (k === 'team-lead') teamLead(go.dataset.uid);
     else if (k === 'team-slot') { const P = teamPet(); openCards(go.dataset.slot, P.uid === st.uid ? null : P.uid, 'team'); }
     else if (k === 'team-acc') { const P = teamPet(); openAccs(go.dataset.t, P.uid === st.uid ? null : P.uid, 'team'); }
-    else if (k === 'team-feed') { if (feedPet(teamPet(), go.dataset.k)) { updateHud(); renderTeam(); } }
+    else if (k === 'team-feed') { if (feedPet(teamPet(), go.dataset.k)) { if (registerMeal()) { const x = streakReward(); if (x) setTimeout(() => toast(x, 3600), 1500); }   /* v717: (the first meal of a day counts here now: the Feed button is gone) */ updateHud(); renderTeam(); } }
     else if (k === 'team-anima') openAnimas();
     else if (k === 'team-cards') { const P = teamPet(); openCards('normal', P.uid === st.uid ? null : P.uid, 'team'); }
     else if (k === 'acc-who') { accFor = go.dataset.uid === st.uid ? null : go.dataset.uid; accSel = null; accArm = null; sfx.boop(); renderAccs(); }
@@ -238,7 +196,7 @@ sheetWrap.addEventListener('click', e => {
     else if (k === 'pocket') openPocket();
     else if (k === 'egg-pearls') startAdopt('pearls');
     else if (k === 'crystals') openCrystalShop();
-    else if (k === 'crystal-buy') { crysFrom = sheetKind === 'shop' ? 'shop' : null; confirmCrystalBuy(); }
+    else if (k === 'crystal-buy') confirmCrystalBuy();
     else if (k === 'shop') openShop(go.dataset.sec);
     else if (k === 'shop-buy') shopBuy(go.dataset.k, +go.dataset.n);
     else if (k === 'crystal-confirm') buyCrystals();
@@ -359,8 +317,8 @@ function cardSettingsHTML(noRename) {   // (noRename: the hub's Pet card has its
     <h3 class="sec">How to play</h3>
     <ul class="howto">
       <li><b>Cocopets Town</b><span>Tap anywhere and your pet walks there, or use the stick. Walk up to a door, a stall or a plot to use it.</span></li>
-      <li><b>Tap your pet</b><span>A pat. Play makes the whole party happy.</span></li>
-      <li><b>Every day</b><span>It gets hungry, tired and messy over real time. Feed it daily for streak rewards; bath, brush and naps are in Feed &amp; care.</span></li>
+      <li><b>Tap your pet</b><span>It waves back.</span></li>
+      <li><b>Every day</b><span>It gets hungry, tired and messy over real time. It rests by itself, and naps at the cottage; food for levels and bond is given in Party, Evolve.</span></li>
       <li><b>Adventure</b><span>The world map: the Tower, the rifts and the Anima gates. Rift stages, bosses and gates win the gemstones your pets need to evolve.</span></li>
       <li><b>Evolve</b><span>Build bond, find the stage's gemstone, then evolve from this card. Each evolution reshapes it at random.</span></li>
       <li><b>Tower of Oblivion</b><span>Adventure, then the Tower tab: fight monsters with your pet's own Normal, Strong and Ult abilities, level up, and beat a boss every 4th floor.</span></li>
@@ -443,7 +401,7 @@ function openPearlShop(short) {
     <p class="eyebrow">Shop</p><h2 class="title" id="sheetTitle">Get pearls</h2>
     <p class="note">${short ? `You need ${short} more pearls. ` : ''}Pearls buy mystery eggs and gift boxes. Everything else can be won by playing.</p>
     <div class="packs">${packs.map(p => `<button class="pack" type="button" data-go="pack" data-n="${p[0]}">${ICON.pearl}<b>${p[0]} pearls</b><span class="mono">${p[1]}</span></button>`).join('')}</div>
-    <div class="packs"><button class="pack" type="button" data-go="gift">${ICON.gift}<b>Gift box</b><span class="mono">${GIFT_PRICE} or ${GIFT_PEARLS} pearls</span></button></div>
+    <div class="packs"><button class="pack" type="button" data-go="gift">${shPic('box-96')}<b>Treasure box</b><span class="mono">${GIFT_PRICE} or ${GIFT_PEARLS} pearls</span></button></div>
     <p class="demo-note">Prototype: tapping a pack adds the pearls for free so you can try the shop. In the real app this opens the App Store or Google Play payment sheet. Prices are examples.</p>`);
 }
 function buyPearls(n) {

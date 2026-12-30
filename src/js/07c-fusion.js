@@ -152,21 +152,7 @@ function fuseChild(a, b, seed, pick, up, rng) {   // (v391 K: rng, the skill rol
 /* ---- the crystal shop ---- */
 // where a purchase was started: the Tower lobby's prompt goes straight back to the lobby
 let crysFrom = null;
-function openCrystalShop(short) {
-  labCtx = false; crysFrom = null;
-  openSheet('crystals', `
-    <p class="eyebrow">Shop</p><h2 class="title" id="sheetTitle">Crystals</h2>
-    <div class="egg-hero small crystal-hero">${ICON.crystal}</div>
-    <p class="note">${short ? `You need ${fmtNum(short)} more crystals. ` : ''}You have <b>${fmtNum(st.crystals || 0)}</b> crystals${st.fusionStones ? ` and <b>${st.fusionStones}</b> Fusion Stone${st.fusionStones > 1 ? 's' : ''}` : ''}. Every rift stage you clear gives <b>${CRYSTALS_PER_STAGE} crystals</b>${'' /* v480 MG: (was every Adventure stage) */} and every Tower floor <b>${CRYSTALS_PER_FLOOR}</b> (boss floors pay crystals on the first win only).</p>
-    ${crystalPacksHTML()}
-    ${checkoutNoteHTML()}
-    <h3 class="sec">Fusion Stones</h3>
-    ${stonePacksHTML()}
-    <div class="packs"><button class="pack" type="button" data-go="stone-buy"${(st.crystals || 0) < FUSION_COST ? ' aria-disabled="true"' : ''}>${ICON.fusion}<b>1 Fusion Stone</b><span class="mono">${FUSION_COST} crystals</span></button></div>
-    <p class="note"><b>Fusion Stone.</b> Fuses two of your pets into one new pet that keeps traces of both: a mix of their colours, body parts, wings and horns, with the higher stage and level of the two. Fusing frees up a space in your house.</p>
-    ${petCount() >= 2 ? `<div class="evo-actions"><button class="btn primary" type="button" data-go="fusion">${ICON.fusion}Fuse two pets</button></div>` : '<p class="note">Hatch a second pet to try fusion.</p>'}
-    <p class="note">Build a <b>Laboratory</b> in your house to fuse pets, shop and restyle your pet all in one place.</p>`);
-}
+function openCrystalShop(short) { labCtx = false; crysFrom = null; openShop('crystals', short || 0); }   /* v717: the shop's Crystals tab (22d) */
 /* v460 META: the old one-tap "test purchase" that added 5,000 crystals for nothing is gone: crystal packs go through the
    checkout (07h), which in this build is not set up (or, for developers, the labelled mock). These two keep their names
    for the screens that still call them (the Tower's "Get crystals", the crystal pill) */
@@ -177,7 +163,7 @@ function buyFusionStone() {
   st.crystals -= FUSION_COST; st.fusionStones = (st.fusionStones || 0) + 1;
   updateHud(); saveSoon(); sfx.sparkle();
   toast(`Fusion Stone added. You have ${st.fusionStones}.`);
-  if (sheetKind === 'shop') openShop(); else if (sheetKind === 'pocket') openPocket(); else if (labCtx) openLaboratory('shop'); else if (petCount() >= 2) openFusion(); else openCrystalShop();
+  if (sheetKind === 'shop') renderShop(); else if (sheetKind === 'pocket') openPocket(); else if (labCtx) openLaboratory('shop'); else if (petCount() >= 2) openFusion(); else openCrystalShop();
 }
 
 /* ---- picking two pets and previewing their child ---- */
