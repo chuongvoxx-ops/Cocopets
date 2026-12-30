@@ -686,14 +686,14 @@ BAS.gl = BAS.gl || {};   // v478 BE: the GPU files' hooks (20zt3/20zt3b/20zt5/..
   };
 
   /* ======================= the rift ======================= */
-  const SEALING = { fall: 'THE WITNESS IS BURIED', sub: 'The eye in the wall closes for good; the calcified gardens take back their colour and the stone banners crumble to dust', sigil: 'THE VEIL SIGIL', name: 'The Basilica of the Veiled Eye', color: RED_HI };
+  const SEALING = { fall: 'THE WITNESS IS BURIED', sub: 'The eye in the wall closes for good; the calcified gardens take back their colour and the stone banners crumble to dust', sigil: 'THE VEIL SIGIL', name: 'The Basilica of the Unveiled Eye', color: RED_HI };
   const ST = (typeof BAS_STAGES !== 'undefined' && BAS_STAGES) || {};
   const placeholder = (name, goal) => ({ name, goal, how: goal, layout: ['##########', '#........#', '#...E....#', '#........#', '#...S....#', '##########'], legend: { E: {} }, make(X, self, H) { const e = X.M.marks.E[0]; self.done = true; H.setExit(e.x, e.y, 'The way on'); return {}; } });
   const Rf = defRift({
     ease: 0.55, monEase: 0.5822, monHpK: 0.9334, miniDmg: 1.182,   // v478: 25% harder than Rift 08, the Hollow Moon (the user): each foe's health and blows 1.25x the Moon's at the same place (measured from riftDef: monsters 524 hp / 8.35 a blow vs the Moon's 419 / 6.68; minis miniHp 0.673 (hpMul x miniHp 35.8 vs 28.6) and blows 1.25x; the bosses through their own hpK / dmgK (20zv/20zw/20zx), stage for stage against Tsukimochi, Selenarch and Ylthmora). Before: monEase 0.35, miniHp 0.294, miniDmg 0.7. The crowds (monCount, liveCap, typeShare) as they were
     liveCap: 60, monCount: 0.65,   // (the fight floors' packs 35% thinner: the user found the crowds too much)
     typeShare: { witnessscarab: 0.11 },   // (the gaze scarabs: half the share they had, about 23%, and never more than three to a pack)   // (at most sixty monsters on the field at once, for phones; the rest wait unseen and walk in as the field thins)
-    id: 'basilica', n: 9, name: 'The Basilica of the Veiled Eye', lvl: 85, sigil: 'Veil', biome: 'cloister', aff: ['earth', 'dark'], region: 'the petrified sanctuary',
+    id: 'basilica', n: 9, name: 'The Basilica of the Unveiled Eye', lvl: 85, sigil: 'Veil', biome: 'cloister', aff: ['earth', 'dark'], region: 'the petrified sanctuary',
     blurb: 'A mountain monastery fused with a sightless stone organism. Its red eyes turn you to calcite where they look; cross in the shadows of the stone screens, contain the witnesses, and bury the eye in the wall.', gate: { anima: 'libra', name: 'The Suspended Garden' },
     mons: ['calciteleech', 'witnessscarab', 'brokensentinel'], sealing: SEALING,
     stages: riftSections([

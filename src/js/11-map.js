@@ -17,12 +17,8 @@ function closeMap() {
   lastStatAt = Date.now(); updateHud();
 }
 /* the card over the map (a world-map place): closed, and its place no longer marked */
-function closeMapCard() {
-  mapCard.hidden = true;
-  if (typeof WV !== 'undefined') WV.sel = null;
-  $$('.wm-spot.sel,.wm-spot.pair', mapInner).forEach(x => x.classList.remove('sel', 'pair'));
-}
-$('#mapBack').addEventListener('click', () => { sfx.unlock(); closeMap(); });
+function closeMapCard() { mapCard.hidden = true; }
+$('#mapBack').addEventListener('click', () => { sfx.unlock(); if (mapTab === 'world' && typeof GAIA !== 'undefined' && GAIA.S.idx) { GAIA.back(); return; } closeMap(); });
 
 /* ---------- evolution gemstones: rift stages, bosses and Anima gates ----------
    Measured against what the arcade stages paid (one gem for each clear of a world's last stage: about 6 to 10 an hour in

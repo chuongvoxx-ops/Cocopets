@@ -9,7 +9,7 @@ var MEM = (() => {
   const inStage = () => { try { return !!(arc.open && arc.game && arc.game._dbg); } catch (e) { return false; } };
   function letGo() { if (!on()) return 0; let n = 0;
     try { if (typeof HubLand !== 'undefined' && HubLand.letGo && !(typeof hubActive === 'function' && hubActive() && !mapOpen && !arc.open)) { n += HubLand.letGo(); if (typeof hub !== 'undefined' && hub) hub.warm = 0; } } catch (e) {}
-    try { if (typeof WorldMap !== 'undefined' && WorldMap.letGo && !(mapOpen && !arc.open)) n += WorldMap.letGo(); } catch (e) {}
+    try { if (typeof GAIA !== 'undefined' && !(mapOpen && !arc.open)) n += GAIA.letGo(); } catch (e) {}
     S.last += n; S.n++; return n; }
   /* twice: as the stage is made, and once it is there (by then the map and the town are closed for certain) */
   try { const G = typeof GAMES !== 'undefined' && GAMES.dungeon; if (G && G.create && !G.__mem) { const c0 = G.create; G.__mem = 1; G.create = function () { S.last = 0; letGo(); const g = c0.apply(this, arguments); setTimeout(() => { if (inStage()) letGo(); }, 1500); return g; }; } } catch (e) {}
