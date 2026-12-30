@@ -100,46 +100,17 @@ function renderWeps() {
     <div class="evo-actions">${wpFrom === 'team' ? `<button class="btn" type="button" data-go="team" data-uid="${P.uid}">${ICON.back}Back to the team</button>` : ''}<button class="btn" type="button" data-wp="summon">${ICON.sparkle}Weapon Summon</button></div>`);
   if (sel && sel.nw) { sel.nw = 0; saveSoon(); }
 }
-/* ---------------- the Weapon Summon (a tab of the summon sheet, 22-gift) ---------------- */
-function wepPityHTML() {
-  const n = st.wpity || 0, left = Math.max(0, PITY_N - n);
-  return `<div class="pity${left ? '' : ' ready'}"><div class="pity-top"><b>${left ? 'Six-star weapon guarantee' : 'Six-star weapon guaranteed!'}</b><span class="mono">${Math.min(n, PITY_N)}/${PITY_N}</span></div>
-    <div class="pity-bar" role="progressbar" aria-label="10-weapon summons toward a guaranteed six-star" aria-valuemin="0" aria-valuemax="${PITY_N}" aria-valuenow="${Math.min(n, PITY_N)}"><i style="width:${Math.min(100, n / PITY_N * 100)}%"></i></div>
-    <small>${left ? `${left} more 10-weapon summon${left === 1 ? '' : 's'} without a ${starsHTML(6)} and the one after brings a six-star weapon for certain.` : `Your next 10-weapon summon brings a ${starsHTML(6)} six-star weapon for certain.`} Separate from the eggs' guarantee.</small></div>`;
-}
-function wepOddsHTML() {
-  const R = WEP_CFG.rates.summon, per = s => { const n = WEP_DEFS.filter(d => d.s === s).length; return Math.round(R[s - 3] / n * 1000) / 1000; };
-  return `<details class="odds"><summary>Weapon rates and the full pool</summary>
-    <table><thead><tr><th>Weapon</th><th>Chance per pull</th><th>Each item</th></tr></thead><tbody>${[3, 4, 5, 6].map(s => `<tr${s === 6 ? ' class="odds-gold"' : ''}><td>${starsHTML(s)} ${WEP_STAR_NAME[s]}</td><td>${R[s - 3]}%</td><td>${per(s)}%</td></tr>`).join('')}</tbody></table>
-    <p>Every pull is one weapon: first its stars, then one of the six families at random, then one of that family's weapons of those stars, then a mark (Edge, Crown, Hunt or Titan, a quarter each). No rate-up, no rerolls, duplicates kept as separate weapons. After ${PITY_N} 10-weapon summons in a row with no six-star, the next 10-weapon summon always holds one; single pulls don't count toward it. <b>Six-star weapons come only from this summon.</b> Main bosses drop a weapon 1 time in 5 and every cleared dungeon gives one more (55% ★3, 35% ★4, 10% ★5).</p>
-    ${WEP_FAM_ORDER.map(f => `<p class="wp-pool"><b>${esc(WEP_FAM[f].many)}</b>: ${WEP_DEFS.filter(d => d.f === f).map(d => `${d.s}★ ${esc(d.name)}`).join(' · ')}</p>`).join('')}</details>`;
-}
-function summonTabsHTML() { return `<div class="hub-tabs wp-sumtabs" role="tablist" aria-label="Summon"><button class="hub-tab" role="tab" type="button" data-wp="sumtab" data-t="eggs" aria-selected="${summonTab === 'eggs'}">${ICON.egg}Eggs</button><button class="hub-tab" role="tab" type="button" data-wp="sumtab" data-t="weapons" aria-selected="${summonTab === 'weapons'}">${ICON.sword}Weapons</button></div>`; }
+/* ---------------- the Weapon Summon: the page is 22c-summon.js (v716); here its reveal ---------------- */
 function wepSummonSVG() { const D = WEP_DEFS.filter(d => d.s === 6); return `<div class="wp-hero">${[D[1], D[4], D[9], D[2]].map((d, i) => `<span class="wp-hero-i i${i}">${wepArtHTML(d, 84)}</span>`).join('')}<span class="wp-orbit"></span></div>`; }
-function openWepSummon() {
-  const cr = st.crystals || 0, room = wepRoom(), P = WEP_CFG.price, hist = (st.wpHist || []).slice(-12).reverse();
-  openSheet('summon', `<p class="eyebrow">Summon</p><h2 class="title" id="sheetTitle">Weapon summon</h2>${summonTabsHTML()}
-    <div class="gift-hero wp-gh">${wepSummonSVG()}</div>
-    <p class="note">Spend crystals on weapons for your pets: six families, sixty weapons, from three to six stars. You have <b>${fmtNum(cr)}</b> crystals and room for <b>${room}</b> more weapon${room === 1 ? '' : 's'}.</p>
-    <div class="packs egg-buy">
-      <button class="pack" type="button" data-wp="wsum" data-n="10"${cr < P.ten || room < P.n ? ' aria-disabled="true"' : ''}>${ICON.sword}<b>10 weapons</b><span class="mono">${fmtNum(P.ten)} crystals</span></button>
-      <button class="pack" type="button" data-wp="wsum" data-n="1"${cr < P.one || room < 1 ? ' aria-disabled="true"' : ''}>${ICON.sword}<b>1 weapon</b><span class="mono">${P.one} crystals</span></button>
-    </div>
-    ${wepPityHTML()}
-    ${room < P.n ? `<p class="note"><b>The bag is nearly full.</b> Salvage weapons you don't need to make room (a 10-weapon summon needs ${P.n} free places).</p>` : ''}
-    <div class="evo-actions"><button class="btn" type="button" data-go="crystals">${ICON.crystal}Get crystals</button><button class="btn" type="button" data-wp="bag">${ICON.sword}Your weapons</button></div>
-    ${hist.length ? `<details class="odds"><summary>Your recent pulls</summary><p class="wp-pool">${hist.map(h => { const d = WEP_BY_ID[h.d]; return `${d.s}★ ${esc(d.name)} (${esc(WEP_MARKS[h.m].name)})`; }).join(' · ')}</p></details>` : ''}
-    ${wepOddsHTML()}`);
-}
 function doWepSummon(n) {
-  if (!st) return; const P = WEP_CFG.price;
-  if (wepRoom() < (n >= P.n ? P.n : 1)) { toast(`The weapon bag needs ${n >= P.n ? P.n : 1} free place${n > 1 ? 's' : ''}: salvage some first.`, 3200); sfx.wrong(); return; }
-  if ((st.crystals || 0) < (n >= P.n ? P.ten : P.one)) { openCrystalShop((n >= P.n ? P.ten : P.one) - (st.crystals || 0)); return; }
-  const tx = 'w' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); if (wpTx === tx) return; wpTx = tx;
-  const r = wepSummon(n, tx); if (!r.ok) { sfx.wrong(); toast(r.why === 'room' ? 'The weapon bag is full.' : 'Not enough crystals.', 2600); return; }
-  closeSheet(); saveLocalNow(); updateHud();
-  const items = r.list.map(w => ({ kind: 'weapon', w, stars: wepDef(w).s }));
-  playGiftCeremony(items, { mode: 'summon', title: n > 1 ? 'Tap the orbits!' : 'Tap the orbit!', sub: r.sure ? `${n} weapons · a ★6 weapon is guaranteed!` : `${n} weapon${n > 1 ? 's' : ''} · 50% ★3 · 35% ★4 · 10% ★5 · 5% ★6`, box: wepSummonSVG() });
+  if (!st) return { ok: false, why: 'state' };
+  const tx = 'w' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); if (wpTx === tx) return { ok: false, why: 'busy' }; wpTx = tx;
+  const r = wepSummon(n, tx); if (!r.ok) return r;
+  if (sheetKind && sheetKind !== 'summon') closeSheet(); saveLocalNow(); updateHud();   /* (the Summon page stays under the reveal) */
+  /* (v716: a six-star hit's three come one after another in the list: shown together, as one wide tile, after the others) */
+  const items = [], jack = []; for (let i = 0; i < r.list.length; i++) { const w = r.list[i], it = { kind: 'weapon', w, stars: wepDef(w).s }; if (it.stars < 6) { items.push(it); continue; } for (let k = 0; k < WEP_CFG.jackpot && r.list[i + k]; k++) jack.push({ kind: 'weapon', w: r.list[i + k], stars: 6, jack: k ? 'b' : 'a', owed: !(st.weps || []).includes(r.list[i + k]) }); i += WEP_CFG.jackpot - 1; } items.push(...jack);
+  playGiftCeremony(items, { mode: 'summon', title: n > 1 ? 'Tap the orbits!' : 'Tap the orbit!', sub: r.sure ? `${n} weapons · a ★6 jackpot is guaranteed!` : `${n} weapon${n > 1 ? 's' : ''}`, box: wepSummonSVG() });
+  return r;
 }
 /* the reveal's tile for a weapon (22-gift giftTile) */
 function wepGiftTile(it) { const d = wepDef(it.w); return { r: PET_STAR_R[d.s], html: `<span class="gw-item gw-wep s${d.s}">${wepArtHTML(d, 96)}${starsHTML(d.s)}<b>${esc(WEP_MARKS[it.w.m].name)}</b></span>`, sub: `${d.name} · ${d.tn}` }; }
@@ -257,9 +228,7 @@ function wepClick(b) {
   if (k === 'off') { wepEquip(P, null); sfx.boop(); saveLocalNow(); renderWeps(); return; }
   if (k === 'lock') { const w = (st.weps || []).find(x => x.u === b.dataset.u); if (w) { wepLock(w.u, !w.lk); sfx.boop(); saveLocalNow(); } renderWeps(); return; }
   if (k === 'scrap') { const w = (st.weps || []).find(x => x.u === b.dataset.u); if (!w || w.lk || wepOwner(w.u)) { sfx.wrong(); return; } if (wpArm !== w.u) { wpArm = w.u; sfx.boop(); renderWeps(); return; } const r = wepSalvage(w.u); wpArm = null; if (r.ok) { sfx.coin(); toast(`Salvaged for ${fmtNum(r.coins)} coins`, 2000); wpSel = null; saveLocalNow(); updateHud(); } renderWeps(); return; }
-  if (k === 'summon') { summonTab = 'weapons'; openWepSummon(); return; }
-  if (k === 'sumtab') { summonTab = b.dataset.t; sfx.boop(); if (summonTab === 'weapons') openWepSummon(); else openSummon(); return; }
-  if (k === 'wsum') { doWepSummon(+b.dataset.n); return; }
+  if (k === 'summon') { if (sheetKind === 'team' && pmO && pmO.ret) smReturn(pmO.ret); else openSummon('weapons'); return; }
   if (k === 'smith') { openSmith(b.dataset.u); return; }
   if (k === 'spick') { wpSmithSel = b.dataset.u; sfx.boop(); renderSmith(); return; }
   if (k === 'up') { wepDoUpgrade(b.dataset.u); return; }

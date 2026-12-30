@@ -279,7 +279,7 @@ function fusePets() {
   if (ia === ib || !fusePetAt(ia) || !fusePetAt(ib)) return;
   const a = ia < 0 ? packPet() : st.others[ia], b = ib < 0 ? packPet() : st.others[ib];
   const child = fuseChild(a, b, fuseSel.seed, fuseSel.pick, fuseCanRise(a, b) && Math.random() < fuseUpChance(starsOf(a.rarity), 2), Math.random), cf = child.forms[child.forms.length - 1];   // (v391 K: the skill roll, if chosen, is made now)
-  fusing = true; closeSheet();
+  fusing = true; evoBack = smBack(); closeSheet();
   // v460 META: one atomic step, saved before the cinematic: the stone spent, the parents gone, the child in (the
   // cinematic only shows it, so closing the app mid-way can neither lose the stone without the child nor keep both)
   const keep = st.others.filter((p, i) => i !== ia && i !== ib);
@@ -377,7 +377,7 @@ function fuseAll(gi, go) {
   child.skills = fuseSkillsFor(list, child, { strong: fuseAllSel.strong, ult: fuseAllSel.ult }, Math.random);   // v391 K: the chosen (or rolled) Strong and Ult
   const gold0 = list.some(p => starsOf(p.rarity) >= 6);
   const shown = list.map(p => (p === st ? packPet() : p));   // (the cinematic's picture of the parents, taken before the lead becomes the child)
-  fusing = true; closeSheet();
+  fusing = true; evoBack = smBack(); closeSheet();
   // v460 META: one atomic step, saved before the cinematic: the stones spent, every merged pet gone, the child in. The
   // parents leave; the child takes the lead pet's place if the lead was merged, else joins the others
   st.fusionStones -= need;

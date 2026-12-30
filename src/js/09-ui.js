@@ -136,6 +136,7 @@ let sheetTimer = 0, sheetKind = null;
 let NAV = [], navGo = false, hubFrom = false;
 function navHere() { const y = sheetEl.scrollTop;
   if (sheetKind === 'team') { const u = teamUid, a = hubArea, t = pmTab, f = hubFrom, o = pmO && (pmO.k === 'eq' || pmO.k === 'edit' || pmO.k === 'an') ? Object.assign({}, pmO) : null, m = $('.pm-main', sheetEl), my = m ? m.scrollTop : 0; return { k: 'team', go() { openHub(a, u); hubFrom = f; pmTab = t; pmO = o; renderTeam(); sheetEl.scrollTop = y; const q = $('.pm-main', sheetEl); if (q) q.scrollTop = my; } }; }
+  if (sheetKind === 'summon') { const t = summonTab; return { k: 'summon', go() { openSummon(t); } }; }   /* v716 */
   if (sheetKind === 'weps') { const u = wpFor, f = wpFrom, s = wpSel; return { k: 'weps', go() { openWeps(u, f); wpSel = s; renderWeps(); sheetEl.scrollTop = y; } }; }
   if (sheetKind === 'wsmith') { const u = wpSmithSel; return { k: 'wsmith', go() { openSmith(u); sheetEl.scrollTop = y; } }; }
   if (sheetKind === 'accs') { const t = accTab, u = accFor, f = accFrom, s = accSel; return { k: 'accs', go() { openAccs(t, u, f); accSel = s; renderAccs(); sheetEl.scrollTop = y; } }; }
@@ -147,7 +148,7 @@ function navBack() { if (sheetKind === 'team' && hubArea === 'team') return fals
   const e = NAV.pop(); if (!e) return false; navGo = true; sfx.boop(); try { e.go(); } catch (x) { console.error(x); NAV = []; navGo = false; return false; } navGo = false; return true; }
 function openSheet(kind, html) {
   closeTray(); navNote(kind);
-  sheetKind = kind; if (typeof pmOff === 'function') { pmOff(); pmDress(kind); }   /* v689 PM: (the Party screen's full-screen dress comes off) */
+  sheetKind = kind; if (typeof pmOff === 'function') { pmOff(); pmDress(kind); smOff(kind); }   /* v689 PM: (the Party screen's full-screen dress comes off) */
   sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>${html}`;
   sheetWrap.hidden = false;
   sheetEl.scrollTop = 0;
@@ -156,7 +157,7 @@ function openSheet(kind, html) {
   setTimeout(() => { try { $('[data-sheet-close]', sheetEl).focus({ preventScroll: true }); } catch (e) {} }, 50);
 }
 function closeSheet() {
-  sheetWrap.hidden = true; sheetKind = null; NAV = []; hubFrom = false; if (typeof pmOff === 'function') { pmOff(); pmDress(''); }
+  sheetWrap.hidden = true; sheetKind = null; NAV = []; hubFrom = false; if (typeof pmOff === 'function') { pmOff(); pmDress(''); smOff(''); }
   clearInterval(sheetTimer); disarmReset(); updateHint();
   if (typeof tsSleep === 'function') tsSleep();   // (the Team sheet's live stage stops and lets its pictures go, 21d)
   // (a sheet opened from a run's Team button: once no sheet follows it, the run carries on)
@@ -164,6 +165,7 @@ function closeSheet() {
 }
 sheetWrap.addEventListener('click', e => {
   if (e.target !== sheetWrap && e.target.closest('.sheet-close, .pm-x') && navBack()) return;   /* v710 NAV */
+  if (e.target === sheetWrap && NAV.length && NAV[NAV.length - 1].k === 'summon' && navBack()) return;   /* v716: beside a page opened from Summon: back to it */
   if (e.target === sheetWrap || e.target.closest('[data-sheet-close]')) { closeSheet(); return; }
   const go = e.target.closest('[data-go]');
   if (go) {
@@ -232,10 +234,8 @@ sheetWrap.addEventListener('click', e => {
     else if (k === 'egg') openEggShop();
     else if (k === 'egg-buy') confirmEggBuy();
     else if (k === 'egg-confirm') startAdopt('buy');
-    else if (k === 'summon') openSummon();
+    else if (k === 'summon') openSummon('eggs');
     else if (k === 'pocket') openPocket();
-    else if (k === 'summon-10') doSummon(SUMMON_N);
-    else if (k === 'summon-1') doSummon(1);
     else if (k === 'egg-pearls') startAdopt('pearls');
     else if (k === 'crystals') openCrystalShop();
     else if (k === 'crystal-buy') { crysFrom = sheetKind === 'shop' ? 'shop' : null; confirmCrystalBuy(); }
@@ -498,11 +498,13 @@ function evolve(next, free, P) {
     devPreview = null;
   }, 3600);
 }
+let evoBack = null;
 $('#evoDone').addEventListener('click', () => {
   $('#evoWrap').hidden = true; evolving = false;
   const other = evoFrom; evoFrom = null;
   if (!other && st.stage === 5) toast('New: wings! Happy pets float now and then.');
   if (sheetKind === 'team') renderTeam();
+  { const f = evoBack; evoBack = null; if (f) f(); }   /* v716: a fusion begun from the Summon page: back to it */
   if (devReopen) { devReopen = false; setTimeout(openDev, 400); }
 });
 

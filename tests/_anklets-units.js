@@ -142,8 +142,8 @@ const path = require('path');
     { let n = 0; const famN = {}; W.RNG.f = null; let x = 0.12345; const Rn = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
       for (let i = 0; i < 60000; i++) { const d = W.pick(3 + (i % 4), Rn); famN[d.f] = (famN[d.f] || 0) + 1; }
       const sh = Object.values(famN).map(v => v / 60000); ok('family uniform 1/6 (6 families)', Object.keys(famN).length === 6 && sh.every(v => Math.abs(v - 1 / 6) < 0.012), famN); }
-    ok('summon 6★ share covers twelve six-stars: Asteria and Nezha each 1/240 a pull before pity', Math.abs(C.rates.summon[3] / 100 / 6 / 2 - 1 / 240) < 1e-12);
-    ok('summon base rates are the live ones (50/35/10/5); the brief’s 45/35/15/5 kept as ratesKit', C.rates.summon.join() === '50,35,10,5' && C.ratesKit.summon.join() === '45,35,15,5');
+    ok('summon 6★ share covers twelve six-stars: Asteria and Nezha each 1/120 a pull before pity', Math.abs(C.rates.summon[3] / 100 / 6 / 2 - 1 / 120) < 1e-12);
+    ok('summon base rates are the live ones (45/35/10/10, v716); the brief’s 45/35/15/5 kept as ratesKit', C.rates.summon.join() === '45,35,10,10' && C.ratesKit.summon.join() === '45,35,15,5');
     { let six = 0, an = 0; for (let i = 0; i < 4000; i++) { const w = W.drop(i % 2 ? 'boss' : 'clear'); if (W.BY_ID[w.d].s === 6) six++; if (W.BY_ID[w.d].f === 'an') an++; } ok('boss and clear drops never 6★; Anklets drop (~1/6)', six === 0 && an > 450 && an < 900, [six, an]); }
     { st.crystals = 50000; st.wpity = C.price.n ? 0 : 0; st.weps = []; const r = W.summon(10, 'akTx'); ok('a ten-pull works with six families', r.ok && r.list.length === 10); }
     { // equip on any pet, save and reload keep it, upgrade +0..+10 on the live curve

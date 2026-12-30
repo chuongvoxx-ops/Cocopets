@@ -262,7 +262,7 @@ const HubFacilities = (() => {
   function go(k) {
     const run = fn => { closeIt(); overlay(fn); };
     switch (k) {
-      case 'summon': run(() => call(() => openSummon())); break;
+      case 'summon': run(() => call(() => openSummon('eggs'))); break;
       case 'crystals': run(() => call(() => openCrystalShop())); break;
       case 'pearls': run(() => call(() => openPearlShop())); break;
       case 'gift': run(() => call(() => openGiftShop())); break;

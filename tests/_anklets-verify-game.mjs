@@ -45,7 +45,7 @@ check('the game\'s Anklets type matches the kit\'s (steps, factors, caps, times,
 check('the ten definitions are the kit\'s, verbatim (ids, stars, names, models, traits, effects, signature effects)', () => same(G.weapons, add.weapons));
 check('60 weapons, six families, 2/3/3/2 each', () => { same(G.n, 60); same(Object.keys(G.fams).length, 6); for (const f in G.fams) same(G.fams[f], [2, 3, 3, 2]); });
 check('6★ summon-only: drop tables hold no 6★', () => { same(G.rates.boss[3], 0); same(G.rates.clear[3], 0); same(G.rates.boss.slice(0, 3), [55, 35, 10]); });
-check('one 6★ Anklet per ordinary pull: 5% / 6 families / 2 = 1/240', () => same(G.rates.summon[3] / 100 / 6 / 2, 1 / 240));
+check('one 6★ Anklet per ordinary pull: 10% / 6 families / 2 = 1/120', () => same(G.rates.summon[3] / 100 / 6 / 2, 1 / 120));
 check('ten atlas cells packed from the kit\'s frames', () => same(G.cells.slice().sort(), Object.keys(atlas.frames).sort()));
 check('baseline 55, 60, 65, 70, 140, 160, 190, 300 measured on the runtime', () => same(G.base, [55, 60, 65, 70, 140, 160, 190, 300]));
 check('sum 1040; +800 native x 1.2 = 2208 (the kit\'s arithmetic on the measured numbers)', () => { const s = G.base.reduce((a, b) => a + b, 0); same(s, 1040); same((s + 800) * 1.2, 2208); });

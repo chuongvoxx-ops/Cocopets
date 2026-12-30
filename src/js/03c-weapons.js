@@ -28,9 +28,10 @@ const WEP_CFG = {
   scrap: { 3: 60, 4: 150, 5: 400, 6: 1000 },   // coins for salvaging (plus half the coins spent upgrading it)
   /* (v604 AK) the Anklets brief asks to "keep" 45/35/15/5; the live summon has been 50/35/10/5 since the user's own v562 request, and
      the kit says live definitions win: kept as it is (ratesKit holds the brief's numbers: set rates.summon to it to try them). Either
-     way the 5% six-star share covers all twelve six-stars: each 1/240 a pull before pity */
+     way the six-star share covers all twelve six-stars alike */
+  jackpot: 3,          // (v716, the user: "3x 6 stars weapons will be received if player hit the 6 star weapons jackpot") every six-star hit, lucky or guaranteed, brings this many different six-stars
   ratesKit: { summon: [45, 35, 15, 5] },
-  rates: { summon: [50, 35, 10, 5],   // (v562 WP, the user: 10% five-star, 5% six-star)
+  rates: { summon: [45, 35, 10, 10],   // (v716, the user: "Rate to hit the 6 star is 10 percent not 5 percent": the five points come from the three-stars; v562 had 50/35/10/5)
            boss: [55, 35, 10, 0], clear: [55, 35, 10, 0] },
   bossChance: 0.2,
   price: { ten: 1000, one: 120, n: 10 },   // the egg summon's prices (22-gift SUMMON_COST / SUMMON_ONE)
@@ -337,7 +338,10 @@ function wepSummonRoll(n, R) {
   R = R || wepR; const ten = n >= WEP_CFG.price.n, rolls = [];
   for (let i = 0; i < n; i++) rolls.push(wepRollStars('summon', R));
   const P = tenPity(rolls, ten, st.wpity || 0, R);
-  return { list: P.rolls.map(s => wepNew(wepPick(s, R), 'summon', R)), counter: P.counter, sure: P.sure };
+  const list = []; let hits = 0;
+  P.rolls.forEach(s => { const d = wepPick(s, R); list.push(wepNew(d, 'summon', R)); if (s < 6) return; hits++;
+    const used = [d.id]; for (let i = 1; i < WEP_CFG.jackpot; i++) { const L = WEP_DEFS.filter(x => x.s === 6 && !used.includes(x.id)), e = L[Math.min(L.length - 1, Math.floor(R() * L.length))]; used.push(e.id); list.push(wepNew(e, 'summon', R)); } });   // (the bonus never rolls again; what the bag has no room for waits, wepBank)
+  return { list, counter: P.counter, sure: P.sure, hits };
 }
 function wepSummon(n, tx) {
   if (!st) return { ok: false, why: 'state' };
@@ -352,7 +356,7 @@ function wepSummon(n, tx) {
   st.wpLast = { tx: tx || ('t' + Date.now().toString(36)), u: r.list.map(w => w.u), sure: r.sure ? 1 : 0 };
   st.wpHist = (Array.isArray(st.wpHist) ? st.wpHist : []).concat(r.list.map(w => ({ d: w.d, m: w.m, at: w.at }))).slice(-100);
   st.wpPulls = (st.wpPulls || 0) + n;
-  return { ok: true, list: r.list, sure: r.sure, cost };
+  return { ok: true, list: r.list, sure: r.sure, hits: r.hits, cost };
 }
 /* ---- drops: a main boss's 20% check, a whole dungeon's guaranteed one. Never a six-star (their tables hold none) ---- */
 function wepDrop(src, R) { R = R || wepR; const s = wepRollStars(src, R); return wepNew(wepPick(Math.min(5, s), R), src, R); }

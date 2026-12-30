@@ -1,4 +1,4 @@
-// v460 META: six-star twins. Seeded and boundary checks of the one 25% twin check, a large simulated sample, the
+// v460 META: six-star twins. Seeded and boundary checks of the one 50% twin check, a large simulated sample, the
 // first-roll guarantee with its exact message (once), multi-roll order, the mystery-egg path, fusion leaving the
 // guarantee alone, the save migration, and save/reload. usage: HTML=test-meta.html node tests/_meta-twins.js [shotsDir]
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
@@ -19,8 +19,8 @@ const HTML = process.env.HTML || 'test.html', SHOTS = process.argv[2] || null;
     const at = v => () => v;
     out.first = M.twinResolve([3, 4, 6, 5, 6, 6], false, at(0.99)).list.map(r => [r.stars, r.twin, r.sure]);
     out.used = M.twinResolve([6, 6], true, at(0.99)).list.map(r => r.twin);
-    out.below = M.twinResolve([6], true, at(0.2499999)).list[0].twin;
-    out.edge = M.twinResolve([6], true, at(0.25)).list[0].twin;
+    out.below = M.twinResolve([6], true, at(0.4999999)).list[0].twin;
+    out.edge = M.twinResolve([6], true, at(0.5)).list[0].twin;
     out.zero = M.twinResolve([6], true, at(0)).list[0].twin;
     out.low = M.twinResolve([3, 4, 5], false, at(0)).list.map(r => r.twin);   // (never a twin below 6★, and the guarantee stays)
     out.lowUsed = M.twinResolve([3, 4, 5], false, at(0)).used;
@@ -37,12 +37,12 @@ const HTML = process.env.HTML || 'test.html', SHOTS = process.argv[2] || null;
   });
   ok(JSON.stringify(pure.first) === JSON.stringify([[3, false, false], [4, false, false], [6, true, true], [5, false, false], [6, false, false], [6, false, false]]), 'first 6★ in a multi-roll takes the guarantee, in order; later ones roll (0.99: no twin)', pure.first);
   ok(pure.used.every(t => !t), 'guarantee used: 0.99 gives no twins', pure.used);
-  ok(pure.below === true && pure.edge === false && pure.zero === true, 'boundary: R < 0.25 twins, R = 0.25 does not', [pure.below, pure.edge, pure.zero]);
+  ok(pure.below === true && pure.edge === false && pure.zero === true, 'boundary: R < 0.5 twins, R = 0.5 does not', [pure.below, pure.edge, pure.zero]);
   ok(pure.low.every(t => !t) && pure.lowUsed === false, 'no twin below 6★, and lower rolls never spend the guarantee');
   ok(pure.draws === 2, 'one twin check per later 6★ (none for the guaranteed one or lower rolls)', pure.draws);
-  ok(Math.abs(pure.rate - 0.25) < 0.004, `large sample: ${(pure.rate * 100).toFixed(2)}% twins over ${pure.N} later 6★ rolls`, pure.rate);
+  ok(Math.abs(pure.rate - 0.5) < 0.004, `large sample: ${(pure.rate * 100).toFixed(2)}% twins over ${pure.N} later 6★ rolls`, pure.rate);
   ok(Math.abs(pure.six - 0.01) < 0.0008, `base 6★ rate unchanged: ${(pure.six * 100).toFixed(3)}%`, pure.six);
-  ok(pure.msg === 'congrats, sometimes there’s a twins and this can happen' && pure.chance === 0.25, 'the exact message and 25%');
+  ok(pure.msg === 'congrats, sometimes there’s a twins and this can happen' && pure.chance === 0.5, 'the exact message and 50%');
 
   // 2. in the game: a fresh account, the first 6★ single summon is twins, with the message, both 6★, separate ids
   await page.evaluate(() => { const P = window.__pp; P.quickStart('Twinner'); P.st.crystals = 100000; P.st.dev6 = true; P.closeSheet(); });
@@ -57,12 +57,12 @@ const HTML = process.env.HTML || 'test.html', SHOTS = process.argv[2] || null;
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'twins-reveal-dpr1.png') });
   await page.click('[data-gw="done"]'); await page.waitForTimeout(300);
 
-  // 3. later 6★ rolls: 25% check; the message never again
-  const g2 = await page.evaluate(() => { const P = window.__pp, n0 = P.st.others.length; P.meta.TWIN_RNG.f = () => 0.3; P.doSummon(1); return { add: P.st.others.length - n0 }; });
+  // 3. later 6★ rolls: 50% check; the message never again
+  const g2 = await page.evaluate(() => { const P = window.__pp, n0 = P.st.others.length; P.meta.TWIN_RNG.f = () => 0.7; P.doSummon(1); return { add: P.st.others.length - n0 }; });
   await page.waitForTimeout(700); await openBox(); await page.waitForTimeout(1800);
   const m2 = await page.evaluate(() => ({ msg: !!document.querySelector('#gwTwinMsg'), title: document.querySelector('#gwTitle').textContent }));
   await page.click('[data-gw="done"]'); await page.waitForTimeout(200);
-  ok(g2.add === 1 && !m2.msg && m2.title === 'A SIX-STAR LEGENDARY!', 'a later 6★ with the dice at 0.30: one pet, no message', { g2, m2 });
+  ok(g2.add === 1 && !m2.msg && m2.title === 'A SIX-STAR LEGENDARY!', 'a later 6★ with the dice at 0.70: one pet, no message', { g2, m2 });
   const g3 = await page.evaluate(() => { const P = window.__pp, n0 = P.st.others.length; P.meta.TWIN_RNG.f = () => 0.1; P.doSummon(1); const add = P.st.others.slice(n0); return { add: add.length, stars: add.map(p => P.starsOf(p.rarity)) }; });
   await page.waitForTimeout(700); await openBox(); await page.waitForTimeout(1800);
   const m3 = await page.evaluate(() => ({ msg: !!document.querySelector('#gwTwinMsg'), title: document.querySelector('#gwTitle').textContent }));

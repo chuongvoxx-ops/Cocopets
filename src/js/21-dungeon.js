@@ -187,7 +187,7 @@ function renderDungeon() {
     </section>
     <section class="dun-box dun-gift dun-summon">
       <span class="dg-box">${eggsSVG()}</span>
-      <div><b>Egg summon</b><span>${SUMMON_N} eggs for ${fmtNum(SUMMON_COST)} crystals. ${starsHTML(3)} 84% · ${starsHTML(4)} 10% · ${starsHTML(5)} 5% · ${starsHTML(6)} 1%. ${pityLeft() ? `A six-star is certain after ${pityLeft()} more without one.` : `Your next 10-egg summon holds a six-star for certain.`} You have ${fmtNum(st.crystals || 0)} crystals.</span></div>
+      <div><b>Egg summon</b><span>${SUMMON_N} eggs for ${fmtNum(SUMMON_COST)} crystals. ${pityLeft() ? `A six-star is certain after ${pityLeft()} more without one.` : `Your next 10-egg summon holds a six-star for certain.`} You have ${fmtNum(st.crystals || 0)} crystals.</span></div>
       <button class="btn primary" type="button" data-dun="summon">${ICON.egg}Summon</button>
     </section>
     <section class="dun-box dun-drinks">

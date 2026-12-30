@@ -89,7 +89,7 @@ function rewardsCheck() {
   if (!st || !running || adopting || (typeof arc !== 'undefined' && arc.open) || sheetKind || !giftWrap.hidden || mapOpen || !introEl.hidden) return;
   if (st.welcome === 0) { giveWelcome(); return; }
   // (a free 10-egg summon waiting: the summon screen opens to offer it, once a visit)
-  if (st.freeTen > 0 && !freeOffered && MAX_PETS - petCount() >= SUMMON_N) { freeOffered = true; openSummon(); return; }
+  if (st.freeTen > 0 && !freeOffered && MAX_PETS - petCount() >= SUMMON_N) { freeOffered = true; openSummon('eggs'); return; }
   const T = loginToday(); if (T.can && T.L.seen !== T.today) { T.L.seen = T.today; saveSoon(); openLogin(); }
 }
 setInterval(rewardsCheck, 1500);

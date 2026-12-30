@@ -66,10 +66,10 @@ function buyGift(how) {
     if (st.pearls < GIFT_PEARLS) { openPearlShop(GIFT_PEARLS - st.pearls); return; }
     st.pearls -= GIFT_PEARLS;
   }
-  closeSheet();
+  const back = smBack(); closeSheet();   /* v716: a box opened from the Summon page: back to it after the reveal */
   const items = applyGiftBox(rollGiftBox(Math.random, st.dun.pity || 0));
   saveLocalNow(); updateHud();
-  playGiftCeremony(items);
+  playGiftCeremony(items); giftBack = back;
 }
 
 /* the ceremony: the box shakes, bursts, and the rewards flip over one by one */
@@ -77,7 +77,7 @@ const giftWrap = $('#giftWrap'), gwBox = $('#gwBox'), gwItems = $('#gwItems'), g
 let giftItems = null, giftStage = 0, giftT = 0;
 const PET_STAR_R = { 3: 'common', 4: 'epic', 5: 'legend', 6: 'legend' };
 const giftBest = items => items.map(i => i.kind === 'card' ? CARDS[i.id].r : i.kind === 'pet' || i.kind === 'weapon' ? PET_STAR_R[i.stars] : 'common').sort((a, b) => R_ORDER.indexOf(b) - R_ORDER.indexOf(a))[0] || 'common';
-let giftMode = 'box', giftTwinMsg = false;   // (v460 META: the first twins' message, shown by this reveal)
+let giftBack = null, giftMode = 'box', giftTwinMsg = false;   // (v460 META: the first twins' message, shown by this reveal)
 function playGiftCeremony(items, o) {
   o = o || {}; giftItems = items; giftStage = 1; giftMode = o.mode || 'box'; giftTwinMsg = !!o.twinMsg;
   { const m = $('#gwTwinMsg'); if (m) m.remove(); } giftWrap.dataset.twins = items.some(i => i.twin) ? '1' : '';
@@ -130,14 +130,16 @@ function revealGifts() {
   const best = giftBest(giftItems);
   const pets = giftMode === 'summon';
   const gold = giftItems.some(i => (i.kind === 'pet' || i.kind === 'weapon') && i.stars >= 6), weps = giftItems.length && giftItems.every(i => i.kind === 'weapon');   // (v561 WP: a weapon summon)
+  const jacks = giftItems.filter(i => i.jack === 'a').length, late = giftItems.filter(i => i.jack && i.owed).length;   // v716
   const twins = giftItems.filter(i => i.twin === 'a').length;   // v460 META: twin pairs
-  $('#gwTitle').textContent = weps ? (gold ? 'A SIX-STAR WEAPON!' : best === 'legend' ? 'A FIVE-STAR WEAPON!' : best === 'epic' ? 'A four-star weapon!' : 'New weapons!') : pets ? (twins ? (twins > 1 ? `${twins} SETS OF SIX-STAR TWINS!` : 'SIX-STAR TWINS!') : gold ? 'A SIX-STAR LEGENDARY!' : best === 'legend' ? 'A FIVE-STAR PET!' : best === 'epic' ? 'A four-star pet!' : 'New pets!') : best === 'legend' ? 'LEGENDARY!' : best === 'epic' ? 'An epic haul!' : 'Your treasure!';
-  $('#gwSub').textContent = weps ? 'They are in your weapon bag: equip them on Pets & Team' : pets ? (twins ? `Two six-star Legendaries from one egg${twins > 1 ? ', more than once' : ''}. They have moved into your house` : 'They have moved into your house') : 'Tap Collect to keep them all';
+  $('#gwTitle').textContent = weps ? (gold ? `JACKPOT!${jacks > 1 ? ` ×${jacks}` : ''}` : best === 'legend' ? 'A FIVE-STAR WEAPON!' : best === 'epic' ? 'A four-star weapon!' : 'New weapons!') : pets ? (twins ? (twins > 1 ? `${twins} SETS OF SIX-STAR TWINS!` : 'SIX-STAR TWINS!') : gold ? 'A SIX-STAR LEGENDARY!' : best === 'legend' ? 'A FIVE-STAR PET!' : best === 'epic' ? 'A four-star pet!' : 'New pets!') : best === 'legend' ? 'LEGENDARY!' : best === 'epic' ? 'An epic haul!' : 'Your treasure!';
+  $('#gwSub').textContent = weps ? `${jacks ? `${jacks > 1 ? `${jacks * WEP_CFG.jackpot}` : 'Three'} six-star weapons! ` : ''}${late ? `${late} wait for room in your weapon bag` : 'They are in your weapon bag'}` : pets ? (twins ? `Two six-star Legendaries from one egg${twins > 1 ? ', more than once' : ''}. They have moved into your house` : 'They have moved into your house') : 'Tap Collect to keep them all';
   if (giftTwinMsg) { const m = document.createElement('p'); m.id = 'gwTwinMsg'; m.className = 'gw-twinmsg'; m.textContent = TWIN_MSG; $('#gwSub').after(m); giftTwinMsg = false; if (st && st.twinIntro === 1) { st.twinIntro = 2; saveSoon(); } }
   const step = reduceMotion ? 0.02 : 0.2;
   // (a twin pair is one wide tile: both pets side by side under one "Twins" ribbon)
-  const shown = []; giftItems.forEach((it, i) => { if (it.twin === 'b' && shown.length && shown[shown.length - 1][0].twin === 'a') shown[shown.length - 1].push(it); else shown.push([it]); });
+  const shown = []; giftItems.forEach((it, i) => { if (it.jack === 'b' && shown.length) { shown[shown.length - 1].push(it); return; } if (it.twin === 'b' && shown.length && shown[shown.length - 1][0].twin === 'a') shown[shown.length - 1].push(it); else shown.push([it]); });
   gwItems.innerHTML = shown.map((grp, i) => {
+    if (grp[0].jack) return `<div class="gw-tile k-weapon k-jack r-legend" style="--d:${(i * step).toFixed(2)}s"><div class="gw-flip"><div class="gw-back"><span class="wp-orbit-back"><i></i><i></i></span></div><div class="gw-front"><span class="gw-jack">${grp.map(it => giftTile(it).html).join('')}</span><b class="gw-twin-rib">Jackpot</b></div></div><small>${grp.map(it => esc(wepDef(it.w).name)).join(' · ')}</small></div>`;
     if (grp.length === 2) { const fr = grp.map(it => giftTile(it).html).join(''); return `<div class="gw-tile k-pet k-twins r-legend" style="--d:${(i * step).toFixed(2)}s"><div class="gw-flip"><div class="gw-back">${ICON.egg}</div><div class="gw-front"><span class="gw-twin-pair">${fr}</span><b class="gw-twin-rib">Twins</b></div></div><small>${esc(grp[0].name)} &amp; ${esc(grp[1].name)}${grp[1].owed ? ' · the twin waits for room in your house' : ''}</small></div>`; }
     const it = grp[0], t = giftTile(it); return `<div class="gw-tile k-${it.kind} r-${t.r}" style="--d:${(i * step).toFixed(2)}s"><div class="gw-flip"><div class="gw-back">${it.kind === 'pet' ? ICON.egg : it.kind === 'weapon' ? '<span class="wp-orbit-back"><i></i><i></i></span>' : ICON.gift}</div><div class="gw-front">${t.html}</div></div><small>${esc(t.sub)}</small></div>`; }).join('');
   gwItems.hidden = false;
@@ -156,6 +158,8 @@ function closeGift(toCards) {
   $('#gwConfetti').innerHTML = '';
   updateHud();
   if (mapOpen && mapTab === 'dungeon') renderDungeon();
+  if (sheetKind === 'summon') renderSummon();   /* v716: the new balance, places and count */
+  { const f = giftBack; giftBack = null; if (f) f(); }
   if (toCards) openCards(cardsSlot);
 }
 gwBox.addEventListener('click', () => { sfx.unlock(); openGiftBox(); });
@@ -176,41 +180,12 @@ function eggsSVG() {
     <g class="gift-body"><ellipse cx="70" cy="104" rx="56" ry="10" fill="#2B2433" opacity=".2"/>${egg(34, 78, 0.9, EGG_SHELLS[0])}${egg(106, 78, 0.9, EGG_SHELLS[2])}${egg(52, 60, 0.95, EGG_SHELLS[1])}${egg(88, 60, 0.95, EGG_SHELLS[3])}${egg(70, 84, 1.15, EGG_SHELLS[1])}</g></svg>`;
 }
 function pityLeft() { return Math.max(0, PITY_N - (st && st.pity10 || 0)); }
-function pityHTML() {
-  const n = st && st.pity10 || 0, left = pityLeft();
-  return `<div class="pity${left ? '' : ' ready'}"><div class="pity-top"><b>${left ? `Six-star guarantee` : `Six-star guaranteed!`}</b><span class="mono">${Math.min(n, PITY_N)}/${PITY_N}</span></div>
-    <div class="pity-bar" role="progressbar" aria-label="10-egg summons toward a guaranteed six-star" aria-valuemin="0" aria-valuemax="${PITY_N}" aria-valuenow="${Math.min(n, PITY_N)}"><i style="width:${Math.min(100, n / PITY_N * 100)}%"></i></div>
-    <small>${left ? `${left} more 10-egg summon${left === 1 ? '' : 's'} without a ${starsHTML(6)} and the one after brings a six-star Legendary for certain.` : `Your next 10-egg summon brings a ${starsHTML(6)} six-star Legendary for certain.`}</small></div>`;
-}
-function summonOddsHTML() {
-  return `<details class="odds"><summary>Summon rates</summary>
-    <table><thead><tr><th>Pet</th><th>Chance per egg</th></tr></thead><tbody>
-      <tr><td>${starsHTML(3)} Three-star</td><td>84%</td></tr><tr><td>${starsHTML(4)} Four-star</td><td>10%</td></tr><tr><td>${starsHTML(5)} Five-star</td><td>5%</td></tr><tr class="odds-gold"><td>${starsHTML(6)} Six-star Legendary</td><td>1%</td></tr></tbody></table>
-    <p>Every egg is rolled on its own. After ${PITY_N} 10-egg summons in a row with no six-star, the next 10-egg summon always holds one; single eggs don't count toward it. Four- and five-star pets carry their own signature Strong attack and Ultimate. Six-star Legendaries hatch with small angel or dragon wings that grow as they evolve, a radiant aura and golden signature moves stronger than any other. Fusing can also raise a pet's star rank (see the fusion screen). Your house holds up to ${MAX_PETS} pets.</p>
-    <p><b>Six-star twins</b>: every egg that rolls a six-star then has a ${Math.round(TWIN_CHANCE * 100)}% chance to be twins, two six-star Legendaries instead of one; the six-star rate itself stays 1%. ${st && st.twinGuaranteeUsed ? 'Your first six-star roll has already brought its twins.' : 'Your first-ever six-star roll is twins for certain (this does not make your first egg a six-star).'} Fusion never makes twins.</p></details>`;
-}
-function openSummon() {
-  const room = MAX_PETS - petCount(), cr = st.crystals || 0, free = (st.freeTen || 0) > 0;
-  summonTab = 'eggs';
-  openSheet('summon', `
-    <p class="eyebrow">Summon</p><h2 class="title" id="sheetTitle">Egg summon</h2>${summonTabsHTML() /* v561 WP: Eggs | Weapons (21g) */}
-    <div class="gift-hero">${eggsSVG()}</div>
-    <p class="note">Spend crystals on mystery eggs. Each hatches a one-of-a-kind pet with its own star rank, element and abilities. You have <b>${fmtNum(cr)}</b> crystals and room for <b>${room}</b> more pet${room === 1 ? '' : 's'}.</p>
-    <div class="packs egg-buy">
-      <button class="pack${free ? ' free' : ''}" type="button" data-go="summon-10"${free ? (room < SUMMON_N ? ' aria-disabled="true"' : '') : cr < SUMMON_COST || room < 1 ? ' aria-disabled="true"' : ''}>${ICON.egg}<b>${SUMMON_N} eggs</b><span class="mono">${free ? `Free${st.freeTen > 1 ? ` ×${st.freeTen}` : ''}` : `${fmtNum(SUMMON_COST)} crystals`}</span></button>
-      <button class="pack" type="button" data-go="summon-1"${cr < SUMMON_ONE || room < 1 ? ' aria-disabled="true"' : ''}>${ICON.egg}<b>1 egg</b><span class="mono">${SUMMON_ONE} crystals</span></button>
-    </div>
-    ${st.dev6 ? `<p class="note gold-note"><b>Developer test:</b> every egg hatches a six-star Legendary. Turn it off in the developer tools.</p>` : ''}${pityHTML()}
-    ${free ? `<p class="note gold-note"><b>A free 10-egg summon is yours!</b> ${room < SUMMON_N ? `Make room for ${SUMMON_N} pets to use it.` : 'Tap 10 eggs to hatch them.'}</p>` : ''}
-    ${room < 1 ? `<p class="note"><b>Your house is full.</b> Fuse two pets to make room.</p>` : ''}
-    <div class="evo-actions"><button class="btn" type="button" data-go="crystals">${ICON.crystal}Get crystals</button><button class="btn" type="button" data-go="gift">${ICON.gift}Treasure box</button></div>
-    ${summonOddsHTML()}`);
-}
+/* (the page that shows all this: 22c-summon.js, v716) */
 function doSummon(n) {
-  if (!st) return;
+  if (!st) return { ok: false, why: 'state' };
   const free = n >= SUMMON_N && (st.freeTen || 0) > 0, cost = free ? 0 : n >= SUMMON_N ? SUMMON_COST : SUMMON_ONE, room = MAX_PETS - petCount();
-  if (room < (free ? SUMMON_N : 1)) { openSummon(); return; }
-  if ((st.crystals || 0) < cost) { openCrystalShop(cost - (st.crystals || 0)); return; }
+  if (room < (free ? SUMMON_N : 1)) return { ok: false, why: 'room' };
+  if ((st.crystals || 0) < cost) return { ok: false, why: 'crystals', need: cost - (st.crystals || 0) };
   st.crystals -= cost; if (free) st.freeTen--;
   const count = Math.min(n, room), items = [], ten = n >= SUMMON_N, sure = ten && pityLeft() === 0;
   // (developer tools can make every egg a six-star, to try them out)
@@ -231,20 +206,22 @@ function doSummon(n) {
   if (ten) st.pity10 = rolls.includes(6) ? 0 : Math.min(PITY_N, (st.pity10 || 0) + 1);
   st.summons = (st.summons || 0) + count;
   if (count < n) st.crystals += Math.round(cost * (n - count) / n);
-  closeSheet(); petsChanged();
+  st.eggHist = (Array.isArray(st.eggHist) ? st.eggHist : []).concat(items.map(i => ({ s: i.stars, n: i.name, e: e8Of(abilityElement(i.form.pal)), t: i.twin === 'b' ? 1 : 0, at: Date.now() }))).slice(-100);   // v716: what this summon brought (the History page)
+  if (sheetKind && sheetKind !== 'summon') closeSheet(); petsChanged();   /* (the Summon page stays under the reveal) */
   saveLocalNow(); updateHud();
-  playGiftCeremony(items, { mode: 'summon', twinMsg: intro, title: count > 1 ? 'Tap the eggs!' : 'Tap the egg!', sub: st.dev6 ? `${count} egg${count > 1 ? 's' : ''} · developer test: every egg a ★6` : free ? `${count} free eggs: the welcome gift · 84% ★3 · 10% ★4 · 5% ★5 · 1% ★6` : sure ? `${count} eggs · a ★6 Legendary is guaranteed!` : `${count} egg${count > 1 ? 's' : ''} · 84% ★3 · 10% ★4 · 5% ★5 · 1% ★6`, box: eggsSVG() });
+  playGiftCeremony(items, { mode: 'summon', twinMsg: intro, title: count > 1 ? 'Tap the eggs!' : 'Tap the egg!', sub: st.dev6 ? `${count} egg${count > 1 ? 's' : ''} · developer test: every egg a ★6` : free ? `${count} free eggs: the welcome gift` : sure ? `${count} eggs · a ★6 Legendary is guaranteed!` : `${count} egg${count > 1 ? 's' : ''}`, box: eggsSVG() });
+  return { ok: true, items, cost, sure };
 }
 
 /* ---------- v460 META: six-star twins ----------
    Every summon or gacha roll (the egg summon, single or ten; a mystery egg's hatch) that lands a 6★ makes ONE twin check
-   afterwards: 25% (TWIN_CHANCE) to award two 6★ pets, else one. The account's first-ever 6★ roll is twins for certain
+   afterwards: 50% (TWIN_CHANCE; 25% until v716, the user: "the rule about 50% chance of a twin 6 star summons") to award two 6★ pets, else one. The account's first-ever 6★ roll is twins for certain
    (st.twinGuaranteeUsed: set in the same save as the pets it awarded, so a reload or a retry cannot repeat it; an old save
    that already owns a 6★ from an egg counts as used, 04-state). The base 6★ rate is untouched; the bonus pet never rolls
    again; nothing lower than 6★ is ever a twin; fusion never reads or spends any of this. The twin is the same golden body
    (copied form) with its own seed, so its own skills, and its own instance id. A twin the house has no room for waits
    (st.twinOwed) and hatches as soon as a place frees up */
-const TWIN_CHANCE = 0.25, TWIN_MSG = 'congrats, sometimes there’s a twins and this can happen';
+const TWIN_CHANCE = 0.5, TWIN_MSG = 'congrats, sometimes there’s a twins and this can happen';
 const TWIN_RNG = { f: null };   // (the twin check's dice: Math.random, unless a test seeds it)
 /* pure: the outcome of each roll, in order. used: the guarantee already spent. R: the dice (one draw per later 6★) */
 function twinResolve(rolls, used, R) {

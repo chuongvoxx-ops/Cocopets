@@ -24,14 +24,14 @@ const path = require('path');
   await page.evaluate(() => window.__pp.openSummon()); await page.waitForTimeout(500);
   await page.screenshot({ path: path.resolve(__dirname, '../shots/summon-sheet.png') });
   out.before = await page.evaluate(() => ({ pets: 1 + window.__pp.st.others.length, crystals: window.__pp.st.crystals }));
-  await page.click('[data-go="summon-10"]'); await page.waitForTimeout(900);
+  await page.click('[data-sm="ask"][data-n="10"]'); await page.click('[data-sm="spend"]'); await page.waitForTimeout(900);
   await page.click('#gwBox'); await page.waitForTimeout(3800);
   await page.screenshot({ path: path.resolve(__dirname, '../shots/summon-result.png') });
   out.after = await page.evaluate(() => ({ pets: 1 + window.__pp.st.others.length, crystals: window.__pp.st.crystals, stars: window.__pp.st.others.map(p => window.__pp.starsOf(p.rarity)), title: document.querySelector('#gwTitle').textContent }));
   await page.click('[data-gw="done"]'); await page.waitForTimeout(300);
-  // not enough crystals: the shop opens instead
-  await page.evaluate(() => { window.__pp.st.crystals = 10; window.__pp.doSummon(10); }); await page.waitForTimeout(300);
-  out.short = await page.evaluate(() => window.__pp.sheetKind);
+  // not enough crystals: nothing happens (the page's own button is off, 22c)
+  await page.evaluate(() => { window.__pp.st.crystals = 10; window.__short = window.__pp.doSummon(10).why; }); await page.waitForTimeout(300);
+  out.short = await page.evaluate(() => window.__short);
   // a single egg from the egg screen follows the odds too
   out.single = await page.evaluate(() => { const P = window.__pp; P.closeSheet(); P.st.crystals = 500; P.doSummon(1); return { pets: 1 + P.st.others.length, crystals: P.st.crystals }; });
   await page.waitForTimeout(600); await page.click('#gwBox'); await page.waitForTimeout(2000);

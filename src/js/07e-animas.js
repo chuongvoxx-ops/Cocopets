@@ -140,4 +140,4 @@ function unsealAnima(id) {
   updateHud(); saveSoon(); renderAnimas();
   ascendCinematic(id, 1, () => { renderAnimas(); toast(`${ANIMAS[id].name} ${ANIMAS[id].title} is freed from the stars`); });
 }
-$('#animaBtn').addEventListener('click', () => { sfx.unlock(); openSummon(); });
+$('#animaBtn').addEventListener('click', () => { sfx.unlock(); openSummon('eggs'); });

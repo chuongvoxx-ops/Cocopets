@@ -14,14 +14,14 @@ let bad = 0; const ok = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m, 
   await shut(); await p.waitForTimeout(2000); r = await S(); ok(!r.gift || !/Welcome/.test(r.title), 'the welcome gift comes once', r.title);
   // the free summon: the summon screen opens to offer it; 10 eggs for no crystals
   ok(r.sheet === 'summon', 'the summon screen opens with the free summon', r.sheet);
-  const btn = await p.evaluate(() => document.querySelector('[data-go="summon-10"]').textContent);
+  const btn = await p.evaluate(() => document.querySelector('.sm-act.ten').textContent);
   ok(/Free/.test(btn), 'the 10-egg button reads Free', btn);
   const before = await p.evaluate(() => ({ cr: window.__pp.st.crystals, pets: window.__pp.st.others.length }));
-  await p.click('[data-go="summon-10"]'); await p.waitForTimeout(500);
+  await p.click('.sm-act.ten'); await p.click('[data-sm="spend"]'); await p.waitForTimeout(500);
   const after = await p.evaluate(() => ({ cr: window.__pp.st.crystals, pets: window.__pp.st.others.length, ft: window.__pp.st.freeTen }));
-  ok(after.cr === before.cr && after.pets === before.pets + 10 && after.ft === 0, 'the free summon: 10 pets, no crystals spent, used up', { before, after });
-  await shut(); await p.waitForTimeout(1800); r = await S(); ok(r.sheet !== 'summon', 'no more free summon offered', r.sheet);
-  await p.evaluate(() => window.__pp.openSummon && window.__pp.openSummon()); const btn2 = await p.evaluate(() => (document.querySelector('[data-go="summon-10"]') || {}).textContent || '');
+  ok(after.cr === before.cr && after.pets >= before.pets + 10 && after.ft === 0, 'the free summon: 10 pets, no crystals spent, used up', { before, after });
+  await shut(); await p.evaluate(() => window.__pp.closeSheet()); await p.waitForTimeout(1800); r = await S(); ok(r.sheet !== 'summon', 'no more free summon offered', r.sheet);
+  await p.evaluate(() => window.__pp.openSummon && window.__pp.openSummon()); const btn2 = await p.evaluate(() => (document.querySelector('.sm-act.ten') || {}).textContent || '');
   ok(!/Free/.test(btn2), 'afterwards 10 eggs cost crystals again', btn2);
   await shut();
   // the calendar: a new day opens it by itself; Collect gives day 1

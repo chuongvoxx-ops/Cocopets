@@ -2,6 +2,7 @@
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!$('#giftWrap').hidden) return;
+  if (!sheetWrap.hidden && smEscape()) return;   /* v716 */
   if (mapOpen && !arc.open) { if (!sheetWrap.hidden) closeSheet(); else if (!mapCard.hidden) closeMapCard() /* v480 MG */; else if (mapTab === 'world' && GAIA.back()) return; /* v712 */ else closeMap(); return; }
   if (!sheetWrap.hidden) closeSheet();
   else if (!$('#widgetOvl').hidden) { $('#widgetOvl').hidden = true; widgetOpen = false; }

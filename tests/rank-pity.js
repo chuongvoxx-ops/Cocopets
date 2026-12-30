@@ -20,7 +20,7 @@ const path = require('path');
     const out = { N: P.PITY_N, steps: [], forced: [], singles: null, saved: null };
     // a natural run from zero: each 10-egg summon without a six-star adds one, a six-star resets it
     st.pity10 = 0; let bad = 0;
-    for (let i = 0; i < 40; i++) { const before = st.pity10, r = pull(10), want = r.six ? 0 : Math.min(P.PITY_N, before + 1); if (st.pity10 !== want || r.got !== 10) bad++; out.steps.push(before + (r.six ? '*' : '')); }
+    for (let i = 0; i < 40; i++) { const before = st.pity10, r = pull(10), want = r.six ? 0 : Math.min(P.PITY_N, before + 1); if (st.pity10 !== want || r.got < 10) bad++; out.steps.push(before + (r.six ? '*' : '')); }
     out.bad = bad;
     // at ten, the next 10-egg summon always holds a six-star, then the count starts again
     for (let i = 0; i < 40; i++) { st.pity10 = P.PITY_N; const r = pull(10); out.forced.push([r.six, st.pity10]); }
@@ -42,12 +42,12 @@ const path = require('path');
   // the summon sheet shows it
   await page.evaluate(() => { const P = window.__pp; P.st.pity10 = 7; P.st.others = []; P.st.crystals = 5000; P.openSummon(); });
   await page.waitForTimeout(300);
-  const sheet = await page.evaluate(() => (document.querySelector('.pity') || {}).textContent || '');
-  ok(/7\/10/.test(sheet) && /3 more 10-egg summons/.test(sheet), `summon sheet: "${sheet.replace(/\s+/g, ' ').trim().slice(0, 90)}"`);
-  await page.evaluate(() => document.querySelector('.pity').scrollIntoView({ block: 'center' })); await shot('pity');
+  const sheet = await page.evaluate(() => (document.querySelector('.sm-g') || {}).textContent || '');
+  ok(/7 \/ 10/.test(sheet) && /within 4 more ten-pulls/.test(sheet), `summon sheet: "${sheet.replace(/\s+/g, ' ').trim().slice(0, 90)}"`);
+  await page.evaluate(() => document.querySelector('.sm-g').scrollIntoView({ block: 'center' })); await shot('pity');
   await page.evaluate(() => { const P = window.__pp; P.st.pity10 = 10; P.openSummon(); });
-  const ready = await page.evaluate(() => { const e = document.querySelector('.pity'); return { t: e.textContent, ready: e.classList.contains('ready') }; });
-  ok(ready.ready && /guaranteed/i.test(ready.t), 'at 10/10 the sheet says the next is guaranteed'); await shot('pity-ready');
+  const ready = await page.evaluate(() => { const e = document.querySelector('.sm-g'); return { t: e.textContent, ready: e.classList.contains('ready') }; });
+  ok(ready.ready && /guarantees a 6/i.test(ready.t), 'at 10/10 the sheet says the next is guaranteed'); await shot('pity-ready');
   await page.evaluate(() => { window.__pp.doSummon(10); });
   await page.waitForTimeout(500);
   const sub = await page.evaluate(() => (document.querySelector('#gwSub') || {}).textContent || '');
@@ -138,8 +138,8 @@ const path = require('path');
     sw.click(); const on = P.st.dev6 && sw.getAttribute('aria-checked') === 'true';
     P.closeSheet(); P.st.others = []; P.st.crystals = 1e6; const pity0 = P.st.pity10; P.doSummon(10);
     const g = document.querySelector('#giftWrap'); const sub = (document.querySelector('#gwSub') || {}).textContent || ''; if (g) g.hidden = true;
-    const all6 = P.st.others.length === 10 && P.st.others.every(p => P.starsOf(p.rarity) === 6);
-    P.st.others = []; P.doSummon(1); if (g) g.hidden = true; const one6 = P.st.others.length === 1 && P.starsOf(P.st.others[0].rarity) === 6;
+    const all6 = P.st.others.length >= 10 && P.st.others.every(p => P.starsOf(p.rarity) === 6);
+    P.st.others = []; P.doSummon(1); if (g) g.hidden = true; const one6 = P.st.others.length >= 1 && P.starsOf(P.st.others[0].rarity) === 6;
     const kept = P.sanitize(JSON.parse(JSON.stringify(P.st))).dev6;
     P.openSummon(); const note = /Developer test/.test(document.querySelector('.sheet') ? document.querySelector('.sheet').textContent : document.body.textContent); P.closeSheet();
     P.openDev(); const sw2 = document.querySelector('[data-go="dev-six"]'); sw2.click(); const off = !P.st.dev6; P.closeSheet();

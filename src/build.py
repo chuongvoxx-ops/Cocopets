@@ -191,6 +191,12 @@ def build_web(dist):
         os.makedirs(os.path.join(dist, 'gaia'), exist_ok=True)
         for n in os.listdir(gsrc):
             shutil.copy(os.path.join(gsrc, n), os.path.join(dist, 'gaia', n))
+    # (v716) the Summon screen's two pictures and its lettering (summon/<name>: 22c)
+    qsrc = os.path.join(os.path.dirname(HERE), 'assets', 'summon')
+    if os.path.isdir(qsrc):
+        os.makedirs(os.path.join(dist, 'summon'), exist_ok=True)
+        for n in os.listdir(qsrc):
+            shutil.copy(os.path.join(qsrc, n), os.path.join(dist, 'summon', n))
     open(os.path.join(dist, '.nojekyll'), 'w').close()
 
 if __name__ == '__main__':
