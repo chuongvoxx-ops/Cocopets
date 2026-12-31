@@ -419,7 +419,8 @@ const MOON_BROOD = (() => {
 
   /* ======================= their attacks on the GPU (FGFX kinds 720..726, laid over) ======================= */
   const FGX = () => { try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } };
-  const fxOn = () => win('__MOON_FX') !== 0 && win('__DUN_GL') !== 0 && !!FGX();
+  const HDM = () => typeof MOON_MONS !== 'undefined' && !!MOON_MONS && MOON_MONS.on();   /* Rift 8 HD: the modelled brood (414b) draws these creatures, their warnings and pools; this layer sleeps meanwhile (never in the Pisces gate) */
+  const fxOn = () => !HDM() && win('__MOON_FX') !== 0 && win('__DUN_GL') !== 0 && !!FGX();
   /* each land's colours for them: deep enough to read on pale regolith and white marble, pale enough on the dark moonstone */
   const PAL = { mare: { calf: '#2E2C64', pull: '#2450A8', dust: '#3E3654', tide: '#136A7A', gold: '#8A5E08', blade: '#24489C', violet: '#4E2EA0', orb: '#9CC0F0', bubble: '#5AC8D8', lift: '#FFFFFF' },
     shafts: { calf: '#E6EAF8', pull: '#A9C8F0', dust: '#D2CEE2', tide: '#7FD8E0', gold: '#FFE08A', blade: '#E2EEFF', violet: '#C9B4FF', orb: '#E2EEFF', bubble: '#9FE8F0', lift: '#FFFFFF' },
@@ -544,7 +545,8 @@ const MOON_BROOD = (() => {
     lateWrap();
     if (!active()) return [];
     ensureFaced();
-    const want = new Map(), add = (t, rpx, col) => { if (!DEF[t] || !(rpx > 0) || !MON[t]) return; const key = t + '|' + Math.max(4, Math.round(rpx)) + '|' + (col || MON[t].color); if (!want.has(key)) want.set(key, [t, rpx, col || MON[t].color]); };
+    let HDT = null; try { HDT = HDM() && !(Pp && Pp.F && Pp.F.rift && Pp.F.rift.gate) ? MOON_MONS.TY : null; } catch (e) { /* (all are warmed) */ }   /* Rift 8 HD: (what 414b draws is not warmed here) */
+    const want = new Map(), add = (t, rpx, col) => { if (HDT && HDT[t]) return; if (!DEF[t] || !(rpx > 0) || !MON[t]) return; const key = t + '|' + Math.max(4, Math.round(rpx)) + '|' + (col || MON[t].color); if (!want.has(key)) want.set(key, [t, rpx, col || MON[t].color]); };
     for (const m of (Pp.mons || []).concat(Pp.reserve || [])) if (m && !m.dead && !m.boss && !m.fiend && DEF[m.type]) add(m.type, m.r * Pp.T * Pp.k, m.color);
     const S = Pp.S, more = S ? (S.kind === 'boss' ? BOSS_TYPES[S.boss] || [] : LAND_TYPES[CUR_BIO] || []) : [];
     for (const t of more) if (typeof Pp.monPx === 'function') add(t, Pp.monPx(t));
@@ -573,7 +575,7 @@ const MOON_BROOD = (() => {
     LAY.g = null; LAY.tells.length = 0; LAY.pools.length = 0; LAY.bursts.length = 0; LAY.dash.clear(); LAY.furrow.clear(); LAY.zones = null; }
   try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(release); } catch (e) { /* (no rift hook) */ }
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__moonRel) { const c0 = GD.create; GD.__moonRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { try { release(); } catch (e) { /* (nothing held) */ } return d0.apply(this, arguments); }; } return api; }; } } catch (e) { /* (no dungeon) */ }
-  return { DEF, MINI_LOOK, miniSpec, TYPES, LIGHT, PAL, bake, preload, release, mem, active, fxOn, lateWrap, get gpuBuffers() { return gpuBuffers(); },
+  return { DRAWN /* Rift 8 HD: 414b takes over what this layer has tagged */, DEF, MINI_LOOK, miniSpec, TYPES, LIGHT, PAL, bake, preload, release, mem, active, fxOn, lateWrap, get gpuBuffers() { return gpuBuffers(); },
     get stats() { return Object.assign({ prov: PROV.length, models: MODELS.map(G => ({ name: G.name, tris: G.tris, meshMs: +G.meshMs.toFixed(1), passMs: +G.ms.toFixed(2), n: G.n })), released: REL_N, trimmed: TRIMMED, bio: bio(), tells: LAY.tells.length, pools: LAY.pools.length, bursts: LAY.bursts.length, dashes: LAY.dash.size, furrows: LAY.furrow.size, wrapped: Object.keys(ORIG) }, ST); },
     get bio() { return bio(); }, set bio(v) { CUR_BIO = v; ACTT = -1e9; }, env: () => ({ DunArt, MON, BIOMES }) };
 })();
