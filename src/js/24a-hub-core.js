@@ -317,7 +317,7 @@ function enterHub(quiet) {
   if (!hubOn) closeTray();
   hubOn = true; document.body.classList.add('in-hub'); hubWrap.hidden = false;
   hubLayout(); hub.last = 0; hub.stillT = 0; hub.doorArmed = false; hub.goal = null;
-  if (globalThis.HubGPU) { try { HubGPU.warm(); } catch (e) {} }   /* (v479 TP: the town's pictures warm first, nearest first, 24e) */
+  if (!HUB_PT && globalThis.HubGPU) { try { HubGPU.warm(); } catch (e) {} }   /* (v479 TP: the town's pictures warm first, nearest first, 24e) */
   if (HUB_PT) { hub.warm = 1; try { PT_LAND.enter(); } catch (e) {} } else /* v720 PT */ if (!hub.warm && globalThis.HubLand && typeof HubLand.prewarm === 'function') { hub.warm = 1; try { hubC.setTransform(hub.dpr, 0, 0, hub.dpr, 0, 0); HubLand.prewarm(hubC, hub.cam, hub.k, hub.W, hub.H); } catch (e) {} } hub.path = null; hub.pending = null; hub.stick = null; hub.keys = {};
   hubSyncParty(true);
   updateHint();
@@ -328,7 +328,7 @@ function hubBoot(fresh) {
   if (!st) return;
   if (!st.hub || typeof st.hub !== 'object') st.hub = { x: HUB.spawn.x, y: HUB.spawn.y, lv: 0 };
   delete st.hub.inside;
-  enterHub(true);
+  enterHub(true); if (fresh && HUB_PT) PT_LAND.home();   /* v721 PT: a new player: the first view is made behind a cover (a returning one: 12b) */
 }
 /* the pets changed (switched, evolved, fused, restyled, a new egg): their pictures are made again and the party re-forms */
 function hubPetsChanged() { if (!hub) return; hub.sprites.clear(); hubSyncParty(true); hubSpritesFor(st); }
@@ -757,6 +757,7 @@ function hubMapTap(sx, sy) {
 function hubFrame(dt) {
   if (!hub || !hubOn) return;
   if (typeof PetReady !== 'undefined' && PetReady.busy) return;   /* v662 (behind the opening screen: the pets are painted first) */
+  if (HUB_PT) { if (PT_LAND.busy) return; if (hub.warm === 0) { if (!sheetWrap.hidden) return; hub.warm = 1; PT_LAND.home(); return; } }   /* v721 PT: back from a stage that had the town let its pictures go: they are made behind a cover (not over an open page: that first) */
   if (typeof HD !== 'undefined' && HD.rest && HD.rest() > 0) return;   /* v656: a big stage was just left: its memory first (31a), then the town's ground */
   const t0 = performance.now();
   if (hubWrap.hidden) hubWrap.hidden = false;
