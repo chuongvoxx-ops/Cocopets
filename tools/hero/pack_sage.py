@@ -55,7 +55,7 @@ if CLIPS:
                 q = mq((W[p].T if p else np.eye(3)) @ W[nm]); Q[f, i] = q if f == 0 or q @ Q[f - 1, i] >= 0 else -q
             q = mq(W['Satellite']); Q[f, -1] = q if f == 0 or q @ Q[f - 1, -1] >= 0 else -q; P[f, :3] = K * A @ G['Hips'][:3, 3] - pos['Hips']; P[f, 3:] = K * A @ G['Satellite'][:3, 3] - pos['Satellite']
         live = [i for i in range(len(TREE) + 1) if np.abs(Q[:, i] - np.array([0, 0, 0, 1.])).max() > 1e-3]; out[a['name'][5:].lower()] = dict(d=round(D, 4), n=F, j=live, q=b64(np.round(Q[:, live] * 32767).astype('<i2').tobytes()), p=b64(np.round(P * 20000).astype('<i2').tobytes())); print(a['name'], D, F, len(live), 'P', np.abs(P).max(0).round(3))
-    s = "/* ---------- v723 THE SAGE: the user's own eight clips, the rest places of the bones and the amber iris: the same in all six models (tools/hero/pack_sage.py clips). Read by 31yl1. ---------- */\nvar SAGE_CLIPS = " + json.dumps(dict(k=K, tree=[[a, [t[0] for t in TREE].index(p) if p else -1] for a, p in TREE], at={nm: r5(pos[nm]) for nm in [t[0] for t in TREE] + ['Satellite', 'Grip_L', 'Grip_R', 'Toe_R', 'Toe_L']}, clips=out, iris=image('Amber_Iris', 256, 88)), separators=(',', ':')) + ';\n'; open(argv[2], 'w').write(s); print('file', len(s)); sys.exit()
+    s = "/* ---------- v723 THE SAGE: the user's own eight clips, the rest places of the bones and the amber iris: the same in all six models (tools/hero/pack_sage.py clips). Read by 31yl1. ---------- */\nvar SAGE_CLIPS = " + json.dumps(dict(k=K, tree=[[a, [t[0] for t in TREE].index(p) if p else -1] for a, p in TREE], at={nm: r5(pos[nm]) for nm in [t[0] for t in TREE] + ['Satellite', 'Grip_L', 'Grip_R', 'Toe_R', 'Toe_L']}, clips=out, iris=image('Amber_Iris', 512, 86)), separators=(',', ':')) + ';\n'; open(argv[2], 'w').write(s); print('file', len(s)); sys.exit()
 
 KEY = argv[2]; LOOK = KEY[1]; GIRL = KEY[0] == 'g'
 MID = {'Portrait': 0, 'Amber': 1, 'Silk': 2, 'Chestnut': 3, 'Alloy': 4, 'Weave': 5, 'Brocade': 6, 'Gilt': 7, 'Enamel': 8, 'Glow': 9, 'Crystal': 10}
@@ -64,7 +64,7 @@ def prims(mi):
     out = []
     for p in J['meshes'][mi]['primitives']:
         a = p['attributes']; P = acc(a['POSITION']); Nn = acc(a['NORMAL']); Nn /= np.maximum(1e-9, np.linalg.norm(Nn, axis=1))[:, None]; mt = J['materials'][p['material']]; n0 = len(P)
-        C = np.clip(acc(a['COLOR_0'])[:, :3], 0, 1) if 'COLOR_0' in a else np.tile(np.clip(np.array(mt.get('emissiveFactor') or mt['pbrMetallicRoughness'].get('baseColorFactor', [1, 1, 1, 1]))[:3], 0, 1), (n0, 1)); U = acc(a['TEXCOORD_0']) if 'TEXCOORD_0' in a else np.zeros((n0, 2)); I = acc(p['indices']).astype(int).reshape(-1, 3)
+        C = np.clip(acc(a['COLOR_0' if 'COLOR_0' in a else 'COLOR_1'])[:, :3], 0, 1) if 'COLOR_0' in a or 'COLOR_1' in a else np.tile(np.clip(np.array(mt.get('emissiveFactor') or mt['pbrMetallicRoughness'].get('baseColorFactor', [1, 1, 1, 1]))[:3], 0, 1), (n0, 1)); U = acc(a['TEXCOORD_0']) if 'TEXCOORD_0' in a else np.zeros((n0, 2)); I = acc(p['indices']).astype(int).reshape(-1, 3)
         W = acc(a['WEIGHTS_0']); Q = acc(a['JOINTS_0']).astype(int); W = W / W.sum(1)[:, None]; s = np.argsort(-W, 1)[:, :2]; w = np.take_along_axis(W, s, 1); q = np.take_along_axis(Q, s, 1)
         out.append(dict(m=MID[mt['name']], P=P, N=Nn, C=C, U=U, I=I, q=q, w=w[:, 1] / w.sum(1), fl=np.zeros(n0)))
     return out
