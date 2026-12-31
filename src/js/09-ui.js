@@ -160,7 +160,7 @@ sheetWrap.addEventListener('click', e => {
     else if (k === 'hub-tab') hubSetArea(go.dataset.a);   // v460 META: the Pets & Team hub (21c)
     else if (k === 'hero-look') { if (typeof HERO !== 'undefined' && HERO) { HERO.setLook(go.dataset.k); sfx.boop(); renderTeam(); HERO.ready(); } }
     else if (k === 'hero-mv') { if (HERO.setMove(go.dataset.slot, go.dataset.k)) sfx.unlock(); else sfx.wrong(); renderTeam(); }
-    else if (k === 'hero-job') { sfx.boop(); const e = $('#heroJob'); if (e) e.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' }); toast('Assassin is the only job so far'); }
+    else if (k === 'hero-job') { jobsOpen(); }
     else if (k === 'hero-best') { const n = HERO.best(); if (n) sfx.unlock(); else sfx.boop(); toast(n ? `${n} better ${n > 1 ? 'pieces' : 'piece'} put on` : HERO.g('She already wears the best spare pieces', 'He already wears the best spare pieces')); renderTeam(); }   /* v687 HERO: her ascensions' looks */
     else if (k === 'hero-toggle') { if (typeof HERO !== 'undefined' && HERO) { HERO.set(!HERO.on()); sfx.boop(); const f = () => { if (sheetKind === 'team') renderTeam(); }; f(); if (HERO.on()) HERO.ready().then(f); } }   /* v682 HERO (31y3) */
     else if (k === 'hub-fuse') fuseWith(go.dataset.uid);
