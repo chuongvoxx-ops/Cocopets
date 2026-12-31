@@ -378,7 +378,8 @@ const LIB_BROOD = (() => {
 
   /* ======================= their attacks on the GPU (FGFX kinds 640..647, laid over) ======================= */
   const FGX = () => { try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } };
-  const fxOn = () => win('__LIB_FX') !== 0 && win('__DUN_GL') !== 0 && !!FGX();
+  const HDM = () => typeof LIB_MONS !== 'undefined' && !!LIB_MONS && LIB_MONS.on();   /* v721 HD: the brood's new models and what their blows leave (405a, 405b) are painted instead: this layer sleeps */
+  const fxOn = () => !HDM() && win('__LIB_FX') !== 0 && win('__DUN_GL') !== 0 && !!FGX();
   /* each land's colours for them: deep enough to read on parchment, marble and cloud */
   const PAL = { catalogue: { ink: '#2E2244', violet: '#6A40C4', gold: '#A8721C', burg: '#7A2050', holy: '#C47414', bead: '#EE78B8', glint: '#FFE6A0', rose: '#E8649F', lilac: '#9C7AE0' },
     binding: { ink: '#262240', violet: '#5E4CC0', gold: '#8C7036', burg: '#6A2A5A', holy: '#B47420', bead: '#E874B4', glint: '#FFFFFF', rose: '#E0609C', lilac: '#9A80E4' },
@@ -476,7 +477,7 @@ const LIB_BROOD = (() => {
         ST.fx.quads += Math.round(((Q.nl || 0) + (Q.ns || 0) - n0) / 6); ST.fx.passes++; try { F.flush(c); } catch (e) { /* */ } ST.fx.ms += nowMs() - tq; } };
   }
   /* the holy fire's 2D column held back while this layer paints it (20zb2 asks LIB.pillarsGL) */
-  try { if (typeof LIB !== 'undefined') LIB.pillarsGL = () => !!LAY.pillars && !!LAY.g && fxOn(); } catch (e) { /* */ }
+  try { if (typeof LIB !== 'undefined') LIB.pillarsGL = () => HDM() || !!LAY.pillars && !!LAY.g && fxOn(); } catch (e) { /* */ }
   try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.library; if (Rf) { const es0 = Rf.everyStage;
     Rf.everyStage = function (X, self2, H) { const a = (typeof es0 === 'function' ? es0.apply(this, arguments) : null) || {}; let L = null; try { L = fxLayer(X); } catch (e) { L = null; } if (!L) return a;
       return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); L.update(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); L.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); L.drawOver(c); } }); }; } } catch (e) { /* (no rift) */ }
@@ -502,8 +503,8 @@ const LIB_BROOD = (() => {
     for (const S of Rf.stages) { if (S.kind !== 'fight' || S.__libArm) continue; S.__libArm = 1; const ex0 = S.extra;
       S.extra = (X, self2, H) => { const xm = (ex0 ? ex0(X, self2, H) : null) || {};
         // (the teetering shelves' fall lines: this layer's while it paints)
-        if (Array.isArray(xm.list) && typeof xm.drawGround === 'function') { const dg0 = xm.drawGround; LAY.shelves = { X, list: xm.list }; xm.drawGround = c => { if (fxOn() && LAY.g === X.g) return; dg0(c); }; }
-        const E = EMI(); if (!MINI_LOOK[S.mini] || !E || !E.arm || !E.layer) return xm;
+        if (Array.isArray(xm.list) && typeof xm.drawGround === 'function') { const dg0 = xm.drawGround; LAY.shelves = { X, list: xm.list }; xm.drawGround = c => { if (fxOn() && LAY.g === X.g) return; if (typeof LIB_TRAPS_HD !== 'undefined' && LIB_TRAPS_HD && LIB_TRAPS_HD.on()) return; /* v721 HD: 403b lays them */ dg0(c); }; }
+        const E = EMI(); if (!MINI_LOOK[S.mini] || !E || !E.arm || !E.layer) return xm; if (typeof LIB_GUARDS !== 'undefined' && LIB_GUARDS && LIB_GUARDS.takes(S.mini)) return xm; /* v721 HD: the gate is a beast's of the Library's own (409z) */
         const m = X.mons.find(q => q && q.boss && q.lesser && !q.dead && q.bk && q.bk.id === S.mini && !q.calMini), d = m && miniSpec(S.mini, m.bk); if (!m || !d) return xm;
         let gm = null; try { E.arm(X, m, Object.assign({}, d, { r: m.evK ? m.r / m.evK : m.r }), { keep: true, home: { x: m.x, y: m.y }, sub: d.sub || MINI_LOOK[S.mini].sub, wakeR: 9.5 }); m.bname = d.name; gm = E.layer(X); ST.mini++; } catch (e) { if (typeof console !== 'undefined') console.warn('LIB_BROOD mini', e); return xm; }
         return Object.assign(xm, { update: (u0 => dt => { if (u0) u0(dt); gm.update(dt); })(xm.update), drawGround: (g0 => c => { if (g0) g0(c); gm.drawGround(c); })(xm.drawGround), drawOver: (o0 => c => { if (o0) o0(c); gm.drawOver(c); })(xm.drawOver) }); }; } } } catch (e) { /* (no rift) */ }
@@ -512,7 +513,7 @@ const LIB_BROOD = (() => {
   const KEEP = new Set(TYPES);
   const BOSS_TYPES = { syllax: ['loosepage', 'marginworm'], vellum: ['inkstalker', 'marginworm'], nhalex: ['marginworm', 'inkstalker', 'falsefolio'] };
   const LAND_TYPES = { catalogue: ['marginworm', 'inkstalker', 'falsefolio'], binding: ['marginworm', 'inkstalker', 'falsefolio'], archive: ['seraphling', 'haloguard', 'ophanwheel', 'falsefolio', 'inkstalker', 'marginworm'] };
-  function preload(Pp) {
+  function preload(Pp) { if (typeof HD !== 'undefined' && typeof LIB_MONS !== 'undefined' && LIB_MONS && HD.on('library')) return [];   /* v721 HD: none of these is made */
     try { CUR_BIO = Pp && Pp.F && Pp.F.biome || null; ACTT = -1e9; } catch (e) { CUR_BIO = null; }
     lateWrap(); if (LAY.lateAI) LAY.lateAI();
     if (!active()) return [];
@@ -546,7 +547,7 @@ const LIB_BROOD = (() => {
     LAY.g = null; LAY.tells.length = 0; LAY.pools.length = 0; LAY.bursts.length = 0; LAY.dash.clear(); LAY.zones = null; LAY.shelves = null; LAY.pillars = false; }
   try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(release); } catch (e) { /* (no rift hook) */ }
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__libRel) { const c0 = GD.create; GD.__libRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { try { release(); } catch (e) { /* (nothing held) */ } return d0.apply(this, arguments); }; } return api; }; } } catch (e) { /* (no dungeon) */ }
-  return { DEF, MINI_LOOK, miniSpec, TYPES, LIGHT, PAL, bake, preload, release, mem, active, fxOn, lateWrap, get gpuBuffers() { return gpuBuffers(); },
+  return { DEF, DRAWN, MINI_LOOK, miniSpec, TYPES, LIGHT, PAL, bake, preload, release, mem, active, fxOn, lateWrap, get gpuBuffers() { return gpuBuffers(); },
     get stats() { return Object.assign({ prov: PROV.length, models: MODELS.map(G => ({ name: G.name, tris: G.tris, meshMs: +G.meshMs.toFixed(1), passMs: +G.ms.toFixed(2), n: G.n })), released: REL_N, trimmed: TRIMMED, bio: bio(), tells: LAY.tells.length, pools: LAY.pools.length, bursts: LAY.bursts.length, dashes: LAY.dash.size, wrapped: Object.keys(ORIG) }, ST); },
     get bio() { return bio(); }, set bio(v) { CUR_BIO = v; ACTT = -1e9; }, env: () => ({ DunArt, MON, BIOMES }) };
 })();

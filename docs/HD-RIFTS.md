@@ -327,6 +327,25 @@ The three guards: FERROMAW the Lodestone Ape (stage 0) throws scrap by magnetism
 Old art: `__YUGBHD = 0`, `__YUGGHD = 0`, or no WebGL2.
 Tests: `_yughd-boss.js <2|5|8>` (N = pictures; stage 8 needs 25 minutes in the software painter), `_yughd-guards-play.js <0|3|7>` (DO=wmsf), `_yug-walker.js`, `_yug-trials.js`, `_yughd-rides.js`, `_yughd-mons.js`.
 
+## The Library of Unwritten Lives (Rift 7, v721): the design that stays
+A library of all the lives nobody lived, come loose into the dark. Land 1 (stages 0-2, `libcat`): parchment marble, walnut and gold, burgundy runners, ink; towers of shelves folding overhead, a black moon. Land 2 (3-5, `libbind`): white marble, silver, spilled quicksilver, the iron of the presses; colonnades over a sea of mist. Land 3 (6-9, `libheav`): cloud marble laid in scales, rose gold, light in the joints; temples and stairs in the clouds. The floors stay at 70-82 % grey in the two bright lands. The contract between its makers: `RIFT7.md`.
+
+| Part | Files | What |
+|---|---|---|
+| Lights, stage | 401-lib-hd | `HD.light`, `HD.rift('library')` |
+| Floors | 401-lib-ground-land (GLSL), 401-lib-ground (`LIB_GROUND`) | three floors, banks, the walls of great books, round windows with a depth of their own, loose things; the three arenas only where 4062 has none |
+| Far worlds | 402, 402a | one still picture a land, marched once behind the loading screen; live: leaves, motes, orbs |
+| Undersides, bridges | 402b (`LIB_UNDER`) | what hangs under an island; bridges of closed books, marble leaves, cloud steps |
+| Props | 403a1 (stuffs and shapes, `LIBP_KIT`), 403a2, 403a3 (models), 403a4 (`LIB_PROPS_HD`) | every prop, breakable, loot, remains |
+| Gates, seal, trials | 404s (`LIB_MECH`) | a gate a land in two sizes, the wax seal, the pieces of the three trials (takes `LIB_PROPS.stage` over, the old ones behind it) |
+| Rides | 404t (`LIB_CROSS_KIT`: eleven models), 404u (`LIB_CROSS`: Rift 6's play half) | `FAM` says which play a kind has; a new kind needs a row there and a model |
+| The three halls | 409 (`LIB_LAST`), floors in 401's `ARENAS` | dark floors with cut joints, inlay and wet ink (green and walnut; slate and silver; ink and aubergine), the far world and undersides of 402 past the rim, shelves, piles and candles round Nhalex; stands over 4062/4065 |
+
+The film look (05c) takes a fifth of the blue away and lifts the blacks: colours of a land are judged through it. In a hall `retro.ease(k)` lays only a part of it (0.55, 0.50, 0.30), all of it again on leaving.
+An upright round thing (a ring, a moon) needs its height times 1.36 to look round under the camera's tilt.
+Old art: `__LIBMHD = 0` (gates, trials), `__LIBRHD = 0` (rides), `__HD = 0` (all), or no WebGL2.
+Tests: `_libhd-trials.js <0|3|6>`, `_libhd-rides.js <stage> [kind ...]`, `RIFT=library _rifthd-shots.js`.
+
 ## A land's room hazard as a picture of its own (`HAZ_HD`, 31b11; v654)
 1. Rules stay in 20b `hazardTick` (area, second of warning, blow). It calls `HAZ_HD.warn(kind, zone)` and `HAZ_HD.hit(rec)`; whoever has no picture for that `kind` in that land gets the engine's old one. A hazard kind of the `area` family (icicle, rocks, holy, hands), `laser` (a lane: q.x, q.y its beginning, q.ang, q.len, q.w) and the `geyser` family are asked already; other point families (gas, spikes) need the same two calls in 20b's last branch.
 2. In a file of your own that sorts after 31b11: `HAZ_HD.land('<rift>', '<land = ctx.land, the biome; or *>', { W, H, cells: { name: [x, y, w, h, (w, h) => (x, y, i, j) => [r, g, b, a]] }, kinds: { icicle: { L: seconds it stays after the blow, up: seconds anything stands, floor(D, q), back(D, q), front(D, q), snd } } })`. q.u 0..1 the warning, q.a seconds since the blow (-1 before), q.sd a seed; D.put / D.turn in tiles from the middle, y up is minus, D.add() light, D.lay() stuff, D.few(n) for loose pieces, D.calm(). Ready painters: `HAZ_HD.P` (soft, cloud, ringOf, burst, shardOf, splinters, dust, motes). Short examples: 343h (stuff thrown up), 373c (light that falls). The rift must be an `HD.rift`; no jobs, start or leave of yours: the sheet is painted behind the loading screen and let go by the kit.
