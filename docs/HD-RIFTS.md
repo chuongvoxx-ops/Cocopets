@@ -368,3 +368,12 @@ Floors: `gstone(p, jd, id)` and `gtone(...)` of 31v0a make any slab (give it the
 - A warning never asks `GQ.ease()`; embers, motes and fog do (the pen's sharpness goes with it as well).
 - The gaze is drawn from the stone's own ray table, so its edge is exactly where the rules stop it; the next heading of a stone that steps shows as a broken violet outline.
 - Low effects, `__HD = 0`, no WebGL2: everything as in v675, the new attacks with the old kind of mark.
+## Rift 8, Regolith, the Moon Titan (415*, materials 6640-6679 `moonboss1`)
+- 415a skins (`REGOLITH_SKIN`), 415b the body (`REGOLITH_BODY`: `strew`, `crag`, `lay` break any 4064 form into plates over silver; `rain` strikes craters), 415ba maul, mortar, boulder and the three bodies (`BD` all of him, `BM` the mortar alone, `BR` the boulders), 415c the bones (`REGOLITH_RIG.hang(q)`), 415d the motion (`REGOLITH_MOVES.stand(FX, m, M)` reads 20zk's memory and writes only `M.rg`), 415e the play (`REGOLITH`).
+- 20zk is untouched. It asks `MOONTITAN_GL` (20zka) for all that is seen; 415e answers in its place while it is on, and the old titan answers when it is not. Off: `__MOONB1HD = 0`, `__MOON8HD = 0`, `__HD = 0`.
+- A sheet laid from three sides must be weighed by the STONE's own normal (`w3_`, from the derivatives of `s.p`): `s.n` is the room's, and the kit's `fb(vec3)` smears on flat faces. Both gave long streaks.
+- The kit's relief pass takes white light for a surface and darkens it to grey (what burns must have a colour). His `relief` darkens .17 only; the stones carry their own shade in the vertex byte `oc`.
+- The along byte of his rock: 0 .. .2 how near the lip of a crack (light that falls on the faces beside it), .2 .. 1 how deep in it.
+- Boulders: all in one live picture, side by side, cut apart as it is laid down: one wait, however many roll.
+- Stunned, the brow is led to the fight's weak point (`S.dx`, `S.dy`), never the mark to the brow.
+- Tests: `tests/_mt-film.js` (the REAL rules of 20zk in the studio, with `_mt-stubs.js`), `_mt-sheet.js`, `_mt-tools.js`, `_mt-run.sh`; `_mt-game.js` in the game.
