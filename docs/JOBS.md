@@ -29,7 +29,8 @@ if (typeof HERO_JOBS !== 'undefined' && HERO_JOBS) HERO_JOBS.add('dancer', {
   looks: { a1: { name: 'Festival Dancer', r: 1 }, a3: { name: 'Flame Weaver', r: 3 }, a5: { name: 'Phoenix Waltz', r: 5 } },
   bonus: null,                                                                // like 31y3 JOBS.assassin ({ hp, dr, spd, as, cd } of six numbers each) or null: none
   passive: { id: 'spiral', name: 'Phoenix Spiral', short: '...', desc: '...', mods: { dive: 1.25 } },   // or null
-  normal: { key: 'hd_rings', name: '...', glyph: '...', desc: '...', presses: 8, iv: 0.30, note: '8 taps, 8 hits' },
+  normal: { key: 'hd_rings', name: '...', glyph: '...', desc: '...', presses: 8, iv: 0.30 },
+  note: '8 taps, 8 hits',                                                     // her page's words on the normal
   moves: { hd_silk: ['strong', 1, 'Silk Reel', 'orb', 14, 7, 'words', 'fire'], ... },   // [slot 'strong' | 'ult', rank, name, glyph, MP, cooldown, words, el]
   start: ['hd_silk', 'hd_quick', 'hd_tides'],
   body, make, fight, pics });
@@ -83,10 +84,12 @@ return {
 | `step(n)` | which press of a chain of n this is (0..n-1); starts again when the last is 0.6 s past |
 | `finisher({ x, y, m })` | call it with the chain's last blow: the one second of the Dancer, the finisher token |
 | `glide(dx, dy, s)` `free(x, y)` `sight(x0, y0, x1, y1)` `brk(x, y, r, a)` `brkAll(x, y, r)` | carries her, scenery stops her; may stand there; seen from there; pots and props |
-| `fx(o)` | a picture. Shared kinds that take any colour or element: `ele` `{ e: e8, x, y, r }`, `wave` `{ r, col, col2 }`, `crack`, `rubble`, `spark`, `skim`, `dome`; and your `kinds` |
+| `fx(o)` | a picture. Shared kinds that take any colour or element: `ele` `{ e: e8, x, y, r }`, `wave` `{ r, col, col2 }`, `crack`, `rubble`, `spark`, `skim`, `dome`; and your `kinds`. `keep: 1`: it stays when she leaves (for what `lasting` lays) |
 | `motes(x, y, n, v, o)` | small lights in her colours (the Assassin's feathers) |
 | `sfx shake(n, s) hitstop(s) flash(a, col) ring(x, y, r0, r1, s, col, w) light(x, y, r, a)` | the stage's |
 | `pal(e8)` `ribbon(c, Q, T, points, e8, width, alpha, t, seed)` | the elements' colours, a line of an element (screen points) |
+| `moon(null, c, e8, X, Y, R, { rot, sy, sq, frame, al })` | a crescent of an element, on the screen |
+| `J` `chain` `mix sst cl` | your own entry of `HERO.DEF`; `{ k, next }`; small sums |
 | `pfx` | PARTY_FX |
 
 **A chain.** Budget of a whole chain on one foe = presses x iv x P, so a press is worth `ctx.K * base * iv / 0.42`; the Dancer's 8 x 0.30 s, the Sage's 4 x 0.42 s. `T` already holds attack speed: scale your beats by `T / iv`.
@@ -107,5 +110,5 @@ Every pct is of the recipient's own. `who`: `'party' | 'active' | 'weakest'`, a 
 | `el(i)` | the element word of member i's normal attack |
 
 ### 5. Loading, testing
-`HERO.setJob('dancer')` puts her on (outside a run; tests: `HERO.setJob('dancer', { force: true })` also when locked); `HERO.rankSet` does not exist: tests write `st.human.jobs.dancer = { rank: 5 }`. `tests/_job-dummy.js` is a whole second job on the Assassin's body, the shortest example of everything above; `tests/jobs-game.js` plays it.
+`HERO.setJob('dancer')` puts her on (outside a run; tests: `HERO.setJob('dancer', { force: true })` also when locked); Tests write her rank straight: `st.human.jobs.dancer = { got: 1, rank: 5 }`. `tests/_job-dummy.js` is a whole second job on the Assassin's body, the shortest example of everything above; `tests/jobs-units.js` plays it on a stub stage in node (3 s: copy its form for your own rules), `tests/jobs-game.js` in the real game.
 Saves: `st.human = { on, boy, acc, wep, job, jobs: { [key]: { rank, look, mv, wep, seen } }, pas: [id | null x 3] }`.
