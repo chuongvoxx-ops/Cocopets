@@ -34,7 +34,6 @@ const AF_CHEST = (() => {
   /* ======================= one chest's life in this visit ======================= */
   const REC = new Map(); let live = null;
   const rec = P => { let r = REC.get(P.id); if (!r) REC.set(P.id, r = { left: guards(P), pack: null, due: null, ready: false, openT: -1, brokeT: -1, out: null }); return r; };
-  const ANG = [[1.0, 0]];
   /* where a guard stands: rings about the chest, the leader before it */
   function post(P, i, n) { if (!i) return [P.x, P.y + 1.45]; const k = i - 1, m = n - 1, in1 = Math.min(m, Math.round(m * 0.42)), ring = k < in1 ? 0 : 1, a = ring ? (k - in1) / Math.max(1, m - in1) * TAU + 0.2 : k / in1 * TAU + PI / 2 + PI / in1, r = (ring ? 3.05 : 1.95) + 0.16 * Math.sin(i * 7.1); return [P.x + Math.cos(a) * r, P.y + Math.sin(a) * r]; }
   function part(X, made, S) {
@@ -46,8 +45,8 @@ const AF_CHEST = (() => {
     function away(P, r) { if (r.pack) { r.pack.clear(true); r.pack = null; r.due = null; r.ready = false; } }
     return {
       slow() { near.length = 0; for (const P of AF_TRIALS.of('chest')) { const d = dist(P), r = REC.get(P.id); if (d < 34) near.push(P); if (r && r.pack && (d > 32 || AF_TRIALS.done(P.id))) away(P, r); else if (r && r.pack && d > 15 && r.pack.roused) r.pack.calm(); } },
-      update(dt) { void dt; T0 = (T0 + 1) % 3; if (T0) return; for (const P of near) { if (AF_TRIALS.done(P.id)) continue; const r = rec(P); if (!r.left) continue; if (dist(P) < 21 || r.due) call(P, r); } },
-      drawOver() {}, destroy() { if (off) off(); for (const [id, r] of REC) away(AF_TRIALS.place(id), r); REC.clear(); if (live && live.X === X) live = null; },
+      update(dt) { void dt; if (typeof AF_RELIC !== 'undefined') AF_RELIC.tick(3); T0 = (T0 + 1) % 3; if (T0) return; for (const P of near) { if (AF_TRIALS.done(P.id)) continue; const r = rec(P); if (!r.left) continue; if (dist(P) < 21 || r.due) call(P, r); } },
+      drawOver() {}, destroy() { if (off) off(); for (const [id, r] of REC) away(AF_TRIALS.place(id), r); REC.clear(); if (live && live.X === X) live = null; if (typeof AF_RELIC !== 'undefined') AF_RELIC.free(); },
     }; }
   const can = P => { if (AF_TRIALS.done(P.id)) return false; const r = rec(P); return r.left > 0 ? { ready: false, label: 'Sealed', note: r.left === 1 ? 'One guard is left' : `${r.left} guards are left` } : true; };
   /* the opening: paid at the moment the lid gives */
@@ -66,5 +65,5 @@ const AF_CHEST = (() => {
   function things(c, P, t, T, mote) { const r = REC.get(P.id); if (!r || !r.out || r.openT < 0 || !live) return; const L = r.out, me = live.X.me, t0 = r.payT; for (let i = 0; i < L.length && i < 5; i++) { const u = t - t0 - 0.12 - i * 0.24; if (u <= 0 || u > 1.9) continue; const l = L[i], im = thingPic(l), col = l.icon === 'gear' ? RANKC[cl(l.r | 0, 0, 5)] : '#FFE6A8', k = cl(u / 0.45, 0, 1), e = 1 - (1 - k) * (1 - k), v = cl((u - 1.25) / 0.55, 0, 1), w = v * v, sx = (i - (Math.min(5, L.length) - 1) / 2) * 0.62, hx = sx * e * T, hy = (-0.35 - 1.25 * e + 0.05 * Math.sin(u * 5 + i)) * T, px = (me.x - P.x) * T, py = (me.y - P.y - 0.45) * T, x = hx + (px - hx) * w, y = hy + (py - hy) * w, s = T * 0.30 * (0.4 + 0.6 * k) * (1 - 0.7 * w);
       c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.85 * (1 - w); const m = mote(col), q = s * (im ? 2.1 : 1.6); c.drawImage(m, x - q, y - q, q * 2, q * 2); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; if (im) c.drawImage(im, x - s, y - s, s * 2, s * 2); } c.globalAlpha = 1; }
   if (typeof AF_TRIALS !== 'undefined' && AF_TRIALS.game) AF_TRIALS.game('chest', make, { arena: false, reach: 1.7, can, part });
-  void ANG; return { loot, design, landOf, guards, look, things, post, rec, REC, thing, KIND, crystals, can, COUNT };
+  return { loot, design, landOf, guards, look, things, post, rec, REC, thing, KIND, crystals, can, COUNT };
 })();
