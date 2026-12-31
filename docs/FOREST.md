@@ -1038,7 +1038,7 @@ list, boss cards, pins and guidance, the arrival banner and the rectangle for a 
    `btn() → { x, y, r, shown }`, `height()`, `providers()`, `stats`.
    Bindings: its own button, **G**, a controller's **X** (12-arcade's key `act`). It never goes through `JUMP.offer` and
    Jump's key and button never reach it: Mine cannot take a hop, a hop cannot start a strike.
-2. **§2.3, where the button is.** Not "above the stick's side of the action cluster" but low on that side: centre
+2. **§2.3, where the button is.** (Since the battle's change of job, v723: over JUMP, a round glass one; docs/FOREST-TRIALS.md. Before:) Not "above the stick's side of the action cluster" but low on that side: centre
    `(W − 205, H − 52 − 88)`, a 52 px rounded square (every engine action is a disc), beside Switch and as far from Jump as
    the cluster goes (202 px between the centres on a 390 px phone). `AF_HUD.cluster(W, H)` lists the engine's buttons for all three Strong
    layouts and both Dodge / Jump layouts (the formulas of 20b `btnU, btnSs, btnSw, btnD`, Jump above Dodge, the Anima
