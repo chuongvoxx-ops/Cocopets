@@ -184,8 +184,9 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
   function fadeTick(L, dt) {
     const f = L.fade, X = L.X, me = X.me, quick = typeof reduceMotion !== 'undefined' && reduceMotion, out = f.o.slow ? 0.9 : 0.3;
     f.t += dt; me.inv = Math.max(me.inv || 0, 0.5);
+    /* (forest-stream) the place they are carried to is painted while the screen is dark, and shown when it is there */ const GR = typeof AF_GROUND !== 'undefined' && AF_GROUND.route && AF_GROUND.on() ? AF_GROUND : null, tx = f.o.x, ty = f.o.y; if (GR && f.ph < 2) { if (f.ph === 0) GR.route({ at: () => [tx, ty], T: 0, t0: 0.3, from: [tx, ty], end: [tx, ty], up: false }); if (f.a > 0.9) GR.hurry(26); } else if (GR) GR.route(null);
     if (f.ph === 0) { f.a = quick ? 1 : Math.min(1, f.t / out); if (f.t >= out && (f.t > out + 1.5 || (!me.jump && !me.leap && !me.ride && !(me.z > 0.05)))) { place(L, f.o); camTo(L); try { if (f.o.at) f.o.at(); } catch (e) { warn('carry.at', e); } f.ph = 1; f.t = 0; } }
-    else if (f.ph === 1) { f.a = 1; const sx = X.sx(me.x), sy = X.sy(me.y), T = X.Tz(); if (f.t > 1.6 || (f.t > 0.15 && Math.abs(sx - X.W() / 2) < T * 1.5 && Math.abs(sy - X.H() / 2) < T * 1.5)) { f.ph = 2; f.t = 0; } }
+    else if (f.ph === 1) { f.a = 1; const sx = X.sx(me.x), sy = X.sy(me.y), T = X.Tz(); if (f.t > 1.6 || (f.t > 0.15 && Math.abs(sx - X.W() / 2) < T * 1.5 && Math.abs(sy - X.H() / 2) < T * 1.5 && (!GR || GR.readyAt(X.cam.x, X.cam.y, f.t < 0.9)))) { f.ph = 2; f.t = 0; } }
     else { f.a = quick ? 0 : Math.max(0, 1 - f.t / 0.35); if (f.a <= 0) { L.fade = null; try { if (f.o.done) f.o.done(); } catch (e) { warn('carry.done', e); } } }
   }
   function fadeDraw(L, c) { const f = L.fade, X = L.X; if (!(f.a > 0)) return; c.save(); c.globalAlpha = f.a; c.fillStyle = '#0B0D0A'; c.fillRect(0, 0, X.W(), X.H());
