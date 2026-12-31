@@ -1,8 +1,0 @@
-/* the studio's sheet for Lucervane. SHOTS="a:{\"v\":\"four\"}" ; v: four | big (a, o) | game | parts */
-window.__LBQ = typeof LBQ0 === 'undefined' ? 1.0 : LBQ0;
-SHEET = { W: 1500, H: 1000, band: 'lower', res: 70, T: 47, bg: '#2a1e28', async draw(c, A, T, a) { a = a || { v: 'four' }; const Y = LUCERVANE_BODY, Z = LIB_G; if (a.v !== 'game') LBM.bg(c, 1500, 1000, a.bg || '#4a3a40', '#120b14');
-  const one = (p, q, o, x, y, w, h, f) => { const G = Z.still(Object.assign({}, p)); Y.pose(G, Object.assign({}, q), Object.assign({ stand: 1, rate: 1e4 }, o)); console.log('drawn', Y.BD.count(), 'parts', Y.BD.tris(), 'made', Y.BD.made()); LBM.fit(Y.BD, c, x, y, w, h, f); };
-  if (a.v === 'four') { const f = { T: 178, cx: 0, cy: -0.95 }; [[1.95, 0], [0.35, 0], [-0.75, 0], [2.75, 0]].forEach((e, i) => one({ a: e[0], t: 1.3 + i }, a.q, a.o, (i % 2) * 750, (i >> 1) * 500, 750, 500, f)); }
-  else if (a.v === 'big') one(Object.assign({ a: 1.95 }, a.p), a.q, a.o, 0, 0, 1500, 1000, a.f);
-  else if (a.v === 'strip') a.l.forEach((e, i) => { const n = a.l.length, col = Math.ceil(Math.sqrt(n * 1.5)), rw = Math.ceil(n / col), w = 1500 / col, h = 1000 / rw; one(Object.assign({ a: 1.9 }, e.p), e.q, e.o, (i % col) * w, Math.floor(i / col) * h, w, h, Object.assign({ T: w / 4.4, cx: 0, cy: -0.9 }, a.f)); });
-  else if (a.v === 'game') { for (let i = 0; i < 2; i++) AF_ART.ready(['core', 'libguard1'], true); c.fillStyle = a.bg || '#9a8258'; c.fillRect(0, 0, 1500, 1000); (a.l || [[300, 300, 1.9], [800, 300, 0.4], [1250, 300, -1.2], [400, 800, 2.6]]).forEach(([x, y, h], i) => { const G = Z.still({ a: h }); Y.pose(G, {}, { stand: 1, rate: 1e4 }); Y.BD.draw(c, x, y, i < 3 ? 47 : 47 * 0.7 * 2, { quick: true, whole: 1 }); }); console.log(A.S.why); } } };

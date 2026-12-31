@@ -44,6 +44,7 @@ const LIB_G = (() => {
   /* cloth, leather, a plate round a body that lies along x: x0..x1, angles a0..a1 from straight up; it lies `up` over the form S and has an edge th thick. mid(x) -> [y, z] of the axis. uv(u, v), e(u, v) */
   function wrap(B, S, o) { const { x0, x1, a0, a1 } = o, mid = o.mid, up = o.up == null ? 0.02 : o.up, th = o.th == null ? 0.02 : o.th, nu = B.n(o.nu || 20, 8), nv = B.n(o.nv || 24, 8), M0 = new Map(), hit = (u, v) => { const k = u + ':' + v; let q = M0.get(k); if (q) return q; const x = typeof x0 === 'function' ? lerp(x0(v), x1(v), u) : lerp(x0, x1, u), a = typeof a0 === 'function' ? lerp(a0(u), a1(u), v) : lerp(a0, a1, v), c = mid(x), d = [0, sin(a), cos(a)], far = o.far || 1.1, p = F.onto(S, [x, c[0] + d[1] * far, c[1] + d[2] * far], mul(d, -1)); q = p || { p: [x, c[0] + d[1] * 0.2, c[1] + d[2] * 0.2], n: d }; M0.set(k, q); return q; }, val = (f, u, v) => (typeof f === 'function' ? f(u, v) : f);
     const N = nu + 3, K = nv + 3, U = i => cl((i - 1) / nu, 0, 1), rim = (i, j) => i === 0 || j === 0 || i === N - 1 || j === K - 1; B.grid((a, b) => { const i = Math.round(a * (N - 1)), j = Math.round(b * (K - 1)), u = U(i), v = cl((j - 1) / nv, 0, 1), q = hit(u, v); return add(q.p, mul(q.n, rim(i, j) ? -0.01 : val(up, u, v) + th)); }, N - 1, K - 1, { flip: o.flip, uv: (a, b) => { const u = U(Math.round(a * (N - 1))), v = cl((Math.round(b * (K - 1)) - 1) / nv, 0, 1); return o.uv ? o.uv(u, v) : [u, v]; }, e: (a, b) => { const i = Math.round(a * (N - 1)), j = Math.round(b * (K - 1)), u = U(i), v = cl((j - 1) / nv, 0, 1); return rim(i, j) ? 0.7 : o.e ? o.e(u, v) : 0; } }); return { at: (u, v, h) => { const q = hit(u, v); return { p: add(q.p, mul(q.n, val(up, u, v) + th + (h || 0))), n: q.n }; } }; }
+  /* how deep in a hollow a place of a form lies, 0 open .. 1 (for o.e of form.mesh): read at two reaches */ const hollow = (S, r) => (p, n) => { const q = k => S(p[0] + n[0] * k, p[1] + n[1] * k, p[2] + n[2] * k) / k; return cl(max(0.62 - q(r), 0.72 - q(r * 0.4)) * 1.9, 0, 1); };
   /* a raised cord or a bead of metal along places [{ p, n }] */ const seam = (B, Q, r, o) => B.tube(Q.map(q => add(q.p, mul(q.n, r * 0.5))), r, Object.assign({ seg: B.n(6, 4), cap: 0 }, o));
   /* ======================= the eye ======================= */
   /* a ball, its pupil toward x. f0: look y, look z, how wide the pupil 0..1, -; f1.x: light in it. pup: 'round' | 'bar' (lying) | 'slit'; a, b, c: the iris from its rim in, d: the ring round it */
@@ -51,7 +52,7 @@ const LIB_G = (() => {
   /* the wood, stone and hair of a carved thing all take it: a hollow is dark with old wax (edge byte: fold), a ridge is worn */
   /* ======================= in the game ======================= */
   function show(B, c, b, G, o) { const p = G.k; return B.draw(c, G.X, G.Y, G.T, { quick: p === 'strike' || (o && o.quick), rate: p === 'idle' && !b.aggro ? 24 : 40, alpha: (G.alpha == null ? 1 : G.alpha) * (G.flash ? 0.88 : 1) }); }
-  const out = { L, F, G0, on, ID, tr, quat, rig, skinned, gait, ik, tl, chain, state, soft, still, wrap, seam, eye, show };
+  const out = { L, F, G0, on, ID, tr, quat, rig, skinned, gait, ik, tl, chain, state, soft, still, wrap, seam, hollow, eye, show };
   return out;
 })();
 if (typeof window !== 'undefined') window.LIB_G = LIB_G;
