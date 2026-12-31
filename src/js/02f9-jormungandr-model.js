@@ -339,13 +339,17 @@ const JORM_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0; const OWN = new Set();
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Jormungandr GL: ' + String(e && e.message || e)); } catch (e2) {} };
   const flag = k => { try { return typeof window !== 'undefined' ? window[k] : null; } catch (e) { return null; } };
-  function usable() {
+  /* v720 HD: the new body (31z2, JORM_HD) stands before this one wherever it can be drawn; null: this model, as ever. The rules go on reading `solve` here */
+  const HDX = () => { const h = typeof JORM_HD !== 'undefined' ? JORM_HD : null; return h && h.on() ? h : null; };
+  function usable() { return !!HDX() || usable0(); }
+  function usable0() {
     if (NOGL || (RETRY && nowMs() < RETRY) || flag('__JM_GL') === 0 || typeof GLM === 'undefined' || !GLM.ok()) return false;
     return !(GLM.soft && !(flag('__JM_GL') === 1 || flag('__NG_GL') === 1));
   }
   let IDLE = 0;
-  function warm() {
-    if (!usable()) return false; const a = data(true), b = data(false); if ((a.up && b.up) || IDLE) return true; IDLE = 1;
+  function warm(who) { const h = who ? HDX() : null; if (h && h.warm(who)) return true; return warm0(); }
+  function warm0() {
+    if (!usable0()) return false; const a = data(true), b = data(false); if ((a.up && b.up) || IDLE) return true; IDLE = 1;
     const go = () => { const run = ms => { try { const lo = !a.up; if (!step(ms, lo)) return go(); upload(lo); if (!(a.up && b.up)) return go(); } catch (e) { fail(e); } IDLE = 0; };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(dl => run(dl.didTimeout ? 3 : max(1, min(8, dl.timeRemaining() - 1))), { timeout: 200 }); else setTimeout(() => run(3), 30); };
     go(); return true;
@@ -354,8 +358,9 @@ const JORM_GL = (() => {
   function upload(lo) { const d = data(lo); if (d.up || !d.ready || !GLM.ok()) return; const items = [];
     eachOf(d.M, mesh => { for (const fx of [0, 1]) items.push({ mesh, R0: new Float32Array([0.001, 0, 0]), R1: new Float32Array([0, 0.001, 0]), R2: new Float32Array([0, 0, 0.001]), T: new Float32Array(3), alpha: 1, glow: 0, kind: 0, wear: 0, fx }); });
     GLM.render(4, 4, { px: [1, 0, 0], py: [0, 1, 0], pd: [0, 0, 1], cl: [1, 0, 1, 0], v: [0, 0, 1], lk: [0, 0, 1], ls: [0, 0, 1], lr: [1, 0, 0], up: [0, 0, 1], low: lowFx(), t: 0 }, items); d.up = true; }
-  function ensure(lo) { if (!usable()) return false; const d = data(lo); if (!d.ready) { try { step(1e9, lo); } catch (e) { fail(e); return false; } } return d.ready; }
-  function release() { let n = 0; const fr = m => { if (m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }; for (const d of [D, DL]) { if (!d || !d.M) continue; eachOf(d.M, fr); d.up = false; } OWN.forEach(fr); return n; }
+  function ensure(lo) { if (!usable0()) return false; const d = data(lo); if (!d.ready) { try { step(1e9, lo); } catch (e) { fail(e); return false; } } return d.ready; }
+  function release(who) { if (typeof who === 'string' && typeof JORM_HD !== 'undefined' && JORM_HD) JORM_HD.release(who); return release0(); }
+  function release0() { let n = 0; const fr = m => { if (m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }; for (const d of [D, DL]) { if (!d || !d.M) continue; eachOf(d.M, fr); d.up = false; } OWN.forEach(fr); return n; }
   const gpuCount = () => { let n = 0; for (const d of [D, DL]) if (d && d.M) eachOf(d.M, m => { if (m.gl) n++; }); OWN.forEach(m => { if (m.gl) n++; }); return n; };
 
   /* ================= the pose ================= */
@@ -777,14 +782,14 @@ const JORM_GL = (() => {
     const put = (nm, ix, R, T, sc, op) => { if (opts.rec && (nm === opts.rec)) (opts.recOut || (opts.recOut = [])).push({ R: R.slice(), T: T.slice(), op: Object.assign({}, op) }); let m = M[nm]; if (m && ix != null) m = m[ix]; if (!m || !m.pos) return null; const o = out[nm] || (out[nm] = { n: 0, tris: 0 }); o.n++; o.tris += m.ntri; tris += m.ntri; items++; return null; };
     solve0(S, 0, 0, opts.size || 146, Object.assign({ tile: 47, still: true }, opts), put, null, lo); return { tris, items, meshes: Object.keys(out).length, by: out }; }
   function solve(x, y, size, S, opts) { try { return solve0(S, x, y, size, opts || {}, NOPUT, null, !!(opts && opts.lod)); } catch (e) { return null; } }
-  function draw(c, x, y, size, S, opts) { if (!S || !usable()) return null; return pass(c, S, x, y, size, opts || {}, null); }
-  function drawSpectral(c, x, y, size, S, opts) { if (!S || !usable()) return null; const S2 = S._sp || (S._sp = {}); for (const k2 in S) if (k2 !== '_jm' && k2 !== '_sp') S2[k2] = S[k2]; return pass(c, S2, x, y, size, opts || {}, true); }
+  function draw(c, x, y, size, S, opts) { { const h = HDX(), r = h && S ? h.draw(c, x, y, size, S, opts) : null; if (r) return r; } if (!S || !usable0()) return null; return pass(c, S, x, y, size, opts || {}, null); }
+  function drawSpectral(c, x, y, size, S, opts) { if (!S || !usable0()) return null; const S2 = S._sp || (S._sp = {}); for (const k2 in S) if (k2 !== '_jm' && k2 !== '_sp') S2[k2] = S[k2]; return pass(c, S2, x, y, size, opts || {}, true); }
   const anchors = S => (S && S._jm && S._jm.out) || null;
   /* the model's own rest coil as last posed (13 points, tiles from the anchor's floor point, chest first): moves can blend their S.path from it */
   function restPath(S, outA) { outA = outA || []; outA.length = 0; const o = anchors(S); if (o && o.restT) for (const p of o.restT) outA.push([p[0], p[1], p[2]]); return outA; }
   const STILLS = {};
   function drawAnima(c, k, x, y, size, t, o) {
-    o = o || {}; if (!usable()) return false;
+    o = o || {}; { const h = HDX(), I = o.inst && o.inst.jmS ? o.inst : null; if (h) { const al = o.alpha == null ? 1 : o.alpha, lv = I && I.st === 'leave' && al < 1 && !(I.jmS.dissolve > 0.01) ? 1 - al : 0; let S1 = I ? I.jmS : h.idle(k, t, o); if (lv) S1 = Object.assign(Object.create(null), S1, { dissolve: lv, _jh: S1._jh || (S1._jh = {}) }); const r = h.draw(c, x, y, size, S1, { alpha: lv ? 1 : al, tile: o.tile, still: !I, frozen: !I && !o.live }); if (r) { if (I) I.jmHD = r; return true; } if (I) I.jmHD = null; } } /* v720 HD (leaving, he goes to water, not to air) */ if (!usable0()) return false;
     const ip = o.inst && o.inst.jmS; let S = ip;
     if (!S) { const key = 'k' + k; S = STILLS[key] || (STILLS[key] = idle(k === 3 ? 7 : k === 2 ? 4 : 1, 0)); S.t = t || 0; S.face = FACE0 + (o.flip ? -0.3 : 0); S.lanternGlow = 0.7; }
     if (ip && o.inst.jmOut && o.tile > 0) groundShadow(c, o.inst.jmOut, x, y, o.tile, o.alpha == null ? 1 : o.alpha);   // (v498 JM: grounded: the body's own soft shadow on the floor, under the model)
@@ -836,7 +841,7 @@ const JORM_GL = (() => {
   /* effect meshes in screen space (one GLM pass) */
   const SV = [0, 0, 1], SUP = [0, -1, 0], SLK = norm([-0.45, -0.7, 0.55]), SLS = norm([-0.2, -0.85, 0.5]), SLR = norm([0.65, 0.45, -0.2]), PX2 = [1, 0, 0], PY2 = [0, 1, 0], PD2 = [0, 0, 1], CAM = [1, 0, 0, 0, SE, -CE, 0, CE, SE];
   function drawParts(c, list, o) {
-    if (NOGL || !list || !list.length || !usable()) return false; o = o || {}; if (!ensure(true) && !data(false).ready) return false; const d = o.full !== false && data(false).ready ? data(false) : data(true).ready ? data(true) : data(false);
+    if (NOGL || !list || !list.length || !usable0()) return false; o = o || {}; if (!ensure(true) && !data(false).ready) return false; const d = o.full !== false && data(false).ready ? data(false) : data(true).ready ? data(true) : data(false);
     try { ITEMS.length = 0; TRANS.length = 0; NP = 0; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const M = d.M;
       const box = (x, y, r) => { x0 = min(x0, x - r); y0 = min(y0, y - r); x1 = max(x1, x + r); y1 = max(y1, y + r); };
       const putP = (mesh, R, T, e, kind) => { if (!mesh) return; const g = item(), al = e.a == null ? 1 : e.a; for (let i = 0; i < 3; i++) { g.R0[i] = R[i * 3] * 0.01; g.R1[i] = R[i * 3 + 1] * 0.01; g.R2[i] = R[i * 3 + 2] * 0.01; g.T[i] = T[i] * 0.01; }
@@ -858,7 +863,7 @@ const JORM_GL = (() => {
     } catch (e) { fail(e); return false; }
   }
   const own = m => { if (m) OWN.add(m); return m; };
-  return { API: 3 /* v496 JM: api v3 (S.pathHead accepted) */, SCALE, splitPath, census, hq, ok: usable, usable, warm, ensure, step, ready: () => !!(D && D.ready) || !!(DL && DL.ready), LODPX, draw, solve, anchors, drawSpectral, drawParts, drawAnima, lights, free: release, release, gpuCount, own, idle, idlePose: idle, restPath,
+  return { get hd() { return !!HDX(); }, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v720 HD: for a loading screen */, API: 3 /* v496 JM: api v3 (S.pathHead accepted) */, SCALE, splitPath, census, hq, ok: usable, usable, warm, ensure, step, ready: () => !!(D && D.ready) || !!(DL && DL.ready), LODPX, draw, solve, anchors, drawSpectral, drawParts, drawAnima, lights, free: release, release, gpuCount, own, idle, idlePose: idle, restPath,
     HEIGHT, FACE0, YAWLIM, MT, WS, STATS, RES, PAIRS: PAIR.map(p => p.n), get nv() { return D ? D.nv : 0; }, get nt() { return D ? D.nt : 0; }, get ntL() { return DL ? DL.nt : 0; }, get off() { return NOGL; }, meshes: lo => { const d = lo ? DL : D; return (d && d.M) || null; } };
 })();
 if (typeof self !== 'undefined') self.JORM_GL = JORM_GL;
