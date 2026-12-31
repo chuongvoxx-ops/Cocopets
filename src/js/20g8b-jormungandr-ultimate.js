@@ -165,7 +165,7 @@ const JORM_ULT = (() => {
       P.lanternSeq = sstep(0.8, 2.2, t); P.lanternGlow = 1 - sstep(UT.diss, UT.len - 0.5, t); P.lanternBeam = bump(t, UT.p3, UT.p3 + 0.5, UT.p5 + 0.3, UT.p6);
       P.reactorGlow = min(2, 1 + 1 * sstep(0, 1.6, t)) * (1 - 0.5 * sstep(UT.home, UT.len, t)); P.flow = 3 * (1 - 0.6 * sstep(UT.p6, UT.len, t)); P.glow = 0.8 * (1 - sstep(UT.p6, UT.len, t)); P.heartPulse = 0.6 + 0.4 * sin(t * 6);
       for (let i = 0; i < 8; i++) P.tGlow[i] = max(ab.lit[i], t < UT.p6 ? sstep(0.4 + i * 0.12, 0.9 + i * 0.12, t) * (t > UT.p4 ? 1 : 0.7) : 0.5 * (1 - sstep(UT.p6, UT.diss, t)));
-      P.dissolve = sstep(UT.diss, UT.len - 0.3, t); if (J.hd && t < 0.6) P.dissolve = sstep(0.02, 0.42, t); /* v720 HD: he falls into the well as water */ P.neck.pitch = 0.55 * bump(t, UT.home, UT.home + 0.4, UT.len - 0.8, UT.len) - 0.25 * bump(t, UT.p5, UT.p5 + 0.2, UT.det, UT.det + 0.3);
+      P.dissolve = sstep(UT.diss, UT.len - 0.3, t); P.hdGone = J.hd && t < 0.6 ? sstep(0.02, 0.42, t) : 0; /* v720 HD: he falls into the well as water (seen only: the solver reads dissolve) */ P.neck.pitch = 0.55 * bump(t, UT.home, UT.home + 0.4, UT.len - 0.8, UT.len) - 0.25 * bump(t, UT.p5, UT.p5 + 0.2, UT.det, UT.det + 0.3);
       P.jaw = max(P.jaw, 0.6 * bump(t, 0.15, 0.35, 0.7, 1.1), 0.4 * bump(t, UT.det - 0.1, UT.det, UT.det + 0.2, UT.det + 0.8)); P.laurelSpin = 0.5 * sstep(0, 2.2, t) * (1 - sstep(UT.p6, UT.home, t)); P.laurelGlow = 1;
       P.sovereign = J.pr >= 8 && t < UT.det ? 1 : 0; P.pressure = t < UT.det ? J.pr : 0;
       // (v496 JA) the nucleus hands over to WS's sphere (JM's nucleusAlpha) as the sphere forms; the charge runs to every emitter while it feeds

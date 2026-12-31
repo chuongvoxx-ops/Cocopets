@@ -37,7 +37,7 @@ var JORM_HD = (() => {
     return { f0: [0.74 + 0.08 * k + 0.07 * Math.sin(t * 2.3) + 0.4 * pr + 0.6 * g + (S.sovereign ? 0.35 : 0) + 0.3 * cl(S.machine || 0), Math.max(ch, 0.10 + 0.25 * pr), front, thr], f1: [0, 1 + 0.5 * cl(S.cry || 0) + 0.5 * g + 0.4 * thr, 0.35 * cl(S.crest || 0) + 0.4 * cl(S.plates || 0) + 0.10 * Math.sin(t * 1.2), dis > 0.001 ? dis : en < 0.999 ? -(1 - ss(0.16, 0.80, en)) : 0] }; }
   let IDS = 0;
   function draw(c, X, Y, size, S, o) {
-    o = o || {}; if (!on() || !S) return null; const q = size * (o.still ? 0.205 : 0.225), inst = !o.still, lv = inst || q * dev(c) < 70 ? 1 : 0, gone = (S.dissolve || 0) > 0.985;
+    o = o || {}; if (!on() || !S) return null; if (S.hdGone > 0.001 && S._jh) S = Object.assign({}, S, { dissolve: S.hdGone }); const q = size * (o.still ? 0.205 : 0.225), inst = !o.still, lv = inst || q * dev(c) < 70 ? 1 : 0, gone = (S.dissolve || 0) > 0.985;
     try {
       if (inst) { if (!HDJO.wanted.some(w => w !== 'menu' && w !== 'card')) passing('seen'); if (!ready(1)) { run(); const en = S.enter == null ? 1 : S.enter; HDJO.tick(en < 0.5 ? 12 : 4); if (!ready(1) && !(HDJO.made(0) && AF_ART.ready('jorm', false))) { if (en < 0.5) return out(HDJO.pose(S, { q, tile: o.tile }), X, Y, q, S, EL); stats.fell++; return null; } } }      /* (while he is still water there is little to see: better a moment of that than another body) */
       else if (!ready(lv) && !menu(lv)) return null; { const n = inst ? 'seen' : lv ? 'card' : 'menu'; if (HDJO.wanted.includes(n)) seen[n] = now(); else if (!inst && !fought()) passing(n); }
