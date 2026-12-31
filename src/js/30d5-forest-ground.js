@@ -346,7 +346,7 @@ void main(){ uPx_=uP.x; gE=uP.z; vec2 p=uO.xy+vec2(vT.x,1.-vT.y)*uO.z; vec2 wp=(
   let PLACES = null; const places = l => { PLACES = l; };   /* where the devices round here lead: [x, y, how long till then] */
   function budget() { if (HURRY > 0) return HURRY; const fly = ROUTE && ROUTE.up, miss = LIST.length && LIST[0].tin <= 0.05; let b = ROUTE && ROUTE.wind ? 9 : fly ? 6.5 : miss ? 5.5 : ROUTE ? 5 : 3.6; if (PACE > 27) b *= 1.5; else if (PACE > 20) b = Math.max(2.5, b * 0.72); return b; }   /* (a display paced at 30 has twice the room; one that falls behind gives some back) */
   const total = () => { let n = 0; PICS.forEach(p => { n += p.P * p.P * 4; }); return n; };
-  const cap = () => { const a = Math.max(12, (BOX[2] - BOX[0] + 1) * (BOX[3] - BOX[1] + 1) + 4); return a * NOWP * NOWP * 4 + (lowF() ? 2e6 : ROUTE ? 13e6 : 4e6); };
+  const cap = () => { const a = Math.max(12, (BOX[2] - BOX[0] + 1) * (BOX[3] - BOX[1] + 1) + 4); return a * NOWP * NOWP * 4 + (lowF() ? 2e6 : ROUTE ? 10.5e6 : 4e6); };
   const letGo = k => { const p = PICS.get(k); if (!p) return; PICS.delete(k); free1(p.cv); free1(p.old); };
   /* room for a picture of so many bytes that will be seen in tin seconds: what nobody wants goes first (the longest unused), then what is wanted much later */
   function room(n, tin) { let t = total() + n, c = cap(); if (t <= c) return true; const old = [...PICS].filter(e => !WANT.has(e[0])).sort((a, b) => a[1].used - b[1].used); for (const [k, p] of old) { t -= p.P * p.P * 4; letGo(k); if (t <= c) return true; } const late = [...PICS].filter(e => WANT.get(e[0]).tin > tin + 0.4).sort((a, b) => WANT.get(b[0]).tin - WANT.get(a[0]).tin); for (const [k, p] of late) { t -= p.P * p.P * 4; letGo(k); if (t <= c) return true; } return tin < 0.3; }

@@ -1472,5 +1472,5 @@ The user: 'I find these long connection pathways really boring ... put more mons
 - **How it is laid.** Sharp picture, or the overview under it; a new one comes in over 0.2 s, then the overview below goes in 0.12 s (water is see-through: both at once would show). Without the overview (no network): `rough`, each tile's colour drawn out softly.
 - **The wind-up** waits for the first second of the way to be there at least softly: 0.4 s more at the most (30e `F.t0`). A carry to a camp paints in the dark and opens when the place is there (1.6 s at most, as before).
 - **A leaning camera**: what fills the screen is laid wider (30d `wide`), pictures overlap by 0.4 px (turned edges are half covered, two of them let a line through).
-- **Memory**: pictures of the view and four, and 13 MB more while a device is near or in use (4 otherwise); the overview at most 8 MB of pictures and 4.5 of packs.
+- **Memory**: pictures of the view and four, and 10.5 MB more while a device is near or in use (4 otherwise); the overview at most 8 MB of pictures and 4.5 of packs.
 - **Tests**: `tests/_forest-stream.js` (the game), `tests/_forest-stream-lite.js` (the same counts without the game, in the art lane; `SRC=` another source folder), `tests/_forest-ground-slices.js` (node).
