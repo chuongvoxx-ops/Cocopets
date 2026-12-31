@@ -136,8 +136,9 @@ void lamp(inout S s,float w,float k){vec3 r=reflect(-s.v,s.n);float a=sat(dot(r,
   });
   const NEED = { COV: 'tool', PAG: 'script', BRS: 'engrave' };
   /* registers the skins named in `want` (ids from `at` on) and the range's sheets; more: { NAME: ['what', glsl] } the caller's own beside them; o.layers: layers wanted besides ('marble', or { name: painter }) */
+  const LAYERS = {};
   function skins(range, at, want, o) { o = o || {}; const own = o.more || {}, L = { noise: 0 }, order = ['noise'], P = Object.assign({}, PAINT), M = {}; for (const k of (o.layers || [])) { const name = typeof k === 'string' ? k : k[0]; if (typeof k !== 'string') P[name] = k[1]; if (L[name] == null) { L[name] = order.length; order.push(name); } } for (const k of want) { const q = NEED[k]; if (q && L[q] == null) { L[q] = order.length; order.push(q); } }
-    A.dress(range, { n: order.length, size: W1.__LBS || o.size || 256 /* v723: (512 is for a portrait. In the fight a tile is 60 pixels at the most: 256 to a sheet is still finer than the screen, and a fourth of the memory and of the painting) */, relief: 1, lib: LIBG(L) + (o.lib || ''), paint: (i, S) => P[order[i]](S) }); let id = at; const lay = s => s.replace(/@(\w+)/g, (q, k) => '' + (L[k] || 0)); for (const k of want.concat(Object.keys(own))) { const q = own[k] || G[k]; A.mat(id, { n: q[0], g: lay(q[1]), v: q[2] }); M[k] = id++; } return M; }
+    LAYERS[range] = order.length; A.dress(range, { n: order.length, size: W1.__LBS || o.size || 256 /* v723: (512 is for a portrait. In the fight a tile is 60 pixels at the most: 256 to a sheet is still finer than the screen, and a fourth of the memory and of the painting) */, relief: 1, lib: LIBG(L) + (o.lib || ''), paint: (i, S) => P[order[i]](S) }); let id = at; const lay = s => s.replace(/@(\w+)/g, (q, k) => '' + (L[k] || 0)); for (const k of want.concat(Object.keys(own))) { const q = own[k] || G[k]; A.mat(id, { n: q[0], g: lay(q[1]), v: q[2] }); M[k] = id++; } return M; }
 
   /* ======================= the shapes. M: the caller's skins ======================= */
   const S = {
@@ -205,8 +206,9 @@ void lamp(inout S s,float w,float k){vec3 r=reflect(-s.v,s.n);float a=sat(dot(r,
   const PCS = new Map(); function piece(key, fn, o) { o = o || {}; const id = 'hd:libp:' + key, X = typeof HD !== 'undefined' && HD.ctx ? HD.ctx() : 0; let q = PCS.get(key); if (q && q.X === X) return q.p; const F = o.frames || 12, p = A.bake(id, (qq, ph) => { const B = A.builder(qq); B.fr(0); const a = ph * TAU; B.at(0, 0, o.z || 0.5, { rx: a * (o.rx == null ? 1 : o.rx) + (o.x0 || 0), ry: (o.ry || 0) * a, rz: (o.rz == null ? 0.6 : o.rz) * sin(a) + (o.z0 || 0) }, () => fn(B, ph)); return [{ g: B.done(), f: o.f || [0, 0, 0.3, 0] }]; }, { frames: F, h: o.h || 0.8, stay: 1, ink: 0.35, shadow: 0, light: o.light, px: Math.round((A.res || 60) * (o.k || 0.8)) }); q = { X, p, F }; PCS.set(key, q); return p; }
   const shade = (c, x, y, rx, ry, a) => FXC.put(c, 'dk', x, y, rx * 2, ry * 2, a);
 
+  /* a range behind the loading screen: its programs asked for, its sheets painted a layer a job, then waited for */ const readyJobs = range => [() => { A.ready(range, false); }].concat(Array.from({ length: LAYERS[range] || 0 }, () => () => { A.sheetStep(range); }), [() => { A.ready(range, true); }]);
   const enter = () => { FXC.sheet(); }, leave = () => { FXC.drop(); PCS.clear(); for (const b of BODIES) b.free(); };
-  const api = { A, V, GY, ZK, TAU, PI, body, dir, turn, mm, ap, rotX, rotY, of, sub, add, mul, nrm, cross, dot, l3, arc, joint, lay, pal, skin, ik, skins, S, G, PAINT, curl, leafP, cv0, marks, reds, path, RED, fx: FXC, piece, shade, enter, leave, low, calm, n, cl, lerp, sst, rnd, hsh, spline, LIGHT, on: () => W1.__LIBBHD !== 0 && A.usable() && typeof HD !== 'undefined' && HD.on('library') };
+  const api = { readyJobs, A, V, GY, ZK, TAU, PI, body, dir, turn, mm, ap, rotX, rotY, of, sub, add, mul, nrm, cross, dot, l3, arc, joint, lay, pal, skin, ik, skins, S, G, PAINT, curl, leafP, cv0, marks, reds, path, RED, fx: FXC, piece, shade, enter, leave, low, calm, n, cl, lerp, sst, rnd, hsh, spline, LIGHT, on: () => W1.__LIBBHD !== 0 && A.usable() && typeof HD !== 'undefined' && HD.on('library') };
   return api;
 })();
 if (typeof window !== 'undefined') window.LIB_BOSS = LIB_BOSS;
