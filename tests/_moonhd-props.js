@@ -1,7 +1,7 @@
 // Rift 8 in HD, props, traps and geodes in the real game: HTML=test.html OUT=dir node tests/_moonhd-props.js [stage ...]   (stages 0, 4, 7, 8: the fights)
 // Per stage: before every landmark of each kind (the pet stands south of it), what stands behind a wall's foot, a geode at rest / struck / breaking, a lance of moonlight, props broken; prints pictures made late, bytes, errors
 const { open } = require('./_bw-lib'); const fs = require('fs'), path = require('path');
-const OUT = process.env.OUT || '/tmp/w-moon-props/g'; fs.mkdirSync(OUT, { recursive: true }); const want = process.argv.slice(2).map(Number);
+const OUT = process.env.OUT || '/tmp/w-moon-props/g'; fs.mkdirSync(OUT, { recursive: true }); if (fs.existsSync(path.join(OUT, 'stop'))) { console.log('called off: a file `stop` lies in ' + OUT); process.exit(0); } /* (so that a run still waiting in line can be let go) */ const want = process.argv.slice(2).map(Number);
 (async () => {
   const T = await open({ lvl: 30, dpr: +process.env.DPR || 2, init: `window.__AF_GL = 1; window.__LOAD_CAP = 1500; window.__RIFT = 'moon';` }), { page, start, runG, errors } = T; page.setDefaultTimeout(900000);
   const D = (f, a) => page.evaluate(f, a), shot = async n => { await page.screenshot({ path: path.join(OUT, n + '.jpg'), type: 'jpeg', quality: 88 }); console.log('shot', n); };
