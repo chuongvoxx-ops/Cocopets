@@ -300,7 +300,7 @@ AF.mod('map', (X, made) => {
     /* (v636 WAY: the finds of the passages; of a rare one the big map tells the place, not whether today it holds anything) */
     if (S.way && v.s >= 1.5) { const r = clamp(v.s * 1.1, 2.6, 6); for (const o of S.way) { const p = P(o.x, o.y); if (vis(p, 10)) M.drawFind(c, p[0], p[1], o.rare ? r * 1.4 : r, o.col, o.rare ? false : o.ready, o.rare); } }
     /* (30t3) the challenges: their marks, and how many of each kind are cleared, at the foot of the page */
-    if (S.trials) { const r = clamp(v.s * 2.2, 4.4, 10); for (const o of S.trials) { const p = P(o.x, o.y); if (vis(p, 14)) made.trials.mark(c, o, p[0], p[1], o.kind === 'chest' ? r * 0.8 : r, t); } made.trials.tally(c, 12, 46, vw - 24); }
+    if (S.trials) { const r = clamp(v.s * 2.2, 4.4, 10); for (const o of S.trials) { const p = P(o.x, o.y); if (vis(p, 14)) made.trials.mark(c, o, p[0], p[1], o.kind === 'chest' ? r * 0.8 : r, t); } }
     for (const cp of S.camps) { const p = P(cp.x, cp.y); if (!vis(p, 12)) continue; M.drawCamp(c, p[0], p[1], clamp(v.s * 3, 7, 12), cp.seen); if (cp.seen && v.s >= 1.2) label(c, cp.name, p[0], p[1] + clamp(v.s * 3, 7, 12) + 9, 11); }
     const laid = [];   /* (AF-int: a challenger on its way to an arena that is held stands on the same spot as its holder: its mark goes beside, its words below) */
     for (const m of S.bosses) {
@@ -314,6 +314,7 @@ AF.mod('map', (X, made) => {
     }
     { const p = P(me.x, me.y), r = clamp(v.s * 3.2, 8, 12); if (!cm) { c.save(); c.globalAlpha = 0.5 * (1 - (t * 0.8) % 1); c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.beginPath(); c.arc(p[0], p[1], r + ((t * 0.8) % 1) * 16, 0, 6.283); c.stroke(); c.restore(); }
       M.drawPet(c, p[0], p[1], r, heading); label(c, S.h.text, p[0], p[1] - r - 9, 11); }
+    if (S.trials) made.trials.tally(c, 12, 46, vw - 24);   /* (over the names that pass under it) */
     /* a controller's aim: a cross at the middle while its stick is in use */
     if (ms - sheet.crossT < 2500) { c.strokeStyle = '#FFE37A'; c.lineWidth = 2; c.beginPath(); c.moveTo(vw / 2 - 12, vh / 2); c.lineTo(vw / 2 + 12, vh / 2); c.moveTo(vw / 2, vh / 2 - 12); c.lineTo(vw / 2, vh / 2 + 12); c.stroke(); }
     stats.dynDraws++; stats.dynMs += now() - t0;
