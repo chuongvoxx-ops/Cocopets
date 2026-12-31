@@ -142,6 +142,6 @@ var YUG_WALKER = (() => {
   if (Rf && !Rf.__walker) { Rf.__walker = 1; const e0 = Rf.everyStage; Rf.everyStage = function (X, self, H) { let a = {}; try { a = (e0 && e0.apply(this, arguments)) || {}; } catch (e) { a = {}; try { console.error('yuggoth everyStage', e); } catch (q) {} } const S = self.S || {}; if (S.kind !== 'fight' || !X.F.rift || X.F.rift.gate) return a; let L = null; try { L = create(X); } catch (e) { try { console.error('YUG_WALKER', e); } catch (q) {} } if (!L) return a; let hung = 0;
     const hang = () => { while (hung < L.S.list.length) { const w = L.S.list[hung++]; w.ob = H.obj({ x: w.x, y: w.y, kind: 'walker', r: 0, h: 2.4, label: '', w, draw: (c, Xs, Ys, T) => { if (w.st !== 'drive' && w.st !== 'gone') L.stand(w, c, Xs, Ys, T); } }); } };
     return Object.assign({}, a, { walker: L, update(dt) { if (a.update) a.update(dt); L.step(dt); hang(); }, drawGround(c) { if (a.drawGround) a.drawGround(c); L.ground(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); L.over(c); } }); }; }
-  return { create, on, TUNE, get cur() { return CUR; }, sheet: () => SH };
+  return { create, on, TUNE, get cur() { return CUR; }, sheet: () => SH, fx: { open(light) { G.setSec(light); drop(); sheet(); }, drop, put, glow, smoke, strip, cell: k => R[k], get cv() { return SH; } } };
 })();
 if (typeof window !== 'undefined') window.YUG_WALKER = YUG_WALKER;
