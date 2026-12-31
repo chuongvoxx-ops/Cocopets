@@ -125,8 +125,9 @@ const DunAnima = (() => {
     /* ---- entrances: the realm brings the creature in, the sign leaves its mark ---- */
     function entrance(a) {
       const A = a.A, x = a.x, y = a.y;
-      for (let i = 0; i < 8; i++) S.fx.push({ kind: 'feather', x: x + (Math.random() - 0.5) * 2.4, y: y - 3 - Math.random() * 2.5, vy: 1.3 + Math.random(), t: 0, life: 1.5, rot: Math.random() * 6, col: A.glow });
-      X.ring(x, y, 0.3, 2, 0.45, A.glow, 0.08);
+      const plain = a.id === 'taurus' && rzNew(a.id);   /* v720 HD: Belial comes in stone and dust: no feathers, no ring of light */
+      if (!plain) for (let i = 0; i < 8; i++) S.fx.push({ kind: 'feather', x: x + (Math.random() - 0.5) * 2.4, y: y - 3 - Math.random() * 2.5, vy: 1.3 + Math.random(), t: 0, life: 1.5, rot: Math.random() * 6, col: A.glow });
+      if (!plain) X.ring(x, y, 0.3, 2, 0.45, A.glow, 0.08);
       X.light(x, y, 3, 0.5);
       const em = (n, col, sp, up) => { for (let i = 0; i < n; i++) { const an = Math.random() * TAU, v = sp * (0.4 + Math.random()); X.part({ kind: 'ember', x, y: y - 0.4, vx: Math.cos(an) * v, vy: Math.sin(an) * v - (up || 0), life: 0.9, max: 0.9, size: 5 + Math.random() * 6, color: col, drag: 1.2 }); } };
       switch (a.id) {
