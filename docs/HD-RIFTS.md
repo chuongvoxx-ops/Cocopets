@@ -177,6 +177,10 @@ The thirteenth Anima (`ophiuchus`), after the user's sheet and his picture of th
 - Final Judgement is ONE take of 17.6 s: the land turns to basalt, the heavens close, a moon crosses the sun, his wings lock open; the tendrils tear three golden rings out of their cradle and hang them in the air; he drinks the sun's crown into a ball of aether; the ray goes down through the rings; a breath of dark; the blow (the old explosion, `cloudVol` in 20gf, finer and set in the film's light); he goes up into the black sun. The fight's own clock is untouched: 6.0 s, slowed (`g.filmTs`, 20b) to the film's 15.6 s, all of it alike.
 - What it taught: a thing seen through the clearing round the pet must be the sky's colour, not the land (31x7 `ground` lays it down). Two bursts and a wave's near side make a face for a frame: look at every frame of a burst. New modules are strict (`'use strict'`), because the studio is sloppy and the game is not: an undeclared name passes the one and stops the other.
 - He flies over rocks, walls and trees (20gd `step`), as Abaddon since v673.
+- **Made anew after the user's word (v722, "the energy ball formed in his mouth looks really bad")**: `31x8` (`BAHAMUT_BALL`) is Convergence. The star is a BODY (material 4869, a boiling sphere) painted in the same picture as he is (31x2 `more`), seated behind the hook of the beak and the near teeth; `look(t)` is its life (spark, a core that will not hold, dark, it takes, five heartbeats, a breath of silence). It lights him: `OB1` in 31x1 adds a point light to every one of his materials (its place goes in the item's tint + 16, its strength in f1.z above his charge), and a cool rim from his own Star on the far side. Round it the pen's `corona`, `limb` (his eight tendrils, drawn by the pen while the eye is close: `coils`), `plasma`, `veil`.
+- The eye goes in to his jaws (31x5 `k` runs on a logarithm; 31x7 `stand` holds the anchor `mouth` on the page while `near(t)`), and is thrown back by the ray. `S._act(N)` (31x2 `pose`) lets the film lay hand on neck, jaws and tongue after the solver: `HDBH.crane`.
+- The ray is a column (kind `beam`: sheath, wound threads, knots, torn by each ring), the rings are engraved and ring when struck, the front is billows (`surge`; its hue carries how many of its heights go into a wave: noise must be as wide as it is high or it looks like grass), the fireball and the crown of the cloud are 20gf's volume at `uQ.z` 5 (soot on the heads, fire in the cracks, turned off the grid's axes). The white-out is under 0.12 s and under 70 %, none for reduced motion; the old blue negative is not shown with the stage.
+- Look at him: `tests/_ba-run.sh out.png shots [sheet]` (studio; `_ba-hd-sheet.js` the film and the powers by their rules, `_ba-model-sheet.js` the body close), `tests/_ba-game.js` (real game).
 
 ## Jörmungandr (v720)
 The Aquarius Anima, after the user's sheet (not in the repo): a white-ceramic serpent in gold with eight crystal wings on brass wheels, lanterns, a reactor in his breast. He must not look like Leviathan: no blue hide, no fins of flesh; blue is only his light and his glass. Rules untouched: `node tests/_jo-rules.js <commit>` (18 situations, blow for blow; `STAGE=1` with the ultimate's stage). Without WebGL2, with `lowFx` or `__HD = 0` the old body (02f9) and its painter draw.
@@ -326,6 +330,25 @@ Materials: `yugprops` 5080-5139 (used to 5119). Lights by land: `Y.LIGHT[sec]`.
 The three guards: FERROMAW the Lodestone Ape (stage 0) throws scrap by magnetism; CRYOLLUX the Vault Newt (stage 3), clear as glass, bones and heart to be seen, swims under the deck and freezes it; SANGUIR the Pulsewing (stage 7), a steel-boned bat whose wing veins light on the engine's beat.
 Old art: `__YUGBHD = 0`, `__YUGGHD = 0`, or no WebGL2.
 Tests: `_yughd-boss.js <2|5|8>` (N = pictures; stage 8 needs 25 minutes in the software painter), `_yughd-guards-play.js <0|3|7>` (DO=wmsf), `_yug-walker.js`, `_yug-trials.js`, `_yughd-rides.js`, `_yughd-mons.js`.
+
+## The Library of Unwritten Lives (Rift 7, v721): the design that stays
+A library of all the lives nobody lived, come loose into the dark. Land 1 (stages 0-2, `libcat`): parchment marble, walnut and gold, burgundy runners, ink; towers of shelves folding overhead, a black moon. Land 2 (3-5, `libbind`): white marble, silver, spilled quicksilver, the iron of the presses; colonnades over a sea of mist. Land 3 (6-9, `libheav`): cloud marble laid in scales, rose gold, light in the joints; temples and stairs in the clouds. The floors stay at 70-82 % grey in the two bright lands. The contract between its makers: `RIFT7.md`.
+
+| Part | Files | What |
+|---|---|---|
+| Lights, stage | 401-lib-hd | `HD.light`, `HD.rift('library')` |
+| Floors | 401-lib-ground-land (GLSL), 401-lib-ground (`LIB_GROUND`) | three floors, banks, the walls of great books, round windows with a depth of their own, loose things; the three arenas only where 4062 has none |
+| Far worlds | 402, 402a | one still picture a land, marched once behind the loading screen; live: leaves, motes, orbs |
+| Undersides, bridges | 402b (`LIB_UNDER`) | what hangs under an island; bridges of closed books, marble leaves, cloud steps |
+| Props | 403a1 (stuffs and shapes, `LIBP_KIT`), 403a2, 403a3 (models), 403a4 (`LIB_PROPS_HD`) | every prop, breakable, loot, remains |
+| Gates, seal, trials | 404s (`LIB_MECH`) | a gate a land in two sizes, the wax seal, the pieces of the three trials (takes `LIB_PROPS.stage` over, the old ones behind it) |
+| Rides | 404t (`LIB_CROSS_KIT`: eleven models), 404u (`LIB_CROSS`: Rift 6's play half) | `FAM` says which play a kind has; a new kind needs a row there and a model |
+| The three halls | 409 (`LIB_LAST`), floors in 401's `ARENAS` | dark floors with cut joints, inlay and wet ink (green and walnut; slate and silver; ink and aubergine), the far world and undersides of 402 past the rim, shelves, piles and candles round Nhalex; stands over 4062/4065 |
+
+The film look (05c) takes a fifth of the blue away and lifts the blacks: colours of a land are judged through it. In a hall `retro.ease(k)` lays only a part of it (0.55, 0.50, 0.30), all of it again on leaving.
+An upright round thing (a ring, a moon) needs its height times 1.36 to look round under the camera's tilt.
+Old art: `__LIBMHD = 0` (gates, trials), `__LIBRHD = 0` (rides), `__HD = 0` (all), or no WebGL2.
+Tests: `_libhd-trials.js <0|3|6>`, `_libhd-rides.js <stage> [kind ...]`, `RIFT=library _rifthd-shots.js`.
 
 ## A land's room hazard as a picture of its own (`HAZ_HD`, 31b11; v654)
 1. Rules stay in 20b `hazardTick` (area, second of warning, blow). It calls `HAZ_HD.warn(kind, zone)` and `HAZ_HD.hit(rec)`; whoever has no picture for that `kind` in that land gets the engine's old one. A hazard kind of the `area` family (icicle, rocks, holy, hands), `laser` (a lane: q.x, q.y its beginning, q.ang, q.len, q.w) and the `geyser` family are asked already; other point families (gas, spikes) need the same two calls in 20b's last branch.

@@ -252,6 +252,7 @@
           c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.4 * k; blitSized(c, glowSprite(HOLY_ROSE), Xs - w * 1.2, top, w * 2.4, (Ys - top) * 1.2); if (!holyLow()) { c.globalAlpha = 0.45 * k; blitSized(c, glowSprite(HOLY_PEARL), Xs - w * 0.4, top + (Ys - top) * 0.15, w * 0.8, (Ys - top) * 1.0); } c.restore();
           glowIn(c, Xs, Ys, w * 1.8, HOLY_ROSE, 0.6 * k); }
         if (!holy) return;
+        if (typeof LIB_MECH !== 'undefined' && LIB_MECH && LIB_MECH.threads(c, X, threads)) return;   // v721 HD (404s)
         if (typeof LIB_PROPS !== 'undefined' && LIB_PROPS.threads && LIB_PROPS.threads(X, threads, motes)) return;   // v474 LE: the threads and motes on the GPU (20zb3)
         // thin threads of soft light weaving between the holy things (and down from the sky), fading in and out
         c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';

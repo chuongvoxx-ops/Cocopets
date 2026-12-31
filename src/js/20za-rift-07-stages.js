@@ -24,7 +24,7 @@ const LIB_STAGES = {};
   DunWorld.PROPS.blank = () => {};
   const tilesOf = (M, ch) => (M.marks[ch] || []).map(p => ({ tx: p.tx, ty: p.ty, x: p.x, y: p.y }));
   // v474 LE: the trials' pieces painted and their marks in GPU light (20zb3b LIB_PROPS.stage) while the painter and the GPU are on; else the 2D below
-  const LPS = X => (typeof LIB_PROPS !== 'undefined' && LIB_PROPS.stage && LIB_PROPS.ready(X)) ? LIB_PROPS.stage : null;
+  const LPS = X => (typeof LIB_PROPS !== 'undefined' && LIB_PROPS.stage && ((typeof LIB_MECH !== 'undefined' && LIB_MECH && LIB_MECH.on()) /* v721 HD (404s) */ || LIB_PROPS.ready(X))) ? LIB_PROPS.stage : null;
 
   /* ---- the three symbols, drawn in gold (or any colour) ---- */
   const SYM_NAME = { eye: 'EYE', moon: 'MOON', crown: 'CROWN' };
@@ -266,7 +266,7 @@ const LIB_STAGES = {};
         // the arch: two leaves of a binding press that fold open
         const X0 = X.sx(dx0), X1 = X.sx(dx1), Y0 = X.sy(dy) - T * 1.4, Y1 = X.sy(dy) + T, w = (X1 - X0) / 2, sh = S.openK * w;
         if (!(Lp && Lp.leaves(c, 1, X0, X1, Y0, Y1, sh))) { c.save(); c.beginPath(); c.rect(X0, Y0 - 4, X1 - X0, Y1 - Y0 + 8); c.clip(); for (const sd of [-1, 1]) { const lx = sd < 0 ? X0 - sh : X0 + w + sh; c.fillStyle = '#3A2236'; c.fillRect(lx, Y0, w, Y1 - Y0); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(lx, Y0, w, Y1 - Y0); c.strokeStyle = BURG_HI; c.strokeRect(lx + 5, Y0 + 5, w - 10, Y1 - Y0 - 10); } c.restore(); }   // v474 LE: (the painted press)
-        if (S.openK < 0.6) ['egg', 'hatch', 'adult'].forEach((k, i) => pagePic(c, k, X0 + (X1 - X0) * (0.25 + i * 0.25), Y0 + (Y1 - Y0) * 0.45, T * 0.32, GOLD_HI)); },
+        if (S.openK < 0.6 && !(Lp && Lp.signs && Lp.signs(c, X0, X1, Y0, Y1, sh, T)) /* v721 HD (404s): the tablets themselves, small, on the press */) ['egg', 'hatch', 'adult'].forEach((k, i) => pagePic(c, k, X0 + (X1 - X0) * (0.25 + i * 0.25), Y0 + (Y1 - Y0) * 0.45, T * 0.32, GOLD_HI)); },
     };
   }
   LIB_STAGES.FABLE = { name: 'The Unfinished Fable', goal: 'Put the story of a life in order', how: 'Three stone pages lie about the binding workshop: an intact egg, a hatchling breaking out of its egg, and a winged adult. Walk over a page to pick it up (you carry one at a time) and walk up to a lectern to set it there (it hands back any page it held). Put them in the order of a life, left to right: EGG, HATCHLING, ADULT; each pair in the right order lights the gold line under the lecterns. Then a false folio steals the last page, the empty shell, and flies off with it: catch it (it never leaves the room) and set the shell in the small slot beside the hatchling. Ink creatures guard the pages.',
@@ -311,7 +311,7 @@ const LIB_STAGES = {};
     function drawGroup(c, gr, T) { const t = g.t; if (gr.opened) return; const k = Math.min(1, gr.seen / 0.6), Lp = LPS(X);   // v474 LE: (Lp)
       for (const b of gr.books) { const p = bookPos(gr, b), Xs = X.sx(p.x), Ys = X.sy(p.y);
         if (k > 0) { if (Lp) Lp.truth(Xs, Ys, T, T * 0.55, gr.real, t, k); else truthMark(c, Xs, Ys, T, T * 0.55, gr.real, t, k); }   // v474 LE: (light)
-        if (b.down) { c.save(); c.globalAlpha = 0.6; c.translate(Xs, Ys - T * 0.15); c.rotate(1.3); c.fillStyle = '#5A4A5A'; c.fillRect(-T * 0.35, -T * 0.25, T * 0.7, T * 0.5); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-T * 0.35, -T * 0.25, T * 0.7, T * 0.5); c.restore(); label(c, 'Stand by me', Xs, Ys - T * 1.0, T * 0.22, GOLD_HI); continue; }
+        if (b.down && Lp && Lp.fallen && Lp.fallen(c, Xs, Ys, T, t)) { label(c, 'Stand by me', Xs, Ys - T * 1.0, T * 0.22, GOLD_HI); continue; } /* v721 HD (404s) */ if (b.down) { c.save(); c.globalAlpha = 0.6; c.translate(Xs, Ys - T * 0.15); c.rotate(1.3); c.fillStyle = '#5A4A5A'; c.fillRect(-T * 0.35, -T * 0.25, T * 0.7, T * 0.5); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-T * 0.35, -T * 0.25, T * 0.7, T * 0.5); c.restore(); label(c, 'Stand by me', Xs, Ys - T * 1.0, T * 0.22, GOLD_HI); continue; }
         const Y = Ys - p.lift * T, fin = Math.sin(t * 5 + b.ox) * 0.3, hurt = b.hurtT > 0;
         if (!(Lp && Lp.pbook(c, Xs, Ys, Y, T, fin, hurt))) {   // v474 LE: the painted book
         c.save(); c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(Xs, Ys, T * 0.36, T * 0.12, 0, 0, TAU); c.fill();
@@ -344,7 +344,7 @@ const LIB_STAGES = {};
             else S.ri++;
 } } }
       },
-      goal() { if (self.done) return 'To the final archive'; if (S.intro) return 'The False Procession'; if (S.phase === 'find') return `Find the true procession (inspect: ${groups.filter(gr => gr.seen >= 0.6).length}/3)`; if (S.halted) return 'A book has fallen: stand beside it'; if (S.phase === 'wait') return `Wake rest marker ${S.next + 1} for the procession`; if (S.waiting) return 'The books wait: go back and lead them'; return `Lead the procession · rest circle ${Math.min(circles.filter(c => c.woke).length + 1, circles.length)}/${circles.length}`; },
+      goal() { if (self.done) return 'To the final archive'; if (S.intro) return 'The False Procession'; if (S.phase === 'find') return `Find the true procession: ${groups.filter(gr => gr.seen >= 0.6).length}/3`; if (S.halted) return 'A book has fallen: stand beside it'; if (S.phase === 'wait') return `Wake rest marker ${S.next + 1} for the procession`; if (S.waiting) return 'The books wait: go back and lead them'; return `Lead the procession · rest circle ${Math.min(circles.filter(c => c.woke).length + 1, circles.length)}/${circles.length}`; },
       hint() { if (self.done) return null; if (S.phase === 'find') return groups.find(gr => !gr.opened && gr.seen < 0.6) || null; const downB = G.books.find(b => b.down); if (downB) return bookPos(G, downB); if (S.phase === 'wait') return circles[S.next]; return { x: S.px, y: S.py }; },
       drawGround(c) { const T = X.Tz(), t = g.t; if (S.phase === 'find') return;
         { const Lp = LPS(X); if (Lp) { const pts = [[X.sx(S.px), X.sy(S.py)]]; for (let r = S.ri; r < route.length; r++) { pts.push([X.sx(route[r].x), X.sy(route[r].y)]); if (stopOf(r) >= 0 && r > S.ri) break; } Lp.path(pts, T); if (S.phase === 'walk') Lp.lead(X.sx(S.px), X.sy(S.py), LEAD * T, T, S.waiting, t);
