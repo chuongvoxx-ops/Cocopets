@@ -6,6 +6,7 @@
      shown(X): he is drawn here and nowhere else   covers(X) how far nothing of the place is seen   lit(X) how far the night lies over all else   focus(X, me) where the camera looks
    o: { x, y, a (the Anima), boss, seed, dir, calm, sfx, shake, flash, light, near() }    E: { c, sx, sy, T, W, H, me } ---------- */
 var JORM_DROWN = (() => {
+  'use strict';
   if (typeof JORM_FX === 'undefined' || !JORM_FX || typeof JORM_FILM === 'undefined' || !JORM_FILM) return null;
   const { sin, cos, min, max, abs, hypot, floor, pow, PI } = Math, TAU = PI * 2, P = JORM_PEN, F = JORM_FX.kit, { box, quad, part, along, hoop, spr, aff, big, lens, PT, hh, TA } = P, { ss, bump, mix, cl, B } = JORM_FILM, { wave, crown, splash, mist, boil, star, glow, drop, stream, ring, eo, G5 } = F, FY = 0.60, MG = 32, EL = 0.20;
   const can = () => JORM_FX.on() && P.bad < 3, SZ = 3.1 * 1.18 * 0.225;

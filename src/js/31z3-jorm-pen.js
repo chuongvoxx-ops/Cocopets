@@ -6,6 +6,7 @@
      TA (1024 x 1024): him, painted for the ultimate; TB (1024 x 512): the drowned towers; the atlas (1024 x 640): the brass ring with the water signs, crystal feathers, rubble
      step(wait) -> true when made (a slice a call)    ready()    drop()    bytes()    make(wait) ---------- */
 var JORM_PEN = (() => {
+  'use strict';
   if (typeof AF_ART === 'undefined' || !AF_ART || typeof HDJO === 'undefined' || !HDJO) return null;
   const { sin, cos, min, max, abs, hypot, floor, pow, PI } = Math, TAU = PI * 2, A0 = AF_ART, V3 = A0.V3, now = () => performance.now(), hh = (i, s) => A0.hsh(i, 23, s), once = f => { let g = null; return () => g || (g = f()); }, F0 = [0.9, 0, 0, 0, 0, 1, 0, 0];
 

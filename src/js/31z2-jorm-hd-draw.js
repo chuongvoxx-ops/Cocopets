@@ -6,6 +6,7 @@
      draw(c, X, Y, size, S, o)   S: the state the moves own (02f9 idle's keys); o: { alpha, tile, still (a menu), into, box, more, skip, f0, f1, gone, el, lit, px }
                                  -> the points its powers start from (screen px): mouth { x, y, dx, dy }, head, throat, reactor { x, y, r }, turb[8], wTip[8], lant[6], tail, body[44] ... or null ---------- */
 var JORM_HD = (() => {
+  'use strict';
   if (typeof HDJO === 'undefined' || !HDJO) return null;
   const { cl, add, sub, mul, mad, ss, mix } = AF_BM, { mv, rotZ } = HDB1, W1 = typeof window !== 'undefined' ? window : {}, EL = HDJO.EL, LR = HDJO.LR, now = () => performance.now(), low = () => { try { return !!(typeof st !== 'undefined' && st && st.lowFx); } catch (e) { return false; } };
   let bad = 0, badAt = 0, menuT = 0, ticking = 0; const seen = { menu: 0, card: 0, page: 0, seen: 0 }, PIC = ['menu', 'card', 'page'], fought = () => HDJO.wanted.some(w => !PIC.includes(w)), stats = { ms: 0, n: 0, W: 0, H: 0, fell: 0 };

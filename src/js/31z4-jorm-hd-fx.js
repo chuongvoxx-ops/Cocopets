@@ -7,6 +7,7 @@
      World Bind      a wall of water climbs round the pack, the brass ring with the water signs turns on it; it draws in, is crushed to a ball, and breaks
    on()   ground(c, E): under every warning and every body   air(c, E): over them. E: { list, bodies, vort, bm, P (the particles), pn, pf, T, t, sx, sy, sizeT, CFG, me, quiet } ---------- */
 var JORM_FX = (() => {
+  'use strict';
   if (typeof JORM_PEN === 'undefined' || !JORM_PEN || typeof JORM_HD === 'undefined' || !JORM_HD) return null;
   const { sin, cos, min, max, abs, hypot, floor, pow, PI } = Math, TAU = PI * 2, P = JORM_PEN, { box, quad, along, hoop, curtain, spr, aff, pic, PT, hh } = P, FY = 0.60, G5 = 2.39996;
   const cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), mix = (a, b, u) => a + (b - a) * u, ss = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, bump = (t, a, b, c, d) => ss(a, b, t) * (1 - ss(c, d, t)), eo = u => 1 - pow(1 - cl(u), 3);

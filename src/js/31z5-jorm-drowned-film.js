@@ -10,6 +10,7 @@
      11.6  VI                      rain; the sea runs off; he comes home, bows his head, is water again (13); one drop falls (14.45); 15.6 the last ripple is gone
    begin(o) -> F; F.at(t, dt, zs) -> fr { S (his state for HDJO.pose), home, k, night, sea, well ... }    zs: where the sea lies under the middle of the stage, in his units ---------- */
 var JORM_FILM = (() => {
+  'use strict';
   if (typeof SAMAEL_FILM === 'undefined' || !SAMAEL_FILM || typeof HDJO === 'undefined' || !HDJO) return null;
   const { track, ss, bump, mix, cl } = SAMAEL_FILM, { sin, cos, min, max, abs, hypot, exp, floor, PI } = Math, TAU = PI * 2, { TL, SG, NV, LC } = HDJO;
   const B = { rise: 2.4, drown: 4.8, last: 7.6, ball: 9.4, hush: 10.2, det: 10.75, wave: 11.2, rain: 11.6, home: 12.9, diss: 13.0, drop: 14.0, ripple: 14.45, end: 15.6, pulses: [5.3, 6.0, 6.7, 7.4], lc: [8.5, 9.3] };
