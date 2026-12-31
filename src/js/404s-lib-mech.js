@@ -112,6 +112,6 @@ var LIB_MECH = (() => {
   HD.use('library', 'mech', { start(ctx) { CX = ctx; MP = new Map(); },
     jobs(ctx) { const S = ctx.S || {}, L = []; if (!on()) return []; if (S.kind !== 'boss') { const nx = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.library && RIFT_BY_ID.library.stages[ctx.stage + 1]; L.push(...doorNeed(secN(), nx && nx.kind === 'boss' ? 'boss' : 'std')); if (S.kind === 'fight') L.push(['seal', 0]); const nm = S.name || ''; if (/Catalogue/.test(nm)) L.push(...FEW.pedestal, ...FEW.banner, ...FEW.step, ['bleaf', 0]); if (/Fable/.test(nm)) L.push(...FEW.lectern, ...FEW.stone, ...FEW.step, ['bleaf', 1]); if (/Procession/.test(nm)) L.push(...FEW.marker, ...FEW.pbook); } for (const q of [GO, VIO, '#FFFFFF', '#FF9AB0']) { ringS(q); bandS(q); } return L.map(([n, v]) => () => { const p = art(n, v); if (p && !p.ready) A.finish(p); }); },
     under(c) { CUR = c; }, ground(c) { CUR = c; }, leave() { CX = null; CUR = null; MP = new Map(); SP.forEach(s => { s.width = s.height = 1; }); SP.clear(); } });
-  return { on, door, seal, threads, art, has, pic, DEF, ST, doorNeed, G2, sign, wing };
+  return { _cur: c => { CUR = c; }, on, door, seal, threads, art, has, pic, DEF, ST, doorNeed, G2, sign, wing };
 })();
 if (typeof window !== 'undefined') window.LIB_MECH = LIB_MECH;
