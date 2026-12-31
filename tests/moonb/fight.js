@@ -1,4 +1,5 @@
 /* one phone screen (390 x 844 at 2) of the real fight after a script of steps: SHOTS='pull:{"go":"pull","t":2.2}' */
+/* slot-art.sh node tools/forest/art-studio.js OUT.png tests/moonb/fight.js tests/moonb/pre.js src/js/31a-hd-stage.js src/js/410-moon-kit.js src/js/4060-lib-boss-kit.js src/js/4061-lib-boss-air.js src/js/4064-lib-boss-form.js src/js/4170-moon-heart-skin.js src/js/417a-moon-heart-body.js tests/moonb/heart-stub.js src/js/20zm-rift-fiend-moon-3.js src/js/417b-moon-heart-play.js */
 window.__LBQ = 0; /* (in js and js2 write | for the semicolon: the studio cuts its list of shots there) */ var JSX = q => q.replace(/\|/g, ';');
 var FIGHT = { make() { const C = { x: 0, y: 0, R: 19 }, D = FIEND_DEFS.ylthmora, me = { x: 0.5, y: 3.5, r: 0.4, vx: 0, vy: 0, dead: false }, late = [], m = { x: 0, y: 0, z: 0, hp: 1000, maxhp: 1000, dmg: 10, r: 3.4, boss: true, stunT: 0, flash: 0, act: '', actT: 0 }, V = { W: 390, H: 844, T: 18.8, cx: 0, cy: 0 };
     const H = { mons: [m], sfx: {}, after: (t, f) => late.push([t, f]), banner() {}, boom() {}, flash() {}, part() {}, ring() {}, shake() {}, sparks() {}, text() {}, W: () => V.W, H: () => V.H };
