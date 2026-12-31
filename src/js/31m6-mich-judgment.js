@@ -9,7 +9,7 @@ var MICH_JUDGE = (() => {
   'use strict';
   if (typeof MICH_HDFX === 'undefined' || !MICH_HDFX || typeof MICH_FILM === 'undefined' || !MICH_FILM) return null;
   const { sin, cos, min, max, abs, hypot, floor, pow, sqrt, atan2, PI } = Math, TAU = PI * 2, P = MICH_PEN, { box, quad, part, along, spr, aff, pic, big, ghost, bolt, strip, PT, hh, TA } = P, { B, ss, bump, mix, cl, eo } = MICH_FILM, X4 = MICH_HDFX, { arcP, coolOf } = X4, FY = 0.58, MG = 32, EL = 0.20, G5 = 2.39996;
-  const can = () => X4.on() && P.bad < 3, SZ = 3.1 * 1.18 * 0.56 * 0.225;                       /* (his size in the fight, awakened: 20ga sizeT) */
+  const can = () => X4.on() && P.bad < 3, SZ = 3.1 * 1.18 * 0.56 * 0.208;                       /* (his size in the fight, awakened: 20ga sizeT) */
   const glow = (x, y, rx, ry, a, hot) => box('glow', x, y, rx, ry, a, 0, hot == null ? 0.6 : hot, 0.2), star = (x, y, w, h, a, f) => box('star', x, y, w, h, a, 0, 0, f || 1, 1.1, 0), dust = (x, y, w, h, u, a, sd, lt) => { if (u >= 0 && u < 1 && a > 0.02) box('dust', x, y, w, h, a, 0, sd, u, lt, 0.9); }, cloud = (x, y, w, h, a, sd, lt, lx) => { if (a > 0.02) box('cloud', x, y, w, h, a, 1, sd, lt, lx || 0, 1); };
   /* how a blow shines now: struck, held, flickering, cooling */
   const life = (v, L) => { const u = v / L; return u < 0 || u >= 1 ? -1 : u; };
@@ -31,7 +31,7 @@ var MICH_JUDGE = (() => {
   const LIT = Object.assign({}, HDMC.LIGHT1, { key: [1.10, 1.00, 0.90], sky: [0.12, 0.11, 0.22], gnd: [0.38, 0.22, 0.08] }), LQ = Object.assign({}, LIT, { key: [0, 0, 0], sky: [0, 0, 0], gnd: [0, 0, 0] });
   function light(fr) { const k = min(1.05, 0.50 + 0.42 * fr.light) * (1 - 0.45 * fr.hush); for (const n of ['key', 'sky', 'gnd']) for (let i = 0; i < 3; i++) LQ[n][i] = mix(LIT[n][i] * k * (n === 'gnd' ? 1 + 0.8 * fr.col : 1), HDMC.LIGHT1[n][i], fr.home); return LQ; }
   function paint(E, X, L) { const fr = X.fr, t = X.t; TA.on = 0; X.r = null; if (!shown(X)) return; const h = fr.home, s0 = E.T * SZ, q = h ? s0 : L.q1; let px = L.cx, py = L.yg - fr.y * q * cos(EL); if (h) { px = E.sx(X.x); py = E.sy(X.y) - 0.02 * E.T; } else py += max(0, q * 4.9 - py) * (1 - ss(0, 0.35, fr.dive || 0));   /* (his crown stays in the picture) */
-    X.r = MICHAEL_HD.draw(E.c, px, py, q / 0.225, fr.S, { into: TA, box: 'fit', clip: [-MG, -MG, L.W + MG, L.H + MG], el: h ? 0.62 : EL, lit: light(fr), fine: 1, tile: h ? E.T : null, touch: h ? null : N => { void N; } }); if (!X.r) TA.on = 0; X.px = px; X.py = py; X.q = q; void t; }
+    X.r = MICHAEL_HD.draw(E.c, px, py, q / 0.208, fr.S, { into: TA, box: 'fit', clip: [-MG, -MG, L.W + MG, L.H + MG], el: h ? 0.62 : EL, lit: light(fr), fine: 1, tile: h ? E.T : null, touch: h ? null : N => { void N; } }); if (!X.r) TA.on = 0; X.px = px; X.py = py; X.q = q; void t; }
 
   /* ================= the layer under the monsters ================= */
   function ground(E, X) { if (X.dead) return; const t = X.t, fr = X.fr, L = lay(E, X), { T, x0, y0, W, H, hz } = L, n1 = X.calm ? 0.5 : 1, S = X.S1; P.open(); const sw = W / 2 + MG; S.size[0] = sw / T; S.size[1] = (H - hz) / 2 / T;
