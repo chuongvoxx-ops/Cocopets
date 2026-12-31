@@ -50,7 +50,7 @@ const HubFacilities = (() => {
   const save = () => { if (typeof saveSoon === 'function') saveSoon(); };
   const hud = () => { if (typeof updateHud === 'function') updateHud(); };
   const hub = () => { if (!st.hub) st.hub = newHub(); if (!Array.isArray(st.hub.plots) || st.hub.plots.length !== 6) st.hub.plots = newPlots(); if (!st.hub.up) st.hub.up = {}; if (!st.hub.found) st.hub.found = {}; if (!st.hub.seeds) st.hub.seeds = {}; return st.hub; };
-  const building = id => HUB.buildings.find(b => b.id === id);
+  const building = id => HUB.buildings.find(b => b.id === id) || (HUB.doors && HUB.doors[id]) || null;   /* v720 PT: the old doors at their new addresses */
   const doorOf = b => b.door ? { x: b.door[0], y: b.door[1] } : { x: b.x, y: b.y + 12 };
   const fast = () => !!(st && st.fast);
   const pip = (x, y, poly) => { let inside = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside; } return inside; };
@@ -283,16 +283,16 @@ const HubFacilities = (() => {
   /* ---- the scenic spots: a find at the lookout, a crystal a day in the hidden garden, resting places where the pets settle ---- */
   function lookout() {
     const h = hub(), p = petPos();
-    if (!h.found.lookout) { h.found.lookout = 1; st.crystals = (st.crystals || 0) + LOOKOUT_FIND; say(`From up here you can see the whole town. Tucked behind the telescope: ${LOOKOUT_FIND} crystals!`, 4200); hud(); snd('sparkle'); burst(2330, 282, 2, '', '#FFE37A'); heartsAt(p.x, p.y - 40); save(); return; }
+    if (!h.found.lookout) { h.found.lookout = 1; st.crystals = (st.crystals || 0) + LOOKOUT_FIND; say(`From up here you can see the whole town. Tucked behind the telescope: ${LOOKOUT_FIND} crystals!`, 4200); hud(); snd('sparkle'); burst(p.x, p.y, 2, '', '#FFE37A'); heartsAt(p.x, p.y - 40); save(); return; }
     const n = (typeof partyPets === 'function' ? partyPets().length : 1);
     say(n > 1 ? `The whole town below you. ${st.name} and the others line up along the rail to look.` : `The whole town below you. ${st.name} leans on the rail beside you.`, 3200);
-    rest = { kind: 'watch', x: 2330, y: 300, lv: 2, until: Date.now() + 8000 };
+    rest = { kind: 'watch', x: HUB.pt ? p.x : 2330, y: HUB.pt ? p.y : 300, lv: 2, until: Date.now() + 8000 };
   }
   function hiddenGarden() {
     const h = hub(), today = (typeof dayKey === 'function' ? dayKey(Date.now()) : String(Math.floor(Date.now() / 864e5))), p = petPos();
-    if (h.pearlDay !== today) { h.pearlDay = today; st.crystals = (st.crystals || 0) + 1; snd('sparkle'); burst(330, 822, 0, '+1', '#F4F7FF'); say('A crystal glints among the flowers. +1 crystal. Another grows here tomorrow.', 3400); if (!h.found.hidden) h.found.hidden = 1; save(); heartsAt(p.x, p.y - 40); return; }
+    if (h.pearlDay !== today) { h.pearlDay = today; st.crystals = (st.crystals || 0) + 1; snd('sparkle'); burst(p.x, p.y, 0, '+1', '#F4F7FF'); say('A crystal glints among the flowers. +1 crystal. Another grows here tomorrow.', 3400); if (!h.found.hidden) h.found.hidden = 1; save(); heartsAt(p.x, p.y - 40); return; }
     say(`The hidden garden hums with bees. ${st.name} sniffs every flower in turn. Come back tomorrow for another crystal.`, 3200);
-    rest = { kind: 'sniff', x: 330, y: 836, lv: 0, until: Date.now() + 6000 };
+    rest = { kind: 'sniff', x: HUB.pt ? p.x : 330, y: HUB.pt ? p.y : 836, lv: 0, until: Date.now() + 6000 };
   }
   function restAt(kind, x, y, lv, msg) {
     rest = { kind, x, y, lv: lv || 0, until: Date.now() + 9000 };
@@ -322,7 +322,7 @@ const HubFacilities = (() => {
         else if (sg >= 0 && !q.water) { const by = Y - 58 * k; c.save(); c.fillStyle = '#FFFDF8'; c.strokeStyle = '#2B2433'; c.lineWidth = 1.5 * k; c.beginPath(); c.arc(X + 30 * k, by, 9 * k, 0, 6.283); c.fill(); c.stroke(); c.fillStyle = '#6FCBE3'; c.beginPath(); c.moveTo(X + 30 * k, by - 6 * k); c.quadraticCurveTo(X + 35 * k, by + 1 * k, X + 30 * k, by + 5 * k); c.quadraticCurveTo(X + 25 * k, by + 1 * k, X + 30 * k, by - 6 * k); c.fill(); c.restore(); }
       } };
   }
-  function npcPos(n) { if (n.x != null) return { x: n.x, y: n.y }; const b = building(n.at); return b ? { x: b.x + b.w / 2 + 26, y: b.y + 2 } : { x: 1300, y: 1000 }; }
+  function npcPos(n) { if (HUB.npcAt && HUB.npcAt[n.id]) return { x: HUB.npcAt[n.id][0], y: HUB.npcAt[n.id][1] }; if (n.x != null) return { x: n.x, y: n.y }; const b = building(n.at); return b ? { x: b.x + b.w / 2 + 26, y: b.y + 2 } : { x: 1300, y: 1000 }; }
   function makeNpc(n) {
     const p = npcPos(n);
     return { id: n.id, x: p.x, y: p.y, w: 28, d: 14, top: 64, lv: lvAt(p.x, p.y), kind: 'npc', npc: n, door: null,   // (id: the core's say() bubbles find the NPC by it)
@@ -360,13 +360,13 @@ const HubFacilities = (() => {
     // (v480 SY) the Armoury forges accessories (21e-armoury.js); the Science building releases pets onto Blank Cards (21f-science.js)
     door('armoury', 64, 'hammer', () => 'Armoury: forge', () => overlay(() => call(() => openArmoury())));
     // (v561 WP) the Weaponsmith: the glowing anvil beside the workshop (its prop in the layout); upgrade weapons, preview them on the training ground
-    { const an = (HUB.props || []).find(p => p.kind === 'anvil'); if (an) P.push({ id: 'anvil', x: an.x, y: an.y + 26, r: 62, lv: lvAt(an.x, an.y), icon: 'hammer', prompt: () => 'Weaponsmith', open: () => overlay(() => call(() => openSmith())) }); }
+    { const an = HUB.anvilAt ? { x: HUB.anvilAt[0], y: HUB.anvilAt[1] - 26 } : (HUB.props || []).find(p => p.kind === 'anvil'); if (an) P.push({ id: 'anvil', x: an.x, y: an.y + 26, r: 62, lv: lvAt(an.x, an.y), icon: 'hammer', prompt: () => 'Weaponsmith', open: () => overlay(() => call(() => openSmith())) }); }
     door('forge', 80, 'hammer', () => 'Weaponsmith: upgrade weapons', () => overlay(() => call(() => openSmith())));   // v564 WP: the great forge hall
     door('science', 64, 'gem', () => 'Science building', () => overlay(() => call(() => openScience())));
     // the townsfolk: at their stall's door, or where they stand
     NPCS.forEach(n => { const b = n.at && building(n.at), at = b ? doorOf(b) : npcPos(n); P.push({ id: 'npc-' + n.id, x: at.x, y: at.y + (b ? 0 : 10), r: 70, lv: lvAt(at.x, at.y), icon: n.act.length ? (n.act[0][0] === 'tower' ? 'gate' : 'coin') : 'star', prompt: () => `Talk to ${n.name}`, open: () => talk(n) }); });
     // the training dummies: skills
-    P.push({ id: 'dummies', x: 2100, y: 1076, r: 56, lv: 1, icon: 'sword', prompt: () => 'Practise skills', open: () => overlay(() => call(() => openCards('normal'))) });
+    P.push({ id: 'dummies', x: HUB.dummies ? HUB.dummies[0] : 2100, y: HUB.dummies ? HUB.dummies[1] : 1076, r: 56, lv: 1, icon: 'sword', prompt: () => 'Practise skills', open: () => overlay(() => call(() => openCards('normal'))) });
     // the farm plots: the spot is just south of the bed
     HUB.plots.forEach(([x, y], i) => P.push({ id: 'plot' + i, x, y: y + 16, r: 70, lv: 0, icon: 'leaf', prompt: () => plotPrompt(i), open: () => plotOpen(i) }));
     // the scenic spots

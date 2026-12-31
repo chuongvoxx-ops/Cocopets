@@ -8,7 +8,7 @@ var MEM = (() => {
   const S = { last: 0, n: 0 }, on = () => typeof window === 'undefined' || window.__MEM_KEEP !== 1;
   const inStage = () => { try { return !!(arc.open && arc.game && arc.game._dbg); } catch (e) { return false; } };
   function letGo() { if (!on()) return 0; let n = 0;
-    try { if (typeof HubLand !== 'undefined' && HubLand.letGo && !(typeof hubActive === 'function' && hubActive() && !mapOpen && !arc.open)) { n += HubLand.letGo(); if (typeof hub !== 'undefined' && hub) hub.warm = 0; } } catch (e) {}
+    try { if (typeof HubLand !== 'undefined' && HubLand.letGo && !(typeof hubActive === 'function' && hubActive() && !mapOpen && !arc.open)) { n += HubLand.letGo(); if (HUB.pt) n += PT_LAND.ground.letGo(); /* v720 PT */ if (typeof hub !== 'undefined' && hub) hub.warm = 0; } } catch (e) {}
     try { if (typeof GAIA !== 'undefined' && !(mapOpen && !arc.open)) n += GAIA.letGo(); } catch (e) {}
     S.last += n; S.n++; return n; }
   /* twice: as the stage is made, and once it is there (by then the map and the town are closed for certain) */

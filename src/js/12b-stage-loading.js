@@ -131,6 +131,7 @@ const BootLoad = (() => {
         } catch (e) {}
       // (v479 TP) the town's GPU pictures (trees, buildings, townsfolk...) baked behind this screen: the town behind it needs no warm-up
       try { const G = globalThis.HubGPU; if (G && G.boot) { set(0.42, 'Building the town'); await G.boot(2500); } } catch (e) {}
+      try { if (HUB.pt) await PT_LAND.boot(2500); } catch (e) {}   /* v720 PT: the land round the pet */
       set(0.5, 'Preparing moves'); await frame();
       // the moves that prepare themselves ahead
       try { const T = () => tileT(); for (const p of party) { const K = petKit(p), kit = K && K.kit; if (!kit) continue;

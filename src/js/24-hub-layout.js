@@ -4,7 +4,7 @@
    the lookout. A terrace is walled all round except where a ramp (or stairs) lets you walk up to it.
    Walking speed is 230 px/s (2.3x dashing), so neighbouring facilities are 10–20 s apart. Everything here is data; the
    core (24a) moves and draws, the art kits (24b, 24c) paint, the facilities file (24d) makes places do things. */
-const HUB = {
+const HUB_OLD = {
   W: 2600, H: 2000,
   spawn: { x: 1300, y: 1120 },                    // the arrival point on the plaza's south edge
   // ---- districts: centre, radius of the area, elevation level, the facilities file hangs interactions on these ids
@@ -118,3 +118,19 @@ const HUB = {
   // ---- where things come and go
   gates: { tower: 'gate', rift: 'riftgate' },
 };
+
+/* ---------- v720: the new Pocket Town. HUB keeps its form (24a, 24b, 24d read it), its places come from PT (24-a0) and PT_LAND (25a1), which fills it at the first use (HUB.fill). window.__PT = 0 before the game loads: the old town above.
+   PT.S is set HERE and nowhere else: world pixels a unit of the user's map; at this value the reachable ground is three times the old town's (tests/pt-shape.js prints it) ---------- */
+PT.S = 4.92; PT.ox = Math.round(3080 - 620 * PT.S); PT.oy = 420;
+const HUB = !PT.on() ? HUB_OLD : (() => {
+  const w = id => PT.w(id), q = (id, dx, dy) => { const p = w(id); return [Math.round(p.x + (dx || 0)), Math.round(p.y + (dy || 0))]; }, c = PT.w(1);
+  const H = { pt: 1, W: 6160, H: Math.round(PT.oy + 985 * PT.S + 160), spawn: { x: Math.round(c.x), y: Math.round(c.y + 90) }, districts: {}, terraces: [], paths: [], river: { pts: [[-9e3, -9e3], [-9e3, -9e3]], w: 0 }, bridges: [], dock: { x: -9e3, y: -9e3, w: 1, h: 1 }, buildings: [], props: [], plots: [], orchard: [], trees: [], shrubs: [], rocks: [], greenhouseSite: { x: 0, y: 0, w: 200, d: 84 }, gates: { tower: 'gate', rift: 'riftgate' } };
+  PT.D.wards.forEach(W => { const s = PT.D.stops.filter(p => p.ward === W.id), m = s[W.id === 5 ? 1 : 0], p = w(m.id); H.districts['ward' + W.id] = { x: p.x, y: p.y + 80 /* the court, not the doorstep */, r: 260, lv: 0, name: W.name }; });
+  /* the old doors at their new addresses (the brief's table): 24d looks a place up here when no building has its id */
+  const D = H.doors = {}, door = (id, at, dx, dy) => { const p = q(at, dx, dy); D[id] = { id, at, x: p[0], y: p[1] - 12, w: 90, d: 40, door: p }; };
+  door('cottage', 28); door('shed', 24, 120, 30); door('dojo', 10); door('altar', 9); door('shrineL', 7); door('shrineR', 9, 110, 46); door('kitchen', 19); door('stallA', 34); door('stallB', 35, 110, 46); door('stallC', 7, 110, 46); door('stallD', 35);
+  door('workshop', 15); door('gate', 4); door('riftgate', 4, 150, 60); door('armoury', 13); door('forge', 14); door('science', 8);
+  H.npcAt = {  pockets: q(35, -120, 60), moss: q(1, 250, 40), sentinel: q(4, -150, 60) }; H.dummies = q(10, 130, 110); H.anvilAt = q(14, 130, 60);
+  /* the quiet spots of the old town */ const spot = (id, at, dx, dy) => { const p = q(at, dx, dy); return { id, x: p[0], y: p[1] }; };
+  H.spots = [spot('lookout', 4, 0, 230), spot('hidden', 30, 150, 60), spot('reading', 26, -90, 90), spot('dockend', 17, 60, 210), spot('hideaway', 1, -230, 60)];
+  return H; })();
