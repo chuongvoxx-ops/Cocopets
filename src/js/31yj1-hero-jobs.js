@@ -4,7 +4,7 @@
    HERO_JOBS.check(quiet)     gives a job whose rift is sealed, once; for an old save the seals it already has are counted. Returns the names that are new (the stage's end shows them: 21b), or says it itself in the town
    HERO_JOBS.cards()          what the Jobs page shows (21h)
    Passives. A job may have one (o.passive: { id, name, short, desc, mods }). The one of the job she wears always works. One of another job can be put in an open slot once that job stands at rank V; slots open at her levels 50, 90 and 120; the same one never twice.
-   Taken along. JOB_SLOTS is the whole table: at which level of hers how many jobs come along into a fight, to be switched there (31yj5); JOB_EXTRA: beside the one she wears (false: she counts among them).
+   Taken along. JOB_SLOTS is the whole table: at which level of hers (HERO.level(), the one the fight's display shows; the user: "Just the hero's level": no job's rank counts) how many jobs come along into a fight, to be switched there (31yj5); JOB_EXTRA: beside the one she wears (false: she counts among them).
    HERO_JOBS.along()          the jobs taken along now, take(k, on) one in or out, places() the places and their levels, ring() the worn one and then the others in the order the JOB button goes through them
    HERO_JOBS.mod(kind)        the product of what works now, 1 without (kinds: dive = the whole diving swirl of whoever dives in her party) ---------- */
 const JOB_SLOTS = [[20, 1], [50, 2], [100, 3]], JOB_EXTRA = true;
