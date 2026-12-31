@@ -66,7 +66,7 @@ const AF_SPECIES = (() => {
   function zoneOff(X, z) { if (!z) return; const i = X.zones.indexOf(z); if (i >= 0) X.zones.splice(i, 1); }
   function stop(m, X, rest) { const a = m.afAtk; if (a) { zoneOff(X, a.z); if (a.zs) a.zs.forEach(z => zoneOff(X, z)); } m.afAtk = rest ? { k: 'rest', until: X.g.t + rest } : null; m.mode = ''; }
   /* what every forest AI does first: an evacuating body is no longer roused; true = nothing more this frame */
-  function pre(m, X) { const b = m.af; if (!b) return false; if (b.flee || b.done) { m.aggro = false; if (m.afAtk) stop(m, X, 0); return true; } return false; }
+  function pre(m, X) { const b = m.af; if (!b) return false; if (b.flee || b.done) { m.aggro = false; if (m.afAtk) stop(m, X, 0); return true; } if (b.brain) { b.brain(m, X); return true; } /* (30t4: a challenge moves it) */ return false; }
   const rest = (m, X) => { const a = m.afAtk; if (a && a.k === 'rest') { if (X.g.t >= a.until) { m.afAtk = null; m.mode = ''; } else { m.mode = a.mode || ''; return true; } } return false; };
   const hit = (m, X, k, o) => X.hurtPet(m.dmg * k, m, o);
 

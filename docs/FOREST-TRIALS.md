@@ -41,7 +41,7 @@ They are engine bodies (`m.trial`), hit and hurt as every monster, drawn by 30f3
 **Riddles**: `AF_RIDDLE.open(n, done)` opens the page, `done(true | false)`; its game is `AF_TRIALS.game('riddle', …)` in B's file: right three times `T.win()`, a wrong answer: thirty `T.foe('land', …, { role: 'hunt' })`, all down = `T.win()`.
 
 **Events**: `af:trial:start`, `af:trial:end { id, kind, n, won, why, first }`, `af:trial:pay { id, crystals, lines }`.
-**Tests**: `made.trials` in the stage has `run` (the running `{ T, G, P }` or null), `start(id)`, `quit()`; `window.__AF_TRIALS = { free: 1 }` lets a relic be started beside roused beasts.
+**Tests**: `made.trials` in the stage has `run` (the running `{ T, G, P }` or null), `begin(id)`, `quit()`; `window.__AF_TRIALS = { free: 1 }` lets a relic be started beside roused beasts.
 
 ## The places
 [kind, step, x, y, height (m), district, radius of its free ground]: `src/js/30t1-forest-trials-data.js`; `node tools/forest/trials-make.js --table` prints more of each.

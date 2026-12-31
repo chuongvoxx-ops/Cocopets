@@ -26,7 +26,7 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
 (() => {
   const D = AF.D, hyp = Math.hypot;
   const SWEEP_S = 20, SWEEP_MAX_S = 90, CALM_S = 6, SLOW_S = 0.2;
-  const CAM_ORDER = ['hunt', 'traverse', 'world'];
+  const CAM_ORDER = ['hunt', 'traverse', 'trials' /* 30t3: a challenge's ground whole in view */, 'world'];
   /* what the engine asks through its hooks (20b, `FR.*`): the ground's own answers must come from a module (the world); the rest
      have these plain ones when no module gives its own */
   const NEED = ['block', 'blocked', 'move', 'los', 'flow'];
