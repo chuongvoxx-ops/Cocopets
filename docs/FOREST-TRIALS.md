@@ -56,3 +56,17 @@ They are engine bodies (`m.trial`), hit and hurt as every monster, drawn by 30f3
 - **Difficulty** is in one table a game at the head of each (30t5 `STAR WARD DODGE ROLL`), the beasts' in 30t4 `TOUGH`. `node tests/_forest-trials.js` plays 1, 5, 10 of each to a win and to a loss (`PLAY=all`: every step).
 - **Look**: `node tests/_forest-trials-view.js <dir> "ward5:4,20,w"` (through slot-art.sh) plays a place with a bot and photographs it on its real ground, without the game; `tests/_forest-trials-game.js` is the game itself.
 - **Pictures** (30t6) are the props' own materials: no new program. A relic's game asks for its art within 14 tiles (`warm`), the kit lets it go after 20 s unseen.
+
+## Part B as made: relics, chests, riddles
+| File | What |
+|---|---|
+| `30t7-forest-relics.js` (`AF_RELIC`, materials 6330-6348) | the five statues, the four chests, their light, the map marks, the owl's face on the page |
+| `30t8-forest-chests.js` (`AF_CHEST`) | which design stands where, the guards (12 to 30, one leader), the seal, loot, the opening |
+| `30t9-forest-riddles.js` (`AF_RIDDLE`) | 96 questions in three bands, the choice of three, the page, the game with its thirty beasts |
+
+- A statue is CARVED: a field of distances (blocks, eggs, limbs, spirals joined softly, cut away) becomes one skin by surface nets (`sculpt()`); the field also tells the stone where it is hollow and where worn. Lines are ribbons laid on that skin (`ribbon`, `sign`, `creep`). One figure takes 0.3 to 0.9 s of work and is made in slices (`tick(3)` a frame, from the chests' `part`), never in one go; a picture is only asked for once its figure is carved.
+- Light is a second picture of the same model holding nothing but light, laid over with 'lighter' (`f0.x` = 1, light `BLACK`). States are only how strong it is; cleared has one in calm gold.
+- The land (0 shore, 1 jungle, 2 highland) is a number in the stone's material and other plants at the foot (`foot`).
+- The opened chest stays open and empty. Its guards come when the pet is within 21 tiles and go at 32; one that fell stays down for the visit.
+- Quick look without a browser is worth having: a mesh drawn with a z-buffer in node takes seconds.
+- Tests: `node tests/_forest-riddles.js` (questions, facts, loot, pay); `tests/_forest-riddle-page.js` (the page at four sizes); `tests/_forest-relics-sheet.js` (studio); `tests/_forest-relics-play.js` (the real stage).
