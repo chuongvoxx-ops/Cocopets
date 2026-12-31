@@ -18,7 +18,7 @@
     if (k === 'idle' && !b.aggro) return [{ nk: -0.55, dip: 0.10, hd: -0.45, yw: 0.5, shut: 0.85, bz: 0.08, low: 0.10, fR: [0.10, 0.10, 0.42, 1.2] }, { rate: 3 }];
     if (k === 'call') { const e = sst(0.10, 0.50, u) * (1 - sst(0.88, 1, u)); q = { fan: 1.06 * e, tilt: 0.10 * e, nk: 0.9 * e, hd: 0.30 * e, wg: 0.85 * sst(0.05, 0.35, u) * (1 - sst(0.6, 0.9, u)), wup: 0.5, bz: 0.2 + 1.1 * e, pulse: e, up: 0.10 * e }; o.rate = 7; }
     else if (k === 'threat') q = { fan: 0.75, nk: 0.5, bz: 0.7, wg: 0.4, wup: 0.2, pulse: 1 }; else if (k === 'stun' || k === 'stagger') q = { low: 0.10, nk: -0.5, dip: 0.25, yw: 0.6 * sin(t * 5), roll: 0.12 * sin(t * 5 + 1), fan: 0.35 + 0.2 * sin(t * 11), wg: 0.5, wup: -0.2, shut: 0.5, bz: 0.1, pulse: 1 };
-    else if (k === 'exposed') { q = LOW(t); o.rate = 5; } else if (k === 'recover') q = { nk: -0.15, fan: 0.10, bz: base * 0.6, wg: 0.12, wup: -0.2 };
+    else if (k === 'exposed' || (k === 'recover' && ix === 5)) { q = LOW(t); o.rate = 5; } else if (k === 'recover') q = { nk: -0.15, fan: 0.10, bz: base * 0.6, wg: 0.12, wup: -0.2 };
     else if (k === 'idle' || k === 'walk') q = { nk: 0.12 * sin(t * 0.8), fan: h === 3 ? 0.30 : 0.02, tilt: h === 3 ? -0.15 : 0, bz: base + 0.08 * sin(t * 2), yw: k === 'idle' ? 0.25 * sin(t * 0.9) : 0 };
     else if (k === 'tell') { o.rate = 9; if (ix === 0) { const e = sst(0, 0.55, u); q = { fan: 1.02 * e, tilt: 0.12 * u, nk: 0.55 * e, hd: 0.10, bz: 0.3 + 1.0 * u, pulse: u, up: 0.06 * e, wg: 0.20 * e, wup: -0.2 }; }
       else if (ix === 1) q = { nk: -1.0 * sst(0, 0.7, u), dip: -0.10, up: 0.16 * u, hd: 0.10, wg: 0.35 * u, wup: 0.1, bz: 0.6, low: 0.05 * u, yw: 0.05 * sin(t * 20) * u, fan: 0.05 };
