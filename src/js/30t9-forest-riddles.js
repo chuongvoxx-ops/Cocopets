@@ -136,7 +136,7 @@ const AF_RIDDLE = (() => {
   let PAGE = null; const escH = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
   /* show one dealt question: k of 3, marks: what became of the others; answer(j) is called once with the choice */
   function show(d, k, marks, timed, answer) {
-    shut(true); if (!document.getElementById('afrCss')) { const s = document.createElement('style'); s.id = 'afrCss'; s.textContent = CSS; document.head.appendChild(s); }
+    shut(true); if (typeof document === 'undefined' || !document.createElement) return null; if (!document.getElementById('afrCss')) { const s = document.createElement('style'); s.id = 'afrCss'; s.textContent = CSS; document.head.appendChild(s); }
     const el = document.createElement('div'), long = d.a.some(a => a.length > 22); el.className = 'afr'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', `Riddle, question ${k + 1} of 3`);
     el.innerHTML = `<div class="afr-w">${EYES}<canvas class="afr-face" aria-hidden="true"></canvas><div class="afr-c"><div class="afr-n" aria-hidden="true">${[0, 1, 2].map(i => `<i class="${i === k ? 'now' : marks[i] === 1 ? 'ok' : marks[i] === 0 ? 'no' : ''}"></i>`).join('')}</div><p class="afr-q" id="afrQ">${escH(d.q)}</p><div class="afr-a${long ? ' long' : ''}">${d.a.map((a, j) => `<button type="button" data-j="${j}">${escH(a)}</button>`).join('')}</div>${timed ? '<div class="afr-t" aria-hidden="true"><i></i></div>' : ''}<p class="afr-s" role="status"></p></div></div>`;
     let used = false; const t0 = performance.now(), choose = j => { if (used || performance.now() - t0 < 350) return; used = true; answer(j); };

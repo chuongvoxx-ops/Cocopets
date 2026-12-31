@@ -50,7 +50,7 @@ const AF_CHEST = (() => {
     }; }
   const can = P => { if (AF_TRIALS.done(P.id)) return false; const r = rec(P); return r.left > 0 ? { ready: false, label: 'Sealed', note: r.left === 1 ? 'One guard is left' : `${r.left} guards are left` } : true; };
   /* the opening: paid at the moment the lid gives */
-  const GIVE = 0.42; function make(T) { const r = rec(T.P); r.openT = T.X.g.t; r.out = null; let done = false; try { T.snd('note', 180, 0.10, 'triangle', 0.18); } catch (e) {} return { update() { if (!done && T.t >= GIVE) { done = true; try { T.snd('note', 520, 0.10, 'sine', 0.14); T.X.ring(T.P.x, T.P.y - 0.2, 0.2, 1.8, 0.5, '#FFE7A8', 0.22); } catch (e) {} T.win(); } }, stop(won) { if (!won) r.openT = -1; } }; }
+  const GIVE = 0.42; function make(T) { const r = rec(T.P); if (AF_TRIALS.done(T.P.id) || r.left > 0) return null; r.openT = T.X.g.t; r.out = null; let done = false; try { T.snd('note', 180, 0.10, 'triangle', 0.18); } catch (e) {} return { update() { if (!done && T.t >= GIVE) { done = true; try { T.snd('note', 520, 0.10, 'sine', 0.14); T.X.ring(T.P.x, T.P.y - 0.2, 0.2, 1.8, 0.5, '#FFE7A8', 0.22); } catch (e) {} T.win(); } }, stop(won) { if (!won) r.openT = -1; } }; }
 
   /* ======================= drawing ======================= */
   const FR = [0, 0.10, 0.18, 0.25, 0.33, 0.44, 0.62], IMG = new Map();
