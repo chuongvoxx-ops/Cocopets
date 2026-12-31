@@ -29,7 +29,7 @@ var BAHAMUT_HD = (() => {
   const unit = size => BAHA_GL.unitOf(size) / US;   /* (px a unit of this body) */
   function pose(S, size, o) { o = o || {}; const el = o.el == null ? EL : o.el, C = S._hdN; if (C && C.t === S.t && C.size === size && C.el === el && !o.fresh && !S._fresh) return C.N;
     const D = S._hdD || (S._hdD = { t: null, tail: 0.66, open: 0 }), dt = D.t == null ? 1 : max(0, min(0.1, (S.t || 0) - D.t)), sw = S.tailMode === 'sweep' || S.tailMode === 'flick' ? 1 : 0; D.t = S.t || 0; D.tail += ((sw ? 1.02 : 0.66) - D.tail) * (D.t === null ? 1 : 1 - Math.exp(-dt * (sw ? 16 : 5))); const op = max(cl(S.flare || 0), cl(S.brace || 0) * 0.6, S._open || 0); D.open += (op - D.open) * (1 - Math.exp(-dt * 9));
-    const N = HDBH.read(S, size, { el, lod: !!(S._bh && S._bh.lod > 0), tile: S.tile || undefined, tail: D.tail, open: D.open, still: !!o.still, fold: S._fold }); if (!N) return null; S._hdN = { t: S.t, size, el, N }; return N; }
+    const N = HDBH.read(S, size, { el, lod: !!(S._bh && S._bh.lod > 0), tile: S.tile || undefined, tail: D.tail, open: D.open, still: !!o.still, fold: S._fold }); if (!N) return null; if (S._act) S._act(N); S._hdN = { t: S.t, size, el, N }; return N; }
   const flat = (p, q, el, o) => { o.x = p[0] * q; o.y = (p[1] * sin(el) - p[2] * cos(el)) * q; o.z = (p[1] * cos(el) + p[2] * sin(el)) * q; return o; };
   function anchor(name, size, S, o, el) { o = o || { x: 0, y: 0, z: 0 }; const e = el == null ? EL : el, N = pose(S, size, { el: e }); if (!N) return null; return flat(HDBH.place(N, name), unit(size), e, o); }
   /* how far he reaches on the screen: the points of his blades, his crest, his feet, tail and tendrils, each with some room */

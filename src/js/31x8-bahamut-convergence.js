@@ -1,0 +1,47 @@
+/* ---------- HD (v722) · CONVERGENCE: the light Bahamut gathers between his jaws ----------
+   After the user's word ("the way the energy ball formed in his mouth looks really bad"): made anew. It is a body in the same picture as he is: a small star seated between his teeth, the near ones before it and the far ones behind it
+   (its mesh is laid among his own, 31x2 `more`), and it lights him (31x1 OB1). What stands round it, its crown, its arcs, the threads that feed it, is the pen's (31x3 corona, plasma, volt).
+     look(t)          the star at the film's second t: { r how large (units of his body), k how bright, wild, heat, hush (0..1: how much of everything else is quiet), glow (the fire deep in his throat) }
+     item(N, o, t)    it, for the picture he is painted in
+     act(X)           -> f(N): what the film does with his neck, his jaws, his tongue and the eight tendrils after his pose is read (31x1 crane, reach)
+     near(t)          0 the stage .. 1 the eye is at his jaws ---------- */
+var BAHAMUT_BALL = (() => {
+  'use strict';
+  if (typeof HDBH === 'undefined' || !HDBH || !HDBH.crane || typeof BAHAMUT_FILM === 'undefined' || !BAHAMUT_FILM) return null;
+  const { sin, cos, min, max, abs, PI, exp, pow, hypot, atan2 } = Math, TAU = PI * 2, { ss, bump, mix, cl, track, D } = BAHAMUT_FILM, { mv, mm, M3, rotX, rotY, slerp, hh } = HDB1, { add, sub, mul, mad, nrm, crs, lerp, len } = AF_BM;
+
+  /* its life: a spark; a core that will not hold, spits and falls in on itself; dark; then it takes, and grows with his heart; one breath of silence, small and white; and it goes */
+  const T0 = 3.42, FALL = 4.12, TAKE = 4.34, HUSH = 6.24, BEATS = [4.78, 5.16, 5.50, 5.80, 6.05];
+  const R1 = track([[T0, 0], [3.52, 0.022], [3.70, 0.018], [3.90, 0.050], [4.04, 0.066], [4.16, 0.016], [4.30, 0.010], [TAKE, 0.014], [4.45, 0.116], [4.60, 0.096], [HUSH, 0.150], [6.42, 0.070], [6.56, 0.062], [D.conv, 0.085], [6.72, 0.13], [7.1, 0.10], [9.2, 0.07], [9.5, 0]]);
+  function look(t) { if (t < T0 || t > 9.5) return null; let r = max(0, R1(t)), p = 0; for (const b of BEATS) { const u = t - b; if (u > -0.05) { p += exp(-pow((u - 0.05) / 0.07, 2)); r += 0.0085 * ss(0, 0.10, u) * (1 - ss(HUSH, 6.42, t)); } } const young = t < TAKE ? 1 - ss(4.16, 4.24, t) : 0, hush = bump(t, HUSH, 6.44, 6.54, D.conv), late = t > D.conv; r *= 1 + 0.10 * p; if (young) r *= 1 + 0.22 * sin(t * 47) * sin(t * 31);
+    return { r, p, k: (late ? 1.5 * (1 - ss(9.0, 9.4, t)) : (0.35 + 0.65 * ss(0.02, 0.13, r)) * ss(T0, 3.55, t) * (young ? 0.7 + 0.5 * sin(t * 61) * sin(t * 23) : 1) * (1 + 0.45 * p) * (t > 4.16 && t < TAKE ? 0.25 : 1) + 1.1 * bump(t, TAKE - 0.02, TAKE + 0.05, TAKE + 0.10, TAKE + 0.45)) + 0.25 * hush, wild: late ? 0.6 : young ? 0.9 : 0.30 + 0.35 * p - 0.25 * hush, heat: late ? 1 : young ? 0.75 : 0.22 + 0.30 * p + 0.85 * hush + 0.6 * bump(t, TAKE - 0.02, TAKE + 0.04, TAKE + 0.12, TAKE + 0.5), hush }; }
+  const near = t => ss(2.55, 3.40, t) * (1 - ss(D.conv + 0.02, 7.15, t)), glow = t => ss(2.75, 3.5, t) * (1 - ss(9.1, 9.6, t));
+
+  /* the star itself */
+  AF_ART.mat(4869, { n: 'the gathered star: cells that boil, dark lanes between them, white fire within', v: `vec3 D=normalize(P);float h=vn(D*3.1+vec3(uTm*.9,f0.w,-uTm*.7))*.6+vn(D*7.3-uTm*1.9)*.4;P*=1.+(h-.5)*(.05+.42*f0.y);`, g: `s.a=vec3(0.);s.ro=1.;s.ri=0.;s.sh=-1.;float wi=s.f0.y,ht=s.f0.z,T=s.t;vec3 D=normalize(s.p);float mu=sat(dot(normalize(s.n),s.v)),e2=1.-mu*mu;
+    vec3 w=D*1.9+vec3(0.,s.f0.w,T*.15),q=vec3(vn(w*1.7+T*.55),vn(w*1.7+9.1-T*.45),vn(w*1.7+4.7+T*.35))-.5;vec3 P1=D*3.7+q*2.6+vec3(T*.32,0.,-T*.22)+s.f0.w;vec2 c1=wo(P1),c2=wo(P1*2.7+q*3.+T*.4);
+    float ce=sm(.015,.30,c1.y)*(1.-.45*c1.x),gr=sm(.02,.34,c2.y),sp=sm(.50,.70,fb(D*1.5+q*1.1+vec3(0.,T*.13,0.))),f1=pow(sat(1.-abs(2.*fb(D*2.9+q*2.4-T*.12)-1.)),10.);
+    float h=.10+.50*ce+.20*gr*ce-.34*sp*(1.-.7*ht)+.55*f1+.22*ht+.10*wi;h*=mix(.34,1.,pow(mu,.55));h+=exp(-e2*(5.6-3.2*ht))*(.30+.55*ht)*(.55+.45*ce);
+    vec3 c=h<.25?mix(vec3(.030,.0,.003),vec3(.34,.002,.008),h/.25):h<.50?mix(vec3(.34,.002,.008),vec3(1.55,.050,.040),(h-.25)/.25):h<.78?mix(vec3(1.55,.050,.040),vec3(3.0,.95,.50),(h-.50)/.28):mix(vec3(3.0,.95,.50),vec3(4.6,4.0,3.4),sat((h-.78)/.30));
+    c+=vec3(1.5,.09,.07)*pow(1.-mu,4.)*(.7+.6*gr)+vec3(2.4,.9,.6)*pow(1.-mu,14.);s.em=c*(.72+.28*s.f0.x);` });
+  let G = null; const mesh = () => G || (G = (() => { const b = AF_ART.builder(1); b.m(4869).c([1, 1, 1]); b.grid((u, v) => { const t = u * PI, a = v * TAU; return [sin(t) * cos(a), sin(t) * sin(a), cos(t)]; }, 30, 44, { cv: true }); return b.done(); })());
+  const seat = N => HDBH.place(N, 'mouth');
+  function item(N, t, seed) { const L = look(t); if (!L || L.r < 0.004 || t > D.conv + 0.5) return null; const p = seat(N); return { g: mesh(), x: p[0], y: p[1], z: p[2], s: L.r, rz: t * 0.5, f: [min(1.6, L.k), L.wild, L.heat, (seed || 0) % 7, -1, 0, 0, 0], two: true, noShadow: true, noInk: true }; }
+  /* its light, for his materials (31x1): where, how strong */
+  const light = (N, t) => { const L = look(t); return L && L.k > 0.01 ? { p: seat(N), k: L.k * (0.35 + 0.65 * ss(0.01, 0.12, L.r)) } : null; };
+
+  /* ================= the hand of the film on him ================= */
+  /* how wide his jaws are (radians): drawn shut for a beat, then the weight of the jaw falls, hangs, and strains open; it gives with every beat of what it holds; at the ray it is thrown to its end and trembles */
+  const JW = track([[2.2, 0.62], [2.45, 0.14], [2.62, 0.08], [2.98, 0.56], [3.12, 0.50], [3.55, 0.70], [4.16, 0.66], [4.42, 0.86], [4.6, 0.80], [6.2, 0.90], [6.46, 0.62], [6.56, 0.58], [6.68, 1.02], [7.0, 0.94], [9.15, 0.90], [9.35, 0.40], [9.8, 0.34]]);
+  const TIP = track([[2.3, 0.10], [2.62, -0.16], [3.1, 0.12], [3.6, 0.20], [4.2, 0.16], [4.45, 0.26], [6.1, 0.22], [6.5, 0.06], [6.72, 0.16], [9.2, 0.10], [9.8, 0.0]]);   /* the head thrown back as the upper jaw lifts */
+  const ARCH = track([[2.2, 0.1], [2.8, 0.42], [3.6, 0.52], [5.6, 0.60], [6.5, 0.92], [6.68, 0.02], [7.1, 0.34], [9.1, 0.28], [9.8, 0.2]]);   /* how far the neck is drawn back into its bow */
+  const fr3 = (f, roll) => { const x = nrm(f), y = nrm(crs([0, 0, 1], x)), z = crs(x, y), R = M3(x, y, z); return roll ? mm(R, rotX(roll)) : R; };
+  const REACH = Array.from({ length: 8 }, (_, i) => { const a = (i + 0.35) / 8 * TAU; return { a, r: 1.15 + 0.45 * hh(i, 5), d: i % 4 === 1 ? 0.45 : -(0.25 + 0.65 * hh(i, 7)), w: (i % 3 ? 1 : -1) * (1.5 + 0.7 * hh(i, 9)), s: 0.02 + 0.28 * hh(i, 11) }; });
+  function act(X) { return N => { const t = X.t, k = ss(2.28, 2.95, t) * (1 - ss(9.25, 9.95, t)); if (k < 0.001) return; const dir = X.dir, L = look(t), b = t > D.conv - 0.12 ? ss(D.conv - 0.12, D.conv + 0.04, t) : 0, tr = (t > D.conv ? 0.020 * (1 - ss(9.0, 9.25, t)) : 0.010 * ss(4.3, 6.2, t) * (1 - (L ? L.hush : 0))) * (X.calm ? 0.4 : 1);
+      const A = X.aim || [dir * 0.55, -0.83], tip = TIP(t), side = [dir * cos(tip), 0.20 + 0.03 * sin(t * 0.9), sin(tip)], ray = [A[0], 0.16, -A[1]], f = add(lerp(side, ray, b), [0, tr * sin(t * 71), tr * sin(t * 83 + 1)]), H = fr3(f, 0.05 * sin(t * 0.8) + dir * 0.06), ar = ARCH(t) + 0.02 * sin(t * 1.7), V = fr3([dir * cos(ar * 0.6), 0.25, 0]), bow = mm(V, rotY(-ar * 1.25));
+      HDBH.crane(N, { k, V: bow, H, m: 0.50, jaw: mix(0.2, JW(t), k) + tr * 0.8 * sin(t * 97), tg: [0.10 + 0.10 * sin(t * 2.3) + 0.12 * (L ? L.p || 0 : 0), 0.05 * sin(t * 3.1)] });
+      /* the eight: they come about from all sides, sweep wide and wind in upon the star, some before him, some behind; at the ray they are flung back and stream */
+      const e = ss(2.6, 4.3, t) * (1 - ss(D.conv - 0.05, D.conv + 0.45, t)); if (e > 0.002) { const C = seat(N), sw = (t - 4) * 0.55, pull = 1 - 0.30 * ss(4.4, 6.2, t) - 0.35 * (L ? L.hush : 0); for (let i = 0; i < 8; i++) { const q = REACH[i], n0 = N['k' + i + '_0'].o, dd = ss(q.s * 2.4, 1, e), g0 = q.a + sw * (i & 1 ? 0.8 : 1), P = []; for (let j = 0; j < 58; j++) { const u = j / 57, j2 = u * 23, a0 = min(22, Math.floor(j2)), fr = lerp(N['k' + i + '_' + a0].o, N['k' + i + '_' + (a0 + 1)].o, j2 - a0), v = pow(u, 1.15), rr = mix(q.r * 1.9, 0.115, pow(v, 0.72)) * pull, g = g0 + q.w * v * v * 1.6 + 0.10 * sin(t * 2.1 - j2 * 0.55 + i * 2), ring = [C[0] + cos(g) * rr * 1.05, C[1] + q.d * rr * (1 - 0.6 * v) + 0.10 * sin(g * 2 + i), C[2] + sin(g) * rr * 1.10], h = ss(0, 0.34, u), wv = 0.07 * (1 - v) * (1 - 0.7 * (L ? L.hush : 0)); let p = lerp(n0, ring, h); p = add(p, [wv * sin(t * 2.4 - j2 * 0.6 + i), 0, wv * cos(t * 2.0 - j2 * 0.5 + i * 1.7)]); P.push(lerp(fr, p, dd)); } HDBH.reach(N, i, P); } } }; }
+  return { look, item, light, act, near, glow, seat, T0, FALL, TAKE, HUSH, BEATS };
+})();
+if (typeof window !== 'undefined') window.BAHAMUT_BALL = BAHAMUT_BALL;
