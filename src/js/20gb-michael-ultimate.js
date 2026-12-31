@@ -214,7 +214,7 @@ const MICH_ULT = (() => {
     const NM = ['clawFL', 'clawFR', 'hornTipL', 'hornTipR', 'wing0L', 'wing1R', 'wing2L', 'wing3R', 'serpentMouth', 'maneTop'];
     function end(clean) { const J = UL; if (!J) return; if (H.stage) H.stage.off(clean); /* v721 HD */ const a = J.a; UL = null; a.judg = false; a.hold = false; a.jA = 1; a.miuOn = false; g.zoomT = 0; if (!J.boss && g.cineT > 0) g.cineT = 0; for (const b of BEASTS) b.on = 0; void clean; }
     function stop() { if (UL) end(false); }
-    function warm() { try { if (typeof MICH_GL !== 'undefined' && MICH_GL.warm) MICH_GL.warm(); } catch (e) {} try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }
+    function warm() { try { if (typeof MICH_GL !== 'undefined' && MICH_GL.warm && !MICH_GL.hd /* v721 HD */) MICH_GL.warm(); } catch (e) {} try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }
     const CAM = { x: 0, y: 0, k: 0 };
     function cam() { const J = UL; if (!J) return null; const k = (J.boss ? 0.4 : 0.85) * bump(J.t, 0.2, 1.8, UT.p6 + 0.8, UT.len - 0.3); if (k < 0.01) return null; CAM.x = J.cx; CAM.y = J.cy - 1.6 * sstep(0.4, UT.p2, J.t) * (1 - sstep(UT.imp, UT.p6 + 0.5, J.t)); CAM.k = k; return CAM; }
 

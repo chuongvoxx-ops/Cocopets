@@ -138,7 +138,7 @@ const MICH_MOVES = (() => {
     if (a) { a.miSz = a.miSz > 0 ? a.miSz + (size - a.miSz) * 0.08 : size; size = a.miSz; }   // (the awakened size grows in, never pops)
     if (!a) { S.alpha = o.alpha == null ? 1 : o.alpha; S.face = o.flip ? -1 : 1; } else S.alpha = (o.alpha == null ? 1 : o.alpha);
     if (o.tile) S.tile = o.tile;
-    const G = GLM(); if (G && glUsable()) { try { if (G.hd && !a) { if (G.drawAnima(c, k, x, y, size, t, o)) return true; } /* v721 HD: a menu's picture has a pose of its own */ if (G.draw(c, x, y, size, S)) return true; } catch (e) { warnOnce('MICH_GL.draw', e); } }
+    const G = GLM(); if (G && glUsable()) { try { if (G.hd && !a) { if (G.drawAnima(c, k, x, y, size, t, o)) return true; } /* v721 HD: a menu's picture has a pose of its own; until he is made, the light stand-in below */ else if (G.draw(c, x, y, size, S)) return true; } catch (e) { warnOnce('MICH_GL.draw', e); } }
     if (typeof Anima3D !== 'undefined' && Anima3D.has('leo')) { DRAWO.inst = a; DRAWO.miS = S; DRAWO.alpha = S.alpha; DRAWO.fk = S.face; DRAWO.flip = S.face < 0; DRAWO.yaw = (S.face < 0 ? -1 : 1) * (PI / 2 - 0.62 * max(-1, min(1, S.yaw || 0)));
       DRAWO.tile = S.tile; DRAWO.blink = o.blink || 0; Anima3D.draw(c, 'leo', k, x, y, size, t, DRAWO); DRAWO.inst = null; DRAWO.miS = null; return true; }
     return false; }

@@ -520,7 +520,7 @@ const MICH_GL = (() => {
   }
   let IDLE = 0;
   /* warm(): build both mesh sets in idle-time slices, upload them and compile the shader paths (one tiny pass with every mesh) */
-  function warm(who) { const h = who ? HDX() : null; if (h && h.warm(who)) return true; return warm0(); }
+  function warm(who) { const h = HDX(); if (h) return who ? h.warm(who) : true; /* (with the new body on, the old one, its two sets and its painter are never made for nothing: that was 9 s of a slow GPU behind every loading screen) */ return warm0(); }
   function warm0() {
     if (!usable0()) return false; const a = data(true), b = data(false); if ((a.up && b.up) || IDLE) return true; IDLE = 1;
     const go = () => { const run = ms => { try { const lo = !a.up; if (!step(ms, lo)) return go(); upload(lo); if (!(a.up && b.up)) return go(); } catch (e) { fail(e); } IDLE = 0; };
@@ -1054,7 +1054,7 @@ const MICH_GL = (() => {
   /* AnimaArt's entry (02f-anima-art, wired by the moves): o.inst.miS the live pose, else a still per form */
   const STILLS = {};
   function drawAnima(c, k, x, y, size, t, o) {
-    o = o || {}; if (!usable()) return false; const ip = o.inst && o.inst.miS; let S = ip; { const h = ip ? null : HDX(); if (h && h.draw(c, x, y, size, h.idle(k, t, o), { alpha: o.alpha == null ? 1 : o.alpha, still: true, frozen: !o.live })) return true; if (!ip && !usable0()) return false; } /* v721 HD */
+    o = o || {}; if (!usable()) return false; const ip = o.inst && o.inst.miS; let S = ip; { const h = ip ? null : HDX(); if (h && h.draw(c, x, y, size, h.idle(k, t, o), { alpha: o.alpha == null ? 1 : o.alpha, still: true, frozen: !o.live })) return true; if (!ip && (h || !usable0())) return false; /* (a menu waits for him with its own stand-in; the old model is not built for it) */ } /* v721 HD */
     if (!S) { const key = 'k' + k; S = STILLS[key] || (STILLS[key] = idle(k - 1, 0)); S.t = t || 0; S.face = o.flip ? -1 : 1; }
     const r = draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, full: !ip, bloom: ip ? 0 : 0.6, shadow: !!ip });
     if (o.inst && ip) o.inst.miOut = r ? lastOut(S) : null; return r;
