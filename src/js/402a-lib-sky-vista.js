@@ -130,7 +130,7 @@ vec3 scene(float a,float y){ vec3 rd=ray(a,y),l=LD(); float t=26.; bool hit=fals
     float sh=1.; vec3 c=b*(SI*1.35*sat(dot(n,l)*.85+.15)*sh*oc+lin(vec3(.50,.58,.74))*(.55+.45*n.y)*oc*.95+lin(vec3(.78,.80,.86))*.42*sat(-n.y)*oc); vec3 h=normalize(l-rd); c+=SI*pow(sat(dot(n,h)),m==2?26.:44.)*(m==2?.8:.25)*oc; c+=SI*.24*pow(1.-sat(dot(n,-rd)),3.)*oc; /* lamps burn warm in the eyes of the far wall */ if(m==1){ float lm=h21(floor(vec2(p.y/9.,atan(p.x,p.z)*21.))); c+=b*WA*.5*step(.90,lm)*oc; } float fo=1.-exp(-pow(max(t-52.,0.)*.0078,1.5)); fo=sat(fo+.70*sm(-12.,-48.,p.y)); col=mix(c,air*(.86+.30*sm(3.,-8.,y)),fo*.86); }
   /* banks of mist, far ones behind the near columns */ for(int i=0;i<5;i++){ float f=float(i),dl=170.-31.*f; vec4 k=bank(a,y,2.+f*.0+(i>2?1.:0.),2.0+2.05*f,2.7+.45*f,f*.23+.1); if(T0<dl)k.a*=.0+.18*float(i>2?0:1); vec3 mc=mix(lin(vec3(.47,.55,.69)),lin(vec3(.90,.93,.975)),k.x); mc=mix(mc,air,.30-.05*f); col=mix(col,mc,k.a*(.80+.04*f)); }
   /* leaves of paper on the wind, as gulls */ for(int i=0;i<2;i++){ float k=i==0?1.4:2.6; vec2 g=vec2(a*uB.y,y+.5*sin(a*TAU*3.))*k+float(i)*5.; vec2 id=floor(g); id.x=mod(id.x,uB.y*k); vec2 f=fract(g)-.5-(h22(id+3.)-.5)*.5; float h=h21(id+9.); if(h>.80&&y<4.){ f=rot(h*47.)*f; float x=abs(f.x),w=sm(.20,.17,x)*sm(.055,.035,abs(f.y+x*.55-.05)-.018*step(.02,x)); col=mix(col,mix(lin(vec3(.50,.57,.70)),vec3(1.),step(0.,f.x)),w*.9); } }
-  float X=dxw(a*uB.y,14.); col+=SI*.05*exp(-dot(vec2(X+3.4,y+5.),vec2(X+3.4,y+5.))*.03); return col; }
+  float X=dxw(a*uB.y,14.); col+=SI*.05*exp(-dot(vec2(X+3.4,y+5.),vec2(X+3.4,y+5.))*.03); return col*vec3(.78,.96,1.30); }
 `;
 
   const HEAV = `
@@ -155,7 +155,7 @@ vec3 scene(float a,float y){ vec3 rd=ray(a,y),l=LD(); float t=28.; bool hit=fals
   if(hit){ vec3 p=rd*t; T0=t; obj(p); int m=MT; vec2 uv=UV; float px=uPix.x*TAU/uB.y*t; vec3 n=nob(p,max(.06,px*.5)); if(dot(n,rd)>0.)n=-n; float oc=occ(p,n,.7),g=f3(p*.45),g2=f3(p*2.); vec3 b=(m==2||m==3)?mix(lin(vec3(.80,.50,.24)),lin(vec3(1.,.80,.44)),g2):mix(lin(vec3(.86,.74,.74)),lin(vec3(1.,.95,.91)),sat(g*1.2)); float bk=sat(dot(n,l)); vec3 c=b*(SU*1.45*sat(dot(n,l)*.70+.30)*oc+lin(vec3(.96,.76,.84))*(.62+.38*n.y)*1.25*oc+lin(vec3(1.,.82,.74))*.80*sat(-n.y*.6+.5)); vec3 h=normalize(l-rd); if(m==2||m==3)c+=SU*(pow(sat(dot(n,h)),22.)*1.5+.40*pow(sat(reflect(rd,n).y*.5+.5),3.))*oc; c+=SU*.55*pow(1.-sat(dot(n,-rd)),2.4)*sat(.4+dot(n,l))*oc; if(m==4)c=vec3(1.,.93,.70)*1.7; if(m==5){ c*=.88+.2*sm(.0,.35,fract(uv.y/2.4)); }
     float fo=1.-exp(-pow(max(t-52.,0.)*.0066,1.35)); col=mix(c,air,fo*.74); }
   for(int i=0;i<6;i++){ float f=float(i),dl=196.-27.*f; vec4 k=bank(a,y,2.+(i>3?1.:0.),.5+1.9*f-(i==0?.6:0.),2.4+.5*f,f*.29+.07); if(T0<dl)k.a*=i>2?sm(-34.,-60.,(rd*T0).y):0.; vec3 mc=mix(lin(vec3(.83,.58,.68)),lin(vec3(1.,.955,.91)),sm(.18,.86,k.x)); mc+=SU*.20*sm(.62,.95,k.x)*exp(-abs(X-.4)*.16); mc=mix(mc,lin(vec3(.80,.55,.70)),sm(.2,.0,k.x)*.5); mc=mix(mc,air,.34-.055*f); col=mix(col,mc,k.a*.97); }
-  { vec2 q=vec2(X-.4,y+6.4); float an=atan(q.y,q.x)/TAU+.5; float ra=vx(vec2(an*34.,2.),34.)*.55+vx(vec2(an*83.,5.),83.)*.45; col+=SU*.13*sm(.45,.82,ra)*exp(-length(q)*.10); col+=SU*.10*exp(-dot(q,q)*.05); } return col; }
+  { vec2 q=vec2(X-.4,y+6.4); float an=atan(q.y,q.x)/TAU+.5; float ra=vx(vec2(an*34.,2.),34.)*.55+vx(vec2(an*83.,5.),83.)*.45; col+=SU*.13*sm(.45,.82,ra)*exp(-length(q)*.10); col+=SU*.10*exp(-dot(q,q)*.05); } return col*vec3(.97,.98,1.22); }
 `;
 
   const WORLD = [CATA, BIND, HEAV];
