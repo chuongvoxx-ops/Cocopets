@@ -17,6 +17,6 @@ const OUT = process.env.OUT || '/tmp/libmons'; fs.mkdirSync(OUT, { recursive: tr
     console.log('set', await ring(s, !!process.env.CROWD)); for (const [n, t] of [['a', 0.35], ['b', 0.45], ['c', 0.4], ['d', 0.45], ['e', 0.7], ['f', 1.2], ['g', 0.5]]) { await runG(t); await shot(s + '-' + n); }
     await stats('fought'); const hit = () => D(() => { const D = window.__pp.arc.game._dbg, X = window.HD.ctx().X; for (const m of D.mons) if (m.hdTest && !m.dead && m.hp === 1) (X.hitMon || D.hitMon)(m, 50, {}); });
     await D(() => { const D = window.__pp.arc.game._dbg; let i = 0; for (const m of D.mons) if (m.hdTest && !m.dead) { if (i++ % 2) m.stun = 3; else { m.hp = 1; m.guardFn = null; } } }); await runG(0.1); await hit(); await runG(0.22); await shot(s + '-h'); await runG(0.4); await shot(s + '-i');
-    await stats('after'); }
+    await stats('after'); if (process.env.TRAPS !== '0' && !process.env.CROWD) { try { await require('./_libhd-traps').part({ page, runG, OUT, s }); } catch (e) { console.log('TRAPS BROKE', e.message.slice(0, 400)); } } }
   console.log('errors', errors.concat(cons).slice(0, 6)); await T.browser.close();
 })().catch(e => { console.error(e); process.exit(2); });
