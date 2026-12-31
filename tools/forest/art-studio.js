@@ -17,6 +17,7 @@ const path = require('path'), fs = require('fs');
     await page.addInitScript(() => { window.__AF_GL = 1; }); await page.goto('about:blank'); await page.setContent('<canvas id=cv></canvas>');
     const src = [kit, ...mods.map(m => path.resolve(m)), path.resolve(sheet)].map(f => fs.readFileSync(f, 'utf8')); if (process.env.IOS === '1') src[0] = src[0].replace('gl.DEPTH_COMPONENT24 : gl.DEPTH_COMPONENT16', 'gl.DEPTH_COMPONENT32F : gl.DEPTH_COMPONENT32F'); /* a phone's shadow map: float, what is compared is not clamped */ const refs = {};
     await page.addScriptTag({ content: 'var SHEET;\n' + src.join('\n;\n') + '\n;window.AF_ART = AF_ART; window.SHEET = SHEET;' });
+    if (!(await page.evaluate(() => !!SHEET))) { console.log('no sheet: ' + errs.slice(0, 5).join('\n')); return; }
     for (const f of await page.evaluate(() => (SHEET.cells || []).map(c => c.ref).concat(SHEET.refs || []).filter(Boolean))) refs[f] = 'data:image/' + (/png$/.test(f) ? 'png' : 'jpeg') + ';base64,' + fs.readFileSync(f).toString('base64');
     const shots = (process.env.SHOTS || '').split(';').filter(Boolean).map(s => { const i = s.indexOf(':'); return i < 0 ? [s, null] : [s.slice(0, i), JSON.parse(s.slice(i + 1))]; }); if (!shots.length) shots.push(['', null]);
     for (const [name, arg] of shots) {

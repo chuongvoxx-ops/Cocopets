@@ -522,7 +522,7 @@ function arcPadForest() { let p = null;
    second strong, A ult, F normal attack (hold to keep attacking), W switch pet, E summon the anima; Shift dodges,
    Space jumps (v490 JB: the Jump button; a traversal device's action when one is offered, the car's Jump while driving); J jumps
    Light's Sports Car (nothing on foot) */
-const DUN_KEYMAP = { q: 'encore' /* v697 */, d: 'ab1', s: 'ab3', a: 'ab2', f: 'tap', w: 'swap', e: 'ab5', ' ': 'jump', Shift: 'dodge', j: 'carjump' /* (the Sports Car's Jump; nothing on foot) */, g: 'act', m: 'map' /* v630 AF-stage: the Ancient Forest's interact action and its map (30j; nothing anywhere else: the engine ignores a key it has no use for) */, ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Tab: 'swap', Enter: 'space' };
+const DUN_KEYMAP = { q: 'encore' /* v697 */, d: 'ab1', s: 'ab3', a: 'ab2', f: 'tap', w: 'swap', r: 'job' /* v723: the next job */, e: 'ab5', ' ': 'jump', Shift: 'dodge', j: 'carjump' /* (the Sports Car's Jump; nothing on foot) */, g: 'act', m: 'map' /* v630 AF-stage: the Ancient Forest's interact action and its map (30j; nothing anywhere else: the engine ignores a key it has no use for) */, ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Tab: 'swap', Enter: 'space' };
 const arcKey = e => DUN_KEYMAP[e.key.length === 1 ? e.key.toLowerCase() : e.key];
 document.addEventListener('keydown', e => {
   if (!arc.open) return;
@@ -638,7 +638,7 @@ async function launchArc(W, S, w, s, mode, title, sub) {
   try { if (typeof AF !== 'undefined' && AF.game && AF.game.live && AF.game.live()) AF.game.close(); } catch (e) {}   /* (AF-int) a stage opened over a forest that was not left first: it is left now, with what the party holds */
   if (st.asleep) { st.asleep = false; st.lightsOff = false; }
   mapCard.hidden = true;
-  arc.mode = mode; arc.s = s; arc.open = true; arc.state = 'loading'; arc.paused = false; arc.fx = []; arc.t = 0; arc.score = -1; arc.hearts = -1; arc.maxHearts = 0;
+  if (typeof giftAside === 'function') giftAside(); /* v723: no gift card over a stage (22-gift) */ arc.mode = mode; arc.s = s; arc.open = true; arc.state = 'loading'; arc.paused = false; arc.fx = []; arc.t = 0; arc.score = -1; arc.hearts = -1; arc.maxHearts = 0;
   Object.keys(arc.keys).forEach(k => { arc.keys[k] = false; });
   arcEl.hidden = false; arcEl.dataset.world = W.key; document.body.classList.add('in-arcade');
   arcPanel.hidden = true; arcReady.hidden = true; $$('.rift-match', arcEl).forEach(e => e.remove());
@@ -764,7 +764,7 @@ function closeArcade(quiet) {
   cancelAnimationFrame(arc.raf);
   try { if (typeof AF !== 'undefined' && AF.game && arc.api && arc.api.def && arc.api.def.forest) AF.game.close(); } catch (e) {}   /* v630 AF-stage: leaving the Ancient Forest: what the run holds is banked and the forest's modules let go, before the engine's own destroy */
   try { if (arc.game && arc.game.destroy) arc.game.destroy(); } catch (e) {}
-  arc.game = null; arc.ptr.clear();
+  arc.game = null; arc.ptr.clear(); if (typeof HERO !== 'undefined' && HERO && HERO.letGo) setTimeout(() => { if (!arc.open) HERO.letGo(); }, 1500);   /* v723: the other jobs' bodies go with the stage (not between one stage and the next) */
   arcEl.hidden = true; arcPanel.hidden = true; arcReady.hidden = true; document.body.classList.remove('in-arcade');
   arcCtx.setTransform(1, 0, 0, 1, 0, 0); arcCtx.clearRect(0, 0, arcCanvas.width, arcCanvas.height);
   lastStatAt = Date.now();

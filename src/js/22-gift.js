@@ -20,8 +20,14 @@ const giftBest = items => items.map(i => i.kind === 'card' ? CARDS[i.id].r : i.k
 let giftBack = null, giftMode = 'box', giftTwinMsg = false;   // (v460 META: the first twins' message, shown by this reveal)
 const GW_POOL = { eggs: ['Starlight Hatchery', 'hatchery', 'summon', 'Tap to hatch'], weapons: ['Astral Arsenal', 'arsenal', 'summon', 'Tap to summon'], box: ['Gift Boutique', 'boutique', 'shop', 'Tap to open'] };
 const giftLater = (f, ms) => { giftTs.push(setTimeout(f, ms)); };
+/* v723: never over a dungeon. What was to open there, and a card still open when a stage begins, waits (what is in it is the player's already) and is shown at home, when nothing else is open */
+let giftNow = null; const giftWait = [], giftInArc = () => typeof arc !== 'undefined' && !!arc.open;
+function giftAside() { if (giftWrap.hidden) return; const q = giftNow; giftBack = null; closeGift(false); if (q) giftWait.unshift(q); }
+function giftWaitCheck() { if (!giftWait.length || !st || !running || adopting || giftInArc() || sheetKind || !giftWrap.hidden || mapOpen || !introEl.hidden) return; const q = giftWait.shift(); playGiftCeremony(q[0], q[1]); }
+setInterval(giftWaitCheck, 1300);
 function playGiftCeremony(items, o) {
-  o = o || {}; smFonts(); giftItems = items; giftStage = 1; giftMode = o.mode || 'box'; giftTwinMsg = !!o.twinMsg; giftAgain = o.again || 0; giftTs.forEach(clearTimeout); giftTs = [];
+  if (giftInArc()) { giftWait.push([items, o]); return; }
+  giftNow = [items, o]; o = o || {}; smFonts(); giftItems = items; giftStage = 1; giftMode = o.mode || 'box'; giftTwinMsg = !!o.twinMsg; giftAgain = o.again || 0; giftTs.forEach(clearTimeout); giftTs = [];
   { const m = $('#gwTwinMsg'); if (m) m.remove(); } giftWrap.dataset.twins = items.some(i => i.twin) ? '1' : '';
   const best = giftBest(items), top = items.reduce((m, i) => Math.max(m, i.stars || 0), 0), pool = giftMode !== 'summon' ? 'box' : items.length && items.every(i => i.kind === 'weapon') ? 'weapons' : 'eggs', G = GW_POOL[pool];
   giftWrap.dataset.best = best; giftWrap.dataset.mode = giftMode; giftWrap.dataset.pool = pool; giftWrap.dataset.stage = '1'; giftWrap.dataset.gold = top >= 6 ? '1' : ''; giftWrap.style.setProperty('--gc', top ? GW_STAR[top] : { common: '#9FC8FF', rare: '#7FC4FF', epic: '#BE95FF', legend: '#FFD36E' }[best] || '#9FC8FF');
@@ -95,7 +101,7 @@ function giftDone() { if (giftStage < 2 || giftStage === 3) return; giftStage = 
 /* a tap while they turn: all at once */
 function giftSkip() { if (giftStage !== 2 || gwItems.hidden) return; giftTs.forEach(clearTimeout); giftTs = []; gwItems.classList.add('now'); if (giftBest(giftItems) === 'legend') sfx.fanfare(); else sfx.sparkle(); giftLater(giftDone, 260); }
 function closeGift(toCards) {
-  giftWrap.hidden = true; giftStage = 0; clearTimeout(giftT); giftTs.forEach(clearTimeout); giftTs = [];
+  giftNow = null; giftWrap.hidden = true; giftStage = 0; clearTimeout(giftT); giftTs.forEach(clearTimeout); giftTs = [];
   $('#gwConfetti').innerHTML = ''; gwItems.innerHTML = ''; $('#gwBg').style.backgroundImage = '';
   updateHud();
   if (mapOpen && mapTab === 'dungeon') renderDungeon();
