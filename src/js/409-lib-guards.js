@@ -24,7 +24,7 @@ const LIB_G = (() => {
       flush(H, at) { at = at || [0, 0, 0]; for (const q of BN) { const e = P[q.i], M = mm(H, mm(e.R, q.R0)), k = q.i * 8, t = add(at, sub(ap(H, e.p), mul(ap(M, q.a), e.s))); quat(M, Q, k); Q[k + 4] = t[0]; Q[k + 5] = t[1]; Q[k + 6] = t[2]; Q[k + 7] = e.s; } return Q; } };
     return R; }
   /* the skinned parts of a body are put with this: every joint of the rig counts for the picture's box */
-  /* a joint counts for the picture's box, and so does the place its shadow falls on */ const reach = (B, a, r) => { B.grow(a[0], a[1], a[2], r); const z = min(2.5, max(0, a[2])); B.grow(a[0] + 0.72 * z, a[1] + 0.13 * z, 0, 0.12); };
+  /* a joint counts for the picture's box, and so does the place its shadow falls on */ const reach = (B, a, r) => { B.grow(a[0], a[1], a[2], r); const z = min(1.9, max(0, a[2])); B.grow(a[0] + 0.72 * z, a[1] + 0.13 * z, 0, 0.10); };
   function skinned(B, R, H, at, names, r, f) { for (const q of R.BN) { const e = R.P[q.i], a = add(at || [0, 0, 0], ap(H, e.p)), b = add(at || [0, 0, 0], ap(H, add(e.p, mul(e.R.x, q.l)))); reach(B, a, q.r + (r || 0.1)); reach(B, b, q.r + (r || 0.1)); } for (const n of names) B.put(n, ID, [0, 0, 0], null, f && f[n] || null, { bones: R.Q }); }
   /* ======================= gaits ======================= */
   /* a foot in its cycle: on the ground for `duty` of it, going back under the body; then up and forward. ph in cycles */
