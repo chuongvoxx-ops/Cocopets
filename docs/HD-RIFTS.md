@@ -172,7 +172,7 @@ The thirteenth Anima (`ophiuchus`), after the user's sheet and his picture of th
 The Aquarius Anima, after the user's sheet (not in the repo): a white-ceramic serpent in gold with eight crystal wings on brass wheels, lanterns, a reactor in his breast. He must not look like Leviathan: no blue hide, no fins of flesh; blue is only his light and his glass. Rules untouched: `node tests/_jo-rules.js <commit>` (18 situations, blow for blow; `STAGE=1` with the ultimate's stage). Without WebGL2, with `lowFx` or `__HD = 0` the old body (02f9) and its painter draw.
 | Part | Files |
 |---|---|
-| Body | 31z1-jorm-hd.js (`HDJO`: 44 vertebrae on one line, eight wings, 112 feathers in all, each with a bone of its own in its outer half, a second row between them; 277k triangles in menus, 72k in fights), 31z1b-jorm-stuff.js (materials `jorm` 5440-5451, five sheets of 384), 31z2-jorm-hd-draw.js (`JORM_HD`, the door behind 02f9) |
+| Body | 31z1-jorm-hd.js (`HDJO`: 44 vertebrae on one line, eight wings, 112 feathers in all, each with a bone of its own in its outer half, a second row between them; 284k triangles in menus, 73k in fights), 31z1b-jorm-stuff.js (materials `jorm` 5440-5451, five sheets of 384), 31z2-jorm-hd-draw.js (`JORM_HD`, the door behind 02f9) |
 | Water | 31z3-jorm-pen.js (`JORM_PEN`, 5452-5453: two programs, light and water. Every kind of water has a SURFACE: height, slope, one light from the upper left, light through it, foam that lies on it) |
 | Powers | 31z4-jorm-hd-fx.js (`JORM_FX`: 20g8's records drawn) |
 | Drowned World | 31z5-jorm-drowned-film.js (`JORM_FILM`: motion only), 31z6-jorm-drowned-play.js (`JORM_DROWN`: the stage) |
