@@ -15,7 +15,7 @@ var JORM_FX = (() => {
 
   /* ================= parts ================= */
   /* a wave that runs out (u 0..1) to R px */
-  const wave = (x, y, R, u, k, sd, body) => { if (u <= 0 || u >= 1 || !(k > 0.01)) return; const e = eo(u), r1 = R * (0.12 + 0.92 * e), w = min(r1 * 0.80, R * (0.24 + 0.26 * e)); hoop('surf', x, y, r1 - w, r1 + R * 0.03, 0, FY, 0, TAU, k * (1 - ss(0.62, 1, u)), 0, sd * 0.37 + 0.1, 3 + floor(R / 60), 1, body == null ? 1 : body); };
+  const wave = (x, y, R, u, k, sd, body) => { if (u <= 0 || u >= 1 || !(k > 0.01)) return; const e = eo(u), r1 = R * (0.12 + 0.92 * e), w = min(r1 * 0.80, R * (0.24 + 0.26 * e)); hoop('surf', x, y, r1 - w, r1 + R * 0.03, 0, FY, 0, TAU, k * (1 - ss(0.55, 1, u)), u, sd * 0.37 + 0.1, 3 + floor(R / 60), 1, body == null ? 1 : body); };
   /* a crown of water round a place: half -1 the far side, 1 the near one */
   const crown = (x, y, r0, r1, h, a, sd, half, dir) => { if (!(a > 0.01) || !(h > 1)) return; hoop('wall', x, y, r0, r1, h, FY, half < 0 ? PI : 0, PI, a, half < 0 ? 1 : 0, sd * 0.31 + 0.07, max(2, min(5, Math.round(r1 / 40))), 1, dir == null ? 1 : dir); };
   const splash = (x, y, R, u, k, sd, lean) => { if (u > 0 && u < 1) box('splash', x, y - R * 0.70, R, R, k, max(1, R / (E.T * 1.3)), u, sd, 1, lean == null ? 0.5 : lean); };

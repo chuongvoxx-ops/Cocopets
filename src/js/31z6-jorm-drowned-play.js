@@ -29,7 +29,7 @@ var JORM_DROWN = (() => {
 
   /* ================= him, once a frame, into the texture ================= */
   const LIT = Object.assign({}, HDJO.LIGHT1, { key: [1.10, 1.24, 1.52], sky: [0.10, 0.17, 0.42], gnd: [0.03, 0.14, 0.42] }), LQ = Object.assign({}, LIT, { key: [0, 0, 0], sky: [0, 0, 0], gnd: [0, 0, 0] });
-  function light(fr) { const k = min(0.95, 0.30 + 0.50 * fr.light) * (1 - 0.5 * fr.hush); for (const n of ['key', 'sky', 'gnd']) for (let i = 0; i < 3; i++) LQ[n][i] = mix(LIT[n][i] * k, HDJO.LIGHT1[n] ? HDJO.LIGHT1[n][i] : LIT[n][i], fr.home); return LQ; }
+  function light(fr) { const k = min(0.95, 0.30 + 0.50 * fr.light + 0.34 * fr.globe) * (1 - (0.5 - 0.22 * fr.globe) * fr.hush); for (const n of ['key', 'sky', 'gnd']) for (let i = 0; i < 3; i++) LQ[n][i] = mix(LIT[n][i] * k, HDJO.LIGHT1[n] ? HDJO.LIGHT1[n][i] : LIT[n][i], fr.home); return LQ; }
   function paint(E, X, L) { const fr = X.fr, t = X.t, a = X.o.a; TA.on = 0; X.r = null; if (!shown(X) || t > 14.4) return; const h = fr.home, s0 = E.T * SZ, zoom = fr.k, q = mix(L.q1, s0, h), hm = X.hm || (t > 11.6 ? (X.hm = [X.x, min(X.y, (E.me ? E.me.y : X.y)) - 1.7]) : [X.x, X.y]), X1 = E.sx(hm[0]), Y1 = E.sy(hm[1]) - E.T * 0.02, px = mix(L.x0, X1, h), py = mix(L.cy, Y1, h);
     X.r = JORM_HD.draw(E.c, px, py, q / 0.225, fr.S, { into: TA, box: 'fit', clip: [-MG, -MG, L.W + MG, L.H + MG], el: mix(EL, 0.62, h), lit: light(fr), pre: N => fr.persp(N, JORM_FILM.T.persp(t), mix(zoom, 1, h), t < 4.2 ? X.zs + 0.1 : null) }); if (!X.r) TA.on = 0; X.px = px; X.py = py; X.q = q; }
 
