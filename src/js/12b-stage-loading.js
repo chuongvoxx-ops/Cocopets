@@ -114,7 +114,7 @@ const BootLoad = (() => {
   async function run() { if (done) { bootDone(); return; } done = true;
     try { if (navigator.webdriver && !window.__BOOT_LOAD) { bootDone(); return; } } catch (e) {}
     if (typeof st === 'undefined' || !st) { bootDone(); return; }
-    overlay(); PetReady.busy = true; const t0 = now(); set(0.03, 'Loading');
+    overlay(); PetReady.busy = true; try { if (HUB.pt && PT_LAND.painter) PT_LAND.painter.ask(); } catch (e) {} /* v721 PT: compiled by the phone while the rest is loaded */ const t0 = now(); set(0.03, 'Loading');
     try {
       // the stage pictures
       await Promise.all(StageLoad.POOL.map(k => LOAD_PICS.load(k)));
@@ -130,19 +130,19 @@ const BootLoad = (() => {
           if (Q && Q.quad) { for (let k = 0; k <= 39; k++) Q.quad(k, 32, 32, 8, 0, 0, 8, '#88CCAA', 0.01, 0.5, 0.5, 0.5); F.flush(c); } }
         } catch (e) {}
       // (v479 TP) the town's GPU pictures (trees, buildings, townsfolk...) baked behind this screen: the town behind it needs no warm-up
-      try { const G = globalThis.HubGPU; if (G && G.boot) { set(0.42, 'Building the town'); await G.boot(2500); } } catch (e) {}
-      try { if (HUB.pt) await PT_LAND.boot(2500); } catch (e) {}   /* v720 PT: the land round the pet */
-      set(0.5, 'Preparing moves'); await frame();
+      try { const G = globalThis.HubGPU; if (G && G.boot) { set(0.40, 'Building the town'); await G.boot(HUB.pt ? 1 : 2500); } } catch (e) {}
+      try { if (HUB.pt) await PT_LAND.first(6000, u => set(0.42 + 0.30 * u)); } catch (e) {}   /* v721 PT: all that is in sight, and a border round it */
+      set(HUB.pt ? 0.73 : 0.5, 'Preparing moves'); await frame();
       // the moves that prepare themselves ahead
       try { const T = () => tileT(); for (const p of party) { const K = petKit(p), kit = K && K.kit; if (!kit) continue;
           for (const sl of Object.keys(kit)) { const a = kit[sl]; if (!a || !a.e8 || !ELEM_IMPL[a.e8]) continue; const key = String(a.key || '').slice(3), I = (sl === 'ult' ? ELEM_IMPL[a.e8].ult : ELEM_IMPL[a.e8].strong)[key]; if (I && I.warm) try { I.warm({ evo: a.evo || 1, T }); } catch (e) {} } } } catch (e) {}
-      set(0.6, 'Drawing the monsters'); await frame();
+      set(HUB.pt ? 0.78 : 0.6, 'Drawing the monsters'); await frame();
       // the monsters of the lands ahead
       try { const lands = new Set(); const n = Math.max(1, Math.min(typeof TOWER_TOP !== 'undefined' ? TOWER_TOP : 120, (st.dun && st.dun.best || 0) + 1)), F = floorDef(n); [F.biome, F.sec, F.ter].forEach(b => b && lands.add(b));
         if (typeof RIFT_PLAN !== 'undefined') for (const r of RIFT_PLAN) { try { if (!r.final && riftOpen(r.id) && !riftSealed(r.id)) lands.add(r.id); } catch (e) {} }
         const types = Object.keys(MON).filter(t => MON[t] && (MON[t].bio || []).some(b => lands.has(b))), jobs = [], rk = tileT() * pxK();
         for (const t of types) { const D = MON[t], nf = (DunArt.NF && DunArt.NF[t]) || 4; for (let i = 0; i < nf; i++) for (const el2 of [false, true]) jobs.push(() => DunArt.monSprite(t, D.r * (el2 ? 1.35 : 1) * rk, (i + 0.5) / nf, D.color, '', false)); }
-        const tm = now(); let j = 0; while (j < jobs.length && now() - tm < MON_BUDGET) { const f0 = performance.now(); while (j < jobs.length && performance.now() - f0 < FRAME_MS) { try { jobs[j](); } catch (e) {} j++; } set(0.6 + 0.35 * j / jobs.length); await frame(); } } catch (e) {}
+        const tm = now(); let j = 0; while (j < jobs.length && now() - tm < MON_BUDGET) { const f0 = performance.now(); while (j < jobs.length && performance.now() - f0 < FRAME_MS) { try { jobs[j](); } catch (e) {} j++; } set(HUB.pt ? 0.78 + 0.19 * j / jobs.length : 0.6 + 0.35 * j / jobs.length); await frame(); } } catch (e) {}
       try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]); } catch (e) {}
       while (now() - t0 < MIN) { await frame(); }
     } catch (e) {}
