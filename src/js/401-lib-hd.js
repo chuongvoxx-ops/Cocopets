@@ -1,0 +1,13 @@
+/* ---------- HD, the Library of Unwritten Lives (Rift 7, v721): its three lights and its programs (31a HD.rift). Its parts are the files 40*; docs/RIFT7.md ----------
+   libcat   the Catalogue: a warm key as of a hundred candles, violet ink in the shadows, gold in every rim, the black moon's cold in the sky's part
+   libbind  the Silver Bindery: a silver moon, high and white, slate shadows, a cold rim
+   libheav  the Ascent of Light: the sun in cloud, rose shadows, a golden rim ---------- */
+if (typeof HD !== 'undefined' && HD.light) {
+  HD.light('libcat', { l: [-0.60, -0.14, 0.79], key: [1.56, 1.28, 0.92], sky: [0.34, 0.30, 0.48], gnd: [0.32, 0.19, 0.11], rim: [1.22, 0.80, 0.38], shade: [0.14, 0.08, 0.17], ink: [0.05, 0.03, 0.06] });
+  HD.light('libbind', { l: [-0.58, -0.14, 0.80], key: [1.36, 1.44, 1.56], sky: [0.42, 0.49, 0.64], gnd: [0.24, 0.27, 0.35], rim: [0.84, 0.98, 1.28], shade: [0.13, 0.16, 0.26], ink: [0.05, 0.06, 0.11] });
+  HD.light('libheav', { l: [-0.60, -0.16, 0.78], key: [1.52, 1.34, 1.16], sky: [0.56, 0.46, 0.60], gnd: [0.46, 0.30, 0.32], rim: [1.36, 0.86, 0.66], shade: [0.30, 0.17, 0.25], ink: [0.14, 0.06, 0.09] });
+  if (typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.library)
+    HD.rift('library', { cap: 24e6, /* stages 0 the Catalogue of Truth, 1 the Reading Galleries, 2 Syllax; 3 the Unfinished Fable, 4 the Silver Presses, 5 Vellum; 6 the False Procession, 7 the Gilded Stacks, 8 the Stair of Clouds, 9 Nhalex */
+      ranges: c => ['core', 'libworld', 'libprops', 'libmech', 'libmons'].concat(c.stage === 2 ? 'libboss1' : c.stage === 5 ? 'libboss2' : c.stage === 9 ? 'libboss3' : [], typeof LIB_GUARDS !== 'undefined' && LIB_GUARDS ? LIB_GUARDS.ranges(c.stage) : []),
+      light: (X, self) => { const S = (self && self.S) || {}, b = S.biome || X.F.biome; return b === 'archive' ? 'libheav' : b === 'binding' ? 'libbind' : 'libcat'; } });
+}
