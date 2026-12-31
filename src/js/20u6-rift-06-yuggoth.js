@@ -247,7 +247,7 @@ const YUG = { INK: '#2B2433', HULL: '#2A2F3E', HULL_HI: '#4A5268', VIOLET: '#C45
     bossHpK: 7, bossDmgK: 7 / 2.5,
     id: 'yuggoth', n: 6, name: 'The Yuggoth Engine', lvl: 60, sigil: 'Charge', biome: 'wreckfield', aff: ['spark', 'dark'], region: 'the crash site',
     blurb: 'A living engine fell out of the dark and broke open on the plain, still humming. Hunt live monsters to power its circuits, outrun its spinning coil, and escape the meltdown.', gate: { anima: 'aquarius', name: 'The Serpent Sluice' },
-    mons: ['sparkmite', 'hullwing', 'coilsentry'], sealing: SEALING,
+    mons: ['sparkmite', 'hullwing', 'coilsentry'], mobsOnly: true /* v719 HD: the engine's own brood only, as Rifts 2 to 5 (the user: no old Tower monsters among them) */, sealing: SEALING,
     stages: riftSections([
       { biome: 'wreckfield', pattern: ['fight', 'trial', 'boss'], mods: ['random'], fights: ['The Torn Hull'], minis: ['arcpet'], extra: cellsExtra, trials: [ST.CONDUCTOR || placeholder('The Conductor Hunt', 'Power the three circuits')], boss: 'khaal', bossName: 'Kh\'aal the Hull-Eater', bossRoom: 'The Breach' },
       { biome: 'coolant', pattern: ['fight', 'trial', 'boss'], mods: ['random'], fights: ['The Coolant Vaults'], minis: ['coolpet'], trials: [ST.COIL || placeholder('The Spinning Coil', 'Gather the sparks')], boss: 'ixvorra', bossName: 'Ix-Vorra the Living Conductor', bossRoom: 'The Capacitor Hall' },

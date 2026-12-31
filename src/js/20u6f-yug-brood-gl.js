@@ -308,7 +308,8 @@ const YUG_BROOD = (() => {
   const gameDbg = () => { try { const D = typeof arc !== 'undefined' && arc && arc.game && arc.game._dbg; return D || null; } catch (e) { return null; } };
   const gameBio = () => { const D = gameDbg(); try { return D && D.F ? D.F.biome : null; } catch (e) { return null; } };
   const bio = () => CUR_BIO || gameBio() || 'wreckfield';
-  function active() { const t = nowMs(); if (t - ACTT < 250 && ACT != null) return ACT; ACTT = t; const b = CUR_BIO || gameBio(); ACT = (!b || !!LANDS[b]) && glBase(); return ACT; }
+  const HDM = () => typeof YUG_MONS !== 'undefined' && !!YUG_MONS && YUG_MONS.on();   /* v719 HD: the brood's new models and what their blows leave (395a, 395b) are painted instead: this layer sleeps */
+  function active() { if (HDM()) return false; const t = nowMs(); if (t - ACTT < 250 && ACT != null) return ACT; ACTT = t; const b = CUR_BIO || gameBio(); ACT = (!b || !!LANDS[b]) && glBase(); return ACT; }
   const ST = { baked: 0, ms: 0, prov: 0, over: {}, lazy: 0, fx: { passes: 0, quads: 0, shots: 0, tells: 0, beams: 0, dashes: 0, spores: 0, bursts: 0, ms: 0 }, mini: 0 };
   const BW = { t: -1e9, n: 0, ms: 0 }, PROV = [];
   const playing = () => typeof arc !== 'undefined' && arc && arc.state === 'play';
@@ -347,7 +348,7 @@ const YUG_BROOD = (() => {
 
   /* ======================= their attacks on the GPU (FGFX kinds 590..596, added light) ======================= */
   const FGX = () => { try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } };
-  const fxOn = () => win('__YUB_FX') !== 0 && win('__DUN_GL') !== 0 && !!FGX();
+  const fxOn = () => !HDM() && win('__YUB_FX') !== 0 && win('__DUN_GL') !== 0 && !!FGX();
   /* each land's colours for them */
   const PAL = { wreckfield: { volt: '#C060FF', hot: '#FFAA3A', cool: '#3FE0C8', spore: '#F07AC0' }, coolant: { volt: '#B47CFF', hot: '#FFB23F', cool: '#5FF0DA', spore: '#F088C8' }, engineheart: { volt: '#D070FF', hot: '#FFB850', cool: '#58E8D0', spore: '#FF86C4' } };
   const pal = () => PAL[bio()] || PAL.wreckfield;
@@ -423,7 +424,7 @@ const YUG_BROOD = (() => {
     Rf.everyStage = function (X, self2, H) { const a = (typeof es0 === 'function' ? es0.apply(this, arguments) : null) || {}; let L = null; try { L = fxLayer(X); } catch (e) { L = null; } if (!L) return a;
       return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); L.update(dt); },
         // (the sentries' beams are this layer's while it paints: the 2D line under them held back for that call)
-        drawGround(c) { if (a.drawGround) { const held = []; if (fxOn()) for (const m of X.mons) if (m.link && m.type === 'coilsentry') { held.push([m, m.link]); m.link = null; } try { a.drawGround(c); } finally { for (const [m, l] of held) m.link = l; } } L.drawGround(c); },
+        drawGround(c) { if (a.drawGround) { const held = []; if (fxOn() || HDM() /* v719 HD: (395b lays the beams) */) for (const m of X.mons) if (m.link && m.type === 'coilsentry') { held.push([m, m.link]); m.link = null; } try { a.drawGround(c); } finally { for (const [m, l] of held) m.link = l; } } L.drawGround(c); },
         drawOver(c) { if (a.drawOver) a.drawOver(c); } }); }; } } catch (e) { /* (no rift) */ }
 
   /* ======================= the mini bosses: giant evil Cocopets, themed for the Engine ======================= *
@@ -456,7 +457,7 @@ const YUG_BROOD = (() => {
   /* ======================= warming on the loading screen, and letting go ======================= */
   const KEEP = new Set(TYPES);
   const BOSS_TYPES = { khaal: ['sparkmite', 'hullwing', 'coilsentry', 'chargecell'], ixvorra: ['sparkmite', 'coilsentry'], nyarzhul: ['sparkmite', 'coilsentry', 'hullwing'] };
-  function preload(Pp) {
+  function preload(Pp) { if (typeof HD !== 'undefined' && typeof YUG_MONS !== 'undefined' && YUG_MONS && HD.on('yuggoth')) return [];   /* v719 HD: none of these is made */
     try { CUR_BIO = Pp && Pp.F && Pp.F.biome || null; ACTT = -1e9; } catch (e) { CUR_BIO = null; }
     if (!active()) return [];
     ensureFaced();
@@ -490,7 +491,7 @@ const YUG_BROOD = (() => {
     LAY.g = null; LAY.tells.length = 0; LAY.spores.length = 0; LAY.bursts.length = 0; LAY.dash.clear(); LAY.zones = null; }
   try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(release); } catch (e) { /* (no rift hook) */ }
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__yubRel) { const c0 = GD.create; GD.__yubRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { try { release(); } catch (e) { /* (nothing held) */ } return d0.apply(this, arguments); }; } return api; }; } } catch (e) { /* (no dungeon) */ }
-  return { DEF, MINI_LOOK, miniSpec, TYPES, LIGHT, PAL, bake, preload, release, mem, active, fxOn, get gpuBuffers() { return gpuBuffers(); },
+  return { DEF, DRAWN, MINI_LOOK, miniSpec, TYPES, LIGHT, PAL, bake, preload, release, mem, active, fxOn, get gpuBuffers() { return gpuBuffers(); },
     get stats() { return Object.assign({ prov: PROV.length, models: MODELS.map(G => ({ name: G.name, tris: G.tris, meshMs: +G.meshMs.toFixed(1), passMs: +G.ms.toFixed(2), n: G.n })), released: REL_N, trimmed: TRIMMED, bio: bio(), tells: LAY.tells.length, spores: LAY.spores.length, bursts: LAY.bursts.length, dashes: LAY.dash.size }, ST); },
     get bio() { return bio(); }, set bio(v) { CUR_BIO = v; ACTT = -1e9; }, env: () => ({ DunArt, MON, BIOMES }) };
 })();
