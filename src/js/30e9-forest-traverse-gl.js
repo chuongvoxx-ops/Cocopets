@@ -134,7 +134,7 @@ const AF_PK = (() => {
     p = AF_ART.bake('props:' + key, k > 1 ? (q, ph, i) => mesh(model, q, i, k) : q => mesh(model, q), { h: o.h || 1.6, angle: (o.angle || 0) * 180 / PI, pitch: o.top ? 90 : o.pitch, frames: k, shadow: o.shadow == null ? 1 : o.shadow, ink: o.ink == null ? 1 : o.ink, light: o.light || LT, pri: o.pri || 0, stay: o.stay, glow: o.glow }); p.ask = p.at = msNow(); stats.asked++; PICS.set(key, p); return p.fr.length ? p : null; }
   /* a picture still being painted: for up to five seconds the thing is simply not there yet (true: draw nothing); only past that does the plain drawing stand
      in, so that a prop never flickers between two looks. (A trap never waits: its plain look carries the warning at once) */
-  const hold = key => { const p = PICS.get(key), h = !!p && !p.bad && msNow() - p.ask < 5000; stats[h ? 'held' : 'plain']++; stats.last = key; return h; };
+  const hold = key => { const p = PICS.get(key), h = !!p && !p.bad && msNow() - p.ask < 5000; if (h) p.late = 1; stats[h ? 'held' : 'plain']++; stats.last = key; return h; };
   const drop = key => { if (PICS.delete(key)) AF_ART.drop('props:' + key); }, free = () => { PICS.clear(); if (typeof AF_ART !== 'undefined') AF_ART.free('props'); };
   /* asked for ahead, five times a second: everything of ours within two screens of the pet */
   const AHEAD = []; function want(X, made) { if (usable()) for (const [w, h] of [[6, 11], [16, 25]]) for (const f of AHEAD) f(X, made, (x, y) => Math.abs(x - X.me.x) < w && Math.abs(y - X.me.y) < h); }   /* (what is on the screen first) */
@@ -238,7 +238,8 @@ const AF_PK = (() => {
 
   /* ======================= on the stage ======================= */
   const low = () => typeof st !== 'undefined' && !!st && !!st.lowFx, calm = () => typeof reduceMotion !== 'undefined' && !!reduceMotion, FX = () => (typeof AF_FX !== 'undefined' ? AF_FX.cur : null);
-  const put = (c, p, x, y, T, f, a) => AF_ART.draw(c, p, x, y, T, f || 0, a == null ? 1 : a);
+  /* (forest-stream: one that was looked for on the screen before it was painted comes in over a quarter of a second, not at once) */
+  const put = (c, p, x, y, T, f, a) => { let q = 1; if (p.late) { const t = msNow(); if (p.late === 1) p.late = t; q = Math.min(1, (t - p.late) / 250); if (q >= 1) p.late = 0; } return AF_ART.draw(c, p, x, y, T, f || 0, (a == null ? 1 : a) * q); };
   const lightAt = (c, x, y, r, col, a) => { const F = FX(); if (F && a > 0.01) F.light(c, x, y, r, col, a); };
   /* a device end: E (30e's), b its band. The rest picture first; its nine poses are asked for when the pet comes near */
   const padPic = (E, b) => pic('pad-' + E.D.ix + '-' + E.e, B => pad(B, b), { top: 1, h: 0.6, angle: Math.atan2(E.uy, E.ux), shadow: 1 }), devPic = (E, b) => pic('dev-' + E.D.ix + '-' + E.e, B => device(B, E.D.name, b, 0), { h: 1.8, angle: Math.atan2(E.uy, E.ux) });
