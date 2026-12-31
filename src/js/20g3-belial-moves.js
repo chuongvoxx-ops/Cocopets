@@ -157,6 +157,7 @@ const BELIAL_MOVES = (() => {
     /* v720 HD: with the new body the pictures are 31za4's (BELIAL_FX): the same records, drawn in stone and dust; Dominion is a film (31za5 .. 31za7). Every rule stays here. LIT: a body somebody else shows (the gate's boss), to be lit with the rest */
     const HFX = () => { try { return typeof BELIAL_FX !== 'undefined' && BELIAL_FX && BELIAL_FX.on() ? BELIAL_FX : null; } catch (e) { return null; } }, NONE = [], LIT = [], EH = { list: FX, bodies: NONE, sx: x => X.sx(x), sy: y => X.sy(y), T: 40, t: 0, me, bar: null, hp: 1, stompT: -9, out: a => (a.lit ? a.r : a.blOut && a.blOut.r), pose: a => (a.lit ? a.P : a.blP), staged: a => staged(a) };
     function hdDraw(c, up) { const F = HFX(); if (!F) return false; const L = list(); if (!FX.length && !L.length && !LIT.length && !H.more) return true; EH.more = H.more || null; EH.list = FX; EH.bodies = up && LIT.length ? L.concat(LIT) : L; EH.T = T(); EH.t = g.t; EH.bar = bar; EH.stompT = stompT; try { EH.hp = ST().hp; } catch (e) { EH.hp = 1; } try { F[up ? 'air' : 'ground'](c, EH); } catch (e) { try { console.warn('Belial effects: ' + (e && e.stack || e)); } catch (q) {} } if (up) LIT.length = 0; return true; }
+    /* v720 HD: the blows' own dust and light are the picture: half the old flash with them, none over the film (its whites are its own) */ const flashX = (k, col) => { if (!HFX()) X.flash(k, col); else if (!STG) X.flash(k * 0.5, col); };
     let STG = null; const BK = () => { try { return HFX() && typeof BELIAL_DOMINION !== 'undefined' && BELIAL_DOMINION && BELIAL_DOMINION.can() ? BELIAL_DOMINION : null; } catch (e) { return null; } }, staged = a => !!(STG && STG.a === a && STG.t < STG.X.keep);
     function stageOff() { if (STG) { try { BELIAL_DOMINION.free(STG.X); } catch (e) {} if (STG.a && STG.a.blP) STG.a.blP._staged = false; STG = null; } }
     const stageBad = (w, e) => { try { console.warn('Belial dominion ' + w + ': ' + (e && e.stack || e)); } catch (q) {} stageOff(); };
@@ -189,7 +190,7 @@ const BELIAL_MOVES = (() => {
       return { x: best.reduce((s, m) => s + m.x, 0) / best.length, y: best.reduce((s, m) => s + m.y, 0) / best.length, n: best.length, m: best[0] };
     }
     const knock = (m, fx, fy, f) => { if (m.still) return; const d = Math.hypot(m.x - fx, m.y - fy) || 1, k = f * (m.boss ? 0.12 : m.type === 'golem' || m.type === 'knight' ? 0.5 : 1); m.kbx = (m.kbx || 0) + (m.x - fx) / d * k; m.kby = (m.kby || 0) + (m.y - fy) / d * k; };
-    const area = (x, y, R, dmg, o) => { let n = 0; for (const m of H.living()) if (Math.hypot(m.x - x, m.y - y) < R + m.r) { H.hit(m, dmg, Object.assign({ el: 'earth' }, o || {})); if (o && o.kbf) knock(m, x, y, o.kbf); n++; } return n; };
+    const area = (x, y, R, dmg, o) => { let n = 0; for (const m of H.living()) if (Math.hypot(m.x - x, m.y - y) < R + m.r) { H.hit(m, dmg, Object.assign({ bl: 1, el: 'earth' }, o || {})); if (o && o.kbf) knock(m, x, y, o.kbf); n++; } return n; };
     /* ---- moving: a heavy, deliberate walk (it turns toward its heading before it gains speed); the gait's phase from the distance ---- */
     function stepTo(a, dt, tx, ty, vmax) {
       const ab = a.bl, dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy), head = Math.atan2(dy, dx), tk = d > 0.3 ? cl(1 - Math.abs(angD(head, ab.yaw)) / 1.5) : 0, want = d > 0.3 ? Math.min(vmax, d * 1.1) * tk : 0;
@@ -260,7 +261,7 @@ const BELIAL_MOVES = (() => {
           ab.mv = 1; ab.gk = 2.0; /* v430 BP */ const dd = moveBy(a, A.dx * want, A.dy * want); A.trav += dd; if (want > 0.02 && dd < want * 0.25 && u1 > 0.2) { A.t = tI; }   // (blocked: it strikes where it stands)
           if (A.trav >= (A.nextT || 0.6)) { A.nextT = A.trav + 0.7; const b = frontOf(a, -0.4); FX.push({ kind: 'dust', x: b.x - A.dx * 0.8, y: b.y - A.dy * 0.8, R: 1.3, t: 0, life: 0.8, seed: Math.random() * 50 }); }   // v430 BP: a wake of dust (the fractures are its footfalls')
           const f = frontOf(a, 1.1);
-          for (const m of H.living()) { if (A.hit.has(m) || Math.hypot(m.x - f.x, m.y - f.y) > CFG.rush.w + m.r) continue; A.hit.add(m); H.hit(m, P * CFG.rush.dmg, { el: 'earth' }); A.hits++;
+          for (const m of H.living()) { if (A.hit.has(m) || Math.hypot(m.x - f.x, m.y - f.y) > CFG.rush.w + m.r) continue; A.hit.add(m); H.hit(m, P * CFG.rush.dmg, { bl: 1, el: 'earth' }); A.hits++;
             if (!m.boss && !m.still) { const sd = Math.sign(A.dx * (m.y - a.y) - A.dy * (m.x - a.x)) || 1; m.kbx = (m.kbx || 0) + (-A.dy * sd * 4 + A.dx * 2); m.kby = (m.kby || 0) + (A.dx * sd * 4 + A.dy * 2); }
             X.shake(5, 0.12); FX.push({ kind: 'dust', x: m.x, y: m.y, R: 1.0, t: 0, life: 0.6, seed: Math.random() * 30 }); FX.push({ kind: 'lens', x: m.x, y: m.y, R: 1.3, t: 0, life: 0.4, seed: Math.random() * 40 }); FX.push({ kind: 'wave', x: m.x, y: m.y, R: 1.2, t: 0, life: 0.35, seed: Math.random() * 40, a: 0.8 }); g.hitStop = Math.max(g.hitStop || 0, 0.025); }   // v430 BP: each collision a bent ring of force and a beat
           if (k >= 3) while (A.trav >= A.nextE) { A.nextE += CFG.rush.sideGap; for (const sd of [1, -1]) { const ex = a.x - A.dy * sd * 1.6, ey = a.y + A.dx * sd * 1.6; area(ex, ey, CFG.rush.sideR, P * CFG.rush.side, { kbf: 2 }); erupt(ex, ey, 1.2, 3); } X.shake(6, 0.15); sfx('thud'); } }
@@ -275,10 +276,10 @@ const BELIAL_MOVES = (() => {
             if (!A.tg.has(m) && A.tg.size < CFG.crown.maxT * 2) { A.tg.add(m); FX.push({ kind: 'cring', m, A, src: a, t: 0, life: A.dur - t + 0.55, seed: Math.random() * 100 }); }
             m.sandT = Math.max(m.sandT || 0, 0.35); held.add(m);
             if (k >= 2 && !m.boss && !m.still && d > 0.6) { const sp = Math.min(d - 0.5, CFG.crown.pull * dt * (0.4 + d / A.R)); X.moveEnt(m, (A.x - m.x) / d * sp, (A.y - m.y) / d * sp); } }
-          A.tk -= dt; if (A.tk <= 0) { A.tk = CFG.crown.tick; for (const m of A.tg) if (!m.dead && Math.hypot(m.x - A.x, m.y - A.y) < A.R + m.r + 0.5) H.hit(m, P * CFG.crown.dmg, { el: 'earth', dot: true, dotC: COL.gold }); }
-          if (k >= 3) { A.pk -= dt; if (A.pk <= 0) { A.pk = CFG.crown.pulse; A.pulseT = t; for (const m of A.tg) if (!m.dead && Math.hypot(m.x - A.x, m.y - A.y) < A.R + m.r + 0.5) { H.hit(m, P * CFG.crown.slam, { el: 'earth', stun: CFG.crown.stun }); m.hitSq = 1; FX.push({ kind: 'wave', x: m.x, y: m.y, R: 1.3, t: 0, life: 0.45, seed: Math.random() * 40 }); debris(m.x, m.y, 4, 1); }
+          A.tk -= dt; if (A.tk <= 0) { A.tk = CFG.crown.tick; for (const m of A.tg) if (!m.dead && Math.hypot(m.x - A.x, m.y - A.y) < A.R + m.r + 0.5) H.hit(m, P * CFG.crown.dmg, { bl: 1, el: 'earth', dot: true, dotC: COL.gold }); }
+          if (k >= 3) { A.pk -= dt; if (A.pk <= 0) { A.pk = CFG.crown.pulse; A.pulseT = t; for (const m of A.tg) if (!m.dead && Math.hypot(m.x - A.x, m.y - A.y) < A.R + m.r + 0.5) { H.hit(m, P * CFG.crown.slam, { bl: 1, el: 'earth', stun: CFG.crown.stun }); m.hitSq = 1; FX.push({ kind: 'wave', x: m.x, y: m.y, R: 1.3, t: 0, life: 0.45, seed: Math.random() * 40 }); debris(m.x, m.y, 4, 1); }
             X.shake(6, 0.15); sfx('thud'); } } }
-        if (cross(A.dur)) { for (const m of A.tg) if (!m.dead && Math.hypot(m.x - A.x, m.y - A.y) < A.R + m.r + 0.5) { H.hit(m, P * CFG.crown.fin, { el: 'earth' }); FX.push({ kind: 'dust', x: m.x, y: m.y, R: 0.9, t: 0, life: 0.6, seed: Math.random() * 30 }); debris(m.x, m.y, 5, 1); }
+        if (cross(A.dur)) { for (const m of A.tg) if (!m.dead && Math.hypot(m.x - A.x, m.y - A.y) < A.R + m.r + 0.5) { H.hit(m, P * CFG.crown.fin, { bl: 1, el: 'earth' }); FX.push({ kind: 'dust', x: m.x, y: m.y, R: 0.9, t: 0, life: 0.6, seed: Math.random() * 30 }); debris(m.x, m.y, 5, 1); }
           FX.push({ kind: 'wave', x: A.x, y: A.y, R: A.R * 1.1, t: 0, life: 0.6, seed: 5 }); FX.push({ kind: 'quake', x: A.x, y: A.y, R: A.R, t: 0, life: 0.8, seed: 7 }); FX.push({ kind: 'lens', x: A.x, y: A.y, R: A.R * 1.15, t: 0, life: 0.55, seed: 9 }); X.shake(8, 0.2); sfx('crash'); }
       }
       else if (A.kind === 'carapace') {
@@ -306,21 +307,21 @@ const BELIAL_MOVES = (() => {
     function releaseHeld(set) { if (!set) return; for (const m of set) { if (m.sandT > 0.35) continue; held.delete(m); } }
     function impact(a, A, P) {
       const k = A.k, f = frontOf(a, 1.4), R = CFG.rush.finR[k - 1];
-      for (const m of H.living()) if (Math.hypot(m.x - f.x, m.y - f.y) < R + m.r) { H.hit(m, P * CFG.rush.fin[k - 1], { el: 'earth' }); knock(m, a.x, a.y, CFG.rush.kb); }
+      for (const m of H.living()) if (Math.hypot(m.x - f.x, m.y - f.y) < R + m.r) { H.hit(m, P * CFG.rush.fin[k - 1], { bl: 1, el: 'earth' }); knock(m, a.x, a.y, CFG.rush.kb); }
       FX.push({ kind: 'wave', x: f.x, y: f.y, R: 2.8, t: 0, life: 0.6, seed: 3 }); FX.push({ kind: 'well', x: f.x, y: f.y, R: 1.8, t: 0, life: 0.7, h: 1.2 }); FX.push({ kind: 'crack', x: f.x, y: f.y, R: 2.2, t: 0, life: 2.2, seed: 13, heat: 1.2 }); FX.push({ kind: 'dust', x: f.x, y: f.y, R: 2.4, t: 0, life: 1.0, seed: 17 }); erupt(f.x, f.y, 1.6, 5);
-      X.flash(0.18, '#FFE9A8'); X.shake(12, 0.35); sfx('crash'); X.light(f.x, f.y, 4, 0.4); g.hitStop = Math.max(g.hitStop || 0, 0.05);
+      flashX(0.18, '#FFE9A8'); X.shake(12, 0.35); sfx('crash'); X.light(f.x, f.y, 4, 0.4); g.hitStop = Math.max(g.hitStop || 0, 0.05);
       FX.push({ kind: 'quake', x: f.x, y: f.y, R: 3.2, t: 0, life: 0.85, seed: Math.random() * 40 }); FX.push({ kind: 'lens', x: f.x, y: f.y, R: 3.8, t: 0, life: 0.6, seed: Math.random() * 40 }); FX.push({ kind: 'burst', x: f.x, y: f.y, R: 1.0, t: 0, life: 0.55, seed: Math.random() * 40 });   // v430 BP: the ground heaving, space bent, a shaft of force
       if (k >= 2) X.after(0.12, () => { area(a.x, a.y, CFG.rush.shockR, P * CFG.rush.shock, { kbf: 3 }); FX.push({ kind: 'wave', x: a.x, y: a.y, R: CFG.rush.shockR * 1.15, t: 0, life: 0.7, seed: 21 }); FX.push({ kind: 'dust', x: a.x, y: a.y, R: CFG.rush.shockR, t: 0, life: 1.0, seed: 23 }); FX.push({ kind: 'quake', x: a.x, y: a.y, R: CFG.rush.shockR * 1.1, t: 0, life: 0.8, seed: 27 }) /* v430 BP */; X.shake(9, 0.25); });
-      if (k >= 3) X.after(0.32, () => { area(f.x, f.y, CFG.rush.boomR, P * CFG.rush.boom, { kbf: 6 }); FX.push({ kind: 'well', x: f.x, y: f.y, R: CFG.rush.boomR, t: 0, life: 0.9, h: 1.6, big: 1 }); FX.push({ kind: 'field', x: f.x, y: f.y, R: CFG.rush.boomR * 1.1, t: 0, life: 0.8, rev: 1 }); FX.push({ kind: 'wave', x: f.x, y: f.y, R: CFG.rush.boomR * 1.3, t: 0, life: 0.8, seed: 25 }); erupt(f.x, f.y, 2.6, 8); FX.push({ kind: 'lens', x: f.x, y: f.y, R: CFG.rush.boomR * 1.4, t: 0, life: 0.75, seed: 29 }); FX.push({ kind: 'burst', x: f.x, y: f.y, R: 1.6, t: 0, life: 0.7, seed: 31 }) /* v430 BP */; X.flash(0.3, '#FFF0C8'); X.shake(18, 0.5); sfx('crash'); });
+      if (k >= 3) X.after(0.32, () => { area(f.x, f.y, CFG.rush.boomR, P * CFG.rush.boom, { kbf: 6 }); FX.push({ kind: 'well', x: f.x, y: f.y, R: CFG.rush.boomR, t: 0, life: 0.9, h: 1.6, big: 1 }); FX.push({ kind: 'field', x: f.x, y: f.y, R: CFG.rush.boomR * 1.1, t: 0, life: 0.8, rev: 1 }); FX.push({ kind: 'wave', x: f.x, y: f.y, R: CFG.rush.boomR * 1.3, t: 0, life: 0.8, seed: 25 }); erupt(f.x, f.y, 2.6, 8); FX.push({ kind: 'lens', x: f.x, y: f.y, R: CFG.rush.boomR * 1.4, t: 0, life: 0.75, seed: 29 }); FX.push({ kind: 'burst', x: f.x, y: f.y, R: 1.6, t: 0, life: 0.7, seed: 31 }) /* v430 BP */; flashX(0.3, '#FFF0C8'); X.shake(18, 0.5); sfx('crash'); });
     }
     function retaliate(a, A, P) {
       const k = A.k, C = CFG.carapace, R = C.waveR[k - 1], st2 = bar ? bar.store : 0, bonus = Math.min(C.cap[k - 1], st2 / Math.max(1, ST().hp) * C.store), d = P * (C.wave[k - 1] + bonus);
-      let n = 0; for (const m of H.living()) if (Math.hypot(m.x - a.x, m.y - a.y) < R + m.r) { H.hit(m, d, { el: 'earth', noCrit: true }); knock(m, a.x, a.y, 6); n++; }
+      let n = 0; for (const m of H.living()) if (Math.hypot(m.x - a.x, m.y - a.y) < R + m.r) { H.hit(m, d, { bl: 1, el: 'earth', noCrit: true }); knock(m, a.x, a.y, 6); n++; }
       X.text(me.x, me.y - 1.6, bonus > 0.3 ? `Retaliation ×${(1 + bonus / C.wave[k - 1]).toFixed(1)}` : 'Retaliation', COL.pale, 13, { life: 1.2 });
       FX.push({ kind: 'wave', x: a.x, y: a.y, R: R * 1.15, t: 0, life: 0.8, seed: 31, big: 1 }); FX.push({ kind: 'field', x: a.x, y: a.y, R: R, t: 0, life: 0.7, rev: 1 }); FX.push({ kind: 'dust', x: a.x, y: a.y, R: R, t: 0, life: 1.1, seed: 33 });
       // v430 BP: the barrier breaks outward: its shards flung, the ground heaving, space bent by the release
       FX.push({ kind: 'quake', x: a.x, y: a.y, R: R, t: 0, life: 0.9, seed: 35 }); FX.push({ kind: 'lens', x: a.x, y: a.y, R: R * 1.2, t: 0, life: 0.65, seed: 37 }); shards(a.x, a.y, Math.round(10 * LQ()), (bar ? bar.R : 3) * 0.9);
-      X.flash(0.3, '#FFE9A8'); X.shake(14 + k * 2, 0.45); sfx('crash'); X.light(a.x, a.y, 6, 0.6); g.hitStop = Math.max(g.hitStop || 0, 0.05); if (a.bl) a.bl.charge = 0; bar = null; void n;
+      flashX(0.3, '#FFE9A8'); X.shake(14 + k * 2, 0.45); sfx('crash'); X.light(a.x, a.y, 6, 0.6); g.hitStop = Math.max(g.hitStop || 0, 0.05); if (a.bl) a.bl.charge = 0; bar = null; void n;
     }
     function stomp(a, A, i, P) {
       const k = A.k, last = i === A.n - 1, f = footV(a, i % 2), c = frontOf(a, 1.0), R = CFG.stamp.R;
@@ -331,7 +332,7 @@ const BELIAL_MOVES = (() => {
       if (k >= 2) X.after(0.15, () => { area(c.x, c.y, CFG.stamp.shockR, P * CFG.stamp.shock, {}); FX.push({ kind: 'field', x: c.x, y: c.y, R: CFG.stamp.shockR, t: 0, life: 0.5, rev: 1 }); FX.push({ kind: 'wave', x: c.x, y: c.y, R: CFG.stamp.shockR * 1.15, t: 0, life: 0.6, seed: i * 17 }); });
       X.shake(7 + i * 0.6, 0.18); sfx(i % 2 ? 'thud' : 'crash');
       if (last && k >= 3) { area(c.x, c.y, CFG.stamp.craterR, P * CFG.stamp.crater, { stun: 1.0, kbf: 5 }); FX.push({ kind: 'crater', x: c.x, y: c.y, R: CFG.stamp.craterR * 0.75, t: 0, life: 3.0, seed: 41 }); FX.push({ kind: 'wave', x: c.x, y: c.y, R: CFG.stamp.craterR * 1.3, t: 0, life: 0.8, seed: 43, big: 1 }); FX.push({ kind: 'dust', x: c.x, y: c.y, R: CFG.stamp.craterR, t: 0, life: 1.2, seed: 45 }); erupt(c.x, c.y, 2.4, 8); FX.push({ kind: 'quake', x: c.x, y: c.y, R: CFG.stamp.craterR * 1.15, t: 0, life: 1.0, seed: 47 }); FX.push({ kind: 'burst', x: c.x, y: c.y, R: 2.0, t: 0, life: 0.8, seed: 49 }); FX.push({ kind: 'lens', x: c.x, y: c.y, R: CFG.stamp.craterR * 1.3, t: 0, life: 0.7, seed: 51 }) /* v430 BP */;
-        X.flash(0.3, '#FFE9A8'); X.shake(20, 0.5); g.hitStop = Math.max(g.hitStop || 0, 0.06); }
+        flashX(0.3, '#FFE9A8'); X.shake(20, 0.5); g.hitStop = Math.max(g.hitStop || 0, 0.06); }
     }
     /* debris (painter rocks flung up and falling), a rock (a GPU boulder: rises, hangs, is slammed down by gravity: dmg on landing), an eruption */
     function debris(x, y, n, sp) { n = Math.round(n * LQ()); for (let i = 0; i < n; i++) { const an = Math.random() * TAU, v = (1 + Math.random() * 2) * sp; FX.push({ kind: 'chip', x, y, z: 0.1, vx: Math.cos(an) * v, vy: Math.sin(an) * v * 0.6, vz: 3 + Math.random() * 3, t: 0, life: 1.2, s: 0.12 + Math.random() * 0.12, seed: Math.random() * 90 | 0, rot: Math.random() * 6 }); } }
@@ -400,11 +401,11 @@ const BELIAL_MOVES = (() => {
         if (!m.boss && !m.still && d > 1) X.moveEnt(m, (J.x - m.x) / d * 0.5 * dt, (J.y - m.y) / d * 0.5 * dt); if (Math.random() < dt * 3) m.hitSq = 1; }
       if (!STG && t > UT.p3 && t < UT.slam - 0.4 && Math.random() < dt * 8) X.shake(2 + (t - UT.p3) * 2, 0.08);
       if (cross(UT.slam)) { J.hit1 = true; let n = 0;
-        for (const m of H.living()) { const d = Math.hypot(m.x - J.x, m.y - J.y); if (d > C.r + m.r) continue; const core = d < C.core + m.r; H.hit(m, P * (C.k1 + (core ? C.kc : 0)), { el: 'earth', noCrit: true }); knock(m, J.x, J.y, core ? 6 : 4); n++; }
-        X.flash(0.35, '#FFF0C8'); X.shake(26, 0.8); sfx('crash'); X.light(J.x, J.y, 10, 1.0); g.hitStop = Math.max(g.hitStop || 0, 0.08); J.n1 = n; }
+        for (const m of H.living()) { const d = Math.hypot(m.x - J.x, m.y - J.y); if (d > C.r + m.r) continue; const core = d < C.core + m.r; H.hit(m, P * (C.k1 + (core ? C.kc : 0)), { bl: 1, el: 'earth', noCrit: true }); knock(m, J.x, J.y, core ? 6 : 4); n++; }
+        flashX(0.35, '#FFF0C8'); X.shake(26, 0.8); sfx('crash'); X.light(J.x, J.y, 10, 1.0); g.hitStop = Math.max(g.hitStop || 0, 0.08); J.n1 = n; }
       if (cross(UT.pulse2)) { J.hit2 = true; let n = 0;
-        for (const m of H.living()) { const d = Math.hypot(m.x - J.x, m.y - J.y); if (d > C.r * 1.15 + m.r) continue; H.hit(m, P * C.k2, { el: 'earth', noCrit: true }); m.belT = g.t + (m.boss ? C.weakBoss : C.weak); m.sandT = Math.max(m.sandT || 0, m.boss ? C.slowBoss : C.slow); n++; }
-        X.flash(0.3, '#FFE9A8'); X.shake(22, 0.7); sfx('crash'); X.after(0.15, () => sfx('fanfare')); X.light(J.x, J.y, 12, 1.0); J.n2 = n;
+        for (const m of H.living()) { const d = Math.hypot(m.x - J.x, m.y - J.y); if (d > C.r * 1.15 + m.r) continue; H.hit(m, P * C.k2, { bl: 1, el: 'earth', noCrit: true }); m.belT = g.t + (m.boss ? C.weakBoss : C.weak); m.sandT = Math.max(m.sandT || 0, m.boss ? C.slowBoss : C.slow); n++; }
+        flashX(0.3, '#FFE9A8'); X.shake(22, 0.7); sfx('crash'); X.after(0.15, () => sfx('fanfare')); X.light(J.x, J.y, 12, 1.0); J.n2 = n;
         X.after(0.6, () => X.text(me.x, me.y + 0.9, 'DOMINION', COL.pale, 15, { crit: !STG, life: 1.2 })); }
       if (t >= UT.len) endUL(true);
     }
