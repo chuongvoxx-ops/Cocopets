@@ -1319,8 +1319,7 @@ view, 30 MB with fewer effects. Kit pictures have a soft ceiling (22 MB, 9 with 
 - *Engine lines in 20b* (each asks the forest's own object first): `FR.open(tx, ty)` (the backdrop's box), `FR.lay(c)` (`onAir`, after the ground and BEFORE the red warnings; a module's
   `drawGround` comes after them), `stale(x, y)` for one picture, `FR.chunkMax` / `FR.chunkNext` (22 pictures or the view's and 8, ahead of the camera's way; a dropped one is freed at once), pictures laid on whole pixels.
 - *Ledges* are drawn where the walk rule has them: two tiles side by side more than 1.5 m apart, never on a ramp (proved over districts 01, 03, 04, 05, 09, 12).
-- *When it is painted.* Whole behind the loading screen; in play the engine gets a plain stand-in at once and the picture is painted one step a frame, nearest first
-  (`tests/_forest-ground-slices.js`, with the GPU stood in for).
+- *When it is painted.* See "The ground is never bare" below (forest-stream): the forest lays and keeps its own ground pictures; the engine's chunk cache is only the way without a GPU. (`FR.chunkMax / chunk` serve that way; `chunkNext, chunkQuick` are gone.)
 - *Hooks.* `onChunk` (painted once into the ground pictures; trees, undergrowth), `onFar` (the far view, before the ground), `onAir`; the drawn shape: `sd(kind, x, y)`,
   `outline(kind, box, inset)`, `airIn(box)`. Under the forest mass ('solid') lies a dark floor of roots and litter: whoever fills it stands on that.
 
@@ -1456,3 +1455,22 @@ The user: 'I find these long connection pathways really boring ... put more mons
 - `node tests/_fa-way-view.js <dir> "name:AFP08-hive"` draws any place, find or set piece in seconds, without the game.
 - **The districts' 72 herb and mushroom patches** (`layout().patches`, ids `AF01-G1` ..) are gathered as those of the ways are: 1 Leaf polish or Cap resin, back in 3 minutes, on both maps.
 - **Open**: Leaf polish and Cap resin are spent by Refit alone, and Refit has no screen yet: until it has, they only lie in the bag.
+
+### The ground is never bare (forest-stream; the user: "textures/details popping in ... when we fly from one part of the map to another you would just see huge chunks of the level without any details")
+
+- **What was wrong.** In play a ground picture took ten frames (a step a frame) and stood as blocks of colour until then; a flight passes 15 to 20 of them a second. While the camera banks (0.045 rad) the engine left out
+  every picture whose unturned place was off the left or top edge, and the far view filled only the unturned screen: black corners. The pale brown dots with a rim were the device's own arc
+  (`AF_PK.drawArc`), drawn at half strength over the whole flight.
+- **The overview** (`30d4` AF_OVER; `assets/forest/<ix>_<iy>.bin`, 100 packs, 11.8 MB in all, 277 KB the largest; on the site `forest/`). The whole ground by the game's own painter at 24 px a tile, with its
+  see-through water and air. Packs within 60 tiles and at the ends of the devices near are fetched ahead (three at a time, 4.5 MB kept as they came); a tile (16 x 16 tiles) is decoded off the page's thread
+  when it is due, 14 kept. It also knows which ground pictures hold nothing (open air: `empty`), which are never painted now.
+  **Changed the ground, the plants or the map? Bake again**: `tools/forest/over-bake.js` (about 15 minutes in the art lane, goes on where it stopped), then `tools/forest/over-pack.py`. The version in the address changes by itself.
+- **The painter** (`30d5`: `plan`, `tick`, `view`). Every frame: what will be in view and when (the camera's speed; a margin of 2.5 tiles; `route`: 30e tells of a device from 9 tiles off, from the press and in the air, and the
+  engine's camera easing is run ahead over it). In that order, as many steps as fit in the frame's budget (3.6 ms standing, 5 near a device or 5.5 with something missing, 9 in the wind-up, 6.5 in the air; less when frames fall behind) and
+  at most 1 to 3 quarters of a picture for the GPU. What would be seen for under 0.22 s once painted is left to the overview. Pictures seen only in passing are 0.62 of the size. A place waits (`lacks`) until its
+  plants, stones and marks are painted, 3.5 s at most: no plant pops into finished ground.
+- **How it is laid.** Sharp picture, or the overview under it; a new one comes in over 0.2 s, then the overview below goes in 0.12 s (water is see-through: both at once would show). Without the overview (no network): `rough`, each tile's colour drawn out softly.
+- **The wind-up** waits for the first second of the way to be there at least softly: 0.4 s more at the most (30e `F.t0`). A carry to a camp paints in the dark and opens when the place is there (1.6 s at most, as before).
+- **A leaning camera**: what fills the screen is laid wider (30d `wide`), pictures overlap by 0.4 px (turned edges are half covered, two of them let a line through).
+- **Memory**: pictures of the view and four, and 10.5 MB more while a device is near or in use (4 otherwise); the overview at most 8 MB of pictures and 4.5 of packs.
+- **Tests**: `tests/_forest-stream.js` (the game), `tests/_forest-stream-lite.js` (the same counts without the game, in the art lane; `SRC=` another source folder), `tests/_forest-ground-slices.js` (node).
