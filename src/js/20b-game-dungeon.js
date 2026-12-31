@@ -3824,7 +3824,7 @@ GAMES.dungeon = {
       if (PF) PF('fx');
       if (rolled) c.restore();
       if (typeof AF_ART !== 'undefined' && AF_ART && AF_ART.tock) AF_ART.tock();   /* v651 */
-      if (self.MOON_MECH && RIFT) { const k = (1 - VEIL.over(LY)) * (1 - NIGHT); if (k > 0.02) { if (k < 1) DIM.on(c, k); MOON_MECH.under(c); if (k < 1) DIM.off(c); } }   /* Rift 8: the Tide Run's water lies under the buttons, not on them (413s) */
+      if (RIFT && RIFT.drawUnder) { const k = (1 - VEIL.over(LY)) * (1 - NIGHT); if (k > 0.02) { if (k < 1) DIM.on(c, k); RIFT.drawUnder(c); if (k < 1) DIM.off(c); } }   /* (what a stage lays over its land but under the buttons: Rift 8's silver tide) */
       if (!(RIFT && RIFT.hideHud && RIFT.hideHud())) drawHUD(c); if (PF) PF('hud');   /* (v388 R: the sealing plays without the HUD) */
       { const k = (1 - VEIL.over(LY)) * (1 - NIGHT) /* v686 */; if (k < 1) DIM.on(c, k); if (RIFT && k > 0.02) RIFT.drawOver(c); if (k < 1) DIM.off(c); }   /* v665 LY: (what hangs over the land hangs behind an Anima's heavens too: the pet cannot be hurt under them) */
       drawBanners(c); if (PF) PF('banners');
