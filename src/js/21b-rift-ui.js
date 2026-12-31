@@ -166,6 +166,7 @@ function riftFinish(win, msg, data) {
         const nx = PL.zero || (RIFT_PLAN[Rf.n] || {}).final /* v484 XC: R'lyeh has its own line below */ ? null : RIFT_PLAN[Rf.n]; if (PL.zero) lines.push([ICON.map, riftOpen('belfry') ? 'The Drowned Belfry is open on the map' : 'The Drowned Belfry opens once Tower floor 10 is beaten']); if (nx) lines.push([ICON.map, `${nx.name} is open on the map`]); if (sealCount() >= 12) { RS.rlyeh = 1; lines.push([ICON.star, "R'lyeh rises above the world"]); } }
       else { st.crystals = (st.crystals || 0) + 60; lines.push([ICON.crystal, '+60 crystals (the rift is already sealed)']); }
     }
+    if (typeof HERO_JOBS !== 'undefined' && HERO_JOBS) HERO_JOBS.check(true).forEach(q => lines.push([ICON.star, `${q.name} unlocked: a new job, in Pets & Team`]));   /* v723 */
     /* v480 MG: a cleared stage before the last pays the crystals the arcade stages used to (CRYSTALS_PER_STAGE), and, with
        the mini-games' whole bond level per play gone, a third of a bond level for the party (was a sixth), as a Tower floor */
     if (!last && once) { st.crystals = (st.crystals || 0) + CRYSTALS_PER_STAGE; lines.push([ICON.crystal, `+${CRYSTALS_PER_STAGE} crystals`]); }

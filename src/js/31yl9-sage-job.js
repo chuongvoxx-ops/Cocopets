@@ -1,0 +1,17 @@
+/* ---------- v723 THE SAGE · the job (docs/JOBS.md part 1): his names, ranks, times and words (31yl0b), her bodies (31yl1), films (31yl2), rules (31yl4), pictures (31yl5) ---------- */
+if (typeof HERO_JOBS !== 'undefined' && HERO_JOBS && typeof SAGE_BODY !== 'undefined' && SAGE_BODY) HERO_JOBS.add('sage', (() => {
+  const B = SAGE_BODY, PEN = typeof SAGE_PEN !== 'undefined' ? SAGE_PEN : null, key = (l, b) => (b ? 'b' : 'g') + l[1], EL = { Fire: 'fire', Ice: 'frost', Thunder: 'spark' }, now = () => performance.now();
+  /* the game's own prices: 14 for a small one, 18 for one that strikes or helps many; an ultimate 65 and 20 s. The cooldowns of the skills are his */
+  const MP = { hs_heart: 14, hs_clear: 18, hs_relay: 14, hs_cinder: 18, hs_moon: 18, hs_link: 14, hs_comet: 18, hs_snow: 14, hs_bridge: 18, hs_trifold: 18 };
+  const GL = { hs_heart: 'feather', hs_clear: 'shield', hs_orrery: 'stars', hs_phoenix: 'flame', hs_relay: 'bolt', hs_cinder: 'flower', hs_sanct: 'snow', hs_circuit: 'orbit', hs_moon: 'crescent', hs_link: 'claw', hs_whale: 'wave', hs_shatter: 'lance', hs_comet: 'meteor', hs_snow: 'leaf', hs_seven: 'volley', hs_garden: 'twin', hs_bridge: 'dash', hs_trifold: 'orb', hs_still: 'hourglass', hs_star: 'nova' };
+  const moves = {}; for (const m of SAGE_DATA.moves) { const u = m.type === 'Ultimate', E = m.elements; moves[m.key] = [u ? 'ult' : 'strong', m.rank, m.name, GL[m.key], u ? 65 : MP[m.key], u ? 20 : m.cooldownMs / 1000, m.summary, EL[E[E.length - 1]]]; }
+  /* the body and the pen are made together, behind the loading pictures. A device that cannot have the pen is not kept waiting: the spells have simple pictures too (31yl4) */
+  let t0 = 0, once = false; const penDone = () => once || (once = !PEN || PEN.on() || (t0 > 0 && now() - t0 > 9000) || (typeof window !== 'undefined' && window.__SAGE_PEN === 0));
+  function make(all) { const a = B.make(all); if (!a) return false; if (!t0) t0 = now(); if (!penDone()) PEN.step(!!all); return penDone(); }
+  function drop() { t0 = 0; once = false; B.free(); if (PEN) PEN.drop(); }
+  const file = (l, b, w) => HERO_JOBS.dir() + 'sage-' + key(l, b) + w + '.webp?v=1';
+  return { name: 'Sage', role: 'Healing and three elements', el: 'spark', els: ['fire', 'ice', 'thunder'], aura: 'thunder', col: { main: '#FFC94D', pale: '#FFF3CF', deep: '#7A2B5E', ink: '#1C1230', ui: ['#E9B949', '#4FA3D9', '#C23B58'] },
+    weapon: { fam: 'sa', word: 'Satellite', line: 'The Pearl Lens, a floating glass orb' }, unlock: { rift: 5 }, looks: { a1: { name: 'Apprentice', r: 1 }, a3: { name: 'Moonwell', r: 3 }, a5: { name: 'Celestial', r: 5 } }, bonus: null, passive: null,
+    normal: { key: 'hs_lens', name: 'Pearl Lens', glyph: 'orb', desc: 'Four shots of light from the Pearl Lens: a pulse, a compressed pulse, a core shot and a nova shell.', presses: 4, iv: 0.42, note: '4 taps, 4 hits' }, note: '4 taps, 4 hits', moves, start: ['hs_heart', 'hs_clear', 'hs_orrery'],
+    body: { key, has: B.has, load: B.load, make, made: () => B.made() && penDone(), wear: k => { B.wear(k); return B.worn; }, get worn() { return B.worn; }, drop, LIGHT: B.LIGHT, own: ['sage'], ranges: ['sage'] },
+    make() { const h = SAGE_MOVES.make(); h.items = o => B.items(h.A, o || {}); return h; }, fight: SAGE_FIGHT, pics: (l, b) => ({ face: file(l, b, '-face'), full: file(l, b, '') }), change: { shed: ['frost', 'spark', 'star'], bell: 698 } }; })());

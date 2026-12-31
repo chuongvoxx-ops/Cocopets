@@ -1,0 +1,10 @@
+// v723: no gift card over a dungeon (22-gift): node tests/gift-wait.js . The real giftAside / giftWaitCheck / the head of playGiftCeremony, with a stub of the card
+const fs = require('fs'), s = fs.readFileSync(__dirname + '/../src/js/22-gift.js', 'utf8'), a = s.indexOf('let giftNow = null;'), b = s.indexOf('o = o || {};', a), t = s.slice(a, b);
+const F = new Function(`let arc = { open: false }, giftWrap = { hidden: true }, st = {}, running = true, adopting = false, sheetKind = '', mapOpen = false, introEl = { hidden: true }, giftBack = null, shown = []; const setInterval = () => 0;
+  function closeGift() { giftNow = null; giftWrap.hidden = true; if (giftBack) { giftBack(); giftBack = null; } } ${t} giftWrap.hidden = false; shown.push(items); }
+  return { arc, giftWrap, shown, play: playGiftCeremony, aside: giftAside, check: giftWaitCheck, close: closeGift, sheet: k => { sheetKind = k; }, back: f => { giftBack = f; }, wait: giftWait };`);
+let bad = 0; const must = (n, c) => { if (!c) bad++; console.log(c ? 'ok' : 'FAILED', n); };
+{ const G = F(); G.play(['a'], {}); must('at home: at once', !G.giftWrap.hidden && G.shown.length === 1); let re = 0; G.back(() => { re++; }); G.aside(); G.arc.open = true; must('a stage begins: the card goes, no page opens in its place', G.giftWrap.hidden && !re && G.wait.length === 1); G.play(['b'], {}); G.check(); must('one that comes in the stage waits', G.giftWrap.hidden && G.wait.length === 2);
+  G.arc.open = false; G.sheet('team'); G.check(); must('not over a page', G.giftWrap.hidden); G.sheet(''); G.check(); must('home: the first', !G.giftWrap.hidden && G.shown[1][0] === 'a'); G.check(); must('one at a time', G.shown.length === 2); G.close(); G.check(); must('then the second, none twice', G.shown[2][0] === 'b' && !G.wait.length); G.close(); G.check(); must('nothing more', G.giftWrap.hidden && G.shown.length === 3); }
+{ const G = F(); G.aside(); must('nothing open: nothing kept', !G.wait.length); }
+console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);
