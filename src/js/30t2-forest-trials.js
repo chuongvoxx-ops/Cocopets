@@ -93,6 +93,6 @@ const AF_TRIALS = (() => {
   return { places: PLACES, place, of: k => OF[k] || [], KINDS, ORDER, CRYSTALS, ROMAN, count, state, done, known, visit, see, tried, land, rewardOf, pay, game, GAMES, save: S,
     get live() { return live; }, _live(m) { live = m; },
     /* what the maps and part B ask of the running stage */
-    near: () => (live ? live.near() : null), start: id => !!(live && live.start(id)), end: (id, won, why) => { if (live) live.end(id, won, why); },
+    near: () => (live ? live.near() : null), start: id => !!(live && live.begin(id)), end: (id, won, why) => { if (live) live.end(id, won, why); },
     pack: (X, made, o) => (typeof AF_FOES !== 'undefined' ? AF_FOES.pack(X, made, o) : null), hyp, cl };
 })();

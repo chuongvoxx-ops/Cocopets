@@ -3,9 +3,9 @@
 const fs = require('fs'), path = require('path'), { world } = require('./_forest-pop-lib');
 const FILES = ['30a-forest-data.js', '30a3-forest-packs.js', '30b-forest-core.js', '30c-forest-terrain.js', '30d-forest-world.js', '30f-forest-pop.js', '30f2-forest-species.js', '30h-forest-hunt.js', '30h2-forest-trails.js', '30i-forest-items.js', '30k-forest-game.js', '30k3-forest-save.js', '30t1-forest-trials-data.js', '30t2-forest-trials.js', '30t3-forest-trials-stage.js', '30t4-forest-trials-foes.js', '30t5-forest-trials-games.js'];
 const hyp = Math.hypot, noop = () => {};
-function stage(o) { o = o || {}; const says = [];
+function stage(o) { o = o || {}; const says = [], rest = Object.assign({}, o); for (const k of ['extra', 'tune', 'more']) delete rest[k];
   const E = world(Object.assign({ levels: [36], files: FILES.concat(o.more || []), tail: '{ AF_TRIALS, AF_TRIAL_GAMES, AF_FOES, AF_ECON, AF }', own: [], at: undefined,
-    extra: Object.assign({ saveLocalNow() { E0.writes++; }, Store: { touch() {} }, setTimeout, clearTimeout, GQ: undefined }, o.extra || {}), tune(X, XA) { Object.assign(X, { banner: (a, b) => says.push([a, b]), push(a, d) { const me = X.me; X.moveEnt(me, Math.cos(a) * d, Math.sin(a) * d, 0); }, flash: noop, zone: XA.zone, takeLoot: () => ({ coins: 0, gems: [], accs: [], mats: [], kills: 0 }), vehOn: () => false, ST: XA.ST || (() => X.party()[0].ST), hurtPet: (d, s, q) => XA.hurtPet(d, s, q) }); if (o.tune) o.tune(X, XA); } }, o));
+    extra: Object.assign({ saveLocalNow() { E0.writes++; }, Store: { touch() {} }, setTimeout, clearTimeout, GQ: undefined }, o.extra || {}), tune(X, XA) { Object.assign(X, { banner: (a, b) => says.push([a, b]), push(a, d) { const me = X.me; X.moveEnt(me, Math.cos(a) * d, Math.sin(a) * d, 0); }, flash: noop, zone: XA.zone, takeLoot: () => ({ coins: 0, gems: [], accs: [], mats: [], kills: 0 }), vehOn: () => false, ST: XA.ST || (() => X.party()[0].ST), hurtPet: (d, s, q) => XA.hurtPet(d, s, q) }); if (o.tune) o.tune(X, XA); } }, rest));
   E.says = says; E.T = E.L.X; return E; }
 const E0 = { writes: 0 };
 /* one frame with a bot's hands: its steps, its roll, its blows */
