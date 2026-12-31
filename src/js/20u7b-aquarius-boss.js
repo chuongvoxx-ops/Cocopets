@@ -282,7 +282,10 @@ const AQUARIUS_BOSS = (() => {
         for (let i = 0; i < m; i++) { const a0 = e0 + (e1 - e0) * i / m, a1 = e0 + (e1 - e0) * (i + 1) / m; Q.rbeam(X0 + cos(a0) * rr, Y0 + sin(a0) * rr, X0 + cos(a1) * rr, Y0 + sin(a1) * rr, w * 0.8, COL.cyan, al, 1, 1); } }
       for (const e of [e0, e1]) Q.star(X0 + cos(e) * L, Y0 + sin(e) * L, T * 0.32, 0.6 * u, '#FFFFFF'); }
   }
+  /* v720 HD: his warnings are one soft red without an outline, as everywhere (LEVI_WARN, 35c, plain 2D); `__HD = 0`: the old lit marks. The areas are the same */
+  const LW = () => (typeof LEVI_WARN !== 'undefined' && LEVI_WARN && (typeof window === 'undefined' || window.__HD !== 0) ? LEVI_WARN : null);
   function litDisc(c, x, y, r, u, col, ring) {
+    { const w = LW(); if (w) { w.disc(x, y, r, u, 0, ring ? 0.62 : 1); return; } }
     if (TQ) { gDisc(TQ, x, y, r, u, col, ring); return; }
     const T = Tz(), X0 = sx(x), Y0 = sy(y), R = r * T, a = 0.5 + 0.5 * sin(S.t * 10);
     c.globalCompositeOperation = 'lighter';
@@ -293,6 +296,7 @@ const AQUARIUS_BOSS = (() => {
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
   function litWedge(c, x, y, th, half, len, u) {
+    { const w = LW(); if (w) { w.sector(x, y, len, th - half, half * 2, 0, 0, 1, u); return; } }
     if (TQ) { gWedge(TQ, c, x, y, th, half, len, u); return; }
     const T = Tz(), X0 = sx(x), Y0 = sy(y), L = len * T; c.globalCompositeOperation = 'lighter';
     c.globalAlpha = 0.10 + 0.12 * u; c.fillStyle = COL.cyan; c.beginPath(); c.moveTo(X0, Y0); c.arc(X0, Y0, L, th - half, th + half); c.closePath(); c.fill();
@@ -300,7 +304,8 @@ const AQUARIUS_BOSS = (() => {
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
   // the telegraphs: the lit point while it is aimed, then each power's own reach until it lands
-  function drawTells(c) {
+  function drawTells(c) { drawTells_(c); const w = LW(); if (w && w.n) { if (TQ) { const F = fgU(); if (F) F.flush(c); } w.flush(c, sx, sy, Tz()); if (TQ) { const F = fgU(); if (F) TQ = F.begin(c, null); } } }
+  function drawTells_(c) {
     const T0 = S.tel; if (T0) { const u = cl(T0.t / T0.dur), r = T0.kind === 'lance' ? 1.2 : T0.kind === 'bind' ? bindR() + 0.3 : T0.kind === 'curr' ? currR() + 0.6 : 3.0; litDisc(c, T0.x, T0.y, r, u, T0.kind === 'lance' ? COL.pale : COL.cyan); return; }
     const J = ab(), A = J && J.act; const C = JORM_MOVES.CFG;
     if (A) {
