@@ -638,7 +638,7 @@ async function launchArc(W, S, w, s, mode, title, sub) {
   try { if (typeof AF !== 'undefined' && AF.game && AF.game.live && AF.game.live()) AF.game.close(); } catch (e) {}   /* (AF-int) a stage opened over a forest that was not left first: it is left now, with what the party holds */
   if (st.asleep) { st.asleep = false; st.lightsOff = false; }
   mapCard.hidden = true;
-  arc.mode = mode; arc.s = s; arc.open = true; arc.state = 'loading'; arc.paused = false; arc.fx = []; arc.t = 0; arc.score = -1; arc.hearts = -1; arc.maxHearts = 0;
+  if (typeof giftAside === 'function') giftAside(); /* v723: no gift card over a stage (22-gift) */ arc.mode = mode; arc.s = s; arc.open = true; arc.state = 'loading'; arc.paused = false; arc.fx = []; arc.t = 0; arc.score = -1; arc.hearts = -1; arc.maxHearts = 0;
   Object.keys(arc.keys).forEach(k => { arc.keys[k] = false; });
   arcEl.hidden = false; arcEl.dataset.world = W.key; document.body.classList.add('in-arcade');
   arcPanel.hidden = true; arcReady.hidden = true; $$('.rift-match', arcEl).forEach(e => e.remove());
