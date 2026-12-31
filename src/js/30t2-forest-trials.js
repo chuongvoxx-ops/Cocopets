@@ -72,6 +72,7 @@ const AF_TRIALS = (() => {
     if (q.food) { s.pantry = s.pantry || {}; s.pantry[q.food] = Math.min(999, (s.pantry[q.food] || 0) + n); return { icon: 'food', id: q.food, text: nameOf(() => SNACKS[q.food].name, q.food), n }; }
     if (q.gem) { if (typeof GEMS !== 'undefined' && !GEMS[q.gem]) return null; s.gems = s.gems || {}; s.gems[q.gem] = Math.min(99, (s.gems[q.gem] || 0) + n); return { icon: 'gem', id: q.gem, text: nameOf(() => GEMS[q.gem].name, q.gem), n }; }
     if (q.stones) { s.fusionStones = Math.min(999, (s.fusionStones || 0) + n); return { icon: 'stone', text: 'Fusion Stone', n }; }
+    if (q.card) { if (typeof grantCard !== 'function' || typeof CARDS === 'undefined' || !CARDS[q.card]) return null; const c = grantCard(q.card); return { icon: 'card', id: q.card, text: CARDS[q.card].name + (c.maxed ? ` \u00b7 ${c.coins} coins` : ' Card'), n: 1 }; }   /* (part B: an ability card out of a chest, 02d) */
     if (q.acc) { if (typeof accBank !== 'function') return null; accBank([q.acc]); return { icon: 'gear', acc: q.acc, r: q.acc.r | 0, text: nameOf(() => accName(q.acc), 'Gear'), n: 1 }; }
     if (q.weapon) { if (typeof wepBank !== 'function') return null; wepBank([q.weapon]); return { icon: 'gear', weapon: q.weapon, r: Math.max(0, nameOf(() => wepDef(q.weapon).s, 3) - 2), text: nameOf(() => wepName(q.weapon), 'Weapon'), n: 1 }; }
     return null; }
