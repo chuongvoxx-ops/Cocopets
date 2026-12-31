@@ -54,11 +54,11 @@ const vec3 AQ=vec3(.065,.40,1.60),WH=vec3(1.15,2.15,3.3),HW=vec3(.40,1.50,3.4);
     if(k>.05&&k<.15){vec4 t=tx(0.,vec2(s.q.x*.09,s.q.y*.5));s.a=vec3(.014,.022,.060)*(.4+t.z);s.em=AQ*(.030*t.w+.05*pu);s.ro=.6;s.ri=.4;s.me=.1;return;}
     if(k>.15){vec4 t=tx(0.,vec2(p.x*.55+p.y*.3,p.z*1.1+p.y*.9)),t2=tx(0.,vec2(p.x*1.6,p.z*2.6));s.n=dent(s.n,vec3(1.,0.,0.),vec3(0.,0.,1.),t.xy,.35);nv=sat(dot(s.n,s.v));${ENV}
       vec3 cb=mix(vec3(.030,.045,.170),vec3(.66,.73,.88),sat(.05+.85*t.z+.35*(t2.z-.5)))*mix(.25,1.,ao);cb=mix(cb,vec3(.10,.13,.34),t.w*.55);cb=mix(cb,vec3(.07,.10,.30),sm(.85,1.7,s.q.y)*.55);s.a=cb;s.ro=.34;s.ri=.8;s.em=(E*.22+W*.26*(.3+t.z))*(.2+.8*ao)*(.45+.55*fre)+E*fre*.5*ao+two*(cb*1.2+.05)+AQ*.10*s.f0.w*sm(.6,.0,length(p.xy-vec2(.4,0.)));return;}
-    vec4 t=tx(0.,vec2(s.q.x*.105,s.q.y*.34+floor(s.q.x*.025)*.31)),o=tx(1.,vec2(s.q.y*.5+.5,u));${GLS}float gd=sm(.50,.66,e),orn=step(.5,s.c.y),eg=o.w*orn*fine(s,11.)*(1.-gd);
+    vec4 t=tx(0.,vec2(s.q.x*.105,s.q.y*.34+floor(s.q.x*.025)*.31)),o=tx(1.,vec2(s.q.y*.5+.5,u));${GLS}float far1=1.-sm(30.,120.,s.px),gd=sm(.50+.16*far1,.66+.16*far1,e)*(1.-.35*far1),orn=step(.5,s.c.y),eg=o.w*orn*fine(s,11.)*(1.-gd);
     float bl=sat(s.c.x)*sm(mix(.62,-.25,s.c.x*s.c.x),mix(1.12,.30,s.c.x*s.c.x),u+.26*(t.z-.5)+.10*ay);
     s.n=fold(s.n,B,s.q.y,.34*(1.-gd));s.n=dent(s.n,T,B,mix(t.xy,a1.xy,bl),mix(.70,1.0,bl)*(1.-gd));if(orn>.5)s.n=dent(s.n,B,T,o.xy,.9*(1.-gd)*fine(s,7.)*(1.-bl));nv=sat(dot(s.n,s.v));${ENV}${AU}
-    float pf0=sat(-.10+1.18*pow(u,.9)+.60*(t.z-.5));vec3 cb=mix(vec3(.018,.030,.130),vec3(.94,.97,1.03),pf0*pf0*(3.-2.*pf0));cb=mix(cb,cb*vec3(.26,.36,.74),sm(.30,1.,ay)*.70);cb=mix(cb,vec3(.07,.10,.32),t.w*.55*(1.-gd));cb*=mix(1.,.62,orn*(1.-o.z)*(1.-eg)*fine(s,11.));cb*=mix(.20,1.,ao);
-    vec3 gz=(E*.20+W*.34*(.25+t.z)*(.3+.7*pf0))*(.06+.94*ao)*(.36+.64*fre)+E*fre*.42*ao+two*(cb*1.3+.05)+AQ*(t.w*.30+.5*(1.-sm(0.,.25,u)))*pu;
+    float pf0=sat(-.10+1.18*pow(u,.9)+.60*(t.z-.5));vec3 cb=mix(vec3(.018,.030,.130),vec3(.94,.97,1.03),pf0*pf0*(3.-2.*pf0));cb=mix(cb,cb*vec3(.26,.36,.74),sm(.30,1.,ay)*.70);cb=mix(cb,vec3(.07,.10,.32),t.w*.55*(1.-gd));cb*=mix(1.,.62,orn*(1.-o.z)*(1.-eg)*fine(s,11.));cb*=mix(.20,1.,ao)*(1.-.10*far1);
+    vec3 gz=(E*.20+W*(.34-.16*far1)*(.25+t.z)*(.3+.7*pf0))*(.06+.94*ao)*(.36+.64*fre)+E*fre*.42*ao+two*(cb*1.3+.05)+AQ*(t.w*.30+.5*(1.-sm(0.,.25,u)))*pu;
     vec3 gb=${glass('.18+.62*u+.40*(a1.z-.45)+.35*pu')}*(.35+.65*ao)*(.62+.35*s.f0.x+.8*pu);
     gd=max(gd,eg*.92);s.a=mix(mix(cb,vec3(.02,.05,.12),bl),vec3(.32,.19,.07),gd);s.me=gd*.85;s.ro=mix(mix(.30,.14,bl),.28,gd);s.ri=mix(.8,.4,gd);s.em=mix(mix(gz,gb,bl),au+AQ*pu*eg*1.2,gd);`,
     `P+=aN.xyz*f1.z*.045*x.y*x.y;`);

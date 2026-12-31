@@ -597,7 +597,7 @@ const JORM_MOVES = (() => {
       let ok = false; if (UL) { try { ok = !!UL.start(a); } catch (e) { ok = false; } }
       if (!ok) { for (const m of liv()) if (hypot(m.x - a.x, m.y - a.y) < 9 + m.r) water(a, m, pwr(a) * 8, { big: true, noCrit: true }); a.hold = false; a.st = 'leave'; a.lv = 0; } }   // (the ultimate's module missing: one great wave, then it leaves)
     /* ---- the loop (every frame, from 20g's update) ---- */
-    function update(dt, dtReal) {
+    function update(dt, dtReal) { if (STG && STG.tail) H2.stage.step(STG.t + dtReal, dtReal); /* v720 HD */
       const L = list();
       for (const a of L) { const ab = stOf(a); a.feet = true;
         if (a.st === 'enter' && a.en >= 0) { if (ab.en < 0) { ab.en = 0; entranceStart(a); } ab.en += dtReal; a.dropZ = 0; a.scale = 1; a.alpha = 1; entranceBeats(a); if (a.en >= 0) enterFly(a, dtReal); }
@@ -701,8 +701,8 @@ const JORM_MOVES = (() => {
     let STG = null; const DW = () => { try { return HFX() && typeof JORM_DROWN !== 'undefined' && JORM_DROWN && JORM_DROWN.can() ? JORM_DROWN : null; } catch (e) { return null; } }, staged = a => !!(STG && STG.a === a && JORM_DROWN.shown(STG.X));
     function stageOff() { if (STG) { try { JORM_DROWN.free(STG.X); } catch (e) {} STG = null; } }
     const stageBad = (n, e) => { try { console.warn('Drowned World ' + n + ': ' + (e && e.stack || e)); } catch (q) {} stageOff(); };
-    H2.stage = { on(J) { stageOff(); const G = DW(); if (!G) return false; try { STG = { a: J.a, t: 0, X: G.begin({ x: J.cx, y: J.cy, a: J.a, boss: J.boss, seed: J.seed, dir: J.dir, calm: rmo(), sfx, snd: SND, shake: shk, flash: fla, light: (x, y, r, k) => { if (X.light) X.light(x, y, r, k); } }) }; return true; } catch (e) { stageBad('begin', e); return false; } },
-      step(t, dt) { if (!STG) return; if (!DW()) { stageOff(); return; } STG.t = t; try { JORM_DROWN.step(STG.X, t, dt); } catch (e) { stageBad('step', e); } }, hit(n) { if (STG) try { JORM_DROWN.hit(STG.X, n); } catch (e) {} }, off: () => stageOff(), get live() { return !!STG; } };
+    H2.stage = { on(J) { stageOff(); const G = DW(); if (!G) return false; try { STG = { a: J.a, t: 0, X: G.begin({ x: J.cx, y: J.cy, a: J.a, boss: J.boss, seed: J.seed, dir: J.dir, calm: rmo(), sfx, snd: SND, shake: shk, flash: fla, light: (x, y, r, k) => { if (X.light) X.light(x, y, r, k); }, near: () => liv().filter(m => hypot(m.x - J.cx, m.y - J.cy) < 10 + m.r) }) }; return true; } catch (e) { stageBad('begin', e); return false; } },
+      step(t, dt) { if (!STG) return; if (!DW()) { stageOff(); return; } STG.t = t; try { JORM_DROWN.step(STG.X, t, dt); } catch (e) { stageBad('step', e); return; } if (t >= STG.X.end) stageOff(); }, hit(n) { if (STG) try { JORM_DROWN.hit(STG.X, n); } catch (e) {} }, off: done => { if (done && STG) STG.tail = true; /* (the last ripple runs out: update) */ else stageOff(); }, get live() { return !!STG; } };
     function stageDraw(c, air) { if (STG) try { JORM_DROWN[air ? 'air' : 'ground']({ c, sx, sy, T: T(), W: X.W ? X.W() : 390, H: X.H ? X.H() : 844, me }, STG.X); } catch (e) { stageBad('draw', e); } return !!STG; }
     /* what of it lies on the floor now, for 20g layers(): add(x, y, how far to each side, how far up the screen), in tiles */
     function floor2(add) { if (!HFX() || STG) return; for (const f of FX) { if (f.x == null || f.t > f.life * 0.94) continue; const R = f.R || 1; if (f.kind === 'blast') add(f.x, f.y, R * 1.2, R * 0.7 + 2.0); else if (f.kind === 'column') add(f.x, f.y, 1.4, 5); else if (f.kind === 'sigil' || f.kind === 'shock' || f.kind === 'crest' || f.kind === 'wings') add(f.x, f.y, R, R * 0.62 + 0.5); else if (f.kind === 'impact' || f.kind === 'spray') add(f.x, f.y, 1.0, 1.4); }
