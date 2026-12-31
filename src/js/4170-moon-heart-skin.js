@@ -11,7 +11,7 @@ var MOONHEART_SKIN = (() => {
 /* what lies under the sea's face is not seen while she rises and sinks; -> the wet line just above it */
 float w_(S s,float on){if(on>.5&&s.w.z<.02)discard;return on>.5?sm(1.1,.0,s.w.z):0.;}
 /* mother of pearl: a thin film's colours, kept to the sea's: aqua, moon white, pale gold, blue violet */
-vec3 film_(float k){k=fract(k)*4.;vec3 a=vec3(.16,.72,.74),b=vec3(.72,.92,.94),c=vec3(1.,.82,.48),d=vec3(.36,.38,.96);return k<1.?mix(a,b,sm(0.,1.,k)):k<2.?mix(b,c,sm(1.,2.,k)):k<3.?mix(c,d,sm(2.,3.,k)):mix(d,a,sm(3.,4.,k));}
+vec3 film_(float k){k=fract(k)*4.;vec3 a=vec3(.26,.74,.78),b=vec3(.72,.92,.94),c=vec3(1.,.82,.48),d=vec3(.36,.38,.96);return k<1.?mix(a,b,sm(0.,1.,k)):k<2.?mix(b,c,sm(1.,2.,k)):k<3.?mix(c,d,sm(2.,3.,k)):mix(d,a,sm(3.,4.,k));}
 /* a night in water: small stars at two depths that slide as one looks round them */
 float star_(vec2 g,vec3 v,float d){g+=v.xy*d;vec2 c=floor(g);float h=h21(c);vec2 o=(h22(c)-.5)*.6;return step(.72,h)*sm(.17,.02,length(fract(g)-.5-o))*(.4+.6*h);}
 /* light in moving water */
@@ -23,11 +23,11 @@ void silv(inout S s,float k){vec3 r=reflect(-s.v,s.n);float up=sm(-.15,.75,r.z),
 `;
   const M = L.skins('moonboss3', 6720, ['BRS', 'GLS', 'GEM'], { layers: [['lace', LACE]], lib: LIB, more: {
     NAC: ['nacre: terraces, a film of colour, weathered below; edge byte: a worn lip; along byte 0 rim .. 1 crown; free byte: carved', `float wl=w_(s,s.f1.w);vec3 p=s.p;float t=s.x.y,b=fb(p*.42+2.),b2=fb(p*1.5),b3=vn(p*5.);float h=t*17.+b*7.+b2*1.6,te=fract(h),st1=sm(.0,.10,te)*sm(1.,.62,te),fi=vn(vec2(h*7.,p.x*1.4+p.y))*fine(s,9.);float nv=sat(dot(s.n,s.v));
-      vec3 f=film_(nv*1.25+b*1.5+b2*.35+h*.045),c=mix(vec3(.034,.062,.095),vec3(.245,.270,.290),sat(-.30+1.35*b+.42*b2));c*=f*1.30;c+=vec3(.045,.050,.055)*st1;c*=.80+.24*st1;c*=.93+.12*fi;
+      vec3 f=film_(nv*1.25+b*1.5+b2*.35+h*.045),c=mix(vec3(.034,.062,.095),vec3(.36,.385,.40),sat(-.30+1.35*b+.42*b2));c*=f*1.30;c+=vec3(.045,.050,.055)*st1;c*=.80+.24*st1;c*=.93+.12*fi;
       float we=sm(.62,.10,t+.38*(b-.5))*.75+.5*sm(.60,.80,b2);c=mix(c,vec3(.020,.055,.080)*(.6+.9*b3),we*.74);float cv=T_(@lace,s.q*.52).g*s.x.z*sm(.05,.3,s.x.z);c=mix(c,vec3(.05,.095,.13),sm(.18,.55,cv)*.62);
       float hair=sm(.010,.0,abs(fb(p*.9+vec3(5.,1.,2.))-.5))*sm(.48,.62,fb(p*.35+7.));c=mix(c,vec3(.03,.05,.07),hair*.75);
       /* what breaks her: seams that open as the pearls go home, light in them */ float cw=.004+.016*sat(s.f1.x/3.),ck=sm(cw,.0,abs(fb(p*.55+vec3(1.,8.,3.))-.5))*sat(s.f1.x);
-      c=mix(c,vec3(.70,.76,.82),sm(.55,.95,s.x.x+.25*(b2-.5))*.5);c=pow(max(c,vec3(0.)),vec3(1.22));s.a=c*(1.-.55*wl);s.n=bmp(s,st1*.022+b2*.030+fi*.004-hair*.03-ck*.04-cv*.030+b3*.005);s.ro=mix(.24,.55,we);s.oc=(.72+.28*st1)*(1.-.35*sm(.2,.6,cv))*(1.-.5*hair);s.ri=.45;s.tr=.06;s.sh=.10;
+      c=mix(c,vec3(.70,.76,.82),sm(.55,.95,s.x.x+.25*(b2-.5))*.5);c=pow(max(c,vec3(0.)),vec3(1.14));c=mix(c,vec3(dot(c,vec3(.33))),.22);s.a=c*(1.-.55*wl);s.n=bmp(s,st1*.022+b2*.030+fi*.004-hair*.03-ck*.04-cv*.030+b3*.005);s.ro=mix(.24,.55,we);s.oc=(.72+.28*st1)*(1.-.35*sm(.2,.6,cv))*(1.-.5*hair);s.ri=.45;s.tr=.06;s.sh=.10;
       s.em=near_(p,s)*c*.55*sm(.2,-.6,dot(s.n,normalize(p-vec3(0.,0.,3.4))))+vec3(1.,.74,.32)*ck*(1.2+1.4*s.f0.w)*s.f1.y+vec3(.04,.22,.27)*pow(1.-nv,3.)*.45*(1.-.6*s.f0.z)+vec3(.6,.9,1.)*wl*wl*.35;s.a*=1.-.42*s.f0.z;lamp(s,.62*(1.-.7*we),.6);`],
     NAI: ['the inside of the shell: darker nacre, the light on it', `float wl=w_(s,s.f1.w);vec3 p=s.p;float b=fb(p*.6),b2=fb(p*2.1),nv=sat(dot(s.n,s.v));vec3 c=mix(vec3(.012,.034,.052),vec3(.10,.17,.21),b)*film_(nv*1.6+b*2.+b2*.4);s.a=c;s.n=bmp(s,b2*.05);s.ro=.30;s.em=near_(p,s)*(c+.012)*1.1+vec3(.05,.26,.30)*caus_(p.xy*.7+p.z*.4,s.f0.y)*.14*s.f1.y;s.oc=.6;s.ri=.15;`],
     SEA: ['the sea she carried: a night in deep water, on the far side of her heart', `float wl=w_(s,s.f1.w);vec3 p=s.p;float t=s.f0.y,z=p.z/8.2;vec2 a=p.z<.6?p.xy*.42:vec2(atan(p.x,-p.y)*3.2,p.z*.62);float b=fb(a*.55+vec2(t*.02,-t*.03)),b2=fb(a*1.7-vec2(t*.05,0.));vec3 c=mix(vec3(.003,.010,.022),vec3(.008,.058,.080),sm(.30,.75,b));c=mix(c,vec3(.016,.020,.072),sm(.5,.8,b2)*.8);
