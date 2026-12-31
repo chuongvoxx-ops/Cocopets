@@ -26,10 +26,10 @@
   P.elixir = B => { B.m(M.ELX).c('#fff').ell([0, 0, 0], [1, 1, 1], { t1: PI / 2, seg: B.n(26, 14), rings: B.n(8, 5) }); };
   const F1 = sc().add(ell([0, 0, 0], [0.95, 0.90, 0.92])).add(ell([0.25, 0.1, 0.2], [0.72, 0.76, 0.74]), 0.2);
   const rock = function* (B) { const S = strew(F1, 0.56, 301, { tries: 900, off: 0.09, tilt: 0.22, big: [[0.3, 0.2, 0.9, 1.0, 0.03], [-0.6, -0.6, -0.4, 0.9, 0.03]] }), T = crag(F1, S, { gap: 0.050, deep: 0.16, craters: strike(F1, [[[2, 0.3, 0.6], [-1, -0.1, -0.2], 0.34, 0.16, 1], [[-0.3, -2, 0.9], [0.1, 1, -0.4], 0.30, 0.14, 0], [[-0.4, 0.5, 2], [0.1, -0.1, -1], 0.36, 0.17, 1], [[-2, 0.4, -0.8], [1, -0.1, 0.4], 0.30, 0.14, 1], [[0.4, 2, -0.5], [-0.1, -1, 0.2], 0.27, 0.13, 0], [[0.2, -0.3, -2], [0, 0.1, 1], 0.33, 0.15, 0]]) }); yield; yield* lay(B, T, 0.155, { cc: 0.26 }); };
-  Object.assign(A.LIGHTS, { moonB1: { l: [-0.76, -0.10, 0.62], key: [2.60, 2.54, 2.42], sky: [0.115, 0.145, 0.27], gnd: [0.12, 0.12, 0.155], rim: [0.40, 0.62, 1.15], shade: [0.05, 0.07, 0.16], ink: [0.02, 0.025, 0.05] } });
+  Object.assign(A.LIGHTS, { moonB1: { l: [-0.60, -0.10, 0.79], key: [2.60, 2.54, 2.42], sky: [0.115, 0.145, 0.27], gnd: [0.12, 0.12, 0.155], rim: [0.40, 0.62, 1.15], shade: [0.05, 0.07, 0.16], ink: [0.02, 0.025, 0.05] } });
   /* (the relief pass holds white light for a surface: it may darken only a little here; the stones carry their own shade) */ const relief = [0.020, 0.17, 0.20, 26];
-  Bd.BD = L.body('regolith', P, { light: 'moonB1', px: 68, most: 1.0e6, ss: 1.25, ink: 0.18, q: 1, slot: '8a', cast: 2.6, relief, big: 1100, slices: { chest: [8, 640], head: [4, 500], head2: [4, 500], faL: [3, 260], faR: [3, 260], uaL: [3, 260], uaR: [3, 260], pestle: [3, 260], mortar: [3, 260] } });
+  Bd.BD = L.body('regolith', P, { light: 'moonB1', px: 68, most: 1.0e6, ss: 1.25, ink: 0.18, q: 1, slot: '8a', cast: 2.75, relief, big: 1100, slices: { chest: [8, 640], head: [4, 500], head2: [4, 500], faL: [3, 260], faR: [3, 260], uaL: [3, 260], uaR: [3, 260], pestle: [3, 260], mortar: [3, 260] } });
   Bd.BM = L.body('regomortar', { mortar: P.mortar, elixir: P.elixir }, { light: 'moonB1', px: 68, most: 0.3e6, ss: 1.25, ink: 0.18, q: 1, slot: '8b', cast: 1.0, relief, big: 400, of: { mortar: Bd.BD, elixir: Bd.BD } });
-  Bd.BR = L.body('regorock', { rock }, { light: 'moonB1', px: 62, most: 0.5e6, ss: 1.2, ink: 0.18, q: 1, slot: '8c', cast: 0, relief, big: 760, slices: { rock: [2, 200] } });
+  Bd.BR = L.body('regorock', { rock }, { light: 'moonB1', px: 62, most: 0.5e6, ss: 1.2, ink: 0.18, q: 1, slot: '8c', shadow: 0, relief, big: 760, slices: { rock: [2, 200] } });
   Object.assign(Bd, { PL, DR, MR, MRB, MH });
 })();

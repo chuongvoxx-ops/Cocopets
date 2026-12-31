@@ -64,7 +64,7 @@ var REGOLITH_MOVES = (() => {
     const dim = stun ? 0.62 : 1, fl = S.fl, up = S.ga * 0.8 + pr * (act === 'pestle' ? 0.7 : 0.35) + 0.25 * evil + ro * 0.8, b0 = q.hurt ? 0.16 : 0, G = (a, k, f) => (a * (0.66 + 0.62 * hb(k)) + b0 + up * f + fl * 0.8 * f) * dim * (1 - 0.35 * cu);
     q.beat = hb(0); q.g = { heart: 0.85 + 0.75 * hb(0) + fl * 0.5, chest: G(1.0, 0.03, 0.5), head: G(0.8, 0.05, 0.4), ua: G(0.78, 0.07, 0.6), fa: G(0.55, 0.12, 0.9), fist: G(0.42, 0.17, 1.1) + S.pound * 0.4, th: G(0.62, 0.08, 0.3 + 0.5 * S.ga), sh: G(0.40, 0.14, 0.2 + 0.6 * S.ga), ft: G(0.26, 0.20, 0.15 + 0.6 * S.ga) };
     q.flash = m.flash > 0 ? 0.55 : 0; q.seal = M.seal || 0; q.lid = max(M.blink || 0, sk * 0.42 * (stun ? 1 : 0), cu); q.eye = stun ? 0.45 + 0.2 * sin(bt * 9) : (0.85 + 0.45 * evil + 0.5 * ro) * (1 - cu * 0.8); q.look = cl((M.look || 0) * 1.6, -1, 1);
-    const bare = stun && FX.S && FX.S.weak && FX.S.weak.crescent && !FX.S.weak.crescent.dead ? 1 : 0; q.bare = bare; q.cres = 0.30 + 0.25 * evil + bare * (0.85 + 0.25 * sin(bt * 5)) + (M.cresHit || 0) * 0.8 + 0.3 * fl * (1 - bare); q.cresHit = (M.cresHit || 0) * 0.5; q.cold = O.cold || 0; q.chips = 1; q.slabs = 1;
+    const bare = stun && FX.S && FX.S.weak && FX.S.weak.crescent && !FX.S.weak.crescent.dead ? 1 : 0; q.bare = bare; q.cres = 0.30 + 0.25 * evil + bare * (0.42 + 0.16 * sin(bt * 5)) + (M.cresHit || 0) * 0.5 + 0.3 * fl * (1 - bare); q.cresHit = (M.cresHit || 0) * 0.5; q.cold = O.cold || 0; q.chips = 1; q.slabs = 1;
     return { q, Pp: { grip: g, d, ax, head: add(g, mul(d, PL)) }, held, P, S, ro }; }
 
   /* he is laid out; then what he works with. near: the mortar stands in the same picture */
