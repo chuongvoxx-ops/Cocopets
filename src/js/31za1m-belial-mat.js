@@ -47,7 +47,7 @@ float bull(vec2 p){p.x=abs(p.x);float d=abs(length(p-vec2(0.,-.33))-.36);vec2 q=
   const GLOW = `float cd=length((p-vec3(1.78,0.,1.30))*vec3(.8,1.,1.)),cf=min(1.9,.35+s.f0.x*.75)*(1.+.5*s.f0.y);vec3 cg=(vec3(2.5,.85,.17)*exp(-cd*4.4)+vec3(1.5,.52,.08)*exp(-cd*1.9)*.10)*cf*step(.72,p.x)*(.45+.55*sat(s.n.x*.0+.8));cg+=vec3(1.5,.55,.08)*exp(-max(0.,p.z)*3.6)*(.06+.30*sat(.3-s.n.z*.9))*(1.+1.4*s.f0.y);`;
   const FAR = `{float fl=sm(1.35,.9,s.p.z)*sm(.10,-.55,s.w.y);s.a*=1.-.45*fl;s.em*=1.-.45*fl;}`;
   const EAT = `float eq=1.,ew=-1.;if(abs(s.f1.w)>.001){eq=fb(s.p*3.3+2.)*.72+vn(s.p*17.)*.28;ew=s.f1.w*1.12-.10;}`;
-  const TAIL = `if(s.f1.w>.001)s.em+=vec3(3.2,.85,.10)*sm(.10,0.,eq-ew);else if(s.f1.w<-.001){float hv=1.-sm(0.,.10,abs(eq-.5)),hf=pow(1.-sat(dot(s.n,s.v)),1.5);s.em=s.em*(1.-.3*-s.f1.w)+vec3(2.6,.70,.08)*(hv*.8+hf*.7+.06*eq)*-s.f1.w;s.a*=1.+.5*s.f1.w;}`;
+  const TAIL = `if(s.f1.w>.001)s.em+=vec3(3.2,.85,.10)*sm(.10,0.,eq-ew);else if(s.f1.w<-.001){float hv=1.-sm(0.,.10,abs(eq-.5)),hf=pow(1.-sat(dot(s.n,s.v)),1.5);s.em=s.em*(1.-.3*-s.f1.w)+vec3(2.6,.70,.08)*(hv*.8+hf*.45)*-s.f1.w;s.a*=1.+.5*s.f1.w;}`;
   const M = (id, n, g, v, bare) => AF_ART.mat(id, { n, g: bare ? `if(s.f1.w>.75+.2*vn(s.p*9.)){s.al=0.;return;}${g}` : `${EAT}if(s.f1.w>.001&&eq<ew){s.al=0.;return;}${g.replace(/return;/g, `{${FAR}${TAIL}return;}`)}${FAR}${TAIL}`, v });
 
   M(5500, 'stone-ceramic: bone, stained at its rims and in its joints, hair cracks run with gold; .1 its back', `vec3 p=s.p;float e=s.x.x;vec3 T,B;tb(s,T,B);vec4 t=tx(0.,s.q*.62),t2=tx(0.,s.q*.21+.37),t3=tx(6.,s.q*.8+.2);

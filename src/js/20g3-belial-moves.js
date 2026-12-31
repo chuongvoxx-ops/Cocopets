@@ -393,12 +393,12 @@ const BELIAL_MOVES = (() => {
       if (STG) stageStep(t, dt);   /* v720 HD */
       g.zoomP = STG ? 1 : zp; g.zoomT = t < UT.len - 0.05 ? 0.25 : 0;
       if (t < UT.p1 && Math.random() < dt * 10) X.shake(1.5 + t, 0.08);
-      for (const p of J.pillars) if (cross(p.ts)) { X.shake(5, 0.2); if (p.i % 2 === 0) sfx('thud'); }
+      if (!STG /* v720 HD: (the film has beats of its own) */) for (const p of J.pillars) if (cross(p.ts)) { X.shake(5, 0.2); if (p.i % 2 === 0) sfx('thud'); }
       if (cross(UT.p1)) sfx('whoosh'); if (cross(UT.p2)) sfx('hum');
       // the weight of heaven: monsters pressed down (slowed; the lesser drawn a little toward the centre)
       if (t > UT.p2 && t < UT.slam) for (const m of H.living()) { const d = Math.hypot(m.x - J.x, m.y - J.y); if (d > C.r + m.r) continue; m.sandT = Math.max(m.sandT || 0, 0.3); held.add(m); J.pressed.add(m);
         if (!m.boss && !m.still && d > 1) X.moveEnt(m, (J.x - m.x) / d * 0.5 * dt, (J.y - m.y) / d * 0.5 * dt); if (Math.random() < dt * 3) m.hitSq = 1; }
-      if (t > UT.p3 && t < UT.slam - 0.4 && Math.random() < dt * 8) X.shake(2 + (t - UT.p3) * 2, 0.08);
+      if (!STG && t > UT.p3 && t < UT.slam - 0.4 && Math.random() < dt * 8) X.shake(2 + (t - UT.p3) * 2, 0.08);
       if (cross(UT.slam)) { J.hit1 = true; let n = 0;
         for (const m of H.living()) { const d = Math.hypot(m.x - J.x, m.y - J.y); if (d > C.r + m.r) continue; const core = d < C.core + m.r; H.hit(m, P * (C.k1 + (core ? C.kc : 0)), { el: 'earth', noCrit: true }); knock(m, J.x, J.y, core ? 6 : 4); n++; }
         X.flash(0.35, '#FFF0C8'); X.shake(26, 0.8); sfx('crash'); X.light(J.x, J.y, 10, 1.0); g.hitStop = Math.max(g.hitStop || 0, 0.08); J.n1 = n; }
