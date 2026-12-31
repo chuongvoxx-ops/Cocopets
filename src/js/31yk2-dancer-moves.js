@@ -12,7 +12,7 @@ var DANCER_MOVES = (() => {
   const film = a => { if (!a) return null; const m = /^c(\d)(\d)?$/.exec(a); if (m) return ['ComboEight', +m[1] * 0.3, (+(m[2] || m[1]) + 1) * 0.3]; const q = CODE[a] || ALIAS[a]; if (Array.isArray(q)) return q; const n = CODE[q] || q || 'S06_Syncopation', c = BD.clip(n); return c ? [n, 0, c.dur] : null; };
   /* which joints a dance keeps while she runs (the rest are the run's) */
   let UPPER = null, HANG = null; const lists = () => { const K = BD.bones(); if (!UPPER) { const up = /^(Spine|Chest|Neck|Head|Clavicle|UpperArm|Forearm|Hand|Grip|Wing|Comb|Feather|Drop|Pony|Orbit)/; UPPER = K.names.map(n => (up.test(n) ? 1 : 0)); HANG = K.names.map(n => (/^(Pony|Sash|Tail|Train|Tasset|Wing|Comb|Feather|Drop)/.test(n) ? 1 : 0)); } return K; };
-  const RUNL = 1.62;   /* tiles of ground in one round of his Run (two steps), measured: _dancer-foot */
+  const RUNL = 2.04;   /* tiles of ground in one round of his Run (two steps), measured: _dancer-foot */
   function make() { const A = BD.memory(); let W = null, X1 = null, X2 = null, yaw = null, ph = 0, kM = 0, kA = 0, kAir = 0, kW = 0, kSm = 0, kH = 0, kG = 0, spd = 0, last = null, lastU = 0, blink = 1.6, tt = 0, lean = 0, bank = 0, vf = 0, idT = 0; const FLY = [null, null, null, null];
     const wrap = a => { while (a > PI) a -= TAU; while (a < -PI) a += TAU; return a; };
     const her = { A, spd: 0, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, reset() { yaw = null; A.on = false; lean = bank = vf = 0; for (let i = 0; i < 4; i++) FLY[i] = null; }, fly(i, p, k, s, q) { FLY[i] = p && k > 0 ? { p, k, s, q } : null; }, home() { for (let i = 0; i < 4; i++) FLY[i] = null; },
