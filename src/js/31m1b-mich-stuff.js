@@ -48,7 +48,7 @@ const vec3 AM=vec3(1.38,.62,.090),GO=vec3(2.6,1.40,.30),HW=vec3(3.4,2.75,1.60);
   const AU = `vec4 gt=tx(3.,s.p.xy*.9+vec2(s.p.z*.55,s.p.z*.8));float wr=sat(.40+.62*gt.z-.30*(1.-ao));vec3 AF=mix(vec3(.13,.040,.006),vec3(1.55,.76,.135),wr*(1.-.45*gt.w));vec3 Eg=mix(E,vec3(dot(E,vec3(.3,.4,.3))),.45);float am2=dot(chrome(rr),vec3(.3,.4,.3));vec3 au=(vec3(1.75)*pow(am2,1.35)+Eg*.55+W*vec3(1.05,1.,.86)*3.6)*AF*(.14+.86*ao)+vec3(.16,.050,.006)*(.35+.65*ao)+two*AF*.9+AF*fre*.40*ao;`;
   /* going into light, or coming together out of it: an edge that climbs from below, white hot, forked like a bolt */
   const EAT = `float eq=1.,ew=-1.;if(abs(s.f1.w)>.001){float hh0=sat(s.w.z/5.2);eq=.55*(s.f1.w>0.?1.-hh0:hh0)+fb(s.p*2.8+2.)*.30+vn(s.p*12.)*.15;ew=abs(s.f1.w)*1.16-.10;if(eq<ew){s.al=0.;return;}}`;
-  const TAIL = `if(abs(s.f1.w)>.001){float ed=sm(.15,0.,eq-ew);s.em=mix(s.em,AM*1.3+HW*sm(.05,0.,eq-ew),ed);s.a*=1.-ed;}`;
+  const TAIL = `if(abs(s.f1.w)>.001){float ed=sm(s.f1.w<0.?.34:.15,0.,eq-ew);s.em=mix(s.em,AM*1.3+HW*sm(.05,0.,eq-ew),ed);s.a*=1.-ed;}`;
   const M = (id, n, g, v, bare) => AF_ART.mat(id, { n, g: bare ? g : `${EAT}${g.replace(/return;/g, `{${TAIL}return;}`)}${TAIL}`, v });
 
   /* fine wear: scratches all ways; pits; dirt that lies in what is low */

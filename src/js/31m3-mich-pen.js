@@ -55,7 +55,7 @@ void main(){ float r=length(u),an=atan(u.y,u.x); vec4 c=vec4(0.);
     glow: `float g=exp(-r*r*(3.2+Q.y*2.))*sm(1.,.55,r); c=li(WA(Q.x)*g*1.1); c.a*=.40;`,
     /* a star, one tall ray, one low: Q1 how fine, Q2 how long */
     star: `float S=30.*Q.y,L=3./max(.2,Q.z); float g=exp(-abs(u.x)*S*(1.+2.*abs(u.y)))*exp(-abs(u.y)*L)+exp(-abs(u.y)*S*1.3*(1.+2.*abs(u.x)))*exp(-abs(u.x)*L*1.7)*.8+exp(-r*r*S*3.)*1.5; c=li((mix(vec3(1.),WA(.86),.35)*g+WA(.60)*(exp(-r*5.5)*.50+g*.5))*sm(1.,.70,r));`,
-    white: `float g=mix(exp(-r*r*3.)*1.25,1.,Q.x)*mix(sm(1.,.5,r),1.,Q.x); vec3 cl=mix(vec3(1.,.992,.965),WA(.76),sat(r*1.2-.15+Q.y*.6)*(1.-Q.x)); float a=sat(g); c=vec4(cl*a,a*mix(.45,1.,Q.x)); if(Q.x>.5){ float w=al; c=vec4(mix(WA(.42)*.55,vec3(1.,.985,.94),sm(.30,.85,w))*w,sm(.35,.95,w)*w); o=c; return; }`,
+    white: `float g=mix(exp(-r*r*3.)*1.25,1.,Q.x)*mix(sm(1.,.5,r),1.,Q.x); vec3 cl=mix(vec3(1.,.992,.965),WA(.76),sat(r*1.2-.15+Q.y*.6)*(1.-Q.x)); float a=sat(g); c=vec4(cl*a,a*mix(.45,1.,Q.x)); if(Q.x>.5){ float w=al; c=vec4(mix(WA(.42)*.30,vec3(1.,.985,.94),sm(.25,.85,w))*w,sm(.35,.95,w)*w); o=c; return; }`,
     /* the dark laid down: Q0 1 the whole of it, 0 a soft pool */
     shade: `float g=mix(exp(-r*r*2.6)*sm(1.,.6,r),1.,Q.x); c=vec4(vec3(.022,.014,.038)*g,g);`,
     /* Q0 0 a spark on its way (x along, its head at 1), 1 an ember, 2 a splinter of a bolt, 3 a mote */
