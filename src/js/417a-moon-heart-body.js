@@ -88,6 +88,6 @@ var MOONHEART_BODY = (() => {
     out.heart = W3(Hc); out.r = rs; return out; }
   /* the arms: list of { pts, w, k (its name), e: foam/roused 0..1 } along the fight's own points */
   function arms(list, o, B2) { o = o || {}; const B1 = B2 || ARM; B1.begin(o.mx || 0, o.my || 0); list.forEach((q, i) => { if (!q.pts || q.pts.length < 3 || i >= 16) return; const f = FA[i]; f[0] = q.e || 0; f[1] = (o.bt || 0) + (q.ph || 0); f[2] = o.dark || 0; f[3] = o.beat || 0; f[5] = 1; const g = Math.min(1, V.len(sub(q.pts[q.pts.length - 1], q.pts[0])) / AL * 0.5 + 0.65); L.lay(B1, 'arm', q.pts, AN, AL, u => q.w * g * (1 - 0.0 * u), { k: q.k == null ? i : q.k, r: 1.1, up: q.up, f, ex: CUT }); }); return B1; }
-  return { L, M, P, BD, ARM, pose, arms, swim, BW, H, EPHI, AL, AN };
+  return { L, M, P, BD, ARM, pose, arms, swim, wave, BW, H, EPHI, AL, AN };
 })();
 if (typeof window !== 'undefined') window.MOONHEART_BODY = MOONHEART_BODY;
