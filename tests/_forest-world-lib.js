@@ -21,7 +21,7 @@ async function open(opts) {
   await page.waitForFunction(() => window.__pp, null, { timeout: 60000 }); await page.waitForTimeout(300);
   await page.evaluate(o => { const P = window.__pp; P.quickStart('Bot'); if (o.god !== false) P.st.dun.god = true; P.st.energy = 100; P.st.lv10Eggs = 1; /* (no level-10 gift ceremony over the stage) */ P.st.dlv = o.lvl || 12; P.st.dun.best = Math.max(P.st.dun.best || 0, 10);
     const orig = P.GAMES.dungeon.create;
-    P.GAMES.dungeon.create = api => { const F = api.def, E = window.__AF_ENTER; if (E) { window.__AF_ENTER = null; F.forest = E; F.rift = null; F.fiend = null; F.boss = false; F.band = null; F.events = false; F.biome = 'afshore'; F.liveCap = 0; F.typeShare = null; F.name = 'Ancient Forest'; F.dark = 0; } return orig(api); }; }, opts);
+    P.GAMES.dungeon.create = api => { const F = api.def, E = window.__AF_ENTER; if (E) { window.__AF_ENTER = null; F.forest = E; F.rift = null; F.fiend = null; F.boss = false; F.band = null; F.events = false; F.biome = 'afshore'; F.liveCap = 0; F.typeShare = null; F.name = 'Ancient Forest'; F.dark = 0; } return orig(api); }; }, JSON.parse(JSON.stringify(opts)));
   const shot = async name => { await page.evaluate(() => { const w = document.getElementById('giftWrap'); if (w) w.hidden = true; }); const dir = process.env.SHOTDIR || path.resolve(__dirname, '../shots'); fs.mkdirSync(dir, { recursive: true }); await page.screenshot({ path: path.join(dir, `forest-${name}.png`) }); };
   // enter the forest (at a pad, or the survey tent), into play
   const enter = async at => { await page.evaluate(at => { const P = window.__pp, A = window.__AF; if (P.arc.open) P.closeArcade(true); P.st.energy = 100;
