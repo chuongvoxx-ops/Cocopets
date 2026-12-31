@@ -55,7 +55,7 @@ RiftFiend.define({ id: 'khaal', name: 'Kh\'aal', title: 'The Hull-Eater', color:
     arenaR: AR, firstAct: 'stalk', artY: 0.62, ambient: 'embers',
     artPoses: [{ name: 'stalking the deck', mem: {} }, { name: 'the plate shield raised', mem: { shieldK: 1, plateRise: 1 } }, { name: 'staggered: the brain-lobe bare', mem: { stagK: 1, alt: -0.55 } }, { name: 'wings unfolded', mem: { wingK: 1, flapAmp: 0.4 } }, { name: 'overcharged', mem: { wingK: 1, overT: 5, glowK: 1 } }],
     phaseNames: ['The Breach', 'The Breach', 'The Hull-Eater Takes Wing', 'The Hull-Eater Takes Wing'],
-    paintGround(c, A) { paintFloor(c, A); },
+    paintGround(c, A) { if (typeof YUG_GROUND !== 'undefined' && YUG_GROUND && YUG_GROUND.arena('khaal', c)) return; /* v719 HD (391) */ paintFloor(c, A); },
     sky(c, W, H, t, cam, T, FX) { paintSky(c, W, H, t, cam, T, FX); },
     overlay(c, FX, t, T) { { const o = KG(); if (o && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v472 YB: the rim's crackling, the craters, the guarded arc and its warnings in light first; the 2D overlay leaves those to it: M.ybGL)
     get MODEL() { return KG(); }, preload(P) { const o = KG(); return o ? o.preload(P) : []; },   // (v472 YB)

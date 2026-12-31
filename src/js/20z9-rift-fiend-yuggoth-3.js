@@ -92,7 +92,7 @@ RiftFiend.define({ id: 'nyarzhul', name: 'Nyar\'zhul', title: 'Heart of the Engi
         if (!inPlat(C, cx, cy, 0.2) && !onGantry(C, cx, cy)) set(wx, wy, T_SOLID); } },
     props(C) { return CAPS.map((p, i) => ({ kind: 'cap', i, x: C.x + p[0], y: C.y + p[1] })); },
     drawProp(c, FX, p, X, Y, T, t) { if (p.kind === 'cap') drawCap(c, FX, p, X, Y, T, t); },
-    paintGround(c, A) { paintCore(c, A); },
+    paintGround(c, A) { if (typeof YUG_GROUND !== 'undefined' && YUG_GROUND && YUG_GROUND.arena('nyarzhul', c)) return; /* v719 HD (391) */ paintCore(c, A); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, T); },
     overlay(c, FX, t, T) { { const o = NG(); if (o && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v472 YB: the beat, the nerves, the flood, the lanes, the rings and its warnings in light first; the 2D overlay keeps the rest: M.ybGL)
     get MODEL() { return NG(); }, preload(P) { const o = NG(); return o ? o.preload(P) : []; },   // (v472 YB)

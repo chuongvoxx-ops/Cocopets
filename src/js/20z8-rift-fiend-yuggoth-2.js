@@ -55,7 +55,7 @@ RiftFiend.define({ id: 'ixvorra', name: 'Ix-Vorra', title: 'The Living Conductor
     props: C => PA.map((a, i) => ({ kind: 'pylon', i, x: pylonAt(C, i)[0], y: pylonAt(C, i)[1] })),
     // (the pylons' masts are solid steel)
     carve(set, C) { for (let i = 0; i < 4; i++) { const p = pylonAt(C, i); for (let y = Math.floor(p[1]) - 2; y <= Math.floor(p[1]) + 2; y++) for (let x = Math.floor(p[0]) - 2; x <= Math.floor(p[0]) + 2; x++) if (Math.hypot(x + 0.5 - p[0], y + 0.5 - p[1]) < 0.95) set(x, y, T_SOLID); } },
-    paintGround(c, A) { paintHall(c, A); },
+    paintGround(c, A) { if (typeof YUG_GROUND !== 'undefined' && YUG_GROUND && YUG_GROUND.arena('ixvorra', c)) return; /* v719 HD (391) */ paintHall(c, A); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, t, cam, T); },
     /* ---- the fight ---- */
     init(FX) { const M = FX.mem, m = FX.m, C = FX.C; m.act = 'enter'; m.x = C.x; m.y = C.y - 3.5; m.noTouch = true; if (IG()) IG().init(FX);   // (v472 YB: its warnings marked for light)

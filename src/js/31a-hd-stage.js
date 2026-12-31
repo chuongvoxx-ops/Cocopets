@@ -131,3 +131,12 @@ if (typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.aurora) {
     ranges: c => ['core', 'aurworld', 'aurprops', 'aurmech', 'aurmons'].concat(c.stage === 2 || c.stage === 5 ? 'aurboss1' : c.stage === 8 ? 'aurboss2' : [], typeof AUR_GUARDS !== 'undefined' && AUR_GUARDS ? AUR_GUARDS.ranges(c.stage) : []),
     light: (X, self) => { const S = (self && self.S) || {}, b = S.biome || X.F.biome; return b === 'whiteout' ? 'aursummit' : b === 'observatory' ? 'aurobs' : 'aurglacier'; } });
 }
+/* v719 HD: Rift 6, the Yuggoth Engine: a cold key on the torn hull with the void's violet in every rim; the vaults' white lamps, teal from the coolant below; the core's warm key, red where light goes through flesh, amber rims. Its parts are the files 39*: */
+HD.light('yugwreck', { l: [-0.60, -0.14, 0.79], key: [1.30, 1.34, 1.56], sky: [0.30, 0.26, 0.52], gnd: [0.26, 0.12, 0.34], rim: [0.98, 0.52, 1.42], shade: [0.10, 0.06, 0.22], ink: [0.04, 0.02, 0.09] });
+HD.light('yugcool', { l: [-0.58, -0.14, 0.80], key: [1.32, 1.52, 1.52], sky: [0.26, 0.42, 0.50], gnd: [0.08, 0.36, 0.34], rim: [0.42, 1.24, 1.12], shade: [0.04, 0.13, 0.17], ink: [0.02, 0.05, 0.07] });
+HD.light('yugheart', { l: [-0.60, -0.14, 0.79], key: [1.56, 1.24, 1.12], sky: [0.40, 0.24, 0.42], gnd: [0.44, 0.14, 0.16], rim: [1.38, 0.74, 0.46], shade: [0.20, 0.06, 0.16], ink: [0.08, 0.02, 0.06] });
+if (typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.yuggoth) {
+  HD.rift('yuggoth', { cap: 24e6, /* stages 0, 3, 7 the dungeons (a guard each), 1 the Conductor Hunt, 4 the Spinning Coil, 6 the Meltdown Run, 2 Kh'aal and 5 Ix-Vorra (yugboss1), 8 Nyar'zhul (yugboss2) */
+    ranges: c => ['core', 'yugworld', 'yugprops', 'yugmech', 'yugmons'].concat(c.stage === 2 || c.stage === 5 ? 'yugboss1' : c.stage === 8 ? 'yugboss2' : [], typeof YUG_GUARDS !== 'undefined' && YUG_GUARDS ? YUG_GUARDS.ranges(c.stage) : []),
+    light: (X, self) => { const S = (self && self.S) || {}, b = S.biome || X.F.biome; return b === 'engineheart' ? 'yugheart' : b === 'coolant' ? 'yugcool' : 'yugwreck'; } });
+}

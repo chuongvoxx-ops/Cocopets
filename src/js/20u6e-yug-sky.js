@@ -584,7 +584,7 @@ var YUG_SKY = (() => {
   function release() { const n = CACHE.size; CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); CACHE.clear(); STATS.released += n; SKYB.length = 0; }
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__ysky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; } }; for (const k in od) f[k] = od[k]; f.__ysky = 1; DunWorld.dropProps = f; } catch (e) {} }
   hookRelease();
-  function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1) * DRAWK.world, T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
+  function warm(P) { if (typeof YUG_VOID !== 'undefined' && YUG_VOID && YUG_VOID.on()) return [];   /* v719 HD: (392 paints its own) */ if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1) * DRAWK.world, T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     job(() => rangeStrip(land, 'range2', sP(T * k))); job(() => rangeStrip(land, 'range', sP(T * k))); job(() => (L.depth === 'void' ? seaStrip(land, sP(T * k)) : depthTile(land, sP(T * k)))); if (L.stars) job(() => starTile(Math.min(2, k)));
     for (const layer of ['deep', 'far', 'near']) job(() => farTile(land, layer, Math.min(layer === 'deep' ? 12 : layer === 'far' ? 18 : 24, pP(Math.min(T * FAR[layer].z, (P.H || 1e9) / FAR[layer].cap) * k))));   /* v539 YB: and the deep field */   /* v537 YS */
     if (P.F.fiend) return jobs;
@@ -601,7 +601,7 @@ var YUG_SKY = (() => {
      light, so it carries the land's detail and light at the lands' grain without changing what it shows */
   const LN = { khaal: 'wreck', ixvorra: 'cool', nyarzhul: 'heart' }, SHAPE = { khaal: R => [R + 0.05, R + 0.05], ixvorra: R => [R + 0.05, R + 0.05], nyarzhul: () => [17, 12] };
   function wrapGround(id) { try { const D = typeof FIEND_DEFS !== 'undefined' && FIEND_DEFS[id]; if (!D || D.__yskyg || typeof D.paintGround !== 'function') return; D.__yskyg = 1; const og = D.paintGround;
-      D.paintGround = function (c, A2) { const r = og.apply(this, arguments); if (off() || !(HAS_W && window.YUG_PROPS && window.BELPROPS)) return r;
+      D.paintGround = function (c, A2) { const r = og.apply(this, arguments); if (typeof YUG_GROUND !== 'undefined' && YUG_GROUND && YUG_GROUND.on() || /* v719 HD: (391's floor: nothing is laid over it) */ off() || !(HAS_W && window.YUG_PROPS && window.BELPROPS)) return r;
         try { const m = c.getTransform(), P = Math.max(8, Math.min(72, Math.round(Math.hypot(m.a, m.b)))), t = window.YUG_PROPS.tex('floor:' + LN[id], P); if (!t) return r; const [RX, RY] = SHAPE[id](A2.R);
           const pat = c.createPattern(t.cv, 'repeat'); if (!pat) return r; try { pat.setTransform(new DOMMatrix([1 / t.P, 0, 0, 1 / t.P, 0, 0])); } catch (e) { return r; }
           c.save(); c.beginPath(); c.ellipse(0, 0, RX, RY, 0, 0, TAU); c.clip(); c.fillStyle = pat; c.globalCompositeOperation = 'overlay'; c.globalAlpha = id === 'ixvorra' ? 0.55 : 0.75; c.fillRect(-RX - 1, -RY - 1, RX * 2 + 2, RY * 2 + 2);

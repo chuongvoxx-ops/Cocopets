@@ -509,11 +509,11 @@ var YUG_PROPS = (() => {
     c.drawImage(t.cv, md(x, WN) * P, md(y, WN) * P, P, P, X, Y, T + 0.5, T + 0.5);
     if (!isWall(x, y - 1)) { c.fillStyle = bio === 'coolant' ? 'rgba(184,255,242,.22)' : bio === 'engineheart' ? 'rgba(255,190,220,.18)' : 'rgba(232,184,255,.2)'; c.fillRect(X, Y, T + 0.5, Math.max(1, T * 0.05)); }
     if (!isWall(x - 1, y)) { c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(X, Y, Math.max(1, T * 0.05), T); } if (!isWall(x + 1, y)) { c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(X + T * 0.94, Y, T * 0.06, T); } }; }
-  function landCliff(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T, lw, B, isGap) { const t = tex('cliff:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landCliff(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T, lw, B, isGap) { if (typeof YUG_VOID !== 'undefined' && YUG_VOID && YUG_VOID.on()) return;   /* v719 HD: (392: what hangs under the islands is modelled, in the far view) */ const t = tex('cliff:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const rr = B && B.out ? T * 0.38 : 0, l = isGap && isGap(x - 1, y) ? rr : 0, r = isGap && isGap(x + 1, y) ? rr : 0, sx = md(x, WN) * P, k = P / T;
     c.save(); if (l || r) { c.beginPath(); c.moveTo(X + l, Y - 1); c.lineTo(X + T - r, Y - 1); c.lineTo(X + T - r * 0.6, Y + T * 1.3); c.lineTo(X + l * 0.6, Y + T * 1.3); c.closePath(); c.clip(); }
     c.drawImage(t.cv, sx, 0, P, t.cv.height, X, Y - T * 0.02, T, t.cv.height / k); c.restore(); }; }
-  function landBridge(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T, isGap, tt) { const t = tex('bridge:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landBridge(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T, isGap, tt) { if (typeof YUG_VOID !== 'undefined' && YUG_VOID && YUG_VOID.on() && YUG_VOID.owns(x, y)) return;   /* v719 HD: (392: the bridges are models, laid whole) */ const t = tex('bridge:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const gNS = isGap(x, y - 1) || isGap(x, y + 1), gWE = isGap(x - 1, y) || isGap(x + 1, y), TB = typeof T_BRIDGE !== 'undefined' ? T_BRIDGE : -1;
     const run = (dx, dy) => { let n = 0; for (const s of [-1, 1]) for (let k = 1; k <= 6 && tt(x + dx * k * s, y + dy * k * s) === TB; k++) n++; return n; };
     const horiz = gNS && !gWE ? true : gWE && !gNS ? false : run(1, 0) >= run(0, 1);
@@ -522,7 +522,7 @@ var YUG_PROPS = (() => {
     const rail = (open, y0, y1) => { if (!open) return; const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(150,160,184,.85)'); g.addColorStop(0.3, 'rgba(40,46,62,.9)'); g.addColorStop(1, 'rgba(20,22,30,0)'); c.fillStyle = g; c.fillRect(0, Math.min(y0, y1), T + 0.02, Math.abs(y1 - y0)); };
     if (horiz) { rail(isGap(x, y - 1), 0, T * 0.14); rail(isGap(x, y + 1), T, T * 0.86); } else { rail(isGap(x - 1, y), 0, T * 0.14); rail(isGap(x + 1, y), T, T * 0.86); }
     c.restore(); }; }
-  function landBridgeEdge(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T) { const t = tex('bunder:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landBridgeEdge(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T) { if (typeof YUG_VOID !== 'undefined' && YUG_VOID && YUG_VOID.on()) return;   /* v719 HD */ const t = tex('bunder:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     c.drawImage(t.cv, md(x, 2) * P, 0, P, t.cv.height, X, Y - T * 0.02, T + 0.02, t.cv.height * T / P); }; }
 
   /* ======================= the props in their lands: installed ======================= */
@@ -565,8 +565,8 @@ var YUG_PROPS = (() => {
   const PIECES_OF = [];   // [stage name pattern, [[name, v], ...]] (20u6d2 adds the trials' pieces)
   function warm(P) { if (!BP() || !P || !(P.T > 0)) return []; const S2 = P.S || {}, F = P.F || {}; if (!LN_OF[F.biome]) return [];
     const k = (P.k || 1) * DRAWK.world /* v680 */, PB = Math.min(CAP, Math.round(P.T * k)), PT = Math.min(TCAP, Math.round(P.T * k)); BASE = PB; TBASE = PT; const L = LN_OF[F.biome], jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
-    if (S2.kind === 'boss' || F.fiend) { for (const j of texJobs('floor:' + L, Math.min(72, PT))) jobs.push(j); const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n) || re.test(F.fiend && F.fiend.id || '')) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L)); return jobs; }
-    for (const n of ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n + ':' + L, PT)) jobs.push(j);
+    if (S2.kind === 'boss' || F.fiend) { if (!(typeof YUG_GROUND !== 'undefined' && YUG_GROUND && YUG_GROUND.on())) for (const j of texJobs('floor:' + L, Math.min(72, PT))) jobs.push(j); const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n) || re.test(F.fiend && F.fiend.id || '')) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L)); return jobs; }
+    for (const n of [...(typeof YUG_GROUND !== 'undefined' && YUG_GROUND && YUG_GROUND.on() ? [] : ['floor', 'bank', 'roof']), ...(typeof YUG_VOID !== 'undefined' && YUG_VOID && YUG_VOID.on() ? [] : ['cliff', 'bridge', 'bunder'])]) /* v719 HD: (391 paints the ground, 392 undersides and bridges: the old pictures are not made) */ for (const j of texJobs(n + ':' + L, PT)) jobs.push(j);
     const B = typeof BIOMES !== 'undefined' && BIOMES[F.biome]; if (B && B.props) for (const kd of new Set(B.props)) if (DEF[kd]) for (let v = 0; v < 2; v++) job(() => sprite(kd, v, PB, true, L));
     if (L === 'cool') job(() => sprite('yugvent', 0, PB, true, L));
     const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n)) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L));
