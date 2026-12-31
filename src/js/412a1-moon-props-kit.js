@@ -14,7 +14,7 @@ var MOONP_KIT = (() => {
 #define vn yvn
 float pit(vec2 p){vec3 c=cel(p);float r=.10+.34*(c.z-.58)/.42,d=c.x/r;return c.z<.58?0.:(-(1.-sm(.0,1.,d))*.9+.34*exp(-pow((d-1.10)/.22,2.)));}
 float pits(vec3 p,vec3 n){vec3 w=abs(n);w=w*w;w/=w.x+w.y+w.z;return pit(p.xy)*w.z+pit(p.xz+7.)*w.y+pit(p.yz+3.)*w.x;}
-void shine(inout S s,float k){vec3 r=reflect(-s.v,s.n);float g=1.-s.ro,L=s.f0.y,h=L<.5?sm(.88,.97,r.x*-.72+r.z*.62)*1.5+sm(-.1,.2,r.z)*.10:L<1.5?sm(-.3,.9,r.z)*.22+sm(.82,.97,sin(r.x*5.2+r.z*3.1+.4))*.7:sm(-.2,.8,r.z)*.38+sm(.80,.97,sin(r.x*4.4+r.z*3.6+1.1))*.75;s.em+=s.a*h*g*k*(L<.5?vec3(1.):L<1.5?vec3(.78,1.05,1.15):vec3(1.12,.98,.92));}
+void shine(inout S s,float k){vec3 r=reflect(-s.v,s.n);float g=1.-s.ro,L=s.f0.y,h=L<.5?sm(.88,.97,r.x*-.72+r.z*.62)*1.5+sm(-.1,.2,r.z)*.10:L<1.5?sm(-.3,.9,r.z)*.22+sm(.82,.97,sin(r.x*5.2+r.z*3.1+.4))*.7:sm(-.2,.8,r.z)*.38+sm(.45,1.,sin(r.x*4.4+r.z*3.6+1.1))*.72;s.em+=s.a*h*g*k*(L<.5?vec3(1.):L<1.5?vec3(.78,1.05,1.15):vec3(1.12,.98,.92));}
 vec4 bloom(vec2 p,float n){float a=atan(p.x,p.y),r=length(p),k=r/(.66+.34*abs(cos(a*n*.5)));float f=sm(1.,.86,k),c=sm(.30,.22,r),v=sm(.05,.0,abs(fract(a*n/6.2832)-.5)*r*.7)*step(.3,r);return vec4(f,c,v,r);}
 `;
   A.dress('moonprops', { n: 1, size: 512, tex: TEX, lib: LIB });
