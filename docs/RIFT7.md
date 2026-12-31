@@ -9,7 +9,7 @@ Lands: `libcat` sec 0 stages 0-2 the Catalogue of Truth (warm parchment, burgund
 | Doors, trials, rides, seal | 404* | libmech 5840-5879 |
 | Brood (worm, stalker, folio, seraphling, haloguard, ophan) | 405* | libmons 5880-5919 |
 | Boss 1 Syllax | 406* | libboss1 5920-5954 |
-| Boss 2 Vellum | 407* | libboss2 5955-5989 |
+| Boss 2 Vellum | 407* (body 407a, play 407b; his skins 4070) | libboss2 5955-5978, free to 5984 (5985-5989 are the floor) |
 | Boss 3 Nhalex | 408* | libboss3 5990-6029 |
 | Guards (3 new mini bosses) | 409* | libguard1..3 6030-6119, thirty each |
 Forbidden shapes: smooth, round-ended pillars, pink fleshy tubes. Budget 150 MB a stage at DPR 3, 2 waits for the GPU a frame aimed, 4 at the worst (`tests/_v651-stack.js`). `pre: 1` in AF_ART.live for bodies of many parts.
