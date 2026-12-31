@@ -567,7 +567,7 @@ var YUG_PROPS = (() => {
     const k = (P.k || 1) * DRAWK.world /* v680 */, PB = Math.min(CAP, Math.round(P.T * k)), PT = Math.min(TCAP, Math.round(P.T * k)); BASE = PB; TBASE = PT; const L = LN_OF[F.biome], jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     if (S2.kind === 'boss' || F.fiend) { if (!(typeof YUG_GROUND !== 'undefined' && YUG_GROUND && YUG_GROUND.on())) for (const j of texJobs('floor:' + L, Math.min(72, PT))) jobs.push(j); const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n) || re.test(F.fiend && F.fiend.id || '')) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L)); return jobs; }
     for (const n of [...(typeof YUG_GROUND !== 'undefined' && YUG_GROUND && YUG_GROUND.on() ? [] : ['floor', 'bank', 'roof']), ...(typeof YUG_VOID !== 'undefined' && YUG_VOID && YUG_VOID.on() ? [] : ['cliff', 'bridge', 'bunder'])]) /* v719 HD: (391 paints the ground, 392 undersides and bridges: the old pictures are not made) */ for (const j of texJobs(n + ':' + L, PT)) jobs.push(j);
-    const B = typeof BIOMES !== 'undefined' && BIOMES[F.biome]; if (B && B.props) for (const kd of new Set(B.props)) if (DEF[kd]) for (let v = 0; v < 2; v++) job(() => sprite(kd, v, PB, true, L));
+    const B = typeof BIOMES !== 'undefined' && BIOMES[F.biome]; if (B && B.props && !(HAS_W && window.YUG_PROPS_HD && YUG_PROPS_HD.on()) /* v719 HD: (393a4 has its own of all of them) */) for (const kd of new Set(B.props)) if (DEF[kd]) for (let v = 0; v < 2; v++) job(() => sprite(kd, v, PB, true, L));
     if (L === 'cool') job(() => sprite('yugvent', 0, PB, true, L));
     const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n)) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L));
     return jobs; }
@@ -592,7 +592,7 @@ var YUG_PROPS = (() => {
     vertebra: { col: '#FFB2DC', dust: '#14141C', n: [['shard', '#1E1E28', 14], ['shard', '#7A3A6E', 6], ['smoke', 'rgba(40,20,36,', 5]] } };
   const HPK = {}; for (const k of KINDS) HPK[k] = DEF[k].hp;
   const BURSTS = [], BOLTS = [];
-  function yugBreak(X, p) { const D = DEBRIS[p.kind]; if (!D || !X || !X.part) return; STATS.breaks++; const lf = lowFx(), k = lf ? 0.5 : 1, R = Math.random, h = Math.max(0.6, -(DEF[p.kind].box(0)[1]) * 0.45);
+  function yugBreak(X, p) { const D = DEBRIS[p.kind]; if (!D || !X || !X.part) return; if (HAS_W && window.YUG_PROPS_HD && YUG_PROPS_HD.broke(X, p)) { STATS.breaks++; return; } /* v719 HD: (393a4) */ STATS.breaks++; const lf = lowFx(), k = lf ? 0.5 : 1, R = Math.random, h = Math.max(0.6, -(DEF[p.kind].box(0)[1]) * 0.45);
     for (const [kind, col, n] of D.n) for (let i = 0; i < Math.round(n * k); i++) { const a = R() * TAU, v = 1.5 + R() * 3.5, x = p.x + (R() - 0.5) * 0.8, y = p.y - 0.2 - R() * h;
       if (kind === 'smoke') X.part({ kind: 'smoke', x, y: p.y - 0.3, vx: (R() - 0.5) * 0.8, vy: -0.4 - R() * 0.4, life: 1.1, max: 1.1, size: 0.5 + R() * 0.35, color: col });
       else if (kind === 'spore') X.part({ kind: 'glow', x, y, vx: Math.cos(a) * v * 0.3, vy: -0.6 - R() * 0.8, drag: 1, life: 1.2, max: 1.2, size: 0.1 + R() * 0.08, color: col });
@@ -623,7 +623,7 @@ var YUG_PROPS = (() => {
 
   /* ======================= the light (GPU): props' glows, the trials' queued light, motes ======================= */
   // where each prop's live lights are (tiles from its feet; v 0..1, mirrored for 2..3): [dx, dy, r, colour, kind]
-  function glowsOf(kind, v, L) { const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [], nc = NEONC[L] || NEONC.wreck;
+  function glowsOf(kind, v, L) { const h1 = HAS_W && window.YUG_PROPS_HD && YUG_PROPS_HD.lights(kind); if (h1) return h1; /* v719 HD: (the new models carry their own light) */ const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [], nc = NEONC[L] || NEONC.wreck;
     if (kind === 'metalspike') { const tips = DEF.metalspike.tips[vv + '|' + L] || []; for (const [x, y] of tips) out.push([x * m, y, 0.12, nc[vv], 'tip']); out.push([0, -1.6, 1.2, nc[vv], 'crys']); }
     else if (kind === 'neonpost') { const H = 3.4 + vv * 0.4; out.push([0, -0.32 - H * 0.5, H * 0.5, nc[vv], 'tube']); }
     else if (kind === 'pylon') { const H = 3.1 + vv * 0.3; out.push([0, -0.6 - H, 0.24, L === 'heart' ? AMBER : L === 'cool' ? TEAL : VIOLET, 'cap']); }
@@ -651,7 +651,7 @@ var YUG_PROPS = (() => {
     const onScreen = () => { const T = X.Tz(), W = X.W(), Hh = X.H(); for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y); if (Xs > -T * 4 && Xs < W + T * 4 && Ys > -T * 3 && Ys < Hh + T * 6) return true; } return false; };
     return { X, L,
       update(dt) { t += dt; burstsTick(dt); if (!glows) { collect(); toughen(X.props); } if (QL.length > 400) QL.length = 0; if (QO.length > 400) QO.length = 0;
-        const me = X.me, want = fiend ? 0 : LF() ? 4 : 12;
+        const me = X.me, want = fiend || (HAS_W && window.YUG_PROPS_HD && YUG_PROPS_HD.on()) /* v719 HD: (the air's motes are the sky's, 392) */ ? 0 : LF() ? 4 : 12;
         if (motes.length < want && Math.random() < dt * 6) { const W = X.W() / X.Tz(), Hh = X.H() / X.Tz(); motes.push({ x: me.x + (Math.random() - 0.5) * W * 1.1, y: me.y + (Math.random() - 0.4) * Hh * 0.8, vx: (Math.random() - 0.5) * 0.3, vy: -0.25 - Math.random() * 0.35, t: 0, life: 3 + Math.random() * 4, s: 0.5 + Math.random() * 0.8, ph: Math.random() * 6, col: MCOL[Math.floor(Math.random() * MCOL.length)] }); }
         for (const e of motes) { e.t += dt; e.x += (e.vx + Math.sin(e.t * 1.3 + e.ph) * 0.15) * dt; e.y += (e.vy + Math.cos(e.t * 0.9 + e.ph) * 0.06) * dt; } for (let i = motes.length - 1; i >= 0; i--) if (motes[i].t > motes[i].life) motes.splice(i, 1);
         // the pylons' caps crackle: a short arc now and then off one on the screen
@@ -661,7 +661,10 @@ var YUG_PROPS = (() => {
         if (glows) for (const q of glows) { const p = q.p; if (p.broken || q.kind === 'tip' || q.kind.startsWith('node')) continue; const Xs = X.sx(p.x), Ys = X.sy(p.y); if (Xs < -T * 4 || Xs > W + T * 4 || Ys < -T * 3 || Ys > Hh + T * 3) continue; if (lf && q.kind !== 'crys' && q.kind !== 'tube') continue;
           const pool = q.kind === 'pool' ? 1.6 : q.kind === 'crys' || q.kind === 'tube' ? 1.5 : q.kind === 'tank' ? 1.4 : 1.0; G.Q.glow(Xs + q.dx * T * (q.kind === 'pool' ? 1 : 0.3), Ys - T * 0.05 + (q.kind === 'pool' ? q.dy * T : 0), T * pool, q.col, 0.13 + 0.04 * Math.sin(t * 1.1 + q.ph), 0.42); }
         qFlush(G.Q, QL); gpuEnd(c, G); },
-      drawOver(c) { if (!QO.length && !(glows && glows.length) && !BURSTS.length && !BOLTS.length && !motes.length) return; const G = gpu(c); if (!G) { QO.length = 0; return; } const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
+      drawOver(c) { const HP = HAS_W && window.YUG_PROPS_HD && YUG_PROPS_HD.on() ? YUG_PROPS_HD : null;   /* v719 HD: bolts and flashes are sprites (393a4): the GPU pass only for what a trial has queued */
+        if (HP) { const T = X.Tz(), W = X.W(), Hh = X.H(); for (const b of BOLTS) { if (b.X !== X) continue; const ax = X.sx(b.ax), ay = X.sy(b.ay) - b.ah * T, bx = X.sx(b.bx), by = X.sy(b.by) - b.bh * T; if (Math.max(ax, bx) < 0 || Math.min(ax, bx) > W || Math.max(ay, by) < 0 || Math.min(ay, by) > Hh) continue; const u = b.t / b.life, k = 1 - u * u; HP.arc(c, ax, ay, bx, by, T * 0.11 * (b.w || 0.6) * 1.6, k, b.sd + Math.floor(b.t * 22) * 1.7, b.col === AMBER || b.col === TEAL ? 1 : 0); HP.glow(c, bx, by, T * 0.9, b.col || VIOLET, 0.45 * k); }
+          for (const b of BURSTS) { if (b.X !== X || b.t > 0.4) continue; const u = b.t / 0.4; HP.glow(c, X.sx(b.x), X.sy(b.y) - b.h * 0.5 * T, T * (1.2 + 1.6 * u), b.col || VIOLET, 0.75 * (1 - u)); } if (!QO.length) return; }
+        if (!QO.length && !(glows && glows.length) && !BURSTS.length && !BOLTS.length && !motes.length) return; const G = gpu(c); if (!G) { QO.length = 0; return; } const T = X.Tz(), W = X.W(), Hh = X.H(), lf = LF();
         if (glows) for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y) + q.dy * T; if (Xs < -T * 3 || Xs > W + T * 3 || Ys < -T * 5 || Ys > Hh + T * 3) continue;
           const k = 0.75 + 0.25 * Math.sin(t * 1.6 + q.ph);
           if (q.kind === 'tip') { if (lf) continue; const tw = Math.max(0, Math.sin(t * 1.9 + q.ph * 3 + q.dx * 5)); G.Q.glow(Xs, Ys, q.r * T * 2.2, q.col, 0.25 + 0.2 * tw); if (tw > 0.85) G.Q.star(Xs, Ys, q.r * T * 2.8 * (tw - 0.6), (tw - 0.85) * 4, '#FFFFFF'); continue; }
@@ -689,7 +692,7 @@ var YUG_PROPS = (() => {
   const LIVEBIO = () => LIVE && LIVE.X && LIVE.X.F && BIO_L[LIVE.X.F.biome] ? LIVE.X.F.biome : null;
   // 20b drawHazard: a steam vent in a Yuggoth land is the painted grate; its live light (wisps idle, kindling as it warns, a plume
   // as it blows) queued for this stage's pass. true when drawn (20b then skips its old ellipses)
-  function hazard(c, h, Xs, Ys, T, gt) { if (off() || !h || h.kind !== 'steamvent' || !LIVEBIO()) return false; if (!piece(c, 'yugvent', 0, Xs, Ys, T)) return false; STATS.hazards++;
+  function hazard(c, h, Xs, Ys, T, gt) { if (HAS_W && window.YUG_TRAPS_HD && h && LIVEBIO() && YUG_TRAPS_HD.vent(c, h, Xs, Ys, T, gt)) { STATS.hazards++; return true; } /* v719 HD: (393b) */ if (off() || !h || h.kind !== 'steamvent' || !LIVEBIO()) return false; if (!piece(c, 'yugvent', 0, Xs, Ys, T)) return false; STATS.hazards++;
     if (gpuOK()) { const warn = h.st === 'warn', pop = h.pop > 0 ? Math.min(1, h.pop / 0.45) : 0, sd = h.ph || 0;
       ql('glow', Xs, Ys, T * (warn ? 0.9 : 0.6), TEAL, warn ? 0.3 + 0.15 * Math.sin(gt * 9) : 0.12, 0.5);
       qo('quad', 573, Xs, Ys - T * (0.7 + pop * 0.6), T * (0.55 + pop * 0.4), 0, 0, T * (0.8 + pop * 0.7), '#DFF6F2', warn ? 0.7 : 0.45 + pop * 0.5, sd, warn ? 0.55 : 0.3 + pop * 0.7, warn ? 0.8 : 0.3);
@@ -700,13 +703,13 @@ var YUG_PROPS = (() => {
   function tellFor(h) { if (off() || !h || !LIVEBIO() || !gpuOK()) return undefined; if (h.kind === 'steamvent') return () => { if (!gpuOK()) return false; STATS.tells++; return true; }; return undefined; }
   // a laser's warning (20b: its line, then the beam): a glow along the line, kindling from its ends as the strike nears, two
   // emitters of light at its ends (no dashed box)
-  function lineTell(x, y, a, len, w, life) { if (off() || !LIVEBIO() || !gpuOK()) return undefined; const t0 = now(), X = LIVE.X;
+  function lineTell(x, y, a, len, w, life) { const hb = HAS_W && window.YUG_TRAPS_HD && LIVEBIO() && YUG_TRAPS_HD.beam(x, y, a, len, w, life); if (hb) { STATS.tells++; return hb; } /* v719 HD: (393b) */ if (off() || !LIVEBIO() || !gpuOK()) return undefined; const t0 = now(), X = LIVE.X;
     return () => { if (!gpuOK() || !LIVE || LIVE.X !== X) return false; const u = clamp((now() - t0) / 1000 / (life || 1), 0, 1), T = X.Tz(), ax = X.sx(x), ay = X.sy(y), bx = X.sx(x + Math.cos(a) * len), by = X.sy(y + Math.sin(a) * len), col = LIVEBIO() === 'engineheart' ? PINK : VIOLET;
       ql('rbeam', ax, ay, bx, by, T * w * (0.6 + 0.6 * u), col, 0.18 + 0.4 * u, 1, 1); ql('beam', ax, ay, bx, by, T * 0.08, '#FFFFFF', 0.15 + 0.35 * u * u);
       for (const [px, py] of [[ax, ay], [bx, by]]) { qo('glow', px, py - T * 0.4, T * (0.45 + 0.3 * u), col, 0.5 + 0.3 * Math.sin(now() / 40)); qo('glow', px, py - T * 0.4, T * 0.12, '#FFFFFF', 0.7); }
       STATS.tells++; return true; }; }
   // the steam a vent leaves (20b's poison zone of colour #E8F0F8, in a Yuggoth land): GPU steam instead of its outlined ellipse
-  function steamZone(c, z, Xs, Ys, T) { if (off() || !LIVEBIO() || !gpuOK()) return false; const k = Math.min(1, z.life / 0.6, (z.max - z.life) / 0.25 + 0.2), R = z.r * T;
+  function steamZone(c, z, Xs, Ys, T) { if (HAS_W && window.YUG_TRAPS_HD && LIVEBIO() && YUG_TRAPS_HD.steamZone(c, z, Xs, Ys, T)) return true; /* v719 HD: (393b) */ if (off() || !LIVEBIO() || !gpuOK()) return false; const k = Math.min(1, z.life / 0.6, (z.max - z.life) / 0.25 + 0.2), R = z.r * T;
     ql('glow', Xs, Ys, R * 1.2, '#CFEFEA', 0.22 * k, 0.6); qo('quad', 573, Xs, Ys - R * 0.9, R * 1.1, 0, 0, R * 1.3, '#E8FFFA', 0.6 * k, (z.sd = z.sd || Math.random() * 40), 0.95, 0.5); return true; }
 
   /* ======================= the doors (the Drowned Belfry's, themed for the Engine) ======================= */
