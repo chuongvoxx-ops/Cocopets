@@ -6,6 +6,12 @@ var YUGP_KIT = (() => {
   if (typeof AF_ART === 'undefined') return null;
   const A = AF_ART, PI = Math.PI, TAU = PI * 2, { cl, lerp, sst, rnd, hsh } = A, M = { STEEL: 5080, PLATE: 5081, DARK: 5082, CHROME: 5083, COPPER: 5084, RUBBER: 5085, GLOW: 5086, COOL: 5087, GLASS: 5088, FLESH: 5089, XENO: 5090, CAP: 5091, STALK: 5092, HAZ: 5093, TORN: 5094, EARTH: 5095, LIE: 5096 };
   /* what is polished shows long lamps and a dark floor */ const SKY = `{vec3 r=reflect(-s.v,s.n);float g_=1.-s.ro,k_=sm(-.25,.85,r.z)*.30+sm(.80,.96,sin(r.x*4.6+r.z*3.4+.7))*.85*g_+.35*sm(.5,.95,r.x*-.7+r.z*.4);s.em+=s.a*k_*s.me*g_*1.35;}`;
+  /* v719: the noise of this whole range comes from one ready picture (r: four octaves, 8 units wide; g: one, 64 wide) in place of being worked out at every pixel: the bosses fill the screen */
+  A.dress('yugprops', { n: 1, size: 512, tex: `float tvn(vec2 p,float w){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(mod(i,w)+w),h21(mod(i+vec2(1,0),w)+w),f.x),mix(h21(mod(i+vec2(0,1),w)+w),h21(mod(i+vec2(1,1),w)+w),f.x),f.y);} vec4 sheet(int l,vec2 u){float a=.5,r=0.,w=8.;for(int i=0;i<4;i++){r+=a*tvn(u*w,w);w*=2.;a*=.5;}return vec4(r*1.0667,tvn(u*64.,64.),0.,1.);}`,
+    lib: `float yfb(vec2 p){return texture(uTx,vec3(p*.125,0.)).r;} float yfb(vec3 p){return clamp((texture(uTx,vec3(p.xy*.125,0.)).r+texture(uTx,vec3(p.yz*.125+.37,0.)).r+texture(uTx,vec3(p.zx*.125+.71,0.)).r-1.5)*.48+.5,0.,1.);} float yvn(vec2 p){return texture(uTx,vec3(p/64.,0.)).g;} float yvn(vec3 p){return vn(p);}
+#define fb yfb
+#define vn yvn
+` });
   const mat = (id, n, g) => A.mat(id, { n, g: g + (/plate:|plate with|black alloy|steel that|copper wire|bone that|sheet that/.test(n) ? SKY : '') });
   const RUST = `float rn_=fb(p*3.7+s.f0.z*3.+9.),ru=sm(.55,.74,rn_+.10*(vn(p*17.)-.5)-.05*step(1.5,s.f0.y));c=mix(c,mix(vec3(.050,.018,.012),vec3(.30,.105,.035),sat(rn_*1.5-.3)),ru*.72);s.me*=1.-ru;s.ro=mix(s.ro,.85,ru);`;
   mat(M.STEEL, 'plate: painted, brushed, worn bright at its edges', `vec3 p=s.p;float b=fb(p*2.3+s.f0.z),br=vn(vec3(p.x*3.,p.y*3.,p.z*31.)),g=vn(p*41.);vec3 c=s.a*(.62+.62*b+.14*(br-.5)+.10*(g-.5));float w=sm(.55,.95,s.x.x+.3*(b-.5));s.me=.76;s.ro=mix(.34,.60,b);${RUST}c=mix(c,vec3(.58,.62,.70),w*.45);float so=sm(.55,.80,fb(p*1.3+3.));c*=1.-.35*so;s.a=c;s.n=bmp(s,b*.010+br*.002);s.oc=.80+.20*b;s.ri=1.1;`);
