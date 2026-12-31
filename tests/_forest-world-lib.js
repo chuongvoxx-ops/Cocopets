@@ -37,4 +37,6 @@ async function open(opts) {
 }
 // a ground route between two pads as the list of oriented centre-lines: [{ ref, rev }]
 function routeRefs(a, b) { const r = AF.route(a.ix, b.ix); if (!r) return null; return r.edges.map((e, i) => ({ ref: e.ref, rev: e.a !== r.nodes[i], len: e.len, kind: e.kind })); }
-module.exports = { open, AF, routeRefs };
+/* the forest's ground packs (assets/forest), which a page opened from a file may not fetch: open({ route: packs.route, inject: packs.inject + ... }) */
+const packs = { inject: 'window.__FOREST_DIR = "http://forest.test/"; ', route: page => page.route('http://forest.test/**', r => { const f = path.join(ROOT, 'assets/forest', path.basename(decodeURIComponent(new URL(r.request().url()).pathname))), h = { 'access-control-allow-origin': '*' }; return fs.existsSync(f) ? r.fulfill({ status: 200, headers: Object.assign({ 'content-type': f.endsWith('.json') ? 'application/json' : 'application/octet-stream' }, h), body: fs.readFileSync(f) }) : r.fulfill({ status: 404, headers: h, body: '' }); }) };
+module.exports = { open, AF, routeRefs, packs };

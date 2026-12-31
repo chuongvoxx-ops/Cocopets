@@ -45,7 +45,7 @@ const AF_CHEST = (() => {
     function away(P, r) { if (r.pack) { r.pack.clear(true); r.pack = null; r.due = null; r.ready = false; } }
     return {
       slow() { near.length = 0; for (const P of AF_TRIALS.of('chest')) { const d = dist(P), r = REC.get(P.id); if (d < 34) near.push(P); if (r && r.pack && (d > 32 || AF_TRIALS.done(P.id))) away(P, r); else if (r && r.pack && d > 15 && r.pack.roused) r.pack.calm(); } },
-      update(dt) { void dt; if (typeof AF_RELIC !== 'undefined') AF_RELIC.tick(3); T0 = (T0 + 1) % 3; if (T0) return; for (const P of near) { if (AF_TRIALS.done(P.id)) continue; const r = rec(P); if (!r.left) continue; if (dist(P) < 21 || r.due) call(P, r); } },
+      update(dt) { void dt; if (typeof AF_RELIC !== 'undefined') AF_RELIC.tick(2); T0 = (T0 + 1) % 3; if (T0) return; for (const P of near) { if (AF_TRIALS.done(P.id)) continue; const r = rec(P); if (!r.left) continue; if (dist(P) < 21 || r.due) call(P, r); } },
       drawOver() {}, destroy() { if (off) off(); for (const [id, r] of REC) away(AF_TRIALS.place(id), r); REC.clear(); if (live && live.X === X) live = null; if (typeof AF_RELIC !== 'undefined') AF_RELIC.free(); },
     }; }
   const can = P => { if (AF_TRIALS.done(P.id)) return false; const r = rec(P); return r.left > 0 ? { ready: false, label: 'Sealed', note: r.left === 1 ? 'One guard is left' : `${r.left} guards are left` } : true; };
