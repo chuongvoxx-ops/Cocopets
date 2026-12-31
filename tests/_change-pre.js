@@ -7,3 +7,4 @@ function cleanHuman(h) { h = h && typeof h === 'object' ? h : {}; const id = v =
   return humanTop({ on: true, boy: h.boy === true /* v691 */, job: okJ(h.job) && jobs[h.job] ? h.job : 'assassin', jobs, eqj, pas, acc: h.acc && typeof h.acc === 'object' ? cleanAccSlots(h.acc) : undefined, wep: wp(h.wep) }); }
 
 st.human = cleanHuman({ acc: {}, jobs: { assassin: { rank: 5, look: 'a5' }, dummy: { rank: 5, look: 'a1', got: 1 }, dancer: { rank: 5, got: 1 }, sage: { rank: 5, got: 1 } } });
+console.warn = (...a) => console.log('warn', ...a); // (the studio prints only the log)
