@@ -193,6 +193,15 @@ The Aquarius Anima, after the user's sheet (not in the repo): a white-ceramic se
 - What it taught: far halves of rings go to the horizon and no farther (`wall`), or they hang in the sky. Light on water must not saturate: a slope folded by `g / (1 + abs(g))` is water, a clipped one is camouflage. Light kept low in red (`HW`), or the relief pass greys it.
 - Studio: `tests/_jo-stage.js` (every power, coming, leaving, the ultimate with the real 20g8), game: `tests/_jo-game.js` (party, `WHO=boss`, `cost`, `menu`).
 
+## Michael (v721)
+The Leo Anima, The Crown of Heaven, after the user's sheet (not in the repo). Rules untouched: `node tests/_mi-rules.js <commit>` (18 situations; `STAGE=1` with the new stage on).
+- `31m1` the body (`HDMC`): 398k triangles in menus and in the film, 93k in a fight. `31m1b` its materials (6390-6403, range `michael`) and five painted sheets. `31m2` the door (`MICHAEL_HD`): MICH_GL (02fb) asks it first and shows the old model when it says no (`__HD = 0`, fewer effects, no WebGL2). The old solver still answers `anchor` and `bounds`: the rules read those.
+- `31m3` the light (`MICH_PEN`, about 10 MB), `31m4` the powers (`MICH_HDFX`), `31m5` the film's motion, `31m6` the stage of Heavenly Judgment (`MICH_JUDGE`): one take, five pictures (ascension, storm, host of lions, judgment descends, the blow).
+- The film's finer body is made in the fight's idle time, after all else (`finer()` in 31m2), and let go with him; until it is there the fight's own body plays.
+- The head: `PUP` and `PJW` in 31m1 are the profile, pairs of points [in the drawing the forms are made in, where it goes], bent between them as a thin plate; `HINGE` is the jaw's. Change his face THERE, first as an outline over the sheet, not in the forms.
+- What it taught: a head that reads as another animal is wrong in its outline, not in its detail; hair relief on a white body burns out in the kit's relief pass (RELIEF's third number, 0.13 here); a flash that fades must fade through ember, never through grey; beasts of light need dark bodies and must hide each other, near before far.
+- Studio: `tests/_mi-stage.sh OUT.png` (SHOTS), game: `tests/_mi-game.js` (party, `cost`, `menu`).
+
 ## Asmodeus (v671)
 The Scorpio Anima, after the user's sheet (not in the repo; the title in the game stays "The Fester"). Rules untouched: `node tests/_as-rules.js` (27 situations against origin/main; `STAGE=1` with the new ultimate's stage).
 - `31w1` the body (`HDAS`): obsidian and old gold, a porcelain mask, the Crucible (a sphere of venom), six legs, seven tails of 13 drums with a blade of venom crystal, a train of silk. 448k triangles in the menu, 46k in a fight, 115k in the ultimate (a third shape, `near()`; let go afterwards).
