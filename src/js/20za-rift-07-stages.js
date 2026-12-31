@@ -24,7 +24,7 @@ const LIB_STAGES = {};
   DunWorld.PROPS.blank = () => {};
   const tilesOf = (M, ch) => (M.marks[ch] || []).map(p => ({ tx: p.tx, ty: p.ty, x: p.x, y: p.y }));
   // v474 LE: the trials' pieces painted and their marks in GPU light (20zb3b LIB_PROPS.stage) while the painter and the GPU are on; else the 2D below
-  const LPS = X => (typeof LIB_PROPS !== 'undefined' && LIB_PROPS.stage && LIB_PROPS.ready(X)) ? LIB_PROPS.stage : null;
+  const LPS = X => (typeof LIB_PROPS !== 'undefined' && LIB_PROPS.stage && ((typeof LIB_MECH !== 'undefined' && LIB_MECH && LIB_MECH.on()) /* v721 HD (404s) */ || LIB_PROPS.ready(X))) ? LIB_PROPS.stage : null;
 
   /* ---- the three symbols, drawn in gold (or any colour) ---- */
   const SYM_NAME = { eye: 'EYE', moon: 'MOON', crown: 'CROWN' };
