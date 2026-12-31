@@ -94,7 +94,7 @@ RiftFiend.define({ id: 'syllax', hpK: 1.25, dmgK: 1.25, name: 'Syllax', title: '
       return out; },
     propKeep: { every: 30, box: p => p.kind === 'case' ? [-1.5, -4.9, 1.5, 0.6] : [-1.6, -3.7, 1.6, 0.6] },
     drawProp(c, FX, p, X, Y, T) { const PR = DunWorld.PROPS; c.translate(X, Y); if (p.kind === 'case') LIB.bookcase(c, T, p.i % 4); else if (p.kind === 'candle') PR.candelabra(c, T, p.i); else PR.bookstack(c, T, p.i); },
-    paintGround(c, A) { paintFloor(c, A); },
+    paintGround(c, A) { if (typeof LIB_GROUND !== 'undefined' && LIB_GROUND && LIB_GROUND.arena('syllax', c)) return; /* v721 HD (401) */ paintFloor(c, A); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, T); },
     overlay(c, FX, t, T) { { const o = SG(); if (o && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v474 LB: the lanes, the lines and its warnings in light first; the 2D overlay keeps the rest: M.lbGL)
     /* ---- the fight ---- */

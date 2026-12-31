@@ -325,7 +325,7 @@ vec3 under_(vec2 p){
 #elif SEC==1
   /* quicksilver running through the works of the press */ vec2 a=p+vec2(0.,-.24)+uZ.z,b=p+vec2(0.,-.70)+uZ.z; float n=vn(vec2(b.x*1.2+1.4*vn(b*1.7),b.y*4.)); vec3 c=mix(vec3(.13,.16,.22),vec3(.74,.80,.90),pow(n,1.8)); vec2 aa=a+.35*vec2(sin(a.y*1.3),0.); vec2 gi=floor(aa/1.15+.5),gf=aa-gi*1.15-(h22(gi)-.5)*.34; float R=.24+.26*h21(gi),r=length(gf),an=atan(gf.y,gf.x),te=R+.030*sm(-.2,.2,sin(an*18.)); if(h21(gi+3.)>.35&&r<te){ float sp=step(.09,abs(fract(an/6.28318*5.)-.5)/5.*6.28318*r-.02); if(r>R*.74||r<R*.30||sp<.5){ c=mix(uP[0],uP[1],.6+.5*vn(gf*9.))*(.75+.5*sat(-gf.y/R)); c=mix(c,uP[12],sm(.02,.0,abs(r-R*.86))*.6); if(r<.05)c=vec3(.02); } } return c;
 #else
-  /* light, and cloud below it */ vec2 a=p+vec2(0.,-.30)+uZ.z,b=p+vec2(0.,-1.)+uZ.z; float n=fs(b*.7),m=fs(a*1.3+7.); vec3 c=mix(vec3(1.,.72,.62),vec3(1.,.93,.80),n)*1.05; c=mix(c,vec3(.86,.52,.62),sm(.50,.72,m)*.65); return c+vec3(.5,.4,.3)*sm(.75,.95,n);
+  /* light, and cloud below it */ vec2 a=p+vec2(0.,-.30)+uZ.z,b=p+vec2(0.,-1.)+uZ.z; float n=fs(b*.9),m=fs(a*1.3+7.),m2=fs(a*2.9+17.); vec3 c=mix(vec3(.78,.44,.40),vec3(.95,.74,.52),sm(.25,.8,n)); float k=m*.65+m2*.35,kl=fs(a*1.3+7.+vec2(-.12,-.16))*.65+fs(a*2.9+17.+vec2(-.12,-.16))*.35; c=mix(c,mix(vec3(.62,.34,.44),vec3(.93,.76,.72),sat(.5+(k-kl)*6.)),sm(.44,.60,k)); return c*.92;
 #endif
 }
 /* leaves of paper seen from their edge: al along, y down through th of them */
