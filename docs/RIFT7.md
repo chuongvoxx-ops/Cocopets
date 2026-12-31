@@ -13,3 +13,8 @@ Lands: `libcat` sec 0 stages 0-2 the Catalogue of Truth (warm parchment, burgund
 | Boss 3 Nhalex | 408* | libboss3 5990-6029 |
 | Guards (3 new mini bosses) | 409* | libguard1..3 6030-6119, thirty each |
 Forbidden shapes: smooth, round-ended pillars, pink fleshy tubes. Budget 150 MB a stage at DPR 3, 2 waits for the GPU a frame aimed, 4 at the worst (`tests/_v651-stack.js`). `pre: 1` in AF_ART.live for bodies of many parts.
+
+## The brood, the traps, the shelves (405a, 405b, 403b)
+- `405a` `LIB_MONS_GL`: seven bodies (worm, stalk, folio, page, seraph, guard, ophan), materials 5880-5890. Coats by floor: 0 ivory leaves on the brown Catalogue, 1 midnight leaves on white marble, 2 plum and crimson on rose; a leader is black, red and gold in all three. `405b` `LIB_MONS`: baked by action, step and facing (cap 14 MB), effects as small pictures (`FXM`), every red area of the rift without a painter of its own, the ink pools (`stall`: all rims first, then all deeps, so that pools run together), 20zb2's holy fire. `LIB_MONS.put / .fx` for bosses who show or call the brood. 20zb5 sleeps while `LIB_MONS.on()`.
+- `403b` `LIB_TRAPS_HD`: `trap` (20n9f), `ward` (20b), `beam` (20zb3 lineTell), the teetering shelf standing, falling (0.26 s, the standing picture turned over) and lying. The rules' sparks of the fall are held back through a stand-in X.
+- Tests: `_libhd-mons.js <1|4|7>` (CROWD=1 forty at once, OLD=1, LOW=1), `_libhd-traps.js <1|4|7>`. Off: `__LM_OFF = 1`, `__LIBTHD = 0`.

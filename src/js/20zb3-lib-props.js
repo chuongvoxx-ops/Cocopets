@@ -581,7 +581,7 @@ var LIB_PROPS = (() => {
   const LIVEBIO = () => LIVE && LIVE.X && LIVE.X.F && BIO_L[LIVE.X.F.biome] ? LIVE.X.F.biome : null;
   // a laser's warning (20b: its line, then the beam): a band of light along the line kindling from its ends as the strike nears,
   // runs of script light moving along it (LE-FX 623), two glows at its ends (no dashed box)
-  function lineTell(x, y, a, len, w, life) { if (off() || !LIVEBIO() || !gpuOK()) return undefined; const t0 = now(), X = LIVE.X;
+  function lineTell(x, y, a, len, w, life) { const hb = HAS_W && window.LIB_TRAPS_HD && LIVEBIO() && LIB_TRAPS_HD.beam(x, y, a, len, w, life); if (hb) { STATS.tells++; return hb; } /* v721 HD: (403b) */ if (off() || !LIVEBIO() || !gpuOK()) return undefined; const t0 = now(), X = LIVE.X;
     return () => { if (!gpuOK() || !LIVE || LIVE.X !== X) return false; const u = clamp((now() - t0) / 1000 / (life || 1), 0, 1), T = X.Tz(), ax = X.sx(x), ay = X.sy(y), bx = X.sx(x + Math.cos(a) * len), by = X.sy(y + Math.sin(a) * len), L = BIO_L[LIVEBIO()], col = L === 'silver' ? '#B8C8FF' : L === 'holy' ? '#FF7CC4' : INKV_HI;
       const dx = (bx - ax) / 2, dy = (by - ay) / 2, l = Math.hypot(dx, dy) || 1, ww = T * w * (0.7 + 0.6 * u);
       ql('quad', 623, ax + dx, ay + dy, dx, dy, -dy / l * ww, dx / l * ww, col, 0.5 + 0.5 * u, Math.floor(x * 7 + y * 3), u, 0); ql('beam', ax, ay, bx, by, T * 0.06, '#FFFFFF', 0.1 + 0.35 * u * u);
