@@ -11,7 +11,7 @@ var DANCER_BODY = (() => {
   const ALL = () => W1.HERO_DANCER || {}, VER = 1, KEYS = ['g1', 'g3', 'g5', 'b1', 'b3', 'b5'], LD = {};
   /* ================= the files ================= */
   const one = k => ALL()[k] ? Promise.resolve(true) : LD[k] || (LD[k] = (async () => { const go = u => new Promise(r => { const s = document.createElement('script'); s.src = u + 'dancer-' + k + '.js?v=' + VER; s.onload = () => { s.remove(); r(!!ALL()[k]); }; s.onerror = () => { s.remove(); r(false); }; document.head.appendChild(s); }), ok = (await go('hero/')) || (await go('assets/hero/')); if (!ok) delete LD[k]; return ok; })());
-  const has = k => !!(ALL().clips && ALL()[k]), load = k => Promise.all([one('clips'), one(k)]).then(r => { const ok = r[0] && r[1]; if (ok) dress(); return ok; });
+  const has = k => !!(ALL().clips && ALL()[k]), load = k => Promise.all([one('clips'), one(k)]).then(r => { const ok = r[0] && r[1]; if (ok) { dress(); if (!G) want = k; /* (what is made first) */ } return ok; });
   /* ================= his joints and clips ================= */
   let SK = null, CL = null;
   function bones() { if (SK) return SK; const D = ALL().clips; if (!D) return null; const n = D.names.length, BN = {}; D.names.forEach((q, i) => { BN[q] = i; }); SK = { n, names: D.names, par: D.parent, at: D.at, BN, rel: D.at.map((p, i) => (D.parent[i] < 0 ? p : p.map((v, k) => v - D.at[D.parent[i]][k]))) };
