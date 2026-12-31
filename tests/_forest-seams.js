@@ -33,7 +33,7 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
 /* ---------- A ---------- */
 { const T = open(), L = T.AF.game.live(), took = L.took;
   ok(J(['world', 'traverse', 'pop', 'species', 'bosses', 'hunt', 'economy', 'map', 'camp', 'audio'].filter(k => !T.made[k])) === '[]', 'all ten modules are made together: ' + Object.keys(T.made).join(' '));
-  ok(took.idle === 'pop' && took.onKill === 'pop' && took.boss === 'bosses' && took.drawBoss === 'bosses' && took.mini === 'map' && took.matLv === 'pop' && took.block === 'world' && took.canHit === 'world', 'each engine hook has the right module behind it');
+  ok(took.idle === 'trials' && took.onKill === 'trials' /* (30t3: the challenges' beasts, the rest handed on to pop) */ && took.boss === 'bosses' && took.drawBoss === 'bosses' && took.mini === 'map' && took.matLv === 'pop' && took.block === 'world' && took.canHit === 'world', 'each engine hook has the right module behind it');
   const r = T.hunt.roster(); ok(r.length === ROAM && r.every(a => may(T, a.key, a.to || a.d) && (a.to || a.d) !== 1), 'only what has a body roams, and only where packs live: ' + r.map(a => a.key + '@' + (a.to || a.d)));
   const seen = new Set(); let out = 0, dup = 0; for (let i = 0; i < 2400; i++) { T.setClock(T.clock() + 1500); T.hunt.tick(); const q = T.hunt.roster(); for (const a of q) seen.add(a.key); if (q.some(a => !may(T, a.key, a.at || a.to || a.d))) out++; if (new Set(q.map(a => a.key)).size !== q.length || q.length > ROAM) dup++; }
   ok(out === 0 && dup === 0, 'an hour of roaming: never where it may not stand, never a double'); console.log('  seen roaming in that hour: ' + Array.from(seen).join(' '));

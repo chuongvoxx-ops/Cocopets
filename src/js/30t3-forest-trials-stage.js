@@ -160,3 +160,5 @@ AF.mod('trials', (X, made) => {
   function fall(m) { X.ring(m.x, m.y, 0.2, m.r * 2.2, 0.25, '#FFF3D0', 0.12); if (!low()) X.sparks(m.x, m.y - 0.3, '#FFE9B8', 5, 4); snd('pop'); }
   return self;
 });
+/* the boughs overhead (30d2) keep off the relics and the chests as they keep off the camps' things: the forest asks this list for its free places */
+if (typeof AF_PROPS !== 'undefined' && AF_PROPS.campSpots) { const f = AF_PROPS.campSpots; AF_PROPS.campSpots = () => f().concat(AF_TRIALS.places.map(P => (P.kind === 'chest' ? [P.x, P.y - 0.35, 1.0] : [P.x, P.y - 0.9, 1.5]))); }

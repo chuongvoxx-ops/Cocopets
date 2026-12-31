@@ -45,3 +45,14 @@ They are engine bodies (`m.trial`), hit and hurt as every monster, drawn by 30f3
 
 ## The places
 [kind, step, x, y, height (m), district, radius of its free ground]: `src/js/30t1-forest-trials-data.js`; `node tools/forest/trials-make.js --table` prints more of each.
+
+## How part A is built (30t1..30t6)
+- **Places.** `trials-make.js` measures every tile's free round (walk rule, no overlap walk, no more than 2 m of height, clear of camps, arenas, devices, landings, traps, seams, finds, patches, gates), then lays the games
+  (a kind's step has its district: `STEPS`; district 1 the first, 12 the tenth), then the fifty chests off the roads. After any change of the ground, traps, seams or finds: run it, then `node tests/_forest-trials.js`.
+- **Shared edits.** 30b `ORDER` ('trials' before 'pop': its `idle` and `onKill` answer for the challenges' beasts and hand the rest on), 30k `CAM_ORDER`, 30f (`quiet(z)` the wild ones slip away from a round and keep off;
+  `guest / unguest` a beast that is nobody's slot; `canAct`; the pool counts them), 30f2 `pre` (`m.af.brain` moves a body instead of its kind's own moves), 30j (marks on both maps, the count of each kind on the page).
+- **Beasts of a challenge**: `m.af = { kind: 'mon', trial: pack, role }`. Those that hunt are in the population's list (its crowd rule and its warnings hold for them); those moved by a game are not.
+- **The run** wraps `g.koHook` (the camp's) and puts it back; only the last one down loses, or anyone where only steps and the roll are allowed (`T.lock`: the engine's own `g.trialLock`, `g.rollOnly`, `g.dodgeK`).
+- **Difficulty** is in one table a game at the head of each (30t5 `STAR WARD DODGE ROLL`), the beasts' in 30t4 `TOUGH`. `node tests/_forest-trials.js` plays 1, 5, 10 of each to a win and to a loss (`PLAY=all`: every step).
+- **Look**: `node tests/_forest-trials-view.js <dir> "ward5:4,20,w"` (through slot-art.sh) plays a place with a bot and photographs it on its real ground, without the game; `tests/_forest-trials-game.js` is the game itself.
+- **Pictures** (30t6) are the props' own materials: no new program. A relic's game asks for its art within 14 tiles (`warm`), the kit lets it go after 20 s unseen.
