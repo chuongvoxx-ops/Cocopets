@@ -273,9 +273,9 @@ void arena(vec2 p,inout G g,L l){ float px=uO.z,r,a; ringd(p,r,a); vec2 ap=abs(p
   /* what was spilled when it all began: dry, a shade, no more (his own pools are black and wet) */ { float s=fs(p*.55+3.+uK.x),lv=(s-.66)*.35; for(int i=0;i<4;i++){ vec2 o=6.5*vec2(i==0||i==3?-1.:1.,i<2?-1.:1.); lv-=.3*sm(3.0,2.3,length(p-o)); } lv-=.3*sm(4.2,3.7,r)+.3*sm(2.1,1.7,l.E); if(lv>-.09){ g.c*=mix(1.,.52,sm(-.02,.03,lv+.03*(n3-.5))); g.c=mix(g.c,g.c*vec3(.86,.80,1.12),.6); g.g-=.25*sm(-.02,.03,lv); } }
   worn(g,p,vec3(.105,.115,.150)); }
 `, ARCOM + `
-/* the Final Archive: polished stone the colour of ink and aubergine, laid in rings of eight sides; tarnished gold let into it; from the feet of the eight books channels of wet ink run to his well (0, -9.4); a dead sun and a crescent at its middle */
-const vec2 WELL=vec2(0.,-9.4);
-float chan(vec2 p){ float d=abs(length(p-WELL)-4.35),r=length(p); d=min(d,abs(r-5.75)); /* the way between the two rings: they all but touch */ d=min(d,seg(p,vec2(0.,-5.75),vec2(0.,-5.05)));
+/* the Final Archive: polished stone the colour of ink and aubergine, laid in rings of eight sides; tarnished gold let into it; from the feet of the eight books channels of wet ink run to his well (0, -9.95); a dead sun and a crescent at its middle */
+const vec2 WELL=vec2(0.,-9.95);
+float chan(vec2 p){ float d=abs(length(p-WELL)-4.35),r=length(p); d=min(d,abs(r-5.75)); /* the way between the two rings: they all but touch */ d=min(d,seg(p,vec2(0.,-5.75),vec2(0.,-5.60)));
   for(int i=0;i<8;i++){ float b=.3927+.7854*float(i)-1.5708; vec2 o=14.0*vec2(cos(b),sin(b)); bool up_=o.y<-2.; vec2 c=up_?WELL:vec2(0.); float R=up_?4.35:5.75; vec2 v=normalize(o-c),e=c+v*R,m=mix(o,e,.5)+vec2(-v.y,v.x)*(i%2==0?.55:-.55); d=min(d,min(seg(p,o,m),seg(p,m,e))); } return d; }
 void arena(vec2 p,inout G g,L l){ float px=uO.z,r,a; ringd(p,r,a); vec2 q=p+uK.x,ap=abs(p); float n1=fs(q*.31+5.),n3=vn(q*13.),v;
   /* the slabs: rings of eight sides, each side cut in pieces that keep their size */ float oc_=max(max(ap.x,ap.y),(ap.x+ap.y)*.7071),W=2.125,ri=floor(oc_/W),rf=oc_-ri*W; float sd=floor(a*8.+.5),sa=sd*.7854; vec2 t=vec2(cos(sa),sin(sa)); float al=dot(p,t),hw=oc_*.4142; float n=max(1.,floor(ri*.85+.6)),u=(al/hw*.5+.5)*n,ui=min(floor(u),n-1.),uf=u-ui; float jd=min(min(rf,W-rf),min(uf,1.-uf)*hw*2./n),k=h21(vec2(ui+mod(sd+8.,8.)*13.,ri*7.+3.));
