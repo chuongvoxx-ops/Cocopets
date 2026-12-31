@@ -36,3 +36,4 @@ Coats by land: 0 pale shell on dark ash; 1 pearl shell, slate hide, aquamarine, 
 - What lies on the floor is painted from right above (the rules' areas are true circles on the screen) and may be turned.
 - The rings, sparks and clouds the old AIs ask for are held back (`hush`); their shakes, blows and MOON.onLand stay.
 Test: `tests/_moonhd-mons.js 0 4 6 7 2 7c`.
+Measured (software GL, DPR 1.5, res 56): warmed 382 pictures 9.1 MB on stage 0, 560 pictures 11.0 MB on stage 7, effects 1.2 MB; siege 9.7 MB; forty at once: no picture made in play but leaders (warmed since).
