@@ -123,6 +123,14 @@ AF.mod('traverse', (X, made) => {
       E.offer = { kind: 'traverse', key: 'aft' + D.ix + '_' + e, d: 0, ready: true, label: 'TRAVERSE', go() { if (!canBoard(E)) { stats.refused++; return false; } launch(E); return true; } };
       return E; }); D.ends[0].to = D.ends[1]; D.ends[1].to = D.ends[0]; ENDS.push(D.ends[0], D.ends[1]); } }
   let flight = null, lock = null, focus = null;
+  /* (forest-stream) the ground's painter is told where the camera will be: from the moment an end is near (its flight and the place it lands are painted ahead while nothing else is wanted), from the
+     press for certain, and in the air. The camera's own aim is cam()'s, below */
+  const GND = () => (typeof AF_GROUND !== 'undefined' && AF_GROUND.route && AF_GROUND.on() ? AF_GROUND : null), LIFT = A => Math.min(4.6, 2.4 + A.len * 0.05);
+  const aim = (E, A) => s => { const u = AF_TRAV.ease(s / A.T), lead = 3.2 * (1 - u), x = E.x + (E.to.lx - E.x) * u, y = E.y + (E.to.ly - E.y) * u; return [x + (E.to.x - E.x) / A.len * lead, y + (E.to.y - E.y) / A.len * lead - Math.sin(Math.PI * u) * LIFT(A) * 0.35]; };
+  let AHX = null; function tell() { const R = GND(); if (!R) return; if (flight) { const F = flight, f = aim(F.E, F.A), up = F.phase === 'fly', s0 = up ? F.t - F.t0 : 0; R.route({ at: s => f(Math.min(F.T, s0 + s)), T: Math.max(0, F.T - s0), t0: up ? 0 : Math.max(0.05, AF_TRAV.WIND - F.t), from: [me.x, me.y], end: [F.to.lx, F.to.ly], up, wind: !up }); return; }
+    let b = null, bd = 9; for (const E of near.ends) { const d = Math.hypot(me.x - E.x, me.y - E.y); if (d < bd && !(lock && lock.E === E)) { bd = d; b = E; } } if (!b) { if (AHX) { AHX = null; R.route(null); } return; } AHX = b; const A = AF_TRAV.arc(b.D.src, b.e); R.route({ at: aim(b, A), T: A.T, t0: 1 + bd / 4.3 + AF_TRAV.WIND, from: [b.x, b.y], end: [b.to.lx, b.to.ly], up: false }); }
+  /* what stands where it lands (ore, plants, the other end) has its pictures asked for too */
+  function props() { const E = flight ? flight.E : AHX, R = GND(); if (R) R.places(near.ends.map(e => [e.to.x, e.to.y, 20 + Math.hypot(e.x - me.x, e.y - me.y)])); if (!E || typeof AF_PK === 'undefined' || !AF_PK.want) return; const X2 = Object.create(X); Object.defineProperty(X2, 'me', { value: { x: E.to.lx, y: E.to.ly } }); try { AF_PK.want(X2, made); } catch (e) {} }
   /* (AF-int) where the other end is, in words: the camp, the arena, the way into the next district, else whose ground it is (a pad's letter says nothing) */
   function placeOf(d, k) { const z = AF.district(d); if (!z) return k; if (k === 'M') return z.arena; if (k === z.camp) { const c = AF.camps && AF.camps.of ? AF.camps.of(d) : null; return c ? c.name : 'the camp'; }
     for (const p of AF_DATA.passages) if ((p.a === d && p.ga === k) || (p.b === d && p.gb === k)) return p.name; const h = z.habitats.find(q => q.pad === k); return h ? AF_DATA.species[typeof AF_PACKS !== 'undefined' && AF_PACKS.STAND[h.ix] != null ? AF_PACKS.STAND[h.ix] : h.sp].name + 's' : z.name; }
@@ -144,9 +152,10 @@ AF.mod('traverse', (X, made) => {
     if (me.dead || g.won || g.over) { endFlight(true); return; }
     F.t += dt; me.vx = me.vy = 0; me.jump = null; me.dodge = me.dash = me.leap = null;
     if (F.phase === 'gather') { const k = Math.min(1, F.t / AF_TRAV.WIND); F.E.wind = k; me.x += (F.E.x - F.dx * 0.15 - me.x) * Math.min(1, dt * 12); me.y += (F.E.y - F.dy * 0.15 - me.y) * Math.min(1, dt * 12); me.afx = me.x; me.afy = me.y; me.z = 0; me.sq = Math.max(me.sq || 0, 0.5 * k);
-      if (F.t >= AF_TRAV.WIND) { F.phase = 'fly'; F.E.wind = 0; F.E.snap = 0.35; F.E.D.state = 'fly'; AF.emit('af:device:launch', { device: F.E.D.ix, id: F.E.D.id, end: F.E.e }); sfx(330, 0.12, 'square', 0.08, 990); sfx(110, 0.25, 'sine', 0.16, 55, 0.02); try { X.ring(F.E.x, F.E.y, 0.2, 1.7, 0.35, '#FFE9A8', 0.14); if (!calm()) X.shake(3, 0.12); } catch (e) {} }
+      /* (forest-stream) the ground of the way is there at least softly before it leaves, or it gathers a little longer: 0.4 s at the most */
+      if (F.t >= AF_TRAV.WIND && (F.t >= AF_TRAV.WIND + 0.4 || !GND() || GND().routeReady(1))) { F.t0 = F.t; F.phase = 'fly'; F.E.wind = 0; F.E.snap = 0.35; F.E.D.state = 'fly'; AF.emit('af:device:launch', { device: F.E.D.ix, id: F.E.D.id, end: F.E.e }); sfx(330, 0.12, 'square', 0.08, 990); sfx(110, 0.25, 'sine', 0.16, 55, 0.02); try { X.ring(F.E.x, F.E.y, 0.2, 1.7, 0.35, '#FFE9A8', 0.14); if (!calm()) X.shake(3, 0.12); } catch (e) {} }
       return; }
-    const s = (F.t - AF_TRAV.WIND) / F.T, u = AF_TRAV.ease(s), lift = Math.min(4.6, 2.4 + F.A.len * 0.05), tx = F.E.x + (F.to.lx - F.E.x) * u, ty = F.E.y + (F.to.ly - F.E.y) * u;
+    const s = (F.t - F.t0) / F.T, u = AF_TRAV.ease(s), lift = Math.min(4.6, 2.4 + F.A.len * 0.05), tx = F.E.x + (F.to.lx - F.E.x) * u, ty = F.E.y + (F.to.ly - F.E.y) * u;
     me.x = tx; me.y = ty; me.afx = tx; me.afy = ty; me.z = Math.sin(Math.PI * u) * lift;   /* (drawn height: the arc's top stays on the screen; its real height is F.A.at(u).z) */
     F.u = u; if (g.roll && !calm() && !low()) g.roll.a = F.roll0 + 0.045 * Math.sin(Math.PI * Math.min(1, s)) * (F.dx >= 0 ? 1 : -1);
     if (s >= 1) { flight = null; F.E.D.state = 'idle'; if (g.roll && !calm()) g.roll.a = F.roll0; me.ride = null; me.z = 0; W.place(me, F.to.lx, F.to.ly, F.to.z); me.inv = Math.max(me.inv || 0, 0.6); me.sq = Math.max(me.sq || 0, 0.7);
@@ -168,7 +177,7 @@ AF.mod('traverse', (X, made) => {
   function slow() { const R2 = 44 * 44; near.hops.length = 0; near.ends.length = 0;
     for (const H of HOPS) if ((H.x - me.x) ** 2 + (H.y - me.y) ** 2 < R2) near.hops.push(H);
     for (const E of ENDS) if ((E.x - me.x) ** 2 + (E.y - me.y) ** 2 < R2 || (flight && (flight.E === E || flight.to === E))) near.ends.push(E);
-    for (const p of parts) if (p.slow) p.slow(); }
+    props(); for (const p of parts) if (p.slow) p.slow(); }
 
   /* ================= drawing (plain) ================= */
   const vis = (x, y, m) => { const sx = X.sx(x), sy = X.sy(y), T = X.Tz() * (m || 3); return sx > -T && sy > -T && sx < X.W() + T && sy < X.H() + T; };
@@ -208,10 +217,10 @@ AF.mod('traverse', (X, made) => {
       c.strokeStyle = P.b; c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.moveTo(px, py - T * 0.7); c.quadraticCurveTo(dx * pull, -T * 0.55 + dy * pull * 0.4, -px, -py - T * 0.7); c.stroke(); }
     c.restore(); }
   /* the arc to the other end, while an end is in reach or a flight is up: dots from the socket the way it goes, and the destination's name */
-  function drawArc(c) { const E = flight ? flight.E : focus; if (!E) return; const T = X.Tz(), A = AF_TRAV.arc(E.D.src, E.e), lift = Math.min(4.6, 2.4 + A.len * 0.05), n = Math.ceil(A.len * 1.2), ph = calm() ? 0 : (g.t * 1.5) % 1, ready = flight || E.offer.ready;
-    const art = /*<FA-props>*/ typeof AF_PK !== 'undefined' && AF_PK.drawArc(c, X, E, A.len, lift, !!flight, ready); /*</FA-props>*/
+  function drawArc(c) { const E = flight ? flight.E : focus; if (!E) return; /* (forest-stream, the user's pictures: in the air the dots stood across the whole screen, pale brown, rimmed, over the land and the pet. They show the way before the press; once off they are gone in a quarter of a second) */ const gone = flight && flight.phase === 'fly' ? 1 - (flight.t - flight.t0) / 0.25 : 1; if (gone <= 0) return; const T = X.Tz(), A = AF_TRAV.arc(E.D.src, E.e), lift = Math.min(4.6, 2.4 + A.len * 0.05), n = Math.ceil(A.len * 1.2), ph = calm() ? 0 : (g.t * 1.5) % 1, ready = flight || E.offer.ready;
+    const art = /*<FA-props>*/ typeof AF_PK !== 'undefined' && AF_PK.drawArc(c, X, E, A.len, lift, flight ? gone : 0, ready); /*</FA-props>*/
     c.save(); c.fillStyle = ready ? '#FFE9A8' : 'rgba(255,233,168,.4)';
-    if (!art) for (let i = 0; i < n; i++) { const u = (i + ph) / n, px = E.x + (E.to.lx - E.x) * u, py = E.y + (E.to.ly - E.y) * u - Math.sin(Math.PI * u) * lift; const sx = X.sx(px), sy = X.sy(py); if (sx < -8 || sy < -8 || sx > X.W() + 8 || sy > X.H() + 8) continue; c.globalAlpha = flight ? 0.5 : 0.9; c.beginPath(); c.arc(sx, sy, Math.max(1.5, T * 0.06), 0, 6.2832); c.fill(); }
+    if (!art) for (let i = 0; i < n; i++) { const u = (i + ph) / n, px = E.x + (E.to.lx - E.x) * u, py = E.y + (E.to.ly - E.y) * u - Math.sin(Math.PI * u) * lift; const sx = X.sx(px), sy = X.sy(py); if (sx < -8 || sy < -8 || sx > X.W() + 8 || sy > X.H() + 8) continue; c.globalAlpha = flight ? 0.5 * gone : 0.9; c.beginPath(); c.arc(sx, sy, Math.max(1.5, T * 0.06), 0, 6.2832); c.fill(); }
     if (!flight) { c.globalAlpha = 1; const tx = X.sx(E.x), ty = X.sy(E.y) - T * (art ? 2.5 : 1.75), s = `${E.D.name} \u2192 ${placeOf(E.D.d, E.to.pad)}`; c.font = `700 ${Math.max(11, Math.round(T * 0.3))}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(s).width + 12;
       c.fillStyle = 'rgba(16,22,30,.78)'; c.fillRect(tx - w / 2, ty - T * 0.24, w, T * 0.48); c.fillStyle = ready ? '#FFE9A8' : '#B8B09A'; c.fillText(s, tx, ty); }
     c.restore(); }
@@ -226,7 +235,7 @@ AF.mod('traverse', (X, made) => {
     interrupt() { if (!flight) return false; endFlight(true); return true; },
     trap: () => null, delay: () => false, resist: () => false, hitBoss: () => ({ stagger: 0, resisted: false }), bonus: () => ({ done: false, used: false }),
     start() { buildEnds(); for (const p of parts) if (p.start) p.start(); slow(); },
-    update(dt) { if (!dt) return; courseTick(dt); deviceTick(dt); for (const p of parts) if (p.update) p.update(dt); },
+    update(dt) { if (!dt) return; courseTick(dt); deviceTick(dt); tell(); for (const p of parts) if (p.update) p.update(dt); },
     slow,
     key(k, on) { return false; },
     drawGround(c) { drawCourses(c); /*<FA-props>*/ if (typeof AF_PK !== 'undefined' && AF_PK.usable()) for (const E of near.ends) if (vis(E.x, E.y, 2)) AF_PK.drawPad(c, X, E, bandIx(E.D.d), focus === E); /*</FA-props>*/ for (const p of parts) if (p.drawGround) p.drawGround(c); },

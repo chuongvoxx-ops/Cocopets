@@ -10,9 +10,9 @@ const ROOT = path.resolve(__dirname, '..'), rd = f => fs.readFileSync(path.join(
 const AF = vm.runInNewContext(rd('30a-forest-data.js') + '\n' + rd('30b-forest-core.js') + '\n;AF', { console });
 async function open(opts) {
   opts = opts || {};
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'].concat(opts.args || []) });
   const page = await browser.newPage({ viewport: opts.viewport || { width: 390, height: 844 }, deviceScaleFactor: process.env.SHOTS ? 2 : 1, hasTouch: true });
-  const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
+  if (opts.route) await opts.route(page); const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push('console: ' + m.text().slice(0, 400)); });   /* (a stage that fails to build is reported on the console, not thrown) */
   const html = path.resolve(__dirname, '..', process.env.HTML || 'test.html'), src = fs.readFileSync(html, 'utf8'), at0 = src.lastIndexOf('window.__pp = {');
   const tmp = path.join(os.tmpdir(), 'af-world-' + process.pid + '-' + Date.now() + '.html'); fs.writeFileSync(tmp, src.slice(0, at0) + 'window.__AF = typeof AF !== "undefined" ? AF : null;\n' + 'window.__afMiss = [];\n' + (opts.inject || '') + src.slice(at0));

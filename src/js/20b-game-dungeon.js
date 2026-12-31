@@ -769,7 +769,7 @@ GAMES.dungeon = {
       if (!F.fiend && PB.gap) { let gap = false; for (let i = 0; i < MW * MH && !gap; i++) gap = G[i] === T_GAP; if (gap) jobs.push(() => { try { c.save(); DunWorld.backdrop(c, PB.gap, api.W, api.H, cam.x, cam.y, Tz(), g.t); c.restore(); } catch (e) {} }); }
       if (!F.fiend) { const T = Tz(), x0 = Math.floor(cam.x - api.W / 2 / T) - 1, x1 = Math.ceil(cam.x + api.W / 2 / T) + 1, y0 = Math.floor(cam.y - api.H / 2 / T) - 2, y1 = Math.ceil(cam.y + api.H / 2 / T) + 2;
         const cx0 = Math.max(0, Math.floor(x0 / CH)) - 1, cx1 = Math.min(Math.floor((MW - 1) / CH), Math.floor(x1 / CH)) + 1, cy0 = Math.max(0, Math.floor(y0 / CH)) - 1, cy1 = Math.min(Math.floor((MH - 1) / CH), Math.floor(y1 / CH)) + 1;
-        for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) jobs.push(() => { if (typeof HD !== 'undefined' && HD.lays()) return; /* v654 HD: (the rift's own part keeps its ground: 381) */ if (chunks.size < CHUNK_MAX - 2) try { getChunk(cx, cy, true); } catch (e) {} });
+        for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) jobs.push(() => { if (typeof HD !== 'undefined' && HD.lays()) return; /* v654 HD: (the rift's own part keeps its ground: 381) */ if (sheetWarm(cx, cy)) return; if (chunks.size < CHUNK_MAX - 2) try { getChunk(cx, cy, true); } catch (e) {} });
         /* v654: an HD stage whose whole ground fits (31a room): the rest of it here too, nearest first, and none of it in play */ if (hdRoom() >= 999) { const L = []; for (let cy = 0; cy * CH < MH; cy++) for (let cx = 0; cx * CH < MW; cx++) if (cx < cx0 || cx > cx1 || cy < cy0 || cy > cy1) L.push([Math.hypot((cx + 0.5) * CH - cam.x, (cy + 0.5) * CH - cam.y), cx, cy]); L.sort((a, b) => a[0] - b[0]); for (const [, cx, cy] of L) jobs.push(() => { if (typeof HD !== 'undefined' && HD.lays()) return; try { getChunk(cx, cy, true); } catch (e) {} }); } }
       try { const Rf = F.rift && RIFT_BY_ID[F.rift.id], S = Rf && (F.rift.gate ? RIFT_GATES[F.rift.id] : Rf.stages[F.rift.stage]), FDd = F.fiend && typeof FIEND_DEFS !== 'undefined' ? FIEND_DEFS[F.fiend.id] : null;
         // (gl is asked only by a hook that needs it: reading it wakes GLM, a WebGL context and its program; __GLM_WARM: 0 never, 1 even on a software rasteriser, for tests)
@@ -2423,12 +2423,13 @@ GAMES.dungeon = {
       while (chunks.size > chunkCap()) { const k = farChunk() || chunks.keys().next().value; freeChunk(chunks.get(k)); /* FA: given back at once (v641: in every stage) */ chunks.delete(k); stale.delete(k); }
       return c;
     }
+    const sheetWarm = (cx, cy) => !!(FR && FR.sheetWarm && FR.sheetWarm(cx, cy, Math.max(1, Math.round(TS * Math.min(arc.dpr || 1, 1.5) * DRAWK.world)) / TS));   /* (forest-stream) */
     function prewarm() {
       tileDirty.clear();   // (v447 K: tiles set while the stage was laid out are in the first pictures already)
       if (FD) return;   // v651 HD: (a boss's arena brings its own ground, 20h: these pictures were never shown there and held 15 MB through the fight)
       if (typeof HD !== 'undefined' && HD.lays()) return;   /* v654 HD: (nor where a rift's own part keeps the ground: 381) */
       const T = TS, x0 = Math.floor((cam.x - api.W / 2 / T - 1) / CH), x1 = Math.floor((cam.x + api.W / 2 / T + 1) / CH), y0 = Math.floor((cam.y - api.H / 2 / T - 2) / CH), y1 = Math.floor((cam.y + api.H / 2 / T + 2) / CH);
-      for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) getChunk(cx, cy, true);
+      for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH && !sheetWarm(cx, cy)) getChunk(cx, cy, true);
     }
     // fog over places not explored yet
     /* v467 CF (the user, of the Garden: "square-edged lighter and darker blocks"): the fog was one pixel a tile, blown up by
@@ -2468,7 +2469,7 @@ GAMES.dungeon = {
     function drawWorld(c) {
       const W = api.W, H = api.H, T = Tz();
       if (FD) { FD.drawArena(c, W, H, cam, T, g.t); return; }
-      const RW = g.roll.a ? Math.hypot(W, H) : W, RH = g.roll.a ? Math.hypot(W, H) : H;   /* (v571 R13: a rolled camera sees the circle round the centre) */
+      const lean = FR ? Math.abs(g.roll.a) : 0, RW = lean ? W * Math.cos(lean) + H * Math.sin(lean) : g.roll.a ? Math.hypot(W, H) : W, RH = lean ? H * Math.cos(lean) + W * Math.sin(lean) : g.roll.a ? Math.hypot(W, H) : H;   /* (forest-stream: the forest's bank is a few degrees: only what it shows) */   /* (v571 R13: a rolled camera sees the circle round the centre) */
       const x0 = Math.floor(cam.x - RW / 2 / T) - 1, x1 = Math.ceil(cam.x + RW / 2 / T) + 1, y0 = Math.floor(cam.y - RH / 2 / T) - 2, y1 = Math.ceil(cam.y + RH / 2 / T) + 2;
       // the backdrop shows only through the gaps and past the edge of the map: it is painted inside the box round those
       // (a tile wider all round, for the rounded corners of the ground beside a gap), and not at all when there are none
@@ -2495,7 +2496,7 @@ GAMES.dungeon = {
       }
       // ground chunks
       const cx0 = Math.max(0, Math.floor(x0 / CH)), cx1 = Math.min(Math.floor((MW - 1) / CH), Math.floor(x1 / CH)), cy0 = Math.max(0, Math.floor(y0 / CH)), cy1 = Math.min(Math.floor((MH - 1) / CH), Math.floor(y1 / CH));
-      const hdL = typeof HD !== 'undefined' && HD.on() && HD.lay(c);   /* v654 HD: (Rift 5: its ground is whole and kept by 381; no picture of it is made here, none ahead) */
+      const hdL = (FR && FR.sheet && FR.sheet(c, Math.max(1, Math.round(TS * Math.min(arc.dpr || 1, 1.5) * DRAWK.world)) / TS)) /* (forest-stream: the forest lays its own ground and paints it ahead, 30d5; false without a GPU: the way below) */ || typeof HD !== 'undefined' && HD.on() && HD.lay(c);   /* v654 HD: (Rift 5: its ground is whole and kept by 381; no picture of it is made here, none ahead) */
       let paints = hdL ? 1 : 0, fresh = 0; ringB = [cx0 - 1, cy0 - 1, cx1 + 1, cy1 + 1];
       for (let cy = hdL ? cy1 + 1 : cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
         const k = cx + ',' + cy, had = chunks.has(k), was = had && stale.has(k), cv = getChunk(cx, cy, paints < ((FR && FR.chunkQuick && FR.chunkQuick()) || (typeof HD !== 'undefined' && HD.on() && HD.quick && HD.quick()) /* v639 HD: (its ground hands over a stand-in and paints in steps: never a hole) */ ? 99 : 3) /* FA: the forest hands over what it has and paints in steps of its own */, fresh < 4);
