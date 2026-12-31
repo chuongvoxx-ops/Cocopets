@@ -353,14 +353,19 @@ const BELIAL_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Belial GL: ' + String(e && e.message || e)); } catch (e2) {} };
   const flag = k => { try { return typeof window !== 'undefined' ? window[k] : null; } catch (e) { return null; } };
-  function usable() {
+  /* v720 HD: the new body (31za2, BELIAL_HD) stands before this one wherever it can be drawn; null: this model, as ever */
+  const HDX = () => { const h = typeof BELIAL_HD !== 'undefined' ? BELIAL_HD : null; return h && h.on() ? h : null; };
+  function usable() { return !!HDX() || usable0(); }
+  function usable0() {
     if (NOGL || (RETRY && nowMs() < RETRY) || flag('__BL_GL') === 0 || typeof GLM === 'undefined' || !GLM.ok()) return false;
     if (GLM.soft && !(flag('__BL_GL') === 1 || flag('__NG_GL') === 1)) return false;
     return true;
   }
   let IDLE = 0;
-  function warm() {
-    if (!usable()) return false; const d = data(); if (d.up || IDLE) return true; IDLE = 1;
+  /* (a name: wanted by a fight; no name: the old meshes) */
+  function warm(who) { const h = who ? HDX() : null; if (h && h.warm(who)) return true; return warm0(); }
+  function warm0() {
+    if (!usable0()) return false; const d = data(); if (d.up || IDLE) return true; IDLE = 1;
     const go = () => { const run = ms => { try { if (!step(ms)) return go(); if (!d.up) upload(); } catch (e) { fail(e); } IDLE = 0; };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(dl => run(dl.didTimeout ? 3 : Math.max(1, Math.min(8, dl.timeRemaining() - 1))), { timeout: 200 }); else setTimeout(() => run(3), 30); };
     go(); return true;
@@ -368,9 +373,10 @@ const BELIAL_GL = (() => {
   function upload() { const d = data(); if (d.up || !d.ready || !GLM.ok()) return; const items = [];
     eachOf(D.M, mesh => items.push({ mesh, R0: new Float32Array([0.001, 0, 0]), R1: new Float32Array([0, 0.001, 0]), R2: new Float32Array([0, 0, 0.001]), T: new Float32Array(3), alpha: 1, glow: 0, kind: 0, wear: 1 }));
     GLM.render(4, 4, { px: [1, 0, 0], py: [0, 1, 0], pd: [0, 0, 1], cl: [1, 0, 1, 0], v: [0, 0, 1], lk: [0, 0, 1], ls: [0, 0, 1], lr: [1, 0, 0], up: [0, 0, 1], low: lowFx(), t: 0 }, items); d.up = true; }
-  function ensure() { if (!usable()) return false; const d = data(); if (!d.ready) { try { step(1e9); } catch (e) { fail(e); return false; } } return d.ready; }
+  function ensure() { if (!usable0()) return false; const d = data(); if (!d.ready) { try { step(1e9); } catch (e) { fail(e); return false; } } return d.ready; }
   /* free every GPU buffer (the meshes stay in memory and upload again when next drawn): a dismissal, the stage's end */
-  function release() { if (!D || !D.M) return 0; let n = 0; eachOf(D.M, m => { if (m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }); D.up = false; return n; }
+  function release0() { if (!D || !D.M) return 0; let n = 0; eachOf(D.M, m => { if (m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }); D.up = false; return n; }
+  function release(who) { if (who && typeof BELIAL_HD !== 'undefined' && BELIAL_HD) BELIAL_HD.release(who); return release0(); }
   const gpuCount = () => { let n = 0; if (D && D.M) eachOf(D.M, m => { if (m.gl) n++; }); return n; };
 
   /* ================= the pose ================= */
@@ -440,14 +446,14 @@ const BELIAL_GL = (() => {
      - the citadel's restrained sway (a stiff, lightly damped spring kicked by the footfalls and the lurches) and the tail's chain
        (each segment following the one before it a little late) ---- */
   const ISD = 0.42;                                                          // an idle step's length (s)
-  const homeOf = (i, P) => { const L = LEGS[i]; return [L.x, L.s * (L.fy + (P.spread || 0) * (L.f ? 1 : 0.85))]; };
+  const homeOf0 = (i, P) => { const L = LEGS[i]; return [L.x, L.s * (L.fy + (P.spread || 0) * (L.f ? 1 : 0.85))]; };
   const angDf = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-  function newM(P) { const yaw = P.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw), F = [];
+  function newM(P, homeOf) { homeOf = homeOf || homeOf0; const yaw = P.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw), F = [];
     for (let i = 0; i < 4; i++) { const h = homeOf(i, P); F.push({ gx: c * h[0] - s * h[1], gy: s * h[0] + c * h[1], sw: 0, w0: 0, p: 0, dir: 1, s0x: h[0], s0y: h[1], tx: h[0], ty: h[1], bx: h[0], by: h[1], lift: 0, l0: 0, pitch: 0, ld: 0, cyc: Math.floor((P.ph || 0) / TAU + LEGS[i].off), H: 0 }); }
     return { t: P.t || 0, yaw, ph: P.ph || 0, mv: cl(P.mv || 0), h: 0, yr: 0, acc: 0, sx: 0, vx: 0, sy: 0, vy: 0, sz: 0, vz: 0, cp: 0, cpv: 0, cr: 0, crv: 0, F, tail: new Float32Array(6), tailP: new Float32Array(6), steps: [], n: 0 }; }
-  function motion(inst, P) {
+  function motion(inst, P, rig) { /* v720 HD: rig { home(i, P) } a body of another stance (31za1), its feet planted by the same steps */ const homeOf = rig && rig.home || homeOf0;
     if (!inst || !P) return null; const t = P.t || 0; let M = inst.blM; const dt = M ? t - M.t : 0;
-    if (!M || dt < -1e-3 || dt > 0.6) { M = inst.blM = newM(P); return M; }
+    if (!M || dt < -1e-3 || dt > 0.6) { M = inst.blM = newM(P, homeOf); return M; }
     M.h = 0; if (dt < 1e-5) return M;
     M.steps.length = 0; const h = Math.min(dt, 0.05); M.h = h; M.t = t;
     const yaw = P.yaw || 0, ph = P.ph || 0, mv = cl(P.mv || 0), gk = P.gaitK || 1, c = Math.cos(yaw), s = Math.sin(yaw), dph = ph - M.ph, walking = Math.abs(dph) / TAU / dt > 0.3 /* (a creep slower than this steps like a standstill: no leg left hovering) */, dir = dph >= 0 ? 1 : -1;
@@ -507,6 +513,7 @@ const BELIAL_GL = (() => {
   /* o: X, Y (the floor point under its middle, on screen), K (px a model unit), P (a pose), k (form), alpha, ink, inst (springs), dt.
      Returns its screen points or null */
   function draw(c, o) {
+    { const h = HDX(), r = h ? h.draw(c, Object.assign({}, o, { P: o.P || idlePose(o.k || 3, o.t || 0) })) : null; if (r || (h && o.P && o.P._staged)) return r; if (h && !data().ready && !ensure()) return null; } /* v720 HD */
     const d = data(); if (!d.ready || NOGL) return null;
     try {
       const P = o.P || idlePose(o.k || 3, o.t || 0), k = P.k || o.k || 3, t = P.t || 0, sw = WS * (o.scale || 1), K = o.K, kk = K / WS, X0 = o.X, Y0 = o.Y, M = D.M, low = lowFx() || o.low;
@@ -534,7 +541,7 @@ const BELIAL_GL = (() => {
          moves off a lifted leg (the body shifts toward its support and sags a little over the lifted corner), lands with each footfall
          (the vertical spring) and lurches with the walk's acceleration; the idle's slow weight shifts (held, then moved on) */
       for (let i = 0; i < 4; i++) { const q = LGS[i], L = LEGS[i]; if (MS) { const f = MS.F[i]; q.bx = f.bx; q.by = f.by; q.lift = f.lift; q.pitch = f.pitch; q.load = f.ld * (L.f ? 1 : 0.8) * Math.max(0.35, mvv); }
-        else { const g = G[i], hm = homeOf(i, P); q.bx = hm[0] + g.dx; q.by = hm[1]; q.lift = g.lift; q.pitch = g.pitch; q.load = g.load; } }
+        else { const g = G[i], hm = homeOf0(i, P); q.bx = hm[0] + g.dx; q.by = hm[1]; q.lift = g.lift; q.pitch = g.pitch; q.load = g.load; } }
       let dip = 0, push = 0, wr = 0, wy = 0, wp = 0; for (let i = 0; i < 4; i++) { const L = LEGS[i], q = LGS[i], lf = cl(q.lift / 0.6); if (L.f) dip += q.load * 0.13; else push += q.load * 0.05; wr -= lf * L.s * 0.024; wy -= lf * L.s * 0.075; wp += lf * (L.f ? 0.018 : -0.012); }
       const rear = cl(P.rear || 0), crouch = P.crouch || 0, sh = (P.shift || 0) + LF.shift * (1 - mvv) * (1 - rear);
       const pitch = (P.pitch || 0) + dip * 0.12 - push * 0.4 + crouch * 0.1 - rear * 0.42 + (P.stagger || 0) * 0.08 + wp + dyn.sx * 0.07, bank = (P.bank || 0) + wr - dyn.sy * 0.05 - sh * 0.035;
@@ -682,12 +689,12 @@ const BELIAL_GL = (() => {
   }
   /* AnimaArt's route: the Anima at (x, y) (its feet), size px tall, at time t; o.blP (a pose from the fight) or the form's idle */
   function drawAnima(c, k, x, y, size, t, o) {
-    o = o || {}; if (!ensure()) return false;
-    const ip = o.inst && o.inst.blP, P = o.blP || ip || idlePose(k, t), fk = o.fk != null ? o.fk : o.flip ? -1 : 1; if (!o.blP && !ip) P.yaw = fk < 0 ? Math.PI - 0.62 : 0.62;
+    o = o || {}; const hd = HDX(); if (!hd && !ensure()) return false;
+    const ip = o.inst && o.inst.blP, P = o.blP || ip || idlePose(k, t), fk = o.fk != null ? o.fk : o.flip ? -1 : 1; if (!o.blP && !ip) P.yaw = hd ? (fk < 0 ? Math.PI - 0.92 : 0.92) : fk < 0 ? Math.PI - 0.62 : 0.62;
     const K = size / HEIGHT[k];
     const r = draw(c, { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha, inst: o.inst });
     if (o.out) o.out.r = r; if (o.inst && ip) o.inst.blOut = { r };
-    if (r && !ip && !o.blP && o.light !== false && size >= 60) coreLight(c, r, P, o.alpha == null ? 1 : o.alpha);
+    if (r && !r.hd && !ip && !o.blP && o.light !== false && size >= 60) coreLight(c, r, P, o.alpha == null ? 1 : o.alpha);
     return !!r;
   }
   /* the Core's light on the shared GPU painter (FGFX 201), for stills and menus */
@@ -731,8 +738,8 @@ const BELIAL_GL = (() => {
       const cvs = GLM.render(W, H, S, ITEMS); if (!cvs) return false; c.save(); c.globalAlpha = o.alpha == null ? 1 : o.alpha; c.drawImage(cvs, 0, 0, W, H, x0, y0, bw, bh); c.restore(); return true;
     } catch (e) { fail(e); return false; }
   }
-  if (typeof window !== 'undefined') setTimeout(() => { try { warm(); } catch (e) {} }, 1500);   // (prepared at load, in idle time)
-  return { usable, warm, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, gait, footfalls, springs, profile, motion /* v430 BP */, SWING, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, CORE, BODYC, NMONO,
+  if (typeof window !== 'undefined') setTimeout(() => { try { if (!HDX()) warm0(); } catch (e) {} }, 1500);   // (prepared at load, in idle time)
+  return { get hd() { return !!HDX(); }, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v720 HD: for a loading screen */, usable, warm, ensure, step, release, gpuCount, draw, drawAnima, drawParts, coreLight, idlePose, life, gait, footfalls, springs, profile, motion /* v430 BP */, SWING, RES, STATS, MT, WS, HEIGHT, STRIDE, LEGS, CORE, BODYC, NMONO,
     ready: () => !!(D && D.ready), get up() { return !!(D && D.up); }, get nv() { return D ? D.nv : 0; }, get off() { return NOGL; } };
 })();
 if (typeof self !== 'undefined') self.BELIAL_GL = BELIAL_GL;

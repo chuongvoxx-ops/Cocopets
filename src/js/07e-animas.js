@@ -55,6 +55,7 @@ function animaWarm(id, k) {
   if (id === 'scorpio' && (!k || canAscend(id)) && typeof ASMODEUS_HD !== 'undefined' && ASMODEUS_HD) ASMODEUS_HD.keep(() => ascending || animaShown('scorpio'));   // v671 HD: and for Asmodeus (31w2)
   if (id === 'aquarius' && (!k || canAscend(id)) && typeof JORM_HD !== 'undefined' && JORM_HD) JORM_HD.keep(() => ascending || animaShown('aquarius'));   // v720 HD: and for Jormungandr (31z2)
   if (id === 'ophiuchus' && (!k || canAscend(id)) && typeof BAHAMUT_HD !== 'undefined' && BAHAMUT_HD) BAHAMUT_HD.keep(() => ascending || animaShown('ophiuchus'));   // v675 HD: and for Bahamut (31x2)
+  if (id === 'taurus' && (!k || canAscend(id)) && typeof BELIAL_HD !== 'undefined' && BELIAL_HD) BELIAL_HD.keep(() => ascending || animaShown('taurus'));   // v720 HD: and for Belial (31za2)
 }
 function renderAnimas() {
   if (sheetKind === 'team' && st && heroOn()) { if (pmTab === 'anima') renderTeam(); updateAnimaBtn(); return; }   /* v710 */
