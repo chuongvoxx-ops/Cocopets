@@ -39,7 +39,7 @@ function rig(o) {
 }
 /* the forest's modules behind a stand-in engine */
 function world(o) {
-  o = o || {}; const L = load({ world: true, seed: o.seed, files: o.files, extra: o.extra, packs: o.packs }), { AF, ctx } = L, D = L.AF_DATA;
+  o = o || {}; const L = load({ world: true, seed: o.seed, files: o.files, extra: o.extra, packs: o.packs, tail: o.tail }), { AF, ctx } = L, D = L.AF_DATA;
   if (o.pool) L.AF_POP.C.POOL = o.pool;
   const at = o.at || AF.pad(1, 'P'), lv = o.levels || [12], n0 = L.AF_POP.floorOf(L.AF_POP.level(lv));
   const st = ctx.st = { lowFx: false, dlv: lv[0], af: null, dun: { seen: {} } }; st.af = AF.save.clean(o.save);

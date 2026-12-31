@@ -17,16 +17,16 @@ const AF_TRIAL_GAMES = (() => {
   /* ======================= FALLING STARS ======================= */
   /* need: to catch; miss: that many may fall; dur: seconds in the air; gap: seconds between; pat: what comes, by weight */
   const STAR = [null,
-    { need: 14, miss: 8, dur: 2.7, gap: 1.45, pat: { one: 1 }, say: 'One by one' },
-    { need: 18, miss: 9, dur: 2.6, gap: 2.1, pat: { pair: 1 }, say: 'Two at once: stand between them' },
-    { need: 18, miss: 8, dur: 2.4, gap: 1.35, pat: { one: 2, dark: 1 }, say: 'Dark shards among them: let those fall' },
-    { need: 25, miss: 10, dur: 2.2, gap: 3.4, pat: { trail: 1 }, say: 'They fall in trails: run along' },
-    { need: 20, miss: 9, dur: 2.7, gap: 1.35, pat: { drift: 2, dark: 1 }, say: 'The wind carries them' },
-    { need: 30, miss: 11, dur: 2.2, gap: 4.6, pat: { ring: 1 }, dark: 0.5, say: 'Round the relic, one way and then the other' },
-    { need: 22, miss: 9, dur: 2.3, gap: 1.25, pat: { comet: 2, one: 2, dark: 2 }, say: 'Comets: they fall fast and near' },
-    { need: 24, miss: 10, dur: 2.3, gap: 1.9, pat: { mask: 2, pair: 1, dark: 1 }, say: 'A shard first, then a star in the same place' },
-    { need: 34, miss: 13, dur: 2.1, gap: 3.2, pat: { cross: 2, trail: 1, drift: 1 }, dark: 0.6, say: 'Trails that cross, with shards between' },
-    { need: 34, miss: 13, dur: 2.1, gap: 2.8, pat: { trail: 2, ring: 1, mask: 2, comet: 2, cross: 1 }, dark: 0.7, great: 1, say: 'Everything at once. Then the great star' },
+    { need: 20, miss: 9, dur: 2.7, gap: 1.45, pat: { one: 1 }, say: 'One by one' },
+    { need: 26, miss: 11, dur: 2.6, gap: 2.1, pat: { pair: 1 }, say: 'Two at once: stand between them' },
+    { need: 26, miss: 10, dur: 2.4, gap: 1.35, pat: { one: 2, dark: 1 }, say: 'Dark shards among them: let those fall' },
+    { need: 35, miss: 13, dur: 2.2, gap: 3.4, pat: { trail: 1 }, say: 'They fall in trails: run along' },
+    { need: 30, miss: 12, dur: 2.7, gap: 1.35, pat: { drift: 2, dark: 1 }, say: 'The wind carries them' },
+    { need: 40, miss: 15, dur: 2.2, gap: 4.6, pat: { ring: 1 }, dark: 0.5, say: 'Round the relic, one way and then the other' },
+    { need: 32, miss: 12, dur: 2.3, gap: 1.25, pat: { comet: 2, one: 2, dark: 2 }, say: 'Comets: they fall fast and near' },
+    { need: 36, miss: 13, dur: 2.3, gap: 1.9, pat: { mask: 2, pair: 1, dark: 1 }, say: 'A shard first, then a star in the same place' },
+    { need: 46, miss: 17, dur: 2.1, gap: 3.2, pat: { cross: 2, trail: 1, drift: 1 }, dark: 0.6, say: 'Trails that cross, with shards between' },
+    { need: 50, miss: 18, dur: 2.1, gap: 2.8, pat: { trail: 2, ring: 1, mask: 2, comet: 2, cross: 1 }, dark: 0.7, great: 1, say: 'Everything at once. Then the great star' },
   ];
   const CATCH = 0.95, GOLD = '#FFD978', BRIGHT = '#FFF3C4', HUSH = '#A8FFE0', DARK = '#9A6ACF';
   A.game('star', T => {
@@ -76,17 +76,17 @@ const AF_TRIAL_GAMES = (() => {
     { g: 6, iv: 5.2, sides: 2, cap: 16, mix: { s: 1 }, say: 'From two sides' },
     { g: 7, iv: 5.4, sides: 1, cap: 18, mix: { s: 1, run: 1 }, say: 'The quick ones run straight for it' },
     { g: 7, iv: 5.2, sides: 2, cap: 18, mix: { s: 7, hunt: 3 }, say: 'Some of them come for you' },
-    { g: 7, iv: 5.0, sides: 3, cap: 20, mix: { s: 7, arch: 3 }, say: 'Spitters stand off and aim at it' },
+    { g: 7, iv: 5.2, sides: 3, cap: 18, mix: { s: 7, arch: 2.4 }, say: 'Spitters stand off and aim at it' },
     { g: 12, iv: 7.4, sides: 0, cap: 24, mix: { s: 4, run: 1 }, say: 'They close in as a ring' },
-    { g: 7, iv: 4.8, sides: 2, cap: 22, mix: { s: 7, brute: 2, arch: 1 }, say: 'The great ones strike hard' },
+    { g: 7, iv: 5.0, sides: 2, cap: 20, mix: { s: 8, brute: 1.1, arch: 0.8 }, say: 'The great ones strike hard' },
     { g: 8, iv: 4.9, sides: 2, cap: 24, mix: { s: 6, run: 2, hunt: 2 }, lead: [30, 70], say: 'Their leaders drive them on: fell those first' },
-    { g: 8, iv: 4.7, sides: 3, cap: 24, mix: { s: 5, under: 3, arch: 2 }, say: 'They come up out of the ground beside it' },
-    { g: 9, iv: 4.6, sides: 0, cap: 26, mix: { s: 4, run: 2, hunt: 1, arch: 2, brute: 1, under: 2 }, lead: [25, 55, 88], say: 'All of them, and three leaders' },
+    { g: 8, iv: 4.9, sides: 3, cap: 22, mix: { s: 6, under: 2.4, arch: 1.6 }, say: 'They come up out of the ground beside it' },
+    { g: 8, iv: 5.3, sides: 3, cap: 22, mix: { s: 7, run: 1.5, hunt: 1.5, arch: 1.1, brute: 0.7, under: 1.2 }, lead: [25, 55, 88], say: 'All of them, and three leaders' },
   ];
   const TELLS = ['paw', 'fold', 'close', 'inflate', 'mark', 'trace', 'flare'], SLOTS = 12, SR = 1.25, WIND = 1.0, REST = 1.1, PULSE = 20;
   A.game('ward', T => {
     const { X } = T, me = X.me, g = X.g, C = WARD[T.n], S = { hp: 100, down: 0, sent: 0, next: 1.4, wave: 0, hitT: -9, pulse: 0, pulseT: -9, lead: null, leads: (C.lead || []).slice(), won: false }, slots = new Array(SLOTS).fill(null), bolts = [], holes = [], rnd = () => T.dice.next(), mint = '#8FF0CC', W = T.made.world;
-    const DMG = 0.80 + 0.055 * T.n, cap = T.low ? Math.round(C.cap * 0.8) : C.cap;
+    const DMG = 0.80 + 0.028 * T.n, cap = T.low ? Math.round(C.cap * 0.8) : C.cap;
     /* the sides they come from: where the ground goes on past the rim, else the rim itself */
     const EDGE = []; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; let r = T.r - 0.2; for (let q = T.r; q <= T.r + 2.2; q += 0.4) if (!W || W.canStand(T.x + cos(a) * q, T.y + sin(a) * q, 0, 0.45)) r = q; else break; EDGE.push(r); }
     const from = (a, j) => { const i = Math.round(((a % TAU + TAU) % TAU) / TAU * 24) % 24, r = EDGE[i] - (j % 3) * 0.55, b = a + ((j % 5) - 2) * 0.16; return [T.x + cos(b) * r, T.y + sin(b) * r]; };
@@ -100,9 +100,9 @@ const AF_TRIAL_GAMES = (() => {
       if (q.slot < 0) { m.afAtk = null; if (d < 3.2) { const i0 = Math.round(((a + PI) / TAU) * SLOTS); let best = -1; for (let k = 0; k < SLOTS && best < 0; k++) { const i = ((i0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2)) % SLOTS + SLOTS) % SLOTS; if (!slots[i] || slots[i].dead) best = i; } if (best >= 0) { slots[best] = m; q.slot = best; q.s = 'go'; } } if (q.slot < 0) { if (d > 2.7) go(T.x, T.y, sp); else { const e = a + PI + 0.5 * dt; go(T.x + cos(e) * 2.6, T.y + sin(e) * 2.6, sp * 0.5); } return; } }
       const sa = q.slot / SLOTS * TAU, rr = SR + m.r * 0.6, x = T.x + cos(sa) * rr, y = T.y + sin(sa) * rr * 0.92; if (q.s === 'go') { if (go(x, y, sp) < 0.22) { q.s = 'wind'; q.t = 0; } return; }
       if (hyp(x - m.x, y - m.y) > 1.1) { q.s = 'go'; m.afAtk = null; return; } m.moved = false; m.face = dx >= 0 ? 1 : -1;
-      if (q.s === 'wind') { const w = WIND * (q.k === 'brute' ? 1.35 : 1); if (hit && q.k !== 'brute' && q.k !== 'lead') { q.s = 'rest'; q.t = 0.45; m.afAtk = null; return; } pose(m, a, w - q.t, w); if (q.t >= w) { strike(m, q.k === 'brute' ? 3 : q.k === 'lead' ? 4 : q.k === 'run' ? 0.8 : 1, m.x, m.y); q.s = 'rest'; q.t = 0; m.afAtk = null; } return; }
+      if (q.s === 'wind') { const w = WIND * (q.k === 'brute' ? 1.35 : 1); if (hit && q.k !== 'brute' && q.k !== 'lead') { q.s = 'rest'; q.t = 0.45; m.afAtk = null; return; } pose(m, a, w - q.t, w); if (q.t >= w) { strike(m, q.k === 'brute' ? 3 : q.k === 'lead' ? 3 : q.k === 'run' ? 0.8 : 1, m.x, m.y); q.s = 'rest'; q.t = 0; m.afAtk = null; } return; }
       if (q.t >= REST) { q.s = 'wind'; q.t = 0; } }
-    function send(k, x, y) { const o = k === 'hunt' ? { role: 'hunt', hp: 0.42, dmg: 0.55 } : { role: 'own', ai: brain, hp: k === 'brute' ? 1.05 : k === 'run' ? 0.22 : k === 'lead' ? 0.62 : 0.32, dmg: 0.4, size: k === 'brute' ? 1.22 : k === 'run' ? 0.9 : 1, leader: k === 'lead' }; const m = T.foe('land', x, y, o); if (!m) return null; m.af.q = { k, s: 'go', t: 0, t0: null, slot: -1, hp: m.hp }; if (k !== 'hunt') m.atkCd = 1.2; m.af.on = () => { S.down++; S.pulse++; if (m === S.lead) { S.lead = null; T.text(m.x, m.y - 1, 'Their leader is down', '#FFE9A8', 15); } }; X.part({ kind: 'smoke', x: m.x, y: m.y - 0.1, vx: 0, vy: -0.6, life: 0.5, max: 0.5, size: 0.45, color: 'rgba(196,214,170,' }); if (k === 'lead') { S.lead = m; T.say('THEIR LEADER', 'The rest run faster while it stands', '#FFC98A', 2); T.snd('thunder'); } return m; }
+    function send(k, x, y) { const o = k === 'hunt' ? { role: 'hunt', hp: 0.42, dmg: 0.55 } : { role: 'own', ai: brain, hp: k === 'brute' ? 0.9 : k === 'run' ? 0.22 : k === 'lead' ? 0.62 : 0.32, dmg: 0.4, size: k === 'brute' ? 1.22 : k === 'run' ? 0.9 : 1, leader: k === 'lead' }; const m = T.foe('land', x, y, o); if (!m) return null; m.af.q = { k, s: 'go', t: 0, t0: null, slot: -1, hp: m.hp }; if (k !== 'hunt') m.atkCd = 1.2; m.af.on = () => { S.down++; S.pulse++; if (m === S.lead) { S.lead = null; T.text(m.x, m.y - 1, 'Their leader is down', '#FFE9A8', 15); } }; X.part({ kind: 'smoke', x: m.x, y: m.y - 0.1, vx: 0, vy: -0.6, life: 0.5, max: 0.5, size: 0.45, color: 'rgba(196,214,170,' }); if (k === 'lead') { S.lead = m; T.say('THEIR LEADER', 'The rest run faster while it stands', '#FFC98A', 2); T.snd('thunder'); } return m; }
     const alive = () => T.foes().length;
     function wave() { const a0 = aim; S.wave++; const n = Math.min(C.g, HUNDRED - S.sent, Math.max(0, cap - alive())); if (n <= 0) return; const sides = C.sides || n; aim += C.sides === 1 ? 2.1 + rnd() : 0.9 + rnd() * 1.2;
       for (let i = 0; i < n; i++) { const k = mixPick(C.mix, rnd()), a = a0 + (C.sides ? (i % sides) / sides * TAU : i / n * TAU), j = Math.floor(i / Math.max(1, sides)); S.sent++; if (k === 'under') { const b = rnd() * TAU, r = 2.6 + rnd() * 0.9; holes.push({ x: T.x + cos(b) * r, y: T.y + sin(b) * r * 0.92, t: 0, dur: 1.15 }); continue; } const p = from(a, j); if (!send(k, p[0], p[1])) S.sent--; } }
@@ -112,9 +112,10 @@ const AF_TRIAL_GAMES = (() => {
         if (S.leads.length && S.down >= S.leads[0] && !S.lead) { S.leads.shift(); const p = from(rnd() * TAU, 0); send('lead', p[0], p[1]); S.sent = Math.min(HUNDRED, S.sent + 1); }
         S.next -= dt; if (S.sent < HUNDRED && (S.next <= 0 || (alive() + holes.length < 3 && S.next < C.iv - 1.2))) { S.next = C.iv; wave(); }
         for (let i = holes.length - 1; i >= 0; i--) { const q = holes[i]; q.t += dt; if (q.t >= q.dur) { holes.splice(i, 1); if (hyp(me.x - q.x, me.y - q.y) < 0.8 + me.r * 0.5) T.hurt(0.05); const F = FX(); if (F && !T.low) F.earth(q.x, q.y, 12, { up: 1.2 }); if (!send('s', q.x, q.y)) S.sent--; } }
-        for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.t += dt; if (b.t >= b.dur) { bolts.splice(i, 1); strike(null, 1.4, b.x0, b.y0); if (S.hp <= 0) return; } }
+        for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.t += dt; if (b.t >= b.dur) { bolts.splice(i, 1); strike(null, 1.1, b.x0, b.y0); if (S.hp <= 0) return; } }
+        if (S.sent > S.down + alive() + holes.length) { if ((S.gap = (S.gap || 0) + dt) > 1) { S.sent = S.down + alive() + holes.length; S.gap = 0; } } else S.gap = 0;   /* (one that is no more and was not counted: another comes in its place) */
         /* nobody is lost: one that has got stuck or been thrown far off is set down at the rim again */
-        for (const m of T.foes()) if (hyp(m.x - T.x, m.y - T.y) > T.r + 5) { const p = from(rnd() * TAU, 0); if (W && W.place) W.place(m, p[0], p[1], null); }
+        for (const m of T.foes()) { const o = hyp(m.x - T.x, m.y - T.y) - T.r; m.af.lost = o > 1.2 ? (m.af.lost || 0) + dt : 0; if (o > 5 || m.af.lost > 2.4) { m.af.lost = 0; const p = from(rnd() * TAU, 0); if (W && W.place) W.place(m, p[0], p[1], null); } }
         /* its own pulse: after every twenty that fall it rings, stuns what stands near and mends a little */
         if (S.pulse >= PULSE) { S.pulse -= PULSE; S.pulseT = t; S.hp = Math.min(100, S.hp + 5); T.snd('chime', 660, 0.9); X.ring(T.x, T.y, 0.4, 4.2, 0.5, mint, 0.3); for (const m of T.foes()) { const dx = m.x - T.x, dy = m.y - T.y, d = hyp(dx, dy) || 1; if (d < 4.2 && !(m.af.q && m.af.q.k === 'lead')) { m.stun = Math.max(m.stun || 0, 1.5); m.kbx += dx / d * 5; m.kby += dy / d * 5; if (m.af.q) { m.af.q.s = 'go'; m.afAtk = null; } } } } },
       ground(c) { const z = X.Tz(), k = S.hp / 100, x = X.sx(T.x), y = X.sy(T.y); flatGlow(c, x, y, z * (2.2 + 0.7 * S.pulse / PULSE), mint, 0.22 + 0.32 * k); for (const q of holes) { const u = q.t / q.dur, hx = X.sx(q.x), hy = X.sy(q.y); AF.redArea(c, () => { c.beginPath(); c.ellipse(hx, hy, 0.8 * z, 0.8 * z * 0.72, 0, 0, TAU); }, z, u); }
@@ -131,16 +132,16 @@ const AF_TRIAL_GAMES = (() => {
   /* ======================= CLASHING SPHERES ======================= */
   /* n: to break; field: at once; aim: seconds of the shown way; v: tiles a second; set: how many lock on together; more: pairs at once; bounce: times they come back off the rim */
   const DODGE = [null,
-    { n: 8, field: 4, aim: 1.8, v: 6.6, set: 2, more: 1, lives: 5, kinds: { plain: 1 }, say: 'Two lock on where you stand. Step away: they meet' },
-    { n: 12, field: 6, aim: 1.65, v: 7.0, set: 2, more: 2, lives: 5, kinds: { plain: 1 }, say: 'A second pair before the first has gone' },
-    { n: 12, field: 6, aim: 1.6, v: 7.2, set: 2, more: 1, bounce: 1, lives: 5, kinds: { plain: 1 }, say: 'They come back off the rim' },
-    { n: 14, field: 6, aim: 1.55, v: 7.2, set: 2, more: 1, bounce: 0, lives: 5, kinds: { plain: 3, split: 2 }, say: 'The rose ones burst in two' },
-    { n: 12, field: 6, aim: 1.5, v: 7.4, set: 2, more: 1, bounce: 1, lives: 5, kinds: { plain: 1, stone: 1 }, say: 'The stone ones must be struck twice' },
-    { n: 16, field: 7, aim: 1.5, v: 7.4, set: 3, more: 1, lives: 4, kinds: { plain: 4, split: 1 }, say: 'Three at once, from three sides' },
-    { n: 16, field: 7, aim: 1.55, v: 7.4, set: 2, more: 2, curve: 1, lives: 4, kinds: { plain: 3, stone: 1 }, say: 'They roll in curves' },
-    { n: 16, field: 7, aim: 1.45, v: 7.8, set: 2, more: 2, lives: 4, kinds: { ember: 2, plain: 2 }, say: 'The burning ones leave their way in flames' },
-    { n: 20, field: 8, aim: 1.15, v: 8.4, set: 2, more: 2, bounce: 1, lives: 4, kinds: { plain: 3, split: 1, stone: 1 }, say: 'Quicker, and they come back' },
-    { n: 18, field: 7, aim: 1.35, v: 8.0, set: 2, more: 2, bounce: 1, curve: 0.35, lives: 4, kinds: { plain: 3, split: 1, stone: 1, ember: 1 }, king: 1, say: 'The king of spheres: only its own kind can break it' },
+    { n: 12, field: 4, aim: 1.8, v: 6.6, set: 2, more: 1, lives: 5, kinds: { plain: 1 }, say: 'Two lock on where you stand. Step away: they meet' },
+    { n: 16, field: 6, aim: 1.65, v: 7.0, set: 2, more: 2, lives: 5, kinds: { plain: 1 }, say: 'A second pair before the first has gone' },
+    { n: 16, field: 6, aim: 1.6, v: 7.2, set: 2, more: 1, bounce: 1, lives: 5, kinds: { plain: 1 }, say: 'They come back off the rim' },
+    { n: 18, field: 6, aim: 1.55, v: 7.2, set: 2, more: 1, bounce: 0, lives: 5, kinds: { plain: 3, split: 2 }, say: 'The rose ones burst in two' },
+    { n: 16, field: 6, aim: 1.5, v: 7.4, set: 2, more: 1, bounce: 1, lives: 5, kinds: { plain: 1, stone: 1 }, say: 'The stone ones must be struck twice' },
+    { n: 22, field: 7, aim: 1.5, v: 7.4, set: 3, more: 1, lives: 4, kinds: { plain: 4, split: 1 }, say: 'Three at once, from three sides' },
+    { n: 22, field: 7, aim: 1.55, v: 7.4, set: 2, more: 2, curve: 1, lives: 4, kinds: { plain: 3, stone: 1 }, say: 'They roll in curves' },
+    { n: 22, field: 7, aim: 1.45, v: 7.8, set: 2, more: 2, lives: 4, kinds: { ember: 2, plain: 2 }, say: 'The burning ones leave their way in flames' },
+    { n: 28, field: 8, aim: 1.15, v: 8.4, set: 2, more: 2, bounce: 1, lives: 4, kinds: { plain: 3, split: 1, stone: 1 }, say: 'Quicker, and they come back' },
+    { n: 26, field: 7, aim: 1.35, v: 8.0, set: 2, more: 2, bounce: 1, curve: 0.35, lives: 4, kinds: { plain: 3, split: 1, stone: 1, ember: 1 }, king: 1, say: 'The king of spheres: only its own kind can break it' },
   ];
   const BR = k => (typeof AF_TRIAL_ART !== 'undefined' && AF_TRIAL_ART ? AF_TRIAL_ART.BALL[k].r : { half: 0.33, stone: 0.52, king: 1.02 }[k] || 0.46), BC = { plain: '#A6E4FF', split: '#FF9FD0', half: '#FF9FD0', stone: '#FFD98A', bare: '#FFD98A', ember: '#FF9A55', king: '#FFD978' };
   /* a strip of ground w wide along points: what a sphere will cover */
@@ -195,16 +196,16 @@ const AF_TRIAL_GAMES = (() => {
 
   /* ======================= TUMBLING TRIAL ======================= */
   const ROLL = [null,
-    { n: 18, cap: 8, time: 70, mix: { mill: 1 }, say: 'Roll into them: nothing else fells them' },
-    { n: 20, cap: 8, time: 72, mix: { flee: 1 }, say: 'These run from you: cut them off' },
-    { n: 20, cap: 7, time: 78, mix: { shell: 1 }, say: 'Their front turns you away: roll in from behind' },
-    { n: 34, cap: 16, time: 78, mix: { mill: 1 }, pod: 'pod', say: 'A golden seed-head makes you great' },
-    { n: 24, cap: 7, time: 80, mix: { hunt: 1 }, say: 'They attack: roll through it' },
-    { n: 46, cap: 20, time: 82, mix: { mill: 3, flee: 1 }, pod: 'ember', say: 'Take the ember: your trail burns' },
-    { n: 28, cap: 10, time: 84, mix: { mill: 2, flee: 1 }, burst: 1, say: 'Where one falls the ground bursts: roll on' },
-    { n: 24, cap: 8, time: 88, mix: { twin: 1 }, say: 'Two on one thread: fell both, or the first rises' },
-    { n: 32, cap: 11, time: 90, mix: { mill: 2, hunt: 1, shell: 1 }, thorns: 3, say: 'Rounds of thorn creep about' },
-    { n: 44, cap: 15, time: 100, mix: { mill: 3, flee: 1, shell: 2, hunt: 2 }, burst: 0.35, thorns: 2, pod: 'both', king: 1, say: 'All of it, and one that takes five' },
+    { n: 30, cap: 8, time: 60, mix: { mill: 1 }, say: 'Roll into them: nothing else fells them' },
+    { n: 32, cap: 8, time: 62, mix: { flee: 1 }, say: 'These run from you: cut them off' },
+    { n: 26, cap: 6, time: 72, mix: { shell: 1 }, say: 'Their front turns you away: roll in from behind' },
+    { n: 60, cap: 16, time: 64, mix: { mill: 1 }, pod: 'pod', say: 'A golden seed-head makes you great' },
+    { n: 40, cap: 7, time: 70, mix: { hunt: 1 }, say: 'They attack: roll through it' },
+    { n: 100, cap: 20, time: 70, mix: { mill: 3, flee: 1 }, pod: 'ember', say: 'Take the ember: your trail burns' },
+    { n: 50, cap: 10, time: 70, mix: { mill: 2, flee: 1 }, burst: 1, say: 'Where one falls the ground bursts: roll on' },
+    { n: 36, cap: 8, time: 75, mix: { twin: 1 }, say: 'Two on one thread: fell both, or the first rises' },
+    { n: 60, cap: 11, time: 78, mix: { mill: 2, hunt: 1, shell: 1 }, thorns: 3, say: 'Rounds of thorn creep about' },
+    { n: 100, cap: 15, time: 90, mix: { mill: 3, flee: 1, shell: 2, hunt: 2 }, burst: 0.35, thorns: 2, pod: 'both', king: 1, say: 'All of it, and one that takes five' },
   ];
   A.game('roll', T => {
     const { X } = T, me = X.me, g = X.g, C = ROLL[T.n], S = { down: 0, sent: 0, left: C.time, next: 0.6, combo: 0, comboT: 0, best: 0, great: 0, fire: 0, podT: 7, king: null, tag: 0 }, pods = [], bursts = [], thorns = [], trail = [], rnd = () => T.dice.next(), W = T.made.world, R = T.r; T.lock(0.42, true);
@@ -213,12 +214,12 @@ const AF_TRIAL_GAMES = (() => {
       if (q.down > 0) { q.down -= dt; m.afAtk = null; m.stun = Math.max(m.stun, 0.05); if (q.down <= 0 && !m.dead) { q.down = 0; m.stun = 0; T.text(m.x, m.y - 0.9, 'It rises', '#FFD9A8', 13); } return; }
       if (q.t <= 0) { q.t = 1.2 + rnd() * 1.8; const p = T.spot(0, R - 0.8, 0); q.x = p.x; q.y = p.y; } const ex = q.x - m.x, ey = q.y - m.y, e = hyp(ex, ey); if (e > 0.3) { vx = ex / e; vy = ey / e; }
       if (q.k === 'flee' && d < 3.4) { const cx = T.x - m.x, cy = T.y - m.y, cd = hyp(cx, cy) || 1, k = cl((cd - R + 1.6) / 1.4, 0, 1), s = q.side; vx = -dx / d * (1 - k) + (cx / cd * 0.6 - cy / cd * s) * k; vy = -dy / d * (1 - k) + (cy / cd * 0.6 + cx / cd * s) * k; sp = Math.min(3.3, m.spd * 1.35); }
-      if (q.k === 'shell' || q.k === 'king') { const a = Math.atan2(dy, dx); q.a += cl(ang(q.a, a), -1.35 * dt, 1.35 * dt); sp = m.spd * 0.45; if (d < 4 && d > 1.5) { vx = dx / d; vy = dy / d; } b.fa = q.a; m.afA = q.a; }
+      if (q.k === 'shell' || q.k === 'king') { const a = Math.atan2(dy, dx); q.a += cl(ang(q.a, a), -(q.k === 'king' ? 0.9 : 1.1) * dt, (q.k === 'king' ? 0.9 : 1.1) * dt); sp = m.spd * 0.45; if (d < 4 && d > 1.5) { vx = dx / d; vy = dy / d; } b.fa = q.a; m.afA = q.a; }
       for (const o of T.foes()) if (o !== m) { const ux = m.x - o.x, uy = m.y - o.y, u = hyp(ux, uy), n = (m.r + o.r) * 0.95; if (u < n && u > 1e-3) { vx += ux / u * (n - u) / n * 1.8; vy += uy / u * (n - u) / n * 1.8; } } const l = hyp(vx, vy); if (l > 1) { vx /= l; vy /= l; } if (l > 0.05) { const x0 = m.x, y0 = m.y; X.moveEnt(m, vx * sp * dt, vy * sp * dt, m.mv || 0); m.moved = hyp(m.x - x0, m.y - y0) > 1e-4; m.mode = 'walk'; m.face = vx >= 0 ? 1 : -1; if (!m.moved) q.t = 0; } if (hyp(m.x - T.x, m.y - T.y) > R + 0.4) { q.x = T.x; q.y = T.y; q.t = 1; } }
     function send(k, x, y, o) { const sp = k === 'shell' ? 2 : 'land', hunt = k === 'hunt', m = T.foe(sp, x, y, Object.assign({ role: hunt ? 'hunt' : 'own', ai: brain, hp: 0.5, dmg: hunt ? 0.6 : 0.42 }, o || {})); if (!m) return null; m.af.q = { k, t: 0, t0: null, x, y, a: rnd() * TAU, side: rnd() < 0.5 ? 1 : -1, down: 0, mate: null }; if (!hunt) m.atkCd = 1; X.part({ kind: 'smoke', x: m.x, y: m.y - 0.1, vx: 0, vy: -0.6, life: 0.5, max: 0.5, size: 0.45, color: 'rgba(196,214,170,' }); return m; }
     function more() { const p = T.spot(2, R - 0.6, 2.6), k = mixPick(C.mix, rnd()); if (k === 'twin') { const a = send('twin', p.x, p.y), q = T.spot(1, R - 0.7, 1.8), b = a && send('twin', q.x, q.y); if (a && b) { a.af.q.mate = b; b.af.q.mate = a; } S.sent += (a ? 1 : 0) + (b ? 1 : 0); } else if (send(k, p.x, p.y)) S.sent++; }
     function fell(m, how) { if (m.dead) return; X.hitMon(m, m.hp + 10, { roll: true, flat: true, noCrit: true, afAny: true, src: 'trial' }); if (!m.dead) { m.hp = 0; X.killMon(m); } S.down++; S.combo++; S.comboT = 1.7; S.best = Math.max(S.best, S.combo); T.snd('note', 330 * Math.pow(2, Math.min(24, S.combo) / 12), 0.10, 'square', 0.07); const F = FX(); if (F && !T.low) { F.burst(F.K.LEAF, m.x, m.y, 5, { up: 1.5, z: 0.3 }); F.burst(F.K.SPARK, m.x, m.y, 6, { z: 0.4, col: how === 'fire' ? '#FF9A55' : '#FFE1B0' }); F.wave(m.x, m.y, 0.2, 1.1, 0.3, how === 'fire' ? '#FF9A55' : '#FFE1B0', { w: 0.18 }); }
-      if (S.combo >= 5 && S.combo % 5 === 0) { T.text(me.x, me.y - 1.6, `Chain ${S.combo}`, '#FFE1B0', 17); X.shake(4, 0.15); } g.dodgeCd = Math.min(g.dodgeCd, 0.06); if (C.burst && rnd() < C.burst) bursts.push({ x: m.x, y: m.y, t: 0, dur: 0.95 }); }
+      if (S.combo >= 5 && S.combo % 5 === 0) { T.text(me.x, me.y - 1.6, `Chain ${S.combo}`, '#FFE1B0', 17); X.shake(4, 0.15); } g.dodgeCd = Math.min(g.dodgeCd, 0.16); if (C.burst && rnd() < C.burst) bursts.push({ x: m.x, y: m.y, t: 0, dur: 0.95 }); }
     function touch(m, how) { const q = m.af.q || { k: 'hunt' }; if (q.k === 'king') { if (T.t - (q.hitT || -9) < 0.55) return; q.hitT = T.t; q.n = (q.n || 0) + 1; T.snd('stomp'); X.shake(5, 0.2); const d = hyp(m.x - me.x, m.y - me.y) || 1; m.kbx += (m.x - me.x) / d * 5; m.kby += (m.y - me.y) / d * 5; m.flash = 0.12; if (q.n >= 5) { S.king = null; fell(m, how); T.text(m.x, m.y - 1.2, 'The great one is down', '#FFE1B0', 16); } else T.text(m.x, m.y - 1.1, String(5 - q.n), '#FFE1B0', 18); return; }
       if (q.k === 'shell' && how !== 'fire' && !(S.great > 0)) { const a = Math.atan2(me.y - m.y, me.x - m.x); if (Math.abs(ang(q.a, a)) < 1.05) { if (T.t - (q.hitT || -9) > 0.35) { q.hitT = T.t; T.text(m.x, m.y - 0.9, 'Its front', '#D8E4EA', 13); T.snd('thud'); me.dodge = null; X.push(Math.atan2(me.y - m.y, me.x - m.x), 1.2); me.inv = Math.max(me.inv || 0, 0.3); } return; } }
       if (q.k === 'twin' && q.mate && !q.mate.dead && !(q.mate.af.q.down > 0)) { if (q.down > 0) return; q.down = 2.8; m.stun = 2.8; m.afAtk = null; T.snd('bounce'); T.text(m.x, m.y - 0.9, 'Now the other', '#FFE1B0', 13); g.dodgeCd = Math.min(g.dodgeCd, 0.06); return; }

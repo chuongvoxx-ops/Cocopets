@@ -15,7 +15,7 @@ const AF_TRIAL_ART = (() => {
   const SUN = 259.3 /* 30i5's starfruit: a warm yellow with a light in it */;
   const arm = a => { const k = abs(((a / TAU * 5) % 1 + 1) % 1 - 0.5) * 2; /* 1 at an arm's tip */ return 0.50 + 0.50 * Math.pow(k, 1.55); };
   const star = B => { face(B, [0, 0, 0.62], [0, 0.42, 0.9]); const R = 0.40;
-    for (const s of [1, -1]) B.surf((u, v) => { const a = u * TAU - PI / 2, r = arm(a + PI / 2 + PI / 5) * R, q = Math.sin(v * PI / 2), h = 0.20 * Math.pow(Math.max(0, 1 - Math.pow(q, 2.3)), 0.62) * (0.72 + 0.28 * arm(a + PI / 2 + PI / 5)); return [cos(a) * r * q, sin(a) * r * q, s * h]; }, 60, 9, () => SUN, { flip: s > 0, e: (u, v) => v * 0.8, a: (u, v) => v });
+    for (const s of [1, -1]) B.surf((u, v) => { const a = u * TAU - PI / 2, r = arm(a + PI / 2) * R, q = Math.sin(v * PI / 2), h = 0.20 * Math.pow(Math.max(0, 1 - Math.pow(q, 2.3)), 0.62) * (0.72 + 0.28 * arm(a + PI / 2)); return [cos(a) * r * q, sin(a) * r * q, s * h]; }, 60, 9, () => SUN, { flip: s > 0, e: (u, v) => v * 0.8, a: (u, v) => v });
     /* asleep: two closed lids, a small mouth, warm cheeks */
     for (const s of [-1, 1]) { rod(B, bez([s * 0.115, -0.012, 0.196], [s * 0.095, 0.022, 0.206], [s * 0.060, 0.022, 0.210], [s * 0.038, -0.012, 0.206], 7), () => 0.0115, M.OBSI, 5); B.ell([s * 0.135, 0.050, 0.183], [0.026, 0.017, 0.010], M.PINK, { seg: 9, rings: 5 }); } rod(B, bez([-0.020, 0.048, 0.205], [-0.008, 0.060, 0.207], [0.008, 0.060, 0.207], [0.020, 0.048, 0.205], 5), () => 0.0085, M.OBSI, 5);
     /* the caul: two bud leaves it leans back into, a tendril curled over one arm */
