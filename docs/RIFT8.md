@@ -37,3 +37,14 @@ Coats by land: 0 pale shell on dark ash; 1 pearl shell, slate hide, aquamarine, 
 - The rings, sparks and clouds the old AIs ask for are held back (`hush`); their shakes, blows and MOON.onLand stay.
 Test: `tests/_moonhd-mons.js 0 4 6 7 2 7c`.
 Measured (software GL, DPR 1.5, res 56): warmed 382 pictures 9.1 MB on stage 0, 560 pictures 11.0 MB on stage 7, effects 1.2 MB; siege 9.7 MB; forty at once: no picture made in play but leaders (warmed since).
+
+## Props, traps, trials, gates, crossings (412*, 413*): what is where
+| File | What |
+|---|---|
+| 412a1 `MOONP_KIT` | materials 6490-6507 (rock with pits and dust, tooled basalt, moonstone, cut crystal, chased metal, marble, `INLAY`: five patterns of stones set flush, needles, petals, water, glass) and shapes: `crag` (rock with real craters), `monolith` (a dressed stone, its corners broken), `archWall`, `cusps`, `jali` (a pierced screen, three nets), `onion`, `lotus`, `cluster`, `sign` (eight signs of the first people), `gear`, `chain`; `castle` (412a2): `kiosk`, `niche`, `lampOf`, `panel`, `flower`, `bloomOf`. A mesh of 413 uses the same range: `moonmech` 6550-6589 is free |
+| 412a2, 412a3 | models: `MOONP_DEF` (15 props, 5 of loot, `grandring`: the one in the middle of a Gravity Orrery, found by the circle of rings round it), `MOONP_SMALL`, `MOONP_EDGE`, `MOONP_REM` |
+| 412a4 `MOON_PROPS_HD` | in the game, as 403a4: a picture a kind made once behind the loading screen; `lightOf(h)` gives a tall thing the land's light a little higher, so that its shadow ends in a picture of sane breadth |
+| 412b `MOON_TRAPS_HD` | floor machines, the room's laser (a crack of moonlight between two crescent stands), gravity geodes (`m.hdDraw`; its fall into a black point) |
+| 413s `MOON_MECH` | three gates in two sizes with a view behind them, the seal, the three trials (takes `MOON_PROPS.stage` over), the halls' standing pieces (`boulder`, `hallring`, `heartlamp`: ask `MOON_MECH.pic(c, name, v, x, y, T)`) |
+| 413t `MOON_CROSS_KIT`, 413u `MOON_CROSS` | the thirteen crossings: models, and what the game asks through STORM_ISLES_GL's XR registry; the old ones of 20zzk3j stay behind |
+Off: `__MOONPHD`, `__MOONTHD`, `__MOONMHD`, `__MOONRHD` = 0. Tests (through slot-side.sh): `_moonhd-props.js 0 4 7 8`, `_moonhd-trials.js 1 3 6`, `_moonhd-rides.js <0|4|7|8> [kind ...]`.

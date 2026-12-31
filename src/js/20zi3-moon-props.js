@@ -517,7 +517,7 @@ var MOON_PROPS = (() => {
     moonlantern: { col: GOLD, dust: '#B8863A', n: [['shard', '#B8863A', 8], ['spark', GOLD_HI, 12], ['shard', '#F2EEE6', 4], ['smoke', 'rgba(120,100,70,', 3]] } };
   const HPK = {}; for (const k of KINDS) HPK[k] = DEF[k].hp;
   const BURSTS = [];
-  function moonBreak(X, p) { const D = DEBRIS[p.kind]; if (!D || !X || !X.part) return; STATS.breaks++; const lf = lowFx(), k = lf ? 0.5 : 1, R = Math.random, h = Math.max(0.6, -(DEF[p.kind].box(0)[1]) * 0.45);
+  function moonBreak(X, p) { const D = DEBRIS[p.kind]; if (!D || !X || !X.part) return; if (window.MOON_PROPS_HD && MOON_PROPS_HD.broke(X, p)) { STATS.breaks++; return; } /* Rift 8 in HD (412a4) */ STATS.breaks++; const lf = lowFx(), k = lf ? 0.5 : 1, R = Math.random, h = Math.max(0.6, -(DEF[p.kind].box(0)[1]) * 0.45);
     // (low gravity: the pieces drift up a little longer and fall slower than on the islands)
     for (const [kind, col, n] of D.n) for (let i = 0; i < Math.round(n * k); i++) { const a = R() * TAU, v = 1.5 + R() * 3.5, x = p.x + (R() - 0.5) * 0.8, y = p.y - 0.2 - R() * h;
       if (kind === 'smoke') X.part({ kind: 'smoke', x, y: p.y - 0.3, vx: (R() - 0.5) * 0.8, vy: -0.3 - R() * 0.3, life: 1.3, max: 1.3, size: 0.5 + R() * 0.35, color: col });
@@ -535,7 +535,7 @@ var MOON_PROPS = (() => {
 
   /* ======================= the light (GPU): props' glows, the trials' queued light, the drifting dust ======================= */
   // where each prop's live lights are (tiles from its feet; v 0..1, mirrored for 2..3): [dx, dy, r, colour, kind]
-  function glowsOf(kind, v, L) { const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
+  function glowsOf(kind, v, L) { const h1 = window.MOON_PROPS_HD && MOON_PROPS_HD.lights(kind); if (h1) return h1; /* Rift 8 in HD: (the new models carry their own light) */ const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
     if (kind === 'obelisk') out.push([-0.03 * m, -3.82, 0.5, MS_HI, 'crescent'], [-0.06 * m, -1.65, 0.6, MS, 'glyphs']);
     else if (kind === 'geodecleft') out.push([0.05 * m, -0.65, 0.7, VIO, 'heart']);
     else if (kind === 'moonspire') out.push([(vv ? 1 : -1) * 0.2 * m, -3.2, 0.3, MS_HI, 'tip']);
@@ -598,7 +598,7 @@ var MOON_PROPS = (() => {
   const LIVEBIO = () => LIVE && LIVE.X && LIVE.X.F && BIO_L[LIVE.X.F.biome] ? LIVE.X.F.biome : null;
   // a laser's warning (20b: its line, then the beam): a seam of pale light cracking along the line, kindling from its ends inward as
   // the strike nears (HE-FX 700), a glow at each end (no dashed box)
-  function lineTell(x, y, a, len, w, life) { if (off() || !LIVEBIO() || !gpuOK()) return undefined; const t0 = now(), X = LIVE.X;
+  function lineTell(x, y, a, len, w, life) { const h8 = window.MOON_TRAPS_HD && MOON_TRAPS_HD.beam(x, y, a, len, w, life); if (h8) return h8; /* Rift 8 in HD (412b) */ if (off() || !LIVEBIO() || !gpuOK()) return undefined; const t0 = now(), X = LIVE.X;
     return () => { if (!gpuOK() || !LIVE || LIVE.X !== X) return false; const u = clamp((now() - t0) / 1000 / (life || 1), 0, 1), T = X.Tz(), ax = X.sx(x), ay = X.sy(y), bx = X.sx(x + Math.cos(a) * len), by = X.sy(y + Math.sin(a) * len), L = BIO_L[LIVEBIO()], col = L === 'deep' ? '#B9C8FF' : L === 'castle' ? '#FFE2A0' : MS_HI;
       const dx = (bx - ax) / 2, dy = (by - ay) / 2, l = Math.hypot(dx, dy) || 1, ww = T * w * (0.8 + 0.6 * u);
       ql('quad', 700, ax + dx, ay + dy, dx, dy, -dy / l * ww, dx / l * ww, col, 0.55 + 0.45 * u, Math.floor(x * 7 + y * 3) % 97, u, 0);

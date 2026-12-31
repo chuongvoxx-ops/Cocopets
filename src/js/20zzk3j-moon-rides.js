@@ -542,7 +542,7 @@ const MOON_RIDES = (() => {
 
   /* ---------- the lights, on the GPU (called from the GL over pass) ---------- */
   const GC = { crbnc: ['#A9C8F0', 0.2], obzip: ['#A9C8F0', 1.2], ashsled: ['#E2EEFF', 1.1], geocan: ['#B9A6FF', 0.7], gbub: ['#A9C8F0', 1.4], gring: ['#E2EEFF', 1.3], cstep: ['#A9C8F0', 0.4], mlift: ['#7FC8FF', 0.3], mspring: ['#FFE08A', 0.5], lantfly: ['#FFC27A', 1.6], dome: ['#FFF0B8', 0.6], fjet: ['#7FD8E0', 0.6], minsw: ['#E8C46A', 1.4] };
-  const prevG = XR.glow; XR.glow = (Q, X, S, T) => { let n = prevG ? (prevG(Q, X, S, T) || 0) : 0; if (!S || !S.devs || !Q || !Q.glow) return n; const t = tT(X), lo = lowFx(), stl = still();
+  const prevG = XR.glow; XR.glow = (Q, X, S, T) => { let n = prevG ? (prevG(Q, X, S, T) || 0) : 0; if (!S || !S.devs || !Q || !Q.glow) return n; if (HAS_W && window.MOON_CROSS && window.MOON_CROSS.on()) return n; /* Rift 8 in HD: (413u lays its own light) */ const t = tT(X), lo = lowFx(), stl = still();
     for (const d of S.devs) { const gc = GC[d.g]; if (!gc) continue; const st = d.st || {};
       for (const E of [d.a, d.b]) { const sx = X.sx(E.x), sy = X.sy(E.y); if (!onScr(X, sx, sy, T * 3)) continue; const here = st.at === sideOf(E, d), ch = here ? clamp(st.charge || st.sq || 0, 0, 1) : 0, br = stl ? 1 : 0.85 + 0.15 * Math.sin(t * 2 + E.x), hz = d.pg === 'flap' ? (E.z || 0.9) : 0;
         Q.glow(sx, sy - T * (gc[1] + hz), T * (0.85 + 0.7 * ch), gc[0], (0.13 + 0.32 * ch) * br); n++;
