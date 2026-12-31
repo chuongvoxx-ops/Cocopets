@@ -440,14 +440,14 @@ const BELIAL_GL = (() => {
      - the citadel's restrained sway (a stiff, lightly damped spring kicked by the footfalls and the lurches) and the tail's chain
        (each segment following the one before it a little late) ---- */
   const ISD = 0.42;                                                          // an idle step's length (s)
-  const homeOf = (i, P) => { const L = LEGS[i]; return [L.x, L.s * (L.fy + (P.spread || 0) * (L.f ? 1 : 0.85))]; };
+  const homeOf0 = (i, P) => { const L = LEGS[i]; return [L.x, L.s * (L.fy + (P.spread || 0) * (L.f ? 1 : 0.85))]; };
   const angDf = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-  function newM(P) { const yaw = P.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw), F = [];
+  function newM(P, homeOf) { homeOf = homeOf || homeOf0; const yaw = P.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw), F = [];
     for (let i = 0; i < 4; i++) { const h = homeOf(i, P); F.push({ gx: c * h[0] - s * h[1], gy: s * h[0] + c * h[1], sw: 0, w0: 0, p: 0, dir: 1, s0x: h[0], s0y: h[1], tx: h[0], ty: h[1], bx: h[0], by: h[1], lift: 0, l0: 0, pitch: 0, ld: 0, cyc: Math.floor((P.ph || 0) / TAU + LEGS[i].off), H: 0 }); }
     return { t: P.t || 0, yaw, ph: P.ph || 0, mv: cl(P.mv || 0), h: 0, yr: 0, acc: 0, sx: 0, vx: 0, sy: 0, vy: 0, sz: 0, vz: 0, cp: 0, cpv: 0, cr: 0, crv: 0, F, tail: new Float32Array(6), tailP: new Float32Array(6), steps: [], n: 0 }; }
-  function motion(inst, P) {
+  function motion(inst, P, rig) { /* v720 HD: rig { home(i, P) } a body of another stance (31za1), its feet planted by the same steps */ const homeOf = rig && rig.home || homeOf0;
     if (!inst || !P) return null; const t = P.t || 0; let M = inst.blM; const dt = M ? t - M.t : 0;
-    if (!M || dt < -1e-3 || dt > 0.6) { M = inst.blM = newM(P); return M; }
+    if (!M || dt < -1e-3 || dt > 0.6) { M = inst.blM = newM(P, homeOf); return M; }
     M.h = 0; if (dt < 1e-5) return M;
     M.steps.length = 0; const h = Math.min(dt, 0.05); M.h = h; M.t = t;
     const yaw = P.yaw || 0, ph = P.ph || 0, mv = cl(P.mv || 0), gk = P.gaitK || 1, c = Math.cos(yaw), s = Math.sin(yaw), dph = ph - M.ph, walking = Math.abs(dph) / TAU / dt > 0.3 /* (a creep slower than this steps like a standstill: no leg left hovering) */, dir = dph >= 0 ? 1 : -1;
@@ -534,7 +534,7 @@ const BELIAL_GL = (() => {
          moves off a lifted leg (the body shifts toward its support and sags a little over the lifted corner), lands with each footfall
          (the vertical spring) and lurches with the walk's acceleration; the idle's slow weight shifts (held, then moved on) */
       for (let i = 0; i < 4; i++) { const q = LGS[i], L = LEGS[i]; if (MS) { const f = MS.F[i]; q.bx = f.bx; q.by = f.by; q.lift = f.lift; q.pitch = f.pitch; q.load = f.ld * (L.f ? 1 : 0.8) * Math.max(0.35, mvv); }
-        else { const g = G[i], hm = homeOf(i, P); q.bx = hm[0] + g.dx; q.by = hm[1]; q.lift = g.lift; q.pitch = g.pitch; q.load = g.load; } }
+        else { const g = G[i], hm = homeOf0(i, P); q.bx = hm[0] + g.dx; q.by = hm[1]; q.lift = g.lift; q.pitch = g.pitch; q.load = g.load; } }
       let dip = 0, push = 0, wr = 0, wy = 0, wp = 0; for (let i = 0; i < 4; i++) { const L = LEGS[i], q = LGS[i], lf = cl(q.lift / 0.6); if (L.f) dip += q.load * 0.13; else push += q.load * 0.05; wr -= lf * L.s * 0.024; wy -= lf * L.s * 0.075; wp += lf * (L.f ? 0.018 : -0.012); }
       const rear = cl(P.rear || 0), crouch = P.crouch || 0, sh = (P.shift || 0) + LF.shift * (1 - mvv) * (1 - rear);
       const pitch = (P.pitch || 0) + dip * 0.12 - push * 0.4 + crouch * 0.1 - rear * 0.42 + (P.stagger || 0) * 0.08 + wp + dyn.sx * 0.07, bank = (P.bank || 0) + wr - dyn.sy * 0.05 - sh * 0.035;
