@@ -101,7 +101,7 @@ void main() {
       float sh = smoothstep(-0.25, 1.0, field(p + ld * 0.9, 2.0).x - f.x);
       float deep = smoothstep(0.1, -1.1, f.x);
       if (f.z < 0.5) T = 0.1 + 0.5 * nr + 0.3 * und + 0.42 * sh * (0.55 + 0.45 * max(und, nr)) + 0.16 * f.y * (0.3 + 0.7 * nr) + 0.12 * deep - 0.2 * (1.0 - sh) - 0.1 * smoothstep(-0.2, 1.0, (p.z - zc) / rl);
-      else if (f.z < 1.5) T = 0.9 + 0.55 * exp(-r * r / (uS.w * uS.w * 0.8)) + 0.08 * f.y + 0.35 * (n3(vec3(p.xy * 2.2, p.z * 0.7 - uH.w * 4.0)) - 0.5) - 0.42 * smoothstep(0.55, 1.1, r / (uS.w * (0.86 + 0.9 * exp(-p.z * 0.8)))) * (1.0 - 0.7 * f.y) + 0.12 * sh;
+      else if (f.z < 1.5) T = 0.9 + 0.55 * exp(-r * r / (uS.w * uS.w * 0.8)) + 0.08 * f.y + (uQ.z > 4.5 ? 0.95 : 0.35) * (n3(vec3(p.xy * 2.2, p.z * 0.7 - uH.w * 4.0)) - 0.5) - 0.42 * smoothstep(0.55, 1.1, r / (uS.w * (0.86 + 0.9 * exp(-p.z * 0.8)))) * (1.0 - 0.7 * f.y) + 0.12 * sh;
       else T = 0.02 + 0.5 * low + 0.46 * sh * (0.4 + 0.6 * exp(-max(0.0, r - 3.0) * 0.25)) + 0.1 * deep + 0.08 * f.y - 0.16 * (1.0 - sh) + 0.3 * (n3(vec3(p.xy * 0.9, uH.w * 0.8 + p.z)) - 0.5);
       float cool = f.z > 1.5 ? smoothstep(0.08, 0.6, uH.y) : 0.0; if (cool > 0.0) { float em = n3(vec3(p.xy * 0.7, p.z * 0.9 + uH.w * 0.4) + uQ.x); T = mix(T, 0.62 * smoothstep(0.52, 0.8, em) + 0.2 * exp(-max(0.0, r - 1.5) * 0.6) + 0.1 * sh, cool); }   /* (the ground ring cools to dark rolling smoke with embers of light in it) */
       if (uQ.z > 4.5) { /* cap, stem and ring share their heat where they meet, and all cool at one rate: what is left of the fire sinks into the creases as veins */
@@ -111,7 +111,7 @@ void main() {
       else T *= uH.x * (1.0 - uH.y * (0.62 - 0.3 * f.y)); lit = 0.35 + 0.65 * sh;
       vec3 smoke = mix(mix(vec3(0.17, 0.03, 0.032), vec3(0.1, 0.036, 0.042), uH.y), uQ.z > 4.5 ? vec3(0.27, 0.095, 0.070) : vec3(0.17, 0.085, 0.088), cool) * (0.35 + 1.7 * lit), c = heat(T) * (0.8 + 0.35 * lit) * (1.0 - cool * (1.0 - smoothstep(0.08, 0.34, T))) + smoke * (1.0 - smoothstep(0.1, 0.5, T));
       float a = 1.0 - exp(-dens * 3.4 * st); C += (1.0 - A) * a * c; A += (1.0 - A) * a; }
-    if (fb < 0.9 && uG.w < 0.99) { float nz = n3(p * 1.1 + vec3(uQ.x, 0.0, -uH.w * 2.2)) * 0.65 + n3(p * 2.7 - vec3(0.0, uQ.x, uH.w * 3.0)) * 0.35, e = smoothstep(0.55, -0.7, fb + (nz - 0.5) * 1.7) * (1.0 - uG.w); if (e > 0.004) { float TT = (0.58 + 0.75 * smoothstep(0.5, -0.32 * uG.z, fb + (nz - 0.5) * 2.4)) * (1.12 - 0.5 * uG.w), a = 1.0 - exp(-e * 1.7 * st); C += (1.0 - A) * a * heat(TT); A += (1.0 - A) * a; } }
+    if (fb < 0.9 && uG.w < 0.99) { float nz = n3(p * 1.1 + vec3(uQ.x, 0.0, -uH.w * 2.2)) * 0.65 + n3(p * 2.7 - vec3(0.0, uQ.x, uH.w * 3.0)) * 0.35, e = smoothstep(0.55, -0.7, fb + (nz - 0.5) * 1.7) * (1.0 - uG.w); if (e > 0.004) { float TT = uQ.z > 4.5 ? (0.20 + 1.05 * smoothstep(0.55, -0.62 * uG.z, fb + (nz - 0.5) * 3.6)) * (1.12 - 0.55 * uG.w) /* (v722: the film's: a dark crust that tears over the white) */ : (0.58 + 0.75 * smoothstep(0.5, -0.32 * uG.z, fb + (nz - 0.5) * 2.4)) * (1.12 - 0.5 * uG.w), a = 1.0 - exp(-e * 1.7 * st); C += (1.0 - A) * a * heat(TT); A += (1.0 - A) * a; } }
     s -= st; }
   gl_FragColor = vec4(min(C, vec3(1.0)), A); }`;
     const UN = ['uB', 'uS', 'uG', 'uH', 'uHim', 'uQ'], ST = { W: 0, H: 0, draws: 0 }; let gl = null, pr = null, pend = null, par = null, buf = null, U = null, bad = false;
