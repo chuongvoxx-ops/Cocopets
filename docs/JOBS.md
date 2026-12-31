@@ -63,7 +63,7 @@ return {
   under(c, T, t), over(c, Q, T, t),   // the floor under those who fight; the air over them. Q is the stage's light pass (Q.glow Q.star Q.ring Q.beam) and may be null
   kinds: { name(c, Q, f, u, T) },     // your own pictures for ctx.fx({ k: 'name', x, y, life, wait, ... }); u 0..1 of its life; `floor: 1` in the fx draws it under (Q null)
   lock(), busy(),                     // she is carried by a move (stick waits) / no new normal yet. Optional
-  off(why),                           // she leaves the field: 'switch' | 'end'. What hangs on her goes; what is laid in the place stays (it runs on in update/under/over)
+  off(why), on(),                     // she leaves the field or takes the job off: 'switch' | 'job' | 'end'; on: she puts it on (part 5). What hangs on her goes; what is laid in the place stays (it runs on in update/under/over)
   get live(),                         // something of yours is still to be drawn or run
   veil, sky(c, W, H), night,          // optional, as 31y4's: your own dark behind those who fight
   pose(I)                             // optional: change I before the poser takes it
@@ -73,7 +73,7 @@ return {
 | | |
 |---|---|
 | `H S me g her K IV P(base) W` | the stage's hooks (20b, beside HERO_DUN.create), the shared state, she, the stage, the poser |
-| `on() low() calm() live(m)` | is she played; few effects; reduced motion; a foe that can be struck |
+| `on() low() calm() live(m)` | is she played, in this job; few effects; reduced motion; a foe that can be struck |
 | `hit(m, dmg, o)` | one blow. `o`: `{ el, src, kb, freeze, stun, noText, plain, wsec }`; el default her normal's. **src**: none = a normal's first hit on its main foe (earns MP; the normal buffs and tokens hear it), `'normal2'` its other hits, `'strong'`, `'ult'` |
 | `strike(list, dmg, o)` | one blow on each: texts, reactions and flashes kept few, `o.last` the closing one |
 | `inside(x, y, R)` `lane(x, y, a, len, wide)` `cone(x, y, a, R, half)` | who stands there: living, in sight, nearest first, 30 at most (`.slice(0, 8)` for the Sage) |
@@ -109,6 +109,19 @@ Every pct is of the recipient's own. `who`: `'party' | 'active' | 'weakest'`, a 
 | `slow(m, pct, s)` `freeze(m, s)` `root(m, s)` `pull(m, x, y, d)` `stagger(m, s)` | -> did it take. Bosses: slow two thirds of it, freeze is a chill, no root, no pull, stagger a quarter; what is fixed is not pulled |
 | `el(i)` | the element word of member i's normal attack |
 
-### 5. Loading, testing
-`HERO.setJob('dancer')` puts her on (outside a run; tests: `HERO.setJob('dancer', { force: true })` also when locked); Tests write her rank straight: `st.human.jobs.dancer = { got: 1, rank: 5 }`. `tests/_job-dummy.js` is a whole second job on the Assassin's body, the shortest example of everything above; `tests/jobs-units.js` plays it on a stub stage in node (3 s: copy its form for your own rules), `tests/jobs-game.js` in the real game.
-Saves: `st.human = { on, boy, acc, wep, job, jobs: { [key]: { rank, look, mv, wep, seen } }, pas: [id | null x 3] }`.
+### 5. Switched in the middle of a fight (31yj5; the user, 2026-12-31)
+Several jobs come along: `JOB_SLOTS = [[20, 1], [50, 2], [100, 3]]` and `JOB_EXTRA = true` (beside the worn one) in 31yj1 are the whole rule; `st.human.eqj` keeps which. The button JOB (key R) stands over SWITCH and shows the next one's face; a tap goes through them in turn, 0.8 s a change, 1.5 s from its end to the next.
+**What the Dancer and the Sage must do for it**
+1. `fight(ctx)` is made once at the stage's start for EVERY job taken along and lives as long as the stage. `ctx.on()` is true only while she is played AND wears this job: ask it before you do anything to her body (`me`, the camera, her films), never keep the answer.
+2. Two more hooks, both optional: `off('job')`: she takes this job off now (in mid-air, inside the light). End what hangs on HER (a charge, a stance, a trail at her hands). KEEP pools, pulses, traps, flying rings, tokens, buffs: they are yours and go on. (`off('switch')`, a pet takes over, means the same; `off('end')`: everything.) `on()`: she has just put it on: start clean; the chain is at 0 already.
+3. `update(dt)`, `under`, `over`, your `kinds` go on being called while another job or a pet is worn. `later` and `field` blows of a move already begun still fall. What you draw at her hands or feet you draw only when `ctx.on()`.
+4. Every blow keeps your element whoever is worn: `ctx.hit` puts `normal.el` in; a move of another element gives its own `el`.
+5. The body: `load`, `make`, `wear` happen behind the loading screen, beside the other jobs' bodies: no shared globals, nothing left for the first fight frame, `drop()` gives all of it back. `make()` (the poser) must be cheap: it is called several times a stage.
+6. The poser: on its very first `step` after `reset()` it may get `roll` 0.5 (the middle of the somersault, tucked): no spring may start from a rest pose far away. It must know `roll` 0..1 (one whole turn), `land` (seconds since she touched the ground; a short kneel into the stance), `z` / `vz`, `rim`.
+7. `change: { shed: ['ember', 'petal'], bell: 587 }` in `add`: as what the light runs off her (`feather ember petal frost spark star`) and her bell in Hz. Without it: Dancer embers and petals, Sage frost, sparks and stars (HERO_FIGHT.OWN).
+8. A move that carries her or plays a film says so through `lock()`: the change waits (a tap is kept 0.35 s). Do not lock longer than she is truly carried.
+Cooldowns belong to the stage, one set a job, and run on. HP keeps its share, MP its amount. `tests/change.sh out.png 'a:{"strip":[0,15,14],"floor":"grass"}'` draws the change in the studio (JOBFILES, JOBS for a real job); `tests/jobs-switch.js` has the rules.
+
+### 6. Loading, testing
+`HERO.setJob('dancer')` puts her on (in the menu; in a fight the JOB button does it; tests: `HERO.setJob('dancer', { force: true })` also when locked); Tests write her rank straight: `st.human.jobs.dancer = { got: 1, rank: 5 }`. `tests/_job-dummy.js` is a whole second job on the Assassin's body, the shortest example of everything above; `tests/jobs-units.js` plays it on a stub stage in node (3 s: copy its form for your own rules), `tests/jobs-game.js` in the real game.
+Saves: `st.human = { on, boy, acc, wep, job, jobs: { [key]: { rank, look, mv, wep, got, seen } }, eqj: [key ...], pas: [id | null x 3] }`.
