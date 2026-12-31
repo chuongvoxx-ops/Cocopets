@@ -225,7 +225,7 @@
     legend: { A: {}, D: { tile: T_SOLID }, d: { tile: T_SOLID }, P: { prop: 'tgruin' }, C: { prop: 'tgcolumn' } },
     // (the loading screen paints every picture at the floor's sharpness: nothing is painted mid-play)
     preload(P) { const tp = TP(), out = tp && P && P.T ? tp.warm(P.T * (P.k || 1)) : [];   /* (v447 K: and the boss's 3D model, built and on the GPU before the fight, not as it starts) */
-      try { if (P && P.gl && typeof BELIAL_GL !== 'undefined' && BELIAL_GL.usable()) out.push(() => { try { BELIAL_GL.warm(); } catch (e) {} }); } catch (e) {} return out; },
+      try { if (P && typeof BELIAL_GL !== 'undefined' && (BELIAL_GL.hd || P.gl) && BELIAL_GL.usable()) { const L = BELIAL_GL.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); L[0](); /* v720 HD: (as the other gates': asked for now, not as a job) */ out.push(...L.slice(1)); } } catch (e) {} return out; },
     make(X, self, H) {
       const M = X.M, me = X.me, g = X.g, MW = M.MW, MH = M.MH;
       const R = { sky: 0, path: [], used: new Set(), t: 0, mode: 'intro', el: null, flashT: 0, msgT: 0, tr: new Map(), loadT: -9 };

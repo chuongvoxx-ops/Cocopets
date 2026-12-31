@@ -42,7 +42,7 @@ var BELIAL_FX = (() => {
   function crown(half, x, y, s, turn, a, white) { const f = ((turn * 4) % 4 + 4) % 4, n = floor(f); spr('crown' + n + half, x, y, s, 1, a, 0, 1.05, white || 0, 0.55, 0); }
 
   /* ================= what lies on the floor ================= */
-  function ground(c, E) { if (!on()) return false; P.open(); NEAR = -1; back(E); const T = E.T, sx = E.sx, sy = E.sy, t0 = E.t;
+  function ground(c, E) { if (!on()) return false; P.open(); NEAR = -1; if (E.more) E.more(false, E); /* (the Taurus gate's own: 31za8) */ back(E); const T = E.T, sx = E.sx, sy = E.sy, t0 = E.t;
     for (const f of E.list) { const t = f.t; if (t < 0) continue; const u = t / f.life, X = f.x != null ? sx(f.x) : 0, Y = f.y != null ? sy(f.y) : 0, R = (f.R || 1) * T, sd = f.seed || 0, A0 = f.a && f.a.x == null ? f.a : 1, fade = 1 - ss(0.72, 1, u); switch (f.kind) {
       case 'crack': land(X, Y, R * 1.05, fade * A0, eo(t / 0.22), ss(0.30, 0.95, u), (f.heat == null ? 1 : f.heat) * (1 - 0.6 * u), sd, 0.12); break;
       case 'crater': land(X, Y, R * 1.45, fade, eo(t / 0.18), ss(0.35, 1, u), 1.25 * (1 - 0.7 * u), sd, 1); crags(X, Y, T, (f.R || 3) * 1.18, t, f.life, 11, sd, 0.95, -1, 26); break;
@@ -79,7 +79,7 @@ var BELIAL_FX = (() => {
       case 'foot': skirt(X, Y, R * 0.95 * (f.small ? 0.7 : 1), min(1, t / (f.life * 0.92)), f.big ? 9 : f.small ? 4 : 7, sd, f.small ? 0.55 : 0.85, f.big ? 0.6 : 0.25, 0.5); break; default: break; } }
   const back = E => { for (const f of E.list) if (f.t >= 0 && f.x != null) dusts(f, E, E.sx(f.x), E.sy(f.y), (f.R || 1) * E.T); };
   /* ================= what stands, flies and hangs over the monsters ================= */
-  function air(c, E) { if (!on()) return false; P.open(); NEAR = 1; const T = E.T, sx = E.sx, sy = E.sy, t0 = E.t;
+  function air(c, E) { if (!on()) return false; P.open(); NEAR = 1; if (E.more) E.more(true, E); const T = E.T, sx = E.sx, sy = E.sy, t0 = E.t;
     for (const f of E.list) { const t = f.t; if (t < 0) continue; const u = t / f.life, X = f.x != null ? sx(f.x) : 0, Y = f.y != null ? sy(f.y) : 0, R = (f.R || 1) * T, sd = f.seed || 0, A0 = f.a && f.a.x == null ? f.a : 1; switch (f.kind) {
       case 'crater': crags(X, Y, T, (f.R || 3) * 1.18, t, f.life, 11, sd, 0.95, 1, 26); if (t < 0.9) { thrown(X, Y, T, t, 14, sd + 2, 4.6, 6.4, 0.42, 1); flash(X, Y - T * 0.3, R * 1.1 * (0.6 + t), 1 - ss(0, 0.22, t)); } dusts(f, E, X, Y, R); break;
       case 'dust': dusts(f, E, X, Y, R); break;
@@ -108,6 +108,6 @@ var BELIAL_FX = (() => {
     const h = cl((L.horn || 0.3) - 0.2); for (let i = 0; i < r.hornRings.length; i += 3) { const p = r.hornRings[i + 1]; box('glow', p[0], p[1], q * 0.60, q * 0.42, a * (0.16 + 0.42 * h), 0, 0.46, 0); } if (h > 0.45) for (const p of r.hornTips) box('white', p[0], p[1], q * 0.10 * h, q * 0.10 * h, a * h * (0.6 + 0.4 * sin(t * 11 + p[0])), 0, 0, 0.6); for (const e of r.eyes) box('glow', e[0], e[1], q * 0.15, q * 0.11, a * 0.55 * min(1.6, L.eyes || 1), 0, 0.72, 0.4); }
   /* what lies on the floor now, for 20g layers(): how far to each side, how far up the screen, in tiles */
   const FL = { crack: 1, crater: 1.5, quake: 1.05, field: 1, cfield: 1, sigil: 1 }; function floorOf(list, bar, add) { for (const f of list) { if (f.t < 0 || f.t > f.life * 0.92) continue; if (f.kind === 'dome' && f.a) { const R = bar && bar.a === f.a ? bar.R : 3; add(f.a.x, f.a.y, R * 1.15, R * 0.7 + 1); continue; } const k = FL[f.kind]; if (k && f.x != null && (f.R || 1) > 1.2) add(f.x, f.y, f.R * k, f.R * k * 0.62 + 0.5); } }
-  return { on, can: on, ground, air, light, floorOf, kit: { land, dust, skirt, stand, crags, thrown, float, flash, lifted, crown, rise, cl, mix, ss, eo, ei, bump, ease, many, FY, RIM } };
+  return { on, can: on, ground, air, light, floorOf, kit: { land, dust, skirt, stand, crags, thrown, float, flash, lifted, crown, rise, cl, mix, ss, eo, ei, bump, ease, many, walls, runes, FY, RIM } };
 })();
 if (typeof window !== 'undefined') window.BELIAL_FX = BELIAL_FX;
