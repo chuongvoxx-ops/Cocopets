@@ -742,7 +742,7 @@ GAMES.dungeon = {
       const seen = new Set(); for (const m of mons) { if (m.dead || m.boss) continue; const rpx = m.r * TS * SK(), key = m.type + '|' + Math.round(rpx) + '|' + m.color; if (seen.has(key)) continue; seen.add(key);
         const nf = (DunArt.NF && DunArt.NF[m.type]) || 4; for (let f = 0; f < nf; f++) for (const fl of [false, true]) jobs.push(() => { try { DunArt.monSprite(m.type, rpx, (f + 0.5) / nf, m.color, typeof m.mode === 'string' ? m.mode : '', fl); } catch (e) {} }); }
       preloadMore(c, jobs, seen);
-      if (typeof HFX !== 'undefined') { jobs.push(() => HFX.want()); for (let i = 0; i < 6; i++) jobs.push(() => { HFX.on(); }); }   /* v703 */
+      if (typeof HFX !== 'undefined') { jobs.push(() => HFX.want()); for (let i = 0; i < 6; i++) jobs.push(() => { HFX.on(); }); if (typeof HERO_INK !== 'undefined' && HERO_INK && typeof HERO !== 'undefined' && HERO && HERO.on()) { jobs.push(() => HERO_INK.want()); for (let i = 0; i < 6; i++) jobs.push(() => { HERO_INK.on(); }); } /* 31y9: her own moves' pen */ }   /* v703 */
       /* v651: the reactions this party can cause, and the spikes its moves throw (36a2) */ if (self.REACT_HD) try { const els = new Set(), sp = []; for (const m of party) { const ks = m.kit && m.kit.kit || {}, e0 = e8Of(m.kit && m.kit.AB && m.kit.AB.el); els.add(e0); for (const q in ks) { const v = ks[q]; if (!v || typeof v !== 'object') continue; const e = v.el ? e8Of(v.el) : e0; els.add(e); const id = v.key; if (id === 's_spikes') sp.push('s_' + e); if (id === 'thorns') sp.push('s_thorn'); } } for (const j of REACT_HD.jobs([...els], { F, TS: () => TS }, sp)) jobs.push(j); } catch (e) { console.warn('REACT_HD', e); }
       return jobs; }
     /* (v387, Rift 0 loading pass) the rest of what a floor's first minute would otherwise make mid-play, as more of the
@@ -3851,7 +3851,7 @@ GAMES.dungeon = {
       /* AF H9: the run's loot so far, handed over and zeroed (the forest banks it at camps, every 20 s out of combat, on leave and on page hide);
          food is already in the pantry (gotFood) and experience on the pets: they are reported, not owed */
       takeLoot() { return takeLoot(); },
-      destroy() { if (AN) AN.stop(); if (WEAP) WEAP.end(); try { if (typeof HFX !== 'undefined') HFX.letGo(); } catch (e) {}   /* v703 */
+      destroy() { if (AN) AN.stop(); if (WEAP) WEAP.end(); try { if (typeof HERO_INK !== 'undefined' && HERO_INK) HERO_INK.letGo(); if (typeof HFX !== 'undefined') HFX.letGo(); } catch (e) {}   /* v703 */
         try { if (typeof EARTH_HD !== 'undefined' && EARTH_HD) EARTH_HD.letGo(); } catch (e) {}   /* v647 HD */
         try { if (FR && FR.destroy) FR.destroy(); } catch (e) {}   /* AF: the forest's modules let go of what they hold */
         try { if (typeof SNAKEFLAME_GL !== 'undefined') SNAKEFLAME_GL.release(); } catch (e) {}   /* v450 SF: Snake Flame's GPU buffers given back with the stage (its meshes kept for the next one) */
