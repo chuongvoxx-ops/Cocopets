@@ -9,7 +9,7 @@
    she and the six shadows are one live picture over the night. What a move does (blows, strength, reach, cost, cooldown) is as it was. ---------- */
 var HERO_DUN = (() => {
   if (typeof HERO === 'undefined' || !HERO) return null;
-  const TAU = Math.PI * 2, PI = Math.PI, hyp = Math.hypot, cl = (v, a, b) => (v < a ? a : v > b ? b : v), M = HERO_MOVES, ART = () => (typeof HERO_ART !== 'undefined' ? HERO_ART : null), mix = (a, b, t) => a + (b - a) * t, sst = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, K = 2.8, IV = 0.42, WD = 0.9, REACH = 1.55, MARK_T = 7, VIO = '#B07CF0', PALE = '#EBDCFF', DEEP = '#5B2A9E', INK = '#2A1746';
+  const TAU = Math.PI * 2, PI = Math.PI, hyp = Math.hypot, cl = (v, a, b) => (v < a ? a : v > b ? b : v), M = Object.assign(Object.create(HERO_MOVES), { make: () => HERO.poser() }) /* v723: her job's own body and films */, ART = () => (typeof HERO_ART !== 'undefined' ? HERO_ART : null), mix = (a, b, t) => a + (b - a) * t, sst = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, K = 2.8, IV = 0.42, WD = 0.9, REACH = 1.55, MARK_T = 7, VIO0 = '#B07CF0', PALE0 = '#EBDCFF', DEEP0 = '#5B2A9E', INK = '#2A1746';
   const CFG = { K, IV, REACH, slipMark: 0.9, xMark: 1.0, xLow: 0.75, low: 0.30, HITS: { markCut: 0.25, markSpear: 0.15, markShut: 0.35, slipPass: 0.10, slipOpen: 0.55, shade: 0.22, rain: 0.20, x: 1.0, end: 0.50 }, rMark: 3.4, rSlip: 3.7, rUlt: 5.6, markT: MARK_T, markClose: 1.5 * WD + 0.8, slipR: 3 * WD + 1.4 };
   function create(H) {
     const { me, g } = H; if (ART()) ART().load(); const her = M.make(), S = { clone: null, cloneR: true, snapReq: 0, k: -1, last: -9, act: null, t0: 0, dur: 1, yaw: 0.6, glide: null, slip: null, cast: null, marks: [], get mark() { return this.marks[0] || null; }, stamp: [], ln: [], rv: [], gone: null, busyT: 0, landT: -9, slam: false, jk: null, echoT: -9, echoN: 0, echo: [], fe: [], fx: [], cid: 0, dead: -1, px: null, py: 0, pt: null, stats: { cuts: 0, hits: 0, marks: 0, spent: 0, casts: 0 } };
@@ -30,6 +30,7 @@ var HERO_DUN = (() => {
     /* who a cut reaches: all of it on the one she aims at, half on whoever else stands in it */
     function sweep(a, reach, half, dmg, main, o) { let n = 0; for (const m of H.mons) { if (m.dead || m.under || m.falling) continue; const d = hyp(m.x - me.x, m.y - me.y); if (d > reach + m.r) continue; let q = Math.atan2(m.y - me.y, m.x - me.x) - a; while (q > PI) q -= TAU; while (q < -PI) q += TAU; if (Math.abs(q) > half + Math.min(0.6, m.r / Math.max(0.4, d)) && d > m.r + 0.35) continue; if (d > 1.2 && !H.los(me.x, me.y, m.x, m.y)) continue; const mainHit = m === main || (!main && !n); hit(m, dmg * (mainHit ? 1 : 0.5), mainHit ? o : Object.assign({ src: 'normal2' }, o)); n++; } H.break_(me.x + Math.cos(a) * 0.9, me.y + Math.sin(a) * 0.9, reach, a); return n; }
 
+    /* v723 another job (31yj3): the shared part of this file in its colours, its own moves */ const JD = HERO.def(), JC = JD.fight ? JD.col : null, VIO = JC ? JC.main : VIO0, PALE = JC ? JC.pale : PALE0, DEEP = JC ? JC.deep : DEEP0;
     /* everyone in a circle */
     const inside = (x, y, R) => { const L = []; for (const m of H.mons) { if (m.dead || m.falling || (m.under && !m.fobj)) continue; const d = hyp(m.x - x, m.y - y); if (d > R + m.r) continue; if (d > 1.4 && !H.los(x, y, m.x, m.y) && !H.los(me.x, me.y, m.x, m.y)) continue; L.push([d, m]); } return L.sort((a, b) => a[0] - b[0]).slice(0, 30).map(q => q[1]); };
     /* one blow on all of them (k: how much, per foe if it is a function). Their white blink is kept short: many blows in a row are not one white crowd */
@@ -121,6 +122,8 @@ var HERO_DUN = (() => {
       for (let i = S.ln.length - 1; i >= 0; i--) { const b = S.ln[i], u = g.t - b.t0; if (u > b.rise + b.till) { if (b.pop) feathers(b.x, b.y, 1, 2.4, { z: 0.6 }); S.ln.splice(i, 1); } }
       for (let i = S.fx.length - 1; i >= 0; i--) if (g.t - S.fx[i].t0 > S.fx[i].life) S.fx.splice(i, 1); }
 
+    S.tools = { X7, K, IV, low, calm, live, inside, hit, pick, thick, to, face, act, later, field, stop, free };   /* v723 (31yj3) */
+
     /* ---- drawing her ---- */
     function paint(c, X, Y, h, o) { const T = H.Tz(), q = h * HERO.UNIT, U = q / T /* tiles a unit */, t = g.t; let dt = S.pt == null ? 0 : t - S.pt; if (S.pt == null || dt < 0 || dt > 0.6) { her.reset(); S.px = me.x; S.py = me.y; dt = 0; } S.pt = t; const x = me.x + (me.hopDX || 0), y = me.y + (me.hopDY || 0); let mv = [(x - S.px) / U, (y - S.py) / U]; S.px = x; S.py = y; const d = hyp(mv[0], mv[1]);
       const moving = !!(me.vx || me.vy) && !me.dead, A = S.act && t - S.t0 <= S.dur ? S.act : null, J = me.jump; let yaw = S.yaw;
@@ -210,6 +213,6 @@ var HERO_DUN = (() => {
     /* her light may fail; the stage goes on */ let bad = 0; const safe = f => (...a) => { if (bad > 20) return; const c = a[0]; c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; /* (the stage's pass is one of light: what is painted here has a body of its own) */ try { f(...a); } catch (e) { if (!bad++) { try { console.warn('hero fx: ' + (e && e.stack || e)); } catch (q) {} } } c.restore(); };
     return { S, her, normal, strong, ult: ultOf, lock, busy, update, paint, drawFx: safe(drawFx), drawGround: safe(drawGround), sky: safe(sky), get veil() { return bad <= 20 && veiled(); }, get night() { return bad > 20 ? 0 : nightK(); }, off, marked, enc: X8, limit: X7.limit, partner: X7.partner, get cue() { return X7.cue; }, sky2: X7.sky, get staged() { return X7.busy; }, get hasFx() { return X7.live || X8.live || S.fx.length > 0 || S.fe.length > 0 || S.rv.length > 0 || S.ln.length > 0 || S.marks.length > 0 || !!S.cast || !!S.nite || X6.live || !!me.cspin; } };
   }
-  return { create, CFG, IV };
+  return { create: H => { const B = create(H), J = HERO.def(); return J.fight && typeof HERO_JOB_FIGHT !== 'undefined' ? HERO_JOB_FIGHT(B, J, H) : B; }, CFG, IV };
 })();
 if (typeof window !== 'undefined') window.HERO_DUN = HERO_DUN;

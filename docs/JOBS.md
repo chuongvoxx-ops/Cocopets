@@ -16,9 +16,99 @@ What stands in the game wins over a file where they differ (the party's rules, M
 | Sage: packed bodies, clips, the Pearl Lens, normal chain, 20 moves, their pictures | 31yl*, assets/hero/sage* | sagefx 6260-6329 | `sage`, /home/claude/wt-sage |
 Bodies: Lite models in play; each look and avatar is one file beside the page fetched when worn (as assets/hero/b1.js), aim under 1.3 MB each; Full models only for the big picture in the menu, as a still webp made from them, or not at all. Only the worn body is in memory. The skinned draw takes 48 bones at most: bones without a point go, small ones are joined.
 
-## What a job is (made by `jobs`, used by the two others; write it down here exactly as it lands, first thing, so the others can build against it)
-`HERO_JOBS.add(key, { name, role, el, weapon, unlock: { rift }, looks: { a1, a3, a5 }, bonus, passive, moves: { key: [slot, rank, name, glyph, cost, cd, desc, el] }, start: [strong, strong2, ult], body(lookKey) -> file, make() -> the poser (HERO_MOVES.make's contract), fight(ctx) -> { normal, strong, ult, update, under, over, off }, pic(look, boy) })`.
-Costs in MP: a skill 14 or 18, an ultimate 65 with cd 20, as the Assassin's; cooldowns of skills from the files. P is the K of 31y4.
+## THE INTERFACE (branch `jobs`; what lands is what stands here)
+Words. `el` is the game's own element word: `'fire'`, `'frost'` (Ice), `'spark'` (Thunder), `'shadow'` (Dark). `e8` is the family word: `'fire' 'ice' 'thunder' 'dark'` (`e8Of(el)`), used for colours and pictures. **P** (one second of normal attacks) is `ctx.P(base)` = `K * base / IV` of 31y4 = 6.667 base; `base` is what the stage hands to every move. **W** = 0.9 tile. Lengths are tiles, times are seconds of `g.t`, the clock all her blows already use (a pause stops it).
 
-## The party's effects (made by `jobs` in 31yj; every number in per cent of the recipient's own; the strongest of a kind counts, a new one refreshes, nobody down is helped, Anima and helpers are not members)
-`PARTY_FX.heal(who, pct)`, `.barrier(who, pct, s, { onBreak })`, `.cleanse(who, n)`, `.buff(who, kind: 'as' | 'ms' | 'normal' | 'dr', pct, s)`, `who`: 'party' | 'active' | 'weakest' | a member; `.members()`, `.token(kind, { s, on })` (the next switch, the next normal, the next finisher), `.finisher()` (seconds since a normal chain ended: the Dancer's one second), foes: `.slow(m, pct, s)`, `.freeze(m, s)`, `.root(m, s)`, `.pull(m, x, y, d)`, `.stagger(m)` through what the game already has (bosses' immunities stand). They live on the fight's clock: a switch never ends them, a new floor does. Shown small at the portraits (no boxes).
+### 1. Registering (at load, last line of your data file: 31yk0 / 31yl0)
+```js
+if (typeof HERO_JOBS !== 'undefined' && HERO_JOBS) HERO_JOBS.add('dancer', {
+  name: 'Dancer', role: 'Fire and tempo', el: 'fire', els: ['fire'],          // els: e8 words, the dots on her card
+  col: { main: '#FF8A3C', pale: '#FFE9B8', deep: '#A3201E', ink: '#2A0A0C', ui: ['#E8B84A', '#C5303A', '#1E9C93'] },   // main pale deep ink: her light in the shared films; ui: three colours of her pages
+  weapon: { fam: 'an', word: 'Anklets', line: 'Four floating anklets' },      // fam: 'an' anklets, 'sa' satellites (03c WEP_FAM)
+  unlock: { rift: 3 },                                                        // the number; its seal is the clear
+  looks: { a1: { name: 'Festival Dancer', r: 1 }, a3: { name: 'Flame Weaver', r: 3 }, a5: { name: 'Phoenix Waltz', r: 5 } },
+  bonus: null,                                                                // like 31y3 JOBS.assassin ({ hp, dr, spd, as, cd } of six numbers each) or null: none
+  passive: { id: 'spiral', name: 'Phoenix Spiral', short: '...', desc: '...', mods: { dive: 1.25 } },   // or null
+  normal: { key: 'hd_rings', name: '...', glyph: '...', desc: '...', presses: 8, iv: 0.30 },
+  note: '8 taps, 8 hits',                                                     // her page's words on the normal
+  moves: { hd_silk: ['strong', 1, 'Silk Reel', 'orb', 14, 7, 'words', 'fire'], ... },   // [slot 'strong' | 'ult', rank, name, glyph, MP, cooldown, words, el]
+  start: ['hd_silk', 'hd_quick', 'hd_tides'],
+  body, make, fight, pics });
+```
+Keys: Dancer `hd_...`, Sage `hs_...` (`/^h[a-z]?_[a-z0-9]{2,14}$/`; never `s_`: the pets own it). Glyphs: a name of `GLYPHS`; more with `GLYPHS.my_name = [...]`.
+A move's cooldown is lowered by the rank's `cd` only; MP: 14 or 18, ultimate 65 / 20 s.
+
+### 2. The body and the pictures
+```js
+body: { key(look, boy) -> 'dg1',           // your own word for one of six bodies
+  has(k), load(k) -> Promise<bool>,        // is it here / fetch it. HERO_JOBS.file('dancer-g1', () => !!(window.HERO_DANCER && window.HERO_DANCER.g1)) fetches assets/hero/dancer-g1.js (hero/... beside the page)
+  make(all) -> bool, made(), wear(k) -> k worn now, worn, drop(),   // make: in steps (all: at once); wear: lets the last one go; drop: everything let go (another job is worn): made() is false after it
+  LIGHT, own: ['dancer'], ranges: ['dancerfx'] },                   // for AF_ART.hold: what you made and which programs you need
+make() -> her                              // the poser, below
+pics(look, boy) -> { face: 'data:...webp or url', full: 'url of the big picture' }   // HERO_JOBS.dir() is 'hero/' or 'assets/hero/'
+```
+Order: `load(key)` -> `make` (called again and again until true; it makes the body that was last asked for with `wear`, or the first one loaded) -> `wear(key)`. All of it happens in HERO.ready(), behind the loading pictures, never in a fight.
+The poser (as HERO_MOVES.make): `{ A: { at: { head: [x,y,z] } }, step(I, dt), items(o), reset(), get/set yaw, spd }`. `items(o)` gives the list for `AF_ART.live` (body, what floats round it; `o.bare`: town, `o.trail === false`: a still). Space: 1 unit = 1 tile at play, x the way she faces, y her right, z up, feet at 0, world yaw worked into the bones; about 1.7 high (she is drawn at 1.06 h of a pet's h).
+`I` is 31y2's, unchanged: `{ t, yaw, mode: 'fight' | 'calm', move: [dx, dy], z, vz, act, u, roll, whirl, hurt, dead, dive, smash, land, slam, glad, sleep, talk, rim, still }`. `act` / `u` (0..1 of it): your own acts (set by `ctx.act(name, secs)`) and these of the shared films, which every poser must answer somehow (never throw at one it does not know):
+`sl1` `sl2` (the two slides), `ps` (Partner Strike: she drops in, blows at u 0.31, 0.60, 0.95), `out` (leaps out of the picture), `en` (Encore, 2.5 s: blows at 0.32 0.62 0.92 1.24 2.00 s), `l1` `l2` `l3` (the Limit, 1.8 / 2.4 / 3.0 s: gather, float over them, strike down at the end; `z` is given).
+
+### 3. The fight: `fight(ctx)` -> your moves
+Made once a stage (a new floor is a new stage), beside the shared part of 31y4, which keeps the Encore, the Partner Strike, the Limit, the dive's follow-ups, her drawing, the switch.
+```js
+return {
+  normal(A, base, T) -> total,        // one press; g.normalT is already T (iv over all speeds): set it if this press is longer
+  strong(key, A, base), ult(key, A, base),
+  can(slot, key, A) -> '' | 'words',  // before MP is spent: words = refused, shown over her, nothing is paid
+  update(dt),                         // every frame, also while a pet is played (dt of the fight; ctx.on() tells who)
+  under(c, T, t), over(c, Q, T, t),   // the floor under those who fight; the air over them. Q is the stage's light pass (Q.glow Q.star Q.ring Q.beam) and may be null
+  kinds: { name(c, Q, f, u, T) },     // your own pictures for ctx.fx({ k: 'name', x, y, life, wait, ... }); u 0..1 of its life; `floor: 1` in the fx draws it under (Q null)
+  lock(), busy(),                     // she is carried by a move (stick waits) / no new normal yet. Optional
+  off(why),                           // she leaves the field: 'switch' | 'end'. What hangs on her goes; what is laid in the place stays (it runs on in update/under/over)
+  get live(),                         // something of yours is still to be drawn or run
+  veil, sky(c, W, H), night,          // optional, as 31y4's: your own dark behind those who fight
+  pose(I)                             // optional: change I before the poser takes it
+}
+```
+`A` = `{ t: the foe aimed at or null, x, y, a }`. `ctx`:
+| | |
+|---|---|
+| `H S me g her K IV P(base) W` | the stage's hooks (20b, beside HERO_DUN.create), the shared state, she, the stage, the poser |
+| `on() low() calm() live(m)` | is she played; few effects; reduced motion; a foe that can be struck |
+| `hit(m, dmg, o)` | one blow. `o`: `{ el, src, kb, freeze, stun, noText, plain, wsec }`; el default her normal's. **src**: none = a normal's first hit on its main foe (earns MP; the normal buffs and tokens hear it), `'normal2'` its other hits, `'strong'`, `'ult'` |
+| `strike(list, dmg, o)` | one blow on each: texts, reactions and flashes kept few, `o.last` the closing one |
+| `inside(x, y, R)` `lane(x, y, a, len, wide)` `cone(x, y, a, R, half)` | who stands there: living, in sight, nearest first, 30 at most (`.slice(0, 8)` for the Sage) |
+| `near(x, y, R, except)` `pick(A, R)` `thick(A, t, R)` | nearest foe; the aimed one within R; the thick of them `{x, y}` |
+| `to(m) face(a) act(name, secs)` | her aim, her turn, her film |
+| `later(s, f)` `field(s, f)` `lasting(s, f)` | on g.t. later: hers, gone when she begins another move or leaves. field: goes on through her next moves, gone when she leaves. **lasting**: goes on through a switch (auras, pools, delayed blows) |
+| `begin(busy)` | start of a move: cuts what `later` still held, returns its number; `busy` seconds without a normal |
+| `step(n)` | which press of a chain of n this is (0..n-1); starts again when the last is 0.6 s past |
+| `finisher({ x, y, m })` | call it with the chain's last blow: the one second of the Dancer, the finisher token |
+| `glide(dx, dy, s)` `free(x, y)` `sight(x0, y0, x1, y1)` `brk(x, y, r, a)` `brkAll(x, y, r)` | carries her, scenery stops her; may stand there; seen from there; pots and props |
+| `fx(o)` | a picture. Shared kinds that take any colour or element: `ele` `{ e: e8, x, y, r }`, `wave` `{ r, col, col2 }`, `crack`, `rubble`, `spark`, `skim`, `dome`; and your `kinds`. `keep: 1`: it stays when she leaves (for what `lasting` lays) |
+| `motes(x, y, n, v, o)` | small lights in her colours (the Assassin's feathers) |
+| `sfx shake(n, s) hitstop(s) flash(a, col) ring(x, y, r0, r1, s, col, w) light(x, y, r, a)` | the stage's |
+| `pal(e8)` `ribbon(c, Q, T, points, e8, width, alpha, t, seed)` | the elements' colours, a line of an element (screen points) |
+| `moon(null, c, e8, X, Y, R, { rot, sy, sq, frame, al })` | a crescent of an element, on the screen |
+| `J` `chain` `mix sst cl` | your own entry of `HERO.DEF`; `{ k, next }`; small sums |
+| `pfx` | PARTY_FX |
+
+**A chain.** Budget of a whole chain on one foe = presses x iv x P, so a press is worth `ctx.K * base * iv / 0.42`; the Dancer's 8 x 0.30 s, the Sage's 4 x 0.42 s. `T` already holds attack speed: scale your beats by `T / iv`.
+**Partner Strike, Encore, Limit** need nothing of you: rules, times and pictures are the shared ones, her body is your poser, her cuts are lit in `col`.
+
+### 4. The party's effects: `PARTY_FX` (a live stage; without one every call does nothing and returns 0 / [] / null)
+Every pct is of the recipient's own. `who`: `'party' | 'active' | 'weakest'`, a member of `members()`, or its index. Nobody down is helped, Anima and helpers are no members. Of one kind on one member the strongest counts and each runs out by itself; the same `id` again only refreshes. Seconds run with the fight, through switches.
+| Call | |
+|---|---|
+| `members()` | `[{ i, name, hero, active, down, hp, max, f, x, y }]`, x y: its portrait on the screen (for a light that flies there) |
+| `heal(who, pct, { quiet })` | -> what was gained in all. A curse that forbids healing refuses it |
+| `barrier(who, pct, s, { onBreak(i) })` | a shield of pct of max HP; a stronger one that is left wins. onBreak: only when blows eat it, not when time does |
+| `cleanse(who, n)` | -> how many were taken off (chill, slowing push: what the game lays on a member); never a curse of the stage |
+| `buff(who, kind, pct, s, { id })` | `'as'` normal attack speed, `'ms'` movement, `'normal'` damage of normals, `'dr'` damage taken less |
+| `token(kind, { s, n, on(e), id })` | -> `{ left, off() }`. `'switch'`: e `{ i, x, y }`, someone else has taken the field; `'normal'`: e `{ m, x, y, i }`, a normal of whoever is played has struck; `'finisher'`: e `{ m, x, y, i }`, a chain of whoever is played has ended with a blow |
+| `finisher()` | seconds since her own chain ended (99: long ago) |
+| `slow(m, pct, s)` `freeze(m, s)` `root(m, s)` `pull(m, x, y, d)` `stagger(m, s)` | -> did it take. Bosses: slow two thirds of it, freeze is a chill, no root, no pull, stagger a quarter; what is fixed is not pulled |
+| `el(i)` | the element word of member i's normal attack |
+
+### 5. Loading, testing
+`HERO.setJob('dancer')` puts her on (outside a run; tests: `HERO.setJob('dancer', { force: true })` also when locked); Tests write her rank straight: `st.human.jobs.dancer = { got: 1, rank: 5 }`. `tests/_job-dummy.js` is a whole second job on the Assassin's body, the shortest example of everything above; `tests/jobs-units.js` plays it on a stub stage in node (3 s: copy its form for your own rules), `tests/jobs-game.js` in the real game.
+Saves: `st.human = { on, boy, acc, wep, job, jobs: { [key]: { rank, look, mv, wep, seen } }, pas: [id | null x 3] }`.
