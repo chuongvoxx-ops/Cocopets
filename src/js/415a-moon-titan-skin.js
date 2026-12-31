@@ -38,9 +38,9 @@ void rock_(inout S s,vec3 dark,vec3 pale,float carve){vec3 p=s.p+s.f0.w*1.7,w=w3
   {float hl=abs(f3_(p*3.1+7.,w)-.5),hc=sm(.018,.003,hl)*sm(.42,.58,f2)*(1.-du*.6)*k;c*=1.-.60*hc;s.oc*=1.-.3*hc;}
   s.oc*=.74+.26*sat(a.r*1.6);
   /* where it split: glass-black, and it shines */ float gl=sm(.02,.16,cr);vec3 g_=mix(vec3(.006,.008,.012),vec3(.024,.031,.037),f2);c=mix(c,g_,gl*.94);
-  s.a=c*mix(.74,1.,gl);s.ro=mix(mix(.92,.99,du),.22,gl);s.ri=mix(.28,.5,gl);s.n=bmp(s,h*(1.-gl)+gl*(f2*.03+f*.03));
+  /* (a hollow keeps the sun out as well as the sky: the shade stored in the stone darkens it whole) */ s.a=c*mix(.84*mix(.30,1.,sm(.22,.92,s.x.w)),1.,gl);s.ro=mix(mix(.92,.99,du),.22,gl);s.ri=mix(.28,.5,gl);s.n=bmp(s,h*(1.-gl)+gl*(f2*.03+f*.03));
   /* the light: a thread of pale gold along the lip, white below, and what falls on the faces beside it */
-  float g=s.f0.x*(1.-s.f0.z),dp=sm(.34,.62,cr+.08*(f2-.5)),lp=sm(.02,.07,cr)*sm(.20,.07,cr);s.em+=hot_(sat(dp*(.44+.56*g)))*dp*(.25+.75*g);s.em+=vec3(1.05,.68,.28)*lp*(.02+.34*g);s.em+=c*vec3(1.55,1.05,.55)*pow(li,2.4)*(.04+.80*g);
+  float g=s.f0.x*(1.-s.f0.z),dp=sm(.34,.62,cr+.08*(f2-.5)),lp=sm(.02,.07,cr)*sm(.20,.07,cr);s.em+=hot_(sat(dp*(.44+.56*g)))*dp*(.25+.75*g);s.em+=vec3(1.05,.68,.28)*lp*(.02+.34*g);s.em+=c*vec3(1.55,1.05,.55)*pow(li,2.6)*(.04+.62*g);
   s.em+=c*s.f0.y*1.2+vec3(.25,.28,.36)*s.f0.y;if(gl>.3)gloss(s,.16*gl);
   if(s.f1.x>.01){float nv=sat(dot(s.n,s.v)),sh=f3_(p*1.6+vec3(0.,s.t*.12,0.),w);vec3 ir=.5+.5*cos(6.283*(nv*.7+sh+vec3(.62,.50,.36)));s.em+=(ir*vec3(.35,.55,.95)*pow(1.-nv,1.6)+vec3(.55,.70,1.)*pow(sat(1.-abs(2.*fract(sh*3.-s.t*.10)-1.)*1.7),4.)*.35)*s.f1.x*(1.-cr);}}
 `;
