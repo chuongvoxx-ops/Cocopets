@@ -261,7 +261,7 @@ AF.mod('pop', (X, made) => {
   /* ---- bodies ---- */
   const canBody = H => core.enabled(H.d) && !!(SP() && SP().of(H.sp)) && typeof MON !== 'undefined' && !!MON[D.species[H.sp].mon] && !!W;
   function spawn(ix, at) {
-    if (body[ix] || core.isDead(ix) || nBodies >= POOL()) return null; const hab = tb.sh[ix], H = tb.habs[hab]; if (!canBody(H) || core.pst(hab) !== HOME) return null;
+    if (body[ix] || core.isDead(ix) || LIST.length >= POOL() /* (30t4: the beasts of a challenge count too) */) return null; const hab = tb.sh[ix], H = tb.habs[hab]; if (!canBody(H) || core.pst(hab) !== HOME || (QZ && hushed(H.x, H.y, 3))) return null;
     const P = mk(hab), n = tb.sn[ix], spc = P.sp, b = { kind: 'mon', slot: ix, hab, gen: core.genOf(ix), n, role: '', fl: 0, acc: Math.random() * 0.16, vis: false, tx: 0, ty: 0, fa: 0, sep: [0, 0], sepT: 0, rouseT: Math.random() * 0.2, crumbs: [], ret: false, flee: null, stuck: 0, lost: 0, calf: !!(spc.calf && spc.calf(n, H.n)), b0: null, L: 0, done: false, lastHp: -1 };
     b.role = b.calf ? 'calf' : roleOf(P, n);
     let x, y; if (at) { x = at[0]; y = at[1]; } else { const q = place(P, b); x = q[0]; y = q[1]; }
@@ -273,12 +273,15 @@ AF.mod('pop', (X, made) => {
     if (spc.born) spc.born(m, b, P);
     body[ix] = m; LIST.push(m); nb[hab]++; nBodies++; stats.spawned++; if (nBodies > stats.peak) stats.peak = nBodies; return m;
   }
+  /* (30t3) A CHALLENGE IS ON: the ground round x, y (r tiles) is quiet: whoever of the wild stands in it, or is roused, slips away and keeps off until quiet(null); its record keeps its health */
+  let QZ = null; const hushed = (x, y, m) => hyp(x - QZ.x, y - QZ.y) < QZ.r + m;
+  function quiet(z) { QZ = z || null; if (!QZ) return 0; let n = 0; for (const m of LIST.slice()) { if (m.af.trial || m.dead) continue; const H = tb.habs[m.af.hab]; if (m.aggro || hushed(m.x, m.y, 2.5) || hushed(H.x, H.y, 3)) { if (inView(m.x, m.y, 1)) X.part({ kind: 'smoke', x: m.x, y: m.y - 0.2, vx: 0, vy: -0.7, life: 0.6, max: 0.6, size: 0.5, color: 'rgba(214,226,200,' }); retire(m, 'quiet'); n++; } } return n; }
   /* a body's own things in the world: its tells, its shots. Gone with it: an enemy that is not there cannot hit */
   function strip(m) { const zs = X.zones; for (let i = zs.length - 1; i >= 0; i--) if (zs[i].src === m && zs[i].own === 'enemy') zs.splice(i, 1); const es = X.eshots; for (let i = es.length - 1; i >= 0; i--) if (es[i].src === m) es.splice(i, 1);
     m.state = 'move'; m.st = 0; m.afAtk = null; m.mode = ''; m.sk = null; }
   const unlist = m => { const i = LIST.indexOf(m); if (i >= 0) LIST.splice(i, 1); };
   /* give a body back: its record keeps its HP fraction; the engine drops it from its list on the next frame */
-  function retire(m, why) { const b = m.af; if (!b || b.done) return; b.done = true; strip(m); if (!m.dead && m.maxhp > 0) core.hurt(b.slot, m.hp / m.maxhp); m.afGone = true; m.dead = true; m.aggro = false;
+  function retire(m, why) { const b = m.af; if (!b || b.done) return; b.done = true; if (b.trial) { strip(m); unlist(m); m.afGone = true; m.dead = true; m.aggro = false; return; } /* (30t4) */ strip(m); if (!m.dead && m.maxhp > 0) core.hurt(b.slot, m.hp / m.maxhp); m.afGone = true; m.dead = true; m.aggro = false;
     if (body[b.slot] === m) { body[b.slot] = null; unlist(m); nb[b.hab]--; nBodies--; } stats.retired++; if (why === 'hidden') stats.hidden++; }
   const bodiesOf = hab => { const H = tb.habs[hab], out = []; for (const ix of H.ixs) { const m = body[ix]; if (m) out.push(m); } return out; };
   /* ---- arrivals: a defeated slot comes back (the rules ask this gate; null = it may) ---- */
@@ -344,7 +347,7 @@ AF.mod('pop', (X, made) => {
     if (b.calf) m.mode = 'k' + m.mode;
     if (P.sp && P.sp.idle) P.sp.idle(m, b, P, dt);
     /* rousing: by the species' own rule, never from an evacuating pack, never by a body out of sight */
-    b.rouseT -= dt; if (b.rouseT <= 0) { b.rouseT = 0.2; if (b.vis && !me.dead && !me.ride && core.pst(b.hab) === HOME && !b.calmT) { const r = P.sp && P.sp.rouse ? P.sp.rouse(m, b, P, P.H.p >= 0 ? d / C.CALM : d, api) : (d < (b.role === 'sentry' ? 6.5 : b.role === 'rest' ? 3 : 4.5)); if (r && W.sameFloor(m, me) && W.los(m, me)) { stats.rouse++; X.aggroPack(m); } } if (b.calmT > 0) b.calmT = Math.max(0, b.calmT - 0.2); }
+    b.rouseT -= dt; if (b.rouseT <= 0) { b.rouseT = 0.2; if (b.vis && !QZ && !me.dead && !me.ride && core.pst(b.hab) === HOME && !b.calmT) { const r = P.sp && P.sp.rouse ? P.sp.rouse(m, b, P, P.H.p >= 0 ? d / C.CALM : d, api) : (d < (b.role === 'sentry' ? 6.5 : b.role === 'rest' ? 3 : 4.5)); if (r && W.sameFloor(m, me) && W.los(m, me)) { stats.rouse++; X.aggroPack(m); } } if (b.calmT > 0) b.calmT = Math.max(0, b.calmT - 0.2); }
   }
   /* ---- 5 Hz: the packs ---- */
   function levels() { let p = null; try { p = X.party ? X.party() : null; } catch (e) {} const out = []; if (p) for (const q of p) if (q && q.p) out.push(q.p.dlv || 1); if (!out.length && sv) out.push(sv.dlv || 1); return out; }
@@ -394,12 +397,12 @@ AF.mod('pop', (X, made) => {
     level: () => core.level() || AF_POP.level(levels()),
     pack: hab => { const p = core.pack(hab), P = packs.get(hab); if (p && P && p.state !== 'away') { p.x = P.ax; p.y = P.ay; p.bodies = nb[hab]; } return p; },
     packs: () => core.packs(), where: sp => core.where(sp), displaced: () => core.displaced(), slot: ix => core.slot(ix), census: () => core.census(),
-    bodies: () => LIST.slice(), live: LIST, bodyOf: ix => body[ix] || null, count: () => nBodies,
+    quiet, guest: m => { if (!LIST.includes(m)) LIST.push(m); }, unguest: unlist, /* (30t4) */ bodies: () => LIST.slice(), live: LIST, bodyOf: ix => body[ix] || null, count: () => nBodies,
     /* the director's direct calls (30h): the lanes and the entrant; the holds themselves arrive as af:hunt:hold */
     evacuate(d, o) { if (!o || !o.habs) return; for (const q of o.habs) LANES.set(q.hab, { lane: q.lane || null, from: o.from || null, by: o.by }); },
     resume() {}, hold(d, on) { for (const H of tb.habs) if (H.d === d) core.hold({ hab: H.ix, on: !!on, delay: 0, refuge: [H.x, -24], by: 'hold' }); },
     /* may a body act against the pet now: on screen, its pack at home, the pet on its floor and in its sight */
-    canAct: m => { const b = m.af; return !!(b && !b.flee && !b.done && core.pst(b.hab) === HOME && inView(m.x, m.y, 0.5) && !me.dead && W.sameFloor(m, me)); },
+    canAct: m => { const b = m.af; if (b && b.trial) return !me.dead && inView(m.x, m.y, 1) && W.sameFloor(m, me); /* (30t4: a beast of a challenge has no territory) */ return !!(b && !b.flee && !b.done && core.pst(b.hab) === HOME && inView(m.x, m.y, 0.5) && !me.dead && W.sameFloor(m, me)); },
     inView, anchorOf: hab => { const P = packs.get(hab); return P ? [P.ax, P.ay] : null; },
     engine: { idle, matLv: () => AF_POP.floorOf(core.level() || 1),
       /* (H6) a forest body has fallen: its slot's one kill. False hands the rest (experience, coins, what an ordinary monster
