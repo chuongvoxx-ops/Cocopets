@@ -42,6 +42,7 @@
      energy drawn to the core and floating architecture. FX records the boss pushes are unchanged.
    - Dominion: pillars break out with momentum (drums turning into place), the ground heaving at each, the compression's lens and
      pulses, layered slam shockwaves, an eased camera; one painter batch for its sky and the effects; pillar parts pooled. */
+let BELIAL_NTH = 0;   /* (v720 HD: each fight's own name) */
 const BELIAL_MOVES = (() => {
   const TAU = Math.PI * 2, cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), lerp = (a, b, u) => a + (b - a) * u;
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - Math.pow(1 - cl(u), 3), ein = u => cl(u) * cl(u);
@@ -148,10 +149,24 @@ const BELIAL_MOVES = (() => {
     let UL = null;                  // Dominion of the World Pillar in progress
     let bar = null, wardOff = null; // the Citadel Carapace's barrier { a, t, dur, R, reduce, store, hit: [age, dir] } and the ward's remover
     let released = true;            // (its GPU buffers freed since it last left)
+    const WHO = 'fight' + (++BELIAL_NTH); let gone = false; if (!H.boss) setTimeout(() => { try { const G = GLB(); if (G && G.hd && !gone) G.warm(WHO); } catch (e) {} }, 300);   /* v720 HD: the name this fight holds the new body under (BELIAL_GL.warm / release) */
     let stompT = -9;                // v430 BP: (game time) the last stomp: the floating rocks jolt
     const held = new Set();         // monsters it is slowing (released on clean-up)
     const kOf = a => Math.max(1, Math.min(3, a.k | 0)), pw = a => H.P(a), LQ = () => (lowFx() ? 0.5 : 1);
     const list = () => S.list.filter(a => a.id === 'taurus');
+    /* v720 HD: with the new body the pictures are 31za4's (BELIAL_FX): the same records, drawn in stone and dust; Dominion is a film (31za5 .. 31za7). Every rule stays here. LIT: a body somebody else shows (the gate's boss), to be lit with the rest */
+    const HFX = () => { try { return typeof BELIAL_FX !== 'undefined' && BELIAL_FX && BELIAL_FX.on() ? BELIAL_FX : null; } catch (e) { return null; } }, NONE = [], LIT = [], EH = { list: FX, bodies: NONE, sx: x => X.sx(x), sy: y => X.sy(y), T: 40, t: 0, me, bar: null, hp: 1, stompT: -9, out: a => (a.lit ? a.r : a.blOut && a.blOut.r), pose: a => (a.lit ? a.P : a.blP), staged: a => staged(a) };
+    function hdDraw(c, up) { const F = HFX(); if (!F) return false; const L = list(); if (!FX.length && !L.length && !LIT.length) return true; EH.list = FX; EH.bodies = up && LIT.length ? L.concat(LIT) : L; EH.T = T(); EH.t = g.t; EH.bar = bar; EH.stompT = stompT; try { EH.hp = ST().hp; } catch (e) { EH.hp = 1; } try { F[up ? 'air' : 'ground'](c, EH); } catch (e) { try { console.warn('Belial effects: ' + (e && e.stack || e)); } catch (q) {} } if (up) LIT.length = 0; return true; }
+    let STG = null; const BK = () => { try { return HFX() && typeof BELIAL_DOMINION !== 'undefined' && BELIAL_DOMINION && BELIAL_DOMINION.can() ? BELIAL_DOMINION : null; } catch (e) { return null; } }, staged = a => !!(STG && STG.a === a && STG.t < STG.X.keep);
+    function stageOff() { if (STG) { try { BELIAL_DOMINION.free(STG.X); } catch (e) {} if (STG.a && STG.a.blP) STG.a.blP._staged = false; STG = null; } }
+    const stageBad = (w, e) => { try { console.warn('Belial dominion ' + w + ': ' + (e && e.stack || e)); } catch (q) {} stageOff(); };
+    function stageOn(J) { stageOff(); const G = BK(), a = J.a; if (!G) return false; try { STG = { a, t: 0, X: G.begin({ x: a.x, y: a.y, cx: J.x, cy: J.y, k: J.k, yaw: J.yaw0, P: a.blP || null, inst: a, seed: J.seed, UT, R: CFG.ult.r, calm: typeof reduceMotion !== 'undefined' && !!reduceMotion, sfx, shake: (p, t) => X.shake(p, t), flash: (p, c) => X.flash(p, c) }) }; return true; } catch (e) { stageBad('begin', e); return false; } }
+    function stageStep(t, dt) { if (!STG) return; if (!BK()) { stageOff(); return; } STG.t = t; try { BELIAL_DOMINION.step(STG.X, t, dt); } catch (e) { stageBad('step', e); return; } if (t >= STG.X.end) stageOff(); }
+    function stageDraw(c, up) { if (STG) try { BELIAL_DOMINION[up ? 'air' : 'ground']({ c, sx: x => X.sx(x), sy: y => X.sy(y), T: T(), W: X.W ? X.W() : 390, H: X.H ? X.H() : 844, me }, STG.X); } catch (e) { stageBad('draw', e); } return !!STG; }
+    const ofStage = (k, d) => { if (!STG) return d; try { return BELIAL_DOMINION[k](STG.X, me); } catch (e) { return d; } };
+    /* what of it lies on the floor now, for 20g layers() */ function floor(add) { const F = HFX(); if (F && !STG) F.floorOf(FX, bar, add); }
+    let laid = false; function drawUnder(c) { if (!HFX()) return; drawGround(c); laid = true; }   /* (what lies on the floor lies under every warning: 20g drawUnder) */
+    /* where a foot is SEEN to stand, for its dust (the rules go on asking footW) */ function footV(a, i) { const G = GLB(), h = G && G.hd && typeof BELIAL_HD !== 'undefined' && BELIAL_HD ? BELIAL_HD : null; if (!h) return footW(a, i); const q = h.foot(i), u = u2t(a), y = a.bl.yaw; return { x: a.x + (q.x * Math.cos(y) - q.y * Math.sin(y)) * u, y: a.y + (q.x * Math.sin(y) + q.y * Math.cos(y)) * u * 0.62, f: i < 2 }; }
     /* model units -> tiles, for its feet and its front */
     const HT = [0, 12.4, 13.6, 15.0];
     const u2t = a => { const aw = a.st === 'awaken' || (UL && UL.a === a), kv = aw ? 3 : kOf(a), G = GLB(); return ANIMA_SIZE[kv] * (aw ? 1.18 : 1) * BIG / ((G && G.HEIGHT) || HT)[kv]; };
@@ -185,14 +200,14 @@ const BELIAL_MOVES = (() => {
     function moveBy(a, mx, my) { const ab = a.bl, p = X.walkPoint(a.x + mx, a.y + my, { r: 0.6, mv: 0, x: a.x, y: a.y }), dd = Math.hypot(p.x - a.x, p.y - a.y); a.x = p.x; a.y = p.y;
       const ph0 = ab.ph; ab.ph += dd / Math.max(0.05, stride(a) * (ab.gk || 1) /* v430 BP: the charge's long stride */ * Math.max(0.3, ab.mv)) * TAU; footfalls(a, ph0, ab.ph); return dd; }
     function footfalls(a, ph0, ph1) { const G = GLB(); if (!G) return; const ab = a.bl, A = ab.act;
-      for (const f of G.footfalls(ph0, ph1)) { const p = footW(a, f.i), big = A && A.kind === 'rush' && A.t > A.wind;
-        if (big) { area(p.x, p.y, 1.0, pw(a) * CFG.rush.step * (ab.gk || 1) /* v430 BP: the charge's longer stride lands fewer, heavier footfalls: the same damage a tile */, { noCrit: true }); FX.push({ kind: 'wave', x: p.x, y: p.y, R: 1.6, t: 0, life: 0.45, seed: Math.random() * 50, a: 0.35 }); FX.push({ kind: 'crack', x: p.x, y: p.y, R: 1.0, t: 0, life: 1.2, seed: Math.random() * 50, heat: 0.45, a: 0.6 }); X.shake(3.5, 0.12); }
+      for (const f of G.footfalls(ph0, ph1)) { const p = footW(a, f.i), v = footV(a, f.i) /* v720 HD */, big = A && A.kind === 'rush' && A.t > A.wind;
+        if (big) { area(p.x, p.y, 1.0, pw(a) * CFG.rush.step * (ab.gk || 1) /* v430 BP: the charge's longer stride lands fewer, heavier footfalls: the same damage a tile */, { noCrit: true }); FX.push({ kind: 'wave', x: v.x, y: v.y, R: 1.6, t: 0, life: 0.45, seed: Math.random() * 50, a: 0.35 }); FX.push({ kind: 'crack', x: v.x, y: v.y, R: 1.0, t: 0, life: 1.2, seed: Math.random() * 50, heat: 0.45, a: 0.6 }); X.shake(3.5, 0.12); }
         // v430 BP: each footfall its own impact: the plinth pressed into the floor (its ring of light), a skirt of dust rolling out;
         // the forefeet heavier (a larger ring and skirt, a light shake), the hind feet a softer puff
-        if (ab.mv > 0.2) FX.push({ kind: 'foot', x: p.x, y: p.y, R: big ? 1.35 : f.f ? 0.95 : 0.7, t: 0, life: big ? 1.1 : 0.85, seed: Math.random() * 50, f: f.f ? 1 : 0, big: big ? 1 : 0 });
+        if (ab.mv > 0.2) FX.push({ kind: 'foot', x: v.x, y: v.y, R: big ? 1.35 : f.f ? 0.95 : 0.7, t: 0, life: big ? 1.1 : 0.85, seed: Math.random() * 50, f: f.f ? 1 : 0, big: big ? 1 : 0 });
         if (f.f && ab.mv > 0.4) { X.shake(1.2 + ab.mv * 1.6, 0.08); if (ab.thudT <= 0) { sfx('thud'); ab.thudT = 0.5; } } } }
     // v430 BP: the steps the model takes at a standstill (settling, turning in place, widening its stance): a small puff each
-    function idleSteps(a) { const ab = a.bl, M = a.blM; if (!M || M.n === ab.sn) return; ab.sn = M.n; for (const s of M.steps) if (s.idle) { const p = footW(a, s.i); FX.push({ kind: 'foot', x: p.x, y: p.y, R: s.f ? 0.7 : 0.55, t: 0, life: 0.7, seed: Math.random() * 50, f: s.f ? 1 : 0, small: 1 }); if (s.f) X.shake(0.8, 0.06); } }
+    function idleSteps(a) { const ab = a.bl, M = a.blM; if (!M || M.n === ab.sn) return; ab.sn = M.n; for (const s of M.steps) if (s.idle) { const p = footV(a, s.i); FX.push({ kind: 'foot', x: p.x, y: p.y, R: s.f ? 0.7 : 0.55, t: 0, life: 0.7, seed: Math.random() * 50, f: s.f ? 1 : 0, small: 1 }); if (s.f) X.shake(0.8, 0.06); } }
     function guard(a, dt) {
       const ab = a.bl, side = a.side || -1, dp = Math.hypot(me.x - a.x, me.y - a.y);
       if (dp > 14) { const p = X.walkPoint(me.x + side * 2.2, me.y - 1.0, { r: 0.6, mv: 0, x: me.x, y: me.y }); a.x = p.x; a.y = p.y; ab.vx = ab.vy = 0; FX.push({ kind: 'dust', x: a.x, y: a.y, R: 2.2, t: 0, life: 0.8, seed: 3 }); return; }
@@ -308,7 +323,7 @@ const BELIAL_MOVES = (() => {
       X.flash(0.3, '#FFE9A8'); X.shake(14 + k * 2, 0.45); sfx('crash'); X.light(a.x, a.y, 6, 0.6); g.hitStop = Math.max(g.hitStop || 0, 0.05); if (a.bl) a.bl.charge = 0; bar = null; void n;
     }
     function stomp(a, A, i, P) {
-      const k = A.k, last = i === A.n - 1, f = footW(a, i % 2), c = frontOf(a, 1.0), R = CFG.stamp.R;
+      const k = A.k, last = i === A.n - 1, f = footV(a, i % 2), c = frontOf(a, 1.0), R = CFG.stamp.R;
       area(c.x, c.y, R, P * CFG.stamp.dmg, { kbf: 2.5 }); FX.push({ kind: 'wave', x: f.x, y: f.y, R: R * 1.2, t: 0, life: 0.55, seed: i * 7 }); FX.push({ kind: 'crack', x: f.x, y: f.y, R: 1.8, t: 0, life: 1.8, seed: i * 11, heat: 1 }); FX.push({ kind: 'dust', x: f.x, y: f.y, R: 1.8, t: 0, life: 0.9, seed: i * 13 }); debris(f.x, f.y, 6, 1);
       // v430 BP: each stomp its own upheaval (its slabs, its seed, wider with each), a pulse driven down from the core, the floating rocks jolted
       FX.push({ kind: 'quake', x: f.x, y: f.y, R: R * (1.0 + 0.08 * i), t: 0, life: 0.7, seed: i * 19 + 3 }); FX.push({ kind: 'pulse', a, x: c.x, y: c.y, t: 0, life: 0.4, seed: i * 5 }); FX.push({ kind: 'lens', x: c.x, y: c.y, R: R * 1.1, t: 0, life: 0.45, seed: i * 23 }); stompT = g.t;
@@ -366,6 +381,7 @@ const BELIAL_MOVES = (() => {
       UL = { a, t: 0, x: cx, y: cy, k, seed, pillars: pillarsOf({ x: cx, y: cy, k, seed }), hit1: false, hit2: false, yaw0: ab.yaw, pressed: new Set() };
       a.judg = true; a.jA = 1; a.hold = true; ab.vx = ab.vy = 0; ab.mv = 0;
       g.cineT = Math.max(g.cineT || 0, UT.pulse2 + 0.3); me.inv = Math.max(me.inv, UT.pulse2 + 0.8);
+      stageOn(UL);   /* v720 HD: Dominion's film: it shows him itself */
       sfx('hum'); X.after(0.5, () => sfx('sparkle'));
     }
     function stepUL(dt) {
@@ -374,7 +390,8 @@ const BELIAL_MOVES = (() => {
       // the camera: back as the world trembles, further as the pillars rise and the field gathers, pulled back for the compression, a punch at the slam, home at the end
       // v430 BP: eased throughout (no step at the slam): out as the world goes silent, a slow breathing drift as the pillars rise, in toward the compression, a held push in the silence, the slam's punch out, home
       const zp = t < UT.p1 ? lerp(1, 0.86, sstep(0, UT.p1, t)) : t < UT.p3 ? lerp(0.86, 0.8, sstep(UT.p1, UT.p3, t)) + 0.015 * Math.sin((t - UT.p1) * 1.3) * sstep(UT.p1, UT.p1 + 0.8, t) * (1 - sstep(UT.p3 - 0.8, UT.p3, t)) : t < UT.slam ? lerp(0.8, 0.73, sstep(UT.p3, UT.slam, t)) - 0.02 * bump(t, UT.slam - 0.5, UT.slam - 0.3, UT.slam - 0.02, UT.slam) : t < UT.p6 ? lerp(0.73, 0.84, eout(cl((t - UT.slam) / 0.18))) + 0.04 * sstep(UT.slam + 0.18, UT.p6, t) : lerp(0.88, 1, sstep(UT.p6, UT.len, t));
-      g.zoomP = zp; g.zoomT = t < UT.len - 0.05 ? 0.25 : 0;
+      if (STG) stageStep(t, dt);   /* v720 HD */
+      g.zoomP = STG ? 1 : zp; g.zoomT = t < UT.len - 0.05 ? 0.25 : 0;
       if (t < UT.p1 && Math.random() < dt * 10) X.shake(1.5 + t, 0.08);
       for (const p of J.pillars) if (cross(p.ts)) { X.shake(5, 0.2); if (p.i % 2 === 0) sfx('thud'); }
       if (cross(UT.p1)) sfx('whoosh'); if (cross(UT.p2)) sfx('hum');
@@ -388,11 +405,11 @@ const BELIAL_MOVES = (() => {
       if (cross(UT.pulse2)) { J.hit2 = true; let n = 0;
         for (const m of H.living()) { const d = Math.hypot(m.x - J.x, m.y - J.y); if (d > C.r * 1.15 + m.r) continue; H.hit(m, P * C.k2, { el: 'earth', noCrit: true }); m.belT = g.t + (m.boss ? C.weakBoss : C.weak); m.sandT = Math.max(m.sandT || 0, m.boss ? C.slowBoss : C.slow); n++; }
         X.flash(0.3, '#FFE9A8'); X.shake(22, 0.7); sfx('crash'); X.after(0.15, () => sfx('fanfare')); X.light(J.x, J.y, 12, 1.0); J.n2 = n;
-        X.after(0.6, () => X.text(me.x, me.y + 0.9, 'DOMINION', COL.pale, 15, { crit: true, life: 1.2 })); }
+        X.after(0.6, () => X.text(me.x, me.y + 0.9, 'DOMINION', COL.pale, 15, { crit: !STG, life: 1.2 })); }
       if (t >= UT.len) endUL(true);
     }
-    function endUL(done) { if (!UL) return; const a = UL.a; UL.pressed.clear(); if (g.cineT > 0 && UL.t < UT.pulse2 + 0.3) g.cineT = 0; g.zoomP = 1; g.zoomT = 0; a.judg = false; a.hold = false;
-      if (done) { a.st = 'leave'; a.lv = 0.8; a.alpha = 0; a.waved = true; for (let i = 0; i < Math.round(14 * LQ()); i++) X.part({ kind: 'star', x: a.x + (Math.random() - 0.5) * 2.5, y: a.y - Math.random() * 3, vx: (Math.random() - 0.5), vy: -1.8, life: 1.0, max: 1.0, size: 3, color: i % 2 ? COL.gold : COL.pale }); }
+    function endUL(done) { if (!UL) return; if (!done) stageOff(); const a = UL.a; UL.pressed.clear(); if (g.cineT > 0 && UL.t < UT.pulse2 + 0.3) g.cineT = 0; g.zoomP = 1; g.zoomT = 0; a.judg = false; a.hold = false;
+      if (done) { a.st = 'leave'; a.lv = 0.8; a.alpha = 0; a.waved = true; if (!HFX()) for (let i = 0; i < Math.round(14 * LQ()); i++) X.part({ kind: 'star', x: a.x + (Math.random() - 0.5) * 2.5, y: a.y - Math.random() * 3, vx: (Math.random() - 0.5), vy: -1.8, life: 1.0, max: 1.0, size: 3, color: i % 2 ? COL.gold : COL.pale }); }
       UL = null; }
     /* ---- the loop (every frame, from 20g's update) ---- */
     function update(dt, dtReal) {
@@ -402,7 +419,7 @@ const BELIAL_MOVES = (() => {
         if (a.st === 'awaken') a.hold = true;
         if (a.st !== 'fight' && ab.act) interrupt(a);
         poseOf(a, dtReal); idleSteps(a); released = false; }
-      if (UL) { if (!L.includes(UL.a)) endUL(false); else stepUL(dtReal); }
+      if (UL) { if (!L.includes(UL.a)) endUL(false); else stepUL(dtReal); } else if (STG) stageStep(STG.t + dtReal, dtReal);   /* v720 HD: (the last dust settles after he has gone) */
       if (bar) { bar.t += dt; if (bar.hit) { bar.hit[0] += dt / 0.6; if (bar.hit[0] >= 1) bar.hit = null; } if (bar.k >= 3) me.push = null; if (!L.includes(bar.a)) bar = null; }
       for (const a of L) if (a.bl) a.bl.hurt *= Math.exp(-dt / 2.5);
       for (let i = FX.length - 1; i >= 0; i--) { const f = FX[i]; f.t += f.cine ? dtReal : dt;
@@ -411,11 +428,11 @@ const BELIAL_MOVES = (() => {
         if (f.kind === 'cring' && f.m && f.m.dead) f.life = Math.min(f.life, f.t + 0.3);
         if (f.t >= f.life) FX.splice(i, 1); }
       for (const m of held) if (m.dead || !(m.sandT > 0)) held.delete(m);
-      if (!L.length && !UL) { if (wardOff && !bar) { wardOff(); wardOff = null; } if (!released && !FX.length) { released = true; const G = GLB(); if (G) G.release(); } }
+      if (!L.length && !UL) { if (wardOff && !bar) { wardOff(); wardOff = null; } if (!released && !FX.length && !STG) { released = true; const G = GLB(); if (G) G.release(); } }
       if (me.dead) for (const a of L) interrupt(a);
     }
     function stop() { for (const a of S.list) if (a.id === 'taurus') { interrupt(a); a.hold = false; a.judg = false; } if (UL) endUL(false); bar = null; if (wardOff) { wardOff(); wardOff = null; }
-      for (const m of held) { if (m.sandT > 0) m.sandT = 0; } held.clear(); FX.length = 0; if (g.zoomP !== 1) { g.zoomP = 1; g.zoomT = 0; } const G = GLB(); if (G) G.release(); released = true; }
+      for (const m of held) { if (m.sandT > 0) m.sandT = 0; } held.clear(); FX.length = 0; if (g.zoomP !== 1) { g.zoomP = 1; g.zoomT = 0; } stageOff(); gone = true; LIT.length = 0; const G = GLB(); if (G) G.release(H.boss ? 'gate' : WHO); released = true; }
     const outK = m => (m && m.belT > g.t ? (m.boss ? CFG.ult.weakKBoss : CFG.ult.weakK) : 1);
     /* ---- the entrance: the Taurus sigil on the ground, rings overhead, pillars briefly rising, the world shaking; it assembles from its armour (the hooves first, the horns last) ---- */
     function descent(a) { const ab = stOf(a); ab.en = 0; a.feet = true; a.dropZ = 0; a.scale = 1;
@@ -427,7 +444,7 @@ const BELIAL_MOVES = (() => {
     const sx = x => X.sx(x), sy = y => X.sy(y);
     function pts(a) { const o = a.blOut && a.blOut.r; if (o) return o; const Tz = T(), x = sx(a.x), y = sy(a.y), s = Tz * 3.1; return { core: [x + s * 0.2, y - s * 0.38], coreR: s * 0.07, eyes: [[x + s * 0.3, y - s * 0.5]], head: [x + s * 0.3, y - s * 0.5], mouth: [x + s * 0.35, y - s * 0.42], back: [x, y - s * 0.7], top: [x, y - s], hornRings: [], hornTips: [], feet: [], monos: [], unit: s / 15, bb: [x - s * 0.6, y - s, x + s * 0.6, y], ground: [x, y], coreVis: 1 }; }
     const ring192 = (Q, X0, Y0, R, sy2, a, sp, str) => Q.quad(192, X0, Y0, R, 0, 0, R * sy2, COL.gold, a, 0.8, sp, str);
-    function drawGround(c) {
+    function drawGround(c) { if (laid) { laid = false; return; } if (hdDraw(c, false)) { stageDraw(c, false); return; }   /* v720 HD */
       const L = list(); if (!FX.length && !UL && !L.length) return;
       const on = gpu(), Tz = T();
       if (!on) { for (const f of FX) if (f.kind === 'wave' || f.kind === 'cfield') { const u = f.t / f.life; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 * (1 - u); c.translate(sx(f.x), sy(f.y)); c.scale(1, FSY); c.strokeStyle = COL.gold; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, f.R * Tz * (f.kind === 'wave' ? eout(u) : 1 - (g.t * 0.5 % 1)), 0, TAU); c.stroke(); c.restore(); } return; }
@@ -471,7 +488,7 @@ const BELIAL_MOVES = (() => {
     // the entrance's pillars: four small World Pillars breaking out round it and sinking again
     function epillParts(f, parts, side) { const Tz = T(), h = sstep(0, 0.5, f.t) * (1 - sstep(1.3, 2.0, f.t)); if (h < 0.02) return;
       for (let i = 0; i < 4; i++) { const an = i / 4 * TAU + 0.6, x = f.x + Math.cos(an) * 2.8, y = f.y + Math.sin(an) * 2.2; if ((sy(y) > sy(f.y) ? 1 : -1) !== side) continue; parts.push({ m: 'pillar', X: sx(x), Y: sy(y), s: Tz * 0.32, h, t: f.t, gl: 0.6, g2: 0.6, yaw: an }); } }
-    function drawFx(c) {
+    function drawFx(c) { if (HFX()) { hdDraw(c, true); stageDraw(c, true); return; }   /* v720 HD */
       const Tz = T(), on = gpu();
       if (!on) { if (UL) drawULsky(c); if (FX.length || bar) drawFx2d(c); return; }
       if (!UL && !FX.length && !bar) return;
@@ -614,7 +631,8 @@ const BELIAL_MOVES = (() => {
        controlled bloom; brighter as it charges or compresses; hidden as it faces away), the eyes, the maw when the jaw drops, the
        horn rings' glow and golden filaments from them to the core, the citadel's windows. r: its screen points, P its pose */
     function bodyLight(c, r, P, al, at) {
-      if (!r) return; const Q = fgOpen(c), u = r.unit, cv = r.coreVis == null ? 1 : r.coreVis, core = Math.min(4, P.core || 0.85), ch = cl((core - 0.9) / 2), pl = 0.5 + 0.5 * Math.sin((at || 0) * (1.6 + ch * 3)), R = Math.max(4, r.coreR * (3 + 1.4 * ch));
+      if (!r) return; if (r.hd && HFX()) { if (!list().length) LIT.push({ lit: 1, r, P, alpha: al }); return; }   /* v720 HD: (31za4 lights him) */
+      const Q = fgOpen(c), u = r.unit, cv = r.coreVis == null ? 1 : r.coreVis, core = Math.min(4, P.core || 0.85), ch = cl((core - 0.9) / 2), pl = 0.5 + 0.5 * Math.sin((at || 0) * (1.6 + ch * 3)), R = Math.max(4, r.coreR * (3 + 1.4 * ch));
       if (cv > 0.02) { Q.glow(r.core[0], r.core[1], R * 1.4, COL.amber, (0.12 + 0.18 * ch) * al * cv); Q.quad(201, r.core[0], r.core[1], R, 0, 0, R, '#FFB347', al * cv, r.coreR / R, pl, Math.min(1.2, 0.5 + 0.35 * ch + 0.2 * cl(P.glow || 0))); }
       for (const e of r.eyes) { Q.glow(e[0], e[1], u * 1.2, COL.amber, 0.45 * al * (P.eye || 1)); Q.star(e[0], e[1], u * (0.5 + 0.3 * (P.eye || 1)), 0.45 * al, COL.pale); }
       if ((P.jaw || 0) > 0.15) Q.glow(r.mouth[0], r.mouth[1], u * 2.4, COL.amber, 0.5 * al * cl(P.jaw));
@@ -639,7 +657,7 @@ const BELIAL_MOVES = (() => {
     /* v429 TB: (pure, for the boss) the risen World Pillars' parts at the scene o (as drawDominion's: x, y, bx, by, t, seed, k, pillars,
        stand), each with its pillar's index i: for BELIAL_GL.drawParts, drawn in the boss's own depth order */
     function domParts(o) { const S2 = ulScene(o || {}); return S2.pillars.filter(p => t9(S2, p)).map(p => Object.assign(pillarPart(S2, p), { i: p.i })); }
-    return { tick, fin, cast, choose, update, stop, outK, descent, entrance, drawGround, drawFx, drawBodyFx, drawCine, drawDominion, bodyLight, pillarsOf, CFG, domParts /* v429 TB */,
+    return { floor, covers: () => ofStage('covers', 0), skyLit: () => ofStage('lit', 0), solo: () => ofStage('solo', 0), camFocus: () => ofStage('focus', null), drawUnder, staged: a => staged(a), hd: () => !!HFX(), stage: { on: stageOn, off: stageOff, step: stageStep, get X() { return STG; } } /* v720 HD */, tick, fin, cast, choose, update, stop, outK, descent, entrance, drawGround, drawFx, drawBodyFx, drawCine, drawDominion, bodyLight, pillarsOf, CFG, domParts /* v429 TB */,
       get barrier() { return bar; }, get ul() { return UL; }, get fx() { return FX; }, get held() { return held; }, get wardOn() { return !!wardOff; } };
   }
   return { create, CFG, UT, BIG, poseFor, easePose, ultPose };
