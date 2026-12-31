@@ -480,7 +480,7 @@ var LIB_PROPS = (() => {
     if (S2.kind === 'boss' || F.fiend) { if (L !== 'silver') for (const j of texJobs('grain:' + L, Math.min(72, PT))) jobs.push(j); const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n) || re.test(F.fiend && F.fiend.id || '')) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L)); return jobs; }
     for (const n of typeof LIB_GROUND !== 'undefined' && LIB_GROUND && LIB_GROUND.on() ? [] /* v721 HD: (401, 402) */ : ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n + ':' + L, PT)) jobs.push(j);
     const B = typeof BIOMES !== 'undefined' && BIOMES[F.biome]; if (B && !(window.LIB_PROPS_HD && LIB_PROPS_HD.on()) /* v721 HD: (403a4 has its own of all of them) */) for (const kd of new Set([...(B.props || []), ...(B.rim || []), 'bookcase'])) if (DEF[kd]) for (let v = 0; v < 2; v++) job(() => sprite(kd, v, PB, true, L));
-    const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n)) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L));
+    const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n) && !(typeof LIB_MECH !== 'undefined' && LIB_MECH && LIB_MECH.on()) /* v721 HD (404s) */) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L));
     return jobs; }
 
   /* ======================= breaking them =======================
@@ -620,7 +620,7 @@ var LIB_PROPS = (() => {
       let L = null; try { L = BIO_L[X.F.biome] ? lights(X) : null; } catch (e) { L = null; } if (!L) return C ? Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); tickDoor(dt); }, door: C }) : a; LIVE = L; QL.length = 0; QO.length = 0;
       return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); L.update(dt); tickDoor(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); L.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); L.drawOver(c); }, libp: L, door: C }); };
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { b = warm(P); } catch (e) {}
-      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), DOOR_TH[P.F.biome] || 'libcat') || []; } catch (e) {}
+      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate && !(typeof LIB_MECH !== 'undefined' && LIB_MECH && LIB_MECH.on()) /* v721 HD (404s) */) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), DOOR_TH[P.F.biome] || 'libcat') || []; } catch (e) {}
       return a.concat(b, d); }; } catch (e) {} }
   hookRift();
 
