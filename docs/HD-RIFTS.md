@@ -195,10 +195,12 @@ The Aquarius Anima, after the user's sheet (not in the repo): a white-ceramic se
 
 ## Michael (v721)
 The Leo Anima, The Crown of Heaven, after the user's sheet (not in the repo). Rules untouched: `node tests/_mi-rules.js <commit>` (18 situations; `STAGE=1` with the new stage on).
-- `31m1` the body (`HDMC`): 406k triangles in menus and in the film, 94k in a fight. `31m1b` its materials (6390-6403, range `michael`) and five painted sheets. `31m2` the door (`MICHAEL_HD`): MICH_GL (02fb) asks it first and shows the old model when it says no (`__HD = 0`, fewer effects, no WebGL2). The old solver still answers `anchor` and `bounds`: the rules read those.
+- `31m1` the body (`HDMC`): 398k triangles in menus and in the film, 100k in a fight. `31m1b` its materials (6390-6403, range `michael`) and five painted sheets. `31m2` the door (`MICHAEL_HD`): MICH_GL (02fb) asks it first and shows the old model when it says no (`__HD = 0`, fewer effects, no WebGL2). The old solver still answers `anchor` and `bounds`: the rules read those.
 - `31m3` the light (`MICH_PEN`, about 10 MB), `31m4` the powers (`MICH_HDFX`), `31m5` the film's motion, `31m6` the stage of Heavenly Judgment (`MICH_JUDGE`): one take, five pictures (ascension, storm, host of lions, judgment descends, the blow).
 - The film's finer body is made in the fight's idle time, after all else (`finer()` in 31m2), and let go with him; until it is there the fight's own body plays.
 - The head: `PUP` and `PJW` in 31m1 are the profile, pairs of points [in the drawing the forms are made in, where it goes], bent between them as a thin plate; `HINGE` is the jaw's. Change his face THERE, first as an outline over the sheet, not in the forms.
+- The body: `rune()` makes every wheel of light (shoulder, haunch, wing roots), `seg()` wraps a limb in plates, `blade()` is a feather. The glow is in the skin (`gk`, `bm`, `eg` in 6390; `barb`, `spn`, `rim` in 6394), no lights. An amber that must stay amber keeps its green under 1.1 before the tone curve: above that it turns lemon.
+- A longer or wider body makes the pen's pictures of the running lions larger: if `MICH_PEN.why` says the atlas is full, lower their `px` in 31m3.
 - What it taught: a head that reads as another animal is wrong in its outline, not in its detail; hair relief on a white body burns out in the kit's relief pass (RELIEF's third number, 0.13 here); a flash that fades must fade through ember, never through grey; beasts of light need dark bodies and must hide each other, near before far.
 - Studio: `tests/_mi-stage.sh OUT.png` (SHOTS), game: `tests/_mi-game.js` (party, `cost`, `menu`).
 
