@@ -311,7 +311,7 @@ const LIB_STAGES = {};
     function drawGroup(c, gr, T) { const t = g.t; if (gr.opened) return; const k = Math.min(1, gr.seen / 0.6), Lp = LPS(X);   // v474 LE: (Lp)
       for (const b of gr.books) { const p = bookPos(gr, b), Xs = X.sx(p.x), Ys = X.sy(p.y);
         if (k > 0) { if (Lp) Lp.truth(Xs, Ys, T, T * 0.55, gr.real, t, k); else truthMark(c, Xs, Ys, T, T * 0.55, gr.real, t, k); }   // v474 LE: (light)
-        if (b.down) { c.save(); c.globalAlpha = 0.6; c.translate(Xs, Ys - T * 0.15); c.rotate(1.3); c.fillStyle = '#5A4A5A'; c.fillRect(-T * 0.35, -T * 0.25, T * 0.7, T * 0.5); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-T * 0.35, -T * 0.25, T * 0.7, T * 0.5); c.restore(); label(c, 'Stand by me', Xs, Ys - T * 1.0, T * 0.22, GOLD_HI); continue; }
+        if (b.down && Lp && Lp.fallen && Lp.fallen(c, Xs, Ys, T, t)) { label(c, 'Stand by me', Xs, Ys - T * 1.0, T * 0.22, GOLD_HI); continue; } /* v721 HD (404s) */ if (b.down) { c.save(); c.globalAlpha = 0.6; c.translate(Xs, Ys - T * 0.15); c.rotate(1.3); c.fillStyle = '#5A4A5A'; c.fillRect(-T * 0.35, -T * 0.25, T * 0.7, T * 0.5); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-T * 0.35, -T * 0.25, T * 0.7, T * 0.5); c.restore(); label(c, 'Stand by me', Xs, Ys - T * 1.0, T * 0.22, GOLD_HI); continue; }
         const Y = Ys - p.lift * T, fin = Math.sin(t * 5 + b.ox) * 0.3, hurt = b.hurtT > 0;
         if (!(Lp && Lp.pbook(c, Xs, Ys, Y, T, fin, hurt))) {   // v474 LE: the painted book
         c.save(); c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(Xs, Ys, T * 0.36, T * 0.12, 0, 0, TAU); c.fill();

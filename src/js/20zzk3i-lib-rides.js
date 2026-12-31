@@ -371,7 +371,7 @@ const LIB_RIDES = (() => {
 
   /* ---------- the lights, on the GPU (called from the GL over pass) ---------- */
   const GC = { ladder: ['#E8C878', 1.5], pgboat: ['#FFE9A8', 0.35], tome: ['#D9A6FF', 0.55], chand: ['#FFD27A', 1.05], quill: ['#D9A6FF', 0.7], ribpg: ['#C8D4FF', 0.5], censer: ['#DCE3F0', 1.05], wing: ['#FFD6EC', 0.45], fount: ['#BFF4FF', 0.35], bell: ['#FFE9A8', 1.2], cpuff: ['#FFB8DC', 0.4] };
-  const prevG = XR.glow; XR.glow = (Q, X, S, T) => { let n = prevG ? (prevG(Q, X, S, T) || 0) : 0; if (!S || !S.devs || !Q || !Q.glow) return n; const t = tT(X), lo = lowFx(), stl = still();
+  const prevG = XR.glow; XR.glow = (Q, X, S, T) => { let n = prevG ? (prevG(Q, X, S, T) || 0) : 0; if (!S || !S.devs || !Q || !Q.glow || (typeof LIB_CROSS !== 'undefined' && LIB_CROSS && LIB_CROSS.on()) /* v721 HD: (404u lights its own) */) return n; const t = tT(X), lo = lowFx(), stl = still();
     for (const d of S.devs) { const gc = GC[d.g]; if (!gc) continue; const st = d.st || {};
       for (const E of [d.a, d.b]) { const sx = X.sx(E.x), sy = X.sy(E.y); if (!onScr(X, sx, sy, T * 3)) continue; const here = st.at === sideOf(E, d), ch = here ? clamp(st.charge || 0, 0, 1) : 0, br = stl ? 1 : 0.85 + 0.15 * Math.sin(t * 2 + E.x);
         Q.glow(sx, sy - T * gc[1], T * (0.85 + 0.7 * ch), gc[0], (0.13 + 0.32 * ch) * br); n++;
