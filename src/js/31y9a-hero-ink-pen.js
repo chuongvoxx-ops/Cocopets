@@ -38,7 +38,7 @@ vec4 over(vec4 a,vec4 b){return b+a*(1.-b.a);} vec4 pm(vec3 c,float a){return ve
     /* the land gone dark, so that light shows on it */
     shade: `float g=sm(1.,.20,r); c=vec4(K0*.6*g,g);`,
     /* white: two frames, no more. Q0 how tight */
-    white: `float g=exp(-r*r*(3.+Q.x*3.))*sm(1.,.5,r); c=vec4(mix(MO,vec3(1.),g)*g,g*.55); if(Q.y>0.){ /* an ultimate's: it covers, it does not add: Q1 is the most it can be */ float k=sat(g*1.12); vec3 w=mix(MO,vec3(1.),.85); w*=Q.y/max(.01,dot(w,vec3(.2126,.7152,.0722))); c=vec4(w*k,k); }`,
+    white: `float g=exp(-r*r*(3.+Q.x*3.))*sm(1.,.5,r); c=vec4(mix(MO,vec3(1.),g)*g,g*.55); if(Q.y>0.){ /* an ultimate's: it covers, it does not add: Q1 is the most it can be */ float k=sat(g*1.12); vec3 w=mix(vec3(.66,.70,1.),vec3(.95,.95,1.),pow(g,3.)); w*=Q.y*mix(.42,1.,sm(.25,.95,g))/max(.01,dot(w,vec3(.2126,.7152,.0722))); c=vec4(min(w,vec3(1.))*k,k); }`,
     /* a glint on steel: four hair-thin rays. Q0 its turn */
     glint: `float a=an+Q.x; float ra=pow(abs(cos(a*2.)),220.)*exp(-r*3.2); float g=exp(-r*r*150.)*1.4+exp(-r*12.)*.35+ra*.9; g*=sm(1.,.7,r); vec3 x=mix(mix(MO,GO,G),vec3(1.),sm(.3,.9,g)); c=vec4(x*g,min(.6,g*.5));`,
     /* a spark: the head at x 1. Q0 how hot 0..1 */
