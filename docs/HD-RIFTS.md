@@ -314,7 +314,9 @@ A library of all the lives nobody lived, come loose into the dark. Land 1 (stage
 | Props | 403a1 (stuffs and shapes, `LIBP_KIT`), 403a2, 403a3 (models), 403a4 (`LIB_PROPS_HD`) | every prop, breakable, loot, remains |
 | Gates, seal, trials | 404s (`LIB_MECH`) | a gate a land in two sizes, the wax seal, the pieces of the three trials (takes `LIB_PROPS.stage` over, the old ones behind it) |
 | Rides | 404t (`LIB_CROSS_KIT`: eleven models), 404u (`LIB_CROSS`: Rift 6's play half) | `FAM` says which play a kind has; a new kind needs a row there and a model |
+| The three halls | 409 (`LIB_LAST`), floors in 401's `ARENAS` | dark floors with cut joints, inlay and wet ink (green and walnut; slate and silver; ink and aubergine), the far world and undersides of 402 past the rim, shelves, piles and candles round Nhalex; stands over 4062/4065 |
 
+The film look (05c) takes a fifth of the blue away and lifts the blacks: colours of a land are judged through it. In a hall `retro.ease(k)` lays only a part of it (0.55, 0.50, 0.30), all of it again on leaving.
 An upright round thing (a ring, a moon) needs its height times 1.36 to look round under the camera's tilt.
 Old art: `__LIBMHD = 0` (gates, trials), `__LIBRHD = 0` (rides), `__HD = 0` (all), or no WebGL2.
 Tests: `_libhd-trials.js <0|3|6>`, `_libhd-rides.js <stage> [kind ...]`, `RIFT=library _rifthd-shots.js`.

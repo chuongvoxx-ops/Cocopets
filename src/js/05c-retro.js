@@ -135,8 +135,8 @@ const retro = (() => {
     c.fillStyle = g; c.fillRect((x0 - cx) / rx, (y0 - cy) / ry, cw / rx, ch / ry); c.setTransform(1, 0, 0, 1, 0, 0);
   }
   /* the flicker: v440's multiply opacity, .52-.58, a new value every 83 ms, as a compositor animation (24 values, a 2 s loop) */
-  function flicker(el) { const v = []; for (let i = 0; i < 24; i++) v.push((FL0 + Math.random() * (FL1 - FL0)).toFixed(3)); jumps(el, 'opacity', v, 83); }
-  const still = () => flag('__FL_STILL');
+  function flicker(el) { const v = []; for (let i = 0; i < 24; i++) v.push(((FL0 + Math.random() * (FL1 - FL0)) * EZ).toFixed(3)); jumps(el, 'opacity', v, 83); }
+  const still = () => flag('__FL_STILL'); let EZ = 1;   /* (v721: how much of the film lies over what is played now: ease(k), 1 all of it; a dark hall keeps its contrast) */
   /* A: v440's four blend layers over the whole screen (or, under B, over the strip(s) outside the game's canvas: y0, h) */
   function blendLayers(y0, h) {
     const vw = innerWidth, vh = innerHeight, full = y0 == null, pos = full ? '' : `inset:auto;left:0;top:${y0}px;width:100%;height:${h}px;`;
@@ -145,18 +145,18 @@ const retro = (() => {
        showed nothing there) */
     if (!tiles.length) tiles = [11, 23, 37].map(noiseTile);
     /* the vignette: v440's own gradient (the strip's part of it, in px, under B), static, multiply; its flicker the compositor's */
-    warm = layer(pos + `background:radial-gradient(${full ? 'ellipse 80% 74% at 50% 48%' : `ellipse ${0.8 * vw}px ${0.74 * vh}px at ${0.5 * vw}px ${0.48 * vh - y0}px`}, ${WARM_CSS});mix-blend-mode:multiply;will-change:opacity;opacity:${FLM};`, 0, 'warm');
+    warm = layer(pos + `background:radial-gradient(${full ? 'ellipse 80% 74% at 50% 48%' : `ellipse ${0.8 * vw}px ${0.74 * vh}px at ${0.5 * vw}px ${0.48 * vh - y0}px`}, ${WARM_CSS});mix-blend-mode:multiply;will-change:opacity;opacity:${FLM * EZ};`, 0, 'warm');
     flicker(warm);
-    if (P.sat) layer(pos + `background:${SAT[0]};mix-blend-mode:saturation;opacity:${SAT[1]};`, 0, 'sat');   /* (plain colour layers: nothing painted) */
-    layer(pos + `background:${LIFT[0]};mix-blend-mode:screen;opacity:${LIFT[1]};`, 0, 'lift');
+    if (P.sat) layer(pos + `background:${SAT[0]};mix-blend-mode:saturation;opacity:${SAT[1] * EZ};`, 0, 'sat');   /* (plain colour layers: nothing painted) */
+    layer(pos + `background:${LIFT[0]};mix-blend-mode:screen;opacity:${LIFT[1] * EZ};`, 0, 'lift');
     if (!P.grain) return;
-    if (!full) { layer(pos + `background-image:url(${tiles[0]});background-size:128px 128px;background-position:0px ${-y0}px;mix-blend-mode:overlay;opacity:${GRAIN_A};`, 0, 'grain'); return; }   /* (the HUD's strip: still grain) */
+    if (!full) { layer(pos + `background-image:url(${tiles[0]});background-size:128px 128px;background-position:0px ${-y0}px;mix-blend-mode:overlay;opacity:${GRAIN_A * EZ};`, 0, 'grain'); return; }   /* (the HUD's strip: still grain) */
     /* the grain: v440's tile (overlay .15) on a layer a tile larger than the screen each way, painted once and jumped about by a
        compositor transform animation (48 jumps, 4 s): no repaint and no style write a frame (v440 moved its background-position 12
        times a second: a repaint of a full-screen layer each time). (v440's tile swap every third tick always chose the first tile:
        tick % 3 === 0 there; so one tile is v440's grain) */
     const n = 128, W = Math.ceil(vw) + n, H = Math.ceil(vh) + n;
-    grain = layer(`inset:auto;left:0;top:0;width:${W}px;height:${H}px;background-image:url(${tiles[0]});background-size:128px 128px;mix-blend-mode:overlay;opacity:${GRAIN_A};will-change:transform;`, 0, 'grain');
+    grain = layer(`inset:auto;left:0;top:0;width:${W}px;height:${H}px;background-image:url(${tiles[0]});background-size:128px 128px;mix-blend-mode:overlay;opacity:${GRAIN_A * EZ};will-change:transform;`, 0, 'grain');
     const v = []; for (let i = 0; i < 48; i++) v.push(`translate3d(${-Math.floor(Math.random() * n)}px,${-Math.floor(Math.random() * n)}px,0)`); jumps(grain, 'transform', v, 83);
   }
   /* soft: the blur on the game's canvases themselves (v440's 0.48 px, which it laid on the whole page from behind a backdrop) */
@@ -184,14 +184,14 @@ const retro = (() => {
     const vw = innerWidth, vh = innerHeight, k = [w, h, G.ct, G.cw, G.ch, vw, vh].join(',');
     if (k !== bPicK) { bPicK = k; if (!bPic) bPic = document.createElement('canvas'); bPic.width = Math.ceil(w / 2); bPic.height = Math.ceil(h / 2); warmPaint(bPic.getContext('2d'), bPic.width, bPic.height, vw, vh, 0, G.ct, G.cw, G.ch); }
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true;
-    c.globalCompositeOperation = 'multiply'; c.globalAlpha = bA; c.drawImage(bPic, 0, 0, w, h);
-    if (P.sat) { c.globalCompositeOperation = 'saturation'; c.globalAlpha = SAT[1]; c.fillStyle = SAT[0]; c.fillRect(0, 0, w, h); }
-    c.globalCompositeOperation = 'screen'; c.globalAlpha = LIFT[1]; c.fillStyle = LIFT[0]; c.fillRect(0, 0, w, h);
+    c.globalCompositeOperation = 'multiply'; c.globalAlpha = bA * EZ; c.drawImage(bPic, 0, 0, w, h);
+    if (P.sat) { c.globalCompositeOperation = 'saturation'; c.globalAlpha = SAT[1] * EZ; c.fillStyle = SAT[0]; c.fillRect(0, 0, w, h); }
+    c.globalCompositeOperation = 'screen'; c.globalAlpha = LIFT[1] * EZ; c.fillStyle = LIFT[0]; c.fillRect(0, 0, w, h);
     if (P.grain) {
       if (!bTile) bTile = tileCanvas(11); if (bPatC !== c) { bPatC = c; bPat = c.createPattern(bTile, 'repeat'); }
       const ox = bOx, oy = bOy - G.ct;   /* (the tile's origin at the screen's (bOx, bOy), as v440's background-position) */
       c.setTransform(w / G.cw, 0, 0, h / G.ch, 0, 0); c.translate(ox, oy);
-      c.globalCompositeOperation = 'overlay'; c.globalAlpha = GRAIN_A; c.fillStyle = bPat; c.fillRect(-ox, -oy, G.cw, G.ch);
+      c.globalCompositeOperation = 'overlay'; c.globalAlpha = GRAIN_A * EZ; c.fillStyle = bPat; c.fillRect(-ox, -oy, G.cw, G.ch);
     }
     c.restore();
   }
@@ -230,7 +230,7 @@ const retro = (() => {
     on = typeof st === 'undefined' || !st || st.retro !== false;
     const old = isOld(); if (on && !old) P = partsNow();
     const G = on && !old ? bWhere() : null;
-    const k = !on ? 'off' : old ? 'old' : [P.m, P.grade, P.sat, P.grain, P.dust, P.blur, P.soft, Math.ceil(innerWidth), Math.ceil(innerHeight), still() ? 1 : 0, G ? [G.ct, G.cw, G.ch].join('/') : '-'].join(',');
+    const k = !on ? 'off' : old ? 'old' : [P.m, P.grade, P.sat, P.grain, P.dust, P.blur, P.soft, Math.ceil(innerWidth), Math.ceil(innerHeight), still() ? 1 : 0, EZ, G ? [G.ct, G.cw, G.ch].join('/') : '-'].join(',');
     if (k !== key) { key = k; clear(); bG = G; if (on && document.body) { if (old) buildOld(); else if (P.m === 'v441') build441(); else buildNew(G); } }
     return old;
   }
@@ -282,7 +282,7 @@ const retro = (() => {
     c.restore();
   }
   setInterval(frame, 83);
-  return { get on() { return on; }, get desktop() { return DESKTOP; }, frame, post,
+  return { ease(k) { EZ = k > 0 && k <= 1 ? k : 1; }, get on() { return on; }, get desktop() { return DESKTOP; }, frame, post,
     /* (v441 FL) the parts laid now (v442 FM: with m, the way: A, B or v441), and the benchmark's choice (null: by the quality) */
     get parts() { return on && !isOld() ? Object.assign({}, P) : null; }, get mode() { return !on ? 'off' : isOld() ? 'v440' : P.m + (P.m === 'B' && !bG ? '(A here)' : '') + (P.soft ? '+soft' : ''); },
     set force(v) { force = v || null; }, get force() { return force; } };
