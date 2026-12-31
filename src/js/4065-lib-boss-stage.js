@@ -19,7 +19,7 @@ var LIB_STAGE = (() => {
     D.paintGround = function (c) { if (q.ok()) { const th = lying(q.M, q.kind, q.things || 0), y = Hl.floorOf(q.kind, c, th); th.free(); if (y) return; } return g0.apply(this, arguments); };
     D.drawProp = function (c, FX, p, X, Y, T, t) { if (q.ok()) try { if (q.prop(c, FX, p, X, Y, T, t, k => picOf(q, k))) return; } catch (e) { if (!q.said) { q.said = 1; console.error('LIB_STAGE ' + id, e); } } if (p0) return p0.apply(this, arguments); }; D.drawProp.__libA = 1; D.__lskyg = 1;
     Object.defineProperty(D, 'propKeep', { configurable: true, get: () => (q.ok() ? null : keepV()) }); D.skyFx = function () { return mine.apply(this, arguments) || (f0 ? f0.apply(this, arguments) : false); }; const mine = skyFx(q); D.skyOwn = () => q.ok() || !!(o0 && o0()); }
-  const jobs = (id, x) => { const q = ST.get(id); if (!q) return []; return Object.keys(q.pics).map(k => () => { const p = picOf(q, k); if (p) A.finish(p); }).concat([() => { try { const X = x.X; if (X.W && X.H) voidOf(q, X.W(), X.H(), 0); } catch (e) {} }]); };
+  const jobs = (id, x) => { const q = ST.get(id); if (!q) return []; return Object.keys(q.pics).map(k => () => { const p = picOf(q, k); if (p) A.finish(p); }).concat([() => { try { if (typeof LIB_LAST !== 'undefined' && LIB_LAST && LIB_LAST.on()) return; /* (v723: another sky hangs behind this hall) */ const X = x.X; if (X.W && X.H) voidOf(q, X.W(), X.H(), 0); } catch (e) {} }]); };
   const leave = id => { const q = ST.get(id); if (!q) return; if (q.sky) q.sky.cv.width = q.sky.cv.height = 1; q.sky = null; q.pic = {}; };
   return { hang, jobs, leave, get: id => ST.get(id), picOf };
 })();
