@@ -1,0 +1,3 @@
+/* what 20zl asks for when it is read */
+var clamp = (v, a, b) => Math.max(a, Math.min(b, v)), FIEND_DEFS = {}, T_SOLID = 1, mulberry32 = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+var MOON = { MOONSTONE: '#A9C8F0', MOON_HI: '#E2EEFF', INDIGO: '#1E2460', GOLD: '#E8C46A', GOLD_HI: '#FFF0B8' }, DunFiend = { KIT: { mixC: a => a, rgba: a => a, glow() {}, shade() {} } }, RiftFiend = { TAU: Math.PI * 2, TN: {}, hit: (n, p, r) => ({ n, p, r }), define(o, f) { FIEND_DEFS[o.id] = Object.assign(f, o); } };
