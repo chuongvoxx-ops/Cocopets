@@ -350,6 +350,20 @@ An upright round thing (a ring, a moon) needs its height times 1.36 to look roun
 Old art: `__LIBMHD = 0` (gates, trials), `__LIBRHD = 0` (rides), `__HD = 0` (all), or no WebGL2.
 Tests: `_libhd-trials.js <0|3|6>`, `_libhd-rides.js <stage> [kind ...]`, `RIFT=library _rifthd-shots.js`.
 
+## The Hollow Moon (Rift 8): the design that stays (docs/RIFT8.md is the contract)
+Three lands that cannot be mistaken: ash and black sky under one low sun ; teal rock, moonstone and brass over a silver tide ; white marble in inlay, gold, gardens under a black sun.
+| What | File | Holds |
+|---|---|---|
+| Kit | 410 (`MOON8`) | lights `moonmare moondeep mooncastle moontitan moonbalance moonheart`, `PAL`, `FILM`; `MOON8.use(name, parts)` in place of `HD.use('moon', ..)`: keeps our parts out of the Pisces gate and the gate's (35e3) out of our stages; `HD.rift('moon')` for both stands here. Asked by everyone: `surface(x, y)`, `edge`, `lit`, `glow star dust` |
+| Ground | 411a (what it is, GLSL), 411b (`MOON_GROUND`) | 401's painter. Mare: ash over lava plates, craters of five sizes, a buried road ; Deep: strata, moonstone, orrery rings, tide windows ; Castle: courts five tiles wide dealt by `courtOf` (star tiles, great flower, garden, slabs, raked sand), walks with vines. Marks 1..3 a land |
+| Far worlds | 411c (`MOON_VISTA`) | 402a's way: one picture a land, 28 tiles round, 6 MB. The basin and Gaia behind its opaque rim ; the vault with the great orrery ; the black sun, the palace, the inner tide |
+| Undersides, bridges | 411d (`MOON_UNDER`, 6460..6470) | basalt columns, glass, needles ; crystals, weights, hoops ; a palace wall upside down with gold domes, vines, water |
+| Sky, air | 411e (`MOON_VOID`) | 402's manager; `sheen()`: moonstone in the floor lights as one walks by; the ring of the sun breathes and never touches its disc |
+| Bosses' rooms | 411f (`MOON_LAST`), floors in 411a's `ARENAS` | the Great Crater, the Balance Hall (its north edge is cut: `RIM[1].cut`), the Heart (an island in the sea: `fade` lets its water go over into the far one, nothing hangs under it) |
+
+What the user asked and must stay: rock is always before Gaia; pools show dusk and a gleam, never a second sky (411a `env`); no smooth round pillars: `flat_(s)` gives the six-sided things their edges.
+Old art: `__MOON8HD = 0` (all of Rift 8), `__MOON_GROUND`, `__MOON_VOID`, `__MOONHALL` = 0 (each).
+
 ## A land's room hazard as a picture of its own (`HAZ_HD`, 31b11; v654)
 1. Rules stay in 20b `hazardTick` (area, second of warning, blow). It calls `HAZ_HD.warn(kind, zone)` and `HAZ_HD.hit(rec)`; whoever has no picture for that `kind` in that land gets the engine's old one. A hazard kind of the `area` family (icicle, rocks, holy, hands), `laser` (a lane: q.x, q.y its beginning, q.ang, q.len, q.w) and the `geyser` family are asked already; other point families (gas, spikes) need the same two calls in 20b's last branch.
 2. In a file of your own that sorts after 31b11: `HAZ_HD.land('<rift>', '<land = ctx.land, the biome; or *>', { W, H, cells: { name: [x, y, w, h, (w, h) => (x, y, i, j) => [r, g, b, a]] }, kinds: { icicle: { L: seconds it stays after the blow, up: seconds anything stands, floor(D, q), back(D, q), front(D, q), snd } } })`. q.u 0..1 the warning, q.a seconds since the blow (-1 before), q.sd a seed; D.put / D.turn in tiles from the middle, y up is minus, D.add() light, D.lay() stuff, D.few(n) for loose pieces, D.calm(). Ready painters: `HAZ_HD.P` (soft, cloud, ringOf, burst, shardOf, splinters, dust, motes). Short examples: 343h (stuff thrown up), 373c (light that falls). The rift must be an `HD.rift`; no jobs, start or leave of yours: the sheet is painted behind the loading screen and let go by the kit.
