@@ -13,8 +13,9 @@ const HUB_LIFT = 70, HUB_STEP = 18, HUB_SPEED = 230, HUB_CELL = 20, HUB_PET_H = 
    (HUB_LEAD_GAP back to the first follower, HUB_PACK_GAP between the rest), and a soft push keeps any two pets apart */
 const HUB_LEAD_GAP = 100, HUB_PACK_GAP = 70, HUB_SEP_PET = 62, HUB_SEP_LEAD = 84;
 let hub = null, hubOn = false;
-const hubLiftOf = lv => (globalThis.HubLand && typeof HubLand.lift === 'function') ? HubLand.lift(lv) : lv * HUB_LIFT;
-const hubKits = () => ({ geo: globalThis.HubGeo || null, land: globalThis.HubLand || null, fac: globalThis.HubFacilities || null });
+const HUB_PT = !!HUB.pt;   /* v720 PT: the new Pocket Town: its ground, walls, water and ways are PT_LAND's (25a*); every line marked v720 PT asks it, the rest is the old town's (window.__PT = 0) */
+const hubLiftOf = lv => (!HUB.pt && globalThis.HubLand && typeof HubLand.lift === 'function') ? HubLand.lift(lv) : lv * HUB_LIFT;
+const hubKits = () => ({ geo: globalThis.HubGeo || null, land: (HUB_PT ? PT_LAND.ground : globalThis.HubLand) || null /* v720 PT */, fac: globalThis.HubFacilities || null });
 
 /* ---------- geometry: where things are, how high they stand ---------- */
 function hubPtInPoly(x, y, P) { let inside = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside; } return inside; }
@@ -39,12 +40,14 @@ function hubRampAt(x, y) { for (const r of hubRampList()) if (hubInRect(x, y, r)
 function hubBridgeAt(x, y) { for (const b of HUB.bridges) if (hubInRect(x, y, b)) return b; return null; }
 /* the ground at a point: its level (or the ramp it is on), water and shallows */
 function hubTerrain(x, y) {
+  if (HUB_PT) { const w = PT_LAND.why(x, y); return { lv: 0, ramp: null, water: w === 2, splash: false, bridge: false }; }   /* v720 PT */
   const ramp = hubRampAt(x, y), lv = ramp ? -1 : hubTerraceLv(x, y);
   const d = hubRiverDist(x, y), hw = HUB.river.w / 2, bridge = d < hw + 12 ? hubBridgeAt(x, y) : null;
   return { lv, ramp, water: !bridge && d < hw - 8, splash: !bridge && d >= hw - 8 && d < hw + 10, bridge: !!bridge };
 }
 /* how far above its map position a point is drawn: a terrace lifts by its level, a ramp climbs between its ends */
 function hubLiftAt(x, y, lv) {
+  if (HUB_PT) return PT_LAND.level(x, y);   /* v720 PT */
   const r = hubRampAt(x, y);
   if (r) return hubRampLift(r, x, y);
   return hubLiftOf(lv != null ? lv : hubTerraceLv(x, y));
@@ -52,6 +55,7 @@ function hubLiftAt(x, y, lv) {
 /* ---------- collision ---------- */
 const HUB_NO_BLOCK = new Set(['torii', 'banner', 'reeds', 'flowerring', 'pool', 'plot', 'picnic', 'lilypads', 'fairylights', 'glowshrooms', 'windchime']);   // things you walk through or onto
 function hubSolids() {
+  if (HUB_PT) return PT_LAND.lay().solids;   /* v720 PT */
   if (hub.solids) return hub.solids;
   const S = [];
   HUB.buildings.forEach(b => { const g = hubGeoFor(b), w = g.w || b.w || 80, d = g.d || b.d || 50; S.push({ x: b.x - w / 2, y: b.y - d, w, h: d, b }); });
@@ -64,13 +68,14 @@ function hubSolids() {
 }
 function hubBlockedAt(x, y) {
   if (x < 20 || x > HUB.W - 20 || y < 60 || y > HUB.H - 20) return true;
+  if (HUB_PT) { if (!PT_LAND.walk(x, y)) return true; } else   /* v720 PT */
   for (const r of hubSolids()) if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return true;
   for (const e of hub.dyn) if (e.solid && e.w > 0 && e.d > 0 && x > e.x - e.w / 2 && x < e.x + e.w / 2 && y > e.y - e.d && y < e.y) return true;
   return false;
 }
 /* can a walker at level lv stand at (x, y)? walls are implicit: a terrace at another level, unless on a ramp */
 function hubWalkable(x, y, lv, ramp) {
-  if (hubBlockedAt(x, y)) return false;
+  if (hubBlockedAt(x, y)) return false; if (HUB_PT) return true;   /* v720 PT */
   const T = hubTerrain(x, y);
   if (T.water) return false;
   // a ramp is a slope: you can step between it and the ground only where the two heights nearly meet (its ends), never
@@ -80,7 +85,9 @@ function hubWalkable(x, y, lv, ramp) {
 }
 function hubRampLift(r, x, y) { const u = clamp(r.ns ? (y - r.y) / r.h : (x - r.x) / r.w, 0, 1); return hubLiftOf(r.lvA) * (1 - u) + hubLiftOf(r.lvB) * u; }
 /* move with a slide along walls, as the old town did; the walker's level follows the ground it steps onto */
+const hubDynAt = (x, y) => { for (const e of hub.dyn) if (e.solid && e.w > 0 && e.d > 0 && x > e.x - e.w / 2 && x < e.x + e.w / 2 && y > e.y - e.d && y < e.y) return true; return false; };
 function hubMove(e, dx, dy) {
+  if (HUB_PT) return PT_LAND.move(e, dx, dy, hub.dyn.length ? hubDynAt : null);   /* v720 PT */
   let ok = false;
   if (hubWalkable(e.x + dx, e.y + dy, e.lv, e.ramp)) { e.x += dx; e.y += dy; ok = true; }
   else if (dx && hubWalkable(e.x + dx, e.y, e.lv, e.ramp)) { e.x += dx; ok = true; }
@@ -90,6 +97,7 @@ function hubMove(e, dx, dy) {
 }
 /* a straight walk from a to b at level lv: the level at the end, or null if a wall or water is in the way */
 function hubSegOk(ax, ay, lv, bx, by) {
+  if (HUB_PT) return PT_LAND.clearLine(ax, ay, bx, by) ? 0 : null;   /* v720 PT */
   const d = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(d / 4));
   let L = lv, R = hubRampAt(ax, ay);
   for (let i = 1; i <= n; i++) { const x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n; if (!hubWalkable(x, y, L, R)) return null; R = hubRampAt(x, y); if (!R) L = hubTerraceLv(x, y); }
@@ -115,6 +123,7 @@ function hubNearestCell(G, x, y) {
   return -1;
 }
 function hubFindPath(x0, y0, x1, y1) {
+  if (HUB_PT) return PT_LAND.path(x0, y0, x1, y1);   /* v720 PT (along the streets) */
   const G = hubGrid(), s = hubNearestCell(G, x0, y0), g = hubNearestCell(G, x1, y1);
   if (s < 0 || g < 0) return null;
   if (s === g) return [[x1, y1]];
@@ -209,6 +218,7 @@ function hubLandEntities() {
 }
 /* the static entity list: buildings, props, landscape; remade when a kit appears */
 function hubStatics() {
+  if (HUB_PT) return hub.statics || (hub.statics = PT_LAND.things());   /* v720 PT */
   const K = hubKits(), sig = (K.geo ? 'g' : '-') + (K.land ? 'l' : '-');
   if (hub.statics && hub.staticsSig === sig) return hub.statics;
   const E = [];
@@ -249,10 +259,12 @@ function hubFallbackGround(c, cam, k, W, H) {
 function hubInit() {
   if (hub) return hub;
   if (!st.hub || typeof st.hub !== 'object') st.hub = { x: HUB.spawn.x, y: HUB.spawn.y, lv: 0 };
+  if (HUB_PT && st.hub.pt !== 1) { st.hub.pt = 1; st.hub.x = HUB.spawn.x; st.hub.y = HUB.spawn.y; st.hub.lv = 0; }   /* v720 PT: a place of the old town means nothing here: the plaza */
   const h = st.hub;
   hub = { t: 0, last: 0, W: 390, H: 700, dpr: 1, k: 1, cam: { x: h.x, y: h.y - 60 }, pet: { x: h.x, y: h.y, lv: h.lv || 0, face: 1, walk: 0, bob: 0, z: 0, zv: 0, ramp: null }, goal: null, path: null, pending: null, trail: [],
     followers: [], sprites: new Map(), keys: {}, dust: [], hearts: [], ping: null, stick: null, near: null, nearKey: '', dashT: 0, dashCd: 0, emote: null, emoteI: 0, stillT: 0, moving: false, wasMoving: false,
     dyn: [], bubbles: {}, places: null, placesT: 0, promptOv: {}, doorArmed: true, mapOn: false, dest: null, onReturn: [], paused: false, facInit: false, msAvg: 0, msMax: 0, frames: 0, bot: 0, partySig: '', partyT: 0 };
+  if (HUB_PT) { const q = PT_LAND.stand(hub.pet.x, hub.pet.y) || PT_LAND.stand(HUB.spawn.x, HUB.spawn.y); if (q) { hub.pet.x = q[0]; hub.pet.y = q[1]; } hub.pet.lv = 0; } else   /* v720 PT */
   if (!hubWalkable(hub.pet.x, hub.pet.y, hub.pet.lv)) { hub.pet.x = HUB.spawn.x; hub.pet.y = HUB.spawn.y; hub.pet.lv = 0; }
   hubStatics();
   hubSyncParty(true);
@@ -284,7 +296,7 @@ function hubSyncParty(force) {
   hub.partySig = sig; hub.lead = party[0] || st;   /* v682 HERO */
   const old = new Map(hub.followers.map(f => [f.p.uid, f]));
   hub.followers = party.slice(1).map((p, i) => old.get(p.uid) || { p, x: hub.pet.x - 30 * (i + 1), y: hub.pet.y + 8 * (i + 1), lv: hub.pet.lv, face: 1, walk: 0, bob: 0, z: 0, idle: null, idleT: rand(6, 12), stuck: 0 });
-  hub.followers.forEach(f => { if (!hubWalkable(f.x, f.y, f.lv)) { f.x = hub.pet.x; f.y = hub.pet.y; f.lv = hub.pet.lv; } hubSpritesFor(f.p); });
+  hub.followers.forEach(f => { if (HUB_PT && !f.at) { const q = PT_LAND.beside(hub.pet.x, hub.pet.y, f.x, f.y); f.x = q[0]; f.y = q[1]; f.at = 1; } /* v720 PT */ if (!hubWalkable(f.x, f.y, f.lv)) { f.x = hub.pet.x; f.y = hub.pet.y; f.lv = hub.pet.lv; } hubSpritesFor(f.p); });
 }
 function hubLayout() {
   if (!hub) return;
@@ -292,7 +304,7 @@ function hubLayout() {
   hub.W = Math.max(200, Math.round(r.width)); hub.H = Math.max(200, Math.round(r.height)); hub.dpr = dpr;
   if (hubCv.width !== Math.round(hub.W * dpr) || hubCv.height !== Math.round(hub.H * dpr)) { hubCv.width = Math.round(hub.W * dpr); hubCv.height = Math.round(hub.H * dpr); }
   hubCv.style.width = hub.W + 'px'; hubCv.style.height = hub.H + 'px';
-  hub.k = clamp(1 + (hub.W - 390) / 600, 1, 1.3) * 1.15;   /* (v376: the camera 15% closer) */
+  hub.k = clamp(1 + (hub.W - 390) / 600, 1, 1.3) * (HUB_PT ? 0.97 : 1.15) /* v720 PT: the new town's houses are tall: a sixth more of it is seen */;   /* (v376: the camera 15% closer) */
   const dr = dockEl.getBoundingClientRect(); hub.bot = dr.height ? Math.round(dr.top - r.top) : hub.H - 80;
   hubUi.style.bottom = (hub.H - hub.bot + 170) + 'px';
   /* v717 TS: where the top row ends, and the sides a notch takes (landscape): the round map and the controls keep their places from there */
@@ -305,8 +317,8 @@ function enterHub(quiet) {
   if (!hubOn) closeTray();
   hubOn = true; document.body.classList.add('in-hub'); hubWrap.hidden = false;
   hubLayout(); hub.last = 0; hub.stillT = 0; hub.doorArmed = false; hub.goal = null;
-  if (globalThis.HubGPU) { try { HubGPU.warm(); } catch (e) {} }   /* (v479 TP: the town's pictures warm first, nearest first, 24e) */
-  if (!hub.warm && globalThis.HubLand && typeof HubLand.prewarm === 'function') { hub.warm = 1; try { hubC.setTransform(hub.dpr, 0, 0, hub.dpr, 0, 0); HubLand.prewarm(hubC, hub.cam, hub.k, hub.W, hub.H); } catch (e) {} } hub.path = null; hub.pending = null; hub.stick = null; hub.keys = {};
+  if (!HUB_PT && globalThis.HubGPU) { try { HubGPU.warm(); } catch (e) {} }   /* (v479 TP: the town's pictures warm first, nearest first, 24e) */
+  if (HUB_PT) { hub.warm = 1; try { PT_LAND.enter(); } catch (e) {} } else /* v720 PT */ if (!hub.warm && globalThis.HubLand && typeof HubLand.prewarm === 'function') { hub.warm = 1; try { hubC.setTransform(hub.dpr, 0, 0, hub.dpr, 0, 0); HubLand.prewarm(hubC, hub.cam, hub.k, hub.W, hub.H); } catch (e) {} } hub.path = null; hub.pending = null; hub.stick = null; hub.keys = {};
   hubSyncParty(true);
   updateHint();
   if (!quiet) { sfx.pop(); saveSoon(); }
@@ -316,7 +328,7 @@ function hubBoot(fresh) {
   if (!st) return;
   if (!st.hub || typeof st.hub !== 'object') st.hub = { x: HUB.spawn.x, y: HUB.spawn.y, lv: 0 };
   delete st.hub.inside;
-  enterHub(true);
+  enterHub(true); if (fresh && HUB_PT) PT_LAND.home();   /* v721 PT: a new player: the first view is made behind a cover (a returning one: 12b) */
 }
 /* the pets changed (switched, evolved, fused, restyled, a new egg): their pictures are made again and the party re-forms */
 function hubPetsChanged() { if (!hub) return; hub.sprites.clear(); hubSyncParty(true); hubSpritesFor(st); }
@@ -330,7 +342,7 @@ const hubCore = {
   party: () => hub.followers.map(f => ({ p: f.p, x: f.x, y: f.y, lv: f.lv })),
   toast: (m, ms) => toast(m, ms),
   prompt: (id, on) => { if (on == null) delete hub.promptOv[id]; else hub.promptOv[id] = !!on; hub.nearKey = ''; },
-  teleport: (x, y) => { hub.pet.x = x; hub.pet.y = y; hub.pet.ramp = hubRampAt(x, y); if (!hub.pet.ramp) hub.pet.lv = hubTerraceLv(x, y); hub.goal = null; hub.path = null; hub.trail = []; hub.followers.forEach((f, i) => { f.x = x - 30 * (i + 1); f.y = y + 8 * (i + 1); f.lv = hub.pet.lv; f.idle = null; }); hub.cam.x = x; hub.cam.y = y - 60; },
+  teleport: (x, y) => { hub.pet.x = x; hub.pet.y = y; hub.pet.ramp = hubRampAt(x, y); if (!hub.pet.ramp) hub.pet.lv = hubTerraceLv(x, y); hub.goal = null; hub.path = null; hub.trail = []; hub.followers.forEach((f, i) => { f.x = x - 30 * (i + 1); f.y = y + 8 * (i + 1); f.lv = hub.pet.lv; f.idle = null; if (HUB_PT) { const q = PT_LAND.beside(x, y, f.x, f.y); f.x = q[0]; f.y = q[1]; f.stuck = 0; } /* v720 PT */ }); hub.cam.x = x; hub.cam.y = y - 60; },
   openOverlay: fn => { hub.goal = null; hub.path = null; hubPrompt(null); try { fn(); } catch (e) { if (globalThis.__errbox) __errbox('A town place failed to open: ' + (e && e.message)); } },
   onReturn: cb => { if (typeof cb === 'function') hub.onReturn.push(cb); },
   emitHearts: (x, y, n) => { for (let i = 0; i < (n || 3); i++) hub.hearts.push({ x: x + rand(-12, 12), y: y - rand(0, 10), vy: -rand(26, 44), vx: rand(-8, 8), life: 1.2, max: 1.2, s: rand(0.8, 1.2) }); },
@@ -370,6 +382,7 @@ function hubPlaces() {
   let P = null;
   if (F && typeof F.places === 'function') { try { P = F.places(); } catch (e) { P = null; } }
   hub.places = Array.isArray(P) ? P : hubFallbackPlaces();
+  if (HUB_PT) hub.places = PT_LAND.places(hub.places);   /* v720 PT: the tram's posts, the shortcuts, the stops nobody else serves, the residents' own (PT_LIFE) */
   return hub.places;
 }
 const HUB_PROMPT_ICON = { door: ICON.door, leaf: ICON.leaf, pot: ICON.bowl, sword: ICON.sword, gem: ICON.crystal, coin: ICON.coin, hammer: ICON.wrench, star: ICON.star, gate: ICON.map };   // v480 MG: (the mini-game doors' 'game' icon gone)
@@ -400,13 +413,13 @@ function hubUsePlace(pl) {
 const hubStickHome = () => ({ x: 66 + (hub.sl || 0), y: hub.bot - 72 });   /* v717 TS: the user's places (390 x 680: 66,517; Dash 261,492; Jump 335,524) */
 const hubBtns = () => { const x = hub.W - (hub.sr || 0); return { jump: { x: x - 55, y: hub.bot - 65, r: 36 }, dash: { x: x - 129, y: hub.bot - 97, r: 28 } }; };   // (jump is the big thumb button in the corner, dash the smaller one above-left of it; emotes are on the keyboard: Q / E)
 function hubDash() { if (hub.dashCd > 0 || hub.dashT > 0) return; hub.dashT = 0.32; hub.dashCd = 0.9; if (sfx.whoosh) sfx.whoosh(); for (let i = 0; i < 6; i++) hub.dust.push({ x: hub.pet.x + rand(-8, 8), y: hub.pet.y + rand(-3, 3), lv: hub.pet.lv, life: 0.5, max: 0.5 }); }
-function hubJump() { if (hub.pet.z > 0) return; hub.pet.zv = 320; sfx.boop(); }
+function hubJump() { if (HUB_PT && PT_LAND.traverse()) return;   /* v720 PT: beside a shortcut Jump is Traverse */ if (hub.pet.z > 0) return; hub.pet.zv = 320; sfx.boop(); }
 function hubEmote() { hub.emoteI = (hub.emoteI + 1) % TOWN_EMOTES.length; hub.emote = { kind: TOWN_EMOTES[hub.emoteI], t: 1.6 }; sfx.chirp(); hub.followers.forEach((f, i) => setTimeout(() => { if (hub) f.emote = { kind: TOWN_EMOTES[hub.emoteI], t: 1.4 }; }, 150 + i * 120)); }
 function hubStickVec() { const S = hub.stick; if (!S || S.id == null) return null; const dx = S.x - S.ox, dy = S.y - S.oy, d = Math.hypot(dx, dy), dz = TOWN_STICK_R * 0.14; if (d < dz) return [0, 0]; const k = Math.min(1, (d - dz) / (TOWN_STICK_R * 0.7)); return [dx / d * k, dy / d * k]; }
 function hubGoTo(x, y, pending, raw) {
   x = clamp(x, 24, HUB.W - 24); y = clamp(y, 64, HUB.H - 24);
   const P = hub.pet, path = hubFindPath(P.x, P.y, x, y);
-  hub.path = path ? (raw ? path : hubSmoothPath(P.x, P.y, P.lv, path)) : [[x, y]];
+  hub.path = path ? (raw || HUB_PT ? path : hubSmoothPath(P.x, P.y, P.lv, path)) : [[x, y]]; if (HUB_PT) PT_LAND.trail(path);   /* v720 PT */
   hub.goal = { x, y }; hub.pending = pending || null; hub.ping = { x, y, lv: hubTerraceLv(x, y), t: 0 }; hub.replans = raw ? (hub.replans || 0) + 1 : 0;
   if (st.hub) st.hub.walked = true;
 }
@@ -417,6 +430,7 @@ function hubArrive() {
   if (near && near.d < 12 && near.pl.door !== false && (near.pl.icon === 'door' || near.pl.icon === 'gate' || near.pl.door) /* v480 MG: (no 'game' doors) */) { hub.doorArmed = false; hubUsePlace(near.pl); }
 }
 function hubUpdatePlayer(dt) {
+  if (HUB_PT && PT_LAND.riding(dt)) return;   /* v720 PT: on the tram or a shortcut */
   const P = hub.pet, K = hub.keys, spd = HUB_SPEED * (hub.dashT > 0 ? 2.3 : 1);
   hub.dashT = Math.max(0, hub.dashT - dt); hub.dashCd = Math.max(0, hub.dashCd - dt);
   if (P.zv || P.z) { P.zv -= 900 * dt; P.z = Math.max(0, P.z + P.zv * dt); if (P.z === 0 && P.zv < 0) { P.zv = 0; P.sq = 1; hub.dust.push({ x: P.x - 8, y: P.y, lv: P.lv, life: 0.4, max: 0.4 }); hub.dust.push({ x: P.x + 8, y: P.y, lv: P.lv, life: 0.4, max: 0.4 }); } }
@@ -490,7 +504,8 @@ function hubUpdateFollowers(dt) {
     if (f.emote) { f.emote.t -= dt; if (f.emote.t <= 0) f.emote = null; }
     if (f.z || f.zv) { f.zv = (f.zv || 0) - 900 * dt; f.z = Math.max(0, (f.z || 0) + f.zv * dt); if (f.z === 0) { f.zv = 0; f.sq = 1; } }
     { const mvd = Math.hypot(f.x - (f._px != null ? f._px : f.x), f.y - (f._py != null ? f._py : f.y)) > 0.05; f._px = f.x; f._py = f.y; hubAnimWalker(f, dt, mvd); }   // (how it moved last frame)
-    const back = HUB_LEAD_GAP + HUB_PACK_GAP * i, tgt = hubTrailPoint(back) || { x: P.x - back * P.face, y: P.y + 6 * (i + 1), lv: P.lv };   // v478h
+    const back = HUB_LEAD_GAP + HUB_PACK_GAP * i; let tgt = hubTrailPoint(back) || { x: P.x - back * P.face, y: P.y + 6 * (i + 1), lv: P.lv };   // v478h
+    if (HUB_PT && f.stuck > 0.15) { const q = PT_LAND.crumb(f, hub.trail); if (q) tgt = q; }   /* v720 PT: held by a corner: back onto the very steps of the leader */
     const dT = Math.hypot(tgt.x - f.x, tgt.y - f.y), dP = Math.hypot(P.x - f.x, P.y - f.y);
     // an idle errand: only while the player rests and the follower is near enough
     if (resting && !f.idle && dP < 160) { f.idleT -= dt; if (f.idleT <= 0) { f.idleT = rand(6, 12); if (Math.random() < 0.3) { f.idle = { kind: 'cuddle', x: P.x - P.face * 34, y: P.y + 6, dur: 2.2, go: true }; } else { const s = hubPickIdleSpot(f); if (s) { const F = globalThis.HubFacilities; let act = null; if (F && typeof F.petIdle === 'function') { try { act = F.petIdle(f.p, { kind: s.spot.kind, x: s.spot.x, y: s.spot.y, id: s.spot.id }); } catch (e) { act = null; } } f.idle = Object.assign(s, act && act.kind ? { kind: act.kind, x: act.x != null ? act.x : s.x, y: act.y != null ? act.y : s.y, dur: act.dur || s.dur } : {}, { go: true }); } } } }
@@ -503,8 +518,8 @@ function hubUpdateFollowers(dt) {
     }
     if (dT > 8 && !(resting && dT < 30)) {
       const k = Math.min(1, (dT - 6) / 24) * spd * dt, dx = tgt.x - f.x, dy = tgt.y - f.y;
-      if (hubSteerMove(f, dx / dT * k, dy / dT * k)) { f.stuck = 0; f.face = Math.abs(dx) > 2 ? (dx > 0 ? 1 : -1) : f.face; f.walk += dt * 11; f.bob = Math.abs(Math.sin(f.walk)) * 5; }
-      else { f.stuck += dt; if (f.stuck > 2.5 || dP > 420) { f.x = tgt.x; f.y = tgt.y; f.lv = tgt.lv; f.ramp = hubRampAt(f.x, f.y); f.stuck = 0; } }
+      const fx0 = f.x, fy0 = f.y; if (hubSteerMove(f, dx / dT * k, dy / dT * k) && !(HUB_PT && k > 1 && Math.hypot(f.x - fx0, f.y - fy0) < k * 0.35) /* v720 PT: (sliding on the spot is being held) */) { f.stuck = HUB_PT ? Math.max(0, f.stuck - dt * 0.5) : 0; f.face = Math.abs(dx) > 2 ? (dx > 0 ? 1 : -1) : f.face; f.walk += dt * 11; f.bob = Math.abs(Math.sin(f.walk)) * 5; }
+      else { f.stuck += dt; if (f.stuck > (HUB_PT ? 1.4 : 2.5) || dP > (HUB_PT ? 500 : 420)) { f.x = tgt.x; f.y = tgt.y; f.lv = tgt.lv; f.ramp = hubRampAt(f.x, f.y); f.stuck = 0; } }
     } else { f.bob *= 0.8; f.walk = 0; if (resting && dP > 10 && Math.random() < dt * 0.3) f.face = P.x > f.x ? 1 : -1; }
   });
   // v478h: a soft push apart (not for a pet on an errand or a cuddle): from the leader and from each other, eased over a few frames
@@ -516,8 +531,8 @@ function hubUpdateFollowers(dt) {
     hubSteerMove(f, px * k, py * k); });
 }
 function hubUpdateCamera(dt) {
-  const P = hub.pet, k = hub.k, vw = hub.W / k, vh = hub.H / k, lift = hubLiftAt(P.x, P.y, P.lv);
-  const tx = P.x, ty = P.y - lift - 40, dz = 36, dzy = 28;
+  const P = hub.pet, k = hub.k, vw = hub.W / k, vh = hub.H / k, lift = HUB_PT && PT_LAND.ride ? PT_LAND.ride.h : hubLiftAt(P.x, P.y, P.lv);   /* v720 PT */
+  const tx = P.x, ty = P.y - lift - (HUB_PT ? 84 : 40) /* v720 PT: the middle a little higher: what one walks towards */, dz = 36, dzy = 28;
   let cx = hub.cam.x, cy = hub.cam.y;
   if (tx > cx + dz) cx = tx - dz; else if (tx < cx - dz) cx = tx + dz;
   if (ty > cy + dzy) cy = ty - dzy; else if (ty < cy - dzy) cy = ty + dzy;
@@ -535,7 +550,8 @@ function hubUpdate(dt) {
   if (hub.dest && Math.hypot(hub.dest.x - hub.pet.x, hub.dest.y - hub.pet.y) < 70) hub.dest = null;
   const F = globalThis.HubFacilities;
   if (F && typeof F.update === 'function') { try { F.update(dt, hub.t); } catch (e) { if (!hub.facErr) { hub.facErr = 1; if (globalThis.__errbox) __errbox('Town facilities update failed: ' + (e && e.message)); } } }
-  const land = globalThis.HubLand;
+  if (HUB_PT) PT_LAND.update(dt);   /* v720 PT */
+  const land = HUB_PT ? null : globalThis.HubLand;
   if (land) {
     if (typeof land.setPets === 'function') { try { land.setPets([{ x: hub.pet.x, y: hub.pet.y, el: petElement(st) }].concat(hub.followers.map(f => ({ x: f.x, y: f.y, el: petElement(f.p) })))); } catch (e) {} }
     if (typeof land.update === 'function') { try { land.update(dt, hub.cam, hub.k, hub.W, hub.H, hub.t, 0.5 + 0.5 * Math.sin(hub.t * 0.3)); } catch (e) { if (!hub.landErr) { hub.landErr = 1; if (globalThis.__errbox) __errbox('Town landscape update failed: ' + (e && e.message)); } } }
@@ -546,7 +562,7 @@ function hubUpdate(dt) {
 function hubScreen(x, y, lift) { return [(x - hub.cam.x) * hub.k + hub.W / 2, (y - (lift || 0) - hub.cam.y) * hub.k + hub.H / 2]; }
 function hubPetEntity(p, e, me) {
   const lift = hubLiftAt(e.x, e.y, e.lv);
-  return { x: e.x, y: e.y, w: 30, d: 12, top: HUB_PET_H + 50, lv: e.lv, lift, kind: 'pet', tag: 'pet', pet: p, walker: e, me, draw: (c, X, Y, k, t) => hubDrawPet(c, p, e, me, X, Y, k, t) };
+  return { x: e.x, y: e.y, w: 30, d: 12, top: HUB_PET_H + 50, lv: e.lv, lift, kind: 'pet', tag: 'pet', pet: p, walker: e, me, draw: (c, X, Y, k, t) => { if (HUB_PT && me && PT_LAND.ride) { PT_LAND.carrier(c, true); hubDrawPet(c, p, e, me, X, Y, k, t); PT_LAND.carrier(c, false); } else hubDrawPet(c, p, e, me, X, Y, k, t); } };   /* v720 PT: (in the tram's car) */
 }
 /* a pet in town is drawn as the Tower draws it (drawPetFull): a Celestial six-star over its turning magic circle with
    its lights circling, the shadow and element glow on the ground, the body in parts stepping, swinging its arms,
@@ -580,7 +596,8 @@ function hubGatherEntities() {
   const F = globalThis.HubFacilities;
   if (F && typeof F.extraEntities === 'function') { let X = null; try { X = F.extraEntities(); } catch (e) { X = null; } if (Array.isArray(X)) for (const e of X) { if (!e) continue; if (e.lv == null) e.lv = hubTerraceLv(e.x, e.y); if (e.lift == null || e._liftFor !== e.y) { e.lift = hubLiftAt(e.x, e.y, e.lv); e._liftFor = e.y; } e.tag = e.tag || 'extra'; E.push(e); } }
   for (const e of hub.dyn) { if (e.lv == null) e.lv = hubTerraceLv(e.x, e.y); e.lift = hubLiftAt(e.x, e.y, e.lv); e.tag = e.tag || 'dyn'; E.push(e); }
-  hub.followers.forEach(f => E.push(hubPetEntity(f.p, f, false)));
+  if (HUB_PT) { const F2 = typeof PT_LIFE !== 'undefined' && PT_LIFE, A = F2 && F2.actors ? F2.actors() : null; if (A && typeof PT_FOLK !== 'undefined') for (const a of A) E.push(PT_LAND.actor(a)); }   /* v720 PT: the townsfolk */
+  if (!(HUB_PT && PT_LAND.ride)) hub.followers.forEach(f => E.push(hubPetEntity(f.p, f, false)));
   E.push(hubPetEntity(hub.lead || st /* v682 HERO */, hub.pet, true));
   return E;
 }
@@ -591,9 +608,10 @@ function hubDraw(dt) {
   // the ground
   let groundOk = false;
   if (K.land && typeof K.land.paintGround === 'function') { try { K.land.paintGround(c, hub.cam, k, W, H, t); groundOk = true; } catch (e) { if (!hub.landPaintErr) { hub.landPaintErr = 1; if (globalThis.__errbox) __errbox('Town ground failed to paint: ' + (e && e.message)); } } }
-  if (!groundOk) hubFallbackGround(c, hub.cam, k, W, H);
+  if (!groundOk && !HUB_PT) hubFallbackGround(c, hub.cam, k, W, H);
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (globalThis.HubGPU) { try { HubGPU.groundPass(c, hub.cam, k, W, H, t, dpr); } catch (e) {} c.setTransform(dpr, 0, 0, dpr, 0, 0); }   /* (v479 TP: the town's one live GPU pass, on the ground: water and ground light, 24e) */
+  if (!HUB_PT && globalThis.HubGPU) { try { HubGPU.groundPass(c, hub.cam, k, W, H, t, dpr); } catch (e) {} c.setTransform(dpr, 0, 0, dpr, 0, 0); }   /* (v479 TP: the town's one live GPU pass, on the ground: water and ground light, 24e) */
+  if (HUB_PT) PT_LAND.under(c);   /* v720 PT: the way shown on the ground */
   // the tap ping and the dust lie on the ground
   if (hub.ping) { hub.ping.t += dt; const u = hub.ping.t / 0.6; if (u < 1) { const [X, Y] = hubScreen(hub.ping.x, hub.ping.y, hubLiftAt(hub.ping.x, hub.ping.y)); c.strokeStyle = `rgba(255,255,255,${1 - u})`; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y, (8 + u * 18) * k, (4 + u * 9) * k, 0, 0, 6.283); c.stroke(); } else hub.ping = null; }
   if (hub.dest) { const [X, Y] = hubScreen(hub.dest.x, hub.dest.y, hubLiftAt(hub.dest.x, hub.dest.y)); const u = (t % 1.2) / 1.2; c.strokeStyle = `rgba(255,228,122,${0.9 - u * 0.8})`; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, (10 + u * 30) * k, (5 + u * 15) * k, 0, 0, 6.283); c.stroke(); c.fillStyle = '#FFE37A'; c.beginPath(); c.ellipse(X, Y, 6 * k, 3 * k, 0, 0, 6.283); c.fill(); }
@@ -623,6 +641,7 @@ function hubDraw(dt) {
   // soft daylight like the old town: a warm key light across the view, cooler toward the far corner
   c.save(); const key = c.createLinearGradient(0, 0, W, H); key.addColorStop(0, 'rgba(255,240,200,.30)'); key.addColorStop(0.55, 'rgba(255,255,255,0)'); key.addColorStop(1, 'rgba(110,140,210,.18)'); c.globalCompositeOperation = 'soft-light'; c.fillStyle = key; c.fillRect(0, 0, W, H); c.restore();
   hubDrawControls(c);
+  if (HUB_PT) { PT_LAND.over(c); PT_LAND.mini(c); return; }   /* v720 PT: (its opened map is a sheet of its own, 25a3) */
   hubDrawMini(c);
   if (hub.mapOn) hubDrawMap(c);
 }
@@ -643,6 +662,7 @@ function hubDrawControls(c) {   /* v717 TS: the user's drawings (23d twArt) */
   twPut(c, 'stick', bx, by); twPut(c, 'knob', kx, ky);
   const B = hubBtns(); for (const k in B) { const b = B[k], fl = hub.btnFlash && hub.btnFlash.k === k ? 1 : 0, cd = k === 'dash' ? hub.dashCd / 0.9 : 0; twPut(c, k, b.x, b.y, fl ? { s: 0.93 } : null);
     if (cd > 0) { c.fillStyle = 'rgba(20,16,40,.45)'; c.beginPath(); c.moveTo(b.x, b.y); c.arc(b.x, b.y, b.r - 3, -Math.PI / 2, -Math.PI / 2 + cd * 6.283); c.closePath(); c.fill(); }
+    if (HUB_PT && k === 'jump' && PT_LAND.travWord(c, b)) continue;   /* v720 PT */
     twPut(c, k + 'T', b.x, b.y + b.r + 2.75); }
   if (hub.btnFlash) { hub.btnFlash.t -= 0.016; if (hub.btnFlash.t <= 0) hub.btnFlash = null; }
   c.restore();
@@ -737,20 +757,22 @@ function hubMapTap(sx, sy) {
 function hubFrame(dt) {
   if (!hub || !hubOn) return;
   if (typeof PetReady !== 'undefined' && PetReady.busy) return;   /* v662 (behind the opening screen: the pets are painted first) */
+  if (HUB_PT) { if (PT_LAND.busy) return; if (hub.warm === 0) { if (!sheetWrap.hidden) return; hub.warm = 1; PT_LAND.home(); return; } }   /* v721 PT: back from a stage that had the town let its pictures go: they are made behind a cover (not over an open page: that first) */
   if (typeof HD !== 'undefined' && HD.rest && HD.rest() > 0) return;   /* v656: a big stage was just left: its memory first (31a), then the town's ground */
   const t0 = performance.now();
   if (hubWrap.hidden) hubWrap.hidden = false;
   if (hub.W !== Math.round(hubWrap.clientWidth) && hubWrap.clientWidth) hubLayout();
-  const overlay = !sheetWrap.hidden || !$('#labOvl').hidden || !$('#widgetOvl').hidden || !$('#giftWrap').hidden || !$('#evoWrap').hidden;
+  const overlay = (HUB_PT && (PT_LAND.mapOpen() || PT_LAND.tramOpen())) /* v720 PT */ || !sheetWrap.hidden || !$('#labOvl').hidden || !$('#widgetOvl').hidden || !$('#giftWrap').hidden || !$('#evoWrap').hidden;
   // back from something that covered the town (a sheet, the map, a game): tell the facilities
   const gap = hub.lastFrameAt && t0 - hub.lastFrameAt > 400; hub.lastFrameAt = t0;
-  if (overlay !== hub.paused || (gap && !overlay)) { hub.paused = overlay; if (!overlay) { hub.keys = {}; hub.stick = null; hub.places = null; hub.nearKey = ''; hubSyncParty(false); hub.onReturn.forEach(cb => { try { cb(); } catch (e) {} }); } }
-  hub.t += dt;
+  if (overlay !== hub.paused || (gap && !overlay)) { hub.paused = overlay; if (!overlay) { hub.keys = {}; hub.stick = null; hub.places = null; hub.nearKey = '~' /* v720 PT: ('' would keep a prompt of another place on the screen) */; hubSyncParty(false); hub.onReturn.forEach(cb => { try { cb(); } catch (e) {} }); } }
+  hub.t += dt; if (HUB_PT && !overlay) PT.tick += Math.min(dt, 0.1);   /* v720 PT: the town's day */
   if (!overlay) hubUpdate(dt);
   // (under the Team sheet's live stage the town, paused anyway, is drawn once a second: the phone is the stage's, 21d)
   if (overlay && typeof tsBusy === 'function' && tsBusy() && t0 - (hub.drawnAt || 0) < 1000) return;
   hub.drawnAt = t0;
   if (globalThis.HubGPU) { try { HubGPU.frame(hub.cam); } catch (e) {} }   /* (v479 TP: the town's pictures baked in a time budget, nearest first, 24e) */
+  if (HUB_PT) { if (hub.warm === 0) { hub.warm = 1; try { PT_LAND.enter(); } catch (e) {} } } else   /* v720 PT */
   if (hub.warm === 0 && !overlay /* v657: (not under an open page) */ && globalThis.HubLand && typeof HubLand.prewarm === 'function') { hub.warm = 1; try { hubC.setTransform(hub.dpr, 0, 0, hub.dpr, 0, 0); HubLand.prewarm(hubC, hub.cam, hub.k, hub.W, hub.H); } catch (e) {} }   /* v641: back from a stage that had the town let its ground go (31z) */
   hubDraw(dt);
   const ms = performance.now() - t0; hub.msAvg = hub.msAvg ? hub.msAvg * 0.95 + ms * 0.05 : ms; if (ms > hub.msMax) hub.msMax = ms; hub.frames++;
@@ -771,6 +793,7 @@ hubCv.addEventListener('pointerdown', ev => {
   if (!hub || !hubOn || hub.paused) return;
   sfx.unlock();
   const { sx, sy } = hubWorldAt(ev);
+  if (HUB_PT) { if (PT_LAND.tap(sx, sy)) return; if (hubMiniHit(sx, sy)) { sfx.boop(); PT_LAND.openMap(); return; } }   /* v720 PT */
   if (hub.mapOn) { hubMapTap(sx, sy); return; }
   if (hubMiniHit(sx, sy)) { hub.mapOn = true; sfx.boop(); return; }
   const B = hubBtns(); for (const k in B) { const b = B[k]; if (Math.hypot(sx - b.x, sy - b.y) < b.r + 8) { if (k === 'dash') hubDash(); else hubJump(); hub.btnFlash = { k, t: 0.2 }; return; } }
@@ -780,12 +803,12 @@ hubCv.addEventListener('pointerdown', ev => {
   if (hit && hit.tag === 'pet') { hubPetTap(hit); return; }
   // a place close to the tap (a door, a stall, a plot, a scenic spot) → walk there and use it
   const places = hubPlaces(); let pl = null, bd = 1e9;
-  const probe = hit && hit.tag !== 'pet' ? { x: hit.x, y: hit.y + 6, r: (hit.w || 40) / 2 + 50 } : { x: w.x, y: w.y, r: 56 };
+  const wy = HUB_PT ? PT_LAND.unproject(w.x, w.y)[1] : w.y /* v720 PT */, probe = hit && hit.tag !== 'pet' ? { x: hit.x, y: hit.y + 6, r: (hit.w || 40) / 2 + 50 } : { x: w.x, y: wy, r: 56 };
   for (const q of places) { let txt = null; try { txt = q.prompt ? q.prompt() : null; } catch (e) {} if (!txt) continue; const d = Math.hypot(q.x - probe.x, q.y - probe.y); if (d < probe.r && d < bd) { bd = d; pl = q; } }
   if (pl) { if (Math.hypot(pl.x - hub.pet.x, pl.y - hub.pet.y) < (pl.r || 48) * 0.6 && (pl.lv == null || pl.lv === hub.pet.lv)) hubUsePlace(pl); else hubGoTo(pl.x, pl.y, pl); return; }
   if (hit && hit.tag !== 'pet') { hubGoTo(hit.x, hit.y + (hit.d || 10) + 12, null); return; }
   // plain ground: the lift under the tap is unknown until we know what terrace it falls on; try the levels top down
-  let target = null; for (const L of [2, 1, 0]) { const yy = w.y + hubLiftOf(L); if (hubTerraceLv(w.x, yy) === L || (L === 0 && !target)) { target = { x: w.x, y: yy }; if (L) break; } }
+  let target = null; if (HUB_PT) { const q = PT_LAND.unproject(w.x, w.y); target = { x: q[0], y: q[1] }; } else for (const L of [2, 1, 0])   /* v720 PT */ { const yy = w.y + hubLiftOf(L); if (hubTerraceLv(w.x, yy) === L || (L === 0 && !target)) { target = { x: w.x, y: yy }; if (L) break; } }
   hubGoTo(target.x, target.y, null);
 });
 hubCv.addEventListener('pointermove', ev => { if (!hub || !hub.stick || hub.stick.id !== ev.pointerId) return; const { sx, sy } = hubWorldAt(ev); hub.stick.x = sx; hub.stick.y = sy; });
@@ -804,7 +827,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === ' ') { hubJump(); e.preventDefault(); }
   else if (e.key === 'Enter' || e.key === 'e' || e.key === 'E') { if (hub.near) { hubUsePlace(hub.near); e.preventDefault(); } else if (e.key !== 'Enter') hubEmote(); }
   else if (e.key === 'q' || e.key === 'Q') hubEmote();
-  else if (e.key === 'm' || e.key === 'M') hub.mapOn = !hub.mapOn;
+  else if (e.key === 'm' || e.key === 'M') { if (HUB_PT) PT_LAND.openMap(); else hub.mapOn = !hub.mapOn; }   /* v720 PT */
   else if (e.key === 'Escape' && hub.mapOn) hub.mapOn = false;
 });
 document.addEventListener('keyup', e => { if (hub) { hub.keys[e.key] = false; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D'].includes(e.key) && !Object.values(hub.keys).some(Boolean)) saveSoon(); } });
@@ -813,4 +836,4 @@ hubMapBtn.innerHTML = ICON.map; hubMapBtn.hidden = true;   // (the mini-map in t
 hubMapBtn.addEventListener('click', () => { if (!hub) return; sfx.unlock(); hub.mapOn = !hub.mapOn; });
 window.addEventListener('resize', () => { if (hub && hubOn) requestAnimationFrame(hubLayout); });
 /* the test hook and other files reach the town through this */
-globalThis.HubCore = { HUB, get hub() { return hub; }, get on() { return hubOn; }, enterHub, goTo: hubGoTo, walkable: hubWalkable, terrain: hubTerrain, lift: hubLiftAt, findPath: hubFindPath, places: () => hub ? hubPlaces() : [], api: hubCore, frame: hubFrame, layout: hubLayout, /* v480 MG: (openStage gone) */ usePlace: hubUsePlace, near: () => hub && hub.near, stats: () => hub ? { avg: hub.msAvg, max: hub.msMax, frames: hub.frames, k: hub.k, W: hub.W, H: hub.H } : null, resetStats: () => { if (hub) { hub.msAvg = 0; hub.msMax = 0; hub.frames = 0; } } };
+globalThis.HubCore = { HUB, get land() { return HUB_PT ? { PT, L: PT_LAND, B: typeof PT_BUILD !== 'undefined' ? PT_BUILD : null, A: typeof AF_ART !== 'undefined' ? AF_ART : null, F: typeof PT_FOLK !== 'undefined' ? PT_FOLK : null } : null; }, step: hubUpdate, /* v720 PT (tests) */ get hub() { return hub; }, get on() { return hubOn; }, enterHub, goTo: hubGoTo, walkable: hubWalkable, terrain: hubTerrain, lift: hubLiftAt, findPath: hubFindPath, places: () => hub ? hubPlaces() : [], api: hubCore, frame: hubFrame, layout: hubLayout, /* v480 MG: (openStage gone) */ usePlace: hubUsePlace, near: () => hub && hub.near, stats: () => hub ? { avg: hub.msAvg, max: hub.msMax, frames: hub.frames, k: hub.k, W: hub.W, H: hub.H } : null, resetStats: () => { if (hub) { hub.msAvg = 0; hub.msMax = 0; hub.frames = 0; } } };

@@ -72,7 +72,7 @@ RiftFiend.define({ id: 'nhalex', name: 'Nhalex', title: 'The Unwritten Mind', co
     props(C) { return BOOKS.map(B => ({ kind: 'book', i: B.k, x: C.x + B.x, y: C.y + B.y + 0.3 })); },
     drawProp(c, FX, p, X, Y, T, t) { if (p.kind === 'book') drawBook(c, FX, p, X, Y, T, t); },
     propKeep: { every: 4, box: () => [-4.2, -5.6, 2.6, 1.0], sig: (FX, p) => { const b = FX.mem && FX.mem.books ? FX.mem.books[p.i] : null; return b ? `${Math.round(b.open * 14)}|${b.lit ? 1 : 0}` : '0'; } },
-    paintGround(c, A) { paintFloor(c, A); },
+    paintGround(c, A) { if (typeof LIB_GROUND !== 'undefined' && LIB_GROUND && LIB_GROUND.arena('nhalex', c)) return; /* v721 HD (401) */ paintFloor(c, A); },
     sky(c, W, H, t, cam, T, FX) { paintSky(c, W, H, T, !!(FX && FX.m && FX.m.dead)); },
     skyKey(FX) { return FX.m && FX.m.dead ? 'open' : 'moon'; },
     overlay(c, FX, t, T) { { const o = NG(); if (o && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v474 LB: the quill's warnings and the true shelter in light first; the 2D overlay keeps the rest: M.lbGL)

@@ -341,6 +341,7 @@ GAMES.dungeon = {
     const critC = TW === 'crit' ? 0.26 : 0.08, critM = TW === 'crit' ? 2.6 : 2;
     // what the pet in play gets from its accessories (crits, defence, speed, haste, coins, experience, treasure find)
     const accK = k => (ST && ST.acc && ST.acc[k]) || 0;
+    const FOOD = typeof PT_FOOD !== 'undefined' ? PT_FOOD : null;   /* v720: the meal eaten in Pocket Town (25d2) */
     const living = () => mons.filter(m => !m.dead);
     function nearestMon(x, y, maxD, skip, needLos) {
       let best = null, bd = maxD || 99;
@@ -360,6 +361,7 @@ GAMES.dungeon = {
       let crit = false;
       if (!flat) {
         if (!o.dot && !o.noCrit && Math.random() < critC + accK('crit')) { crit = true; dmg *= critM + accK('critd'); }
+        if (FOOD && !o.dot && (!o.src || o.src === 'normal')) dmg *= FOOD.k('atk');
         if (g.stopT > 0) dmg *= 2;
         if (g.collapse && !(o && o.react)) g.collapse.d += dmg;
         if (g.buff.fury > 0) dmg *= 1.5;
@@ -559,6 +561,7 @@ GAMES.dungeon = {
     function heal(n, quiet) {
       if (me.dead || n <= 0) return;
       if (RULES && RULES.blocks('noheal')) { if (!quiet) text(me.x, me.y - 0.9 * SIZE - 0.2, 'Cursed', '#E07BF0', 12); return; }
+      if (FOOD) n *= FOOD.k('heal');
       const before = me.hp; me.hp = Math.min(ST.hp, me.hp + n);
       if (!quiet && me.hp - before >= 1) text(me.x, me.y - 0.9 * SIZE - 0.2, '+' + Math.round(me.hp - before), '#8FE0A6', 15);
     }
@@ -617,6 +620,7 @@ GAMES.dungeon = {
       { const fk = F.rift && F.rift.foeK; if (fk && fk.dmg !== 1 && (src && typeof src === 'object' && src.maxhp != null ? src : wornBy)) d *= fk.dmg; }   /* v430 BD: a rift's foe blows (riftDef's F.rift.foeK.dmg), once a hit: a monster's or boss's own (src), or one it set going (its turn, timers, shots, zones: wornBy, as Winds of Oblivion's below); traps and terrain name none */
       { const wm = src && typeof src === 'object' && src.maxhp != null ? src : wornBy; if (wm && wm.wornUntil > g.t) d *= 0.75; }   /* (Winds of Oblivion, 20k3k: a Windworn monster hits 25% softer, bosses too) */
       d *= 1 - Math.min(0.6, accK('def')); d *= 1 - jobK('dr');   /* v692 */
+      if (FOOD) { const foe = !(o && o.trap) && ((src && typeof src === 'object' && src.maxhp != null) || wornBy); d *= FOOD.hurtK(foe) * FOOD.trapK(!foe && !(o && o.dot)); }
       if (RULES) d *= 1 - RULES.defK();
       if (AN) { d *= AN.inK(src); AN.onHurt(d, o && o.dot); }
       if (god) { ring(me.x, me.y, 0.5, 1, 0.15, '#FFE37A', 0.08); return false; }
@@ -769,7 +773,7 @@ GAMES.dungeon = {
       if (!F.fiend && PB.gap) { let gap = false; for (let i = 0; i < MW * MH && !gap; i++) gap = G[i] === T_GAP; if (gap) jobs.push(() => { try { c.save(); DunWorld.backdrop(c, PB.gap, api.W, api.H, cam.x, cam.y, Tz(), g.t); c.restore(); } catch (e) {} }); }
       if (!F.fiend) { const T = Tz(), x0 = Math.floor(cam.x - api.W / 2 / T) - 1, x1 = Math.ceil(cam.x + api.W / 2 / T) + 1, y0 = Math.floor(cam.y - api.H / 2 / T) - 2, y1 = Math.ceil(cam.y + api.H / 2 / T) + 2;
         const cx0 = Math.max(0, Math.floor(x0 / CH)) - 1, cx1 = Math.min(Math.floor((MW - 1) / CH), Math.floor(x1 / CH)) + 1, cy0 = Math.max(0, Math.floor(y0 / CH)) - 1, cy1 = Math.min(Math.floor((MH - 1) / CH), Math.floor(y1 / CH)) + 1;
-        for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) jobs.push(() => { if (typeof HD !== 'undefined' && HD.lays()) return; /* v654 HD: (the rift's own part keeps its ground: 381) */ if (chunks.size < CHUNK_MAX - 2) try { getChunk(cx, cy, true); } catch (e) {} });
+        for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) jobs.push(() => { if (typeof HD !== 'undefined' && HD.lays()) return; /* v654 HD: (the rift's own part keeps its ground: 381) */ if (sheetWarm(cx, cy)) return; if (chunks.size < CHUNK_MAX - 2) try { getChunk(cx, cy, true); } catch (e) {} });
         /* v654: an HD stage whose whole ground fits (31a room): the rest of it here too, nearest first, and none of it in play */ if (hdRoom() >= 999) { const L = []; for (let cy = 0; cy * CH < MH; cy++) for (let cx = 0; cx * CH < MW; cx++) if (cx < cx0 || cx > cx1 || cy < cy0 || cy > cy1) L.push([Math.hypot((cx + 0.5) * CH - cam.x, (cy + 0.5) * CH - cam.y), cx, cy]); L.sort((a, b) => a[0] - b[0]); for (const [, cx, cy] of L) jobs.push(() => { if (typeof HD !== 'undefined' && HD.lays()) return; try { getChunk(cx, cy, true); } catch (e) {} }); } }
       try { const Rf = F.rift && RIFT_BY_ID[F.rift.id], S = Rf && (F.rift.gate ? RIFT_GATES[F.rift.id] : Rf.stages[F.rift.stage]), FDd = F.fiend && typeof FIEND_DEFS !== 'undefined' ? FIEND_DEFS[F.fiend.id] : null;
         // (gl is asked only by a hook that needs it: reading it wakes GLM, a WebGL context and its program; __GLM_WARM: 0 never, 1 even on a software rasteriser, for tests)
@@ -1553,7 +1557,7 @@ GAMES.dungeon = {
     if (typeof BREAK_FX !== 'undefined') BREAK_FX.bind({ me, g, sx, sy, Tz: () => Tz(), TS: () => TS, SK: () => SK(), W: () => api.W, H: () => api.H, tile: tileAt, shake, hitstop, light, sfx: api.sfx });   // v388 D: the shared destruction effect (20b2)
     RX = DunReact.create({ me, g, mons, eshots, ST: () => ST, AB: () => AB, hitMon, text, part, boom: (x, y, r, col, core, o) => { if (HEROD && HEROD.staged) { ring(x, y, 0.2, r, 0.35, col, 0.2); sparks(x, y, col, 8, 6); } else boom(x, y, r, col, core, o); } /* (v692 LB: a reaction inside the party's Limit keeps its blow and its name, not its cloud over the scene) */, zap, bolt: (x, y, color) => bolts.push({ pts: skyBolt(x, y), life: 0.3, max: 0.3, color, w: 5 }), sparks, ring, light, drop, heal, banner, sfx: api.sfx, sx, sy, Tz: () => Tz() });
     RULES = F.band ? DunRules.create({ F, M, me, g, mons, R, spawnMon, lesserBoss, walkPoint, freeSpot, after, banner, flash, text, ring, part, sparks, boom, shake, drop, heal, gainMP, ST: () => ST, sfx: api.sfx, sx, sy, Tz: () => Tz() }) : null;
-    const RIFTX = F.rift || F.forest ? { zones: F.rift && !F.rift.gate && /^(garden|dunes|sepulchre|aurora|yuggoth)$/.test(F.rift.id) ? zones : undefined /* v654 HD: the parts of Rifts 2, 3 and 4 that paint a warning as one soft red area and a stopped patch as a clock (335b, 345b, 375b) read X.zones, which was never handed over: the engine's outlined circles showed instead */, TS: () => TS, SK: () => Math.min(arc.dpr || 1, 2) /* (SK's own words: the const SK is made below, and a rift's stage asks while it is being made) */, eshots, /* v639 HD: how sharp the screen is (31a HD.res: without them every HD picture was painted at 1 x), and the monsters' shots (31b5b draws the leeches' droplets) */ F, M, me, g, mons, R, shots, party: () => party, partyCur: () => cur, petK: () => PET_K /* v388 R: the sealing draws the whole party */, spawnMon, lesserBoss, freeSpot, walkPoint, blocked, los, after, banner, flash, text, ring, part, sparks, boom, shake, light, drop, heal, gainMP, hurtPet, wipeParty /* v468 GB: the Gemini Gate's Absolute Paradox wipes the party through the existing Game Over */, hitMon, hitArea, warn: warnZone, zone: z => zones.push(z), eshot, lob, ringWave, slam, pull: X.pull, push: X.push, beamFx: X.beamFx, ST: () => ST, sfx: api.sfx, sx, sy, Tz: () => Tz(), W: () => api.W, H: () => api.H,
+    const RIFTX = F.rift || F.forest ? { zones: F.rift && !F.rift.gate && /^(garden|dunes|sepulchre|aurora|yuggoth|library)$/.test(F.rift.id) ? zones : undefined /* v654 HD: the parts of Rifts 2, 3 and 4 that paint a warning as one soft red area and a stopped patch as a clock (335b, 345b, 375b) read X.zones, which was never handed over: the engine's outlined circles showed instead */, TS: () => TS, SK: () => Math.min(arc.dpr || 1, 2) /* (SK's own words: the const SK is made below, and a rift's stage asks while it is being made) */, eshots, /* v639 HD: how sharp the screen is (31a HD.res: without them every HD picture was painted at 1 x), and the monsters' shots (31b5b draws the leeches' droplets) */ F, M, me, g, mons, R, shots, party: () => party, partyCur: () => cur, petK: () => PET_K /* v388 R: the sealing draws the whole party */, spawnMon, lesserBoss, freeSpot, walkPoint, blocked, los, after, banner, flash, text, ring, part, sparks, boom, shake, light, drop, heal, gainMP, hurtPet, wipeParty /* v468 GB: the Gemini Gate's Absolute Paradox wipes the party through the existing Game Over */, hitMon, hitArea, warn: warnZone, zone: z => zones.push(z), eshot, lob, ringWave, slam, pull: X.pull, push: X.push, beamFx: X.beamFx, ST: () => ST, sfx: api.sfx, sx, sy, Tz: () => Tz(), W: () => api.W, H: () => api.H,
       retile: () => { staleChunks(); flowT = 0; miniNew.length = 0; expV++; }, isExp: (x, y) => isExp(x, y) /* v481 CE: a rift's GPU light shown only where the floor is explored (20zo3b's prism crystals) */, winStage, unstick, splash: X.splash, slash: X.slash, say: X.say, inCone, inLine, moveEnt, bolt: X.bolt, get rift() { return RIFT; }, finishWin: () => finishWin(), vehOn: () => vehOn(), elemH: () => (ELEM ? ELEM.H : null) /* v719: Rift 6's war walker (394x) takes the controls as the Sports Car does */, props: propList, breakable: o => (RES ? RES.addExtra(o) : null), propBody: (p, hw, h) => { if (RES) RES.setBody(p, hw, h); }, hitBreakable: (p, n, el) => (RES ? RES.hitProp(p, el, n || 1) : false) /* v491 ZP: a stage's extra breakables, prop bodies, a hit */,setTile: (x, y, t) => { G[y * MW + x] = t; try { dirtyTile(x, y); } catch (e) {} }, prepTiles: list => prepTiles(list), tileAt: (x, y) => G[y * MW + x], killMon, get boss() { return g.boss; } } : null;
     /* AF (5.4): the forest's module gets what a rift's gets, and (H9): the screen and the camera, the keys and the stick, the lists a floor-aware
        rule must read (zones, enemy shots, pickups), the monsters' own API (ai), boss making with a level's floor (makeBoss(B, { lesser, F, name })),
@@ -1999,6 +2003,7 @@ GAMES.dungeon = {
       g.ts = (g.slowT > 0 ? 0.3 : 1) * (g.filmTs || 1) /* v675 HD: while Final Judgement's film runs the whole fight is slowed alike (20ge says it anew every frame) */; g.filmTs = 0; if (g.slowT > 0) g.slowT -= dtReal;
       const dt = dtReal * g.ts; curDt = dt;
       if (!g.won && !me.dead) g.elapsed += dt;
+      if (FOOD && !g.won && !g.over && arc.state === 'play') FOOD.tick(dtReal, { me, g, mons, party, cur }); if (TG && arc.state === 'play') TG.tick(dtReal);   /* v720: the small light at the shoulder (25e3) */
       if (g.intro > 0) g.intro -= dt; if (g.introK > 0) g.introK -= dt;
       if (FD && !FD.S.started && g.intro <= 0.5) FD.start();
       if (g.bossWake === 1 && M.bossAt) { const bm = makeBoss(); bm.x = M.bossAt.x; bm.y = M.bossAt.y; bm.act = 'sleep'; bm.landed = true; mons.push(bm); g.boss = bm; g.bossWake = 2; }
@@ -2050,7 +2055,7 @@ GAMES.dungeon = {
       if (HLOCK()) mx = my = 0;   /* v682 HERO: a move carries her */
       mxIn = mx; myIn = my;
       const tile = tileAt(Math.floor(me.x), Math.floor(me.y));
-      const spd = 4.3 * (1 + jobK('spd')) * (1 + accK('spd')) * (RULES ? RULES.spdK() : 1) * (g.phoenixT > 0 ? 1.35 : 1) * (g.buff.haste > 0 ? 1.3 : 1) * (me.chill > 0 && zephK('mv') === 1 ? 0.6 : 1) * (tile === T_MUD && zephK('mv') === 1 ? 0.62 : 1) * (g.pw.giant ? 0.92 : 1) * zephK('mv') * mvModK();   /* (mvModK: keyed session modifiers, Dark's Susano O, 20k5w: x1.35 once, removed once) */
+      const spd = 4.3 * (1 + jobK('spd')) * (1 + accK('spd')) * (RULES ? RULES.spdK() : 1) * (g.phoenixT > 0 ? 1.35 : 1) * (g.buff.haste > 0 ? 1.3 : 1) * (me.chill > 0 && zephK('mv') === 1 ? 0.6 : 1) * (tile === T_MUD && zephK('mv') === 1 ? 0.62 : 1) * (g.pw.giant ? 0.92 : 1) * zephK('mv') * mvModK() * (FOOD ? FOOD.spdK() : 1);   /* (mvModK: keyed session modifiers, Dark's Susano O, 20k5w: x1.35 once, removed once) */
       /* (Zephyr's Windguard: a hit it blocked cannot knock the pet back; any push laid on just after the block is dropped) */
       if (me.push && g.zephyr && g.zephyr.guardT > 0 && me.push !== g.zephyr.prePush) me.push = null;
       if (me.ride) { me.vx = me.vy = 0; }   /* v488 WC: riding a zip line or a launcher (Rift 12's islands, 20zzk3d): the ride moves the pet (the rift's update, before this) */
@@ -2065,7 +2070,7 @@ GAMES.dungeon = {
         if (!P.hero && Math.random() < 0.8) part({ kind: 'afterP', x: me.x, y: me.y, vx: 0, vy: 0, life: 0.22, max: 0.22, size: 1, color: EL(AB.el).color, face: me.face, rot: D.t / D.dur * 6.283 * (D.vx >= 0 ? 1 : -1) });
         if (D.t >= D.dur) { me.dodge = null; me.inv = Math.max(me.inv, 0.08); }
       } else if (me.push) {
-        const P = me.push; P.t -= dt; moveEnt(me, P.vx * dt, P.vy * dt, 0); if (P.t <= 0) me.push = null; if (me.ank) me.ank = null;   /* v604 AK: a knock-back ends the shooting star */
+        const P = me.push, kp = FOOD ? FOOD.k('push') : 1; P.t -= dt; moveEnt(me, P.vx * dt * kp, P.vy * dt * kp, 0); if (P.t <= 0) me.push = null; if (me.ank) me.ank = null;   /* v604 AK: a knock-back ends the shooting star */
       } else if (me.ank) {
         /* v604 AK: the Anklets' shooting star (20b5b) moves the real pet along its preflighted path (WEAP.update, earlier in this tick); the
            stick waits until it lands (well inside one normal's interval) and steers again at once. No invulnerability */
@@ -2423,12 +2428,13 @@ GAMES.dungeon = {
       while (chunks.size > chunkCap()) { const k = farChunk() || chunks.keys().next().value; freeChunk(chunks.get(k)); /* FA: given back at once (v641: in every stage) */ chunks.delete(k); stale.delete(k); }
       return c;
     }
+    const sheetWarm = (cx, cy) => !!(FR && FR.sheetWarm && FR.sheetWarm(cx, cy, Math.max(1, Math.round(TS * Math.min(arc.dpr || 1, 1.5) * DRAWK.world)) / TS));   /* (forest-stream) */
     function prewarm() {
       tileDirty.clear();   // (v447 K: tiles set while the stage was laid out are in the first pictures already)
       if (FD) return;   // v651 HD: (a boss's arena brings its own ground, 20h: these pictures were never shown there and held 15 MB through the fight)
       if (typeof HD !== 'undefined' && HD.lays()) return;   /* v654 HD: (nor where a rift's own part keeps the ground: 381) */
       const T = TS, x0 = Math.floor((cam.x - api.W / 2 / T - 1) / CH), x1 = Math.floor((cam.x + api.W / 2 / T + 1) / CH), y0 = Math.floor((cam.y - api.H / 2 / T - 2) / CH), y1 = Math.floor((cam.y + api.H / 2 / T + 2) / CH);
-      for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH) getChunk(cx, cy, true);
+      for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < MW && cy * CH < MH && !sheetWarm(cx, cy)) getChunk(cx, cy, true);
     }
     // fog over places not explored yet
     /* v467 CF (the user, of the Garden: "square-edged lighter and darker blocks"): the fog was one pixel a tile, blown up by
@@ -2448,7 +2454,7 @@ GAMES.dungeon = {
     const fogMark = (x, y) => { if (!fogBox) fogBox = [x, y, x, y]; else { if (x < fogBox[0]) fogBox[0] = x; if (y < fogBox[1]) fogBox[1] = y; if (x > fogBox[2]) fogBox[2] = x; if (y > fogBox[3]) fogBox[3] = y; } };
     function fogSync() { if (!fogDirty || NOFOG) return; fogDirty = false; fogV++; const d = fogImg.data;
       if (FOGS === 1) { for (let i = 0; i < MW * MH; i++) if (explored[i]) d[i * 4 + 3] = 0; fogX.putImageData(fogImg, 0, 0); return; }
-      const B = fogBox || [0, 0, MW - 1, MH - 1]; fogBox = null; const cX = x => x < 0 ? 0 : x >= MW ? MW - 1 : x, cY = y => y < 0 ? 0 : y >= MH ? MH - 1 : y, SEEN = typeof HD !== 'undefined' && HD.on('belfry') ? 0.3 : typeof HD !== 'undefined' && (HD.on('dunes') || HD.on('aurora') /* v654 HD */ || HD.on('yuggoth') /* v719 HD */ || HD.on('sepulchre') /* v653 HD: (Rift 4's void and sky likewise) */) ? 0 /* v683: (it was 0.12: a tint of 4 % nobody saw, laid over the whole screen every frame) */ : typeof HD !== 'undefined' && HD.on('garden') ? 0.3 /* v650 HD: (the open sky of Rift 2 and 3 likewise: only land not yet seen is hidden) */ : typeof HD !== 'undefined' && HD.on('moon') ? 0 /* v650 HD: (the Gate of Pisces: its frozen sea and sky lie open) */ : 1, raw = (x, y) => { const k = cY(y) * MW + cX(x); return explored[k] ? 0 : G[k] === T_GAP ? SEEN : 1; };   /* v639 HD: (the Belfry's open sea stays readable where nothing was explored; what stands in it stays hidden) */   /* v515 SE: past the map's edge reads as its edge tile (it read as fog: a dark band along the edge, cut off hard where the fog stops, over the open sky) */
+      const B = fogBox || [0, 0, MW - 1, MH - 1]; fogBox = null; const cX = x => x < 0 ? 0 : x >= MW ? MW - 1 : x, cY = y => y < 0 ? 0 : y >= MH ? MH - 1 : y, SEEN = typeof HD !== 'undefined' && HD.on('belfry') ? 0.3 : typeof HD !== 'undefined' && (HD.on('dunes') || HD.on('aurora') /* v654 HD */ || HD.on('yuggoth') /* v719 HD */ || HD.on('library') /* v721 HD */ || HD.on('sepulchre') /* v653 HD: (Rift 4's void and sky likewise) */) ? 0 /* v683: (it was 0.12: a tint of 4 % nobody saw, laid over the whole screen every frame) */ : typeof HD !== 'undefined' && HD.on('garden') ? 0.3 /* v650 HD: (the open sky of Rift 2 and 3 likewise: only land not yet seen is hidden) */ : typeof HD !== 'undefined' && HD.on('moon') ? 0 /* v650 HD: (the Gate of Pisces: its frozen sea and sky lie open) */ : 1, raw = (x, y) => { const k = cY(y) * MW + cX(x); return explored[k] ? 0 : G[k] === T_GAP ? SEEN : 1; };   /* v639 HD: (the Belfry's open sea stays readable where nothing was explored; what stands in it stays hidden) */   /* v515 SE: past the map's edge reads as its edge tile (it read as fog: a dark band along the edge, cut off hard where the fog stops, over the open sky) */
       const x0 = Math.max(0, B[0] - 3), y0 = Math.max(0, B[1] - 3), x1 = Math.min(MW - 1, B[2] + 3), y1 = Math.min(MH - 1, B[3] + 3);
       // two 3 x 3 box passes over the tiles (the first into fogT, the second back into fogA), a margin read round the box
       const at = (A, x, y) => A[cY(y) * MW + cX(x)];
@@ -2468,7 +2474,7 @@ GAMES.dungeon = {
     function drawWorld(c) {
       const W = api.W, H = api.H, T = Tz();
       if (FD) { FD.drawArena(c, W, H, cam, T, g.t); return; }
-      const RW = g.roll.a ? Math.hypot(W, H) : W, RH = g.roll.a ? Math.hypot(W, H) : H;   /* (v571 R13: a rolled camera sees the circle round the centre) */
+      const lean = FR ? Math.abs(g.roll.a) : 0, RW = lean ? W * Math.cos(lean) + H * Math.sin(lean) : g.roll.a ? Math.hypot(W, H) : W, RH = lean ? H * Math.cos(lean) + W * Math.sin(lean) : g.roll.a ? Math.hypot(W, H) : H;   /* (forest-stream: the forest's bank is a few degrees: only what it shows) */   /* (v571 R13: a rolled camera sees the circle round the centre) */
       const x0 = Math.floor(cam.x - RW / 2 / T) - 1, x1 = Math.ceil(cam.x + RW / 2 / T) + 1, y0 = Math.floor(cam.y - RH / 2 / T) - 2, y1 = Math.ceil(cam.y + RH / 2 / T) + 2;
       // the backdrop shows only through the gaps and past the edge of the map: it is painted inside the box round those
       // (a tile wider all round, for the rounded corners of the ground beside a gap), and not at all when there are none
@@ -2495,7 +2501,7 @@ GAMES.dungeon = {
       }
       // ground chunks
       const cx0 = Math.max(0, Math.floor(x0 / CH)), cx1 = Math.min(Math.floor((MW - 1) / CH), Math.floor(x1 / CH)), cy0 = Math.max(0, Math.floor(y0 / CH)), cy1 = Math.min(Math.floor((MH - 1) / CH), Math.floor(y1 / CH));
-      const hdL = typeof HD !== 'undefined' && HD.on() && HD.lay(c);   /* v654 HD: (Rift 5: its ground is whole and kept by 381; no picture of it is made here, none ahead) */
+      const hdL = (FR && FR.sheet && FR.sheet(c, Math.max(1, Math.round(TS * Math.min(arc.dpr || 1, 1.5) * DRAWK.world)) / TS)) /* (forest-stream: the forest lays its own ground and paints it ahead, 30d5; false without a GPU: the way below) */ || typeof HD !== 'undefined' && HD.on() && HD.lay(c);   /* v654 HD: (Rift 5: its ground is whole and kept by 381; no picture of it is made here, none ahead) */
       let paints = hdL ? 1 : 0, fresh = 0; ringB = [cx0 - 1, cy0 - 1, cx1 + 1, cy1 + 1];
       for (let cy = hdL ? cy1 + 1 : cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
         const k = cx + ',' + cy, had = chunks.has(k), was = had && stale.has(k), cv = getChunk(cx, cy, paints < ((FR && FR.chunkQuick && FR.chunkQuick()) || (typeof HD !== 'undefined' && HD.on() && HD.quick && HD.quick()) /* v639 HD: (its ground hands over a stand-in and paints in steps: never a hole) */ ? 99 : 3) /* FA: the forest hands over what it has and paints in steps of its own */, fresh < 4);
@@ -2522,11 +2528,11 @@ GAMES.dungeon = {
     }
     function drawProp(c, p) {
       const T = Tz(), sk = SK(), sp = DunWorld.propSprite(p.kind, TS, sk, p.v, p.biome), k2 = g.zoom / sk * (sp.q || 1) /* v639 HD: (an HD picture has its own sharpness, 31b3d) */, jx = p.flash > 0 ? Math.sin(g.t * 60) * T * 0.08 : 0;
-      if (!(self.GARP_HD && GARP_HD.prop(c, p, jx)) && !(self.DUNP_HD && DUNP_HD.prop(c, p, jx)) /* v650 HD: the desert's (343d) */ && !(self.PISGATE_HD && PISGATE_HD.prop(c, p, jx)) /* v650 HD: the Gate of Pisces (35e3) */ && !(self.SEP_PROPS_HD2 && SEP_PROPS_HD2.prop(c, p, jx)) /* v653 HD: the Hall in Two Ages, the Borrowed Stairs (373b4) */ && !(self.SEP_PROPS_HD1 && SEP_PROPS_HD1.prop(c, p, jx)) /* v653 HD: the Clockless Halls, the Drowsing Orrery (373a6) */ && !(self.YUG_PROPS_HD && YUG_PROPS_HD.prop(c, p, jx)) /* v719 HD: the Yuggoth Engine (393a4) */ && !(self.AUR_PROPS_HD1 && AUR_PROPS_HD1.prop(c, p, jx)) /* v654 HD: the Split Iceberg, the Observatory (383a6) */) /* v649 HD: the Garden's trees lean in the wind and fade over a pet behind them (333d) */
+      if (!(self.GARP_HD && GARP_HD.prop(c, p, jx)) && !(self.DUNP_HD && DUNP_HD.prop(c, p, jx)) /* v650 HD: the desert's (343d) */ && !(self.PISGATE_HD && PISGATE_HD.prop(c, p, jx)) /* v650 HD: the Gate of Pisces (35e3) */ && !(self.SEP_PROPS_HD2 && SEP_PROPS_HD2.prop(c, p, jx)) /* v653 HD: the Hall in Two Ages, the Borrowed Stairs (373b4) */ && !(self.SEP_PROPS_HD1 && SEP_PROPS_HD1.prop(c, p, jx)) /* v653 HD: the Clockless Halls, the Drowsing Orrery (373a6) */ && !(self.YUG_PROPS_HD && YUG_PROPS_HD.prop(c, p, jx)) /* v719 HD: the Yuggoth Engine (393a4) */ && !(self.LIB_PROPS_HD && LIB_PROPS_HD.prop(c, p, jx)) /* v721 HD: the Library (403a4) */ && !(self.AUR_PROPS_HD1 && AUR_PROPS_HD1.prop(c, p, jx)) /* v654 HD: the Split Iceberg, the Observatory (383a6) */) /* v649 HD: the Garden's trees lean in the wind and fade over a pet behind them (333d) */
       c.drawImage(sp.cv, snX(sx(p.x) - sp.ax * k2 + jx), snY(sy(p.y) - sp.ay * k2), sp.cv.width * k2, sp.cv.height * k2);
       if (p.flash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = p.flash * 4; blitSized(c, glowSprite(EL(p.el).color), sx(p.x) - T * 0.8, sy(p.y) - T * 1.1, T * 1.6, T * 1.6); c.restore(); }
     }
-    function potV(p) { return (self.BELP_HD ? BELP_HD.potV(p) : 0) || (self.GARP_HD ? GARP_HD.potV(p) : 0) /* v649 HD: (333d) */ || (self.DUNP_HD ? DUNP_HD.potV(p) : 0) /* v650 HD: (343d) */ || (self.SEP_PROPS_HD2 ? SEP_PROPS_HD2.potV(p) : 0) /* v653 HD: (373b4) */ || (self.SEP_PROPS_HD1 ? SEP_PROPS_HD1.potV(p) : 0) /* v653 HD: (373a6) */ || (self.YUG_PROPS_HD ? YUG_PROPS_HD.potV(p) : 0) /* v719 HD: (393a4) */ || (self.AUR_PROPS_HD1 ? AUR_PROPS_HD1.potV(p) : 0) /* v654 HD: (383a6) */; }   /* v639 HD: a box's look in an HD rift (31b3d); 0 elsewhere */
+    function potV(p) { return (self.BELP_HD ? BELP_HD.potV(p) : 0) || (self.GARP_HD ? GARP_HD.potV(p) : 0) /* v649 HD: (333d) */ || (self.DUNP_HD ? DUNP_HD.potV(p) : 0) /* v650 HD: (343d) */ || (self.SEP_PROPS_HD2 ? SEP_PROPS_HD2.potV(p) : 0) /* v653 HD: (373b4) */ || (self.SEP_PROPS_HD1 ? SEP_PROPS_HD1.potV(p) : 0) /* v653 HD: (373a6) */ || (self.YUG_PROPS_HD ? YUG_PROPS_HD.potV(p) : 0) /* v719 HD: (393a4) */ || (self.LIB_PROPS_HD ? LIB_PROPS_HD.potV(p) : 0) /* v721 HD: (403a4) */ || (self.AUR_PROPS_HD1 ? AUR_PROPS_HD1.potV(p) : 0) /* v654 HD: (383a6) */; }   /* v639 HD: a box's look in an HD rift (31b3d); 0 elsewhere */
     function drawPot(c, p) {
       const T = Tz(), kind = p.kind === 'pot' && BIOMES[p.biome] && BIOMES[p.biome].out ? 'urn' : p.kind === 'pot' && (p.v % 3 === 0) ? 'crate' : p.kind === 'barrel' ? 'xbarrel' : p.kind;
       const sk = SK(), sp = DunWorld.propSprite(kind, TS, sk, potV(p), p.biome || F.biome), k2 = g.zoom / sk * (sp.q || 1);   /* v639 HD: (several looks, their own sharpness) */
@@ -2576,7 +2582,7 @@ GAMES.dungeon = {
       if (self.CATH_PROPS && CATH_PROPS.trap && CATH_PROPS.trap(c, t, sx, sy, T, g.t)) return;   /* v485 YE: Rift 12's dungeons paint their own mines and laser fences (20zzk3) */
       if (self.DUNP_HD && DUNP_HD.ward(c, t, sx, sy, T, g.t)) return;   /* v650 HD: Rift 3's mine, mouths of darts and flame, light posts as models (343d) */
       if (self.SEP_PROPS_HD2 && SEP_PROPS_HD2.ward(c, t, sx, sy, T, g.t)) return;   /* v653 HD: Rift 4's, in all its four lands (373b4) */
-      if (self.YUG_TRAPS_HD && YUG_TRAPS_HD.ward(c, t, sx, sy, T, g.t)) return;   /* v719 HD: Rift 6's, in all its three lands (393b) */
+      if (self.LIB_TRAPS_HD && LIB_TRAPS_HD.ward(c, t, sx, sy, T, g.t)) return; /* v721 HD (403b) */ if (self.YUG_TRAPS_HD && YUG_TRAPS_HD.ward(c, t, sx, sy, T, g.t)) return;   /* v719 HD: Rift 6's, in all its three lands (393b) */
       if (self.AUR_PROPS_HD2 && AUR_PROPS_HD2.ward(c, t, sx, sy, T, g.t)) return;   /* v654 HD: Rift 5's, in all its three lands (383b5) */
       if (self.BEL_WARDS && BEL_WARDS.trap(c, t, sx, sy, T, g.t)) return;   /* v642 HD: the Belfry's mine, dart block, flame block and light fence as models (31e) */
       if (t.kind === 'arrow' || t.kind === 'flame') {
@@ -3801,7 +3807,7 @@ GAMES.dungeon = {
       if (DQ && self.AUR_TRAPS && F.rift) AUR_TRAPS.lay(c, DQ);   /* v539 AT: the Last Shelter's traps' light in the air into this pass */
       dqEnd(c);
       if (PF) PF('dragons');
-      { const fall = parts.some(p => p.kind === 'rockfall' || p.kind === 'iciclefall' || (p.kind === 'spike' && p.e8 && p.e8 !== 'fire' && p.e8 !== 'water')); if (fall) dqBegin(c); drawParts(c, false); if (fall) dqEnd(c); } if (kAir < 1) DIM.off(c); if (PF) PF('parts');   // (v358: falling rocks and icicles stream on the GPU)
+      { const fall = parts.some(p => p.kind === 'rockfall' || p.kind === 'iciclefall' || (p.kind === 'spike' && p.e8 && p.e8 !== 'fire' && p.e8 !== 'water')); if (fall) dqBegin(c); drawParts(c, false); if (fall) dqEnd(c); } if (kAir < 1) DIM.off(c); if (PF) PF('parts'); if (TG && !(RIFT && RIFT.hideHud && RIFT.hideHud())) TG.draw(c, (1 - UV) * (1 - NIGHT) * (1 - SOLO));   /* v720: Tilly's light: over the bodies, under every warning, number and button */   // (v358: falling rocks and icicles stream on the GPU)
       { const k = (UV > 0 ? 1 - 0.9 * UV : 1) * (1 - 0.95 * NIGHT); if (k < 1) DIM.on(c, k); drawAmbient(c); if (k < 1) DIM.off(c); } if (PF) PF('ambient');
       { const k = (UV > 0 && SAFE ? 1 - 0.75 * UV : 1) * (1 - SOLO); if (k < 1) DIM.on(c, k); if (k > 0.01) { drawLasers(c); drawZones(c, true); } if (k < 1) DIM.off(c); } if (PF) PF('zones');   /* v667 OV */
       if (me.lvFx > 0 && SOLO < 0.5) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = me.lvFx / 1.6; const X = sx(me.x), Y = sy(me.y); c.translate(X, Y + TS * 0.2); c.rotate(-Math.PI / 2); blitSized(c, pillarBeamSprite('#FFE37A'), -TS * 0.3, -TS * 0.6 * SIZE, TS * 5.6, TS * 1.2 * SIZE); blitSized(c, pillarBeamSprite('#FFFFFF'), -TS * 0.2, -TS * 0.18 * SIZE, TS * 4.2, TS * 0.36 * SIZE); c.restore(); }   /* (v388 E: the level-up column melts into the floor and dissolves upward, no cut top) */
@@ -3822,6 +3828,8 @@ GAMES.dungeon = {
       { const k = (1 - VEIL.over(LY)) * (1 - NIGHT) /* v686 */; if (k < 1) DIM.on(c, k); if (RIFT && k > 0.02) RIFT.drawOver(c); if (k < 1) DIM.off(c); }   /* v665 LY: (what hangs over the land hangs behind an Anima's heavens too: the pet cannot be hurt under them) */
       drawBanners(c); if (PF) PF('banners');
     }
+    /* v720: the small light that flies beside whoever leads (25e3): it reads the fight and changes nothing in it */
+    const TG = typeof PT_GUIDE !== 'undefined' && PT_GUIDE ? PT_GUIDE.bind({ me, g, F, mons, zones, pots, party, sx, sy, Tz, los, limitReady, W: () => api.W, H: () => api.H, SIZE: () => SIZE, ST: () => ST, RIFT: () => RIFT, busy: () => !!(RIFT && RIFT.self && RIFT.self.cine) || !!(AN && AN.S && AN.S.circle) || !!(HEROD && HEROD.staged), land: () => (F.rift && !F.rift.gate ? riftStagePos(RIFT_BY_ID[F.rift.id], F.rift.stage).sec : 1), trial: () => !!(RIFT && RIFT.self && RIFT.self.S && RIFT.self.S.trial), host: () => document.getElementById('arcCanvas') }) : null;
     prewarm();
 
     const toWorld = (x, y) => { if (g.roll.a) { const cx = api.W / 2, cy = api.H / 2, ca = Math.cos(g.roll.a), sa = Math.sin(g.roll.a), dx = x - cx, dy = y - cy; x = cx + dx * ca - dy * sa; y = cy + dx * sa + dy * ca; }   /* (v571 R13: through the camera's roll) */

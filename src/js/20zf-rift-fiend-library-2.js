@@ -71,7 +71,7 @@ RiftFiend.define({ id: 'vellum', hpK: 1.25, dmgK: 1.25, name: 'Vellum', title: '
     // (outside the square is the void; each lectern is solid)
     carve(set, C) { const RR = Math.ceil(C.R) + 2; for (let y = -RR; y <= RR; y++) for (let x = -RR; x <= RR; x++) { const wx = Math.floor(C.x) + x, wy = Math.floor(C.y) + y; if (Math.abs(wx + 0.5 - C.x) > HS || Math.abs(wy + 0.5 - C.y) > HS) set(wx, wy, T_SOLID); }
       for (let i = 0; i < 4; i++) { const p = lectAt(C, i); for (let y = Math.floor(p[1]) - 1; y <= Math.floor(p[1]) + 1; y++) for (let x = Math.floor(p[0]) - 1; x <= Math.floor(p[0]) + 1; x++) if (Math.hypot(x + 0.5 - p[0], y + 0.5 - p[1]) < 0.8) set(x, y, T_SOLID); } },
-    paintGround(c, A) { paintChamber(c, A); },
+    paintGround(c, A) { if (typeof LIB_GROUND !== 'undefined' && LIB_GROUND && LIB_GROUND.arena('vellum', c)) return; /* v721 HD (401) */ paintChamber(c, A); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, t, cam, T); },
     /* ---- the fight ---- */
     init(FX) { const M = FX.mem, m = FX.m, C = FX.C; m.act = 'enter'; m.x = C.x; m.y = C.y - 2.5; m.noTouch = true; if (VG()) VG().init(FX);   // (v474 LB: its warnings marked for light)

@@ -435,11 +435,11 @@ var LIB_PROPS = (() => {
     c.drawImage(t.cv, md(x, WN) * P, md(y, WN) * P, P, P, X, Y, T + 0.5, T + 0.5);
     if (!isWall(x, y + 1)) { c.fillStyle = L === 'silver' ? 'rgba(220,228,245,.5)' : 'rgba(232,195,106,.55)'; c.fillRect(X, Y + T * 0.9, T + 0.5, Math.max(1, T * 0.06)); }
     if (!isWall(x - 1, y)) { c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(X, Y, Math.max(1, T * 0.05), T); } if (!isWall(x + 1, y)) { c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(X + T * 0.94, Y, T * 0.06, T); } }; }
-  function landCliff(bio) { const L = BIO_L[bio]; return function (c, x, y, X, Y, T, lw, B, isGap) { const t = tex('cliff:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landCliff(bio) { const L = BIO_L[bio]; return function (c, x, y, X, Y, T, lw, B, isGap) { if (typeof LIB_VOID !== 'undefined' && LIB_VOID && LIB_VOID.on()) return; /* v721 HD (402) */ const t = tex('cliff:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const rr = B && B.out ? T * 0.38 : 0, l = isGap && isGap(x - 1, y) ? rr : 0, r = isGap && isGap(x + 1, y) ? rr : 0, sx = md(x, WN) * P, k = P / T;
     c.save(); if (l || r) { c.beginPath(); c.moveTo(X + l, Y - 1); c.lineTo(X + T - r, Y - 1); c.lineTo(X + T - r * 0.6, Y + T * 1.3); c.lineTo(X + l * 0.6, Y + T * 1.3); c.closePath(); c.clip(); }
     c.drawImage(t.cv, sx, 0, P, t.cv.height, X, Y - T * 0.02, T, t.cv.height / k); c.restore(); }; }
-  function landBridge(bio) { const L = BIO_L[bio]; return function (c, x, y, X, Y, T, isGap, tt) { const t = tex('bridge:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landBridge(bio) { const L = BIO_L[bio]; return function (c, x, y, X, Y, T, isGap, tt) { if (typeof LIB_VOID !== 'undefined' && LIB_VOID && LIB_VOID.on()) return; /* v721 HD (402) */ const t = tex('bridge:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const gNS = isGap(x, y - 1) || isGap(x, y + 1), gWE = isGap(x - 1, y) || isGap(x + 1, y), TB = typeof T_BRIDGE !== 'undefined' ? T_BRIDGE : -1;
     const run = (dx, dy) => { let n = 0; for (const s of [-1, 1]) for (let k = 1; k <= 6 && tt(x + dx * k * s, y + dy * k * s) === TB; k++) n++; return n; };
     const horiz = gNS && !gWE ? true : gWE && !gNS ? false : run(1, 0) >= run(0, 1);
@@ -449,7 +449,7 @@ var LIB_PROPS = (() => {
       c.strokeStyle = 'rgba(120,96,60,.35)'; c.lineWidth = Math.max(0.6, T * 0.008); c.beginPath(); for (let i = 1; i < 4; i++) { const ly = yy + hgt * i / 4; c.moveTo(0, ly); c.lineTo(T + 0.02, ly); } c.stroke(); c.fillStyle = 'rgba(20,10,24,.35)'; c.fillRect(0, dir > 0 ? yy + hgt : yy - Math.max(1, T * 0.02), T + 0.02, Math.max(1, T * 0.02)); };
     if (horiz) { pages(isGap(x, y - 1), 0, 1); pages(isGap(x, y + 1), T, -1); } else { pages(isGap(x - 1, y), 0, 1); pages(isGap(x + 1, y), T, -1); }
     c.restore(); }; }
-  function landBridgeEdge(bio) { const L = BIO_L[bio]; return function (c, x, y, X, Y, T) { const t = tex('bunder:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landBridgeEdge(bio) { const L = BIO_L[bio]; return function (c, x, y, X, Y, T) { if (typeof LIB_VOID !== 'undefined' && LIB_VOID && LIB_VOID.on()) return; /* v721 HD (402) */ const t = tex('bunder:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     c.drawImage(t.cv, md(x, 2) * P, 0, P, t.cv.height, X, Y - T * 0.02, T + 0.02, t.cv.height * T / P); }; }
 
   /* ======================= the props in their lands: installed ======================= */
@@ -478,9 +478,9 @@ var LIB_PROPS = (() => {
   function warm(P) { if (!BP() || !P || !(P.T > 0)) return []; const S2 = P.S || {}, F = P.F || {}; if (!BIO_L[F.biome]) return [];
     const k = (P.k || 1) * DRAWK.world /* v680 */, PB = Math.min(CAP, Math.round(P.T * k)), PT = Math.min(TCAP, Math.round(P.T * k)); BASE = PB; TBASE = PT; const L = BIO_L[F.biome], jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     if (S2.kind === 'boss' || F.fiend) { if (L !== 'silver') for (const j of texJobs('grain:' + L, Math.min(72, PT))) jobs.push(j); const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n) || re.test(F.fiend && F.fiend.id || '')) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L)); return jobs; }
-    for (const n of ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n + ':' + L, PT)) jobs.push(j);
-    const B = typeof BIOMES !== 'undefined' && BIOMES[F.biome]; if (B) for (const kd of new Set([...(B.props || []), ...(B.rim || []), 'bookcase'])) if (DEF[kd]) for (let v = 0; v < 2; v++) job(() => sprite(kd, v, PB, true, L));
-    const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n)) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L));
+    for (const n of typeof LIB_GROUND !== 'undefined' && LIB_GROUND && LIB_GROUND.on() ? [] /* v721 HD: (401, 402) */ : ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n + ':' + L, PT)) jobs.push(j);
+    const B = typeof BIOMES !== 'undefined' && BIOMES[F.biome]; if (B && !(window.LIB_PROPS_HD && LIB_PROPS_HD.on()) /* v721 HD: (403a4 has its own of all of them) */) for (const kd of new Set([...(B.props || []), ...(B.rim || []), 'bookcase'])) if (DEF[kd]) for (let v = 0; v < 2; v++) job(() => sprite(kd, v, PB, true, L));
+    const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n) && !(typeof LIB_MECH !== 'undefined' && LIB_MECH && LIB_MECH.on()) /* v721 HD (404s) */) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L));
     return jobs; }
 
   /* ======================= breaking them =======================
@@ -505,7 +505,7 @@ var LIB_PROPS = (() => {
     harp: { col: HOLY, dust: ROSEG, n: [['shard', ROSEG, 10], ['spark', ROSE_HI, 10], ['smoke', 'rgba(252,220,236,', 3]] } };
   const HPK = {}; for (const k of KINDS) HPK[k] = DEF[k].hp;
   const BURSTS = [];
-  function libBreak(X, p) { const D = DEBRIS[p.kind]; if (!D || !X || !X.part) return; STATS.breaks++; const lf = lowFx(), k = lf ? 0.5 : 1, R = Math.random, h = Math.max(0.6, -(DEF[p.kind].box(0)[1]) * 0.45);
+  function libBreak(X, p) { const D = DEBRIS[p.kind]; if (!D || !X || !X.part) return; if (window.LIB_PROPS_HD && LIB_PROPS_HD.broke(X, p)) { STATS.breaks++; return; } /* v721 HD: (403a4) */ STATS.breaks++; const lf = lowFx(), k = lf ? 0.5 : 1, R = Math.random, h = Math.max(0.6, -(DEF[p.kind].box(0)[1]) * 0.45);
     for (const [kind, col, n] of D.n) for (let i = 0; i < Math.round(n * k); i++) { const a = R() * TAU, v = 1.5 + R() * 3.5, x = p.x + (R() - 0.5) * 0.8, y = p.y - 0.2 - R() * h;
       if (kind === 'smoke') X.part({ kind: 'smoke', x, y: p.y - 0.3, vx: (R() - 0.5) * 0.8, vy: -0.4 - R() * 0.4, life: 1.1, max: 1.1, size: 0.5 + R() * 0.35, color: col });
       else if (kind === 'spore') X.part({ kind: 'glow', x, y, vx: Math.cos(a) * v * 0.3, vy: -0.6 - R() * 0.8, drag: 1, life: 1.2, max: 1.2, size: 0.1 + R() * 0.08, color: col });
@@ -523,7 +523,7 @@ var LIB_PROPS = (() => {
 
   /* ======================= the light (GPU): props' flames and glows, the trials' queued light, motes ======================= */
   // where each prop's live lights are (tiles from its feet; v 0..1, mirrored for 2..3): [dx, dy, r, colour, kind]
-  function glowsOf(kind, v, L) { const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
+  function glowsOf(kind, v, L) { const h1 = window.LIB_PROPS_HD && LIB_PROPS_HD.lights(kind); if (h1) return h1; /* v721 HD: (the new models carry their own light) */ const vv = (v | 0) % 2, m = (v | 0) % 4 >= 2 ? -1 : 1, out = [];
     if (kind === 'candelabra') { for (const [x, y] of [[-0.45, -1.76], [0, -1.93], [0.45, -1.76]]) out.push([x * m, y - 0.45, 0.2, CANDLE, 'flame']); }
     else if (kind === 'censer') out.push([0, -1.45, 0.6, HOLY, 'fire']);
     else if (kind === 'lectern') { if (vv === 0) out.push([-0.3 * m, -1.2, 0.3, L === 'silver' ? MOON : GOLD, 'eye']); }
@@ -550,7 +550,7 @@ var LIB_PROPS = (() => {
     const onScreen = () => { const T = X.Tz(), W = X.W(), Hh = X.H(); for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y); if (Xs > -T * 4 && Xs < W + T * 4 && Ys > -T * 3 && Ys < Hh + T * 6) return true; } return false; };
     return { X, L,
       update(dt) { t += dt; burstsTick(dt); if (!glows) { collect(); toughen(X.props); } if (QL.length > 400) QL.length = 0; if (QO.length > 400) QO.length = 0;
-        const me = X.me, want = fiend ? 0 : LF() ? 4 : 12;
+        const me = X.me, want = fiend || (window.LIB_PROPS_HD && LIB_PROPS_HD.on()) /* v721 HD: (the air's motes are the sky's, 402) */ ? 0 : LF() ? 4 : 12;
         if (motes.length < want && Math.random() < dt * 6) { const W = X.W() / X.Tz(), Hh = X.H() / X.Tz(); motes.push({ x: me.x + (Math.random() - 0.5) * W * 1.1, y: me.y + (Math.random() - 0.4) * Hh * 0.8, vx: (Math.random() - 0.5) * 0.3, vy: -0.2 - Math.random() * 0.3, t: 0, life: 3 + Math.random() * 4, s: 0.5 + Math.random() * 0.8, ph: Math.random() * 6, col: MCOL[Math.floor(Math.random() * MCOL.length)] }); }
         for (const e of motes) { e.t += dt; e.x += (e.vx + Math.sin(e.t * 1.3 + e.ph) * 0.15) * dt; e.y += (e.vy + Math.cos(e.t * 0.9 + e.ph) * 0.06) * dt; } for (let i = motes.length - 1; i >= 0; i--) if (motes[i].t > motes[i].life) motes.splice(i, 1); },
       drawGround(c) { if (!QL.length && !(glows && glows.length)) return; if (!QL.length && !onScreen()) return;
@@ -581,7 +581,7 @@ var LIB_PROPS = (() => {
   const LIVEBIO = () => LIVE && LIVE.X && LIVE.X.F && BIO_L[LIVE.X.F.biome] ? LIVE.X.F.biome : null;
   // a laser's warning (20b: its line, then the beam): a band of light along the line kindling from its ends as the strike nears,
   // runs of script light moving along it (LE-FX 623), two glows at its ends (no dashed box)
-  function lineTell(x, y, a, len, w, life) { if (off() || !LIVEBIO() || !gpuOK()) return undefined; const t0 = now(), X = LIVE.X;
+  function lineTell(x, y, a, len, w, life) { const hb = HAS_W && window.LIB_TRAPS_HD && LIVEBIO() && LIB_TRAPS_HD.beam(x, y, a, len, w, life); if (hb) { STATS.tells++; return hb; } /* v721 HD: (403b) */ if (off() || !LIVEBIO() || !gpuOK()) return undefined; const t0 = now(), X = LIVE.X;
     return () => { if (!gpuOK() || !LIVE || LIVE.X !== X) return false; const u = clamp((now() - t0) / 1000 / (life || 1), 0, 1), T = X.Tz(), ax = X.sx(x), ay = X.sy(y), bx = X.sx(x + Math.cos(a) * len), by = X.sy(y + Math.sin(a) * len), L = BIO_L[LIVEBIO()], col = L === 'silver' ? '#B8C8FF' : L === 'holy' ? '#FF7CC4' : INKV_HI;
       const dx = (bx - ax) / 2, dy = (by - ay) / 2, l = Math.hypot(dx, dy) || 1, ww = T * w * (0.7 + 0.6 * u);
       ql('quad', 623, ax + dx, ay + dy, dx, dy, -dy / l * ww, dx / l * ww, col, 0.5 + 0.5 * u, Math.floor(x * 7 + y * 3), u, 0); ql('beam', ax, ay, bx, by, T * 0.06, '#FFFFFF', 0.1 + 0.35 * u * u);
@@ -620,7 +620,7 @@ var LIB_PROPS = (() => {
       let L = null; try { L = BIO_L[X.F.biome] ? lights(X) : null; } catch (e) { L = null; } if (!L) return C ? Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); tickDoor(dt); }, door: C }) : a; LIVE = L; QL.length = 0; QO.length = 0;
       return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); L.update(dt); tickDoor(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); L.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); L.drawOver(c); }, libp: L, door: C }); };
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { b = warm(P); } catch (e) {}
-      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), DOOR_TH[P.F.biome] || 'libcat') || []; } catch (e) {}
+      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate && !(typeof LIB_MECH !== 'undefined' && LIB_MECH && LIB_MECH.on()) /* v721 HD (404s) */) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), DOOR_TH[P.F.biome] || 'libcat') || []; } catch (e) {}
       return a.concat(b, d); }; } catch (e) {} }
   hookRift();
 

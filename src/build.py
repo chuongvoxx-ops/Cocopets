@@ -191,6 +191,12 @@ def build_web(dist):
         os.makedirs(os.path.join(dist, 'gaia'), exist_ok=True)
         for n in os.listdir(gsrc):
             shutil.copy(os.path.join(gsrc, n), os.path.join(dist, 'gaia', n))
+    # (forest-stream) the Ancient Forest's baked overview (forest/<ix>_<iy>.bin: 30d4 AF_OVER; tools/forest/over-pack.py)
+    fsrc = os.path.join(os.path.dirname(HERE), 'assets', 'forest')
+    if os.path.isdir(fsrc):
+        os.makedirs(os.path.join(dist, 'forest'), exist_ok=True)
+        for n in os.listdir(fsrc):
+            shutil.copy(os.path.join(fsrc, n), os.path.join(dist, 'forest', n))
     # (v716) the Summon screen's two pictures and its lettering (summon/<name>: 22c)
     qsrc = os.path.join(os.path.dirname(HERE), 'assets', 'summon')
     if os.path.isdir(qsrc):
