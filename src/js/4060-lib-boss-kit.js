@@ -118,7 +118,7 @@ void lamp(inout S s,float w,float k){vec3 r=reflect(-s.v,s.n);float a=sat(dot(r,
     /* a stone cut and set: light held inside it */
     GEM: ['a jewel', `vec3 fn=flat_(s);s.n=fn;float nv=sat(dot(fn,s.v)),h=h31(floor(fn*4.+9.));float in1=vn(s.p*7.+s.v*2.);vec3 c=s.a;s.em=c*(.05+.70*pow(in1,3.)*(.3+1.0*h)+.30*pow(1.-nv,2.))+vec3(1.,.96,.9)*sm(.80,.95,h31(floor(reflect(-s.v,fn)*4.+3.)))*.55*h;s.a=c*.16*(.3+h);s.ro=.07;s.ri=1.4;lamp(s,.9,1.);`],
     /* wood with its years: uv x along the grain in tiles */
-    WOD: ['old wood', `vec2 q=s.q;float w=fb(vec2(q.x*.7,q.y*3.)+s.f0.z),g=vn(vec2(q.x*1.7+w,q.y*24.+w*6.)),f=vn(vec2(q.x*7.,q.y*90.))*fine(s,50.),ck=sm(.012,.0,abs(fb(vec2(q.x*.5,q.y*4.)+4.)-.5));vec3 c=s.a*(.55+.62*g)*(.86+.26*f)*(.72+.55*w);c=mix(c,c*.25,ck*.7);c=mix(c,s.a*1.9+.02,sm(.62,1.,s.x.x+.3*(w-.5))*.45);s.a=c;s.n=bmp(s,g*.008-ck*.014);s.ro=.46+.25*g;s.oc=.85+.15*g;lamp(s,.4,.5);`],
+    WOD: ['old wood', `vec2 q=s.q;float w=fb(vec2(q.x*.7,q.y*3.)+s.f0.z),g=vn(vec2(q.x*1.7+w,q.y*24.+w*6.)),f=vn(vec2(q.x*7.,q.y*90.))*fine(s,50.),ck=sm(.010,.0,abs(fb(vec2(q.x*.5,q.y*4.)+4.)-.5))*fine(s,18.);vec3 c=s.a*(.55+.62*g)*(.86+.26*f)*(.72+.55*w);c=mix(c,c*.25,ck*.7);c=mix(c,s.a*1.9+.02,sm(.62,1.,s.x.x+.3*(w-.5))*.45);s.a=c;s.n=bmp(s,g*.006-ck*.004);s.ro=.46+.25*g;s.oc=.85+.15*g;lamp(s,.4,.5);`],
   };
   Object.assign(G, {
     /* candle wax: light sinks into it; along byte: 0 its foot .. 1 at the flame */
