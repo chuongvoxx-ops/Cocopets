@@ -104,10 +104,12 @@ const TAURUS_BOSS = (() => {
   const gpu = () => { try { const N = NMv(); return !!(N && N.FGFX && N.FGFX.usable()); } catch (e) { return false; } };
   const GLB = () => (typeof BELIAL_GL !== 'undefined' ? BELIAL_GL : null);
   const glOn = () => { const G = GLB(); try { return !!(G && G.usable()); } catch (e) { return false; } };
+  /* v720 HD: with the new body what the boss lays down is 31za8's (BELIAL_GATE), in stone and dust, its danger one soft red; every rule stays here. GV: what those pictures may know */
+  const HG = () => { try { return typeof BELIAL_GATE !== 'undefined' && BELIAL_GATE && BELIAL_GATE.on() ? BELIAL_GATE : null; } catch (e) { return null; } }, VW = {}, GV = () => { const Mv = MV(); VW.S = S; VW.TUNE = TUNE; VW.AR = AR; VW.UT = Mv && Mv.UT; VW.ut = domUT; VW.fill = carFill; VW.reach = carR; VW.front = frontOf; return VW; }, GE = {}, gateE = () => { GE.sx = sx; GE.sy = sy; GE.T = Tz(); GE.t = S.g.t; return GE; };
   const MV = () => (typeof BELIAL_MOVES !== 'undefined' ? BELIAL_MOVES : null);
   const fgOpen = c => { const F = NMv().FGFX; F.flush(c); return F.begin(c, null); };
   const fgClose = c => { const F = NMv().FGFX; F.flush(c); F.begin(c, null); };
-  try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(() => { if (S) stop(); S = null; }); } catch (e) { /* (no Belfry hook) */ }
+  try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(() => { if (S) stop(); S = null; const G = GLB(); if (G) G.release('gate'); /* v720 HD: (held since the loading screen) */ }); } catch (e) { /* (no Belfry hook) */ }
 
   /* ================= the court: a rounded square (|dx/rx|^2.6 + |dy/ry|^2.6 <= 1) ================= */
   const AR = { cx: 16.5, cy: 12.5, rx: 10.7, ry: 7.5, n: 2.6, door: null };
@@ -132,7 +134,7 @@ const TAURUS_BOSS = (() => {
     const yaw0 = Math.atan2(me.y - m.y, me.x - m.x);
     const B = { id: 'taurus', x: m.x, y: m.y, at: 0, alpha: 1, blP: null, blS: null, blOut: null, pz: null, yaw: clampYaw(yaw0), yawT: clampYaw(yaw0), spin: 0, ph: 0, mv: 0, vx: 0, vy: 0, ax: 0, ay: 0, lvx: 0, lvy: 0, thudT: 0 };
     // the Anima's own effect layer, a private copy with no Anima of its own: its pictures (dust, cracks, rocks, chips, rings over the pet, the shoulders' rings, pillars, Dominion)
-    let inst = null; try { const Mv = MV(); if (Mv) inst = Mv.create({ X: Object.assign(Object.create(X), { eshots: [] }), me, g, T: () => X.Tz(), ST: X.ST, S: { list: [] }, P: () => 0, near: () => [], living: () => [], hit: () => 0, emote: () => {} }); } catch (e) { inst = null; }
+    let inst = null; try { const Mv = MV(); if (Mv) inst = Mv.create({ boss: true, more: (up, E) => { const Gt = HG(); if (Gt && S) Gt[up ? 'air' : 'ground'](GV(), E); } /* v720 HD: 31za8's, in the same picture */, X: Object.assign(Object.create(X), { eshots: [] }), me, g, T: () => X.Tz(), ST: X.ST, S: { list: [] }, P: () => 0, near: () => [], living: () => [], hit: () => 0, emote: () => {} }); } catch (e) { inst = null; }
     S = { X, H, self, g, me, m, B, inst, barHP, home, phase: 1, mode: 'intro', t: 0, introT: 0, deadT: 0, acts: [], pick: 0, idleT: 1.2, swCd: 3, near: 0,
       lanes: [], fields: [], waves: [], rocks: [], sweeps: [], dom: null, pad: null, store: 0, charge: 0, dps: TUNE.refDps, lastM: hp, healAcc: 0, healCd: 0, despDone: false, seen: {}, cine: false, lastG: null, objs: [], pil: [], slowOn: false, heldDt: null,
       stat: { rush: 0, rushHit: 0, rushEnd: 0, crown: 0, crownHit: 0, car: 0, carBroke: 0, carWave: 0, carHit: 0, carStored: 0, stamp: 0, stampHit: 0, rockHit: 0, rockAim: 0, sw: 0, swHit: 0, dom: 0, domHit: 0, domSafe: 0, phase2At: null, phase3At: null, t0: g.t, dmgIn: 0 } };
@@ -148,7 +150,7 @@ const TAURUS_BOSS = (() => {
     if (inst) { inst.fx.push({ kind: 'arings', x: B.x, y: B.y, t: 0, life: 3.0 }); inst.fx.push({ kind: 'epill', x: B.x, y: B.y, t: 0, life: 2.2, seed: Math.random() * 50 }); }
     for (let i = 0; i < 6; i++) X.after(i * 0.2, () => { if (S) X.shake(2.5 + i * 0.6, 0.15); });
     sfx('hum'); X.light(B.x, B.y, 5, 1.2);
-    try { const G = GLB(); if (G && glOn()) G.warm(); } catch (e) { /* (no GPU: its cel model) */ }
+    try { const G = GLB(); if (G && glOn()) { if (G.hd) G.warm('gate'); /* v720 HD */ G.warm(); } } catch (e) { /* (no GPU: its cel model) */ }
     return m;
   }
   const sfx = (k, ...a) => { const s = S && S.X.sfx; if (s && s[k]) try { s[k](...a); } catch (e) { /* no sound */ } };
@@ -164,6 +166,7 @@ const TAURUS_BOSS = (() => {
   const frontOf = d => ({ x: S.B.x + Math.cos(S.B.yaw) * d, y: S.B.y + Math.sin(S.B.yaw) * d });
   function footW(i) { const G = GLB(), L = G ? G.LEGS[i] : { x: i < 2 ? 2.2 : -2.45, s: i % 2 ? -1 : 1, fy: i < 2 ? 2.25 : 2.0 }, u = u2t(), y = S.B.yaw, mx = L.x, my = L.s * L.fy; return { x: S.B.x + (mx * Math.cos(y) - my * Math.sin(y)) * u, y: S.B.y + (mx * Math.sin(y) + my * Math.cos(y)) * u, f: !!L.f }; }
 
+  /* v720 HD: where that foot is SEEN to stand, for its dust (the rules go on asking footW) */ function footV(i) { if (!HG() || typeof BELIAL_HD === 'undefined' || !BELIAL_HD) return footW(i); const q = BELIAL_HD.foot(i), u = u2t(), y = S.B.yaw; return { x: S.B.x + (q.x * Math.cos(y) - q.y * Math.sin(y)) * u, y: S.B.y + (q.x * Math.sin(y) + q.y * Math.cos(y)) * u * 0.62, f: i < 2 }; }
   /* the camera: the whole colossus (its citadel and monoliths) kept below the top HUD with a margin, and the pet above the buttons;
      the view widens (a little, on a phone) when that span will not fit, as it does while the World Pillars stand */
   const CAM = { top: 160, bot: 210, zFight: 0.7, zDom: 0.6, zMin: 0.5, zIn: 1.35 };
@@ -202,7 +205,7 @@ const TAURUS_BOSS = (() => {
     poseOf(dt);
     for (const o of S.objs) if (o.kind !== 'tbPillars') { o.x = B.x; o.y = B.y; }
     pillarDepth();
-    if (S.steps && S.steps.length) { if (S.inst && S.mode !== 'dead') for (const f of S.steps) { const p = footW(f.i | 0); S.inst.fx.push({ kind: 'foot', x: p.x, y: p.y, R: 0.8, t: 0, life: 0.85, seed: Math.random() * 50, f: !!f.f, small: 1 }); } S.steps.length = 0; }
+    if (S.steps && S.steps.length) { if (S.inst && S.mode !== 'dead') for (const f of S.steps) { const p = footV(f.i | 0); S.inst.fx.push({ kind: 'foot', x: p.x, y: p.y, R: 0.8, t: 0, life: 0.85, seed: Math.random() * 50, f: !!f.f, small: 1 }); } S.steps.length = 0; }
     if (S.cine) g.cineT = Math.max(g.cineT || 0, 0.05);
   }
   function introTick(dt) {
@@ -275,7 +278,7 @@ const TAURUS_BOSS = (() => {
     const G = GLB(), sl = ((G && G.STRIDE) || 2.1) * u2t() * (stride || 1), ph0 = B.ph, back = mx * Math.cos(B.yaw) + my * Math.sin(B.yaw) < -1e-6 ? -1 : 1;   // (backing away, its gait runs backward)
     B.ph += back * dd / Math.max(0.05, sl * Math.max(0.3, B.mv)) * TAU; footfalls(Math.min(ph0, B.ph), Math.max(ph0, B.ph)); return dd; }
   function footfalls(ph0, ph1) { const G = GLB(), B = S.B, X = S.X; if (!G) return; const rush = S.acts.some(A => A.kind === 'rush' && A.go);
-    for (const f of G.footfalls(ph0, ph1)) { const p = footW(f.i);
+    for (const f of G.footfalls(ph0, ph1)) { const p = footV(f.i);
       if (S.inst && B.mv > 0.2) S.inst.fx.push({ kind: 'foot', x: p.x, y: p.y, R: rush ? 1.6 : 1.0, t: 0, life: 0.85, seed: Math.random() * 50, f: !!f.f, big: rush ? 1 : 0 });   // (the shared footfall: a plinth's ring and a skirt of dust)
       if (f.f) { X.shake(rush ? 3.2 : 1.1 + B.mv * 1.4, rush ? 0.12 : 0.08); if (S.inst && rush) S.inst.fx.push({ kind: 'crack', x: p.x, y: p.y, R: 1.1, t: 0, life: 1.4, seed: Math.random() * 50, heat: 0.5, a: 0.6 });
         if (B.thudT <= S.t) { sfx(rush ? 'stomp' : 'thud'); B.thudT = S.t + (rush ? 0.2 : 0.45); } } } }
@@ -403,10 +406,10 @@ const TAURUS_BOSS = (() => {
   }
   /* Graviton Stampede: a stomp of a front foot */
   function stomp(A, i) {
-    const X = S.X, me = S.me, k = kOf(), f = footW(i % 2);
+    const X = S.X, me = S.me, k = kOf(), f = footW(i % 2), v = footV(i % 2);
     S.waves.push({ x: f.x, y: f.y, R: A.R, t: 0, dur: 0.55, hit: false, prev: 0, dmg: U() * TUNE.stK, tag: 'stamp' });
-    if (S.inst) { const I = S.inst.fx; I.push({ kind: 'crack', x: f.x, y: f.y, R: 1.9, t: 0, life: 1.8, seed: i * 11, heat: 1 }); I.push({ kind: 'dust', x: f.x, y: f.y, R: 2.0, t: 0, life: 0.9, seed: i * 13 }); I.push({ kind: 'well', x: f.x, y: f.y, R: 1.4, t: 0, life: 0.5 }); I.push({ kind: 'quake', x: f.x, y: f.y, R: 2.4, t: 0, life: 0.8, seed: i * 17 }); I.push({ kind: 'pulse', a: S.B, x: f.x, y: f.y, t: 0, life: 0.4, seed: i * 7 });
-      for (let j = 0; j < Math.round(5 * LQ()); j++) { const an = Math.random() * TAU, v = 1 + Math.random() * 2; I.push({ kind: 'chip', x: f.x, y: f.y, z: 0.1, vx: Math.cos(an) * v, vy: Math.sin(an) * v * 0.6, vz: 3 + Math.random() * 3, t: 0, life: 1.2, s: 0.12 + Math.random() * 0.12, seed: Math.random() * 90 | 0, rot: Math.random() * 6 }); } }
+    if (S.inst) { const I = S.inst.fx; I.push({ kind: 'crack', x: v.x, y: v.y, R: 1.9, t: 0, life: 1.8, seed: i * 11, heat: 1 }); I.push({ kind: 'dust', x: v.x, y: v.y, R: 2.0, t: 0, life: 0.9, seed: i * 13 }); I.push({ kind: 'well', x: v.x, y: v.y, R: 1.4, t: 0, life: 0.5 }); I.push({ kind: 'quake', x: v.x, y: v.y, R: 2.4, t: 0, life: 0.8, seed: i * 17 }); I.push({ kind: 'pulse', a: S.B, x: v.x, y: v.y, t: 0, life: 0.4, seed: i * 7 });
+      for (let j = 0; j < Math.round(5 * LQ()); j++) { const an = Math.random() * TAU, v = 1 + Math.random() * 2; I.push({ kind: 'chip', x: v.x, y: v.y, z: 0.1, vx: Math.cos(an) * v, vy: Math.sin(an) * v * 0.6, vz: 3 + Math.random() * 3, t: 0, life: 1.2, s: 0.12 + Math.random() * 0.12, seed: Math.random() * 90 | 0, rot: Math.random() * 6 }); } }
     if (i % 2 === 0 && !me.dead) for (let j = 0; j < TUNE.stRocks[k]; j++) { let x = me.x + (me.vx || 0) * 0.3, y = me.y + (me.vy || 0) * 0.3; if (j) { const an = Math.random() * TAU, r = 1.8 + Math.random() * 1.2; x += Math.cos(an) * r; y += Math.sin(an) * r; } const p = clampA(x, y, 0.8); rockAt(p.x, p.y, TUNE.rockHang[k] + j * 0.12, !j); }
     X.shake(5 + i * 0.5, 0.18); sfx(i % 2 ? 'thud' : 'crash'); X.light(f.x, f.y, 3, 0.25);
   }
@@ -568,7 +571,7 @@ const TAURUS_BOSS = (() => {
   function pillarDepth() { const J = S.dom, o = S.pil; if (!o.length) return; if (!J || S.mode !== 'fight') { for (const q of o) q.y = -1e6; return; }
     const a = Math.min(S.me.y, S.B.y + 0.25), b = Math.max(S.me.y, S.B.y + 0.25); o[0].y = a - 0.02; o[1].y = (a + b) / 2; o[2].y = b + 0.02; S.cuts = [a, b]; }
   function drawPillars(c, i) {
-    const J = S.dom; if (!J || S.mode !== 'fight' || !S.inst || !S.cuts || !(glOn() && gpu())) return; const [a, b] = S.cuts;   // (without the GPU, the shared painter draws them: domArgs leaves them to it)
+    const J = S.dom; if (!J || S.mode !== 'fight' || !S.inst || !S.cuts) return; if (HG()) { if (i === 1) HG().mid(c, GV(), gateE()); return; } /* v720 HD: (31za8: those behind lie in the floor's picture, those before in the sky's) */ if (!(glOn() && gpu())) return; const [a, b] = S.cuts;   // (without the GPU, the shared painter draws them: domArgs leaves them to it)
     const parts = S.inst.domParts(domArgs({})).filter(q => { const y = J.pillars[q.i] ? J.pillars[q.i].y : 0; return i === 0 ? y < a : i === 1 ? y >= a && y < b : y >= b; });
     if (!parts.length) return; parts.sort((p, q) => p.z - q.z);
     c.save(); c.globalCompositeOperation = 'source-over'; try { GLB().drawParts(c, parts); } catch (e) {} c.restore();
@@ -583,6 +586,7 @@ const TAURUS_BOSS = (() => {
     if (dim > 0.005) { const fx = sx(B.x), fy = sy(B.y) - T * 2, gr = c.createRadialGradient(fx, fy, Math.min(W, Hh) * 0.1, fx, fy, Math.max(W, Hh) * 0.8); gr.addColorStop(0, `rgba(14,8,4,${(dim * 0.4).toFixed(3)})`); gr.addColorStop(1, `rgba(6,3,2,${Math.min(0.9, dim * 1.4).toFixed(3)})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); }
     const r = B.blOut && B.blOut.r, al = B.alpha * (1 - (B.blP ? B.blP.dis || 0 : 0));
     if (!on) { if (typeof shadeSprite === 'function') { c.globalAlpha = 0.4 * al; blitSized(c, shadeSprite('#05030A'), sx(B.x) - T * 2.4, sy(B.y) - T * 0.8, T * 4.8, T * 1.6); c.globalAlpha = 1; } if (S.inst) try { S.inst.drawGround(c); } catch (e) {} drawGround2d(c); if (S.dom && S.inst) try { S.inst.drawDominion(c, domArgs({ groundOnly: true })); } catch (e) {} return; }
+    if (HG() && S.inst) { S.inst.drawGround(c); HG().red(c, GV(), gateE()); return; }   /* v720 HD */
     { const Q = fgOpen(c); if (r && al > 0.02) { Q.sshadow(r.ground[0], r.ground[1], T * 2.3, T * 0.95, 0.45 * al, '#120A05'); for (const p of r.feet) Q.sshadow(p[0], p[1], T * 0.55, T * 0.26, 0.5 * al, '#0C0804'); } else Q.sshadow(sx(B.x), sy(B.y), T * 2.3, T * 0.95, 0.35, '#120A05'); fgClose(c); }
     if (S.inst) try { S.inst.drawGround(c); } catch (e) {}
     if (S.dom && S.inst) try { S.inst.drawDominion(c, domArgs({ groundOnly: true })); } catch (e) {}
@@ -644,11 +648,11 @@ const TAURUS_BOSS = (() => {
   /* the body: its aura, the model (GPU, or its cel model), the light over it */
   function drawBodyLayer(c) {
     const B = S.B, T = Tz(), X0 = sx(B.x), Y0 = sy(B.y), size = T * TUNE.size, al = B.alpha; if (!(al > 0.01) || !B.blP) return;
-    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.2 + 0.05 * Math.sin(B.at * 1.6)) * al * (1 - (B.blP.dis || 0)); const gs = size * 0.6; blitSized(c, glowSprite(S.phase >= 3 ? COL.amber : '#FFB347'), X0 - gs, Y0 - size * 0.45 - gs, gs * 2, gs * 2); c.restore();
+    if (!HG()) /* v720 HD: no haze over the new body */ { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.2 + 0.05 * Math.sin(B.at * 1.6)) * al * (1 - (B.blP.dis || 0)); const gs = size * 0.6; blitSized(c, glowSprite(S.phase >= 3 ? COL.amber : '#FFB347'), X0 - gs, Y0 - size * 0.45 - gs, gs * 2, gs * 2); c.restore(); }
     const fk = Math.cos(B.yaw) >= 0 ? 1 : -1;
     c.save(); try { AnimaArt.draw(c, 'taurus', 3, X0, Y0, size, B.at, { inst: B, alpha: al, aura: false, fk, flip: fk < 0, mv: B.blP.mv, ph: B.ph }); } finally { c.restore(); }
     { const st2 = B.blOut && B.blOut.r && B.blOut.r.steps; if (st2 && st2.length) S.steps = (S.steps || []).concat(st2).slice(-8); }   // (the model's own settling and idle steps (BELIAL_GL.motion): a puff of dust each, next frame)
-    if (S.inst && B.blOut && B.blOut.r && gpu()) try { S.inst.bodyLight(c, B.blOut.r, B.blP, al * (1 - (B.blP.dis || 0) * 0.8), B.at); } catch (e) {}
+    if (S.inst && B.blOut && B.blOut.r && (gpu() || HG())) try { S.inst.bodyLight(c, B.blOut.r, B.blP, al * (1 - (B.blP.dis || 0) * 0.8), B.at); } catch (e) {}
     if (S.m.flash > 0 && S.mode === 'fight') { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.18; const s2 = size * 0.4; blitSized(c, glowSprite('#FFFFFF'), X0 - s2, Y0 - size * 0.45 - s2, s2 * 2, s2 * 2); c.restore(); }
   }
   /* the sky: the Anima's own effects (rocks, chips, rings over the pet, the shoulders' rings, the intro's rings and pillars), the
@@ -656,6 +660,7 @@ const TAURUS_BOSS = (() => {
   function drawSkyLayer(c) {
     const T = Tz(), g = S.g, on = gpu(), B = S.B;
     if (S.inst) try { S.inst.drawFx(c); } catch (e) {}
+    if (HG()) return;   /* v720 HD: (31za8 has laid the rest in the same picture) */
     if (S.dom && S.inst) try { S.inst.drawDominion(c, domArgs({ skyOnly: true, r: B.blOut && B.blOut.r })); } catch (e) {}
     if (!on) return;
     const Q = fgOpen(c);

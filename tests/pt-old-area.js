@@ -1,0 +1,18 @@
+// The OLD town's reachable outdoor ground, measured with its own collider (hubWalkable of 24a: a point walker, its levels and ramps), flood filled from the plaza at a fixed step.
+// node tests/pt-old-area.js [step]       (no browser: 24, 24a's geometry, 24b's footprints and 24c's trees run on a stand-in document)
+const fs = require('fs'), path = require('path'), vm = require('vm'), src = f => fs.readFileSync(path.join(__dirname, '../src/js', f), 'utf8');
+const any = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 1 : k === 'data' ? new Uint8ClampedArray(4) : any(), apply: () => any(), set: () => true, construct: () => any() });
+const ctx = { document: { createElement: () => ({ width: 1, height: 1, style: {}, getContext: () => any(), appendChild() {}, classList: { add() {} } }), head: { appendChild() {} }, addEventListener() {}, querySelector: () => null }, console, performance, Math, setInterval() {}, setTimeout() {}, requestAnimationFrame() {}, st: null, sfx: {}, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), mulberry32: a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; } };
+ctx.window = ctx.self = ctx.globalThis = ctx; vm.createContext(ctx);
+ctx.window.__PT = 0;
+let core = src('24a-hub-core.js'); core = core.slice(core.indexOf('const HUB_LIFT'), core.indexOf('function hubFindPath'));
+const geoF = core => core; const all = src('24a-hub-core.js'), g0 = all.indexOf('const hubGeoCache'), g1 = all.indexOf('const HUB_FB_COL'), l0 = all.indexOf('function hubLandEntities'), l1 = all.indexOf('/* the static entity list');
+const F0 = all.slice(g1, all.indexOf('const HUB_TREE_SZ'));
+const code = [src('24-hub-layout.js'), src('24b-hub-geo.js'), src('24c-hub-land.js'), core, all.slice(g0, g1), F0, all.slice(l0, l1)].join('\n;\n') + `
+;hub = { dyn: [], solids: null };
+OUT = (step) => { const w = Math.floor(HUB.W / step), h = Math.floor(HUB.H / step), at = (i, j) => [(i + .5) * step, (j + .5) * step], seen = new Map(), key = (i, j, l) => (j * w + i) * 4 + l;
+  const s = [Math.floor(HUB.spawn.x / step), Math.floor(HUB.spawn.y / step)], q = [[s[0], s[1], 0, null]]; const cells = new Uint8Array(w * h); cells[s[1] * w + s[0]] = 1; seen.set(key(s[0], s[1], 0), 1); let n = 0;
+  while (q.length) { const [i, j, lv, rp] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const I = i + a, J = j + b; if (I < 0 || J < 0 || I >= w || J >= h) continue; const [x0, y0] = at(i, j), e = { x: x0, y: y0, lv, ramp: rp }; let ok = true; const m = Math.ceil(step / 4); for (let u = 1; u <= m && ok; u++) { const x = x0 + a * step * u / m, y = y0 + b * step * u / m; if (!hubWalkable(x, y, e.lv, e.ramp)) ok = false; else { e.ramp = hubRampAt(x, y); if (!e.ramp) e.lv = hubTerraceLv(x, y); } } if (!ok) continue; const k = key(I, J, e.ramp ? 3 : e.lv); if (seen.has(k)) continue; seen.set(k, 1); cells[J * w + I] = 1; q.push([I, J, e.lv, e.ramp]); } }
+  for (const c of cells) n += c; return { step, cells: n, area: n * step * step, world: HUB.W * HUB.H, solids: hubSolids().length, grid: [w, h], map: cells }; };`;
+let OUT; ctx.OUT = null; vm.runInContext(code, ctx, { filename: 'old-town' });
+for (const s of (process.argv[2] ? [+process.argv[2]] : [20, 10, 5])) { const r = ctx.OUT(s); console.log(JSON.stringify({ step: r.step, cells: r.cells, area: r.area, ofMap: +(r.area / r.world).toFixed(4), solids: r.solids })); if (process.env.PGM) { const g = r.grid; fs.writeFileSync(process.env.PGM, `P2\n${g[0]} ${g[1]}\n1\n` + Array.from(r.map).join(' ')); } }

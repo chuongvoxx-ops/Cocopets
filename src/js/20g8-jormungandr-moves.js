@@ -564,7 +564,7 @@ const JORM_MOVES = (() => {
       ab.lseq = ab.lseqT ? min(1, ab.lseq + dt * 0.9) : max(0, ab.lseq - dt * 0.6); if (ab.lseq >= 1) ab.lseqT = 0; P.lanternSeq = ab.lseq; P.lanternGlow = 0.45 + 0.35 * actK + 0.3 * fin;
       P.laurelTilt = 0.06 * sin(ab.clock * 0.7) - 0.12 * ab.bank * 0; P.laurelSpin = 0.1 * ab.bank + 0.05 * sin(ab.clock * 0.41); P.laurelGlow = 0.3 + 0.5 * ab.pr / 8 + 0.3 * actK;
       if (!inU) { P.reactorOpen = 0; P.nucleusRise = 0; P.nucleusScale = 1; P.lanternBeam = 0; P.dissolve = 0; }
-      P.enter = enter; P.alpha = 1; P.faceFree = false;
+      P.floorK = ab.floorK; P.enter = enter; P.alpha = 1; P.faceFree = false;
       // (v496 JA) inputs for the model's secondary mechanics (api v3): acceleration, speed, turn, the lanterns' sway, the charge travelling to
       // its emitter, the machinery's activity, the body's stretch (its acceleration spring x a power's own)
       P.speed = spK2; P.accel = max(-1, min(1, along / 6)); P.turn = max(-1, min(1, ab.turnS / 2)); P.lanternSwing.x = max(-1, min(1, ab.ax / 6)); P.lanternSwing.y = max(-1, min(1, ab.ay / 6)); P.pressureK = cl(ab.pr / 8 * 0.7 + 0.3 * fin);
@@ -597,7 +597,7 @@ const JORM_MOVES = (() => {
       let ok = false; if (UL) { try { ok = !!UL.start(a); } catch (e) { ok = false; } }
       if (!ok) { for (const m of liv()) if (hypot(m.x - a.x, m.y - a.y) < 9 + m.r) water(a, m, pwr(a) * 8, { big: true, noCrit: true }); a.hold = false; a.st = 'leave'; a.lv = 0; } }   // (the ultimate's module missing: one great wave, then it leaves)
     /* ---- the loop (every frame, from 20g's update) ---- */
-    function update(dt, dtReal) {
+    function update(dt, dtReal) { if (STG && STG.tail) H2.stage.step(STG.t + dtReal, dtReal); /* v720 HD */
       const L = list();
       for (const a of L) { const ab = stOf(a); a.feet = true;
         if (a.st === 'enter' && a.en >= 0) { if (ab.en < 0) { ab.en = 0; entranceStart(a); } ab.en += dtReal; a.dropZ = 0; a.scale = 1; a.alpha = 1; entranceBeats(a); if (a.en >= 0) enterFly(a, dtReal); }
@@ -608,7 +608,7 @@ const JORM_MOVES = (() => {
       if (UL) { try { UL.update(dt, dtReal); } catch (e) { try { console.warn('Jormungandr ult: ' + (e && e.message)); } catch (e2) {} UL = null; } }
       for (const a of L) { const ab = a.jr; if ((a.st === 'leave' || a.st === 'awaken' || a.st === 'enter') && !ulOn() && !(ab.en >= 0 && !ab.ready)) { ab.relaxT = 1; steer(a, dtReal, ab.hx, ab.hy, headAlt(a), 1, { swim: 0.3, turn: 1.1, weave: 0.12 }); }
         body(a, dtReal); poseOf(a, dtReal);
-        const G = GLJ(); if (G && G.solve && !glOn()) { try { const r = G.solve(sx(a.x), sy(a.y), T() * sizeT(a), a.jmS, { tile: T() }); if (r) a.jmOut = r; } catch (e) {} }
+        const G = GLJ(); if (G && G.solve && (!glOn() || G.hd /* v720 HD: the new body is drawn; the rules go on measuring by the old one's solver */)) { try { const r = G.solve(sx(a.x), sy(a.y), T() * sizeT(a), a.jmS, { tile: T() }); if (r) a.jmOut = r; } catch (e) {} }
         else if (G && G.anchors) { try { const r = G.anchors(a.jmS); if (r) a.jmOut = r; } catch (e) {} }
         trail(a, dtReal); released = false; if (a.jr.sov) a.jr.sovT += dt; }
       if (VORT) vortStep(VORT, dt);
@@ -620,7 +620,7 @@ const JORM_MOVES = (() => {
     function cleanup() { VORT = null; freeGL(); }
     function freeGL() { const G = GLJ(); if (G) try { (G.free || G.release).call(G); } catch (e) {} }
     function stop() { for (const a of S.list) if (a.id === 'aquarius') { interrupt(a, true); a.hold = false; a.judg = false; a.jA = 1; }
-      if (UL) try { UL.stop(); } catch (e) {} for (const f of FX) { f.a = null; POOL.push(f); } FX.length = 0; cleanup(); released = true; }
+      if (UL) try { UL.stop(); } catch (e) {} for (const f of FX) { f.a = null; POOL.push(f); } FX.length = 0; stageOff(); cleanup(); released = true; try { if (typeof JORM_HD !== 'undefined' && JORM_HD) JORM_HD.release(WHO); } catch (e) {} /* v720 HD */ }
     const outK = () => 1;
 
     /* ---- the entrance: the Aquarius constellation across the floor, a current turning, a column of water rising, the sapphire nucleus, the
@@ -694,7 +694,21 @@ const JORM_MOVES = (() => {
       else if (f.kind === 'impact') { const [X0, Y0] = W2S(f.x, f.y, 0), e = u < 0.25 ? 1 - u / 0.25 : 0; if (e > 0) { Q.glow(X0, Y0 - Tz * 0.25, Tz * 0.7 * k, '#FFFFFF', 0.45 * e); Q.star(X0, Y0 - Tz * 0.3, Tz * 0.9 * k * e, 0.6 * e, '#FFFFFF'); } }
       else if (f.kind === 'shock' && !lo) { const [X0, Y0] = W2S(f.x, f.y, 0), R = f.R * Tz; Q.shafts(X0, Y0, X0, Y0 - R * 1.3 * eout(u), R * 0.7, COL.pale, 0.35 * (1 - u), f.s); }
       else if (f.kind === 'crest' && !lo && u < 0.5) { const [X0, Y0] = W2S(f.x, f.y, 0), R = f.R * Tz, n = 5; for (let i = 0; i < n; i++) { const an = f.s + i / n * TAU, rr = R * (0.3 + 0.7 * eout(u)); Q.star(X0 + cos(an) * rr, Y0 + sin(an) * rr * FSY - Tz * 0.4, Tz * 0.35 * (1 - 2 * u), 0.7 * (1 - 2 * u), '#FFFFFF'); } } }
-    function drawGround(c) {
+    /* ---------- v720 HD: with the new body the same records are drawn by JORM_FX (31z4), and Drowned World by its stage (31z6): what is SEEN. They get the moment and the place and never give a rule
+       anything; without them the pictures below stand ---------- */
+    const WHO = H.who || 'party', HFX = () => { try { return typeof JORM_FX !== 'undefined' && JORM_FX && JORM_FX.on() ? JORM_FX : null; } catch (e) { return null; } }, NONE = [], EH = { list: FX, bodies: NONE, vort: null, bm: BM, P: JPD, pn: 0, pf: JPF, sx, sy, T: 40, t: 0, me, sizeT: a => sizeT(a), CFG, staged: a => staged(a), quiet: false };
+    function hdDraw(c, air) { const F = HFX(); if (!F) return false; const L = list(); if (!FX.length && !L.length && !VORT && !JPC && !STG) return true; EH.bodies = L; EH.vort = VORT; EH.list = STG ? NONE : FX; EH.pn = STG ? 0 : JPC; EH.quiet = !!STG; EH.T = T(); EH.t = g.t; try { F[air ? 'air' : 'ground'](c, EH); } catch (e) { try { console.warn('Jormungandr effects: ' + (e && e.stack || e)); } catch (q) {} } return true; }
+    let STG = null; const DW = () => { try { return HFX() && typeof JORM_DROWN !== 'undefined' && JORM_DROWN && JORM_DROWN.can() ? JORM_DROWN : null; } catch (e) { return null; } }, staged = a => !!(STG && STG.a === a && JORM_DROWN.shown(STG.X));
+    function stageOff() { if (STG) { try { JORM_DROWN.free(STG.X); } catch (e) {} STG = null; } }
+    const stageBad = (n, e) => { try { console.warn('Drowned World ' + n + ': ' + (e && e.stack || e)); } catch (q) {} stageOff(); };
+    H2.stage = { on(J) { stageOff(); const G = DW(); if (!G) return false; try { STG = { a: J.a, t: 0, X: G.begin({ x: J.cx, y: J.cy, a: J.a, boss: J.boss, seed: J.seed, dir: J.dir, calm: rmo(), sfx, snd: SND, shake: shk, flash: fla, light: (x, y, r, k) => { if (X.light) X.light(x, y, r, k); }, near: () => liv().filter(m => hypot(m.x - J.cx, m.y - J.cy) < 10 + m.r) }) }; return true; } catch (e) { stageBad('begin', e); return false; } },
+      step(t, dt) { if (!STG) return; if (!DW()) { stageOff(); return; } STG.t = t; try { JORM_DROWN.step(STG.X, t, dt); } catch (e) { stageBad('step', e); return; } if (t >= STG.X.end) stageOff(); }, hit(n) { if (STG) try { JORM_DROWN.hit(STG.X, n); } catch (e) {} }, off: done => { if (done && STG) STG.tail = true; /* (the last ripple runs out: update) */ else stageOff(); }, get live() { return !!STG; } };
+    function stageDraw(c, air) { if (STG) try { JORM_DROWN[air ? 'air' : 'ground']({ c, sx, sy, T: T(), W: X.W ? X.W() : 390, H: X.H ? X.H() : 844, me }, STG.X); } catch (e) { stageBad('draw', e); } return !!STG; }
+    /* what of it lies on the floor now, for 20g layers(): add(x, y, how far to each side, how far up the screen), in tiles */
+    function floor2(add) { if (!HFX() || STG) return; for (const f of FX) { if (f.x == null || f.t > f.life * 0.94) continue; const R = f.R || 1; if (f.kind === 'blast') add(f.x, f.y, R * 1.2, R * 0.7 + 2.0); else if (f.kind === 'column') add(f.x, f.y, 1.4, 5); else if (f.kind === 'sigil' || f.kind === 'shock' || f.kind === 'crest' || f.kind === 'wings') add(f.x, f.y, R, R * 0.62 + 0.5); else if (f.kind === 'impact' || f.kind === 'spray') add(f.x, f.y, 1.0, 1.4); }
+      if (VORT) add(VORT.x, VORT.y, VORT.R * 1.15, VORT.R * 0.7 + 1.6); for (const a of list()) { const A = a.jr && a.jr.act; if (!A || A.pre > 0) continue; if (A.kind === 'bind') add(A.cx, A.cy, A.R * 1.15, sizeT(a) + 0.6); else if (A.kind === 'lance' && BM.on) { add(BM.ex, BM.ey, 1.4, 1.8); add((BM.mx + BM.ex) / 2, (BM.my + BM.ey) / 2, max(0.8, abs(BM.ex - BM.mx) * 0.5), 2.4); } else if (A.kind === 'del' && a.jr.Q) for (let i = 0; i < NB; i += 5) add(a.jr.Q[i * 3], a.jr.Q[i * 3 + 1], 1.3, 1.6); } }
+    let laid = false; function drawUnder(c) { if (!HFX()) return; drawGround(c); laid = true; }
+    function drawGround(c) { if (laid) { laid = false; return; } if (hdDraw(c, false)) { stageDraw(c, false); return; }   /* v720 HD */
       const L = list(); if (!FX.length && !L.length && !VORT && !ulOn() && !JPC) return;
       if (!gpu()) return; const Tz = T(), Q = fgOpen(c), lq = LQ();
       for (const a of L) { const al = a.alpha == null ? 1 : a.alpha, ab = a.jr; if (!ab || !(al > 0.02)) continue; const sp = ab.Q, h = sizeT(a) * MS();
@@ -765,6 +779,7 @@ const JORM_MOVES = (() => {
     const PPL = [], PARTS = []; let PPN = 0;
     function pp(L, m, X0, Y0, s, yaw, tilt, a, gl, kind) { const e = PPL[PPN] || (PPL[PPN] = {}); PPN++; e.m = m; e.X = X0; e.Y = Y0; e.s = s; e.yaw = yaw || 0; e.tilt = tilt || 0; e.roll = 0; e.R = null; e.a = a; e.g = gl || 1; e.g2 = 0; e.kind = kind || 0; e.sp = 0; e.z = Y0; L.push(e); }
     function drawFx(c) {
+      if (HFX()) { hdDraw(c, true); stageDraw(c, true); return; }   /* v720 HD */
       const Tz = T(), L = list();
       if (UL && UL.tint) try { UL.tint(c); } catch (e) { wn('ult tint', e); }
       if (gpu() && (FX.length || L.length || VORT || ulOn() || JPC)) { PARTS.length = 0; PPN = 0; const Q = fgOpen(c), parts = PARTS;
@@ -788,7 +803,7 @@ const JORM_MOVES = (() => {
       const glow = (x, y, R, al) => { const g2 = c.createRadialGradient(x, y, 0, x, y, R); g2.addColorStop(0, `rgba(235,250,255,${al})`); g2.addColorStop(0.4, `rgba(95,212,255,${al * 0.45})`); g2.addColorStop(1, 'rgba(40,120,240,0)'); c.fillStyle = g2; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill(); };
       glow(mx, my, w * 1.6, 0.5 * min(1, pw)); glow(ex2, ey2, w * 2.4, 0.45 * min(1, pw)); c.restore(); }
     /* over the body: the throat's pressure, the newest turbine's flare, the mouth's charge (light only, small: the model reads on its own) */
-    function drawBodyFx(c, a) { const ab = a.jr; if (!ab || !gpu()) return; const r = anc(a); if (!r) return; const al = a.alpha == null ? 1 : a.alpha, A = ab.act;
+    function drawBodyFx(c, a) { if (HFX()) return; /* v720 HD: (31z4) */ const ab = a.jr; if (!ab || !gpu()) return; const r = anc(a); if (!r) return; const al = a.alpha == null ? 1 : a.alpha, A = ab.act;
       if (!(ab.thr > 0.05) && !(ab.prT > 0.05) && !(A && A.kind === 'lance')) return; const Q = fgOpen(c), Tz = T();
       if (ab.thr > 0.05 && r.mouth) { Q.glow(r.mouth.x, r.mouth.y, Tz * (0.3 + 0.5 * ab.thr), COL.cyan, 0.6 * ab.thr * al); if (r.throat) Q.glow(r.throat.x, r.throat.y, Tz * 0.5, COL.sap, 0.5 * ab.thr * al); }
       if (ab.prT > 0.05) { const Tb = r.turb[max(0, min(7, ab.pr - 1))]; if (Tb) { Q.glow(Tb.x, Tb.y, Tz * 0.9, COL.pale, 0.8 * ab.prT * al); FXP.ring(Q, Tb.x, Tb.y, Tz * (0.4 + 0.8 * (1 - ab.prT)), 0.85, ab.prT * al, 1, 3); } }
@@ -807,7 +822,7 @@ const JORM_MOVES = (() => {
     function drawCine(c, W, Hh) {
       let dim = 0; for (const a of list()) if (a.jr && a.jr.en >= 0 && !a.jr.ready) dim = max(dim, 0.32 * (1 - sstep(3.4, CFG.enter, max(0, a.jr.en))));
       if (dim > 0.005) { c.save(); const gr = c.createRadialGradient(W / 2, Hh * 0.45, min(W, Hh) * 0.2, W / 2, Hh * 0.45, max(W, Hh) * 0.75); gr.addColorStop(0, `rgba(4,16,40,${dim * 0.1})`); gr.addColorStop(1, `rgba(2,10,30,${min(0.9, dim * 1.1)})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
-      if (UL) try { UL.drawCine(c, W, Hh); } catch (e) { wn('ult drawCine', e); }
+      if (UL && !STG) try { UL.drawCine(c, W, Hh); } catch (e) { wn('ult drawCine', e); }
     }
     /* the summon button: the time left (a sapphire arc) and the eight pressure turbines as pips (gold when Ocean Sovereignty) */
     function drawBtn(c, b) {
@@ -826,8 +841,8 @@ const JORM_MOVES = (() => {
       CAMP.k = camK; return CAMP; }
     // (a power on demand, aimed as the mind would aim it: for showcases and tests)
     function cast(a, kind) { const ab = stOf(a); ab.ready = true; if (ab.act) interrupt(a); if (!H.near(me.x, me.y, 10.5).length) return false; start(a, kind); return true; }
-    return { tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, gain, consume, water, CFG,
-      camFocus: () => { try { if (UL && UL.active()) return UL.cam ? UL.cam() : null; return camPow(); } catch (e) { return null; } },
+    return { floor: floor2, drawUnder, staged: a => staged(a), covers: () => { if (!STG) return 0; try { return JORM_DROWN.covers(STG.X); } catch (e) { return 0; } }, skyLit: () => { if (!STG) return 0; try { return JORM_DROWN.lit(STG.X); } catch (e) { return 0; } }, warm: () => { const G = GLJ(); if (G) G.warm(WHO); } /* v720 HD */, tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, gain, consume, water, CFG,
+      camFocus: () => { try { if (STG) return JORM_DROWN.focus(STG.X, me); /* v720 HD */ if (UL && UL.active()) return UL.cam ? UL.cam() : null; return camPow(); } catch (e) { return null; } },
       parts: { drops: pDrops, ring: pRing, mist: pMist, bubs: pBubs, foam: pFoam, bead: pBead, light: jlight, fx: (k, x, y, life, R, kk, z) => fx(k, x, y, life, R, kk, z, 0, true), get n() { return JPC; } },
       get ul() { return UL; }, get fx() { return FX; }, get vortex() { return VORT; }, seed: v => { RS = (abs(v | 0) % 2147483646) + 1; } };
   }

@@ -12,6 +12,7 @@ async function open(o) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: o.dpr || 1, hasTouch: true });
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
   page.on('console', m => { const t = m.text(); if ((m.type() === 'error' && !/Failed to load resource/.test(t)) || /Belial boss draw|Belial GL/.test(t)) errors.push('console: ' + t.slice(0, 300)); });
+  if (process.env.HD) await page.addInitScript(() => { window.__AF_GL = 1; window.__LOAD_CAP = 1500; });   // (v720 HD: the new body, 31za1 .. 31za8)
   await page.addInitScript(f => { if (f.gl) { window.__BL_GL = 1; window.__NG_GL = 1; } else { window.__BL_GL = 0; window.__NG_GL = 0; } }, { gl: !!o.gl });
   const html = o.html || process.env.HTML || 'test-tb.html';
   await page.goto('file://' + (path.isAbsolute(html) ? html : path.resolve(__dirname, '..', html)));
@@ -26,6 +27,7 @@ async function open(o) {
     await M(() => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); P.st.energy = 100; P.openMap(); P.dun.setMapTab('rift', true); P.startGate('garden'); });
     await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 1200000, polling: 500 }); await M(() => window.__pp.beginPlay());
     await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 1200000, polling: 500 }); await page.waitForTimeout(300); await M(() => { window.__pp.arc.paused = true; });   // (the game stepped by hand; the page only draws)
+    if (process.env.HD) { const t0 = Date.now(); await page.waitForFunction(() => { HDBL.tick(30); return BELIAL_HD.ready(1); }, null, { timeout: 600000, polling: 60 }); console.log('the new body is there ' + Math.round((Date.now() - t0) / 1000) + ' s after the stage opened'); }
     // the gate's three skies traced through its own visit(), the great door opened, the pet through it: it seals and the fight begins
     const r = await page.evaluate(([PRE, SOL]) => (new Function('SOL', PRE + `const m = D.RIFT.self.mod, st = s => { let t = 0; while (t < s) { U.update(1 / 30); t += 1 / 30; } }, out = { skies: [] };
       st(1.5); for (let k = 0; k < 3; k++) { for (let i = 0; i < 400 && !(m.R.sky === k && m.R.mode === 'play'); i++) st(0.1); for (const i of SOL[k]) { const s = m.stars[i]; hold(s.x + 0.6, s.y + 0.5); m.visit(i); } out.skies.push(m.R.used.size); }

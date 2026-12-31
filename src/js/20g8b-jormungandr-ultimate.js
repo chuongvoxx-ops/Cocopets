@@ -44,15 +44,16 @@ const JORM_ULT = (() => {
       const boss = !!(g.boss && !g.boss.dead && g.boss.act !== 'sleep') || X.mons.some(m => m.boss && !m.dead && hypot(m.x - me.x, m.y - me.y) < 16);
       UL = { a, t: 0, k: H.kOf(a), cx, cy, ax0: a.jr ? a.jr.hx : a.x, ay0: a.jr ? a.jr.hy : a.y, az0: a.jr ? a.jr.hz : 2, rel: 0, fx: null, seed: Math.random() * 1000, boss, pr: a.jr ? a.jr.pr : 0, th: Math.atan2(a.y - cy, a.x - cx), rc: hypot(a.x - cx, a.y - cy), dir: Math.random() < 0.5 ? -1 : 1, n: 0, dmg: 0 };
       if (!boss) { g.cineT = max(g.cineT || 0, UT.p6); me.inv = max(me.inv || 0, UT.p6 + 0.5); }
-      { const W = WSo(); if (W) W.begin(cx, cy, { seed: UL.seed % 997, dir: UL.dir, boss }); }   // v496 WS
-      SND.res(); SND.whale(); if (X.warmView) try { X.warmView((boss ? CFG.zoomBoss : CFG.zoom) / max(0.3, g.zoomP || 1), null, null, 2.5); } catch (e) {}
+      UL.hd = !!(H.stage && H.stage.on(UL));   /* v720 HD: Drowned World's own stage (31z6) shows it all; every rule below stays */
+      { const W = UL.hd ? null : WSo(); if (W) W.begin(cx, cy, { seed: UL.seed % 997, dir: UL.dir, boss }); }   // v496 WS
+      SND.res(); SND.whale(); if (X.warmView && !UL.hd) try { X.warmView((boss ? CFG.zoomBoss : CFG.zoom) / max(0.3, g.zoomP || 1), null, null, 2.5); } catch (e) {}
       return true;
     }
     const active = () => !!UL;
     const pw = J => H.pwr0(J.a) * CFG.formK[J.k - 1];
     function hitAll(J, R, k, core, coreK, o) { let n = 0; const P0 = pw(J); for (const m of H.liv()) { const d = hypot(m.x - J.cx, m.y - J.cy); if (d > R + m.r) continue; const r = H.water(J.a, m, P0 * k * (1 - 0.35 * cl(d / R)) * (d < core ? 1 + coreK : 1), o); J.dmg += r || 0; n++; } return n; }
     function update(dt, dtReal) {
-      warmT -= dtReal; if (warmT <= 0 && UL && X.warmView) { warmT = 1; try { X.warmView((UL.boss ? CFG.zoomBoss : CFG.zoom) / max(0.3, g.zoomP || 1), null, null, 2.5); } catch (e) {} }
+      warmT -= dtReal; if (warmT <= 0 && UL && !UL.hd && X.warmView) { warmT = 1; try { X.warmView((UL.boss ? CFG.zoomBoss : CFG.zoom) / max(0.3, g.zoomP || 1), null, null, 2.5); } catch (e) {} }
       if (!UL) return; const J = UL, a = J.a;
       if (me.dead || !H.S.list.includes(a)) { end(false); return; }
       const t0 = J.t; J.t += dtReal; const t = J.t, cross = x => t0 < x && t >= x;
@@ -60,7 +61,7 @@ const JORM_ULT = (() => {
       if (!J.boss) { if (t < UT.p6) { g.cineT = max(0.02, UT.p6 - t); me.inv = max(me.inv || 0, 0.4); } else if (t0 < UT.p6) g.cineT = 0; }
       // the camera: back to show the whole span, widest for the drowned arena, a punch at the detonation, home
       const zf = J.boss ? CFG.zoomBoss : CFG.zoom, zp = t < UT.p2 ? lerp(1, lerp(1, zf, 0.5), sstep(0, UT.p2, t)) : t < UT.p6 ? lerp(lerp(1, zf, 0.5), zf, sstep(UT.p2, UT.p3, t)) - (rmo() ? 0 : 0.035 * bump(t, UT.det - 0.05, UT.det, UT.det + 0.1, UT.det + 0.6)) : lerp(zf, 1, sstep(UT.p6 + 0.6, UT.len - 0.2, t));
-      g.zoomP = zp; g.zoomT = t < UT.len - 0.05 ? 0.25 : 0;
+      if (J.hd && !(H.stage && H.stage.live)) J.hd = false; if (J.hd) H.stage.step(t, dtReal); /* v720 HD */ g.zoomP = J.hd ? 1 : zp; g.zoomT = t < UT.len - 0.05 && !J.hd ? 0.25 : 0;
       motion(J, a, dtReal, t); sphere(J, a, t); wsDrive(J, a, t, dtReal);   // v496 WS: the water (JORM_WATER) follows the phases
       // the currents draw eligible smaller enemies toward C (never a boss, a stationary one, a proxy)
       if (t > UT.p3 && t < UT.det) { const v = CFG.pull * (t > UT.p4 ? 1.5 : 1); for (const m of H.liv()) { const d = hypot(m.x - J.cx, m.y - J.cy); if (d < CFG.R + m.r && d > 1) H.pull(m, J.cx, J.cy, v, dt, 0.35 * J.dir); } }
@@ -68,13 +69,13 @@ const JORM_ULT = (() => {
       if (cross(0.25)) { if (a.jr) a.jr.cry = 1; SND.cry(); }
       if (cross(0.9)) SND.turb(); if (cross(1.5)) { SND.crystal(); shk(4, 0.4); }
       if (cross(UT.p2)) { SND.res(); sfx('whoosh'); } if (cross(UT.p2 + 1)) SND.whale(); if (cross(UT.p3)) { SND.res(); try { if (typeof music !== 'undefined' && music.duck) music.duck(0.6, UT.p5 - UT.p3); } catch (e) {} }
-      for (const tp of UT.pulses) if (cross(tp)) { hitAll(J, CFG.R, CFG.pulse, 0, 0, { kb: 0, chill: true }); SND.swirl(); shk(3, 0.2); pz('pulse', J); }
-      for (const tp of UT.lc) if (cross(tp)) { hitAll(J, CFG.R * 0.8, CFG.lc, 0, 0, { kb: 0 }); SND.release(); shk(5, 0.3); pz('lc', J); }
+      for (const tp of UT.pulses) if (cross(tp)) { hitAll(J, CFG.R, CFG.pulse, 0, 0, { kb: 0, chill: true }); if (J.hd) H.stage.hit('pulse'); SND.swirl(); shk(3, 0.2); pz('pulse', J); }
+      for (const tp of UT.lc) if (cross(tp)) { hitAll(J, CFG.R * 0.8, CFG.lc, 0, 0, { kb: 0 }); if (J.hd) H.stage.hit('lc'); SND.release(); shk(5, 0.3); pz('lc', J); }
       if (t > UT.p3 && t < UT.det && gpu()) { J.pzT = (J.pzT || 0) - dtReal; if (J.pzT <= 0) { J.pzT = 0.06; pz('flow', J); } }
       if (cross(UT.p4)) SND.res(); if (cross(8.0)) note2(110, 0.9); if (cross(8.6)) note2(147, 0.9); if (cross(9.2)) note2(196, 1.0); if (cross(9.7)) note2(262, 0.6);   // (the crescendo)
       if (cross(UT.comp)) { try { if (X.sfx && X.sfx.duck) X.sfx.duck(0.05, UT.det - UT.comp + 0.15); if (typeof music !== 'undefined' && music.duck) music.duck(0.15, UT.det - UT.comp + 0.3); } catch (e) {} note2(41, 1.0); }
-      if (cross(UT.det)) det(J);
-      if (cross(UT.last)) { hitAll(J, CFG.lastR, CFG.last, 0, 0, { kb: 6, big: true }); SND.impact(); shk(12, 0.5); if (!gpu()) X.ring(J.cx, J.cy, 0.5, CFG.lastR, 0.8, COL.cyan, 0.35); pz('last', J); }
+      if (cross(UT.det)) { det(J); if (J.hd) H.stage.hit('det'); }
+      if (cross(UT.last)) { hitAll(J, CFG.lastR, CFG.last, 0, 0, { kb: 6, big: true }); if (J.hd) H.stage.hit('last'); SND.impact(); shk(12, 0.5); if (!gpu()) X.ring(J.cx, J.cy, 0.5, CFG.lastR, 0.8, COL.cyan, 0.35); pz('last', J); }
       if (cross(UT.home - 0.2)) SND.crystal(); if (cross(UT.diss)) { if (a.jr) a.jr.cry = 0.5; SND.whale(); if (a.jr) a.jr.kick = 1; }
       if (cross(UT.drop + 0.45)) { SND.ripple(); sfx('bubble'); pz('drop', J); }
       if (t >= UT.len) end(true);
@@ -164,12 +165,12 @@ const JORM_ULT = (() => {
       P.lanternSeq = sstep(0.8, 2.2, t); P.lanternGlow = 1 - sstep(UT.diss, UT.len - 0.5, t); P.lanternBeam = bump(t, UT.p3, UT.p3 + 0.5, UT.p5 + 0.3, UT.p6);
       P.reactorGlow = min(2, 1 + 1 * sstep(0, 1.6, t)) * (1 - 0.5 * sstep(UT.home, UT.len, t)); P.flow = 3 * (1 - 0.6 * sstep(UT.p6, UT.len, t)); P.glow = 0.8 * (1 - sstep(UT.p6, UT.len, t)); P.heartPulse = 0.6 + 0.4 * sin(t * 6);
       for (let i = 0; i < 8; i++) P.tGlow[i] = max(ab.lit[i], t < UT.p6 ? sstep(0.4 + i * 0.12, 0.9 + i * 0.12, t) * (t > UT.p4 ? 1 : 0.7) : 0.5 * (1 - sstep(UT.p6, UT.diss, t)));
-      P.dissolve = sstep(UT.diss, UT.len - 0.3, t); P.neck.pitch = 0.55 * bump(t, UT.home, UT.home + 0.4, UT.len - 0.8, UT.len) - 0.25 * bump(t, UT.p5, UT.p5 + 0.2, UT.det, UT.det + 0.3);
+      P.dissolve = sstep(UT.diss, UT.len - 0.3, t); P.hdGone = J.hd && t < 0.6 ? sstep(0.02, 0.42, t) : 0; /* v720 HD: he falls into the well as water (seen only: the solver reads dissolve) */ P.neck.pitch = 0.55 * bump(t, UT.home, UT.home + 0.4, UT.len - 0.8, UT.len) - 0.25 * bump(t, UT.p5, UT.p5 + 0.2, UT.det, UT.det + 0.3);
       P.jaw = max(P.jaw, 0.6 * bump(t, 0.15, 0.35, 0.7, 1.1), 0.4 * bump(t, UT.det - 0.1, UT.det, UT.det + 0.2, UT.det + 0.8)); P.laurelSpin = 0.5 * sstep(0, 2.2, t) * (1 - sstep(UT.p6, UT.home, t)); P.laurelGlow = 1;
       P.sovereign = J.pr >= 8 && t < UT.det ? 1 : 0; P.pressure = t < UT.det ? J.pr : 0;
       // (v496 JA) the nucleus hands over to WS's sphere (JM's nucleusAlpha) as the sphere forms; the charge runs to every emitter while it feeds
       P.nucleusAlpha = WSo() && t < UT.det ? 1 - sstep(UT.p2 - 1.0, UT.p2 - 0.2, t) : 1; P.charge = bump(t, 0.4, 1.6, UT.det - 0.1, UT.det + 0.3); P.chargeTo = 'all'; P.chargeLevel = P.charge; P.machine = max(P.machine || 0, 0.8 * bump(t, 0.3, 1.5, UT.p6, UT.home)); }
-    function end(done) { if (!UL) return; const J = UL, a = J.a; UL = null; { const W = WSo(); if (W) W.end(); }   /* v496 WS */ if (g.cineT > 0 && J.t < UT.p6 && !J.boss) g.cineT = 0; g.zoomP = 1; g.zoomT = 0;   // (v496 JA: the WS tag had commented out the camera / freeze restore)
+    function end(done) { if (!UL) return; const J = UL, a = J.a; UL = null; if (H.stage) H.stage.off(done); /* v720 HD */ { const W = WSo(); if (W) W.end(); }   /* v496 WS */ if (g.cineT > 0 && J.t < UT.p6 && !J.boss) g.cineT = 0; g.zoomP = 1; g.zoomT = 0;   // (v496 JA: the WS tag had commented out the camera / freeze restore)
       a.judg = false; a.hold = false; a.jA = 1; const P = a.jmS; if (P) { P.reactorOpen = 0; P.nucleusRise = 0; P.nucleusScale = 1; P.lanternBeam = 0; P.stretch = 1; } if (a.jr) { a.jr.stK = 1; a.jr.waveK = 1; a.jr.floorT = 1; }
       if (done) { a.st = 'leave'; a.lv = 0.8; a.alpha = 0; a.waved = true; } }
     function stop() { end(false); }
@@ -184,12 +185,12 @@ const JORM_ULT = (() => {
     /* (v496 JA) the deep-blue atmosphere: ONE multiply fill (it darkens and blues the field, never adds light), lighter for a boss fight;
        over the floating sphere the multiply fades out (a feathered hole) so WS's sphere keeps its own deep sapphire and highlights */
     const MUL = k => `rgb(${Math.round(255 - 209 * k)},${Math.round(255 - 169 * k)},${Math.round(255 - 105 * k)})`;
-    function tint(c) { const J = UL; if (!J) return; const t = J.t, Wd = X.W ? X.W() : c.canvas.width, Hh = X.H ? X.H() : c.canvas.height, dk = darkOf(J, t), lv = lvOf(t);
+    function tint(c) { const J = UL; if (!J || J.hd) return; const t = J.t, Wd = X.W ? X.W() : c.canvas.width, Hh = X.H ? X.H() : c.canvas.height, dk = darkOf(J, t), lv = lvOf(t);
       const s0 = min(0.58, 0.4 * dk + 0.2 * lv * (J.boss ? 0.5 : 1)); if (s0 < 0.01) return;
       c.save(); c.globalCompositeOperation = 'multiply'; let fs = MUL(s0);
       if (SPH.on > 0.05 && t < UT.det + 0.15) { const P = W(SPH.x, SPH.y, SPH.z), hx = P[0], hy = P[1], rr = max(6, SPH.r * T()), gr = c.createRadialGradient(hx, hy, rr * 0.85, hx, hy, rr * 1.6); gr.addColorStop(0, MUL(s0 * (1 - 0.9 * cl(SPH.on)))); gr.addColorStop(1, fs); fs = gr; }
       c.fillStyle = fs; c.fillRect(-20, -20, Wd + 40, Hh + 40); c.restore(); }
-    function drawGround(c, Q0) { const J = UL; if (!J) return; if (!gpu()) { wsGround(c); return; } /* v496 WS */ const t = J.t, Tz = T(), Q = Q0 || H.fgOpen(c), X0 = sx(J.cx), Y0 = sy(J.cy), lq = low() ? 0.5 : 1;
+    function drawGround(c, Q0) { const J = UL; if (!J || J.hd) return; if (!gpu()) { wsGround(c); return; } /* v496 WS */ const t = J.t, Tz = T(), Q = Q0 || H.fgOpen(c), X0 = sx(J.cx), Y0 = sy(J.cy), lq = low() ? 0.5 : 1;
       // I-II: the Aquarius seal flowing beneath; II-VI: the flood (creeping in from the walls, then receding to them), its caustics
       const sg = sstep(0.2, 1.0, t) * (1 - sstep(UT.p3, UT.p4, t) * 0.6) * (1 - sstep(UT.p6, UT.home, t)); if (sg > 0.01) { FXP.sigil(Q, X0, Y0, Tz * 4.6, sstep(0.2, 1.6, t), t * 0.25, 1.2 * sg); Q.glow(X0, Y0, Tz * 5, COL.sap, 0.3 * sg, FSY); }
       const dry = t < UT.p6 ? 1 - sstep(2.8, 4.9, t) : sstep(12.3, 13.9, t), dep = t < UT.p6 ? sstep(2.8, 5.2, t) : 1 - sstep(UT.p6 + 0.3, 13.6, t), fa = 1 - sstep(13.6, 14.3, t);
@@ -208,7 +209,7 @@ const JORM_ULT = (() => {
         const ris = sstep(2.6, 4.6, t) * (1 - sstep(UT.p6 + 0.2, 13.4, t)); if (ris > 0.01) FXP.wall(Q, X0, Y0, Tz * CFG.RA, Tz * 3.2, ris, 0.8 * J.dir, 0.3 + 0.3 * sstep(UT.p4, UT.p5, t), 3, 0.5); }
       wsGround(c, Q);   // v496 WS: the water's floor layers, then the sphere and its far currents (under the serpent)
       if (!Q0) H.fgClose(c); }
-    function drawFx(c, Q0, P0) { const J = UL; if (!J) return; const t = J.t, a = J.a, Tz = T(), r = H.anchors(a), lq = low() ? 0.5 : 1, G = GLJ();
+    function drawFx(c, Q0, P0) { const J = UL; if (!J || J.hd) return; const t = J.t, a = J.a, Tz = T(), r = H.anchors(a), lq = low() ? 0.5 : 1, G = GLJ();
       if (!gpu()) { wsGround(c); wsFront(c); return; } /* v496 WS: without the painter 20g8 never calls drawGround, so the water's plain-2D layers all come here */ const Q = Q0 || H.fgOpen(c), Wd = X.W ? X.W() : c.canvas.width, Hh = X.H ? X.H() : c.canvas.height, X0 = sx(J.cx), Y0 = sy(J.cy);
       // the underwater light over the field (one screen layer): its surface line climbing then sinking, shafts, bubbles, distant shapes
       void Wd; void Hh;   // (v496 JA: the underwater light and the walls moved to the floor pass, under the sphere)

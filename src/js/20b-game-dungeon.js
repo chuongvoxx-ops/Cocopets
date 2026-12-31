@@ -341,6 +341,7 @@ GAMES.dungeon = {
     const critC = TW === 'crit' ? 0.26 : 0.08, critM = TW === 'crit' ? 2.6 : 2;
     // what the pet in play gets from its accessories (crits, defence, speed, haste, coins, experience, treasure find)
     const accK = k => (ST && ST.acc && ST.acc[k]) || 0;
+    const FOOD = typeof PT_FOOD !== 'undefined' ? PT_FOOD : null;   /* v720: the meal eaten in Pocket Town (25d2) */
     const living = () => mons.filter(m => !m.dead);
     function nearestMon(x, y, maxD, skip, needLos) {
       let best = null, bd = maxD || 99;
@@ -360,6 +361,7 @@ GAMES.dungeon = {
       let crit = false;
       if (!flat) {
         if (!o.dot && !o.noCrit && Math.random() < critC + accK('crit')) { crit = true; dmg *= critM + accK('critd'); }
+        if (FOOD && !o.dot && (!o.src || o.src === 'normal')) dmg *= FOOD.k('atk');
         if (g.stopT > 0) dmg *= 2;
         if (g.collapse && !(o && o.react)) g.collapse.d += dmg;
         if (g.buff.fury > 0) dmg *= 1.5;
@@ -407,7 +409,7 @@ GAMES.dungeon = {
       if (!o.noText && (!o.dot || dmg >= 4)) {
         const big = o.src === 'ult' || dmg > ST.atk * 4;
         dmgText(m, dmg, crit ? '#FFE37A' : big ? '#FFB066' : o.dot ? (o.dotC || '#B6F09C') : '#FFFFFF', crit ? 21 : big ? 19 : o.dot ? 12 : 15, crit, !!o.dot);
-        const rq = o.rz && typeof RAZIEL_FX !== 'undefined' && RAZIEL_FX && RAZIEL_FX.on(); /* v670: Raziel's blows show themselves (31t4) */ if (!o.dot && !rq) sparks(m.x, m.y - (m.z || 0), E.color, crit ? 10 : 5, crit ? 8 : 5);
+        const rq = o.rz && typeof RAZIEL_FX !== 'undefined' && RAZIEL_FX && RAZIEL_FX.on() || o.bl && typeof BELIAL_FX !== 'undefined' && BELIAL_FX && BELIAL_FX.on() /* v720: Belial's too (31za4) */; /* v670: Raziel's blows show themselves (31t4) */ if (!o.dot && !rq) sparks(m.x, m.y - (m.z || 0), E.color, crit ? 10 : 5, crit ? 8 : 5);
         if (crit) { if (!rq) ring(m.x, m.y, 0.1, 0.9, 0.2, '#FFE37A', 0.12); if (o.src && o.src !== 'normal' && !o.asst) hitstop(0.03); }
       }
       if (!o.dot && !o.wsec) {
@@ -559,6 +561,7 @@ GAMES.dungeon = {
     function heal(n, quiet) {
       if (me.dead || n <= 0) return;
       if (RULES && RULES.blocks('noheal')) { if (!quiet) text(me.x, me.y - 0.9 * SIZE - 0.2, 'Cursed', '#E07BF0', 12); return; }
+      if (FOOD) n *= FOOD.k('heal');
       const before = me.hp; me.hp = Math.min(ST.hp, me.hp + n);
       if (!quiet && me.hp - before >= 1) text(me.x, me.y - 0.9 * SIZE - 0.2, '+' + Math.round(me.hp - before), '#8FE0A6', 15);
     }
@@ -617,6 +620,7 @@ GAMES.dungeon = {
       { const fk = F.rift && F.rift.foeK; if (fk && fk.dmg !== 1 && (src && typeof src === 'object' && src.maxhp != null ? src : wornBy)) d *= fk.dmg; }   /* v430 BD: a rift's foe blows (riftDef's F.rift.foeK.dmg), once a hit: a monster's or boss's own (src), or one it set going (its turn, timers, shots, zones: wornBy, as Winds of Oblivion's below); traps and terrain name none */
       { const wm = src && typeof src === 'object' && src.maxhp != null ? src : wornBy; if (wm && wm.wornUntil > g.t) d *= 0.75; }   /* (Winds of Oblivion, 20k3k: a Windworn monster hits 25% softer, bosses too) */
       d *= 1 - Math.min(0.6, accK('def')); d *= 1 - jobK('dr');   /* v692 */
+      if (FOOD) { const foe = !(o && o.trap) && ((src && typeof src === 'object' && src.maxhp != null) || wornBy); d *= FOOD.hurtK(foe) * FOOD.trapK(!foe && !(o && o.dot)); }
       if (RULES) d *= 1 - RULES.defK();
       if (AN) { d *= AN.inK(src); AN.onHurt(d, o && o.dot); }
       if (god) { ring(me.x, me.y, 0.5, 1, 0.15, '#FFE37A', 0.08); return false; }
@@ -1999,6 +2003,7 @@ GAMES.dungeon = {
       g.ts = (g.slowT > 0 ? 0.3 : 1) * (g.filmTs || 1) /* v675 HD: while Final Judgement's film runs the whole fight is slowed alike (20ge says it anew every frame) */; g.filmTs = 0; if (g.slowT > 0) g.slowT -= dtReal;
       const dt = dtReal * g.ts; curDt = dt;
       if (!g.won && !me.dead) g.elapsed += dt;
+      if (FOOD && !g.won && !g.over && arc.state === 'play') FOOD.tick(dtReal, { me, g, mons, party, cur }); if (TG && arc.state === 'play') TG.tick(dtReal);   /* v720: the small light at the shoulder (25e3) */
       if (g.intro > 0) g.intro -= dt; if (g.introK > 0) g.introK -= dt;
       if (FD && !FD.S.started && g.intro <= 0.5) FD.start();
       if (g.bossWake === 1 && M.bossAt) { const bm = makeBoss(); bm.x = M.bossAt.x; bm.y = M.bossAt.y; bm.act = 'sleep'; bm.landed = true; mons.push(bm); g.boss = bm; g.bossWake = 2; }
@@ -2050,7 +2055,7 @@ GAMES.dungeon = {
       if (HLOCK()) mx = my = 0;   /* v682 HERO: a move carries her */
       mxIn = mx; myIn = my;
       const tile = tileAt(Math.floor(me.x), Math.floor(me.y));
-      const spd = 4.3 * (1 + jobK('spd')) * (1 + accK('spd')) * (RULES ? RULES.spdK() : 1) * (g.phoenixT > 0 ? 1.35 : 1) * (g.buff.haste > 0 ? 1.3 : 1) * (me.chill > 0 && zephK('mv') === 1 ? 0.6 : 1) * (tile === T_MUD && zephK('mv') === 1 ? 0.62 : 1) * (g.pw.giant ? 0.92 : 1) * zephK('mv') * mvModK();   /* (mvModK: keyed session modifiers, Dark's Susano O, 20k5w: x1.35 once, removed once) */
+      const spd = 4.3 * (1 + jobK('spd')) * (1 + accK('spd')) * (RULES ? RULES.spdK() : 1) * (g.phoenixT > 0 ? 1.35 : 1) * (g.buff.haste > 0 ? 1.3 : 1) * (me.chill > 0 && zephK('mv') === 1 ? 0.6 : 1) * (tile === T_MUD && zephK('mv') === 1 ? 0.62 : 1) * (g.pw.giant ? 0.92 : 1) * zephK('mv') * mvModK() * (FOOD ? FOOD.spdK() : 1);   /* (mvModK: keyed session modifiers, Dark's Susano O, 20k5w: x1.35 once, removed once) */
       /* (Zephyr's Windguard: a hit it blocked cannot knock the pet back; any push laid on just after the block is dropped) */
       if (me.push && g.zephyr && g.zephyr.guardT > 0 && me.push !== g.zephyr.prePush) me.push = null;
       if (me.ride) { me.vx = me.vy = 0; }   /* v488 WC: riding a zip line or a launcher (Rift 12's islands, 20zzk3d): the ride moves the pet (the rift's update, before this) */
@@ -2065,7 +2070,7 @@ GAMES.dungeon = {
         if (!P.hero && Math.random() < 0.8) part({ kind: 'afterP', x: me.x, y: me.y, vx: 0, vy: 0, life: 0.22, max: 0.22, size: 1, color: EL(AB.el).color, face: me.face, rot: D.t / D.dur * 6.283 * (D.vx >= 0 ? 1 : -1) });
         if (D.t >= D.dur) { me.dodge = null; me.inv = Math.max(me.inv, 0.08); }
       } else if (me.push) {
-        const P = me.push; P.t -= dt; moveEnt(me, P.vx * dt, P.vy * dt, 0); if (P.t <= 0) me.push = null; if (me.ank) me.ank = null;   /* v604 AK: a knock-back ends the shooting star */
+        const P = me.push, kp = FOOD ? FOOD.k('push') : 1; P.t -= dt; moveEnt(me, P.vx * dt * kp, P.vy * dt * kp, 0); if (P.t <= 0) me.push = null; if (me.ank) me.ank = null;   /* v604 AK: a knock-back ends the shooting star */
       } else if (me.ank) {
         /* v604 AK: the Anklets' shooting star (20b5b) moves the real pet along its preflighted path (WEAP.update, earlier in this tick); the
            stick waits until it lands (well inside one normal's interval) and steers again at once. No invulnerability */
@@ -3801,7 +3806,7 @@ GAMES.dungeon = {
       if (DQ && self.AUR_TRAPS && F.rift) AUR_TRAPS.lay(c, DQ);   /* v539 AT: the Last Shelter's traps' light in the air into this pass */
       dqEnd(c);
       if (PF) PF('dragons');
-      { const fall = parts.some(p => p.kind === 'rockfall' || p.kind === 'iciclefall' || (p.kind === 'spike' && p.e8 && p.e8 !== 'fire' && p.e8 !== 'water')); if (fall) dqBegin(c); drawParts(c, false); if (fall) dqEnd(c); } if (kAir < 1) DIM.off(c); if (PF) PF('parts');   // (v358: falling rocks and icicles stream on the GPU)
+      { const fall = parts.some(p => p.kind === 'rockfall' || p.kind === 'iciclefall' || (p.kind === 'spike' && p.e8 && p.e8 !== 'fire' && p.e8 !== 'water')); if (fall) dqBegin(c); drawParts(c, false); if (fall) dqEnd(c); } if (kAir < 1) DIM.off(c); if (PF) PF('parts'); if (TG && !(RIFT && RIFT.hideHud && RIFT.hideHud())) TG.draw(c, (1 - UV) * (1 - NIGHT) * (1 - SOLO));   /* v720: Tilly's light: over the bodies, under every warning, number and button */   // (v358: falling rocks and icicles stream on the GPU)
       { const k = (UV > 0 ? 1 - 0.9 * UV : 1) * (1 - 0.95 * NIGHT); if (k < 1) DIM.on(c, k); drawAmbient(c); if (k < 1) DIM.off(c); } if (PF) PF('ambient');
       { const k = (UV > 0 && SAFE ? 1 - 0.75 * UV : 1) * (1 - SOLO); if (k < 1) DIM.on(c, k); if (k > 0.01) { drawLasers(c); drawZones(c, true); } if (k < 1) DIM.off(c); } if (PF) PF('zones');   /* v667 OV */
       if (me.lvFx > 0 && SOLO < 0.5) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = me.lvFx / 1.6; const X = sx(me.x), Y = sy(me.y); c.translate(X, Y + TS * 0.2); c.rotate(-Math.PI / 2); blitSized(c, pillarBeamSprite('#FFE37A'), -TS * 0.3, -TS * 0.6 * SIZE, TS * 5.6, TS * 1.2 * SIZE); blitSized(c, pillarBeamSprite('#FFFFFF'), -TS * 0.2, -TS * 0.18 * SIZE, TS * 4.2, TS * 0.36 * SIZE); c.restore(); }   /* (v388 E: the level-up column melts into the floor and dissolves upward, no cut top) */
@@ -3822,6 +3827,8 @@ GAMES.dungeon = {
       { const k = (1 - VEIL.over(LY)) * (1 - NIGHT) /* v686 */; if (k < 1) DIM.on(c, k); if (RIFT && k > 0.02) RIFT.drawOver(c); if (k < 1) DIM.off(c); }   /* v665 LY: (what hangs over the land hangs behind an Anima's heavens too: the pet cannot be hurt under them) */
       drawBanners(c); if (PF) PF('banners');
     }
+    /* v720: the small light that flies beside whoever leads (25e3): it reads the fight and changes nothing in it */
+    const TG = typeof PT_GUIDE !== 'undefined' && PT_GUIDE ? PT_GUIDE.bind({ me, g, F, mons, zones, pots, party, sx, sy, Tz, los, limitReady, W: () => api.W, H: () => api.H, SIZE: () => SIZE, ST: () => ST, RIFT: () => RIFT, busy: () => !!(RIFT && RIFT.self && RIFT.self.cine) || !!(AN && AN.S && AN.S.circle) || !!(HEROD && HEROD.staged), land: () => (F.rift && !F.rift.gate ? riftStagePos(RIFT_BY_ID[F.rift.id], F.rift.stage).sec : 1), trial: () => !!(RIFT && RIFT.self && RIFT.self.S && RIFT.self.S.trial), host: () => document.getElementById('arcCanvas') }) : null;
     prewarm();
 
     const toWorld = (x, y) => { if (g.roll.a) { const cx = api.W / 2, cy = api.H / 2, ca = Math.cos(g.roll.a), sa = Math.sin(g.roll.a), dx = x - cx, dy = y - cy; x = cx + dx * ca - dy * sa; y = cy + dx * sa + dy * ca; }   /* (v571 R13: through the camera's roll) */

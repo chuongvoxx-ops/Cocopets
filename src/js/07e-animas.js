@@ -53,10 +53,12 @@ function animaWarm(id, k) {
   if (id === 'virgo' && (!k || canAscend(id)) && typeof GABRIEL_HD !== 'undefined' && GABRIEL_HD) GABRIEL_HD.keep(() => ascending || animaShown('virgo'));   // v666 HD: and for Gabriel (31u2)
   if (id === 'cancer' && (!k || canAscend(id)) && typeof ABADDON_HD !== 'undefined' && ABADDON_HD) ABADDON_HD.keep(() => ascending || animaShown('cancer'));   // v669 HD: and for Abaddon (31v2)
   if (id === 'scorpio' && (!k || canAscend(id)) && typeof ASMODEUS_HD !== 'undefined' && ASMODEUS_HD) ASMODEUS_HD.keep(() => ascending || animaShown('scorpio'));   // v671 HD: and for Asmodeus (31w2)
+  if (id === 'aquarius' && (!k || canAscend(id)) && typeof JORM_HD !== 'undefined' && JORM_HD) JORM_HD.keep(() => ascending || animaShown('aquarius'));   // v720 HD: and for Jormungandr (31z2)
   if (id === 'ophiuchus' && (!k || canAscend(id)) && typeof BAHAMUT_HD !== 'undefined' && BAHAMUT_HD) BAHAMUT_HD.keep(() => ascending || animaShown('ophiuchus'));   // v675 HD: and for Bahamut (31x2)
+  if (id === 'taurus' && (!k || canAscend(id)) && typeof BELIAL_HD !== 'undefined' && BELIAL_HD) BELIAL_HD.keep(() => ascending || animaShown('taurus'));   // v720 HD: and for Belial (31za2)
 }
 function renderAnimas() {
-  if (sheetKind === 'team' && st && heroOn()) { if (pmTab === 'anima') renderTeam(); updateAnimaBtn(); return; }   /* v710 */
+  if (sheetKind === 'team' && st && heroOn()) { if (pmTab === 'anima') renderTeam(); return; }   /* v710; v720 PT: (updateAnimaBtn went with the old top row, v717; its calls threw) */
   if (sheetKind !== 'animas' || !st) return;
   const id = animaSel, A = ANIMAS[id], k = animaK(id), eq = st.animas.eq, opp = A.opp ? ANIMAS[A.opp] : null, R = A.opp ? resonanceOf(id, A.opp) : null, hid = A.secret && !k;
   st.animas.seen[id] = true;
@@ -102,7 +104,7 @@ function renderAnimas() {
     ${res}
     <div class="an-grid">${tiles}</div>
     <p class="note">The Anima is bound to your whole party, not one pet. In the Tower the summon gauge fills when your pets take hits, and fills at once in critical condition. It can be called once per floor, and once per Super Fiend fight. When it glows, tap the sigil to summon. Once per floor. Each Anima arrives in its own way and fights at your side for ${ANIMA_DUR[1]} seconds with its own theme, using its powers freely with no cooldowns, then leaves with its Astral Awakening.</p><!-- v435 AN -->`;
-  updateAnimaBtn();
+
 }
 /* the second Anima, if the pet is old enough to call two */
 const partyStage = () => Math.min(...partyPets().map(q => q.stage || 1));

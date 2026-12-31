@@ -35,17 +35,20 @@ const newPlots = () => Array.from({ length: 6 }, () => ({ crop: null, g: 0, wate
    dish cooking at the kitchen, the town upgrades bought, the scenic rewards found, the seeds bought at the shed ---- */
 const HUB_UPS = ['greenhouse', 'dojo', 'shrine', 'porch', 'workshop'];
 const hubSpawn = () => { try { return HUB.spawn; } catch (e) { return { x: 1300, y: 1120 }; } };
-function newHub() { const sp = hubSpawn(); return { x: sp.x, y: sp.y, lv: 0, plots: newPlots(), cook: null, up: {}, found: {}, seeds: {}, pearlDay: '' }; }
+const hubIs = () => { try { return HUB; } catch (e) { return { pt: typeof window === 'undefined' || window.__PT !== 0 ? 1 : 0, W: 6160, H: 5410 }; } };   /* v720 PT */
+function newHub() { const sp = hubSpawn(); return { pt: hubIs().pt ? 1 : 0 /* v720 PT: which town x and y belong to */, x: sp.x, y: sp.y, lv: 0, plots: newPlots(), cook: null, up: {}, found: {}, seeds: {}, pearlDay: '' }; }
 /* a saved st.hub, or none (an old save): then the town plots start as a copy of the farm room's crops so nothing is lost
    (rooms: an older save's o.house.rooms as saved) */
 function cleanHub(o, rooms) {
-  const h = newHub(), W = 2600, H = 2000;
+  const h = newHub(), W = hubIs().W, H = hubIs().H;   /* v720 PT: (the size of the town there is) */
   if (!o || typeof o !== 'object') {
     const farm = (rooms || []).find(r => r.plots && r.plots.some(p => p.crop));
     if (farm) farm.plots.forEach((q, i) => { if (q.crop && i < 6) h.plots[i] = { crop: q.crop, g: q.g, water: q.water }; });
     return h;
   }
-  h.x = numOr(o.x, h.x, 0, W); h.y = numOr(o.y, h.y, 0, H); h.lv = Math.floor(numOr(o.lv, 0, 0, 2));
+  if ((o.pt ? 1 : 0) === h.pt) { h.x = numOr(o.x, h.x, 0, W); h.y = numOr(o.y, h.y, 0, H); }   /* v720 PT: a place saved in the other town: the plaza */
+  h.lv = Math.floor(numOr(o.lv, 0, 0, 2));
+  if (Array.isArray(o.tram)) h.tram = o.tram.filter((q, i, a) => Number.isInteger(q) && q > 0 && q < 37 && a.indexOf(q) === i).slice(0, 12);   /* v720 PT: the tram's stops found on foot */
   if (Array.isArray(o.plots)) o.plots.slice(0, 6).forEach((q, i) => { if (q && CROPS[q.crop]) h.plots[i] = { crop: q.crop, g: numOr(q.g, 0, 0, 1e4), water: !!q.water }; });
   if (o.cook && typeof o.cook === 'object' && typeof RECIPES !== 'undefined' && RECIPES[o.cook.recipe]) h.cook = { recipe: o.cook.recipe, at: Math.floor(numOr(o.cook.at, 0, 0, 1e14)) };
   if (o.up && typeof o.up === 'object') HUB_UPS.forEach(k => { if (o.up[k]) h.up[k] = 1; });
@@ -105,6 +108,7 @@ function newState(name, genome) {
     arms: [], armV: ARM_V, armGiven: 0,   // v596 AW: a new save has the Armour slot from the start (ARM_V 2)   // v591 AR: the armour test's pieces, whether the Ring slot is Armour, whether the samples were given (03b2)   // v480 SY: forge scrap (21e-armoury), Blank / Mega Blank Cards and the kept ability cards of released pets (21f-science)
     hub: newHub(),
   });
+  if (typeof PT_SAVE !== 'undefined') s.pt = PT_SAVE.fresh();   // v720: Pocket Town's own branch (25d0)
   if (typeof AF !== 'undefined') s.af = AF.save.fresh();   // v630 AF-stage: the Ancient Forest's own branch (30b AF.save, 30k3); a build without the forest has no such key
   return s;
 }
@@ -304,6 +308,7 @@ function sanitize(o) {
      from before the forest has none and gets a fresh one (nothing else in it changes). A build without the forest (the Claude
      artifact leaves 30*.js out) cannot clean a branch it is given (a save moved over by its code): it keeps it, as one string
      (whatever shapes the modules save, a string is safe in the account's document store), and the forest reads it back */
+  delete s.pt; if (typeof PT_SAVE !== 'undefined') s.pt = PT_SAVE.clean(o.pt);   // v720: Pocket Town (25d0): a save from before it gets a fresh one
   delete s.af;   // (added last: a save from before the forest loads as exactly the bytes it always did, with this one key after them)
   if (typeof AF !== 'undefined') { let a = o.af; if (typeof a === 'string') { try { a = JSON.parse(a); } catch (e) { a = null; } } s.af = AF.save.clean(a); }
   else if (o.af && (typeof o.af === 'object' || typeof o.af === 'string')) { try { const j = typeof o.af === 'string' ? o.af : JSON.stringify(o.af); if (j.length <= 65536 && j[0] === '{') s.af = j; } catch (e) {} }
