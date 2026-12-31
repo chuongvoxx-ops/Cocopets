@@ -11,7 +11,7 @@ var MOONHEART_SKIN = (() => {
 /* what lies under the sea's face is not seen while she rises and sinks; -> the wet line just above it */
 float w_(S s,float on){if(on>.5&&s.w.z<.02)discard;return on>.5?sm(1.1,.0,s.w.z):0.;}
 /* mother of pearl: a thin film's colours, kept to the sea's: aqua, moon white, pale gold, blue violet */
-vec3 film_(float k){k=fract(k)*4.;vec3 a=vec3(.04,.80,.52),b=vec3(.62,.86,.80),c=vec3(1.,.66,.16),d=vec3(.42,.20,1.);return k<1.?mix(a,b,sm(0.,1.,k)):k<2.?mix(b,c,sm(1.,2.,k)):k<3.?mix(c,d,sm(2.,3.,k)):mix(d,a,sm(3.,4.,k));}
+vec3 film_(float k){k=fract(k)*5.;vec3 a=vec3(.04,.80,.52),b=vec3(.62,.86,.80),c=vec3(1.,.70,.18),e=vec3(.03,.46,.62),d=vec3(.34,.22,1.);return k<1.?mix(a,b,sm(0.,1.,k)):k<2.?mix(b,c,sm(1.,2.,k)):k<3.?mix(c,e,sm(2.,3.,k)):k<4.?mix(e,d,sm(3.,4.,k)):mix(d,a,sm(4.,5.,k));} /* (from gold to violet by way of the deep sea: straight, it goes through rose) */
 /* a night in water: small stars at two depths that slide as one looks round them */
 float star_(vec2 g,vec3 v,float d){g+=v.xy*d;vec2 c=floor(g);float h=h21(c);vec2 o=(h22(c)-.5)*.6;return step(.72,h)*sm(.17,.02,length(fract(g)-.5-o))*(.4+.6*h);}
 /* light in moving water */
