@@ -25,3 +25,14 @@ Sky layer order: Gaia never shows through rock (v621 FX 3); the corona right aft
 | Boss 3 Ylth-Mora | 417* | moonboss3 6720-6759 |
 | The three guards | 418* | moonguard1..3 6760-6849, thirty each |
 `AF_ART` cap goes to `id < 6850`. Warnings: LEVI_WARN's soft red areas, no outline. Forbidden shapes: smooth round-ended pillars, pink fleshy tubes. Budgets, from the first version on: a boss at most 150k triangles in the fight (Rift 7's last boss had 321k and had to be made again), at most 140 MB a stage at DPR 3, 2 GPU waits a frame aimed, 4 at worst (`tests/_v651-stack.js`). Off switch per part, the old art behind it.
+
+## Props, traps, trials, gates, crossings (412*, 413*): what is where
+| File | What |
+|---|---|
+| 412a1 `MOONP_KIT` | materials 6490-6507 (rock with pits and dust, tooled basalt, moonstone, cut crystal, chased metal, marble, `INLAY`: five patterns of stones set flush, needles, petals, water, glass) and shapes: `crag` (rock with real craters), `monolith` (a dressed stone, its corners broken), `archWall`, `cusps`, `jali` (a pierced screen, three nets), `onion`, `lotus`, `cluster`, `sign` (eight signs of the first people), `gear`, `chain`; `castle` (412a2): `kiosk`, `niche`, `lampOf`, `panel`, `flower`, `bloomOf`. A mesh of 413 uses the same range: `moonmech` 6550-6589 is free |
+| 412a2, 412a3 | models: `MOONP_DEF` (15 props, 5 of loot, `grandring`: the one in the middle of a Gravity Orrery, found by the circle of rings round it), `MOONP_SMALL`, `MOONP_EDGE`, `MOONP_REM` |
+| 412a4 `MOON_PROPS_HD` | in the game, as 403a4: a picture a kind made once behind the loading screen; `lightOf(h)` gives a tall thing the land's light a little higher, so that its shadow ends in a picture of sane breadth |
+| 412b `MOON_TRAPS_HD` | floor machines, the room's laser (a crack of moonlight between two crescent stands), gravity geodes (`m.hdDraw`; its fall into a black point) |
+| 413s `MOON_MECH` | three gates in two sizes with a view behind them, the seal, the three trials (takes `MOON_PROPS.stage` over), the halls' standing pieces (`boulder`, `hallring`, `heartlamp`: ask `MOON_MECH.pic(c, name, v, x, y, T)`) |
+| 413t `MOON_CROSS_KIT`, 413u `MOON_CROSS` | the thirteen crossings: models, and what the game asks through STORM_ISLES_GL's XR registry; the old ones of 20zzk3j stay behind |
+Off: `__MOONPHD`, `__MOONTHD`, `__MOONMHD`, `__MOONRHD` = 0. Tests (through slot-side.sh): `_moonhd-props.js 0 4 7 8`, `_moonhd-trials.js 1 3 6`, `_moonhd-rides.js <0|4|7|8> [kind ...]`.
