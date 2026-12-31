@@ -569,7 +569,7 @@ var YUG_PROPS = (() => {
     for (const n of [...(typeof YUG_GROUND !== 'undefined' && YUG_GROUND && YUG_GROUND.on() ? [] : ['floor', 'bank', 'roof']), ...(typeof YUG_VOID !== 'undefined' && YUG_VOID && YUG_VOID.on() ? [] : ['cliff', 'bridge', 'bunder'])]) /* v719 HD: (391 paints the ground, 392 undersides and bridges: the old pictures are not made) */ for (const j of texJobs(n + ':' + L, PT)) jobs.push(j);
     const B = typeof BIOMES !== 'undefined' && BIOMES[F.biome]; if (B && B.props && !(HAS_W && window.YUG_PROPS_HD && YUG_PROPS_HD.on()) /* v719 HD: (393a4 has its own of all of them) */) for (const kd of new Set(B.props)) if (DEF[kd]) for (let v = 0; v < 2; v++) job(() => sprite(kd, v, PB, true, L));
     if (L === 'cool') job(() => sprite('yugvent', 0, PB, true, L));
-    const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n)) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L));
+    const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n) && !(typeof YUG_MECH !== 'undefined' && YUG_MECH && YUG_MECH.on()) /* v719 HD (394s) */) for (const [nm, v] of list) job(() => sprite(nm, v, PB, true, L));
     return jobs; }
 
   /* ======================= breaking them =======================
@@ -736,7 +736,7 @@ var YUG_PROPS = (() => {
       let L = null; try { L = LN_OF[X.F.biome] ? lights(X) : null; } catch (e) { L = null; } if (!L) return C ? Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); tickDoor(dt); }, door: C }) : a; LIVE = L; QL.length = 0; QO.length = 0; BOLTS.length = 0;
       return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); L.update(dt); tickDoor(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); L.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); L.drawOver(c); }, yugp: L, door: C }); };
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { b = warm(P); } catch (e) {}
-      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), DOOR_TH[P.F.biome] || 'yugwreck') || []; } catch (e) {}
+      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate && !(typeof YUG_MECH !== 'undefined' && YUG_MECH && YUG_MECH.on()) /* v719 HD (394s) */) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), DOOR_TH[P.F.biome] || 'yugwreck') || []; } catch (e) {}
       return a.concat(b, d); }; } catch (e) {} }
   hookRift();
 

@@ -102,5 +102,5 @@ var YUG_CROSS_KIT = (() => {
   function art(name, v) { const X = ctx(); if (X !== MC) { MC = X; MP = new Map(); } let m = MP.get(name); if (!m) MP.set(name, m = new Map()); let p = m.get(v); if (p) return p; const D = DEF[name]; if (!D) return null; const k = String(v), o = Object.assign({ stay: 1 }, D.o(k)), li = lightOf(); if (o.front) o.light = front(li); if (o.k) o.px = Math.round(A.res * o.k); p = A.bake('hd:yugr:' + li + ':' + name + ':' + k, D.src ? D.src(k) : q => D.f(q, k), o); m.set(v, p); return p; }
   const has = (name, v) => { const p = art(name, v); if (!p) return false; p.at = performance.now(); if (!p.fr.length) A.draw(null, p, 0, 0, 1, 0); return p.fr.length > 0; };
   const pic = (c, name, v, x, y, T, fr, al) => { const p = art(name, v); return !!p && A.draw(c, p, x, y, T, fr || 0, al); };
-  return { A, V, M, KC, SEC, C1, C2, LAMPS, LAMPC, KY, SL, WL, RL, EW, ER, BF, JF, JH, SKF, TEL, h, rgb, phi, sl, DEF, art, has, pic, lightOf, secN, ctx, studio(n) { STUDIO = n; }, forget() { MP = new Map(); MC = null; } };
+  return { A, V, M, E, mesh, box, lit, tor, paint: P0, n1: N1, n2: N2, F, std, side, air, K, KC, SEC, C1, C2, LAMPS, LAMPC, KY, SL, WL, RL, EW, ER, BF, JF, JH, SKF, TEL, h, rgb, phi, sl, DEF, art, has, pic, lightOf, secN, ctx, studio(n) { STUDIO = n; }, forget() { MP = new Map(); MC = null; } };
 })();
