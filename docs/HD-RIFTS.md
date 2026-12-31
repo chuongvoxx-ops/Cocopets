@@ -283,6 +283,25 @@ Learnt from Rift 4 on the phone (v653: plain walking fell to 45 frames, worst wi
 
 The three guards: MORAINE the Buried Tusk (stage 0), a woolly colossus the glacier never let go of: one flank and shoulder still locked in a block of clear ice, fur hung with icicles, four curved tusks of blue ice worn into ploughs, green light behind the frozen ribs; he ploughs furrows that throw up a wall of slabs, swings the tusks in a great arc, rears and stamps bergs up round the pet, and his ice breaks off block by block as he weakens. COLLIMAR the Dome Crab (stage 3), a giant hermit crab who lives in a broken observatory dome: slate and brass shell with a slit, a great telescope for an eye stalk and a gun, one claw a pair of brass dividers; he turns the dome, gathers aurora light in the lens and draws a burning line across the floor, throws star plates, shuts himself in and spins. ISENHART the Lantern Hart (stage 7), a white stag taller than a house, his coat blown snow, antlers of black ice branching like lightning and hung with the amber lanterns of all who were lost in the storm; he vanishes in the white and only the lanterns are seen, charges out of it, rakes up spears of ice with the antlers, lets a lantern fall that burns with cold fire. Original beasts of ours, frightening, noble, at home here.
 
+## The Yuggoth Engine (Rift 6, v719): the design that stays
+The wreck of a machine from beyond the sky that fell into Gaia and still runs. Land 1 (stages 0-2, `yugwreck`): the Torn Hull, earth and rock with torn violet steel in it. Land 2 (3-5, `yugcool`): the Coolant Vaults, teal frost on black steel. Land 3 (6-8, `yugheart`): the Engine Heart: dirt, rock and buried metal in MAROON (the user chose it over purple). No pink flesh tubes, no smooth round-ended pillars anywhere: pipes are ribbed steel, posts are square girders (the user).
+Materials: `yugprops` 5080-5139 (used to 5119). Lights by land: `Y.LIGHT[sec]`.
+
+| Part | Files | What |
+|---|---|---|
+| Ground, sky | 391*, 392* | floors, banks, voids, bridges, undersides |
+| Props, traps | 393a1-a4, 393b | every prop, breakable, trap and hazard |
+| Rides, doors, trials | 394r*, 394s | the crossings, exits, seal, the three trials |
+| War walker | 394w, 394x | one climbs in and drives it for 20 seconds: smash, ray, missiles; then it blows up and the pet somersaults out |
+| Monsters | 395a, 395b | eight monsters and their blows |
+| Bosses' kit | 396, 3960 | `YUG_BOSS`: bodies of parts with bones, `seg` (a limb keeps its true proportion: `len`), marks, reds; skins HULL, CHIT, SINEW, GUN, TOOTH, HIDE |
+| Bosses | 396a, 397a, 398a, 396p | Kh'aal, Ix-Vorra, Nyar'zhul over the old fights (rules untouched); 396p: cells, pylons and their orbs, capacitors as still pictures |
+| Guards | 399, 399a-d (`YUG_GUARDS`) | in the places of Arc, Coolant, Overload |
+
+The three guards: FERROMAW the Lodestone Ape (stage 0) throws scrap by magnetism; CRYOLLUX the Vault Newt (stage 3), clear as glass, bones and heart to be seen, swims under the deck and freezes it; SANGUIR the Pulsewing (stage 7), a steel-boned bat whose wing veins light on the engine's beat.
+Old art: `__YUGBHD = 0`, `__YUGGHD = 0`, or no WebGL2.
+Tests: `_yughd-boss.js <2|5|8>` (N = pictures; stage 8 needs 25 minutes in the software painter), `_yughd-guards-play.js <0|3|7>` (DO=wmsf), `_yug-walker.js`, `_yug-trials.js`, `_yughd-rides.js`, `_yughd-mons.js`.
+
 ## A land's room hazard as a picture of its own (`HAZ_HD`, 31b11; v654)
 1. Rules stay in 20b `hazardTick` (area, second of warning, blow). It calls `HAZ_HD.warn(kind, zone)` and `HAZ_HD.hit(rec)`; whoever has no picture for that `kind` in that land gets the engine's old one. A hazard kind of the `area` family (icicle, rocks, holy, hands), `laser` (a lane: q.x, q.y its beginning, q.ang, q.len, q.w) and the `geyser` family are asked already; other point families (gas, spikes) need the same two calls in 20b's last branch.
 2. In a file of your own that sorts after 31b11: `HAZ_HD.land('<rift>', '<land = ctx.land, the biome; or *>', { W, H, cells: { name: [x, y, w, h, (w, h) => (x, y, i, j) => [r, g, b, a]] }, kinds: { icicle: { L: seconds it stays after the blow, up: seconds anything stands, floor(D, q), back(D, q), front(D, q), snd } } })`. q.u 0..1 the warning, q.a seconds since the blow (-1 before), q.sd a seed; D.put / D.turn in tiles from the middle, y up is minus, D.add() light, D.lay() stuff, D.few(n) for loose pieces, D.calm(). Ready painters: `HAZ_HD.P` (soft, cloud, ringOf, burst, shardOf, splinters, dust, motes). Short examples: 343h (stuff thrown up), 373c (light that falls). The rift must be an `HD.rift`; no jobs, start or leave of yours: the sheet is painted behind the loading screen and let go by the kit.
