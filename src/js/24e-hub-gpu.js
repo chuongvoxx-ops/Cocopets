@@ -117,7 +117,7 @@ globalThis.HubGPU = (() => {   /* (a global property, not a const: files loaded 
   const warming = () => now() < warmUntil;
   const warmFns = [];
   function onWarm(fn) { if (typeof fn === 'function' && !warmFns.includes(fn)) warmFns.push(fn); }   // (a kit queues what the town needs first)
-  function warm(s) { warmUntil = Math.max(warmUntil, now() + (s || WARM_FOR) * 1000); stats.warms++; released = false; needCover(); if (!on()) return; const cam = (typeof hub !== "undefined" && hub) ? hub.cam : null; for (const fn of warmFns) { try { fn(cam); } catch (e) {} } }
+  function warm(s) { warmUntil = Math.max(warmUntil, now() + (s || WARM_FOR) * 1000); stats.warms++; released = false; if (typeof HUB !== 'undefined' && HUB.pt) return; /* v721 PT: the new town has its own cover (25a3) and none of the old one's figures */ needCover(); if (!on()) return; const cam = (typeof hub !== "undefined" && hub) ? hub.cam : null; for (const fn of warmFns) { try { fn(cam); } catch (e) {} } }
   /* the core calls this at the top of every drawn town frame */
   function frame(cam) { stats.frames++; lastFrame = now(); released = false;
     if (!jobs.size || !on()) return;

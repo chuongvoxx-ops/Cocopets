@@ -58,7 +58,7 @@ function animaWarm(id, k) {
   if (id === 'taurus' && (!k || canAscend(id)) && typeof BELIAL_HD !== 'undefined' && BELIAL_HD) BELIAL_HD.keep(() => ascending || animaShown('taurus'));   // v720 HD: and for Belial (31za2)
 }
 function renderAnimas() {
-  if (sheetKind === 'team' && st && heroOn()) { if (pmTab === 'anima') renderTeam(); updateAnimaBtn(); return; }   /* v710 */
+  if (sheetKind === 'team' && st && heroOn()) { if (pmTab === 'anima') renderTeam(); return; }   /* v710; v720 PT: (updateAnimaBtn went with the old top row, v717; its calls threw) */
   if (sheetKind !== 'animas' || !st) return;
   const id = animaSel, A = ANIMAS[id], k = animaK(id), eq = st.animas.eq, opp = A.opp ? ANIMAS[A.opp] : null, R = A.opp ? resonanceOf(id, A.opp) : null, hid = A.secret && !k;
   st.animas.seen[id] = true;
@@ -104,7 +104,7 @@ function renderAnimas() {
     ${res}
     <div class="an-grid">${tiles}</div>
     <p class="note">The Anima is bound to your whole party, not one pet. In the Tower the summon gauge fills when your pets take hits, and fills at once in critical condition. It can be called once per floor, and once per Super Fiend fight. When it glows, tap the sigil to summon. Once per floor. Each Anima arrives in its own way and fights at your side for ${ANIMA_DUR[1]} seconds with its own theme, using its powers freely with no cooldowns, then leaves with its Astral Awakening.</p><!-- v435 AN -->`;
-  updateAnimaBtn();
+
 }
 /* the second Anima, if the pet is old enough to call two */
 const partyStage = () => Math.min(...partyPets().map(q => q.stage || 1));

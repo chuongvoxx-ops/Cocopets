@@ -94,7 +94,7 @@ const AF_TRAILS = (() => {
       end(id, now, s) { const r = get(id); if (!r || r.endAt) return false; if (s >= 0) r.end = s; r.endAt = Math.max(now, 1); return true; },
       found(actorId, now) { let n = 0; for (const r of list()) if (r.a === actorId && !r.found) { r.found = Math.max(now, 1); n++; } return n; },
       /* when a trail is dropped: 150 s after it stopped; the pinned hunt's, not before its boss is found again */
-      expires(r, pin) { if (!r.endAt) return Infinity; if (pin && r.a === pin && !r.found) return Infinity; return r.endAt + C.KEEP; },
+      expires(r, pin) { if (!r.endAt) return Infinity; if (pin && r.a === pin && !r.found) return Infinity; return r.endAt + C.KEEP + (typeof PT_FOOD !== 'undefined' ? PT_FOOD.k('trail') : 0) /* v720: Glass Mint Tea */; },
       expire(now, pin) { const L = list(), gone = []; for (let i = L.length - 1; i >= 0; i--) if (this.expires(L[i], pin) <= now) { gone.push(L[i].id); L.splice(i, 1); } return gone; },
       /* the laid samples of one trail, oldest first, each with u = 0..1 (the pulse runs from old to new) */
       points(id, q) {
