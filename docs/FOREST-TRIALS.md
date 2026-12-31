@@ -70,3 +70,7 @@ They are engine bodies (`m.trial`), hit and hurt as every monster, drawn by 30f3
 - The opened chest stays open and empty. Its guards come when the pet is within 21 tiles and go at 32; one that fell stays down for the visit.
 - Quick look without a browser is worth having: a mesh drawn with a z-buffer in node takes seconds.
 - Tests: `node tests/_forest-riddles.js` (questions, facts, loot, pay); `tests/_forest-riddle-page.js` (the page at four sizes); `tests/_forest-relics-sheet.js` (studio); `tests/_forest-relics-play.js` (the real stage).
+- **Where the button stands (the user's change of job is above SWITCH since v723).** The forest's interact button is over JUMP now, round, in the engine's own glass (`SLEEK.btn`, slot `afi`); JUMP itself turns into TRAVERSE, so both can be there. `AF_HUD.place` keeps clear of every button and its word, the job's too; on a low screen it stands beside JUMP.
+- **A stage starts while the engine is still being made** (20b calls `AF.game.create` before `Tz`, `SK` exist): a module's `start()` must not ask X for the view. `tests/_forest-pop-lib.js` throws there as the game does (`E.early`).
+- **Meshes are carved ahead in slices** (`AF_RELIC.tick(2)`; generators to the bottom: `ribbon`, `sign`, `creep`, `lay`, `foot`, `hoard`): a longer piece without a `yield` is a stumble in play.
+- A picture of the page while the canvas is not drawn anew shows the film's lens piled up on itself (orange and turquoise): draw while photographing.
