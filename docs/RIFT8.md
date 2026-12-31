@@ -25,3 +25,14 @@ Sky layer order: Gaia never shows through rock (v621 FX 3); the corona right aft
 | Boss 3 Ylth-Mora | 417* | moonboss3 6720-6759 |
 | The three guards | 418* | moonguard1..3 6760-6849, thirty each |
 `AF_ART` cap goes to `id < 6850`. Warnings: LEVI_WARN's soft red areas, no outline. Forbidden shapes: smooth round-ended pillars, pink fleshy tubes. Budgets, from the first version on: a boss at most 150k triangles in the fight (Rift 7's last boss had 321k and had to be made again), at most 140 MB a stage at DPR 3, 2 GPU waits a frame aimed, 4 at worst (`tests/_v651-stack.js`). Off switch per part, the old art behind it.
+
+## The brood (414a, 414b; materials 6590-6601)
+`414a-moon-mons-models.js` (`MOON_MONS_GL`): ten bodies, posed by (action, how far into it): calf, wisp, wraith, tide, moth, sentry, shade, herald, bun, seal. One moon in five matters: dust, cratered shell whose bowls hold liquid silver, moonstone, black melt, and in the castle marble inlaid with lapis, jade, carnelian.
+Coats by land: 0 pale shell on dark ash; 1 pearl shell, slate hide, aquamarine, brass; 2 the night side (indigo shell, bronze hide, gold in the craters) so that they stand out on marble. Leaders: black melt, embers, a crest.
+`414b-moon-mons-play.js` (`MOON_MONS`): the play: actions read from the rules' clocks, warnings (LEVI_WARN), tide pools, what a blow leaves, the fallen. It hangs on `MOON8.use('mons', ...)` with `early: 1` (its pictures before the land's), cap 14 MB (7 with fewer effects). `window.__MM8_OFF = 1`: the old brood.
+- `MOON_MONS.put(c, id, act, u, dir, x, y, T, r, alpha, lead)` draws one body for whoever needs it; `.fx(name, x, y, z, s, turn)` one of its effects (slam, erupt, crater, flare, stoneb, marbleb, splash, snuff ...).
+- It paints EVERY `warn` area of the rift without a painter of its own and every enemy `stall`: whoever has a painter sets `z.drawn` to a function.
+- The seal crystal (Tide Run) is drawn here unless `MOON_MECH.seal` is set. The gravity geodes are 412's; while the brood is on, 20zi5's burst of light at their implosion sleeps.
+- What lies on the floor is painted from right above (the rules' areas are true circles on the screen) and may be turned.
+- The rings, sparks and clouds the old AIs ask for are held back (`hush`); their shakes, blows and MOON.onLand stay.
+Test: `tests/_moonhd-mons.js 0 4 6 7 2 7c`.
