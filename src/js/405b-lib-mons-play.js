@@ -25,7 +25,7 @@ const LIB_MONS = (() => {
   /* how much higher than its old sprite a model stands, in body radii (its bar and crown go above its head): one of the pack, a leader, low */
   const UP = { worm: [0.55, 0.95, 0], stalk: [0.45, 0.70, 0], folio: [0.75, 1.10, 0], page: [0.80, 0.9, 0], seraph: [1.75, 1.95, 1.0], guard: [1.75, 1.95, 1.0], ophan: [1.35, 1.55, 0.5] }, LOW = { daze: 1 };
   const TELL = { brace: 1, dash: 1, flat: 1, gape: 1, spit: 1, fold: 1, cast: 1, aim: 1, lunge: 1, flare: 1 }, NEXT = { brace: 'dash', flat: 'dash', fold: 'dash', gape: 'spit', aim: 'lunge' }, LOOPS = { walk: 1, idle: 1, daze: 1, shut: 1 };
-  const PIX = new Map(), CAP = 14e6, BLANK = { cv: null, half: 1 }, BADT = {}, DEAD = [], FXL = [], SHOTS = [], LITS = []; let CX = null, COAT = 0, TICK = 0, BYTES = 0, FXB = 0, T1 = 0, LIST = [], WAS = [], WARM = 0, FIN = -1, MISS = 0;
+  const PIX = new Map(), CAP = 16e6, BLANK = { cv: null, half: 1 }, BADT = {}, DEAD = [], FXL = [], SHOTS = [], LITS = []; let CX = null, COAT = 0, TICK = 0, BYTES = 0, FXB = 0, T1 = 0, LIST = [], WAS = [], WARM = 0, FIN = -1, MISS = 0;
   const cap = () => CAP * (few() ? 0.5 : 1) ;
   const few = () => HD.low(), still = () => typeof reduceMotion !== 'undefined' && !!reduceMotion, on = () => !!CX && HD.on('library') && W1.__LM_OFF !== 1;
   const glow = col => (typeof glowSprite === 'function' ? glowSprite(col) : null), leadOf = m => (m.calLeader || m.elite ? 1 : 0), pale = () => COAT > 0;
@@ -34,7 +34,7 @@ const LIB_MONS = (() => {
   let LMP = null, LMN = ''; function lamp() { const b = CX ? CX.light : 'libcat'; if (LMP && LMN === b) return LMP; const L = AF_ART.LIGHTS[b] || AF_ART.LIGHTS.lower, m = (v, k) => v.map(x => x * k), w = false; LMN = b; return (LMP = { l: L.l, key: m(L.key, w ? 0.98 : 1.12), sky: m(L.sky, w ? 0.92 : 1.2), gnd: m(L.gnd, w ? 0.85 : 1.1), rim: L.rim.map(x => 0.40 + 0.85 * x), shade: L.shade, ink: b === 'libheav' ? [0.085, 0.022, 0.060] : b === 'libbind' ? [0.022, 0.028, 0.070] : [0.030, 0.012, 0.030] /* (thin and dark: in a crowd each one stands apart) */ }); }
 
   /* ---- the pictures ---- */
-  const SHARP = { worm: 0.86, stalk: 0.88, folio: 0.84, page: 0.86, seraph: 0.78, guard: 0.76, ophan: 0.76 };
+  const SHARP = { worm: 0.98, stalk: 0.98, folio: 0.94, page: 0.96, seraph: 0.90, guard: 0.88, ophan: 0.86 };
   const facing = (id, nd, dir) => (nd === 1 ? 0 : nd === 2 ? (dir > 2 && dir < 7 ? 3 : 1) : nd === 4 ? dir | 1 : dir);
   /* (four facings: a body that looks straight up, down or aside takes the slanted one on the side it last leaned to) */
   const slant = (nd, dir, head) => (nd !== 4 || dir & 1 ? dir : dir === 0 ? (sin(head) < 0 ? 7 : 1) : dir === 4 ? (sin(head) < 0 ? 5 : 3) : dir === 2 ? (cos(head) < 0 ? 3 : 1) : cos(head) < 0 ? 5 : 7);
@@ -48,7 +48,7 @@ const LIB_MONS = (() => {
   /* ======================= what a blow leaves ======================= */
   const T3 = AF_SPECIES_GL.TOOLS, { mk, limb, sheet, inF, rx, ry, rz, mm, fr, lerp, ss, nrm } = T3, hh = G.hh, { horn, nib, eye, ringT, drop: tear } = G;
   /* steps, ways round, seconds, how sharp, 1: seen from above (it lies on the floor) */
-  const FXN = { dart: [1, 16, 1, 1], ember: [2, 1, 0.16, 1], star: [2, 1, 0.2, 0.8], dust: [4, 1, 0.45, 0.6], leafs: [5, 1, 0.75, 0.7], leafb: [5, 1, 0.95, 0.6], splash: [5, 1, 0.55, 0.7], inkb: [6, 1, 0.70, 0.6], down: [5, 1, 1.0, 0.65], plates: [5, 1, 0.80, 0.6], gold: [5, 1, 0.80, 0.6], flare: [4, 1, 0.40, 0.5], holy: [6, 1, 0.55, 0.62], glint: [3, 1, 0.45, 0.9], puff: [3, 1, 0.26, 0.6],
+  const FXN = { dart: [1, 16, 1, 1], ember: [2, 1, 0.16, 1], star: [2, 1, 0.2, 0.8], dust: [4, 1, 0.45, 0.75], leafs: [5, 1, 0.75, 1], leafb: [5, 1, 0.95, 1.1], splash: [5, 1, 0.55, 1], inkb: [6, 1, 0.70, 0.95], down: [5, 1, 1.0, 1], plates: [5, 1, 0.80, 1], gold: [5, 1, 0.80, 1], flare: [4, 1, 0.40, 0.5], holy: [6, 1, 0.55, 0.85], glint: [3, 1, 0.45, 0.9], puff: [3, 1, 0.26, 0.8],
     poolr: [3, 1, 1, 0.42, 1], pooli: [3, 1, 1, 0.42, 1], poolg: [3, 1, 1, 0.55, 1], burnt: [1, 1, 2.4, 0.5, 1] };
   const mist = (B, k2, al) => ({ g: B.done(), blend: true, f: [al, COAT, k2, 0], noInk: true }), solid = (B, gl, k2, ld) => ({ g: B.done(), f: [gl || 0, COAT, k2 || 0, ld || 0] }), flat = (B, al, k2) => ({ g: B.done(), blend: true, two: true, f: [al, COAT, k2 || 0, 0], noInk: true, noShadow: true });
   /* a cloud: lumps on a disc that opens and thins */
@@ -208,7 +208,7 @@ const LIB_MONS = (() => {
     for (const m of all) if (TY[m.type] && !m.dead) seen.add(TY[m.type] + (leadOf(m) ? 'L' : '')); for (const id of CALLED[ctx.stage] || []) seen.add(id);
     /* in the order a first fight needs them; the leaders' last; what does not fit under the cap is painted when it is first asked for */
     const RND = [['shut', 'idle', 'walk'], ['brace', 'flat', 'gape', 'fold', 'cast', 'aim', 'flare'], ['dash', 'spit', 'lunge'], ['hit', 'fall'], ['daze']], K = [...seen], done = new Set(), add1 = (id, lead, act) => { const key = id + lead + act; if (done.has(key)) return; done.add(key); const a = ACT[id][act], nd = a[2]; for (let i = 0; i < a[0]; i++) for (let d = 0; d < nd; d++) one(id, lead, act, i, nd === 2 ? (d ? 3 : 1) : nd === 4 ? d * 2 + 1 : d); };
-    for (const lead of [0, 1]) for (const R of RND) for (const k of K) { const L = k.slice(-1) === 'L' ? 1 : 0, id = L ? k.slice(0, -1) : k; if (L !== lead) continue; for (const act of R) if (ACT[id][act] && !(lead && LOOPS[act] && ACT[id][act][2] === 8)) add1(id, lead, act); }
+    for (const lead of [0, 1]) for (const R of RND) for (const k of K) { const L = k.slice(-1) === 'L' ? 1 : 0, id = L ? k.slice(0, -1) : k; if (L !== lead) continue; for (const act of R) if (ACT[id][act]) add1(id, lead, act); }
     const fxs = new Set(['dust']); for (const k of K) for (const n of FXOF[k.slice(-1) === 'L' ? k.slice(0, -1) : k] || []) fxs.add(n); const F = []; for (const n of fxs) for (let i = 0; i < FXN[n][0]; i++) for (let d = 0; d < FXN[n][1]; d++) F.push(() => { const p = fxPic(n, i, d); AF_ART.finish(p); for (const f of p.fr) FXB += f.w * f.h * 4; });
     return F.concat(J); }
   function drop() { if (!LIST.length && !WAS.length) return; for (const L of [LIST, WAS]) { for (const m of L) { m.hdDraw = null; m.ownShade = false; m.hdUp = 0; } L.length = 0; } }
