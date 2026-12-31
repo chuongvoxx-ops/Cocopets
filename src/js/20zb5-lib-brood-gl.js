@@ -504,7 +504,7 @@ const LIB_BROOD = (() => {
       S.extra = (X, self2, H) => { const xm = (ex0 ? ex0(X, self2, H) : null) || {};
         // (the teetering shelves' fall lines: this layer's while it paints)
         if (Array.isArray(xm.list) && typeof xm.drawGround === 'function') { const dg0 = xm.drawGround; LAY.shelves = { X, list: xm.list }; xm.drawGround = c => { if (fxOn() && LAY.g === X.g) return; if (typeof LIB_TRAPS_HD !== 'undefined' && LIB_TRAPS_HD && LIB_TRAPS_HD.on()) return; /* v721 HD: 403b lays them */ dg0(c); }; }
-        const E = EMI(); if (!MINI_LOOK[S.mini] || !E || !E.arm || !E.layer) return xm;
+        const E = EMI(); if (!MINI_LOOK[S.mini] || !E || !E.arm || !E.layer) return xm; if (typeof LIB_GUARDS !== 'undefined' && LIB_GUARDS && LIB_GUARDS.takes(S.mini)) return xm; /* v721 HD: the gate is a beast's of the Library's own (409z) */
         const m = X.mons.find(q => q && q.boss && q.lesser && !q.dead && q.bk && q.bk.id === S.mini && !q.calMini), d = m && miniSpec(S.mini, m.bk); if (!m || !d) return xm;
         let gm = null; try { E.arm(X, m, Object.assign({}, d, { r: m.evK ? m.r / m.evK : m.r }), { keep: true, home: { x: m.x, y: m.y }, sub: d.sub || MINI_LOOK[S.mini].sub, wakeR: 9.5 }); m.bname = d.name; gm = E.layer(X); ST.mini++; } catch (e) { if (typeof console !== 'undefined') console.warn('LIB_BROOD mini', e); return xm; }
         return Object.assign(xm, { update: (u0 => dt => { if (u0) u0(dt); gm.update(dt); })(xm.update), drawGround: (g0 => c => { if (g0) g0(c); gm.drawGround(c); })(xm.drawGround), drawOver: (o0 => c => { if (o0) o0(c); gm.drawOver(c); })(xm.drawOver) }); }; } } } catch (e) { /* (no rift) */ }
