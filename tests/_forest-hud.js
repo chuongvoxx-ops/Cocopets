@@ -26,8 +26,8 @@ for (const [W, H] of VIEWS) {
   ok(b.x - b.r >= 0 && b.x + b.r <= W && b.y - b.r >= 0 && b.y + b.r <= H, `on the screen at ${W}x${H}`, b);
   let worst = Infinity, who = ''; for (const o of others) { const gap = Math.hypot(b.x - o.x, b.y - o.y) - b.r - o.r; if (gap < worst) { worst = gap; who = o.k; } }
   ok(worst >= 6 - 1e-9, `clear of the cluster at ${W}x${H} (nearest ${who}, ${worst.toFixed(1)} px)`);
-  const jumps = others.filter(o => o.k === 'jump'); for (const j of jumps) ok(Math.hypot(b.x - j.x, b.y - j.y) >= 150, `far from Jump at ${W}x${H}`, Math.hypot(b.x - j.x, b.y - j.y));
-  ok(b.x < W - 150 || W < 400, `on the stick's side of the cluster at ${W}x${H}`);
+  /* over Jump, in its column, where there is the height for it; else as near to it as is free; never where the job's button stands */
+  const J = others.find(o => o.k === 'jump'), d = Math.hypot(b.x - J.x, b.y - J.y); ok(H >= 600 ? Math.abs(b.x - J.x) < 1 && b.y < J.y : d < 200, `over Jump at ${W}x${H}`, [b, J]); ok(b.y - b.r > 100 || b.x + b.r < W - 118, `out from under the minimap at ${W}x${H}`, b);
   /* Jump moved (the engine's short-screen places): still clear */
   const D = { x: W - 52, y: H - 52 - 138 }; for (const jp of [{ x: D.x - 84, y: D.y - 38, r: 28 }, { x: D.x - 130, y: D.y - 6, r: 28 }, { x: D.x - 78, y: D.y - 70, r: 25 }, { x: D.x - 166, y: D.y + 22, r: 25 }]) { const b2 = AF_HUD.place(W, H, jp); ok(Math.hypot(b2.x - jp.x, b2.y - jp.y) >= b2.r + jp.r + 6 - 1e-9, `clear of a moved Jump at ${W}x${H}`, [b2, jp]); }
 }
