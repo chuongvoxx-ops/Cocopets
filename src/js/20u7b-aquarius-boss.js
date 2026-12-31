@@ -77,7 +77,7 @@ const AQUARIUS_BOSS = (() => {
     const LIST = S.LIST = [a];
     try {
       S.JR = JORM_MOVES.create({ X: XV, me: anc, g, S: { list: LIST }, T: () => X.Tz(), ST: () => (X.ST ? X.ST() : null), P: () => 1 / 1.4,
-        near: (x, y, r) => nearFn(x, y, r), living: () => PL, hit: (mm, d, o) => hitFn(mm, d, o), emote: () => {} });
+        near: (x, y, r) => nearFn(x, y, r), living: () => PL, hit: (mm, d, o) => hitFn(mm, d, o), emote: () => {}, who: 'gate' /* v720 HD */ });
       S.JR.seed(7331);
     } catch (e) { S.JR = null; try { console.warn('Jormungandr boss: ' + (e && e.message)); } catch (e2) {} }
     S.vol = typeof ORB_VOLLEY !== 'undefined' ? ORB_VOLLEY.create({ pal: 'water', k: TUNE.volley.k, tell: TUNE.volley.tell, dur: TUNE.volley.dur, every: TUNE.volley.every }) : null;   // (v534)
@@ -238,7 +238,7 @@ const AQUARIUS_BOSS = (() => {
     try { if (m) { m.ownBar = null; m.goalFn = null; m.guardFn = null; } } catch (e) {}
   }
   function stop() { if (!S) return; const s = S; try { cleanup(); } catch (e) {} try { const g = s.g, m = s.m; if (m && !m.dead) m.dead = true; if (g && g.boss === m) g.boss = null; } catch (e) {} S = null; }
-  function warm() { try { const G = GLJ(); if (G && G.warm) G.warm(); } catch (e) {} try { const N = NMv(); if (N && N.FGFX) N.FGFX.usable(); } catch (e) {} }
+  function warm() { try { const G = GLJ(); if (G && G.warm) G.warm('gate'); /* v720 HD */ } catch (e) {} try { const N = NMv(); if (N && N.FGFX) N.FGFX.usable(); } catch (e) {} }
   const active = () => !!S && S.mode !== 'over';
   function goalText() {
     if (!S) return ''; if (S.mode === 'dead' || S.mode === 'over') return 'The World Serpent sinks'; if (S.mode === 'intro') return 'Jörmungandr rises';
@@ -354,6 +354,7 @@ const AQUARIUS_BOSS = (() => {
         if (A.kind === 'lance' && hypot(x - J.hx, y - J.hy) < 9) { const th = atan2(A.ty - J.hy, A.tx - J.hx), b = atan2(y - J.hy, x - J.hx); let d = Math.abs(b - th) % TAU; if (d > PI) d = TAU - d; if (d < 0.9) return true; } }
       const V = S.JR && S.JR.vortex; if (V && hypot(x - V.x, y - V.y) < 4.2) return true; return false; },
   };
-  return { begin, update, stop, active, attach, warm, floor: () => null, drawGround() {}, drawOver() {}, cam, goal, objectives, hideHud, onBossDeath, TUNE, test };
+  /* v720 HD: the new body behind the gate's loading screen */ function preload() { const G = GLJ(); if (!G || !G.hd) return [() => warm()]; const L = G.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); L[0](); return L.slice(1).concat(() => warm()); }
+  return { begin, update, stop, active, attach, warm, preload, floor: () => null, drawGround() {}, drawOver() {}, cam, goal, objectives, hideHud, onBossDeath, TUNE, test };
 })();
 if (typeof self !== 'undefined') self.AQUARIUS_BOSS = AQUARIUS_BOSS;
