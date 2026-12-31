@@ -127,6 +127,6 @@ var MOON_MECH = (() => {
     jobs(ctx) { const S = ctx.S || {}, L = []; if (!on()) return []; if (S.kind !== 'boss') { const nx = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.moon && RIFT_BY_ID.moon.stages && RIFT_BY_ID.moon.stages[ctx.stage + 1]; L.push(...doorNeed(secN(), nx && nx.kind === 'boss' ? 'boss' : 'std')); if (S.kind === 'fight') L.push(['seal', 0], ['seal', 1], ['seal', 2], ['seal', 3]); if (ctx.stage === 1) L.push(...FEW.wobelisk, ...FEW.weighing); if (ctx.stage === 3) L.push(...FEW.tideGates); if (ctx.stage === 6) L.push(...FEW.lamp, ...FEW.lotus); } else if (ctx.stage === 5) L.push(['boulder', 0], ['boulder', 1], ['hallring', 0]); else if (ctx.stage === 9) L.push(['heartlamp', 0], ['heartlamp', 1]);
       const J = L.map(([n, v]) => () => { const p = art(n, v); if (p && !p.ready) A.finish(p); }); J.push(() => { wayS(secN()); for (const q of [GO, GOH, MS, MSH, '#FFFFFF', '#FF4A4E', WARM[secN()]]) { ringS(q); bandS(q); } if (ctx.stage === 3) { tideBody(); crestS(0); crestS(1); } if (ctx.stage === 6) flameS(); }); return J; },
     under(c) { CUR = c; }, ground(c) { CUR = c; }, leave() { CX = null; CUR = null; MP = new Map(); SP.forEach(s => { s.width = s.height = 1; }); SP.clear(); } });
-  return { on, door, seal, art, has, pic, DEF, ST, doorNeed, G2, moonFace, thread, get cur() { return CUR; } };
+  return { on, door, seal, art, has, pic, spr, ringS, bandS, add, band, DEF, ST, doorNeed, G2, moonFace, thread, get cur() { return CUR; } };
 })();
 if (typeof window !== 'undefined') window.MOON_MECH = MOON_MECH;
