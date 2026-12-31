@@ -598,7 +598,7 @@ var MOON_PROPS = (() => {
   const LIVEBIO = () => LIVE && LIVE.X && LIVE.X.F && BIO_L[LIVE.X.F.biome] ? LIVE.X.F.biome : null;
   // a laser's warning (20b: its line, then the beam): a seam of pale light cracking along the line, kindling from its ends inward as
   // the strike nears (HE-FX 700), a glow at each end (no dashed box)
-  function lineTell(x, y, a, len, w, life) { if (off() || !LIVEBIO() || !gpuOK()) return undefined; const t0 = now(), X = LIVE.X;
+  function lineTell(x, y, a, len, w, life) { const h8 = window.MOON_TRAPS_HD && MOON_TRAPS_HD.beam(x, y, a, len, w, life); if (h8) return h8; /* Rift 8 in HD (412b) */ if (off() || !LIVEBIO() || !gpuOK()) return undefined; const t0 = now(), X = LIVE.X;
     return () => { if (!gpuOK() || !LIVE || LIVE.X !== X) return false; const u = clamp((now() - t0) / 1000 / (life || 1), 0, 1), T = X.Tz(), ax = X.sx(x), ay = X.sy(y), bx = X.sx(x + Math.cos(a) * len), by = X.sy(y + Math.sin(a) * len), L = BIO_L[LIVEBIO()], col = L === 'deep' ? '#B9C8FF' : L === 'castle' ? '#FFE2A0' : MS_HI;
       const dx = (bx - ax) / 2, dy = (by - ay) / 2, l = Math.hypot(dx, dy) || 1, ww = T * w * (0.8 + 0.6 * u);
       ql('quad', 700, ax + dx, ay + dy, dx, dy, -dy / l * ww, dx / l * ww, col, 0.55 + 0.45 * u, Math.floor(x * 7 + y * 3) % 97, u, 0);

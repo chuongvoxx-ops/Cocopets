@@ -461,7 +461,7 @@ const MOON_BROOD = (() => {
     for (const t of ['mooncalf', 'craterwisp', 'dustwraith', 'tideling', 'eclipsemoth', 'marblesentry']) wrapAI(mon, t);
     for (const t of ['craterpet', 'gravpet', 'tidepet']) wrapAI(boss, t); }
   // a gravity geode imploding: a ring of light collapsing from its pull's reach into its heart, then a flash (the engine's own crush kept)
-  try { const C0 = MON.gravgeode, d0 = C0 && C0.onDeath; if (C0 && d0 && !d0.__moon) { C0.onDeath = function (m) { try { if (fxOn() && m) { burst(m.x, m.y, 5, 3, 'violet', 0.85); ST.fx.implodes++; } } catch (e) { /* */ } return d0.apply(this, arguments); }; C0.onDeath.__moon = 1; } } catch (e) { /* (no geode) */ }
+  try { const C0 = MON.gravgeode, d0 = C0 && C0.onDeath; if (C0 && d0 && !d0.__moon) { C0.onDeath = function (m) { try { if (fxOn() && m && !(typeof MOON_TRAPS_HD !== 'undefined' && MOON_TRAPS_HD && MOON_TRAPS_HD.on()) /* Rift 8 in HD: 412b's own */) { burst(m.x, m.y, 5, 3, 'violet', 0.85); ST.fx.implodes++; } } catch (e) { /* */ } return d0.apply(this, arguments); }; C0.onDeath.__moon = 1; } } catch (e) { /* (no geode) */ }
   /* the layer: one GPU pass under the monsters (tells, pools, lobs, streaks, furrows, bursts), made only when something shows */
   function fxLayer(X) {
     LAY.g = X.g; LAY.ft = -1e9; LAY.tells.length = 0; LAY.pools.length = 0; LAY.bursts.length = 0; LAY.dash.clear(); LAY.furrow.clear(); LAY.zones = null;

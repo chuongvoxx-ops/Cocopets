@@ -2582,7 +2582,7 @@ GAMES.dungeon = {
       if (self.CATH_PROPS && CATH_PROPS.trap && CATH_PROPS.trap(c, t, sx, sy, T, g.t)) return;   /* v485 YE: Rift 12's dungeons paint their own mines and laser fences (20zzk3) */
       if (self.DUNP_HD && DUNP_HD.ward(c, t, sx, sy, T, g.t)) return;   /* v650 HD: Rift 3's mine, mouths of darts and flame, light posts as models (343d) */
       if (self.SEP_PROPS_HD2 && SEP_PROPS_HD2.ward(c, t, sx, sy, T, g.t)) return;   /* v653 HD: Rift 4's, in all its four lands (373b4) */
-      if (self.LIB_TRAPS_HD && LIB_TRAPS_HD.ward(c, t, sx, sy, T, g.t)) return; /* v721 HD (403b) */ if (self.YUG_TRAPS_HD && YUG_TRAPS_HD.ward(c, t, sx, sy, T, g.t)) return;   /* v719 HD: Rift 6's, in all its three lands (393b) */
+      if (self.MOON_TRAPS_HD && MOON_TRAPS_HD.ward(c, t, sx, sy, T, g.t)) return; /* Rift 8 in HD (412b) */ if (self.LIB_TRAPS_HD && LIB_TRAPS_HD.ward(c, t, sx, sy, T, g.t)) return; /* v721 HD (403b) */ if (self.YUG_TRAPS_HD && YUG_TRAPS_HD.ward(c, t, sx, sy, T, g.t)) return;   /* v719 HD: Rift 6's, in all its three lands (393b) */
       if (self.AUR_PROPS_HD2 && AUR_PROPS_HD2.ward(c, t, sx, sy, T, g.t)) return;   /* v654 HD: Rift 5's, in all its three lands (383b5) */
       if (self.BEL_WARDS && BEL_WARDS.trap(c, t, sx, sy, T, g.t)) return;   /* v642 HD: the Belfry's mine, dart block, flame block and light fence as models (31e) */
       if (t.kind === 'arrow' || t.kind === 'flame') {
