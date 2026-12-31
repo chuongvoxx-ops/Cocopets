@@ -103,7 +103,7 @@ var HERO_PARTY = b => {
 
   /* ================= Partner Strike ================= (the Encore turned round: a pet is played, she is the guest. A look and one blow: she has no body here, no turn, nothing of hers acts)
      o: { x, y (where the finisher last touched), m (whom), raw, el, e8, q (1, less when the pet attacks faster), i (her place in the party), ctl (the pet's) } */
-  const LIL = HERO.def().fight ? VIO : '#C9A2FF', her3 = HERO.poser(), PST = { in: 0.28, h: [0.34, 0.66, 1.04], k: [0.28, 0.28, 0.44], go: 1.10, out: 0.46, r: 1.25 * 0.9, cap: 4 }; let pt3 = null;
+  const LIL = HERO.def().fight ? VIO : '#C9A2FF', her3 = M.make(), PST = { in: 0.28, h: [0.34, 0.66, 1.04], k: [0.28, 0.28, 0.44], go: 1.10, out: 0.46, r: 1.25 * 0.9, cap: 4 }; let pt3 = null;
   /* v695, the user: "the hero jumping in, delivering a multistrike (3 hits for 0.8 seconds) and then jumping out as is". From over the edge of the picture down beside the foe and into the first cut; through it to its other side with the second; up, and the X with the pet's own burst for the third (0.28 .. 1.10); then the leap out.
      One of her at a time: a chain that ends while she strikes is kept (S.psq) and she goes straight into it; one that ends as she leaves turns her round in the air */
   function partner(o) { if (S.lim) return false; const P = S.ps; if (P && P.lv == null && !P.off) { S.psq = { o, t: g.t }; return true; } begin(o, P && P.at && P.at[2] < g.t && P.at[3] < 7 ? P.at : null); return true; }
@@ -136,7 +136,7 @@ var HERO_PARTY = b => {
 
   /* ================= the party's Limit ================= */
   const NAMES = ['', 'Midnight Relay', 'Requiem of Ravens', 'Crown of Totality'], LEN = [0, 1.80, 2.40, 3.00], BEATS = [[], [0.26, 0.50, 0.74], [0.28, 0.52, 0.76], [0.32, 0.60, 0.88]];
-  const her2 = HERO.poser(); let dt2 = 0, pt2 = null;
+  const her2 = M.make(); let dt2 = 0, pt2 = null;
   const reach = (x0, y0, x1, y1) => { const d = hyp(x1 - x0, y1 - y0), n = Math.ceil(d / 0.2); let x = x0, y = y0; for (let i = 1; i <= n; i++) { const px = mix(x0, x1, i / n), py = mix(y0, y1, i / n); if (H.blocked(px, py, me.r, 0)) break; x = px; y = py; } return [x, y]; };
   const blow = (L, k, el, o) => { o = o || {}; const lm = S.lim; L.forEach((m, n) => { hit(m, k * lm.P, { el, src: 'ult', kb: o.kb, noText: n > 9, plain: n > 4 || o.plain, wsec: !(o.wake && n < 5) }); if (!m.dead) m.flash = o.last ? 0.06 : 0; }); lm.did.push([Math.round((g.t - lm.t0) * 100) / 100, k, el, L.length]); };
   function limit(o) { const t = H.nearestMon(me.x, me.y, 7.5, null, true); if (!live(t)) return false; stop(); S.ps = S.psq = null; S.sb.length = 0; const tier = o.tier, a0 = to(t), C = thick({ x: cos(a0), y: sin(a0) }, t, 3.2), dir = C.x >= me.x ? 1 : -1, P = K * o.base / IV, D = LEN[tier], R = [0, 2.5, 3.4, 4.4][tier], n = o.pets.length, B = [0, 1, 2].map(j => o.pets[j % n]), hero = o.ctl === o.hero;

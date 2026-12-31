@@ -1300,7 +1300,7 @@ GAMES.dungeon = {
       if (me.dead || g.won || g.intro > 1.9 || g.bossIntro > 0.6 || me.swIn) return;
       if (RULES && RULES.blocks('noskill')) { text(me.x, me.y - 1.1, 'Cursed: no skills', '#E07BF0', 13); api.sfx.wrong(); return; }
       if (g[CDK[slot]] > 0) return; if (HLOCK()) return;   /* v682 HERO */
-      if (me.mp < ab.cost) { text(me.x, me.y - 1.1, 'Not enough MP', '#7FB6FF', 13); api.sfx.wrong(); return; } if (ab.hero && HEROD) { const w = HEROD.can(slot, ab.key, aim()); if (w) { text(me.x, me.y - 1.1, w, '#FFE3A0', 13); api.sfx.wrong(); return; } }   /* v723: nothing to do: nothing is paid */
+      if (me.mp < ab.cost) { text(me.x, me.y - 1.1, 'Not enough MP', '#7FB6FF', 13); api.sfx.wrong(); return; } if (ab.hero && HEROD) { const w = HEROD.can ? HEROD.can(slot, ab.key, aim()) : ''; if (w) { text(me.x, me.y - 1.1, w, '#FFE3A0', 13); api.sfx.wrong(); return; } }   /* v723: nothing to do: nothing is paid */
       me.mp -= ab.cost; g[CDK[slot]] = cdFloor(ab.cd, false, ab); me.castT = me.castM = 0.55; me.castUlt = false; if (typeof SURGE !== 'undefined') SURGE.cast(ab.key); /* v645: (09c: skills on the field) */ if (typeof EARTH_HD !== 'undefined' && EARTH_HD && EARTH_HD.has(ab.key)) EARTH_HD.want([ab.key], { Tz: () => Tz() }); /* v647 HD (one put on during the stage) */   // (its arms thrust out with it)
       const A = aim(), base = ST.atk * ab.mult, a = A.a, E = EL(ab.el), el = ab.el, tx = A.t ? A.t.x : me.x + Math.cos(a) * 3, ty = A.t ? A.t.y : me.y + Math.sin(a) * 3;
       api.sfx.whoosh(); me.sq = 0.8; if (ab.hero && HEROD) { me.sq = 0; me.castT = 0; HEROD.strong(ab.key, A, base); return; }   /* v682 HERO */
@@ -1348,7 +1348,7 @@ GAMES.dungeon = {
       if (RULES && RULES.blocks('noult')) { text(me.x, me.y - 1.1, 'Cursed: no Ultimates', '#E07BF0', 13); api.sfx.wrong(); return; }
       if (g.cdU > 0) return; if (HLOCK()) return;   /* v682 HERO */
       if (ab.elem && (ab.star || 0) < ELEM_ULT_STARS) { text(me.x, me.y - 1.1, 'Only a five-star pet can cast this', '#CFE2FF', 13); api.sfx.wrong(); return; }
-      if (me.mp < ab.cost) { text(me.x, me.y - 1.1, `Ult needs ${ab.cost} MP`, '#7FB6FF', 13); api.sfx.wrong(); return; } if (ab.hero && HEROD) { const w = HEROD.can('ult', ab.key, aim()); if (w) { text(me.x, me.y - 1.1, w, '#FFE3A0', 13); api.sfx.wrong(); return; } }   /* v723 */
+      if (me.mp < ab.cost) { text(me.x, me.y - 1.1, `Ult needs ${ab.cost} MP`, '#7FB6FF', 13); api.sfx.wrong(); return; } if (ab.hero && HEROD) { const w = HEROD.can ? HEROD.can('ult', ab.key, aim()) : ''; if (w) { text(me.x, me.y - 1.1, w, '#FFE3A0', 13); api.sfx.wrong(); return; } }   /* v723 */
       /* (hook for Dark's Day of the Dead, 20k5q) an elemental Ultimate with nothing to act on refuses: no MP, no cooldown */
       if (ELEM && ELEM.refuse && ab.elem && String(ab.key).slice(0, 3) === 'ey_') { const why = ELEM.refuse('ult', ab.key.slice(3), ab.e8); if (why) { banner(why.toUpperCase(), ab.name, '#D0AEFF', 1.4); api.sfx.wrong(); return; } }
       me.mp -= ab.cost; g.cdU = cdFloor(ab.cd, true, ab); me.castT = me.castM = 1.0; me.castUlt = true; if (typeof SURGE !== 'undefined') SURGE.cast(ab.key); /* v645 */ if (typeof EARTH_HD !== 'undefined' && EARTH_HD && EARTH_HD.has(ab.key)) EARTH_HD.want([ab.key], { Tz: () => Tz() }); /* v647 HD (one put on during the stage) */   // (its arms go up high)
