@@ -14,7 +14,7 @@ var JORM_FX = (() => {
 
   /* ================= parts ================= */
   /* a wave that runs out (u 0..1) to R px */
-  const wave = (x, y, R, u, k, sd, body) => { if (u <= 0 || u >= 1 || !(k > 0.01)) return; const e = eo(u), r1 = R * (0.12 + 0.92 * e), w = min(r1 * 0.72, R * (0.16 + 0.22 * e)); hoop('surf', x, y, r1 - w, r1 + R * 0.03, 0, FY, 0, TAU, k * (1 - ss(0.62, 1, u)), 0, sd * 0.37 + 0.1, 3 + floor(R / 60), 1, body == null ? 1 : body); };
+  const wave = (x, y, R, u, k, sd, body) => { if (u <= 0 || u >= 1 || !(k > 0.01)) return; const e = eo(u), r1 = R * (0.12 + 0.92 * e), w = min(r1 * 0.80, R * (0.24 + 0.26 * e)); hoop('surf', x, y, r1 - w, r1 + R * 0.03, 0, FY, 0, TAU, k * (1 - ss(0.62, 1, u)), 0, sd * 0.37 + 0.1, 3 + floor(R / 60), 1, body == null ? 1 : body); };
   /* a crown of water round a place: half -1 the far side, 1 the near one */
   const crown = (x, y, r0, r1, h, a, sd, half, dir) => { if (!(a > 0.01) || !(h > 1)) return; hoop('wall', x, y, r0, r1, h, FY, half < 0 ? PI : 0, PI, a, half < 0 ? 1 : 0, sd * 0.31 + 0.07, max(2, min(5, Math.round(r1 / 40))), 1, dir == null ? 1 : dir); };
   const splash = (x, y, R, u, k, sd, lean) => { if (u > 0 && u < 1) box('splash', x, y - R * 0.70, R, R, k, max(1, R / (E.T * 1.3)), u, sd, 1, lean == null ? 0.5 : lean); };
@@ -35,7 +35,7 @@ var JORM_FX = (() => {
 
   /* ================= Tidal Lance ================= */
   function lanceGround(a, A) { const T = E.T, C = E.CFG.lance, B = E.bm, trk = A.hdT || (A.hdT = []); if (B.on) { const l = trk[trk.length - 1]; if (!l || hypot(l[0] - B.ex, l[1] - B.ey) > 0.16) trk.push([B.ex, B.ey, E.t, A.sw]); while (trk.length > 40) trk.shift(); }
-    /* the wet track, a piece a sweep */ let s = 0; while (s < trk.length) { let e = s; while (e + 1 < trk.length && trk[e + 1][3] === trk[s][3]) e++; const n = e - s; if (n >= 2) { const s0 = s, age = E.t - trk[e][2], k = 1 - ss(0.8, 2.0, age); if (k > 0.02) along('wet', min(24, n * 2), u => { const x = u * n, i = min(n - 1, floor(x)), f = x - i, p = trk[s0 + i], q = trk[s0 + i + 1]; PT[0] = E.sx(mix(p[0], q[0], f)); PT[1] = E.sy(mix(p[1], q[1], f)); }, T * 0.46, 0.85 * k, 0, trk[s0][3] * 0.37 + 0.2, n * 0.35, 1, 0); } s = e + 1; }
+    /* the wet track, a piece a sweep */ let s = 0; while (s < trk.length) { let e = s; while (e + 1 < trk.length && trk[e + 1][3] === trk[s][3]) e++; const n = e - s; if (n >= 2) { const s0 = s, age = E.t - trk[e][2], k = 1 - ss(0.8, 2.0, age); if (k > 0.02) along('wet', min(24, n * 2), u => { const x = u * n, i = min(n - 1, floor(x)), f = x - i, p = trk[s0 + i], q = trk[s0 + i + 1]; PT[0] = E.sx(mix(p[0], q[0], f)); PT[1] = E.sy(mix(p[1], q[1], f)); }, T * 0.46, 0.60 * k, 0, trk[s0][3] * 0.37 + 0.2, n * 0.35, 1, 0); } s = e + 1; }
     if (B.on) { const x = E.sx(B.ex), y = E.sy(B.ey), k = min(1, B.pw); box('shade', x, y, T * 1.3, T * 0.8, 0.45 * k, 0, 0); box('caus', x, y, T * 1.9, T * 1.2, 0.9 * k, 0, 0.05, A.sw * 3 + 1, 1); boil(x, y, T * 1.05, 0.22 + 0.10 * sin(E.t * 9), k, A.sw + 0.4, 1); } void C; }
   function lanceAir(a, A) { const r = a.jmHD; if (!r) return; const T = E.T, C = E.CFG.lance, B = E.bm, t = A.t, m = r.mouth, W = C.wind, R0 = T * (0.92 + 0.10 * A.k), px = m.x + m.dx * T * 0.30, py = m.y + m.dy * T * 0.30;
     const live = B.on ? min(1.2, B.pw) : 0, end = A.end - C.rec, up = bump(t, 0.12, W * 0.75, end - 0.05, end + 0.30), ex = B.on ? E.sx(B.ex) : 0, ey = B.on ? E.sy(B.ey) : 0; let dx = m.dx, dy = m.dy; if (B.on) { const l = hypot(ex - m.x, ey - m.y) || 1; dx = (ex - m.x) / l; dy = (ey - m.y) / l; }
