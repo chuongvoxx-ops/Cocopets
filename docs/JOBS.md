@@ -110,7 +110,7 @@ Every pct is of the recipient's own. `who`: `'party' | 'active' | 'weakest'`, a 
 | `el(i)` | the element word of member i's normal attack |
 
 ### 5. Switched in the middle of a fight (31yj5; the user, 2026-12-31)
-Several jobs come along: `JOB_SLOTS = [[20, 1], [50, 2], [100, 3]]` and `JOB_EXTRA = true` (beside the worn one) in 31yj1 are the whole rule; `st.human.eqj` keeps which. The button JOB (key R) stands over SWITCH and shows the next one's face; a tap goes through them in turn, 0.8 s a change, 1.5 s from its end to the next.
+Several jobs come along: `JOB_SLOTS = [[20, 1], [50, 2], [100, 3]]` and `JOB_EXTRA = true` (beside the worn one) in 31yj1 are the whole rule, by her own level alone (`HERO.level()`, as the display shows it: "Just the hero's level"; at 82 the worn job and two more); `st.human.eqj` keeps which. The button JOB (key R) stands over SWITCH and shows the next one's face; a tap goes through them in turn, 0.8 s a change, 1.5 s from its end to the next.
 **What the Dancer and the Sage must do for it**
 1. `fight(ctx)` is made once at the stage's start for EVERY job taken along and lives as long as the stage. `ctx.on()` is true only while she is played AND wears this job: ask it before you do anything to her body (`me`, the camera, her films), never keep the answer.
 2. Two more hooks, both optional: `off('job')`: she takes this job off now (in mid-air, inside the light). End what hangs on HER (a charge, a stance, a trail at her hands). KEEP pools, pulses, traps, flying rings, tokens, buffs: they are yours and go on. (`off('switch')`, a pet takes over, means the same; `off('end')`: everything.) `on()`: she has just put it on: start clean; the chain is at 0 already.
