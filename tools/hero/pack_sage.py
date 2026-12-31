@@ -1,5 +1,6 @@
 """v723 THE SAGE: the user's own models (Sage_{Female,Male}_A{1,3,5}_*_Lite.glb), packed small: one file a look and avatar beside the page, fetched when worn.
-   python3 -I tools/hero/pack_sage.py <in.glb> <out.js> <key: g1 g3 g5 b1 b3 b5> [bone.json]       needs numpy, scipy, Pillow, trimesh + embreex
+   python3 -I tools/hero/pack_sage.py <Lite.glb> <out.js> <key: g1 g3 g5 b1 b3 b5> [Full.glb]       needs numpy, scipy, Pillow, trimesh + embreex
+   Full.glb: the same look's Full model: where the Lite one has lost points between two colours (a red feather with a gold rim: four points a cut instead of eight, so the gold ran over the red), its large triangles are cut in four, twice, and the new points ask the Full model for their colour
    python3 -I tools/hero/pack_sage.py clips <any of them> <src/js/31yl0-sage-clips.js>        his eight clips, the rest places of the bones, the iris: the same in all six, once in the page
    python3 -I tools/hero/pack_sage.py --full <Full.glb> <out.js> <key>                             the same out of a Full model (for the stills only: never shipped)
    The game's space: x ahead, y the right side, z up, 1 = a tile; the model's (gltf): x left, y up, z ahead. K as the Assassin's: the same skeleton.
@@ -64,7 +65,7 @@ def prims(mi):
     out = []
     for p in J['meshes'][mi]['primitives']:
         a = p['attributes']; P = acc(a['POSITION']); Nn = acc(a['NORMAL']); Nn /= np.maximum(1e-9, np.linalg.norm(Nn, axis=1))[:, None]; mt = J['materials'][p['material']]; n0 = len(P)
-        C = np.clip(acc(a['COLOR_0' if 'COLOR_0' in a else 'COLOR_1'])[:, :3], 0, 1) if 'COLOR_0' in a or 'COLOR_1' in a else np.tile(np.clip(np.array(mt.get('emissiveFactor') or mt['pbrMetallicRoughness'].get('baseColorFactor', [1, 1, 1, 1]))[:3], 0, 1), (n0, 1)); U = acc(a['TEXCOORD_0']) if 'TEXCOORD_0' in a else np.zeros((n0, 2)); I = acc(p['indices']).astype(int).reshape(-1, 3)
+        C = np.clip(acc(a['COLOR_0'])[:, :3], 0, 1) if 'COLOR_0' in a else np.tile(np.clip(np.array(mt.get('emissiveFactor') or mt['pbrMetallicRoughness'].get('baseColorFactor', [1, 1, 1, 1]))[:3], 0, 1), (n0, 1)); U = acc(a['TEXCOORD_0']) if 'TEXCOORD_0' in a else np.zeros((n0, 2)); I = acc(p['indices']).astype(int).reshape(-1, 3)
         W = acc(a['WEIGHTS_0']); Q = acc(a['JOINTS_0']).astype(int); W = W / W.sum(1)[:, None]; s = np.argsort(-W, 1)[:, :2]; w = np.take_along_axis(W, s, 1); q = np.take_along_axis(Q, s, 1)
         out.append(dict(m=MID[mt['name']], P=P, N=Nn, C=C, U=U, I=I, q=q, w=w[:, 1] / w.sum(1), fl=np.zeros(n0)))
     return out
@@ -81,8 +82,33 @@ def occl(ps):
     a = 1 - O / S; k = 0
     for p in ps: p['ao'] = a[k:k + len(p['P'])]; k += len(p['P'])
 nid = {q.get('name'): i for i, q in enumerate(N)}
+def recolour(ps, path):
+    import trimesh
+    global J, B
+    keep = (J, B); b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); o = 20 + n; B = b[o + 8:o + 8 + struct.unpack('<I', b[o:o + 4])[0]]; F = {p['m']: p for p in prims(next(q for q in J['nodes'] if q.get('name') == 'Vestments')['mesh'])}; J, B = keep; cut = 0
+    for p in ps:
+        if p['m'] not in (5, 7) or p['av']: continue
+        f = F[p['m']]; M = trimesh.Trimesh(f['P'], f['I'], process=False)
+        for lev in range(2):
+            C = p['C'] ** (1 / 2.2); I = p['I']; d = np.abs(C[I] - C[I[:, [1, 2, 0]]]).max(2).max(1); A_ = np.linalg.norm(np.cross(p['P'][I[:, 1]] - p['P'][I[:, 0]], p['P'][I[:, 2]] - p['P'][I[:, 0]]), axis=1); hot = (d > .30) & (A_ > (6e-4 if lev == 0 else 3e-4)); H = I[hot]
+            if not len(H): break
+            E = {}; n0 = len(p['P']); mid = []
+            def m_(a, b):
+                k = (min(a, b), max(a, b))
+                if k not in E: E[k] = n0 + len(mid); mid.append(k)
+                return E[k]
+            T = []
+            for a, b_, c in H: x, y, z = m_(a, b_), m_(b_, c), m_(c, a); T += [[a, x, z], [x, b_, y], [z, y, c], [x, y, z]]
+            K2 = np.array(mid); a, b_ = K2[:, 0], K2[:, 1]; av = lambda q: (q[a] + q[b_]) / 2; NP = av(p['P']); NN = av(p['N']); NN /= np.maximum(1e-9, np.linalg.norm(NN, axis=1))[:, None]
+            # the nearest place of the Full model that looks the same way
+            q_, dist, ti = trimesh.proximity.closest_point(M, NP + NN * .002); bc = np.clip(trimesh.triangles.points_to_barycentric(M.triangles[ti], q_), 0, 1); bc /= bc.sum(1)[:, None]; NC_ = (f['C'][f['I'][ti]] * bc[:, :, None]).sum(1); far = dist > .02; NC_[far] = av(p['C'])[far]; cut += len(H)
+            sw = lambda w, o1, o2: None
+            # (its bones: the first end's, whose pair the second end nearly always shares)
+            p['P'] = np.concatenate([p['P'], NP]); p['N'] = np.concatenate([p['N'], NN]); p['C'] = np.concatenate([p['C'], NC_]); p['U'] = np.concatenate([p['U'], av(p['U'])]); same = (p['q'][a] == p['q'][b_]).all(1); p['w'] = np.concatenate([p['w'], np.where(same, (p['w'][a] + p['w'][b_]) / 2, p['w'][a])]); p['q'] = np.concatenate([p['q'], p['q'][a]]); p['fl'] = np.zeros(len(p['P'])); p['I'] = np.concatenate([I[~hot], np.array(T)])
+    print('  recoloured', cut, 'triangles cut')
 body = prims(N[nid['Avatar']]['mesh']) + prims(N[nid['Vestments']]['mesh']); lens = prims(N[nid['Pearl_Lens']]['mesh']); aura = prims(N[nid['Aura_A' + LOOK]]['mesh']) if 'Aura_A' + LOOK in nid else []
 for p in body: p['av'] = p['m'] in (0, 1, 2, 3, 4)
+if len(argv) > 3: recolour(body, argv[3])
 occl(body); occl([p for p in lens if p['m'] != 10])
 # ---- the bones of a body
 KEEP = [t[0] for t in TREE if GIRL or not t[0].startswith('Pony')]; NK = 8
