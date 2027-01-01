@@ -58,3 +58,14 @@ Test: `tests/_bashd-world.js` (its head says how).
 - Eshra: `4251` skin, `425a` body, `425b` the fight (methods of `ESHRA_GL`; `BAS.gl.pillar`, `BAS.eyeStone`). Off: `__BAS9_BOSS1_OFF = 1`.
 - Thessarym: `4261` skin, `426a` body, `426b` the fight (methods of `THESSARYM_GL`, `FIEND_DEFS.thessarym.init`). Off: `__BAS9_BOSS2_OFF = 1`. Off for both: `__BAS9HD = 0`, `__HD = 0`. The older bosses stand behind every switch and every error (three, then the old one).
 - To see them: tests/basb/* in tools/forest/art-studio.js (fight.js: a move as a strip, `{boss, act, at: [...]}`), tests/_bashd-boss.js in the game (`2 5`; `MEASURE=1`, `LOW=1`, `CALM=1`).
+## Part G, Gharaal (427*, materials 7330-7353 `basboss3`, his own light `basG`)
+| File | Holds |
+|---|---|
+| 4270 `GHARAAL_SKIN` | basalt, calcite, slate, mosaic (each tessera its own stone, `cartoon` sheet), iron, gold, bronze, rose glass, small windows, ruby; `row_` the carver's four friezes by the free byte; only the hull (free byte 1) has fissures; every skin ends at the floor (`s.w.z`), so he can rise out of it |
+| 427a `GHARAAL_BODY` | the hull (one form with fissures), slates, ribs, portal, brows, gable, roses, towers, spires, the leg in four parts, arms of voussoirs on a chain; builder's shapes `pane prism stone mould thorn light pinnacle rose spire` (crisp faces) |
+| 427b | the eye (7350: cornea, an iris in three layers, the door in the pupil, all by the line of sight), the witnesses' eyes (7351), the lids |
+| 427c `GHARAAL_RIG` | `stand` reads 20zx's memory and writes only `M.gh`; `hang` lays every part. What is to look round is pressed by `K.SQ` (.72): the fight's picture is x across, y - z down |
+| 427d `GHARAAL` | the play, hung over `GHARAAL_GL` (20zxa); beam and gaze light are cut by `BAS.shadowOf`, over the rift's own red cone |
+| 427e `GHARAAL_HALL` | the eye in the wall (`BAS.gl.wallEye`, sealed: gold seam and ivy), slabs of the vault, the node, banners, plants |
+Off: `__BAS9_BOSS3_OFF = 1`. Studio: `tests/_gh-run.sh out.png shots [tests/_gh-film.js]` (the real rules with `_gh-stubs.js`), game: `tests/_gh-game.js`.
+Learnt: big masses first: basalt near black, cream only on spires and face, the lids the lightest place; an eye that burns white has no iris, so white belongs to the one instant of the strike; a slab with red mosaic reads as a warning.
