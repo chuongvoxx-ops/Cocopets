@@ -1,6 +1,7 @@
 /* ---------- v735 HERO · the Dragoon in a stage: her rules (numbers, blows, times: the user's Dragoon_Abilities.json and Dragoon_Move_Notes.md; docs/DRAGOON.md, part B) ----------
    DRAGOON_RULES: one row a move, all twenty. p: HIS shares of P, one a blow of his file; t: seconds from the press to each of them; `one`: the sizes as they would be alone (his where he names one; W, one small foe, = 0.9 tile).
-     "Double the hits and aoe for everything" (the user, 2027-01-01) is done HERE and in blow(), nowhere else: every blow is a PAIR, a first cut and its echo `echo` seconds later, each worth p * DRAGOON_RULES.HITK (0.5: a move does what his file says; 1: twice that); `lane`, `r` .. of a row are `one` twice over (a length: 9 tiles at most). HITK and SIZE are not enumerable: `for (c in DRAGOON_RULES)` gives the twenty codes.
+     "Double the hits and aoe for everything" (the user, 2027-01-01) is done HERE and in blow(), nowhere else: every blow is a PAIR, a first cut and its echo `echo` seconds later, each worth p * HITK, HITK = 0.5 * POWER.
+     "1.5x damage for dragoon" (the user, 2027-01-01): DRAGOON_RULES.POWER = 1.5, the one place: chain, all twenty moves, their bonuses deal 1.5 x his file (1: his file to the letter); `lane`, `r` .. of a row are `one` twice over (a length: 9 tiles at most). POWER, HITK and SIZE are not enumerable: `for (c in DRAGOON_RULES)` gives the twenty codes.
    DRAGOON_PARTS: who adds moves or pictures registers at load: DRAGOON_PARTS.push(D => ({ moves: { U01(A, base) {..} }, kinds, update(dt), under(c, T, t), over(c, Q, T, t), off(why), home(), pose(I), sky(c, W, H), get veil(), get night(), get live(), show(k, o) -> E, and any word D.tell says })).
    DRAGOON_FIGHT(ctx) -> what docs/JOBS.md part 3 asks. D, given to every part:
      ctx R N                      the stage's tools, the table, what is counted (N.blows: [code, which, seconds, share, how many, 0 | 1: first cut or echo], N.at[code])
@@ -18,7 +19,7 @@
      clink(v, n) shatter(v) gust(v) thud(v) crackle(v) hum(v)     her sounds
      show(k, o) -> E              a picture of a part's show(); tell(word, ...): every part that has that word hears it
    A skill's blows are `field` (they fall though she begins another move, and end when she leaves); what is laid in the place is `lasting`. ---------- */
-var DRAGOON_RULES = ((W, SIZE, HITK) => { const R = {
+var DRAGOON_RULES = ((W, SIZE, POWER) => { const R = {
   S01: { key: 'hg_skypin', name: 'Skypin', rank: 1, mp: 14, cd: 6, p: [1.5], t: [0.24], echo: 0.10, one: { lane: [4 * W, 0.9 * W] }, mark: 6, step: 0.9, desc: 'Pierce a line with an ice-tipped lance. Mark the first enemy for 6 s. Vaulting Fang or Starfall Descent spends the mark on contact for 0.70 P extra.' },
   S02: { key: 'hg_fang', name: 'Vaulting Fang', rank: 1, mp: 14, cd: 9, p: [2.1], up: 0.12, air: 0.60, lock: 0.50, t: [0.72], echo: 0.12, go: 4 * W, one: { r: 1.65 * W }, bonus: 0.70, h: 2.4, desc: 'Vault for 0.6 s to the marked foe or your aimed spot. Drive the lance into the landing circle. The spot locks just before descent.' },
   S03: { key: 'hg_hook', name: 'Rime Hook', rank: 2, mp: 14, cd: 7, p: [1.45], latch: 0.26, t: [0.44], echo: 0.12, one: { lane: [4.5, 1.0] }, stop: 1.15, desc: 'Catch the first target on a hooked ice barb and drag it towards you. The returning shaft cuts every enemy between you and the hook.' },
@@ -40,7 +41,7 @@ var DRAGOON_RULES = ((W, SIZE, HITK) => { const R = {
   U09: { key: 'hg_wyvern', name: 'Winter Wyvern', rank: 5, p: [1.6, 1.6, 3], t: [0.60, 1.05, 1.90], echo: 0.14, one: { lane: [4.5, 1.8], r: 2.6 }, desc: 'Unfold crystal wings. Two passes rake crossing lanes, then a spear-first dive shatters their intersection. Aim the centre to land all three blows.' },
   U10: { key: 'hg_avalanche', name: 'The Last Avalanche', rank: 5, p: [1, 1, 1, 1, 1.75], t: [0.60, 0.95, 1.30, 1.65, 2.30], echo: 0.14, one: { lane: [4.5, 3.0] }, desc: 'Drive your lance through a glacier. Four rolling shelves of ice push a pack ahead of you. The last shelf folds over and buries the entire path.' },
   }, far = v => Math.min(9, v * SIZE), twice = (o, to) => { for (const k in o) { const v = o[k]; to[k] = k === 'lane' ? [far(v[0]), v[1] * SIZE] : k === 'go' ? far(v) : Array.isArray(v) ? v.map(q => q * SIZE) : typeof v === 'object' ? twice(v, to[k] || {}) : v * SIZE; } return to; };
-  for (const c in R) twice(R[c].one, R[c]); Object.defineProperties(R, { HITK: { value: HITK, writable: true }, SIZE: { value: SIZE } }); return R; })(0.9, 2, 0.5);
+  for (const c in R) twice(R[c].one, R[c]); Object.defineProperties(R, { POWER: { value: POWER, writable: true }, HITK: { get: () => 0.5 * R.POWER }, SIZE: { value: SIZE } }); return R; })(0.9, 2, 1.5);
 /* the chain: six presses, 0.34 s each, each a pair of blows too. k: what the blow is; p: its share of a press (they come to 6); len, w, r in tiles (already twice over), half in radians */
 var DRAGOON_CHAIN = [
   { k: 'thrust', p: 0.84, len: 5.4, w: 1.9 }, { k: 'thrust', p: 0.86, len: 5.6, w: 1.9 }, { k: 'sweep', p: 0.98, r: 4.6, half: 1.25 },
