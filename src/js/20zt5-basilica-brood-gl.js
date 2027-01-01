@@ -395,11 +395,12 @@ const BAS_BROOD = (() => {
   function orbAt(X, m) { const T = X.Tz(), r = m.r * T, D = DEF.brokensentinel, left = (m.face || 1) < 0, head = left ? Math.PI - D.head : D.head, Rh = rz(head), lock = m.mode === 'lock', p = [0.52 + (lock ? -0.08 : 0.04), 0, SN_TZ - (lock ? 0.18 : 0) + 0.4 + (lock ? 0.6 : 0.72)];
     const w = mv(Rh, p), bob = m.mv ? Math.sin(m.t * 3 + m.wob) * r * 0.12 : 0; return [X.sx(m.x) + w[0] * r, X.sy(m.y) + bob + D.foot * r + (w[1] * GY - w[2] * ZK) * r]; }
   /* the layer: one GPU pass under the monsters, made only when something shows */
+  const HD9 = () => typeof BAS9_MONS !== 'undefined' && !!BAS9_MONS && BAS9_MONS.on();   /* Rift 9 HD: the modelled brood (424b) draws these creatures, their warnings, drops and lock lines; this layer sleeps meanwhile */
   function fxLayer(X, C0) {
     LAY.g = X.g; LAY.ft = -1e9; LAY.live = true; LAY.tells.length = 0; LAY.bursts.length = 0; LAY.dash.clear(); LAY.drops.clear(); LAY.zones = null; LAY.C = C0 || null; LAY.alive.clear(); LAY.corpses.length = 0;
     const live = z => z.life > 0 && (!LAY.zones || LAY.zones.indexOf(z) >= 0);
     const API = {
-      update(dt) { const on = fxOn(); try { trim(); } catch (e) { /* */ }
+      update(dt) { if (HD9()) { LAY.tells.length = LAY.bursts.length = LAY.corpses.length = 0; LAY.dash.clear(); LAY.drops.clear(); LAY.alive.clear(); return; } const on = fxOn(); try { trim(); } catch (e) { /* */ }
         if (!LAY.zones && X.zones) LAY.zones = X.zones;
         for (let i = LAY.tells.length - 1; i >= 0; i--) { const z = LAY.tells[i]; if (live(z)) continue; LAY.tells.splice(i, 1);
           if (on && LAY.bursts.length < 48) LAY.bursts.push({ strike: 1, x: z.x, y: z.y, a: z.a || 0, len: z.len || 0, w: z.w || 0, t: 0, max: 0.42, sd: z.bmSd || 0, by: z.bmBy }); }
@@ -438,7 +439,7 @@ const BAS_BROOD = (() => {
       fold(c) { const g = X.g; if (!active() || !fxOn()) return false; const B = beQ(X); if (!B) return false;
         try { showModes(X); } catch (e) { /* */ } try { drawCorpses(c, X, LAY); } catch (e) { /* */ }
         LAY.ft = g.t; LAY.foldT = g.t; try { this.emit(B); } catch (e) { /* */ } ST.fx.folded++; return true; },
-      drawGround(c) { const g = X.g; if (!active()) return; if (LAY.foldT === g.t) return;   /* (already laid in the environment's pass this frame) */
+      drawGround(c) { const g = X.g; if (!active() || HD9()) return; if (LAY.foldT === g.t) return;   /* (already laid in the environment's pass this frame) */
         try { showModes(X); } catch (e) { /* */ } try { drawCorpses(c, X, LAY); } catch (e) { /* */ }
         if (!fxOn()) return; LAY.ft = g.t;   /* (the zones this layer took over are left to it only while it paints) */
         const C = LAY.C, nDrops = C && C.drops ? C.drops.length : 0, locks = X.mons.some(m => m.type === 'brokensentinel' && !m.dead && m.lock);
@@ -482,7 +483,7 @@ const BAS_BROOD = (() => {
   function preload(Pp) {
     try { CUR_BIO = Pp && Pp.F && Pp.F.biome || null; ACTT = -1e9; } catch (e) { CUR_BIO = null; }
     for (const t of TYPES) wrapType(t);
-    if (!active()) return [];
+    if (!active() || HD9()) return [];
     ensureFaced();
     const want = new Map(), add = (t, rpx, col) => { if (!DEF[t] || !(rpx > 0) || !MON[t]) return; const key = t + '|' + Math.max(4, Math.round(rpx)) + '|' + (col || MON[t].color); if (!want.has(key)) want.set(key, [t, rpx, col || MON[t].color]); };
     for (const m of (Pp.mons || []).concat(Pp.reserve || [])) if (m && !m.dead && !m.boss && !m.fiend && DEF[m.type]) add(m.type, m.r * Pp.T * Pp.k, m.color);
@@ -513,7 +514,7 @@ const BAS_BROOD = (() => {
     LAY.g = null; LAY.live = false; LAY.L = null; LAY.foldT = null; LAY.tells.length = 0; LAY.bursts.length = 0; LAY.dash.clear(); LAY.drops.clear(); LAY.zones = null; LAY.C = null; LAY.alive.clear(); LAY.corpses.length = 0; }
   try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(release); } catch (e) { /* (no rift hook) */ }
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__basRel) { const c0 = GD.create; GD.__basRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { try { release(); } catch (e) { /* (nothing held) */ } return d0.apply(this, arguments); }; } return api; }; } } catch (e) { /* (no dungeon) */ }
-  return { DEF, MINI_LOOK, miniSpec, TYPES, LIGHT, PAL, bake, preload, release, mem, active, fxOn, get why() { let ok = null; try { ok = typeof GLM !== 'undefined' && GLM.ok(); } catch (e) { ok = false; } return { nogl: NOGL, fails: FAILS, glmOk: ok, glm: typeof GLM !== 'undefined' ? GLM.stats : null, bio: bio() }; }, get gpuBuffers() { return gpuBuffers(); },
+  return { DRAWN, DEF, MINI_LOOK, miniSpec, TYPES, LIGHT, PAL, bake, preload, release, mem, active, fxOn, get why() { let ok = null; try { ok = typeof GLM !== 'undefined' && GLM.ok(); } catch (e) { ok = false; } return { nogl: NOGL, fails: FAILS, glmOk: ok, glm: typeof GLM !== 'undefined' ? GLM.stats : null, bio: bio() }; }, get gpuBuffers() { return gpuBuffers(); },
     get stats() { return Object.assign({ prov: PROV.length, models: MODELS.map(G => ({ name: G.name, tris: G.tris, meshMs: +G.meshMs.toFixed(1), passMs: +G.ms.toFixed(2), n: G.n })), released: REL_N, trimmed: TRIMMED, bio: bio(), tells: LAY.tells.length, bursts: LAY.bursts.length, dashes: LAY.dash.size, corpses: LAY.corpses.length, wrapped: Object.keys(ORIG) }, ST); },
     get bio() { return bio(); }, set bio(v) { CUR_BIO = v; ACTT = -1e9; }, env: () => ({ DunArt, MON, BIOMES }) };
 })();
