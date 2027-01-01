@@ -24,8 +24,8 @@ put(k,np.where(root,b_['Head'],b_['Tail_1']+i),np.where(root,b_['Tail_1'],b_['Ta
 k=L('trunk','scarf');lowr=z<.992;put(k&lowr,b_['Hips'],b_['Spine'],ss(.935,.992,z));put(k&~lowr,b_['Spine'],b_['Chest'],ss(.992,1.06,z));k=L('scarf')&(z>1.10);put(k,b_['Chest'],b_['Neck'],.40*ss(1.14,1.225,z))
 # the feathered mantle: shoulders go with the arms, its back lifts late (the chains her scarf's ends had)
 for s,g in(('R',1),('L',-1)):
-    k=L('mant'+s);o=y*g;wa=.80*ss(.075,.19,o)*ss(-.19,-.03,x);hang=ss(1.10,.93,z)*ss(-.02,-.10,x);wb=.50*hang;tier=ss(.96,.90,z)
-    arm=wa>=wb;put(k&arm,b_['Chest'],b_['UpperArm_'+s],wa);put(k&~arm,b_['Chest'],b_['Scarf_%s_2'%s],wb)
+    k=L('mant'+s);o=y*g;wa=ss(.060,.130,o);wb=.50*ss(1.10,.93,z)*ss(-.02,-.10,x)*ss(.066,.040,o)
+    arm=wa>=wb;put(k&arm,b_['Chest'],b_['Clavicle_'+s],wa);put(k&~arm,b_['Chest'],b_['Scarf_%s_2'%s],wb)
 # arms
 for s,la in(('R',('uarmR','farmR','handR')),('L',('skinL','farmL','fistL'))):
     a,e,h=AT['UpperArm_'+s],AT['Forearm_'+s],AT['Hand_'+s];t=(P-e)@nr(nr(h-e)+nr(e-a));k=L(la[1]);put(k,b_['Forearm_'+s],b_['Forearm_'+s],0.);k=L(la[0])|(L(la[1])&(lc[:,0]>.34)&(lc[:,0]>lc[:,2]*1.18)&(t<.012)&(s=='R'));put(k,b_['UpperArm_'+s],b_['Forearm_'+s],ss(-.048,.008,t));put(L('neck'),b_['Neck'],b_['Chest'],ss(1.215,1.150,z));[put(L('wr'+s),b_['Hand_'+s],b_['Hand_'+s],0.) for s in 'RL'];put(L('elbL'),b_['UpperArm_L'],b_['UpperArm_L'],0.);put(L('forL'),b_['Forearm_L'],b_['Forearm_L'],0.);k=L(la[2]);put(k,b_['Hand_'+s],b_['Hand_'+s],0.)

@@ -17,6 +17,8 @@ for pg,b in enumerate(B):
     # hair: pink where his painter lit it from behind -> her copper, as light as it was (a little calmer)
     h=hair(b);skin=(c[:,1]>.56*c[:,0])&(c[:,1]>c[:,2]*.99)&(l_>.22)&(lab==I['head']);grey=(np.ptp(c,1)<.10)
     pink=ss(.96,1.10,c[:,2]/np.maximum(c[:,1],.02))*(c[:,0]>c[:,1]*1.12)*h*(~skin);l2=l_*np.where(h,1-.16*pink,1);t=np.stack([np.interp(l2,mid,ramp[:,j]) for j in range(3)],1)*np.minimum(1,l2/mid[0])[:,None];t=t*(l2/np.maximum(lum(t),.01))[:,None]**.6;c=c*(1-pink[:,None]*.92)+t*pink[:,None]*.92
+    # the hair's undersides came grey: copper too, a little deeper
+    st=(c.max(1)-c.min(1))/np.maximum(c.max(1),.02);gy=ss(.50,.30,st)*np.where(np.isin(lab,[I['pony'],I['lockR'],I['lockL']]),1,(lab==I['head'])*ss(.05,.0,p[:,0]))*(~skin);l3=lum(c)*.80;t=np.stack([np.interp(l3,mid,ramp[:,j]) for j in range(3)],1)*np.minimum(1,l3/mid[0])[:,None];c=c*(1-gy[:,None])+t*gy[:,None];l_=lum(c)
     # cloth and feathers: the pale blue of the back goes back to the deep teal and ink of the front
     cl=np.isin(lab,[I[k] for k in('skirt','mantR','mantL','trunk')]);sat=(c.max(1)-c.min(1))/np.maximum(c.max(1),.02)
     low=ss(.74,.68,p[:,2])*(lab==I['skirt']);fea=np.isin(lab,[I['mantR'],I['mantL']]);z3=ss(.16,.02,p[:,0])
