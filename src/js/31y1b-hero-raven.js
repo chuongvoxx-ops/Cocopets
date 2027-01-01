@@ -6,7 +6,9 @@
   if (typeof HERO_BODY === 'undefined' || !HERO_BODY || !HERO_BODY.also || typeof AF_ART === 'undefined') return;
   const W1 = typeof window !== 'undefined' ? window : {}, HER = 5410, FEATHER = 5411, AURA = 5412, VER = 1, D = () => W1.HERO_RAVEN || null, abs = Math.abs, hyp = Math.hypot;
   /* ================= the file ================= */
-  let LD = null; const load = () => (D() ? Promise.resolve(true) : LD || (LD = (async () => { const go = u => new Promise(r => { const s = document.createElement('script'); s.src = u + 'a3.js?v=' + VER; s.onload = () => { s.remove(); r(!!D()); }; s.onerror = () => { s.remove(); r(false); }; document.head.appendChild(s); }), ok = (await go('hero/')) || (await go('assets/hero/')); if (!ok) LD = null; return ok; })()));
+  let LD = null, gave = false; /* she may be put on when her sheets are read and her program is made: till then the look before stays (no moment without her). gave: it took too long, she comes as she is */
+  const ready = () => { dress(); return gave || !AF_ART.holders.length || AF_ART.ready('raven', false); }, warm = async () => { for (let i = 0; i < 400 && !ready(); i++) await new Promise(r => setTimeout(r, 25)); if (!ready()) gave = true; return true; };
+  const load = () => (D() ? warm() : LD || (LD = (async () => { const go = u => new Promise(r => { const s = document.createElement('script'); s.src = u + 'a3.js?v=' + VER; s.onload = () => { s.remove(); r(!!D()); }; s.onerror = () => { s.remove(); r(false); }; document.head.appendChild(s); }), ok = (await go('hero/')) || (await go('assets/hero/')); if (!ok) LD = null; else await warm(); return ok; })()));
   const bytes = d => { const s = atob(d), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return b; };
   /* ================= the mesh: triangles told from edge to edge, a new point from the two before it and the one across ================= */
   function* unpack(M, mat, B) { const b = bytes(M.d); yield; let o = 1, rg = 0xffffffff, cd = 0; for (let i = 0; i < 4; i++) cd = ((cd << 8) | b[o++]) >>> 0;
@@ -65,5 +67,5 @@ vec3 silver(S s,vec3 c,vec3 n,float nv){ vec3 F=mix(mix(c,vec3(dot(c,vec3(.34)))
     [AURA]: `s.a=vec3(0.); s.em=s.c.rgb*mix(1.35,.30,uF[1].y); s.ri=0.; s.sh=0.; s.oc=1.;` };
   for (const id in MATS) AF_ART.mat(+id, { n: 'raven' + id, g: MATS[id] });
   let dressed = false; const dress = () => { if (!dressed && D()) { dressed = true; AF_ART.dress('raven', { img: D().tex, size: 1024, lib: LIB }); } return dressed; };
-  HERO_BODY.also('a3', { range: 'raven', hang: 0.62, mantle: 0.5, has: () => !!D(), load, make, dress });
+  HERO_BODY.also('a3', { range: 'raven', hang: 0.62, mantle: 0.5, has: () => !!D() && ready(), load, make, dress });
 })();
