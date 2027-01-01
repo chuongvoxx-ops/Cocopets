@@ -14,7 +14,7 @@ var DRAGOON_FILM = (() => {
   if (typeof HERO_SCENES !== 'undefined' && HERO_SCENES && HERO_SCENES.add) HERO_SCENES.add(kit => { const { H, S, me, g, sx, sy, calm } = kit, M0 = kit.M0, out = {};
     const view = (f, t) => { if (f.G && f.Gt === g.t) return f.G; const W = H.W(), h = H.Hh(), T = H.Tz(), X = sx(f.x), Y = sy(f.y), v = PL.view(W, h, X, Y, T, f.Z.up); const sh = calm() ? 0 : f.shakeK || 0; v.jx = sh * T * 0.10 * sin(t * 91); v.jy = sh * T * 0.10 * cos(t * 77); v.P = (x, y, z) => [X + x * T, Y + y * T - (z || 0) * T]; f.Gt = g.t; return (f.G = v); };
     /* the place seen closer (k) round the point X Y */ const near = (G, k, X, Y) => ({ zoom: k, dx: (X - G.mx) * (1 - k), dy: (Y - G.hz) * (1 - k) });
-    const op = (f, t) => ({ come: ss(0, f.Z.come || 0.34, t), gone: ss(0.02, 0.50, t - f.end) });
+    const op = (f, t) => ({ come: ss(0, f.Z.film.come || 0.34, t), gone: ss(0.02, 0.50, t - f.end) });
     const pen = (f, G) => { I.eye(G.X, G.Y, 1, 0, G.jx, G.jy); I.dark(); };
     /* where a part of her is on the screen: k 'tip' 'butt' 'hand' 'head' of the body p */ const part = (f, p, k, her) => { const A1 = (her || M0.her).A, a = A1.at && A1.at[k], q = M0.unit(H.cur ? H.cur() : 0) * (p.s || 1), x = sx(p.x), y = sy(p.y) + H.Tz() * 0.18 - (p.z || 0) * H.Tz() * C24; return a ? [x + a[0] * q, y + (a[1] * S24 - a[2] * C24) * q] : [x, y - q]; };
     for (const code in F) { const Z = F[code]; out[code] = { code, life: Z.life, held: Z.life, aura: Z.aura || 'ice', auraK: Z.auraK || (() => 0.25), up: Z.up, film: Z,
@@ -41,6 +41,7 @@ var DRAGOON_FILM = (() => {
   /* how large she is when her body is to be k of the picture's height */ const big = (G, k) => k * G.H / (1.49 * G.T);
   /* near the eye, at the picture's foot: a few great crystals, dark, their rims alight, a bank of snow. k how far they are in; o { lit, sd, h (of the picture's height), in, soft } */
   const fore = (G, k, o) => { if (k < 0.01) return; o = o || {}; const H = G.H, W = G.W, h = H * (o.h || 0.34), sd = o.sd || 0, out = (1 - k) * h, li = o.lit == null ? 0.46 : o.lit, P = { lit: li, soft: o.soft == null ? 1.1 : o.soft, in: o.in || 0, white: o.white || 0, al: o.al }; I.pic('bank' + sd % 2, W * 0.5, H * 1.05 + out * 0.5, W * 0.72, Object.assign({}, P, { lit: li * 0.62, flip: sd % 3 === 1 })); const L = [['spire' + sd % 3, 0.03, 1.04, 1.0, 0.16], ['crown' + sd % 5, 0.20, 1.07, 0.52, 0.05], ['crown' + (sd + 2) % 5, 0.97, 1.05, 0.80, -0.14], ['spire' + (sd + 1) % 3, 0.80, 1.08, 0.46, -0.10]]; L.forEach(([n, x, y, s, r], i) => I.pic(n, W * (sd % 2 ? 1 - x : x), H * y + out * (1 + 0.2 * i), h * s, Object.assign({}, P, { rot: (sd % 2 ? -1 : 1) * r, flip: (i + sd) % 2 }))); };
+  /* clear ice with real cracks under everything, as far as the horizon of the shot */ const ground = (f, G, sd, light, snow) => { const hz = f.cam ? f.cam.hz : 0.17, R = G.H * 1.2; I.ext(snow == null ? 0.18 : snow, 2.8); I.floor('rime', G.mx, hz < 0 ? G.H * 0.5 : hz * G.H + R * 0.62 * 0.94, R, 0.95, 1.2, sd, light, 0.6); I.ext(); };
   /* lines that run out from a point past the eye */
   const rush = (G, X, Y, v, sd, al) => { if (v < 0 || v > 0.3) return; const n = I.nn(26); for (let i = 0; i < n; i++) { const a = (i + hs(i * 3 + sd)) / n * TAU, h = hs(i * 7 + sd), d0 = G.H * (0.10 + 0.9 * eo(v / 0.28, 2) * (0.5 + h)), l = G.H * (0.10 + 0.18 * h), c = cos(a), s = sin(a); I.line('spark', X + c * d0, Y + s * d0, X + c * (d0 + l), Y + s * (d0 + l), G.T * (0.05 + 0.10 * h), al * (1 - v / 0.3), h); } };
   /* a great blow: split floor, blast of powder, shards, sparks. v seconds since, R tiles */
@@ -50,7 +51,7 @@ var DRAGOON_FILM = (() => {
   /* great spikes that stand out of one point like the rays of a star: k 0..1 how far out; back: those behind it | those before. o { s, in, white, al, flat } */
   const spikes = (X, Y, T, R, k, cnt, sd, back, o) => { if (!(k > 0.01)) return; o = o || {}; const n = I.nn(cnt), L = []; for (let i = 0; i < n; i++) { const h = hs(i * 3.7 + sd), h2 = hs(i * 8.1 + sd), a = (i + 0.7 * (h - 0.5)) / n * TAU, y = sin(a); if ((y < 0.12) !== !!back) continue; L.push([y, i, a, h, h2]); } L.sort((p, q) => p[0] - q[0]); for (const [y, i, a, h, h2] of L) { const k1 = eo(k * (0.9 + 0.35 * h), 2), len = R * (0.55 + 0.62 * h2) * (y > 0.12 ? 0.80 : 1.12), rot = atan2(y * 0.62 - (y > 0.12 ? 0.10 : 0.34), cos(a)) + PI / 2; I.pic(i % 3 ? 'spire' + i % 3 : 'crown' + i % 5, X + cos(a) * R * 0.14 * T, Y + y * R * 0.10 * T, T * len * k1 * 1.02, { rot, sx: 0.85 + 0.5 * h, flip: h > 0.5, in: o.in, white: o.white, al: o.al, lit: o.lit }); } };
   /* a light over the blow's place, for everything that is laid */ const glowAt = (i, X, Y, r, v, k) => { if (v >= 0) I.lamp(i, X, Y, r, [0.60, 0.88, 1.0], k * (v < 0.05 ? 1 : exp(-(v - 0.05) * 3.2))); };
-  const API = { film, F, near: null, part: null, spikes, heart, corner, big, fore, rush, blowF, blowB, blowS, glowAt, C24 };
+  const API = { film, F, near: null, part: null, spikes, heart, corner, big, fore, ground, rush, blowF, blowB, blowS, glowAt, C24 };
   return API;
 })();
 if (typeof window !== 'undefined') window.DRAGOON_FILM = DRAGOON_FILM;
