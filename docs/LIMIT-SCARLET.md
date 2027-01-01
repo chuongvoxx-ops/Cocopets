@@ -1,0 +1,20 @@
+# Scarlet Moonfall: the first Limit Break, something else entirely (v732)
+The user, 2027-01-01, of Midnight Relay (lilac moon, silver dial, pale water): "Midnight relay doesn't look too good, don't like the colour, the lighting the effects, change it for something else entirely". Earlier: "too many colours, but too dark" (of its first cut); "super strong attacks it need to look flashy and explosive". He loves: Crown of Totality, the raven after its remodelling, Samael. Nothing of Midnight Relay stays: no dial, no water mirror, no lilac, no pale wash.
+
+## Look
+SCARLET, BLACK, WHITE-HOT (with ember orange inside the light). High contrast, saturated, rich: deep blacks beside glowing reds, never pink, never pastel, never muddy; bright enough to read on a phone (the sky and the field GLOW: mean luminance in quiet parts 0.28-0.42, black only as silhouettes and ink). Cinematic light: the moon behind everything as the one key light, rims of scarlet on all bodies, light shafts through smoke, embers and petals in three depths.
+
+## The place
+An endless field of red spider lilies (Lycoris: thin recurved petals, long curved stamens, bare stems; true 3D flowers on the art kit, a few near ones large and crisp at the eye, thousands far as a glowing sea that waves in the wind), a bent black pine and a broken torii-like gate of our own design as silhouettes at the sides (few, far); black hills; streaming clouds lit from below; and a colossal BURNING red moon filling half the sky: craters and seas as dark ink, its rim on fire, a slow corona.
+
+## The film (clock: the same blows, order, shares as now; about 2.9 s may be used)
+1 (0-0.35) The field is there in one gust: petals tear past the eye, the moon swells up behind her; she stands small and black before it, scarlet-rimmed.
+2 (three pets' blows) Each pet tears through the field as a comet, low, from a different depth (one past the eye): the lilies bend, are cut, catch fire behind it: a burning furrow stays (its element by form and a hint of hue at the core only, the fire is scarlet). Three furrows cross round the foes.
+3 (her two blows, the gathering) She splits into shadow copies (black ink bodies, burning eyes, scarlet edge): each flashes from edge to edge, leaving a CUT hanging in the air: razor thin, white-hot, scarlet halo, air bent and split along it, at many angles and depths (near ones huge, out of focus); foes dragged to the middle. 7-12 cuts.
+4 The breath (0.18 s): everything stops: petals, embers, fire hang still; the picture sinks to black and scarlet; she kneels in front, large, sheathing the blade; one glint runs along the steel; click.
+5 The last blow: every cut goes off at once; the largest goes through the MOON: it slides apart in two halves along it, light bursting out of the wound; the halves come down behind the field, and where they strike a storm of scarlet fire breaks out toward the eye: one mass, one white-hot heart, radial streaks, rolling front, black smoke lit from inside, torn lilies, burning petals, slabs of moon with glowing edges past the eye.
+6 The ebb: thousands of embers and petals fall, half a broken moon smoulders behind her, the place comes back as soft cloud.
+It must be another picture than Crown of Totality (that is gold/violet, a sun, blades, a ball of nova): here lines, silk, petals, speed, ink, one clean cut, a falling moon.
+
+## Names, rules
+Name "Scarlet Moonfall" in 31y7 NAMES, 31y3 LIMITS (text in the style of the others), banner colour, 31y3b LIMIT_PICS[0] (a frame without stand-in pets, 640 x 352 webp), docs. Emblem lim1 in 20b4 may be redrawn (a moon cut in two). Files: replace 31y9j-hero-limit-1.js whole; materials 6850-6879; drop what only the old film used. Same bounds as docs/LIMITS.md: blows unchanged, border 0, waits 2 aimed 4 worst, painted ≤ 2.2 screens average / 4 worst at 440x956 dpr 2, kit memory worst < 140 MB, white or very bright over half the screen two frames at most; lowFx and reduced motion; fallback; girl, boy, Dancer, Sage (their own light may warm the cuts, the scarlet stays).

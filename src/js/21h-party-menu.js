@@ -18,7 +18,7 @@ const PM_HUE = { normal: ['#4E7FA8', '#1F3A5C'], strong: ['#7C55C4', '#35206B'],
 /* v723: another job's moves in the light of their element */ const PM_EHUE = { fire: ['#EE7440', '#7E1D1C'], ice: ['#5CB4E6', '#1E4483'], thunder: ['#E2AC2A', '#6C4708'] };
 const pmIc = (sl, a) => `<span class="pm-ic" style="--a:${((a && a.hero && PM_EHUE[e8Of(a.el)]) || PM_HUE[sl])[0]};--b:${((a && a.hero && PM_EHUE[e8Of(a.el)]) || PM_HUE[sl])[1]}">${a ? glyphSVG(a.glyph) : ICON.lock || ''}</span>`;
 /* v730 the Limit Breaks (the user: "I need to be able to equip and choose the limit break in the menu"): emblem as on its button in a fight */
-const pmLimIc = n => `<span class="pm-ic lim"><svg viewBox="-1 -1 26 26" aria-hidden="true">${SLEEK.ownSVG('lim' + n)}</svg></span>`, PM_ROM = ['', 'I', 'II', 'III', 'IV', 'V'], PM_LIM = [0, [53, '2.6'], [73, '3.4'], [100, '4.6']];
+const pmLimIc = n => `<span class="pm-ic lim"><svg viewBox="-1 -1 26 26" aria-hidden="true">${SLEEK.ownSVG('lim' + n)}</svg></span>`, PM_ROM = ['', 'I', 'II', 'III', 'IV', 'V'], PM_LIM = [0, [53, '3.0'], [73, '3.4'], [100, '4.6']];
 const pmTrio = () => partyPets().slice(0, PARTY_MAX - 1), pmNum = v => (Math.round(v * 10) / 10).toLocaleString('en-US');
 function pmFighter() { try { if (!runTeam) return null; const f = arc.game.partyState().find(m => m.cur); return f ? f.uid : null; } catch (e) { return null; } }
 const pmDagger = () => WEP_BY_ID[{ dd: 'DD03', an: 'AN03', sa: 'SA02' }[HERO.def().weapon.fam] || 'DD03'], pmWepOk = (P, w) => { const d = wepDef(w); return !!d && (!P.hero || d.f === HERO.def().weapon.fam); };   /* (an Assassin carries a pair of daggers) */
