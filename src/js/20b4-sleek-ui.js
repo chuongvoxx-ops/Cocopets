@@ -259,7 +259,7 @@ void main() {
     lim3: [['s', 'M7.8 11.2a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0 -8.4 0z'], ['f', 'M12 4.9L13.8 3.3L12 -0.4L10.2 3.3zM8.12 6.24L8.32 4.05L5.47 2.85L5.95 5.9zM15.88 6.24L18.05 5.9L18.53 2.85L15.68 4.05zM5.84 9.89L4.56 8.19L1.83 9.04L3.98 10.93zM18.16 9.89L20.02 10.93L22.17 9.04L19.44 8.19z'], ['f', 'M18.58 13.53L19.64 14.17L14.97 18.84L14.33 17.78zM17.83 15.69L21.16 19.01L19.81 20.36L16.49 17.03zM19.69 20.39a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0zM9.67 17.78L9.03 18.84L4.36 14.17L5.42 13.53zM7.51 17.03L4.19 20.36L2.84 19.01L6.17 15.69zM1.31 20.39a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z'], ['f', 'M14.4 11.2L12 12L9.6 11.2L12 10.4zM12 13.6L11.2 11.2L12 8.8L12.8 11.2z']],
     smash: [['s', 'M12 3v10.4'], ['s', 'M7.4 9.2L12 13.8l4.6-4.6'], ['s', 'M5 19.4h14'], ['s', 'M4.6 16.4l-2.4-1.8M19.4 16.4l2.4-1.8M8.2 16.2l-.9-1.5M15.8 16.2l.9-1.5']],   /* v493 SM: SMASH (an arrow driven down into the ground, the impact flying off it) */
   };
-  const OWNP = {};
+  const OWNP = {}, ownSVG = id => (OWN[id] || []).map(([m, d]) => (m === 'f' ? `<path d="${d}" fill="currentColor"/>` : m === 's' ? `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="${d}" fill="none" stroke="rgba(40,22,10,.85)" stroke-width="1.4" stroke-linecap="round"/>`)).join(''); /* (v730: the Limits' emblems in the menu) */
   function glyphParts(id) {
     if (OWN[id]) return OWNP[id] || (OWNP[id] = OWN[id].map(([m, d]) => [m, new Path2D(d)]));
     if (typeof GLYPHS === 'undefined') return null;
@@ -564,7 +564,7 @@ void main() {
     lay(c, p, W, y, e, clamp01(a), (t - IN.t0) / 1000, b);
   }
   function release() { SLOTS.forEach(S => S.pics.forEach(p => { p.cv.width = p.cv.height = 1; })); SLOTS.clear(); LABELS.clear(); }
-  return { FT, font, rgb, btn, gauge, label, stick, chip, icon, press, pressed, banners, notes, noteOf, popped, intro, layout, parts, release, blit, glReady,
+  return { FT, font, rgb, btn, gauge, label, stick, chip, icon, ownSVG, press, pressed, banners, notes, noteOf, popped, intro, layout, parts, release, blit, glReady,
     get stats() { return Object.assign({ glOn: !!gl && !!prog && !gLost && !gFail }, ST); }, get fontEpoch() { return FE; } };
 })();
 try { if (typeof self !== 'undefined') self.SLEEK = SLEEK; } catch (e) {}   /* (v483 UB: reachable from the page, as TRAP_ART and the moves' painters are, for the readout and the tests) */

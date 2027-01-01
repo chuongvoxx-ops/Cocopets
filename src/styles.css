@@ -1646,6 +1646,14 @@ body.pm-open #fpsMeter{display:none}
 .pm-stats svg{color:var(--gd)}
 .pm-quick{display:grid;grid-template-columns:repeat(5,1fr);margin-top:8px}
 .pm-q{display:grid;justify-items:center;gap:4px;padding:2px 0;min-height:70px;font-size:12px;font-weight:700}
+/* v730 her Limit Break: six in the row, its page */
+.pm-quick.six{grid-template-columns:repeat(6,1fr)}.pm-quick.six .pm-ic{width:45px;height:45px}.pm-quick.six .pm-q{font-size:11.5px}
+.pm-ic.lim{--a:#F3C25A;--b:#7A4A12;color:#FFF9E8;box-shadow:0 0 0 2px #171A36,0 0 0 3.5px var(--gd),0 0 14px rgba(255,196,90,.45)}.pm-ic.lim svg{width:31px;height:31px;overflow:visible}
+.pm-limart{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:640/352;max-height:38vh;width:100%;box-shadow:0 0 0 1.5px var(--gd),0 8px 26px rgba(0,0,0,.45)}.pm-limart img{width:100%;height:100%;object-fit:cover;display:block}
+.pm-limart b{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 10px;font:700 19px var(--f-body);color:#FFF6DF;text-shadow:0 1px 6px #000;background:linear-gradient(180deg,transparent,rgba(10,8,26,.82))}
+.pm-limart small{position:absolute;right:10px;top:10px;display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:14px;background:rgba(10,8,26,.78);color:#FFE3A0;font-size:12.5px;font-weight:700}.pm-limart small svg{width:14px;height:14px}.pm-limart.off img{filter:saturate(.35) brightness(.55)}
+.pm-lb{display:grid;grid-template-columns:62px 1fr 52px;align-items:center;gap:10px;font-size:13px;font-weight:700;color:#E4DBF5;margin:5px 0}.pm-lb i{height:7px;border-radius:4px;background:rgba(255,245,223,.14);overflow:hidden}.pm-lb i b{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#B88CFF,#FFD98F)}.pm-lb em{font-style:normal;text-align:right;color:var(--gd);font-variant-numeric:tabular-nums}
+.pm-lim .pm-row>svg{width:18px;height:18px;color:var(--gd)}
 .pm-ic{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--iv);background:radial-gradient(circle at 40% 30%,var(--a),var(--b) 78%);box-shadow:0 0 0 2px #171A36,0 0 0 3.5px var(--gd)}
 .pm-ic .glyph,.pm-ic svg{width:29px;height:29px}
 .pm-ic.wep{border-radius:12px;background:#0C1024;overflow:hidden}.pm-ic.wep>*,.pm-ic.wep img{width:100%!important;height:100%!important;object-fit:cover}
