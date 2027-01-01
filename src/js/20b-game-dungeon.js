@@ -1242,7 +1242,7 @@ GAMES.dungeon = {
     }
     function highLand(J) {
       me.jump = null; me.z = 0; me.x = J.x1; me.y = J.y1; if (FR && FR.land(J)) { g.hj = null; return; } if (blocked(me.x, me.y, me.r, 0)) unstick(me);
-      const F = J.n === 2 ? HJ.two : HJ.one, el = AB.el, E = EL(el), base = ST.atk * (KIT.strong ? KIT.strong.mult : 1), dmg = base * (P.hero ? HJ.kHero : HJ.k) * F.k, R = F.r, x = me.x, y = me.y, low = jLow(), rm = !!reduceMotion;
+      const F = J.n === 2 ? HJ.two : HJ.one, el = AB.el, E = EL(el), base = ST.atk * (KIT.strong ? KIT.strong.mult : 1), dmg = base * (P.hero ? HJ.kHero * (HERO.def().power || 1) /* (the user: "1.5x damage for dragoon") */ : HJ.k) * F.k, R = F.r, x = me.x, y = me.y, low = jLow(), rm = !!reduceMotion;
       const n = hitArea(x, y, R, dmg * HJ.share[0], { el, src: 'strong', stun: 0.6 }); g.hjw = { s: HJ.two2, x, y, r: R, dmg: dmg * HJ.share[1], el, kb: J.n === 2 ? 6 : 4.5, c: E.color }; if (RES) RES.areaHit(x, y, R, 0, { el, src: 'ult', react: true }); if (WEAP) { try { WEAP.land('fin', { x, y, r: R }); } catch (e) {} }
       g.jAtk = { kind: 'high', t: g.t, x, y }; JUMP.stats.lastHigh = { n: J.n, x, y, r: R, dmg, base, el, hits: n, t: g.t }; g.jLand = 0.24; me.hopSq = 1;
       if (!(hfx() && HFX.slam({ x, y, r: R * 1.2, s: F.s, el: hfEl() }))) { ring(x, y + 0.04, 0.2, R, 0.42, E.color, 0.5); ring(x, y + 0.04, 0.5, R * 0.7, 0.26, '#FFFFFF', 0.2); if (!low) ring(x, y + 0.04, 0.3, R * 1.5, 0.7, E.color, 0.16); part({ kind: 'glow', x, y, vx: 0, vy: 0, life: 0.5, max: 0.5, size: R * 1.3, color: E.color }); sparks(x, y, E.color, low ? 10 : 26, R * 5); }
