@@ -21,11 +21,15 @@ function defGate(id, g) { RIFT_GATES[id] = g; }
 const RIFT_SECTIONS = [['fight', 'puzzle', 'fight', 'puzzle', 'boss'], ['fight', 'puzzle', 'fight', 'puzzle', 'boss'], ['fight', 'puzzle', 'fight', 'boss']];
 /* where stage i sits: { sec (1-based), n (its number among its kind in the section, 1-based) } */
 function riftStagePos(Rf, i) { let sec = 1, fights = 0, puzzles = 0; for (let k = 0; k <= i; k++) { const S = Rf.stages[k]; const dun = S.kind === 'fight' || (S.trial && !Rf.trialPuzzle); if (k === i) return { sec, n: S.kind === 'boss' ? sec : dun ? fights + 1 : puzzles + 1 }; if (S.kind === 'boss') { sec++; fights = 0; puzzles = 0; } else if (dun) fights++; else puzzles++; } return { sec, n: 1 }; }
+/* v731 a stage taken out of a rift's way (Rf.gone: its indices; the user of the Marble Gardens: "Delete rift 8 section 3 stage 2, this one is just a repeat of the next one"). The list keeps its places: what is kept by number (saves, grounds, guards) stays right.
+   riftRoute: the stages that are played; riftNo, riftN: what is shown, "stage 8 of 9"; riftOn: the stage itself, or the next one that is played; riftNext: after stage i */
+const riftRoute = Rf => Rf.stages.map((S, i) => i).filter(i => !(Rf.gone && Rf.gone.includes(i))), riftN = Rf => riftRoute(Rf).length, riftNo = (Rf, i) => riftRoute(Rf).filter(k => k <= i).length, riftOn = (Rf, i) => { const L = riftRoute(Rf); i = i || 0; return L.find(k => k >= i) != null ? L.find(k => k >= i) : L[L.length - 1]; }, riftNext = (Rf, i) => (Rf.nextAfter ? Rf.nextAfter(i) : riftOn(Rf, Math.min(Rf.stages.length - 1, i + 1)));
 function riftStageLabel(Rf, i) { if (Rf.label) return Rf.label(i);   /* v571 R13: a rift's own stage names (R'lyeh's hall and doors) */
   const S = Rf.stages[i], P = riftStagePos(Rf, i);
   /* v460 R3: Rf.runLabels: the dungeons and puzzles numbered through the whole run (Rift 03: Dungeon 1..3, Puzzle 1..2), not
      within their section; the bosses keep their section's number. riftStagePos (the traps' density, the bosses' floors) is unchanged */
   let n = P.n; if (Rf.runLabels && S.kind !== 'boss') { const dun = s => s.kind === 'fight' || (s.trial && !Rf.trialPuzzle), d0 = dun(S); n = 0; for (let k = 0; k <= i; k++) { const s = Rf.stages[k]; if (s.kind !== 'boss' && dun(s) === d0) n++; } }
+  if (Rf.gone && S.kind !== 'boss') n -= Rf.gone.filter(k => k < i && Rf.stages[k].kind === S.kind && riftStagePos(Rf, k).sec === P.sec).length;
   return `Section ${P.sec} · ${S.kind === 'boss' ? 'Boss' : S.kind === 'fight' || (S.trial && !Rf.trialPuzzle) ? 'Dungeon' : 'Puzzle'} ${n}`; }
 /* riftSections(sections): sections = [{ fights: [name, name], minis: [bossId, ...], puzzles: [P, P], boss: fiendId, bossName, bossRoom, mobs, miniHp }]
    -> the fourteen stage entries. Section 3's two dungeons carry a rolled boon on the monsters and a rolled curse on the

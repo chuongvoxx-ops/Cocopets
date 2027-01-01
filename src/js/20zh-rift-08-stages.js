@@ -241,7 +241,7 @@ const MOON_STAGES = {};
     function flare(l) { l.ch = 0; l.hold = 0; l.flareT = 1; S.flares++; X.sfx.fanfare && X.sfx.fanfare(); X.boom(l.x, l.y - 0.6, 2.2, GOLD, '#FFFFFF', { n: 30, shake: 7 }); X.ring(l.x, l.y, 0.4, FLARE_R, 0.5, GOLD_HI, 0.5);
       let n = 0; for (const m of X.mons) { if (m.dead || m.boss || m.fobj || Math.hypot(m.x - l.x, m.y - l.y) > FLARE_R + m.r) continue; n++; X.hitMon(m, m.maxhp * (m.type === 'umbral' && !m.herald ? 3 : 0.85), { flat: true }); }
       S.burned += n; X.text(l.x, l.y - 2, n >= 2 ? `BURNED ×${n}!` : 'FLARE!', GOLD_HI, n >= 2 ? 18 : 14); }
-    function win() { if (S.done) return; S.done = true; lamp.over = true; self.done = true; { let y = E.ty + 1; while (y < M.MH && X.tileAt(E.tx, y) === T_FLOOR) y++; while (y < M.MH && X.tileAt(E.tx, y) !== T_FLOOR) { for (let dx = -1; dx <= 1; dx++) X.setTile(E.tx + dx, y, T_BRIDGE); y++; } }   /* a bridge from the landing down to the island */ X.retile(); H.setExit(E.x, E.y, 'To the Marble Gardens');
+    function win() { if (S.done) return; S.done = true; lamp.over = true; self.done = true; { let y = E.ty + 1; while (y < M.MH && X.tileAt(E.tx, y) === T_FLOOR) y++; while (y < M.MH && X.tileAt(E.tx, y) !== T_FLOOR) { for (let dx = -1; dx <= 1; dx++) X.setTile(E.tx + dx, y, T_BRIDGE); y++; } }   /* a bridge from the landing down to the island */ X.retile(); H.setExit(E.x, E.y, 'To the Hall of Domes');
       X.banner('THE LIGHT HOLDS', 'The black sun turns its face away; a marble causeway rises from the pool', GOLD_HI, 3, true, true); X.sfx.fanfare && X.sfx.fanfare(); X.shake(6, 0.5); for (const m of S.mobs) if (!m.dead) X.killMon(m); }
     // the Last Lamp: a pearl spire with a lantern of gold light
     H.obj({ x: lamp.x, y: lamp.y + 0.35, kind: 'lamp', r: 0.1, h: 4, label: '', draw(c, Xs, Ys, T) { const t = g.t, k = lamp.out ? 0 : lamp.light / 100, hgt = T * 2.7, top = Ys - hgt - T * 0.6;
@@ -279,7 +279,7 @@ const MOON_STAGES = {};
         // the waves
         if (S.wave < 0 || (S.poured >= SIEGE_N[S.wave] && !S.mobs.length)) { if (S.wave >= SIEGE_N.length - 1) { win(); return; } S.waveT -= dt; if (S.waveT <= 0) { S.waveT = 4; startWave(); } return; }
         S.spawnT -= dt; if (S.poured < SIEGE_N[S.wave] && S.spawnT <= 0 && S.mobs.length < SIEGE_CAP) { S.spawnT = 0.2; spawnOne(); } },
-      goal() { if (self.done) return 'To the Marble Gardens'; if (S.intro) return 'The Black Sun Siege'; if (lamp.out) return 'The light is out: stand at the lamp'; if (S.wave < 0) return 'Hold the Last Lamp · the pools stir'; const left = SIEGE_N[S.wave] - S.poured + S.mobs.length; return `Wave ${S.wave + 1}/3 · ${left} left${S.herald && !S.herald.dead ? ' · the Umbral Herald' : ''}`; },
+      goal() { if (self.done) return 'To the Hall of Domes'; if (S.intro) return 'The Black Sun Siege'; if (lamp.out) return 'The light is out: stand at the lamp'; if (S.wave < 0) return 'Hold the Last Lamp · the pools stir'; const left = SIEGE_N[S.wave] - S.poured + S.mobs.length; return `Wave ${S.wave + 1}/3 · ${left} left${S.herald && !S.herald.dead ? ' · the Umbral Herald' : ''}`; },
       hint() { if (self.done) return null; if (lamp.out) return { x: lamp.x, y: lamp.y + 1.2 }; return null; },
       drawGround(c) { const T = X.Tz(), t = g.t, k = lamp.out || S.done ? (S.done ? 1 : 0) : lamp.light / 100;
         if (typeof MOON_PROPS !== 'undefined' && MOON_PROPS.stage && MOON_PROPS.stage.siegeGround(c, X, { lamp, S, lotus, t, FLARE_R })) return;   /* v476 HE: the lamp's pool, the drunk threads, the flares' reach as GPU light (20zi3b) */

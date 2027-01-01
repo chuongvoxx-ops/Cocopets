@@ -148,9 +148,11 @@ vec4 matter(float e,vec2 p,float b,float H,float s,float ag){ int w=int(e+.5); v
     S.drop = () => { const gl = A.gl; if (gl && S.gen === A.gen && !gl.isContextLost()) { if (S.t) gl.deleteTexture(S.t); if (S.T) { gl.deleteFramebuffer(S.T.fb); gl.deleteTexture(S.T.t); } } S.t = S.T = S.q = null; S.R = {}; S.gen = -1; };
     ATL.push(S); return S; }
   /* the stage is over: the atlases go; the next loading screen makes them again. mem(): bytes of the atlases, and of the whole art kit (which does not know of them) */
-  const letGo = () => { for (const S of ATL) S.drop(); }, mem = () => ({ atlases: ATL.reduce((s, S) => s + S.bytes() + (S.T ? S.T.w * S.T.h * 4 : 0), 0), kit: typeof AF_ART !== 'undefined' && AF_ART.gl ? AF_ART.mem().total : 0, all: typeof AF_ART !== 'undefined' && AF_ART.gl ? AF_ART.mem() : null });
+  const letGo = () => { sn = 0; for (const S of ATL) S.drop(); }, mem = () => ({ atlases: ATL.reduce((s, S) => s + S.bytes() + (S.T ? S.T.w * S.T.h * 4 : 0), 0), kit: typeof AF_ART !== 'undefined' && AF_ART.gl ? AF_ART.mem().total : 0, all: typeof AF_ART !== 'undefined' && AF_ART.gl ? AF_ART.mem() : null });
   /* behind the loading screen (20b beside HERO_INK), and a slice now and then after: true when all is there */
-  const step = wait => { let ok = true; for (const S of ATL) { let n = 0; while (!S.step(wait)) { ok = false; if (!wait || ++n > 400) break; ok = true; } if (!S.ready() && !S.bad) ok = false; } return ok; };
+  /* v730: only the films that can be set off here: the one chosen in each job that is taken along (the others' memory stays free) */ const NEED = { requiem: 2, crown: 3 }, need = S => { const t = NEED[S.name]; if (!t || typeof HERO === 'undefined' || !HERO || !HERO.limitNo) return true; try { const J = typeof HERO_JOBS !== 'undefined' && HERO_JOBS ? HERO_JOBS.ring() : [HERO.job()]; return J.some(k => HERO.limitNo(k) === t); } catch (e) { return true; } };
+  /* another one chosen in the middle of a run: made ready in small slices */ let sn = 0, stm = 0; const soon = () => { sn = 300; if (stm) return; const go = () => { stm = 0; if (sn-- > 0 && !step(false)) stm = setTimeout(go, 60); }; stm = setTimeout(go, 60); };
+  const step = wait => { let ok = true; for (const S of ATL) { if (!need(S)) continue; let n = 0; while (!S.step(wait)) { ok = false; if (!wait || ++n > 400) break; ok = true; } if (!S.ready() && !S.bad) ok = false; } return ok; };
 
   /* ================= what every film asks ================= */
   function make(kit) { const { H, S, me, g, M, sx, sy, M0 } = kit, X7 = M0.X7; let hp = null, ht = -1;
@@ -168,6 +170,6 @@ vec4 matter(float e,vec2 p,float b,float H,float s,float ag){ int w=int(e+.5); v
     return Object.assign({ begin, silver, out, old, hero, pet, pets, petOld, auras, vista }, API); }
   const API = { EL, eOf, RAMP, css, strip, wake, blast, wall, pillar: wall, mark, glow, front, bit, bits, comet, low, nn, SE };
   HERO_SCENES.add(kit => { kit.lim = kit.M0 && kit.M0.X7 ? make(kit) : null; return {}; });
-  return Object.assign({ GLSL, tintOf, atlas, step, ATL, letGo, mem }, API);
+  return Object.assign({ GLSL, tintOf, atlas, step, soon, ATL, letGo, mem }, API);
 })();
 if (typeof window !== 'undefined') window.HERO_LIMIT = HERO_LIMIT;

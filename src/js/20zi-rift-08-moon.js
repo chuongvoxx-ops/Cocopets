@@ -356,6 +356,7 @@ const MOON = { INK: '#1E2030', REG: '#B9BCC6', REG_D: '#8C909E', REG_HI: '#E4E6E
     ]),
   });
   // (low gravity: a few motes of ash drifting up over every stage of the rift)
+  RIFT_BY_ID.moon.gone = [7];   /* v731: the Marble Gardens (20m riftRoute) */
   RIFT_BY_ID.moon.everyStage = (X) => { const motes = []; return {
     update(dt) { if (motes.length < 14 && Math.random() < 0.3) motes.push({ x: Math.random(), y: 1.05, v: 0.02 + Math.random() * 0.04, s: 1 + Math.random() * 1.5, ph: Math.random() * 6 }); for (const q of motes) q.y -= q.v * dt; for (let i = motes.length - 1; i >= 0; i--) if (motes[i].y < -0.05) motes.splice(i, 1); },
     drawOver(c) { if (typeof MOON_PROPS !== 'undefined' && MOON_PROPS.live(X)) return;   /* v476 HE: the GPU's drifting dust instead (20zi3) */ const W = X.W(), Hh = X.H ? X.H() : 900, t = X.g.t; c.save(); for (const q of motes) { c.globalAlpha = 0.25 + 0.2 * Math.sin(t * 2 + q.ph); c.fillStyle = X.F.biome === 'innertide' ? '#F4EEF6' : '#E4E6EC'; c.beginPath(); c.arc(q.x * W + Math.sin(t * 0.6 + q.ph) * 14, q.y * Hh, q.s, 0, TAU); c.fill(); } c.restore(); } }; };

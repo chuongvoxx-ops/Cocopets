@@ -1398,12 +1398,12 @@ GAMES.dungeon = {
       }
     }
     /* ---------- v692 LB: the party's LIMIT (the user's sheet). Ten tenths, one for each ultimate really cast by her or by a pet of the party (st.limit, kept in the save, whoever is played, from stage to stage). At ten the
-       Ultimate's button becomes the Limit Break's, ready at once (v696 the user; it went off by itself before): pressed (g.limQ), it goes off as soon as whoever is played is free to act: the highest form her rank in the job has earned (31y7 limit). She must stand, and one pet at least. It lights nothing itself ---------- */
+       Ultimate's button becomes the Limit Break's, ready at once (v696 the user; it went off by itself before): pressed (g.limQ), it goes off as soon as whoever is played is free to act: the form chosen in the Party menu, else the highest her rank in the job has earned (31y7 limit). She must stand, and one pet at least. It lights nothing itself ---------- */
     const heroAt = () => party.findIndex(m => m.p.hero), limitN = () => clamp((st && st.limit) | 0, 0, 10), limitHas = () => !!(HEROD && heroAt() >= 0);
     function limitAdd() { if (!limitHas() || g.lim || limitN() >= 10) return; st.limit = limitN() + 1; g.limFx = g.t; g.limT = g.t; if (typeof saveSoon === 'function') saveSoon(); if (st.limit === 10) { text(me.x, me.y - 1.5, 'LIMIT BREAK READY', '#FFE3A0', 15); if (api.sfx.note) { api.sfx.note(1046, 0.3, 'triangle', 0.09, 2093); api.sfx.note(1568, 0.4, 'sine', 0.06, 1568, 0.1); } } }
     const limitWhy = () => { const h = heroAt(); return party[h].down || (h === cur && me.dead) ? `THE ${HERO.def().name.toUpperCase()} IS DOWN` : !party.some((m, i) => i !== h && !m.down) ? 'NEEDS A PET' : ''; };
     /* (while she or every pet is down the button stays the ultimate's own, and the ring says why) */
-    const limitReady = () => limitHas() && !g.lim && limitN() >= 10 && !limitWhy() && !me.dead && !g.won && !g.over && !vehOn() && !g.trialLock && !(RULES && RULES.blocks('noult')), limitTier = () => { const r = HERO.rank(); return r >= 5 ? 3 : r >= 3 ? 2 : 1; };
+    const limitReady = () => limitHas() && !g.lim && limitN() >= 10 && !limitWhy() && !me.dead && !g.won && !g.over && !vehOn() && !g.trialLock && !(RULES && RULES.blocks('noult')), limitTier = () => HERO.limitNo() /* v730: the one chosen in the Party menu */;
     function limitTick() {
       if (!(g.limQ > 0)) return; if (g.t > g.limQ || !limitReady()) { g.limQ = 0; return; }
       if (g.intro > 0 || g.bossIntro > 0 || g.cineT > 0 || g.exitIn || (AN && AN.S.cine) || me.jump || me.dodge || me.dash || me.leap || me.swIn || me.ride || me.beam || me.spin || me.cspin || me.ank || me.castT > 0 || me.push || me.petAlt || HLOCK()) return;
