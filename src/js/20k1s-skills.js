@@ -88,12 +88,12 @@ function skillWhyNot(id, tier, e8, slot) {
   return tier >= 6 ? 'not available at 6★' : '6★ only: not available at 5★';
 }
 /* one roll from a pool */
-function rollSkillId(tier, e8, slot, R) { const P = skillPool(tier, e8, slot); return P.length ? P[Math.floor(R() * P.length) % P.length] : null; }
+function rollSkillId(tier, e8, slot, R, age) { const P = age == null ? skillPool(tier, e8, slot) : skillPool(tier, e8, slot).filter(id => !(ELEM_JOINED[id] > age)) /* v736 PL: the pool of its day */; return P.length ? P[Math.floor(R() * P.length) % P.length] : null; }
 /* the skills a pet is born with: its seed, its tier, its element. Deterministic */
 function rollSkills(p) {
-  const tier = skillTier(p), e8 = petElement(p), seed = (p && p.dna && p.dna.seed) || 1;
+  const tier = skillTier(p), e8 = petElement(p), seed = (p && p.dna && p.dna.seed) || 1, age = (p && p.poolV) | 0;
   const R = mulberry32((Math.imul(seed | 0, 2654435761 | 0) ^ 0x5C1115) >>> 0);
-  return { strong: { id: rollSkillId(tier, e8, 'strong', R), src: 'roll' }, ult: { id: rollSkillId(tier, e8, 'ult', R), src: 'roll' } };
+  return { strong: { id: rollSkillId(tier, e8, 'strong', R, age), src: 'roll' }, ult: { id: rollSkillId(tier, e8, 'ult', R, age), src: 'roll' } };
 }
 /* a saved p.skills, checked: only moves that exist, in the right slot */
 function cleanSkills(o) {
