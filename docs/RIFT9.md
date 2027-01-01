@@ -47,3 +47,13 @@ All fork from `rift9`; the coordinator joins them. A commits the kit (materials,
 Materials 7060-7078; 7079-7099 are free. Off: `__BAS9_GROUND_OFF`, `__BAS9_SKY_OFF`, `__BAS9_HALLS_OFF` = 1 (the old art stands behind each), `__BAS9HD = 0` all of it.
 Touched in others' files: 20zt3 (cliff, bridge, bridge's edge step aside), 20zt4 (`warm`, the old grain over a boss's floor), 20zzk3e (`garden2D`, the wash), 31a (`loaded()`: AF_ART.rest for the Basilica). The old red bands and dust (`BAS.gl.stripes`, `.motes`) are wrapped in 421e.
 Test: `tests/_bashd-world.js` (its head says how).
+
+## The brood (424a, 424b; materials 7200-7212) and the gaze cones (424c)
+Three kinds walk in all nine stages, trials, packs and leaders included: calcite leech, witness scarab, broken sentinel (the minis and bosses are parts E-H; no other spawns them).
+`424a-bas-mons-models.js` (`BAS9_MONS_GL`): bodies posed by (action, how far into it): `leech`, `scarab`, `monst` (the monstrance on the scarab's back, a picture of its own, sixteen ways round), `hound`.
+Coats by land: 0 tallow and bone, bright iron, aged bronze (pale on black); 1 honey onyx, black iron, green-black stone in gold (dark on pale); 2 cool alabaster, lapis enamel, white marble. Leaders: porphyry, more gold, more candles, a greater sunburst, more spires.
+`424b-bas-mons-play.js` (`BAS9_MONS`): actions read from the rules' clocks (`spT`, `m.gaze`, `lockT`, `wT`, `chT`, `stun`), drops (`BAS.gl.drops`), lock lines (`BAS.gl.locks`), red areas without a painter of their own, what a blow leaves, the fallen. Off: `__BAS9_MONS_OFF = 1` (20zt5's old brood wakes again).
+- `BAS9_MONS.put(c, id, act, u, dir, x, y, T, r, alpha, lead)` draws one body for whoever needs it; `.fx(name, x, y, z, s, turn)` one of its effects (spat splash shock leechb scarabb houndb crust crack furrow scorch dust puff).
+- It paints EVERY `warn` area of the rift without a painter of its own, and every petrification drop whoever spat it: a part with its own painter sets `z.drawn` to a function.
+`424c-bas-gaze.js` (`BAS9_GAZE`): the look of ALL gaze cones (scarabs, pylons, bosses' sources): soft red with rays through lashes; cones that cross are one red; a screen's shadow stays open, with a shut eye in it. It hangs on `BAS.gl.cone` / `.preview` (returns 2: 20zt2 adds no tint) unless a painter with `hd9 = 1` stands there first. Off: `__BAS9_GAZE_OFF = 1`.
+Test: `tests/_bashd-mons.js 0 1 3 4 6 7 4c` (c: sixty at once).
