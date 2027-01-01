@@ -109,7 +109,7 @@ var CINERETH_BODY = (() => {
     /* eight links, one tile of chain is four of these */ chn(B) { K.links(B, M.GLD, [0, 0, 0], [1, 0, 0], 0.115, { w: 0.040 }); },
     /* his mane: seven strands of smoke, six bones each */ mane(B) { for (let j = 0; j < NS; j++) { const w = 0.13 + 0.05 * hsh(j, 1, 1); B.bn(p => { const q = cl(p[0] * 5, 0, 5), i = min(4, Math.floor(q)); return [j * 6 + i, j * 6 + i + 1, q - i]; }); B.m(M.SMK).c('#ffffff').fr(j / NS).grid((u, v) => { const t = v * 2 - 1; return [u, t * w * (0.45 + 1.1 * u) * (1 - 0.5 * pow(u, 4)), 0.05 * (1 - t * t)]; }, B.n(12, 8), 4, { uv: (u, v) => [u, v * 2 - 1], a: u => u }); } B.fr(0); B.bn(null); },
   };
-  const NS = 7, BD = L.body('cinereth', P, { light: 'basG1', raw: 1, px: 78, most: 1.0e6, slot: 'guard', ink: 0.30, q: 0.62, cast: 2.4, relief: [0.018, 0.55, 0.22, 26] });
+  const NS = 7, BD = L.body('cinereth', P, { light: 'basG1', raw: 1, px: 78, most: 1.0e6, slot: 'guard', ink: 0.30, q: 0.60, qs: { iron: 0.55, antler: 0.52 }, cast: 2.4, relief: [0.018, 0.55, 0.22, 26] });
 
   /* ======================= how it stands ======================= */
   const F8 = () => new Float32Array(8), FB = F8(), FW8 = F8(), FS = F8(), FH = F8(), EY = [F8(), F8()], MQ = new Float32Array(8 * 48), DUTY = 0.62;
