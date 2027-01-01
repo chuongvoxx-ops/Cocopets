@@ -14,7 +14,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
    DunElem builds from the Tower game's context (the same one the star moves use, plus geometry, pulls that respect
    bosses, pet-side warnings and drawing helpers). Everything a move leaves behind lives in its fx list, cleaned up with
    the game. st.lowFx ("Fewer effects" in Settings) thins the decorative particles; shapes, warnings and hits stay. */
-const ELEM_STRONG_LV = [1, 1, 3, 6, 10, 15, 20, 30, 40, 50], ELEM_ULT_LV = [1, 5, 10, 15, 20, 30, 40, 50, 60, 75, 80, 85];
+const ELEM_STRONG_LV = [1, 1, 3, 6, 10, 15, 20, 30, 40, 50], ELEM_ULT_LV = [1, 5, 10, 15, 20, 30, 40, 50, 60, 75, 80, 85, 85, 85, 85];
 /* an elemental Ultimate's new name at Celestial (stage 7), where it has one */
 const ELEM_ULT_PLUS = { armageddon: 'Super Armageddon' };
 /* elemental Strong attacks hit three times as hard as first built (the user found them weak) */
@@ -194,7 +194,12 @@ const ELEM_MOVES = {
     ['frozenvortex', 'Frozen Vortex', 'vortex', 95, 20, 'A swirling vortex of cold ice blades drives forward, slicing through the monsters: 1 vortex, 4 at Celestial lasting 3 s longer.'],
     ['catastrophe', 'Catastrophe', 'snow', 100, 21, 'Swirling beams of ice light fall from the sky and sweep the battlefield while snow falls: 5 s, 10 beams for 10 s at Celestial.'],
     ['iceage', 'Ice Age', 'meteor', 100, 22, 'A giant crystal falls from the sky and bursts in waves of blue light; crystals sprout from the ground for more damage and freeze for 3 s. The ultimate ice spell.'],
-    ['fenrir', 'Fenrir', 'dash', 100, 120, 'Your pet summons Fenrir, a giant mechanical ice wolf that folds into a motorcycle, and rides it for 20 s (25 s at Adept, 35 s at Celestial). Drift attacks and switches form; Ice Cannon fires paired crystal shells; the bike somersaults, the wolf rolls as a spinning wheel. A full gauge unlocks one finisher: Diamond Dust on the bike, the five-second Frozen beam as the wolf.'] ] },
+    ['fenrir', 'Fenrir', 'dash', 100, 120, 'Your pet summons Fenrir, a giant mechanical ice wolf that folds into a motorcycle, and rides it for 20 s (25 s at Adept, 35 s at Celestial). Drift attacks and switches form; Ice Cannon fires paired crystal shells; the bike somersaults, the wolf rolls as a spinning wheel. A full gauge unlocks one finisher: Diamond Dust on the bike, the five-second Frozen beam as the wolf.'],
+    /* v736 PL: four ultimates of the Dragoon's ice for pets (31ym8, 31ym8b PET_LANCE; six-star only, ELEM_SIX; new to the pool: ELEM_JOINED) */
+    ['constellation', 'Falling Constellation', 'g_stars', 100, 24, 'Five stars light up in the sky and each becomes a lance of ice. They chase your target one after another and burst round it. Then the five run together into one great star that falls on the last spot. Every blow hits twice.'],
+    ['horizon', 'Frostbite Horizon', 'g_horizon', 100, 24, 'A silver front of ice sweeps the ground ahead and freezes monsters for 2 s (bosses are only slowed). Your pet flips high over it, its lance growing, and one cut from edge to edge shatters the frozen field. Every blow hits twice.'],
+    ['winterwyvern', 'Winter Wyvern', 'g_wings', 100, 28, 'A wyvern of crystal ice rises behind your pet. Its wings rake two crossing lanes into the ground. Then pet and wyvern dive together and shatter the crossing. Every blow hits twice: aim the centre to land them all.'],
+    ['lastavalanche', 'The Last Avalanche', 'g_avalanche', 100, 28, 'Your pet splits a wall of glacier ice. Four shelves roll down the lane and push the pack ahead. The last one rises along the whole path, folds over and buries it. Every blow hits twice.'] ] },
   thunder: { strong: [
     ['forkedfang', 'Forked Fang', 'twin', 24, 2.4, 'Two lances of lightning twist round one path and split before impact, or converge on one monster.'],
     ['stormbead', 'Stormbead Chain', 'bolt', 26, 2.8, 'Charged beads form round the target and discharge from monster to monster.'],
@@ -228,7 +233,7 @@ const ELEM_LIST = {}; for (const e in ELEM_MOVES) { ELEM_LIST[e] = {}; for (cons
 const ELEM_SIX = {
   fire: { strong: ['mandala', 'cinderfan', 'furnaceseed'], ult: ['nidhogg', 'apocalypse', 'armageddon', 'snakeflame' /* v450 SF */] },
   water: { strong: ['whirlpool', 'pearlburst', 'waterwheel'], ult: ['jaws', 'mayhem', 'aquaillusion', 'mobydick' /* v450 MD */] },
-  ice: { strong: ['absolutewinter', 'rimecoil', 'snowfall'], ult: ['iceage', 'fenrir', 'catastrophe'] },
+  ice: { strong: ['absolutewinter', 'rimecoil', 'snowfall'], ult: ['iceage', 'fenrir', 'catastrophe', 'constellation', 'horizon', 'winterwyvern', 'lastavalanche' /* v736 PL */] },
   thunder: { strong: ['sparkstep', 'staticblossom', 'stormthread'], ult: ['beastmachine', 'ragnarok', 'thunderstorm', 'tiamat' /* v451 TM */] },   // (Ragnarok here is Thunder's Ult, not the 5★ star-pool Ragnarok)
   wind: { strong: ['cyclone', 'seedburst', 'windblades'], ult: ['belladonna', 'pandemonium', 'terribletornado', 'goldeneagle' /* v451 GE */] },
   earth: { strong: ['rebuttal', 'godshand'], ult: ['genbu', 'coronation', 'rocky'] },   // (v417: God's Hand 6-star only; Quarry/Rosary replaced by Ball Crusher/Rapid Fire in the normal pool, the user 2026-11-19)
@@ -236,6 +241,9 @@ const ELEM_SIX = {
   dark: { strong: ['demonblade', 'dracula', 'eclipsemantle'], ult: ['susanoo', 'dayofthedead', 'annihilation', 'finaleclipse'] },
 };
 for (const e in ELEM_SIX) for (const s of ['strong', 'ult']) ELEM_SIX[e][s].forEach(k => { if (!ELEM_LIST[e] || !ELEM_LIST[e][(s === 'ult' ? 'ey_' : 'ex_') + k]) console.warn('ELEM_SIX: no ' + e + ' ' + s + ' "' + k + '"'); });
+/* v736 PL: moves that joined a pool after pets had been rolled from it, and with which age of the pools (SKILL_POOL_V, 04-state). A pet's skills are written down at its first save and loading, but until then they follow from its seed
+   and the pool's length: one born before (p.poolV less than the move's) still rolls from the pool it was born under (rollSkills, 20k1s) */
+const ELEM_JOINED = { 'e:ice:constellation': 1, 'e:ice:horizon': 1, 'e:ice:winterwyvern': 1, 'e:ice:lastavalanche': 1 };
 const elemId = (el, key) => `e:${el}:${key}`;
 /* (v370) moves replaced in place: an old key reads as the move now in its row, so a pet that had it equipped keeps the slot */
 const ELEM_ALIAS = { earth: { rosary: 'rapidfire', quarry: 'ballcrusher', geode: 'godshand', basalt: 'mercuryhammer' },   // (v417)

@@ -13,6 +13,7 @@ const uidGen = () => 'i' + Math.random().toString(36).slice(2, 9);
 const PET_KEYS = ['uid', 'name', 'dna', 'forms', 'rarity', 'hatchedAt', 'food', 'joy', 'energy', 'clean', 'asleep', 'ageH', 'stage', 'xp',
   'streak', 'bestStreak', 'lastFedDay', 'meals', 'pats', 'kicks', 'pops', 'catches', 'digs', 'baths', 'seeks', 'tricks', 'digWait', 'evoResets', 'paid', 'dlv', 'dxp', 'deck', 'fusedFrom', 'gen', 'abOv', 'acc', 'skills', 'wep', 'wepLeg'];   // (v561 WP: wep, the weapon it carries; wepLeg, the legacy minimum from its old Ring)   // (v391 K: skills, the pet's own Strong and Ult, 20k1s-skills.js)
 /* v391 K: the skills rules' version. A save from before it is re-rolled once under the new rules (migrateSkills) */
+const SKILL_POOL_V = 1;   // v736 PL: the age of the skill pools a newly born pet rolls from (ELEM_JOINED, 20k1)
 const SKILLS_V = 2;   // (v392 K: 2, the element tags; a v1 save re-rolls only the slots whose move is now wrong for its pet's element)
 const MAX_PETS = 50;
 const petUid = () => 'p' + Math.random().toString(36).slice(2, 9);
@@ -26,6 +27,7 @@ function newPetFields(name, genome) {
     dlv: 1, dxp: 0, deck: { normal: null, strong: null, ult: null },   // Dungeon level, its experience, and equipped ability cards
     acc: { ring: null, bracelet: null, necklace: null },   // the accessories it wears (ids into the house's bag, st.accs; v593 HG: necklace is the Headgear slot's saved key, 03b3)
     wep: null, wepLeg: 0,   // v561 WP: the weapon it carries (an id into st.weps) and the legacy minimum the migration kept (03c)
+    poolV: SKILL_POOL_V,   // v736 PL: the pools of its birth
     skills: null,   // v391 K: { strong: {id, src, of?}, ult: {...} }; null until saved (petSkills rolls it from the seed)
     fusedFrom: null, gen: 0, abOv: null,   // abilities inherited from fusion parents: { normal: {shot}, strong: {key, tier}, ult: {key, tier} }   // parents' names and generation when the pet came from a fusion
   };
@@ -176,6 +178,7 @@ function sanitizePet(o, v) {
   if (o.abOv && typeof o.abOv === 'object') { const ov = {}; ['normal', 'strong', 'ult'].forEach(k => { const v = o.abOv[k]; if (v && typeof v === 'object' && (typeof v.key === 'string' || typeof v.shot === 'string')) ov[k] = { key: typeof v.key === 'string' ? v.key.slice(0, 24) : undefined, shot: typeof v.shot === 'string' ? v.shot.slice(0, 16) : undefined, tier: Math.round(num(v.tier, 3, 3, 6)) }; }); p.abOv = Object.keys(ov).length ? ov : null; }
   if (Array.isArray(o.fusedFrom) && o.fusedFrom.length === 2 && o.fusedFrom.every(n => typeof n === 'string')) p.fusedFrom = o.fusedFrom.map(n => n.replace(/[<>]/g, '').slice(0, 14));
   p.gen = Math.floor(num(o.gen, 0, 0, 99));
+  p.poolV = Math.floor(num(o.poolV, 0, 0, 999));   /* v736 PL: (an older pet: 0, the pools as they were) */
   p.skills = typeof cleanSkills === 'function' ? cleanSkills(o.skills) : null;   // v391 K (migrateSkills, in sanitize, fills or re-rolls)
   return p;
 }
