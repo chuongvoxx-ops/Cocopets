@@ -494,7 +494,7 @@ const DunWeapon = (() => {
       moveStrike(M, o.x, o.y, o.r, MXK[kind], kind === 'fin', 0);
     }
     function moveStrike(M, x, y, R, mult, fin, turnT) {
-      const F = S.F, nb = F.id === 'dd' ? 2 : 1, coef = (F.id === 'sa' ? 1.1 : F.steps[0][1][0]) * mult,   /* (v565: the Satellite's move beam a fixed 1.1) */ L = order(inDisc(x, y, R, { x, y }), null).slice(0, F.caps[3]), wc = S.d.look.l, ec = H.elCol(M.el);
+      const F = S.F, nb = F.id === 'dd' ? 2 : 1, coef = (F.id === 'sa' ? 1.1 : F.steps[0][1][0]) * mult,   /* (v565: the Satellite's move beam a fixed 1.1) */ L = M.Sa > 0 ? order(inDisc(x, y, R, { x, y }), null).slice(0, F.caps[3]) : [] /* v735: High Jump: the weapon is seen, the blow is the jump's */, wc = S.d.look.l, ec = H.elCol(M.el);
       for (let b = 0; b < nb; b++) for (const e of L) { const m = e.m; if (!legal(m)) continue; const raw = M.Sa * coef * (1 + markK(m, 3)), dealt = H.hitMon(m, raw, { el: M.el, src: 'weapon', wpn: 1 }) || 0;
         S.stats.hits++; S.stats.move = (S.stats.move || 0) + dealt; S.stats.wep += dealt; if (S.log) S.log.push(['mhit', M.kind, wid(m), +raw.toFixed(3), +dealt.toFixed(3)]);
         if (b === 0 && S.fx.length < 70) fxPush({ kind: 'hit', x: m.x, y: m.y, life: 0.28, col: ec, k: F.id === 'cl' ? 1.4 : 1, sd: rnd() * 9 }); }
