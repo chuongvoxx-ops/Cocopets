@@ -32,3 +32,15 @@ The decorative light must never be taken for a warning: desaturated, soft, no ed
 | G Boss 3 Gharaal | 427* | basboss3 7330-7369 |
 | H The three guards | 428* | basguard1..3 7370-7459, thirty each |
 All fork from `rift9`; the coordinator joins them. A commits the kit (materials, lights of the three lands `bas*`, hooks like MOON8.use) EARLY; the others merge `rift9-world` for it. Forbidden shapes: smooth round-ended pillars, pink fleshy tubes, rows of blank eyeballs (an eye here is carved, lidded, jewelled). Budgets, from the first version on: a boss at most 150k triangles in the fight, a guard 60k, at most 140 MB a stage at DPR 3, a stage's ground within 26 MB (ground and sky under 45), 2 GPU waits a frame aimed, 4 at worst (`tests/_v651-stack.js`), nothing baked in play. Off switch per part (`__BAS9*_OFF`), the old art behind it. Names in the shared script begin with BAS9 / CINERETH / SEPHIREL / VITRAEL.
+
+## Part G, Gharaal (427*, materials 7330-7353 `basboss3`, his own light `basG`)
+| File | Holds |
+|---|---|
+| 4270 `GHARAAL_SKIN` | basalt, calcite, slate, mosaic (each tessera its own stone, `cartoon` sheet), iron, gold, bronze, rose glass, small windows, ruby; `row_` the carver's four friezes by the free byte; only the hull (free byte 1) has fissures; every skin ends at the floor (`s.w.z`), so he can rise out of it |
+| 427a `GHARAAL_BODY` | the hull (one form with fissures), slates, ribs, portal, brows, gable, roses, towers, spires, the leg in four parts, arms of voussoirs on a chain; builder's shapes `pane prism stone mould thorn light pinnacle rose spire` (crisp faces) |
+| 427b | the eye (7350: cornea, an iris in three layers, the door in the pupil, all by the line of sight), the witnesses' eyes (7351), the lids |
+| 427c `GHARAAL_RIG` | `stand` reads 20zx's memory and writes only `M.gh`; `hang` lays every part. What is to look round is pressed by `K.SQ` (.72): the fight's picture is x across, y - z down |
+| 427d `GHARAAL` | the play, hung over `GHARAAL_GL` (20zxa); beam and gaze light are cut by `BAS.shadowOf`, over the rift's own red cone |
+| 427e `GHARAAL_HALL` | the eye in the wall (`BAS.gl.wallEye`, sealed: gold seam and ivy), slabs of the vault, the node, banners, plants |
+Off: `__BAS9_BOSS3_OFF = 1`. Studio: `tests/_gh-run.sh out.png shots [tests/_gh-film.js]` (the real rules with `_gh-stubs.js`), game: `tests/_gh-game.js`.
+Learnt: big masses first: basalt near black, cream only on spires and face, the lids the lightest place; an eye that burns white has no iris, so white belongs to the one instant of the strike; a slab with red mosaic reads as a warning.
