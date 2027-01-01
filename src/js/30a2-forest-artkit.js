@@ -62,6 +62,7 @@ var AF_ART = (() => {
   RANGES.push([6390, 6449, 'michael']);   /* Michael made anew (31m*) */
   RANGES.push([6330, 6389, 'foresttrial']);   /* the forest's challenges, relics and chests (30t*) */
   RANGES.push([6180, 6189, 'herojob'], [6190, 6259, 'dancerfx'], [6260, 6279, 'sage'], [6280, 6329, 'sagefx']);   /* v723: the human's jobs (31yj*, 31yk*, 31yl*) */
+  RANGES.push([6850, 6879, 'limit1'], [6880, 6904, 'limit2'], [6905, 6929, 'limit3']);   /* v729: what the three Limit Breaks paint beforehand (31y9i-31y9l) */
   RANGES.push([6120, 6179, 'herofx']);   /* v722: the Assassin's skills made again (31y9*) */
   RANGES.push([5440, 5499, 'jorm'], [5500, 5559, 'belial'], [5560, 5599, 'ptland'], [5600, 5669, 'ptbuild'], [5670, 5739, 'ptfolk']);   /* v720: the two Animas made again; Pocket Town */
   RANGES.push([5040, 5079, 'yugworld'], [5080, 5139, 'yugprops'], [5140, 5179, 'yugmech'], [5180, 5219, 'yugmons'], [5220, 5254, 'yugboss1'], [5255, 5289, 'yugboss2'], [5290, 5329, 'yugguard1'], [5330, 5369, 'yugguard2'], [5370, 5409, 'yugguard3']);   /* v719 HD: Rift 6, the Yuggoth Engine (39*) */
@@ -265,7 +266,7 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
 
   /* ======================= the core materials 0..39 (anyone may use them; the vertex colour is the base tint) ======================= */
   const MAT = new Map();
-  function mat(id, o) { if (!(id >= 0 && id < 6850 /* Rift 8 6450-6849; Michael 6390-6449; forest trials 6330-6389; v723: the jobs 6180-6329; v721: Rift 7 5740-6119; v722: the Assassin's skills 6120-6179; v720: Jormungandr, Belial, Pocket Town 5440-5739; v719: Rift 6 5040-5409; v682: the hero 5000-5039; v678: the gates 4960-4999; v675: Bahamut 4850-4929; v671: Asmodeus 4770-4849; v654: Rift 5 4320-4689; v653: Rift 4's guards 4200-4319; v651 (4100 before): reactions 4100-4139 (36a), ground zones 4140-4179 (36b), Exodus 4180-4199 */) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
+  function mat(id, o) { if (!(id >= 0 && id < 6930 /* v729: her three Limits 6850-6929; Rift 8 6450-6849; Michael 6390-6449; forest trials 6330-6389; v723: the jobs 6180-6329; v721: Rift 7 5740-6119; v722: the Assassin's skills 6120-6179; v720: Jormungandr, Belial, Pocket Town 5440-5739; v719: Rift 6 5040-5409; v682: the hero 5000-5039; v678: the gates 4960-4999; v675: Bahamut 4850-4929; v671: Asmodeus 4770-4849; v654: Rift 5 4320-4689; v653: Rift 4's guards 4200-4319; v651 (4100 before): reactions 4100-4139 (36a), ground zones 4140-4179 (36b), Exodus 4180-4199 */) || (id | 0) !== id || !o || typeof o.g !== 'string') throw new Error('AF_ART.mat ' + id); MAT.set(id, o); if (progs[rangeOf(id)]) S.why = 'material ' + id + ' came after its program was made'; return id; }
   const rangeOf = id => { for (const r of RANGES) if (id >= r[0] && id <= r[1]) return r[2]; return 'core'; };
   const progs = {};
   /* v664 HD dress(range, { lib, n, size, tex, relief }): what a range brings beside its materials. lib: GLSL of its own, before them; tex: GLSL with `vec4 sheet(int layer, vec2 u)`, n layers of size x size painted ONCE by the GPU
