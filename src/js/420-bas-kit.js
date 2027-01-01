@@ -33,7 +33,7 @@ var BASIL9 = (() => {
     { stone: '#98A097', dark: '#3F4C49', pale: '#D6D4C4', white: '#F3EFE2', metal: '#D9B45C', metalD: '#6C5524', iron: '#3A4543', a: '#58AC98', b: '#E0BE68', glow: '#FFEFC6', flame: '#FFE3A8', cloth: '#7FA79A', dust: '#B9BAAA', red: '#C4504A', wax: '#F2E9D2', ruby: '#B8404A', amber: '#DDAA50', sapph: '#5B8FA8', water: '#9CC9B6' },
     { stone: '#4A2229', dark: '#0C080E', pale: '#9A6A54', white: '#F0DCB4', metal: '#E0A83E', metalD: '#5E3410', iron: '#1E181E', a: '#E0304A', b: '#F2A838', glow: '#FFC264', flame: '#FFD890', cloth: '#6E1226', dust: '#6A4A44', red: '#D02A3C', wax: '#BE9560', ruby: '#C41630', amber: '#F09A28', sapph: '#2B55C4', water: '#0B0810' } ];
   /* how much of the old film (05c) lies over the land */
-  const FILM = { cloister: 0.38, courtyard: 0.45, sanctuary: 0.40, eshra: 0.35, thessarym: 0.40, gharaal: 0.35 };
+  const FILM = { cloister: 0.38, courtyard: 0.22, sanctuary: 0.36, eshra: 0.35, thessarym: 0.22, gharaal: 0.35 };
 
   /* ======================= where are we ======================= */
   const isGate = X => !!(X && X.F && X.F.rift && X.F.rift.gate), ours = X => W1.__BAS9HD !== 0 && !isGate(X);
