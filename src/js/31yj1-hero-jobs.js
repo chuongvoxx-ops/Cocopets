@@ -32,7 +32,8 @@ var HERO_JOBS = (() => {
   const put = () => { const L = learnt(), S = (st.human && st.human.pas) || [], w = HERO.job(), was = new Set([w]); return slots().map(q => { const k = q.open && L.includes(S[q.i]) && !was.has(S[q.i]) ? S[q.i] : null; if (k) was.add(k); return k; }); };
   const works = () => { const w = DEF[HERO.job()], L = put().filter(Boolean).map(k => DEF[k].passive); return (w.passive ? [w.passive] : []).concat(L); };
   const mod = kind => { let v = 1; for (const p of works()) if (p.mods && p.mods[kind]) v *= p.mods[kind]; return v; };
+  /* v735: High Jump (20b): 0 none, 1, 2 the super one; the worn job gives by its own rank, one in a slot stands at rank V anyway */ const high = () => { const has = k => !!(DEF[k].passive && DEF[k].passive.mods && DEF[k].passive.mods.high), w = HERO.job(); return put().some(k => k && has(k)) ? 2 : has(w) ? (HERO.rank(w) >= 5 ? 2 : 1) : 0; };
   /* k: a job's key, or null to empty the slot */ function wear(i, k) { const q = slots()[i]; if (!q || !q.open) return false; const P = put(); if (k) { if (!learnt().includes(k) || k === HERO.job()) return false; const j = P.indexOf(k); if (j >= 0) P[j] = null; } P[i] = k || null; st.human.pas = P; if (typeof saveSoon === 'function') saveSoon(); return true; }
-  return { along, take, places, room, ring, add, file, dir, check, cards, seen, fresh, DEF, SLOT_LV, slots, learnt, put, works, mod, wear };
+  return { along, take, places, room, ring, add, file, dir, check, cards, seen, fresh, DEF, SLOT_LV, slots, learnt, put, works, mod, high, wear };
 })();
 if (typeof window !== 'undefined') window.HERO_JOBS = HERO_JOBS;

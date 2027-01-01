@@ -615,7 +615,7 @@ GAMES.dungeon = {
       if (FR && !FR.canHurt(src, o)) return false;   /* AF H7: not through a floor */
       if ((gndHit || (o && o.ground)) && !(o && o.air) && jumpAir()) { jumpCleared(); return false; }   /* v490 JB: in the air over ground-only harm (not projectiles or bodies) */
       if (me.dodge) { if (me.dodge.t < 0.24 && !(o && o.dot)) perfectDodge(); return false; }
-      if (me.inv > 0 || me.ride /* v488 WC: riding a zip line or a launcher (Rift 12's islands, 20zzk3d): safe */ || me.dash || g.shieldT > 0 || g.phoenixT > 0 || (me.spin && me.spin.guard) || me.leap || (me.jump && (me.jump.kind === 'smash' || me.jump.kind === 'dive' || me.jump.kind === 'dfin' || me.jump.kind === 'slide')) || me.cspin /* v493 SM: diving (v526 DB: and the dive bomb; v527 DC: its spins and final smash) */) { if (g.shieldT > 0) ring(me.x, me.y, 0.6, 1.1, 0.2, '#7FD3F2', 0.1); return false; }
+      if (me.inv > 0 || me.ride /* v488 WC: riding a zip line or a launcher (Rift 12's islands, 20zzk3d): safe */ || me.dash || g.shieldT > 0 || g.phoenixT > 0 || (me.spin && me.spin.guard) || me.leap || (me.jump && (me.jump.kind === 'smash' || me.jump.kind === 'dive' || me.jump.kind === 'dfin' || me.jump.kind === 'high' || me.jump.kind === 'slide')) || me.cspin /* v493 SM: diving (v526 DB: and the dive bomb; v527 DC: its spins and final smash) */) { if (g.shieldT > 0) ring(me.x, me.y, 0.6, 1.1, 0.2, '#7FD3F2', 0.1); return false; }
       if (RX) d *= RX.petHurtK();
       if (src && typeof src === 'object' && src.belHard) d *= src.belHard;   /* (v400: the Belfry's bosses hit 5x as hard, the user 2026-11-17) */
       { const fk = F.rift && F.rift.foeK; if (fk && fk.dmg !== 1 && (src && typeof src === 'object' && src.maxhp != null ? src : wornBy)) d *= fk.dmg; }   /* v430 BD: a rift's foe blows (riftDef's F.rift.foeK.dmg), once a hit: a monster's or boss's own (src), or one it set going (its turn, timers, shots, zones: wornBy, as Winds of Oblivion's below); traps and terrain name none */
@@ -958,7 +958,7 @@ GAMES.dungeon = {
       if (vehOn()) { if (!me.dead && !g.won) VEH.dodge(mxIn, myIn); return; }   /* (Sports Car: Dodge becomes Drift) */
       if (comboOK()) { comboPress(); return; }   /* v527 DC: the dive bomb's combo: DOUBLE SPIN, then FINAL SMASH */
       if (diveOK()) { diveBomb(me.jump); return; }   /* v526 DB: up in a double jump, Dodge is the DIVE BOMB */
-      if (me.dead || g.won || me.dodge || g.dodgeCd > 0 || me.leap || me.dash || me.swIn || g.intro > 1.9 || g.bossIntro > 0.6 || me.cspin || (me.jump && (me.jump.kind === 'smash' || me.jump.kind === 'dive' || me.jump.kind === 'dfin' || me.jump.kind === 'slide' || me.jump.kind === 'job')) /* v493 SM, v526 DB, v527 DC, v723 */) return;
+      if (me.dead || g.won || me.dodge || g.dodgeCd > 0 || me.leap || me.dash || me.swIn || g.intro > 1.9 || g.bossIntro > 0.6 || me.cspin || (me.jump && (me.jump.kind === 'smash' || me.jump.kind === 'dive' || me.jump.kind === 'dfin' || me.jump.kind === 'high' || me.jump.kind === 'slide' || me.jump.kind === 'job')) /* v493 SM, v526 DB, v527 DC, v723 */) return;
       if (me.ank) me.ank = null;   /* v604 AK: a dodge mid-flight releases the Anklets' shooting star cleanly (the dodge's movement wins) */
       let dx = mxIn, dy = myIn;
       if (!dx && !dy) { const t = nearestMon(me.x, me.y, 6); if (t) { dx = me.x - t.x; dy = me.y - t.y; } else { dx = me.ax; dy = me.ay; } }
@@ -1023,7 +1023,7 @@ GAMES.dungeon = {
        down is cast on landing. Not riding, not in a vehicle, not where Jump is hidden; a device's offer still takes the press
        first (jumpPress) and the button shows the device then. me.jump = { kind: 'smash', t, dur, hang, z0, z, q } */
     const JSM = { hang: 0.07, rise: 0.14, r: 2.6, k: 2.8 / 3 };   /* v526 DB (the user 2026-12-15: "Make the damage from jumping attacks just 1/3 of what it's currently is, I feel that it can be spam and overpowered"): a third of the Strong Slam's blow (was its whole) */
-    const smashLook = () => { const J = me.jump; if (!J || !(J.kind === 'smash' || (J.kind === 'hop' && J.dbl)) || me.ride || me.dead || vehOn()) return null; const S = JUMP.LOOK.smash, E = EL(AB.el); return { kind: 'smash', label: S.label, icon: S.icon, col: (E && E.color) || S.col, ready: true, key: 'smash' }; };
+    const smashLook = () => { const J = me.jump; if (!J || !(J.kind === 'smash' || (J.kind === 'hop' && J.dbl)) || me.ride || me.dead || vehOn()) return null; const S = JUMP.LOOK.smash, E = EL(AB.el); return { kind: 'smash', label: S.label, icon: S.icon, col: (E && E.color) || S.col, ready: true, key: 'smash' }; };   /* (v735: after it, while there is a moment, HIGH JUMP: highLook) */
     function jumpSmash(J0) {
       if (!J0 || J0.kind !== 'hop' || !J0.dbl || me.dead || g.won || me.ride || me.swIn || g.exitIn || vehOn() || !jumpShown()) return false;
       const z0 = Math.max(0.05, J0.z), fall = clamp(0.09 + 0.045 * (z0 + JSM.rise), 0.1, 0.2);
@@ -1038,11 +1038,11 @@ GAMES.dungeon = {
       me.jump = null; me.z = 0;
       if (FR && FR.land(J)) return;   /* AF H4: over nothing: the fall rule, no blow */
       if (blocked(me.x, me.y, me.r, 0)) unstick(me);   /* (not floor under it: back onto open ground first) */
-      const ab = KIT.strong, el = AB.el, E = EL(el), base = ST.atk * (ab ? ab.mult : 1), dmg = base * JSM.k, R = JSM.r, x = me.x, y = me.y, low = jLow(), rm = !!reduceMotion;
+      const ab = KIT.strong, el = AB.el, E = EL(el), base = ST.atk * (ab ? ab.mult : 1), dmg = base * JSM.k * jumpK(), R = JSM.r, x = me.x, y = me.y, low = jLow(), rm = !!reduceMotion;
       const n = hitArea(x, y, R, dmg, { el, src: 'strong', stun: 0.6, kb: 4 });
       if (RES) RES.areaHit(x, y, R, 0, { el, src: 'ult', react: true });   /* (the props it lands among: struck as an Ultimate strikes them, so they break) */
       if (WEAP) { try { WEAP.land('smash', { x, y, r: R }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
-      JUMP.stats.smashes++; JUMP.stats.lastSmash = { x, y, r: R, dmg, el, mult: ab ? ab.mult : 1, k: JSM.k, hits: n, t: g.t };
+      g.jAtk = { kind: 'smash', t: g.t, x, y }; if (highOf()) g.hj = { t: g.t, n: 0, q: !!J.hq }; JUMP.stats.smashes++; JUMP.stats.lastSmash = { x, y, r: R, dmg, el, mult: ab ? ab.mult : 1, k: JSM.k, hits: n, t: g.t };
       g.jLand = 0.22; me.hopSq = 0.85;   /* (the landing's squash, deeper than a hop's; jumpTick lets it go) */
       ring(x, y + 0.04, 0.2, R, 0.42, E.color, 0.36); ring(x, y + 0.04, 0.45, R * 0.7, 0.26, '#FFFFFF', 0.14); if (!low) ring(x, y + 0.04, 0.4, R * 1.3, 0.62, E.color, 0.12);
       part({ kind: 'glow', x, y, vx: 0, vy: 0, life: 0.34, max: 0.34, size: R * 1.1, color: E.color }); part({ kind: 'glow', x, y, vx: 0, vy: 0, life: 0.12, max: 0.12, size: R * 0.35, color: E.core || '#FFFFFF' });
@@ -1096,7 +1096,7 @@ GAMES.dungeon = {
       if (RES) RES.areaHit(x, y, R, 0, { el, src: 'ult', react: true });
       if (WEAP) { try { WEAP.land('dive', { x, y, r: R }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
       cspinStart(1);   /* v527 DC: then the wide side spin (was the whirl's flip) */
-      JUMP.stats.lastDive = { x, y, r: R, dmg, spin: base * JCB.s1.k, el, hits: n, t: g.t };
+      g.jAtk = { kind: 'dive', t: g.t, x, y }; JUMP.stats.lastDive = { x, y, r: R, dmg, spin: base * JCB.s1.k, el, hits: n, t: g.t };
       g.jLand = 0.2; me.hopSq = 0.8;
       if (!(hfx() && HFX.slam({ x, y, r: R, s: 1, el: hfEl() }))) {   /* v703: drawn on the GPU (20b8); below, what there was */
       ring(x, y + 0.04, 0.2, R, 0.36, E.color, 0.4); ring(x, y + 0.04, 0.5, R * 0.75, 0.24, '#FFFFFF', 0.16); if (!low) ring(x, y + 0.04, 0.3, R * 1.35, 0.55, E.color, 0.14);
@@ -1125,7 +1125,7 @@ GAMES.dungeon = {
        g.dvc = { step (the last move begun: 1 the dive's spin, 2 double spin, 3 final smash, 4 slide, 5 slide back, 6 skybreaker), n (the last one earned), win, q, at, u } */
     const JCB = { win: 0.8, s1: { turns: 1, dur: 0.42, r: 2.5, every: 0.14, k: 0.1, kb: 2 }, s2: { turns: 2, dur: 0.8, r: 3.1, every: 0.1, k: 0.07, kb: 3 }, fin: { rise: 1.7, up: 0.24, hang: 0.07, fall: 0.13, r: 3.0, k: 1.2, reach: 1.4 } }, SKY = { fin: { rise: 2.1, up: 0.36, hang: 0.07, fall: 0.20, r: 2.4, k: 0.85 * 1.3, reach: 1.2 }, lead: [0, 0.20, 0.27], len: 1.65, k: [0, 0.30 * 1.3, 0.35 * 1.3], w: 0.95 };
     const ownRank = () => (P.hero ? HERO.rank() : [1, 1, 1, 2, 3, 3, 4, 5][P.stage | 0] || 1) /* (a pet's: Junior II, Adept and Guardian III, Mythic IV, Celestial V) */, skyMax = () => { const r = ownRank(); return r >= 5 ? 3 : r >= 3 ? 2 : 0; };
-    const comboOK = () => !!(g.dvc && g.dvc.step < g.dvc.n && !me.dead && !g.won && !me.ride && !me.swIn && !g.exitIn && !vehOn() && !g.trialLock && !me.dodge && !me.dash && !me.leap && (!me.jump || me.jump.kind === 'dive' || me.jump.kind === 'dfin' || me.jump.kind === 'slide'));
+    const comboOK = () => !!(g.dvc && g.dvc.step < g.dvc.n && !me.dead && !g.won && !me.ride && !me.swIn && !g.exitIn && !vehOn() && !g.trialLock && !me.dodge && !me.dash && !me.leap && (!me.jump || me.jump.kind === 'dive' || me.jump.kind === 'dfin' || me.jump.kind === 'high' || me.jump.kind === 'slide'));
     const comboBusy = () => !!(me.cspin || (me.jump && (me.jump.kind === 'dive' || me.jump.kind === 'dfin' || (me.jump.kind === 'slide' && !me.jump.hit))));
     function comboPress() { if (!comboOK()) return; if (comboBusy()) { g.dvc.q = Math.min(2, (g.dvc.q | 0) + 1); return; } comboNext(); }   /* (up to two presses kept) */
     function comboNext() { const D = g.dvc; if (!D) return; if (D.step === 1) cspinStart(2); else if (D.step === 2) finStart(); else if (D.step === 3) slideStart(1); else if (D.step === 4) slideStart(2); else if (D.step === 5) finStart(true); }
@@ -1196,7 +1196,7 @@ GAMES.dungeon = {
       const n = hitArea(x, y, R, dmg, { el, src: 'strong', stun: 0.6, kb: 5 });
       if (RES) RES.areaHit(x, y, R, 0, { el, src: 'ult', react: true });
       if (WEAP) { try { WEAP.land('fin', { x, y, r: R }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
-      JUMP.stats.lastFin = { x, y, r: R, dmg, el, hits: n, t: g.t };
+      g.jAtk = { kind: 'fin', t: g.t, x, y }; JUMP.stats.lastFin = { x, y, r: R, dmg, el, hits: n, t: g.t };
       g.jLand = 0.22; me.hopSq = 0.95;
       const hf = hfx() && HFX.slam({ x, y, r: J.sky ? R * 1.25 : R, s: J.sky ? 1.9 : 1.4, el: hfEl() });
       if (HEROD && J.sky) { HEROD.sky2('smash', { x, y, r: R, e8: e8Of(el), hero: !!P.hero }); if (J.q && !me.dead) { g.dvc = null; g.jLand = 0; me.hopSq = 0; if (J.q === 'ult') useUlt(); else useStrong(J.q); } return; }
@@ -1211,6 +1211,47 @@ GAMES.dungeon = {
       api.sfx.crash(); if (api.sfx.note) { api.sfx.note(73, 0.3, 'sine', 0.26, 37); api.sfx.note(220, 0.35, 'sawtooth', 0.05, 110, 0.05); api.sfx.note(660, 0.3, 'triangle', 0.05, 1320, 0.1); }
       if (J.q && !me.dead) { g.dvc = null; g.jLand = 0; me.hopSq = 0; if (J.q === 'ult') useUlt(); else useStrong(J.q); }
     }
+    /* ---------- v735 HJ: HIGH JUMP (the user, 2027-01-01, of the Dragoon's passive: "With dragoon's passive ability equiped, there will be an additional jumping attack folllow up after call "High Jump" where the pet/hero double jump high
+       in the air and plunge down with their weapon, the effect will be according to the element, we can reuse the diving attack explosion ... the damage is the same that of a strong attack but costing 25mp per jump attack. ... upon reaching
+       level 5 ascension ... "Super High Jump", where a second high jump attack will be performed free of charge, the pet/hero will jump up even higher ... creating a bigger aoe and damage ... 1.5x of a strong attack").
+       Whoever is played, hero or pet, while the passive works (31yj1 HERO_JOBS.high: 1, at rank V 2). After the jump attack (hop, double jump, SMASH) the Jump button says HIGH JUMP for a moment (HJ.win; a press during the smash's fall is kept):
+       up, a turn at the top, straight down on the thick of the foes near, or where the stick leads; the landing locks before the fall, always floor one could have walked to. Safe on the way, as in the other dives. At V the second one follows by itself.
+       Strong: a pet's Strong Slam (2.8 of its base), a hero's strong attack (1.5 P: 31y4 K / IV). me.jump = { kind: 'high', n: 1 | 2, t, up, hang, dur, x0, y0, x1, y1, z, q }; g.hj = { t (the smash's landing), n (done) }; g.jAtk: the last jump attack's landing ---------- */
+    const HJ = { mp: 25, win: 1.1, k: 2.8, kHero: 1.5 * 2.8 / 0.42, one: { rise: 3.3, up: 0.34, hang: 0.13, fall: 0.17, r: 3.0, k: 1, reach: 3.2, s: 1.75 }, two: { rise: 4.9, up: 0.42, hang: 0.17, fall: 0.19, r: 4.3, k: 1.5, reach: 3.6, s: 2.5 } };
+    const highOf = () => (HEROD && typeof HERO_JOBS !== 'undefined' && HERO_JOBS && HERO_JOBS.high ? HERO_JOBS.high() : 0), jumpK = () => (HEROD && typeof HERO_JOBS !== 'undefined' && HERO_JOBS ? HERO_JOBS.mod('jump') : 1);
+    const highMay = () => !me.dead && !g.won && !me.ride && !me.swIn && !g.exitIn && !vehOn() && jumpShown() && !me.dodge && !me.dash && !me.leap && !me.cspin && !me.spin && !me.beam && !(me.castT > 0) && !(HEROD && HEROD.staged) && !(g.cineT > 0) && !(AN && AN.S.cine), highOpen = () => !!(g.hj && !me.jump && g.t - g.hj.t < HJ.win && highOf() && highMay());
+    function highLook() { const S0 = me.jump && me.jump.kind === 'smash' && highOf(), J = me.jump && me.jump.kind === 'high' ? me.jump : null; if (!S0 && !J && !highOpen()) return null; const sup = J ? J.n === 2 : false, L = JUMP.LOOK[sup ? 'high2' : 'high'], E = EL(AB.el); return { kind: 'high', label: L.label, icon: L.icon, col: (E && E.color) || L.col, mp: J ? 0 : HJ.mp, ready: !!J || me.mp >= HJ.mp, key: sup ? 'high2' : 'high' }; }
+    function highPress() { const J = me.jump; if (J && J.kind === 'smash' && highOf()) { J.hq = true; return true; } if (J && J.kind === 'high') return true; if (!highOpen()) return false; if (me.mp < HJ.mp) { g.hj = null; text(me.x, me.y - 1.1, 'Not enough MP', '#7FB6FF', 13); api.sfx.wrong(); return true; } me.mp -= HJ.mp; highStart(1); return true; }
+    /* as far towards (tx, ty) as there is floor to walk on */ function highTo(x0, y0, tx, ty, reach) { const d = hyp(tx - x0, ty - y0) || 1, L = Math.min(d, reach), ux = (tx - x0) / d, uy = (ty - y0) / d; let X = x0, Y = y0; for (let q = 0.2; q <= L + 1e-6; q += 0.2) { const px = x0 + ux * q, py = y0 + uy * q; if (blocked(px, py, me.r, 0)) break; X = px; Y = py; } return [X, Y]; }
+    function highAim(F) { let b = null, bn = 0; for (const m of mons) { if (m.dead || m.falling || m.under || hyp(m.x - me.x, m.y - me.y) > F.reach + F.r * 0.6 || !los(me.x, me.y, m.x, m.y)) continue; let n = 0; for (const o of mons) if (!o.dead && !o.falling && !o.under && hyp(o.x - m.x, o.y - m.y) < F.r * 0.8) n++; n -= hyp(m.x - me.x, m.y - me.y) * 0.15; if (!b || n > bn) { b = m; bn = n; } } return b; }
+    function highStart(n) {
+      const F = n === 2 ? HJ.two : HJ.one, t = mxIn || myIn ? null : highAim(F), A = t ? [t.x, t.y] : mxIn || myIn ? [me.x + mxIn * F.reach * 0.6, me.y + myIn * F.reach * 0.6] : [me.x, me.y], [tx, ty] = highTo(me.x, me.y, A[0], A[1], F.reach), E = EL(AB.el), dir = tx < me.x - 0.05 ? -1 : tx > me.x + 0.05 ? 1 : me.face || 1;
+      const J = me.jump = { kind: 'high', n, t: 0, up: F.up, hang: F.hang, dur: F.up + F.hang + F.fall, z: 0, z0: 0, z1: 0, h: 0, x0: me.x, y0: me.y, x1: tx, y1: ty, dir, q: null }; me.face = dir; me.vx = me.vy = 0; me.hopLean = me.hopSq = 0; g.jLand = 0; g.movedOnce = true; if (g.hj) g.hj.n = n; else g.hj = { t: g.t, n }; g.hj.t = -9;
+      JUMP.stats.highs = (JUMP.stats.highs || 0) + 1; if (WEAP) { try { WEAP.move('fin', { up: F.up, hang: F.hang, dur: J.dur, ux: dir, uy: 0, S: 0, el: KIT.normal.el }); } catch (e) {} }
+      const at = () => (me.jump === J ? (J.hp = [me.x, me.y, me.z || 0]) : J.hp || [J.x1, J.y1, 0]), u0 = (F.up + F.hang) / J.dur; if (hfx()) { HFX.rise({ x: me.x, y: me.y, at, to: () => [J.x1, J.y1], life: F.up + F.hang, s: F.s * 0.85, el: hfEl() }); HFX.comet({ at, life: J.dur, from: u0, lean: 0, s: F.s * 0.9, el: hfEl() }); } else { ring(me.x, me.y + 0.04, 0.2, 1.6 * F.s * 0.6, 0.26, E.color, 0.3); sparks(me.x, me.y, E.color, jLow() ? 5 : 14, 6); }
+      jumpPuff(1.3, true); if (!reduceMotion) shake(n === 2 ? 5 : 3, 0.1); g.zoomP = n === 2 ? 0.86 : 0.92; g.zoomT = J.dur + 0.1;
+      if (api.sfx.whoosh) api.sfx.whoosh(); if (api.sfx.note) { const k = n === 2 ? 1.335 : 1; api.sfx.note(294 * k, 0.16, 'triangle', 0.14, 1175 * k); api.sfx.note(587 * k, 0.24, 'sine', 0.09, 1760 * k, 0.08); } text(me.x, me.y - 1.7, n === 2 ? 'Super High Jump' : 'High Jump', E.color, 13);
+    }
+    function highTick(J, dt) {
+      const F = J.n === 2 ? HJ.two : HJ.one; J.ph = J.t < J.up ? 'up' : J.t < J.up + J.hang ? 'hang' : 'fall';
+      if (J.ph !== 'fall' && (mxIn || myIn)) { const d = hyp(mxIn, myIn) || 1, [X, Y] = highTo(J.x0, J.y0, J.x1 + mxIn / d * dt * 7, J.y1 + myIn / d * dt * 7, F.reach); J.x1 = X; J.y1 = Y; }   /* (the stick leads the landing until the fall) */
+      if (J.ph === 'up') { const k = J.t / J.up, e = 1 - (1 - k) * (1 - k) * (1 - k); J.z = F.rise * e; J.u = k; me.hopSq = -0.5 * (1 - k); const q = 0.75 * k * k; me.x = lerp(J.x0, J.x1, q); me.y = lerp(J.y0, J.y1, q); J.xa = me.x; J.ya = me.y; }
+      else if (J.ph === 'hang') { const k = (J.t - J.up) / J.hang; J.u = k; J.z = F.rise * (1 + 0.02 * Math.sin(k * Math.PI)); me.hopSq = 0.30 * k; me.x = lerp(J.xa, J.x1, k); me.y = lerp(J.ya, J.y1, k); }
+      else { const v = clamp((J.t - J.up - J.hang) / F.fall, 0, 1); J.u = v; J.z = F.rise * (1 - v * v); me.x = J.x1; me.y = J.y1; me.hopSq = -0.35 - 0.3 * v; }
+      me.hopLean = 0; me.z = J.z; me.vx = me.vy = 0; if (J.t >= J.dur) highLand(J);
+    }
+    function highLand(J) {
+      me.jump = null; me.z = 0; me.x = J.x1; me.y = J.y1; if (FR && FR.land(J)) { g.hj = null; return; } if (blocked(me.x, me.y, me.r, 0)) unstick(me);
+      const F = J.n === 2 ? HJ.two : HJ.one, el = AB.el, E = EL(el), base = ST.atk * (KIT.strong ? KIT.strong.mult : 1), dmg = base * (P.hero ? HJ.kHero : HJ.k) * F.k, R = F.r, x = me.x, y = me.y, low = jLow(), rm = !!reduceMotion;
+      const n = hitArea(x, y, R, dmg, { el, src: 'strong', stun: 0.6, kb: J.n === 2 ? 6 : 4.5 }); if (RES) RES.areaHit(x, y, R, 0, { el, src: 'ult', react: true }); if (WEAP) { try { WEAP.land('fin', { x, y, r: R }); } catch (e) {} }
+      g.jAtk = { kind: 'high', t: g.t, x, y }; JUMP.stats.lastHigh = { n: J.n, x, y, r: R, dmg, base, el, hits: n, t: g.t }; g.jLand = 0.24; me.hopSq = 1;
+      if (!(hfx() && HFX.slam({ x, y, r: R * 1.2, s: F.s, el: hfEl() }))) { ring(x, y + 0.04, 0.2, R, 0.42, E.color, 0.5); ring(x, y + 0.04, 0.5, R * 0.7, 0.26, '#FFFFFF', 0.2); if (!low) ring(x, y + 0.04, 0.3, R * 1.5, 0.7, E.color, 0.16); part({ kind: 'glow', x, y, vx: 0, vy: 0, life: 0.5, max: 0.5, size: R * 1.3, color: E.color }); sparks(x, y, E.color, low ? 10 : 26, R * 5); }
+      light(x, y, R * 3, 0.6); if (!rm) { shake(J.n === 2 ? 15 : 11, J.n === 2 ? 0.34 : 0.26); flash(J.n === 2 ? 0.14 : 0.1, E.color); } if (n) hitstop(J.n === 2 ? 0.09 : 0.06);
+      api.sfx.crash(); if (api.sfx.note) { api.sfx.note(J.n === 2 ? 58 : 73, 0.34, 'sine', 0.28, 34); api.sfx.note(220, 0.35, 'sawtooth', 0.05, 90, 0.04); }
+      if (J.n === 1 && highOf() >= 2 && !J.q && highMay()) { g.hj = { t: g.t, n: 1, go: 0.13 }; return; } g.hj = null;
+      if (J.q && !me.dead) { g.jLand = 0; me.hopSq = 0; if (J.q === 'ult') useUlt(); else useStrong(J.q); }
+    }
+    function highWait(dt) { const Q = g.hj; if (!Q || me.jump) return; if (Q.go != null) { if (!highMay()) { g.hj = null; return; } if ((Q.go -= dt) <= 0) highStart(2); return; } if (Q.q) { Q.q = false; highPress(); return; } if (g.t - Q.t > HJ.win) g.hj = null; }
     /* the boarding leap (JUMP.leap): from where the pet is (mid-hop too) onto (x, y), ending at height o.z1; o.done() on touch-down */
     function jumpLeap(x, y, o) {
       if (jumpBusy(true) || !(x === x && y === y)) return false;
@@ -1220,14 +1261,15 @@ GAMES.dungeon = {
       JUMP.stats.leaps++; return true;
     }
     /* the button or Space: a device's action while one is offered, else a hop */
-    function jumpPress() { if (me.dead || g.won) return; if (JUMP.ctx()) { JUMP.press(); return; } jumpHop(); }
+    function jumpPress() { if (me.dead || g.won) return; if (JUMP.ctx()) { JUMP.press(); return; } if (highPress()) return; jumpHop(); }
     function jumpTick(dt) {
-      const J = me.jump;
+      highWait(dt); const J = me.jump;
       if (!J) { if (g.jLand > 0) { g.jLand = me.castT > 0 || me.hopDX || me.hopLean || (me.z || 0) > 0.01 ? 0 : Math.max(0, g.jLand - dt); me.hopSq = g.jLand > 0 ? 0.55 * Math.pow(g.jLand / 0.16, 1.4) : 0; } return; }   /* (the landing's squash; let go at once if a cast or a move takes the pet) */
       if (me.ride || me.swIn || me.dead || g.won || g.exitIn) { me.jump = null; me.hopSq = 0; g.jLand = 0; if (!me.ride && !me.swIn) me.z = 0; return; }   /* (something else took the pet: let go) */
       J.t += dt; const u = clamp(J.t / J.dur, 0, 1);
       if (J.kind === 'dive') { diveTick(J, dt); return; }   /* v526 DB */
       if (J.kind === 'dfin') { finTick(J, dt); return; }   /* v527 DC */
+      if (J.kind === 'high') { highTick(J, dt); return; }   /* v735 HJ */
       if (J.kind === 'slide') { slideTick(J, dt); return; }   /* v692 SK */
       if (J.kind === 'job') { if (!HEROD || !HEROD.change || HEROD.change.tick(J, dt)) { me.jump = null; me.z = 0; me.hopSq = 0; if (FR && FR.land(J)) return; g.jLand = 0.10; jumpPuff(0.8, false); if (J.q && !me.dead) { g.jLand = 0; if (J.q === 'ult') useUlt(); else useStrong(J.q); } } return; }   /* v723 (31yj5): another job, in the air; a skill pressed meanwhile is cast as she lands */
       if (J.kind === 'smash') {   /* v493 SM: the hang (up a touch, gathered), then the dive (falling faster and faster, stretched) */
@@ -1304,7 +1346,7 @@ GAMES.dungeon = {
     let SSL = ['strong', 'strong2', 'strong3'].filter(k => KIT[k]); const CDK = { strong: 'cdS', strong2: 'cdS2', strong3: 'cdS3' };
     function useStrong(slot) {
       if (me.ride) return;   /* v488 WC: riding a device: no skills */
-      if (me.jump) { if ((me.jump.kind === 'hop' || me.jump.kind === 'smash' || me.jump.kind === 'dive' || me.jump.kind === 'dfin' || me.jump.kind === 'slide' || me.jump.kind === 'job' /* v493 SM, v526 DB, v527 DC, v692 SK, v723 */) && !me.dead) me.jump.q = slot || 'strong'; return; }   /* v490 JB: pressed in the air: cast on landing */
+      if (me.jump) { if ((me.jump.kind === 'hop' || me.jump.kind === 'smash' || me.jump.kind === 'dive' || me.jump.kind === 'dfin' || me.jump.kind === 'high' || me.jump.kind === 'slide' || me.jump.kind === 'job' /* v493 SM, v526 DB, v527 DC, v692 SK, v723 */) && !me.dead) me.jump.q = slot || 'strong'; return; }   /* v490 JB: pressed in the air: cast on landing */
       /* (Sports Car: the Strong buttons are Shooting Star and Love Sensation while driving; a skill curse still holds) */
       if (vehOn()) { if (me.dead || g.won) return; if (RULES && RULES.blocks('noskill')) { text(me.x, me.y - 1.1, 'Cursed: no skills', '#E07BF0', 13); api.sfx.wrong(); return; } VEH.strong(slot || 'strong'); return; }
       if (g.trialLock) { lockSay(); return; }   /* v391 B2 */
@@ -1353,7 +1395,7 @@ GAMES.dungeon = {
     function useUlt() {
       if (limitReady()) { g.limQ = g.t + 6; limitTick(); return; }   /* v696 the user: the full gauge turns this button into the Limit Break's; whoever plays presses it (no MP, whatever the ultimate's own cooldown) */
       if (me.ride) return;   /* v488 WC: riding a device: no Ultimate */
-      if (me.jump) { if ((me.jump.kind === 'hop' || me.jump.kind === 'smash' || me.jump.kind === 'dive' || me.jump.kind === 'dfin' || me.jump.kind === 'slide' || me.jump.kind === 'job' /* v493 SM, v526 DB, v527 DC, v692 SK, v723 */) && !me.dead) me.jump.q = 'ult'; return; }   /* v490 JB: pressed in the air: cast on landing */
+      if (me.jump) { if ((me.jump.kind === 'hop' || me.jump.kind === 'smash' || me.jump.kind === 'dive' || me.jump.kind === 'dfin' || me.jump.kind === 'high' || me.jump.kind === 'slide' || me.jump.kind === 'job' /* v493 SM, v526 DB, v527 DC, v692 SK, v723 */) && !me.dead) me.jump.q = 'ult'; return; }   /* v490 JB: pressed in the air: cast on landing */
       if (g.trialLock) { lockSay(); return; }   /* v391 B2 */
       const ab = KIT.ult;
       if (me.dead || g.won || g.intro > 1.9 || g.bossIntro > 0.6 || me.swIn) return;
@@ -1925,7 +1967,7 @@ GAMES.dungeon = {
        (over the car's own Jump) */
     const JBS = { key: null, t0: -9 }, DBS = { on: 0, t0: -9 };   /* (v526 DB: the Dodge button's morph to DIVE BOMB) */
     function drawJumpBtn(c) {
-      const L = JUMP.look() || smashLook(); JUMP.shown = L ? L.label : 'JUMP'; if ((vehOn() && !L) || !jumpShown()) return;   /* v493 SM: SMASH in a double jump (a device's offer first); JUMP.shown: for the tests */
+      const L = JUMP.look() || highLook() || smashLook(); JUMP.shown = L ? L.label : 'JUMP'; if ((vehOn() && !L) || !jumpShown()) return;   /* v493 SM: SMASH in a double jump (a device's offer first); JUMP.shown: for the tests */
       const b = btnJ(), now = g.t, rm = !!reduceMotion, low = jLow(), key = L ? L.key : null; JUMP.btn = b;   /* (where it was last drawn: for the tests) */
       if (key !== JBS.key) { JBS.key = key; JBS.t0 = now; if (L) JUMP.stats.morphs++; }
       const tIn = now - JBS.t0, sc = L && !rm && tIn < 0.3 ? 1 + 0.24 * Math.sin(tIn / 0.3 * Math.PI) : 1;
@@ -1937,7 +1979,7 @@ GAMES.dungeon = {
       if (sc !== 1) { c.translate(b.x, b.y); c.scale(sc, sc); c.translate(-b.x, -b.y); }
       SLEEK.btn(c, b, { slot: 'j', col, ready, cd: 0, cdMax: 1, glyph: L ? L.icon : 'hop', noText: true, pulse: !!L, dim: L && !ready ? 0.75 : undefined });
       c.restore();
-      SLEEK.label(c, [[L ? L.label : 'JUMP', L ? col : '#DFFFF2']], b.x, b.y + b.r + 9, L ? { size: 10.5, weight: 800 } : undefined);
+      SLEEK.label(c, [[L ? L.label : 'JUMP', L ? col : '#DFFFF2']].concat(L && L.mp ? [[' \u00b7 ' + L.mp, me.mp >= L.mp ? '#9CC8FF' : '#FF9AA8']] : []), b.x, b.y + b.r + 9, L ? { size: 10.5, weight: 800 } : undefined);
       /* v491 JB: (the user) no words at a device: the tag that named the action under the pet is gone; the button says it */
     }
     /* (Sports Car, 20k4p) its buttons while driving: the Ult's place (the Supernova meter), two Strongs as a pet with two
@@ -2075,7 +2117,7 @@ GAMES.dungeon = {
       /* (Zephyr's Windguard: a hit it blocked cannot knock the pet back; any push laid on just after the block is dropped) */
       if (me.push && g.zephyr && g.zephyr.guardT > 0 && me.push !== g.zephyr.prePush) me.push = null;
       if (me.ride) { me.vx = me.vy = 0; }   /* v488 WC: riding a zip line or a launcher (Rift 12's islands, 20zzk3d): the ride moves the pet (the rift's update, before this) */
-      else if (me.jump && (me.jump.kind === 'leap' || me.jump.kind === 'smash' /* v493 SM: straight down */)) { me.vx = me.vy = 0; }   /* v490 JB: the boarding leap moves the pet (jumpTick) */
+      else if (me.jump && (me.jump.kind === 'leap' || me.jump.kind === 'high' || me.jump.kind === 'smash' /* v493 SM: straight down */)) { me.vx = me.vy = 0; }   /* v490 JB: the boarding leap moves the pet (jumpTick) */
       else if (vehOn() && !me.dead) VEH.drive(mx, my, dt, spd);   /* (spd: the stat system's movement speed, for Susano O's robot) */   /* (Sports Car: the stick and keys drive and steer; the form moves `me`) */
       else if (me.cspin) {   /* v528 DC: the user (2026-12-15): "The second spin need to move around though not just lock up. The point is to make it feel free and powerful". Spinning, the pet runs with the stick, a touch faster than walking in the double spin, with a little momentum and a trail of dust */
         const kS = me.cspin.step === 2 ? 1.2 : 1.0, ek = Math.min(1, dt * 14); me.vx += (mx * spd * kS - me.vx) * ek; me.vy += (my * spd * kS - me.vy) * ek; moveEnt(me, me.vx * dt, me.vy * dt, 0);
@@ -2886,11 +2928,11 @@ GAMES.dungeon = {
       if (AQ0.sq) { sxs *= 1 + AQ0.sq * 0.3; sys *= 1 - AQ0.sq * 0.3; }   /* v610 AB: the finisher hop's crouch, stretch and landing */   /* (Earth's Shockwave Trampoline, 20k2b: squash + / stretch -, about the feet; me.z lifts it) */
       if (me.dodge) rot = me.dodge.t / me.dodge.dur * 6.283 * (me.dodge.vx >= 0 ? 1 : -1);
       if (me.cspin) rot = me.cspin.t / me.cspin.dur * me.cspin.turns * 6.283 * me.cspin.dir;   /* v527 DC: the side spin rolls like the dodge */
-      if (me.jump && me.jump.kind === 'dfin' && me.jump.t < me.jump.up + me.jump.hang) rot = Math.min(1, me.jump.t / (me.jump.up + me.jump.hang)) * 6.283 * -me.jump.dir;   /* (the final smash's somersault) */
+      if (me.jump && (me.jump.kind === 'dfin' || me.jump.kind === 'high') && me.jump.t < me.jump.up + me.jump.hang) { const J = me.jump, k = J.kind === 'high' ? clamp((J.t - J.up * 0.45) / (J.up * 0.55 + J.hang), 0, 1) : Math.min(1, J.t / (J.up + J.hang)); rot = k * k * (3 - 2 * k) * 6.283 * -J.dir; }   /* (the final smash's somersault) */
       if (me.dead) rot = g.t * 4;
       const PQ = HEROD && !P.hero && !me.dodge && !me.cspin && !me.dead && !(me.jump && me.jump.kind !== 'hop') ? HEROD.cue : null; if (PQ) { sxs *= 1 + PQ.sq; sys *= 1 - PQ.sq; rot += PQ.lean; }   /* v693 PS: its own part in the partner's blow: drawn back, thrown forward (the drawing's alone) */
       const moving = (me.vx || me.vy) && !me.dead, L2 = petLook();
-      if (!me.dodge && !me.cspin && !me.dead && !(me.jump && me.jump.kind === 'dfin')) rot += me.atk.lean;   // v608 AA (leaning into a normal attack, kicking back on release)
+      if (!me.dodge && !me.cspin && !me.dead && !(me.jump && (me.jump.kind === 'dfin' || me.jump.kind === 'high'))) rot += me.atk.lean;   // v608 AA (leaning into a normal attack, kicking back on release)
       // (a six-star's aurora fades away quickly as it dodges, and back in once it has: it would spin with the roll)
       { const want = me.dodge || me.dead ? 0 : 1, dA = clamp(g.t - (me.aurT == null ? g.t : me.aurT), 0, 0.1); me.aurT = g.t; me.aurK = me.aurK == null ? want : me.aurK + (want - me.aurK) * (1 - Math.exp(-dA * (want < me.aurK ? 30 : 4))); }
       if (layer !== 'body') {
