@@ -122,7 +122,7 @@ for L in Lp:
     elif nl in('skinR','uarmR','legR','legL','head','farmL','handR','farmR') and len(L)>60:fill(L,None,dict(handR=.006 if c[1]>.36 else .045,uarmR=.010 if c[2]>1.03 else .03,skinR=.010 if c[2]>1.03 else .03,farmR=-.012,farmL=-.012 if c[2]>1.1 else .024).get(nl,.028),(SKC*.9 if c[2]<1.03 else SLC) if nl in('uarmR','skinR') else C[L].mean(0)*.9 if nl not in('handR','farmR','farmL') else np.array([.13,.115,.16])*(1 if nl=='handR' or (nl=='farmL' and c[2]<1.1) else .5))
     else:
         cn_=None
-        if len(L)>30 and nl in('mantL','mantR','trunk','skirt','scarf'):   # closed in the colour of what lies round it, not of what was cut off
+        if len(L)>12 and nl in('mantL','mantR','trunk','skirt','scarf','pony','bow'):   # closed in the colour of what lies round it, not of what was cut off
             o_=np.where(l==I[nl])[0];d_,_=cKDTree(P[L]).query(P[o_],distance_upper_bound=.05);o_=o_[(d_>.010)&(d_<.035)]
             if len(o_)>20:cn_=np.median(C[o_],0);h_=(cKDTree(P[L]).query(P,distance_upper_bound=.012)[0]<.012)&(l==I[nl]);C[h_]=cn_;RIM.append(np.where(h_)[0])
         fill(L,None,0.,cn_)

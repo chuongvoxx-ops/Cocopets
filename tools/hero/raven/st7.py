@@ -21,20 +21,23 @@ for pg,b in enumerate(B):
     cl=np.isin(lab,[I[k] for k in('skirt','mantR','mantL','trunk')]);sat=(c.max(1)-c.min(1))/np.maximum(c.max(1),.02)
     low=ss(.74,.68,p[:,2])*(lab==I['skirt']);fea=np.isin(lab,[I['mantR'],I['mantL']]);z3=ss(.16,.02,p[:,0])
     bl=low*ss(.005,.05,c[:,1]-c[:,0])*ss(.22,.34,l_)*np.maximum(z3,ss(.46,.60,l_));L2=np.where(l_>.20,.20+(l_-.20)*.34,l_)
-    b2=cl*(1-low)*np.where(fea,.75*ss(.10,.36,sat),ss(.16,.30,sat))*ss(.14,.24,l_)*np.maximum(z3,ss(.34,.48,l_));kn=np.where(fea,.27,.15);L3=np.where(l_>kn,kn+(l_-kn)*np.where(fea,.42,.30),l_)
+    b2=cl*(1-low)*np.where(fea,.75*ss(.10,.36,sat),ss(.16,.30,sat))*ss(.14,.24,l_)*np.maximum(z3,np.where(fea,0,ss(.34,.48,l_)));kn=np.where(fea,.27,.15);L3=np.where(l_>kn,kn+(l_-kn)*np.where(fea,.42,.30),l_)
     hue=c/np.maximum(l_,.01)[:,None];h1=hue*.25+np.array([.36,1.16,1.50])*.75;h2_=hue*.30+np.where(fea[:,None],[.72,1.0,1.56],[.70,1.0,1.62])*.70
-    c=c*(1-bl[:,None])+h1*L2[:,None]*bl[:,None];c=c*(1-b2[:,None])+h2_*L3[:,None]*b2[:,None];l_=lum(c);c=c*np.where(fea&(l_>.34),(.34+(l_-.34)*.45)/np.maximum(l_,.01),1)[:,None];l_=lum(c)
+    c=c*(1-bl[:,None])+h1*L2[:,None]*bl[:,None];c=c*(1-b2[:,None])+h2_*L3[:,None]*b2[:,None];l_=lum(c);zz=ss(.07,.02,p[:,0]);c=c*(1-zz*(1-np.where(fea&(l_>.34),(.34+(l_-.34)*.45)/np.maximum(l_,.01),1)))[:,None];l_=lum(c)
+    if fea.any():   # the feathers' sides came grey and soft out of his pictures: ink between, silver on each rim (told by the form)
+        cu=b['m'][:,2].astype(np.float32)/255;rim=ss(.60,.76,cu);pit=ss(.47,.33,cu);side=(lab==I['mantR'])*ss(.05,.12,p[:,1])*ss(.055,.015,p[:,0])*ss(-.14,-.08,p[:,0]);side=np.minimum(side,1)*fea;dk=c*(.62-.34*pit)[:,None];lt=np.maximum(c,np.array([.66,.66,.76]));t_=dk*(1-rim[:,None])+lt*rim[:,None]*.9;c=c*(1-side[:,None])+t_*side[:,None];l_=lum(c);print('curve',np.percentile(cu[fea],[5,25,50,75,95]).round(2))
     sil=cl*ss(.34,.20,sat)*ss(.30,.5,l_)*ss(.06,-.08,p[:,0]);c=c*(1-sil[:,None]*(1-np.array([.97,.95,.88])))
+    c=np.where(fea[:,None],c*np.array([.90,.89,1.10]),c)
     # skin
-    sk=np.isin(lab,[I[k] for k in('head','uarmR','skinL','handR','fistL','farmR','forL','elbL')])&(c[:,0]>c[:,2]*1.10)&(c[:,1]>.52*c[:,0])&(l_>.25)&(c[:,1]>c[:,2]*.93)
+    sk=np.isin(lab,[I[k] for k in('head','uarmR','skinL','handR','fistL','farmR','forL','elbL','neck')])&(c[:,0]>c[:,2]*1.10)&(c[:,1]>.52*c[:,0])&(l_>.25)&(c[:,1]>c[:,2]*.93)
     hand=np.isin(lab,[I['handR'],I['fistL']]);sk|=hand&(c[:,0]>.34)&(c[:,0]>c[:,1]*1.12)
     w=sk.astype(np.float32)[:,None];sc=l_[:,None]*np.array([1.36,.96,.76]);mixk=np.where(hand,.75,.38)[:,None]*w;c=c*(1-mixk)+sc*mixk;c=c*(1+w*np.array([.10,.04,.0]))
     # the scratches the scarf's shade left under her chin and on her jaw: gone to clean skin
     b['sk']=sk
-    m=b['m'].astype(np.float32)/255;arm=~np.isin(lab,[I[k] for k in('head','lockR','lockL','pony','uarmR','skinL','forL','elbL')])
+    m=b['m'].astype(np.float32)/255;arm=~np.isin(lab,[I[k] for k in('head','lockR','lockL','pony','uarmR','skinL','forL','elbL','neck')])
     sat=(c.max(1)-c.min(1))/np.maximum(c.max(1),.02);metal=arm*np.where(lab==I['scarf'],ss(.22,.12,sat),ss(.34,.20,sat))*ss(.26,.44,l_)*(~sk)
     gold=np.isin(lab,[I['blR'],I['blL']])*(c[:,0]>c[:,2]*1.25)*ss(.25,.45,l_);metal=np.maximum(metal,gold)
-    fea=np.isin(lab,[I['mantR'],I['mantL']]);metal=metal*np.where(fea,.35,1);metal=np.where(lab==I['blR'],metal*.75,metal)
+    fea=np.isin(lab,[I['mantR'],I['mantL']]);metal=metal*np.where(fea,.35+.45*ss(.02,.07,p[:,0]),1);metal=np.where(lab==I['blR'],metal*.75,metal)
     gem=ss(.10,.22,np.minimum(c[:,1],c[:,2])-c[:,0]*1.15)*ss(.38,.55,l_)*np.isin(lab,[I[k] for k in('scarf','trunk','farmR','farmL','legR','legL','deco','skirt')])
     R=2048;n=b['n'].astype(np.float32)/127
     im=np.zeros((R,R,8),np.float32);im[b['yy'],b['xx']]=np.c_[np.clip(c,0,1)**2.2,n[:,0],n[:,1],metal,gem,np.ones(len(c))]

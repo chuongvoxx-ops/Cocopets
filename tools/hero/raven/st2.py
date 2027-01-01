@@ -77,11 +77,3 @@ Fo_=F;F2=mp[F[fa]][:,::-1];uv2=uv[fa][:,::-1];src=np.r_[np.arange(len(P)),us]
 Q=np.concatenate([Q,P2]);C=np.concatenate([C,C[us]]);l=np.r_[l,l2];F=np.concatenate([F,F2]);uv=np.concatenate([uv,uv2])
 dr=(l[F]==I['skinR']).any(1);F=F[~dr];uv=uv[~dr];print('all',Q.min(0).round(3),Q.max(0).round(3),len(F))
 np.savez('/tmp/w-tripo/st2.npz',P=Q.astype(np.float32),F=F.astype(np.int32),C=C.astype(np.float32),uv=uv.astype(np.int32),l=l.astype(np.int8),names=nmz,src=src)
-if __name__=='__main__':
-    import sys
-    T=np.load('/tmp/w-tripo/m.npz')['T'].astype(float);tx=np.asarray(Image.open('/mnt/user-data/uploads/ba282d8a-image.jpg').convert('RGB'))/255.
-    def col(it,b):
-        o=(C[F[it]]*b[:,:,None]).sum(1);k=uv[it,0]>=0;t=(T[uv[it[k]]]*b[k][:,:,None]).sum(1);o[k]=tx[((1-t[:,1])*2048).astype(int).clip(0,2047),(t[:,0]*2048).astype(int).clip(0,2047)];return o
-    M=rmi(Q,F);c=(0,0,.87);h=1.8;A=a3();Fo=A['I'][np.isin(A['K'],[0,1,2,3,4])[A['I']].all(1)];Mo=rmi(A['P'],Fo);ac=lambda it,b:(A['C'][Fo[it]]*b[:,:,None]).sum(1)
-    a=row([grid(shot(M,None,col,np.radians(y),0,c=c,h=h,W=560,H=760),np.radians(y),c,h) for y in(0,90,180,270)]);b=row([grid(shot(Mo,None,ac,np.radians(y),0,c=c,h=h,W=560,H=760),np.radians(y),c,h) for y in(0,90,180,270)])
-    o=Image.new('RGB',(a.width,1520));o.paste(a,(0,0));o.paste(b,(0,760));o.save('/tmp/w-tripo/st2.jpg',quality=92)

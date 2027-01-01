@@ -12,6 +12,10 @@ def vnorm(P,F,n):
     return N/np.maximum(1e-12,np.linalg.norm(N,axis=1))[:,None]
 fl=vi[f];N=vnorm(P,fl,len(P));np.save('/tmp/w-tripo/lowN.npy',N)
 h=np.load('/tmp/w-tripo/high.npz');HP=h['P'].astype(np.float64);HF=h['F'];HC=h['C'];huv=h['uv'];HN=vnorm(HP,HF,len(HP)).astype(np.float32);HT=np.load('/tmp/w-tripo/m.npz')['T'].astype(np.float32)
+import scipy.sparse as sp
+_e=np.concatenate([HF[:,[0,1]],HF[:,[1,2]],HF[:,[2,0]]]);_W=sp.coo_matrix((np.ones(len(_e),np.float32),(_e[:,0],_e[:,1])),(len(HP),)*2).tocsr();_W=_W+_W.T;_d=np.asarray(_W.sum(1)).ravel()+1e-9;_S=HP.copy()
+for _ in range(36):_S=(_S+(_W@_S)/_d[:,None])/2
+HK=((HP-_S)*HN).sum(1)/.0042
 M=rmi(HP,HF);fnH=M.mesh.face_normals.astype(np.float32)
 # a small surface normal where a hard fold makes the smooth one lie is no trouble here: the original is dense
 col=pic('ba282d8a-image.jpg');nrm=pic('377b837f-image.jpg');met=pic('8c36ebc8-image.jpg')[...,0];rgh=pic('ffc4aa81-image.jpg')[...,0]
@@ -35,7 +39,7 @@ for page in range(2):
         mn=np.minimum(np.minimum(u/ (np.hypot(*e2)/abs(D)),v/(np.hypot(*e1)/abs(D))),(1-u-v)/(np.hypot(*(e2-e1))/abs(D)))   # how far inside, in dots
         S=best[y0:y1,x0:x1];g=(mn>-.75)&(mn>S);S[g]=mn[g];fid[y0:y1,x0:x1][g]=k;B_=bar[y0:y1,x0:x1];B_[g]=np.stack([u,v],-1)[g]
     yy,xx=np.where(fid>=0);k=fid[yy,xx];b2=bar[yy,xx];w=np.c_[1-b2.sum(1),b2].astype(np.float64);w=np.clip(w,0,1);w/=w.sum(1)[:,None];print('sheet',page,'dots',len(k),round(len(k)/R_**2,2),flush=True)
-    oc=np.zeros((len(k),3),np.float32);on=np.zeros((len(k),3),np.float32);om=np.zeros((len(k),2),np.float32);od=np.zeros(len(k),np.float32)
+    oc=np.zeros((len(k),3),np.float32);on=np.zeros((len(k),3),np.float32);om=np.zeros((len(k),3),np.float32);od=np.zeros(len(k),np.float32)
     for i in range(0,len(k),400000):
         j=slice(i,i+400000);kk=k[j];ww=w[j];p=(V[f[kk]]*ww[...,None]).sum(1);n=(VN[f[kk]]*ww[...,None]).sum(1);n/=np.linalg.norm(n,axis=1)[:,None];bd=np.full(len(kk),9.);bt=np.full(len(kk),-1);bl=np.zeros((len(kk),3))
         for sg in(1,-1):
@@ -45,7 +49,7 @@ for page in range(2):
             from scipy.spatial import cKDTree
             if 'KT' not in globals():KT=cKDTree(M.mesh.triangles_center)
             _,q=KT.query(p[ms],k=6);dn=(fnH[q]*n[ms][:,None]).sum(2);c=np.argmax(dn>.2,1);bt[ms]=q[np.arange(len(q)),c];bl[ms]=M.mesh.triangles_center[bt[ms]]
-        bb=np.nan_to_num(trimesh.triangles.points_to_barycentric(M.mesh.triangles[bt],bl),nan=1/3).clip(0,1);bb/=bb.sum(1)[:,None];C=(HC[HF[bt]]*bb[...,None]).sum(1);hn=(HN[HF[bt]]*bb[...,None]).sum(1);hn/=np.linalg.norm(hn,axis=1)[:,None]+1e-9;mr=np.zeros((len(kk),2));mr[:,1]=.5
+        bb=np.nan_to_num(trimesh.triangles.points_to_barycentric(M.mesh.triangles[bt],bl),nan=1/3).clip(0,1);bb/=bb.sum(1)[:,None];C=(HC[HF[bt]]*bb[...,None]).sum(1);hn=(HN[HF[bt]]*bb[...,None]).sum(1);hn/=np.linalg.norm(hn,axis=1)[:,None]+1e-9;mr=np.zeros((len(kk),3));mr[:,1]=.5;mr[:,2]=np.clip((HK[HF[bt]]*bb).sum(1)*.5+.5,0,1)
         g=huv[bt,0]>=0;tc=HT[huv[bt[g]]];tt=(tc*bb[g][...,None]).sum(1);C[g]=samp(col,tt);mr[g,0]=samp(met,tt);mr[g,1]=samp(rgh,tt)
         nm_=samp(nrm,tt)*2-1;tr=HP[HF[bt[g]]];a=tr[:,1]-tr[:,0];b=tr[:,2]-tr[:,0];s=tc[:,1]-tc[:,0];t=tc[:,2]-tc[:,0];D=s[:,0]*t[:,1]-s[:,1]*t[:,0];D=np.where(abs(D)<1e-12,1e-12,D)[:,None];Tt=(a*t[:,1:]-b*s[:,1:])/D;Bt=(b*s[:,:1]-a*t[:,:1])/D;h0=hn[g];Tt-=h0*(Tt*h0).sum(1)[:,None];Bt-=h0*(Bt*h0).sum(1)[:,None];Tt/=np.linalg.norm(Tt,axis=1)[:,None]+1e-12;Bt/=np.linalg.norm(Bt,axis=1)[:,None]+1e-12
         hq=Tt*nm_[:,:1]+Bt*nm_[:,1:2]+h0*np.maximum(nm_[:,2:],.2);hn[g]=hq/(np.linalg.norm(hq,axis=1)[:,None]+1e-9)

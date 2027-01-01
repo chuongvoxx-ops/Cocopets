@@ -24,6 +24,10 @@ for s,lab in(('R','uarmR'),('L','skinL')):
             u=np.arange(nu)/nu*2*np.pi;pp=np.array([p0+z*t+x_*(r*np.cos(u))[:,None]+y_*(r*np.sin(u))[:,None] for t,r in w]).reshape(-1,3);i,j=np.meshgrid(np.arange(nu),np.arange(len(w)-1));a_=(j*nu+i).ravel();b2=(j*nu+(i+1)%nu).ravel();g=np.concatenate([np.c_[a_,a_+nu,b2],np.c_[b2,a_+nu,b2+nu]]);add(pp,outward(pp,g),SKN*.97,nm.index(lb_))
         limb(b-d*.080+c0,b,r0*1.02,r0,'elbL');limb(b,b+nr(h_-b)*.045,r0,r0*.98,'forL')
     p,f=ell(a+d*.040+np.array([0,0,-.004]),[.046,.046,.072],d);add(p,outward(p,f),SL,I[lab])
+k=np.where((l==I['head'])&(P[:,2]<1.235)&(np.hypot(P[:,0]+.01,P[:,1])<.10)&(C[:,0]>C[:,2]*1.05))[0];kk=k[(P[k][:,2]>1.222)];nc_=(P[kk][:,:2].max(0)+P[kk][:,:2].min(0))/2;nr_=np.median(np.linalg.norm(P[kk][:,:2]-nc_,axis=1));print('neck',nc_.round(3),nr_.round(3))
+w_=np.clip((1.228-P[k][:,2])/.02,0,1)[:,None];v_=P[k][:,:2]-nc_;rn=np.linalg.norm(v_,axis=1)[:,None];P[k,:2]=nc_+v_*(1-w_+w_*np.minimum(1,nr_*.90/np.maximum(rn,1e-6)));PP[0]=P
+NS=np.median(C[kk],0)
+u_=np.arange(44)/44*2*np.pi;vz=np.r_[np.linspace(1.250,1.205,8),np.linspace(1.198,1.12,8)];rz=np.where(vz>1.205,nr_*.97,nr_*(.97+.55*np.clip((1.205-vz)/.085,0,1)**1.6));cx=np.interp(vz,[1.12,1.22],[nc_[0]-.012,nc_[0]]);pp=np.stack([cx[:,None]+rz[:,None]*np.cos(u_),nc_[1]+rz[:,None]*np.sin(u_),np.repeat(vz[:,None],44,1)],-1).reshape(-1,3);i,j=np.meshgrid(np.arange(44),np.arange(15));a_=(j*44+i).ravel();b2=(j*44+(i+1)%44).ravel();g=np.concatenate([np.c_[a_,a_+44,b2],np.c_[b2,a_+44,b2+44]]);nm.append('neck');add(pp,outward(pp,g),np.repeat(NS*np.interp(vz,[1.12,1.18,1.22],[.42,.70,.96])[:,None],44,0),nm.index('neck'));I={k:i for i,k in enumerate(nm)}
 # is the whole winding outward? (volume by part)
 nm+=['blR','blL'];I={k:i for i,k in enumerate(nm)};hi=np.load('/tmp/w-tripo/hi.npz');dg=np.load('/tmp/w-tripo/dag.npz');V,T_,FV,FT=tripo()
 for s,w0,ax,wd,t0,k,lab in(('R',None,[.298,.63,-.717],[-.15,-.711,-.687],None,.862,'blR'),('L',None,[.429,-.698,-.573],[-.275,.503,-.819],-.131,.882,'blL')):
@@ -69,7 +73,7 @@ a=np.linalg.norm(np.cross(op[of[:,1]]-op[of[:,0]],op[of[:,2]]-op[of[:,0]]),axis=
 # a point's part is asked only of the piece it belongs to (a hand at rest touches the skirt)
 import scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components
-GR=dict(head='H',lockR='H',lockL='H',bow='H',pony='H',deco='D',scarf='T',trunk='T',mantR='T',mantL='T',skirt='T',uarmR='AR',farmR='AR',handR='FR',farmL='AL',legR='LR',legL='LL',skinL='SL',skinR='SL',fistL='FL',blR='BR',blL='BL',elbL='EL',forL='EF',handL='x',dagL='x',dagR='x',uarmL='x');gn=sorted(set(GR.values()));gl=np.array([gn.index(GR[k]) for k in nm])
+GR=dict(head='H',lockR='H',lockL='H',bow='H',pony='H',deco='D',scarf='T',trunk='T',mantR='T',mantL='T',skirt='T',uarmR='AR',farmR='AR',handR='FR',farmL='AL',legR='LR',legL='LL',skinL='SL',skinR='SL',fistL='FL',blR='BR',blL='BL',elbL='EL',forL='EF',neck='NK',handL='x',dagL='x',dagR='x',uarmL='x');gn=sorted(set(GR.values()));gl=np.array([gn.index(GR[k]) for k in nm])
 t=cKDTree(P);dd,ix=t.query(op);nc,cc=connected_components(sp.coo_matrix((np.ones(2*len(of)),(np.r_[of[:,0],of[:,1]],np.r_[of[:,1],of[:,2]])),(len(op),)*2),False);ll=np.zeros(len(op),int);ix=ix.copy();trees={}
 for c_ in range(nc):
     q=np.where(cc==c_)[0];g=np.bincount(gl[l[ix[q]]]).argmax()
