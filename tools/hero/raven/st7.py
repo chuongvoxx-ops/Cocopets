@@ -19,7 +19,7 @@ for pg,b in enumerate(B):
     pink=ss(.96,1.10,c[:,2]/np.maximum(c[:,1],.02))*(c[:,0]>c[:,1]*1.12)*h*(~skin);l2=l_*np.where(h,1-.16*pink,1);t=np.stack([np.interp(l2,mid,ramp[:,j]) for j in range(3)],1)*np.minimum(1,l2/mid[0])[:,None];t=t*(l2/np.maximum(lum(t),.01))[:,None]**.6;c=c*(1-pink[:,None]*.92)+t*pink[:,None]*.92
     # cloth and feathers: the pale blue of the back goes back to the deep teal and ink of the front
     cl=np.isin(lab,[I[k] for k in('skirt','mantR','mantL','trunk')]);sat=(c.max(1)-c.min(1))/np.maximum(c.max(1),.02)
-    bl=cl*ss(.02,.16,c[:,2]-c[:,0])*ss(.28,.46,sat)*ss(.20,.36,l_)*ss(.10,-.06,p[:,0])*ss(-.02,.10,c[:,2]-c[:,1]*.96);d=np.array([.56,.74,.70]);c=c*(1-bl[:,None]*(1-d)*(.55+.45*ss(.3,.55,l_))[:,None])
+    bl=cl*ss(.005,.05,c[:,1]-c[:,0])*ss(.22,.34,l_)*np.maximum(ss(.14,.02,p[:,0]),ss(.46,.60,l_));L2=np.where(l_>.20,.20+(l_-.20)*.34,l_);hue=c/np.maximum(l_,.01)[:,None];hue=hue*.25+np.array([.36,1.16,1.50])*.75;c=c*(1-bl[:,None])+hue*L2[:,None]*bl[:,None];l_=lum(c)
     sil=cl*ss(.34,.20,sat)*ss(.30,.5,l_)*ss(.06,-.08,p[:,0]);c=c*(1-sil[:,None]*(1-np.array([.97,.95,.88])))
     # skin
     sk=np.isin(lab,[I[k] for k in('head','uarmR','skinL','handR','fistL','farmR')])&(c[:,0]>c[:,2]*1.10)&(c[:,1]>.52*c[:,0])&(l_>.25)&(c[:,1]>c[:,2]*.93)
@@ -28,7 +28,7 @@ for pg,b in enumerate(B):
     # the scratches the scarf's shade left under her chin and on her jaw: gone to clean skin
     b['sk']=sk
     m=b['m'].astype(np.float32)/255;arm=~np.isin(lab,[I[k] for k in('head','lockR','lockL','pony','uarmR','skinL')])
-    metal=np.maximum(arm*ss(.34,.20,sat)*ss(.26,.44,l_),0)*(~sk)
+    sat=(c.max(1)-c.min(1))/np.maximum(c.max(1),.02);metal=arm*np.where(lab==I['scarf'],ss(.22,.12,sat),ss(.34,.20,sat))*ss(.26,.44,l_)*(~sk)
     gold=np.isin(lab,[I['blR'],I['blL']])*(c[:,0]>c[:,2]*1.25)*ss(.25,.45,l_);metal=np.maximum(metal,gold)
     fea=np.isin(lab,[I['mantR'],I['mantL']]);metal=metal*np.where(fea,.55,1);metal=np.where(lab==I['blR'],metal*.75,metal)
     gem=ss(.10,.22,np.minimum(c[:,1],c[:,2])-c[:,0]*1.15)*ss(.38,.55,l_)*np.isin(lab,[I[k] for k in('scarf','trunk','farmR','farmL','legR','legL','deco','skirt')])

@@ -1,0 +1,1 @@
+cd /tmp/w-tripo/py; python3 st3.py 79000 | grep -E 'light|pieces'; python3 st4b.py ${TPU:-465} 420 2 2>&1 | grep -E 'Err|packed|points'; python3 st5.py 2>&1 | grep -E 'miss'; python3 st7.py | tail -1; python3 st8.py | tail -1; node ../dec.js

@@ -4,7 +4,7 @@ from lib import *
 import sys
 D=v2();AT={n:np.array(a) for n,a in zip(D['names'],D['at'])};BN={n:i for i,n in enumerate(D['names'])};nr=lambda a:np.array(a,float)/np.linalg.norm(a);ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 lo=np.load('/tmp/w-tripo/low.npz');P,l,nm=lo['P'],lo['l'].astype(int),[str(x) for x in lo['names']];I={k:i for i,k in enumerate(nm)};u=np.load('/tmp/w-tripo/uvd.npz');vi,uv,f,pg=u['vi'],u['uv'],u['f'],u['pg'];N=np.load('/tmp/w-tripo/lowN.npy');N[~np.isfinite(N).all(1)|(np.abs(N).sum(1)<.1)]=[0,0,1.]
-x,y,z=P.T;n=len(P);A=np.full(n,BN['Chest']);B=A.copy();W=np.zeros(n)      # bone A, bone B, B's share
+x,y,z=P.T;n=len(P);lc=lo['C'];A=np.full(n,BN['Chest']);B=A.copy();W=np.zeros(n)      # bone A, bone B, B's share
 def put(k,a,b,w):A[k]=a if np.isscalar(a) else np.asarray(a)[k];B[k]=b if np.isscalar(b) else np.asarray(b)[k];W[k]=(w if np.isscalar(w) else np.asarray(w)[k])
 L=lambda *q:np.isin(l,[I[k] for k in q]);b_=BN
 def along(Q,X):
@@ -28,7 +28,7 @@ for s,g in(('R',1),('L',-1)):
     arm=wa>=wb;put(k&arm,b_['Chest'],b_['UpperArm_'+s],wa);put(k&~arm,b_['Chest'],b_['Scarf_%s_2'%s],wb)
 # arms
 for s,la in(('R',('uarmR','farmR','handR')),('L',('skinL','farmL','fistL'))):
-    a,e,h=AT['UpperArm_'+s],AT['Forearm_'+s],AT['Hand_'+s];t=(P-e)@nr(nr(h-e)+nr(e-a));k=L(la[0]);put(k,b_['UpperArm_'+s],b_['Forearm_'+s],ss(-.030,.030,t));k=L(la[1]);put(k,b_['Forearm_'+s],b_['UpperArm_'+s],ss(.004,-.030,t)*(1 if s=='R' else 0));k=L(la[2]);put(k,b_['Hand_'+s],b_['Hand_'+s],0.)
+    a,e,h=AT['UpperArm_'+s],AT['Forearm_'+s],AT['Hand_'+s];t=(P-e)@nr(nr(h-e)+nr(e-a));k=L(la[1]);put(k,b_['Forearm_'+s],b_['Forearm_'+s],0.);k=L(la[0])|(L(la[1])&(lc[:,0]>.34)&(lc[:,0]>lc[:,2]*1.18)&(t<.012)&(s=='R'));put(k,b_['UpperArm_'+s],b_['Forearm_'+s],ss(-.048,.008,t));k=L(la[2]);put(k,b_['Hand_'+s],b_['Hand_'+s],0.)
 # legs
 for s in 'RL':
     k=L('leg'+s);kn,an,toe=AT['Shin_'+s],AT['Foot_'+s],AT['Toe_'+s];up=z>.30;put(k&up,b_['Thigh_'+s],b_['Shin_'+s],ss(.565,.480,z));put(k&~up,b_['Shin_'+s],b_['Foot_'+s],ss(.185,.120,z));k2=k&(x>.055)&(z<.12);put(k2,b_['Foot_'+s],b_['Toe_'+s],ss(.055,.115,x))

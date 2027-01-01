@@ -56,7 +56,16 @@ N=int(sys.argv[1]) if len(sys.argv)>1 else 84000
 q=lens(P);op,of=fs.simplify(q.astype(np.float32),F.astype(np.int32),target_count=N,agg=3);op=lens(op.astype(float),True)
 # a thin crumb or a fold: away with triangles of no area
 a=np.linalg.norm(np.cross(op[of[:,1]]-op[of[:,0]],op[of[:,2]]-op[of[:,0]]),axis=1);of=of[a>1e-10];us,of=np.unique(of,return_inverse=True);of=of.reshape(-1,3);op=op[us]
-t=cKDTree(P);dd,ix=t.query(op);ll=l[ix];print('light',op.shape,of.shape,'off by',dd.max().round(4));print({k:int((ll[of[:,0]]==i).sum()) for i,k in enumerate(nm)})
-np.savez('/tmp/w-tripo/low.npz',P=op,F=of,l=ll,names=nm)
+# a point's part is asked only of the piece it belongs to (a hand at rest touches the skirt)
+import scipy.sparse as sp
+from scipy.sparse.csgraph import connected_components
+GR=dict(head='H',lockR='H',lockL='H',bow='H',pony='H',deco='D',scarf='T',trunk='T',mantR='T',mantL='T',skirt='T',uarmR='AR',farmR='AR',handR='FR',farmL='AL',legR='LR',legL='LL',skinL='SL',skinR='SL',fistL='FL',blR='BR',blL='BL',handL='x',dagL='x',dagR='x',uarmL='x');gn=sorted(set(GR.values()));gl=np.array([gn.index(GR[k]) for k in nm])
+t=cKDTree(P);dd,ix=t.query(op);nc,cc=connected_components(sp.coo_matrix((np.ones(2*len(of)),(np.r_[of[:,0],of[:,1]],np.r_[of[:,1],of[:,2]])),(len(op),)*2),False);ll=np.zeros(len(op),int);ix=ix.copy();trees={}
+for c_ in range(nc):
+    q=np.where(cc==c_)[0];g=np.bincount(gl[l[ix[q]]]).argmax()
+    if g not in trees:k=np.where(gl[l]==g)[0];trees[g]=(k,cKDTree(P[k]))
+    k,tt=trees[g];ix[q]=k[tt.query(op[q])[1]]
+ll=l[ix];print('pieces',nc);print('light',op.shape,of.shape,'off by',dd.max().round(4));print({k:int((ll[of[:,0]]==i).sum()) for i,k in enumerate(nm)})
+np.savez('/tmp/w-tripo/low.npz',P=op,F=of,l=ll,names=nm,C=C[ix])
 m=rmi(op,of);g=lambda it,b:np.full((len(it),3),.75);mh=rmi(P,F)
 L=[shot(k,None,g,np.radians(y),0,c=c,h=h,W=480,H=560) for c,h,y in(((0,0,.87),1.8,0),((0,0,1.33),.45,20),((0,.27,.9),.4,40),((0,-.3,.8),.4,-30)) for k in(mh,m)];o=Image.new('RGB',(1920,1120));[o.paste(i,(k%4*480,k//4*560)) for k,i in enumerate(L)];o.save('/tmp/w-tripo/low.jpg',quality=92)
