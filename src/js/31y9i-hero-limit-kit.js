@@ -31,7 +31,7 @@ var HERO_LIMIT = (() => {
     [[.060, .010, .035], [.55, .09, .28], [1.0, .36, .62], [1.0, .76, .86], [1.0, .98, .99]],
     [[.010, .005, .022], [.13, .045, .34], [.42, .17, .92], [.77, .58, 1.0], [.97, .94, 1.0]]];
   /* one palette: the moon's silver and her violet. Every element leans to it a little; a film may lean them much further (Z.silver 0..1): then they are told by their form, and by a breath of their hue in the heart */
-  const SIL = [[.13, .10, .24], [.36, .30, .62], [.66, .60, .95], [.87, .85, 1.0], [1.0, .99, .97]]; for (const R of RAMP) for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) R[i][k] = mix(R[i][k], SIL[i][k], .18);
+  const SIL = [[.20, .16, .38], [.43, .37, .74], [.70, .64, .98], [.87, .85, 1.0], [1.0, .99, .97]]; for (const R of RAMP) for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) R[i][k] = mix(R[i][k], SIL[i][k], .18);
   const css = (e, i) => { const c = RAMP[e][i]; return '#' + c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join(''); };
   /* a job's colours as the pen's three violets */
   const rgb = h => { const n = parseInt(String(h).slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }, tintOf = C => { if (!C || !C.main) return null; const m = rgb(C.main), d = rgb(C.deep || C.main), p = rgb(C.pale || '#ffffff'); return [...d.map(v => v * .22 + .02), ...m.map((v, i) => v * .6 + d[i] * .3), ...p.map(v => v * .96)]; };
