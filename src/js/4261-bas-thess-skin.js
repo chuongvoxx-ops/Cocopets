@@ -1,0 +1,26 @@
+/* ---------- THESSARYM THE VEIL SERPENT, its skins (Rift 9, HD; the stone and metal: 4250, the eye: 4251, the body: 426a, the play: 426b, the rules: 20zw's). Materials 7290 .. (basboss2)
+   Alabaster is milk and honey in bands, and there is light inside: the free byte says how thin it is there ; f1.x how bright it burns within. ---------- */
+var BAS9_THESS_SKIN = (() => {
+  'use strict';
+  const K = typeof BAS9_KIT12 !== 'undefined' ? BAS9_KIT12 : null, EY = typeof BAS9_ESHRA_SKIN !== 'undefined' ? BAS9_ESHRA_SKIN : null; if (!K || !EY) return null;
+  const LIB = `
+void alab_(inout S s,float hi,float d){vec3 p=s.p;vec3 e=vec3(fb(p*1.6+3.),fb(p*2.1+8.),fb(p*1.4+5.))-.5;float b=fb(p*1.1+s.f0.z+e),b2=fb(p*4.9+2.),ba=.5+.5*sin((p.x*.9+p.z*2.5+e.x*4.6+e.y*2.2+s.f0.z)*5.),ve=sm(.020,.0,abs(fb(p*vec3(1.2,1.7,1.2)+e*2.3)-.5));
+ vec3 c=mix(vec3(.40,.405,.345),vec3(.80,.805,.73),sat(b*.85+.34*ba-.06));c=mix(c,vec3(.52,.36,.19),pow(ba,3.)*sm(.42,.72,b)*.55);c=mix(c,vec3(.17,.135,.095),ve*.60);c*=s.c.rgb*(.92+.14*b2);
+ float hol=sat(1.-s.x.w+d);c=mix(c,vec3(.070,.064,.044),sat(hol*1.15));float ch=sm(.6,.92,s.x.x+hi*.45+.55*(b2-.5));c=mix(c,vec3(.93,.92,.85),ch*.62);
+ s.a=c;s.ro=mix(.30,.72,hol);s.oc=1.-.55*hol;s.tr=.35;s.sh=.10;s.ri=.9;s.n=bmp(s,(b2*.005-ve*.004)*(1.-.5*hol));
+ float th=s.x.z*(1.25-.75*ba)*(.55+.8*b);s.em+=vec3(1.,.60,.24)*(.25+c)*th*s.f1.x*.95*(1.-hol*.5)*(1.-s.f0.w);clear_(s,.45*(1.-hol)*(1.-s.f0.w));}
+`;
+  const M = K.skins('basboss2', 7290, Object.assign({}, EY.EYES, {
+    ALA: ['alabaster, plain', `alab_(s,0.,0.);crust_(s);`],
+    ALF: ['alabaster in folds, lid over lid (as FLD)', `float r=max(0.,s.q.x-1.)/.46,w=fract(r),f=s.x.y*fine(s,3.);float up=pow(w,1.35)*sm(1.,.93,w),ed=sm(.66,.90,w)*sm(1.,.95,w),d=(.72*sm(.16,.0,w)+.36*sm(.55,.0,w))*step(.02,r)+.45*sm(.955,.995,w);alab_(s,ed*.62*f,d*.95*f);s.n=bmp(s,up*.075*f);crust_(s);`],
+    SCL: ['the hide between the drums: scales of black stone lipped with worn bronze, one over the other ; uv in scales: along, round', `vec2 g=s.q;float h=0.,m=2.,id=0.;for(int i=1;i>=0;i--){float r=floor(g.x)-float(i);float lx=g.x-r,ly=fract(g.y+.5*mod(r,2.))-.5,q=lx/1.55+2.3*ly*ly;if(q<1.){m=q;h=.35+.65*q;id=h21(vec2(r,floor(g.y+.5*mod(r,2.))));break;}}
+      float f=fine(s,2.2),b=fb(s.p*3.+2.),rim=sm(.74,.86,m)*sm(1.01,.95,m)*f,gap=max(step(1.5,m),sm(.10,.0,1.-m)*.0)*f;vec3 c=mix(vec3(.010,.016,.015),vec3(.050,.078,.070),b*.6+.5*id);c=mix(c,vec3(.040,.105,.085),sm(.55,.8,fb(s.p*5.+7.))*.55);float wr=sm(.35,.62,b+.3*id);c=mix(c,mix(vec3(.20,.105,.040),vec3(.88,.58,.23),wr),rim*.9);c*=mix(1.,.45+.75*h,f);s.a=c*mix(.55,1.,s.x.w);s.me=.25+.65*rim;s.ro=mix(.36,.24,rim);s.n=bmp(s,h*.045*f);s.oc=mix(.45,1.,s.x.w)*(1.-.4*sm(.5,.35,h)*f);s.ri=.9;s.em+=vec3(1.,.58,.22)*(1.-sm(.30,.52,h))*f*s.f1.x*.10*(1.-s.f0.w);shine(s,.5+.8*rim);crust_(s);`],
+    VEI: ['a veil of stone cut thin as cloth: uv.x along in tiles, uv.y 0 where it hangs from .. 1 its hem ; pierced (a part that wears it is cut) ; free byte: how freely it moves', `float y=s.q.y,f=fine(s,7.);vec3 p=s.p;float b=fb(vec2(s.q.x*1.3,y*1.7)+s.f0.z),b2=fb(vec2(s.q.x*6.,y*5.)),ba=.5+.5*sin((s.q.x*.35+y*2.2+b*1.9)*9.);float hem=sm(.80,.815,y);vec2 q=vec2(s.q.x*2.6,clamp((y-.815)/.175,.003,.997));vec3 t=T_(@braid,q);if(y>.815&&y<.985&&t.r<.05&&f>.35)discard;
+      /* stars and tears pierced in the field */ vec2 g=vec2(s.q.x*3.1,y*6.);vec2 ce=floor(g+vec2(.5*mod(floor(g.y),2.),0.)),lo=fract(g+vec2(.5*mod(floor(g.y),2.),0.))-.5;float st=min(length(lo*vec2(1.,2.6)),length(lo*vec2(2.6,1.)));float ho=step(.28,y)*step(y,.76);if(ho>.5&&st<.17&&f>.35)discard;float lip=ho*sm(.25,.18,st);
+      vec3 c=mix(vec3(.47,.55,.50),vec3(.86,.90,.82),sat(b*.9+.3*ba));c=mix(c,vec3(.70,.56,.34),pow(ba,4.)*.30);float go=max(hem*max(sm(.55,.9,t.r)*.0,t.b),max(sm(.012,.006,abs(y-.800)),lip*.85))*sm(.75,.45,b2);c=mix(c,vec3(1.02,.66,.24),go);if(hem>.5)c*=.55+.6*t.r;s.a=c*mix(.55,1.,sm(.0,.25,y))*mix(.6,1.,s.x.w);s.me=go*.9;s.ro=mix(.42,.26,go);s.tr=.70*(1.-go);s.sh=.25;s.ri=1.1;s.oc=mix(.5,1.,s.x.w);float nv=sat(dot(s.n,s.v));s.n=bmp(s,b2*.004+t.r*hem*.020);s.em+=(s.a*vec3(.80,.95,.90)*.14*(1.-nv)+c*vec3(1.,.66,.32)*(sm(.55,.0,y)*.55+.05)*s.f1.x)*(1.-s.f0.w)*(1.-go);if(go>.4)shine(s,1.1*go);crust_(s);`,
+      `float k=x.z*x.z;P.y+=k*(.10*sin(f0.y*2.0-P.x*2.3+f0.z*7.)+.05*sin(f0.y*3.7-P.x*5.1)+f1.z)*(1.-.8*f0.w);P.z+=k*(.05*sin(f0.y*2.6-P.x*3.1+2.)+f1.w);P.x+=k*f1.y;`],
+    LAN: ['a small window, lit: milk glass in gilt tracery ; uv 0..1 across, 0..1 up', `vec2 q=s.q;float b=fb(s.p*7.),f=fine(s,9.);float x=abs(q.x-.5)*2.;float mu=sm(.10,.04,abs(q.x-.5))*step(q.y,.62),ro=sm(.05,.02,abs(length((q-vec2(.5,.74))*vec2(1.,1.25))-.17))*step(.55,q.y),ca=max(mu,ro)*f;ca=max(ca,sm(.05,.02,abs(fract(q.y*5.+.5)-.5))*.55*step(q.y,.60)*f);float gl=(.30+.95*sm(1.,.0,x)*sm(-.1,.5,q.y))*(.6+.7*b);float l=(.12+1.15*s.f1.x)*(1.-.95*s.f0.w);s.a=mix(vec3(.30,.24,.15)*gl,vec3(.22,.13,.05),ca);s.em+=mix(vec3(1.35,.70,.24),vec3(1.9,1.55,.95),sat(gl*l*.9))*gl*gl*(1.-ca)*l*1.15;s.ro=.2;s.ri=.4;clear_(s,.5*(1.-ca));crust_(s);`],
+  }), LIB, null, ['CST', 'WAX', 'FLM', 'GLO', 'FLS', 'PAN']);
+  return { M, K };
+})();
+if (typeof window !== 'undefined') window.BAS9_THESS_SKIN = BAS9_THESS_SKIN;

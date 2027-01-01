@@ -67,7 +67,7 @@ void metal_(inout S s,float hi,float d){vec3 p=s.p,c=s.c.rgb;float b=fb(p*2.1+s.
     FLS: ['a flame that stands still', `float t=s.x.y,nv=sat(dot(s.n,s.v));s.em=mix(vec3(1.25,.36,.045),vec3(1.9,1.55,.85),pow(nv,1.4)*sm(1.,.25,t))*(1.55-.5*t)+vec3(.04,.12,.5)*sm(.24,.0,t);s.a=vec3(.01);s.ri=0.;s.sh=-1.;`],
     FLM: ['a flame: white heart, amber lip, blue at the wick; along byte: wick .. tip', `if(s.x.z>s.f0.x)discard;float t=s.x.y,nv=sat(dot(s.n,s.v));s.em=mix(vec3(1.25,.36,.045),vec3(1.9,1.55,.85),pow(nv,1.4)*sm(1.,.25,t))*(1.55-.5*t)+vec3(.04,.12,.5)*sm(.24,.0,t);s.a=vec3(.01);s.ri=0.;s.sh=-1.;`, `float k=x.y*x.y;P.x+=k*(.045*sin(f0.y*13.+P.y*11.)+f1.x);P.y+=k*(.040*sin(f0.y*17.+P.x*9.)+f1.y);P.z+=k*.035*sin(f0.y*21.+P.y*9.);`],
   };
-  function skins(range, at, more, lib, layers) { return L.skins(range, at, ['GLS'], { size: 320, layers: [['braid', BRAID], ['monk', MONK], ['cast', CAST], 'engrave'].concat(layers || []), lib: LIB + (lib || ''), more: Object.assign({}, MORE, more) }); }
+  function skins(range, at, more, lib, layers, omit) { const base = Object.assign({}, MORE); for (const k of omit || []) delete base[k]; return L.skins(range, at, ['GLS'], { size: 320, layers: [['braid', BRAID], ['monk', MONK], ['cast', CAST], 'engrave'].concat(layers || []), lib: LIB + (lib || ''), more: Object.assign(base, more) }); }
 
   /* ======================= the mason's tools. M: the caller's skins ======================= */
   const GILT = '#E2A648', GILT_HI = '#F6CB6C', BRONZE = '#A8763E', BRONZE_D = '#7E5A34', IRON = '#54505A', W = '#ffffff';
