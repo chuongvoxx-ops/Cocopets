@@ -460,7 +460,7 @@ var STORM_ISLES_GL = (() => {
   /* v500 EO: the Egg Orchard's devices (d.g): glow circles on the ground for the wind pockets, the vines' boarding spots and the exit;
      over the scene, a column of petals and star motes rising from each wind pocket, and each vine hanging from its floating bloom */
   function gardenGlow(Q, X, S, T) { const t = X.g ? X.g.t : 0; let n = 0;
-    for (const d of S.devs) { if (!d.g) continue; const st = d.st || {};
+    for (const d of S.devs) { if (!d.g || (HAS_W && window.BAS_CROSS && window.BAS_CROSS.ready(d))) continue; /* (Rift 9 in HD: its places have shadow and ring of their own, of gold: 423u) */ const st = d.st || {};
       for (const E of [d.a, d.b]) { const sx = X.sx(E.x), sy = X.sy(E.y); if (!onScr(X, sx, sy, T * 3)) continue;
         const w = d.g === 'wind', ch = clamp(w ? (E.ch || 0) / 0.42 + (st.mode === 'fly' && st.at === (E === d.a ? 'a' : 'b') ? 1 : 0) : E === d.a ? st.chA || 0 : st.chB || 0, 0, 1);
         Q.sshadow(sx + T * 0.1, sy + T * 0.14, T * 0.75, T * 0.32, 0.32, '#05070C');
