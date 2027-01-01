@@ -69,3 +69,19 @@ Test: `tests/_bashd-world.js` (its head says how).
 | 427e `GHARAAL_HALL` | the eye in the wall (`BAS.gl.wallEye`, sealed: gold seam and ivy), slabs of the vault, the node, banners, plants |
 Off: `__BAS9_BOSS3_OFF = 1`. Studio: `tests/_gh-run.sh out.png shots [tests/_gh-film.js]` (the real rules with `_gh-stubs.js`), game: `tests/_gh-game.js`.
 Learnt: big masses first: basalt near black, cream only on spires and face, the lids the lightest place; an eye that burns white has no iris, so white belongs to the one instant of the strike; a slab with red mosaic reads as a warning.
+
+## Parts B and C, props, traps, trials, gates, crossings (`rift9-props`, 422*, 423*): what is where
+| File | What |
+|---|---|
+| 422a1 `BASP_KIT` | the stuffs (7100-7124: the sixteen shared stones, iris, veil, petrified wood, oak, water, drift, shade, enamel, plush) and the shapes of all of it: `eyelids()` (the rift's own ornament: folds, lashes, seam of gold, an iris of leaded glass; `iris: 1` a friend's, of gold), veils, basalt prisms, gold leaves, trees, wisteria, lilies, slits of glass, `beast()` |
+| 422a2 `BASP_DEF` | the fifteen landmarks (pillars, banners, beasts round eye stones, monoliths, pylon, cairn, basin, arch, horn, petrified tree, reliquary, block, shard, spire) |
+| 422a3 | loot (chest, crate, urn, barrels), small things on the floor, what stands at the walls' feet (candle walls, choir stalls, lids in niches, organ, relics, gold trees), what remains of a broken thing |
+| 422a4 `BAS_PROPS_HD` | when and where: behind the loading screen, one picture a piece; lights, breaking, edges |
+| 422b `BAS_TRAPS_HD` | spikes, saw and its rail, mine, arc posts, bolt and flame blocks, laser |
+| 423s `BAS_MECH` | gates (a door that is an eye) and the seal; the trials through `BAS.gl.*`: pylon, gaze cone, screens and their shadow, rails, latches, basins, pens, locks, doors, wall eye; the props of the bosses' rooms |
+| 423t `BAS_CROSS_KIT`, 423u `BAS_CROSS` | the thirteen crossings: models, and what the game asks (`XR` of 20zzk3e). Their light is gold, never the warnings' red |
+
+The gaze cone is one soft red body of light without an outline, the screens' shadows cut out of it (`coneS`); `drawCone` of 20zt2 lays no tint of its own under a hook that returns 2.
+Off: `__BAS9_PROPS_OFF`, `__BAS9_TRAPS_OFF`, `__BAS9_MECH_OFF`, `__BAS9_RIDES_OFF` = 1; `__BASPEDGE = 0`, `__BASPDRESS = 0` (walls' feet, small things). The old art stands behind each.
+Touched in others' files: 20b (drawProp, potV, drawTrap), 20b2 (HB), 20n9d, 20n9f, 20zz9 (sealArt), 20zt2 (drawCone), 20zt3 (basBreak, lights, lineTell), 20zzk3e (the trail's short tail), 20zzk3k (XR.glow).
+Studios without the game: `tests/bashd-props-studio.js`, `bashd-trial-studio.js`, `bashd-ride-studio.js`, `bashd-ride-models.js`; in the game: `tests/_bashd-parts.js <stage ...>` (its head says how).

@@ -1,0 +1,5 @@
+// The models of the Basilica's crossings (423t) side by side: SHEETF=tests/bashd-ride-models.js st.sh out 'a:{"s":0,"z":1.6,"L":[["bellarch",3],["bell",0]]}'   (s the land ; L name, variant, x, y in px or in a row)
+SHEET = { W: 1700, H: 1150, band: 'basilica', res: 70, T: 62, bg: '#33303A', async draw(c, A, T, arg) {
+  const o = typeof arg === 'string' ? JSON.parse(arg) : arg || {}, D = o.s | 0; BASIL9.studio(D); BAS_PROPS_HD._.set({ g: { t: 1 } }, D, 1); c.fillStyle = ['#2E2B34', '#8C9C90', '#3A1822'][D]; c.fillRect(0, 0, 1700, 1150); A.enter({ res: 110, light: BASIL9.light() }); A.ready(null, true);
+  const Q = BAS_CROSS_KIT, Z = T * (o.z || 1.5); let x = o.pad || 130, y = o.dy || 380, n = 0; for (const [nm, v, X, Y] of o.L) { const d = Q.DEF[nm], k = String(v), p = A.bake('bsr:' + D + nm + k, d.src(k), Object.assign({ h: d.h || 1, light: BAS_PROPS_HD.lightOf(d.h || 1), shadow: 1, ink: 0.40, inkW: 0.75, inkFire: 1, stay: 1, pad: 0.05 }, d.o(k))); A.finish(p); if (X != null) { x = X; y = Y; } A.draw(c, p, x, y, Z, 0); x += o.dx || 260; if (x > 1640) { x = o.pad || 130; y += o.ddy || 360; } n++; }
+  console.log('models', n); } };
