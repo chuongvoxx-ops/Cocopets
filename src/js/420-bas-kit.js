@@ -7,7 +7,7 @@
    FOR THE OTHER MAKERS
      BASIL9.use(name, { jobs, start, update, under, ground, over, ents, leave, stages })   HD.use for our nine stages (never the gate). Names: ground sky (A) props (B) mech (C) mons (D) boss1..3 guards
      BASIL9.pal()  the land's paints     .light()  the name of its light     .sec() .stage() .fiend() .land()     .surface(x, y) .edge(x, y) .lit(x, y)   what the floor is there, tiles to the void, how much light falls
-     BASIL9.stone(range, base, [names], { lib, tex, n })   the SHARED MATERIALS made in YOUR range (a mesh may use the core and one range): -> M = { BASALT: base, CALCITE: base + 1, .. } in the order you name them;
+     BASIL9.stone(range, base, [names], { lib, tex, n, before, after })   the SHARED MATERIALS made in YOUR range (a mesh may use the core and one range): -> M = { BASALT: base, CALCITE: base + 1, .. } in the order you name them;
          your own GLSL may come along (lib; tex: `vec4 sheetX(int i, vec2 u)` for sheets 1 .. n). See STONE below for what every one reads
      BASIL9.shapes(M, sec)   the SHARED SHAPES over those materials: candle, candles, censer, chain, thorn, braid, lidVault, lid, lancet, rose, band, drop, sconce, ashlar, buttress
      BASIL9.glow star ember smoke flame beam   small lights and airs, ready pictures (c, x, y, size ..)
@@ -115,7 +115,7 @@ float relief(vec2 u,float k){return k<.2?rBraid(u):k<.4?rLid(u):k<.6?rThorn(u):k
     LIE: `float r=length(s.q),n=fb(s.p*4.+s.f0.z);s.a=s.f0.y<.5?vec3(.006,.005,.008):s.f0.y<1.5?vec3(.030,.040,.038):vec3(.008,.003,.006);s.al=sm(1.,.25,r+.35*(n-.5))*(s.f0.y<.5||s.f0.y>1.5?.62:.40);s.ro=.9;s.ri=0.;`,
   }, NAMES = Object.keys(STONE);
   /* the shared materials in a range of one's own: names in the order wanted (none: all sixteen, base .. base + 15) */
-  function stone(range, base, names, o) { o = o || {}; names = names || NAMES; const M = {}, n = o.n || 0; A.dress(range, Object.assign({}, o.dress, { n: 1 + n, size: o.size || 512, tex: TEX + (o.tex || '') + `\nvec4 sheet(int l,vec2 u){ ${n ? 'if(l>0)return sheetX(l,u);' : ''} return sheet0(u); }`, lib: LIB + (o.lib || '') })); names.forEach((k, i) => { M[k] = A.mat(base + i, { n: 'bas ' + k, g: STONE[k] }); }); return M; }
+  function stone(range, base, names, o) { o = o || {}; names = names || NAMES; const M = {}, n = o.n || 0; A.dress(range, Object.assign({}, o.dress, { n: 1 + n, size: o.size || 512, tex: TEX + (o.tex || '') + `\nvec4 sheet(int l,vec2 u){ ${n ? 'if(l>0)return sheetX(l,u);' : ''} return sheet0(u); }`, lib: LIB + (o.lib || '') })); names.forEach((k, i) => { M[k] = A.mat(base + i, { n: 'bas ' + k, g: (o.before || '') + STONE[k] + (o.after || '') }); }); return M; }
 
   /* ======================= the shared shapes ======================= sizes in tiles; z up; they set their own materials and leave the free byte at 0 */
   function shapes(M, sec) { const P = PAL[sec || 0], V = A.V3, cl = A.cl, lerp = A.lerp, ring = (r, n, z, sy) => Array.from({ length: n + 1 }, (e, i) => [Math.cos(i / n * TAU) * r, Math.sin(i / n * TAU) * r * (sy || 1), z || 0]);
