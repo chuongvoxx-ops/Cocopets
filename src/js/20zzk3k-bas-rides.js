@@ -599,7 +599,7 @@ const BAS_RIDES = (() => {
 
   /* ---------- the lights, on the GPU (called from the GL over pass) ---------- */
   const GC = { brope: ['#EED6A0', 1.25], stairs: ['#EED6A0', 0.5], banfly: ['#EED6A0', 0.25], plift: ['#EED6A0', 0.7], bjet: ['#D6F0F8', 0.3], shbnc: ['#D2CEF6', 0.3], veil: ['#D2CEF6', 0.25], arcr: ['#EED6A0', 0.45], horn: ['#EED6A0', 1.4], beam: ['#E89680', 0.8], cens: ['#FFB070', 0.5], lid: ['#EED6A0', 0.2], gaze: ['#EED6A0', 0.3] };   // (each end's light: its colour, its height over the end, tiles)
-  const prevG = XR.glow; XR.glow = (Q, X, S, T) => { let n = prevG ? (prevG(Q, X, S, T) || 0) : 0; if (!S || !S.devs || !Q || !Q.glow) return n; const t = tT(X), lo = lowFx(), stl = still();
+  const prevG = XR.glow; XR.glow = (Q, X, S, T) => { let n = prevG ? (prevG(Q, X, S, T) || 0) : 0; if (!S || !S.devs || !Q || !Q.glow) return n; if (HAS_W && window.BAS_CROSS && window.BAS_CROSS.on()) return n; /* Rift 9 in HD: (423u lays its own light) */ const t = tT(X), lo = lowFx(), stl = still();
     for (const d of S.devs) { const gc = GC[d.g]; if (!gc) continue; const st = d.st || {};
       for (const E of [d.a, d.b]) { const sx = X.sx(E.x), sy = X.sy(E.y) - (d.pg === 'flap' ? (E.z || 0.9) * T : 0); if (!onScr(X, sx, sy, T * 3)) continue; const here = st.at === sideOf(E, d), ch = here ? clamp(Math.max(st.charge || 0, st.sq || 0), 0, 1) : 0, br = stl ? 1 : 0.85 + 0.15 * Math.sin(t * 2 + E.x);
         Q.glow(sx, sy - T * gc[1], T * (0.85 + 0.7 * ch), gc[0], (0.12 + 0.3 * ch) * br); n++;
