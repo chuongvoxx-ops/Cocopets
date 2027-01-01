@@ -3,7 +3,8 @@
    Standing, running, showing herself: the user's own clips. All else is written here in key poses over them: where the hips, the trunk, the feet, the fist and the lance's line are; arms and legs are solved to it (two bones), so both hands lie on the
    shaft where a pose says so, a foot that stands does not slide, and the lance slides through the hand as a real one does. A film is read off u alone: any moment of it may be asked for, in any order (a cut of a scene: her.cut()).
    dur(code) the seconds a film is written for;  HIT[code] its beats in seconds: [when a blow lands, ...];  AIR[code] [from, to, how high] seconds off the ground;  rise(code, u) how high (tiles) she would be then.
-   S.. and c.. lift her by rise() themselves while nobody gives I.z (a fight that carries her gives I.z and sets I.rise = false). U.. never do: the scene places her.  A.zu: how high she was drawn.
+   No film lifts her: the fight does (D.fly: I.z), the scene of an ultimate does. I.rise = true: rise() lifts her (a picture, the studio).  A.zu: how high she was drawn.
+   retime(code, [[second of the film, second wanted], ...], D): the film is wound so that its beats fall where the rules want them (the skills' are 31ym4's times already); HIT, AIR, dur, rise follow.  key(code, second of the film) -> u: when a pose of it is seen.
    A.at = { head, hand, tip, butt, hips, ... } every frame (31ym1). A.noLance = true: thrown. A.ghost, A.tint.  I.wings 0..1 asks for more of her wings, I.lit 0..1 light in the lance, I.sigil 0..1 the seal under her feet.   Drawing only: nothing here decides a hit. ---------- */
 var DRAGOON_MOVES = (() => {
   if (typeof DRAGOON_BODY === 'undefined' || !DRAGOON_BODY) return null;
@@ -48,7 +49,7 @@ var DRAGOON_MOVES = (() => {
     const c4 = [[0, e3], [0.090, ov], [0.155, dn, 1], [0.235, lp(dn, ov, -0.04), 2], [CD, e4]];
     /* the great lunge: the lance once round over her head, then all of her behind the point */
     const w0 = mk({ ...LUN(-0.4, -0.04), pr: [0.55, -0.06, 0], wr: [0.15, -0.06, 0], cr: [0.20, -0.06, 0], nr: [-0.85, 0.05, 0], g: [0.02, 0.33, 0.10], d: [-0.35, 0.60, 0.72], h: 0.2, hk: 0, L: [0.24, -0.20, -0.04], wi: [0.4, 0.3], hop: 0.05 }), gl = mk({ ...LUN(1.9, -0.27), pr: [-0.22, 0.44, 0], wr: [-0.20, 0.14, 0], cr: [-0.34, 0.08, 0], nr: [0.66, -0.52, 0], g: [0.365, 0.090, -0.060], d: [0.998, -0.04, 0.03], sl: 0.12, h: -0.3, hk: 0, L: [-0.27, -0.25, 0.10], Lp: [-0.4, -0.5, 0.5], wi: [0.75, 0.35] });
-    const c5 = [[0, e4], ...wheel(e4, w0, 0, 0.105, 4, [0.15, -1, 0], 0.62), [0.135, but(DRAW, { ...LUN(0.2, -0.16) })], [0.190, gl, 1], [0.29, lp(gl, DRAW, -0.04), 2], [CD, lp(gl, DRAW, -0.02), 2]];
+    const c5 = [[0, e4], ...wheel(e4, w0, 0, 0.066, 4, [0.15, -1, 0], 0.62), [0.088, but(DRAW, { ...LUN(0.2, -0.16) })], [0.134, gl, 1], [0.25, lp(gl, DRAW, -0.04), 2], [CD, lp(gl, DRAW, -0.02), 2]];
     return { c0, c1, c2, c3, c4, c5, gl, ov, dn, up, lo, co, sw1, w0 };
   })();
 
@@ -163,12 +164,19 @@ var DRAGOON_MOVES = (() => {
   })();
   const CH = {}; for (let i = 0; i < 6; i++) CH['c' + i] = [CD, C['c' + i]];
   const FILM = Object.assign({}, CH, S, U, X), names = Object.keys(FILM).filter(k => Array.isArray(FILM[k]) && typeof FILM[k][0] === 'number'), ALIAS = { n0: 'c0', n1: 'c1', n2: 'c2', n3: 'c5', mark: 'S01', slip: 'S07', dv: 'S10', cross: 'U09', shade: 'S07', fan: 'c2', sweep: 'c2', tide: 'S05', engine: 'S09', call: 'U07', call2: 'S06', call3: 'S06' };
-  const film = a => { if (!a) return null; return FILM[names.includes(a) ? a : ALIAS[a] || 'c0']; };
-  const dur = a => { const f = film(a); return f ? f[0] : 1; };
+  const nm = a => (names.includes(a) ? a : ALIAS[a] || 'c0'), film = a => (a ? FILM[nm(a)] : null), RT = {};
+  const wind = (L, x, a, b) => { for (let i = 1; i < L.length; i++) if (x <= L[i][a] || i === L.length - 1) { const p = L[i - 1], q = L[i]; return mix(p[b], q[b], cl((x - p[a]) / (q[a] - p[a] || 1))); } return x; };
+  const dur = a => { const f = film(a); return f ? (RT[nm(a)] ? RT[nm(a)].D : f[0]) : 1; }, secs = (a, u) => { const q = RT[nm(a)], s = cl(u) * dur(a); return q ? wind(q.L, s, 1, 0) : s; }, seen = (a, s) => (RT[nm(a)] ? wind(RT[nm(a)].L, s, 0, 1) : s), key = (a, s) => seen(a, s) / dur(a);
+  function retime(c, L, D2) { const f = film(c); if (!f || !names.includes(c)) return false; RT[c] = { D: D2 || f[0], L: [[0, 0], ...L, [f[0], D2 || f[0]]] }; HIT[c] = HIT0[c].map(s => +seen(c, s).toFixed(4)); if (AIR0[c]) AIR[c] = AIR0[c].map((s, i) => (i % 3 === 2 ? s : seen(c, s))); return true; }
   /* when a blow lands, in the film's own seconds */
-  const HIT = { c0: [0.145], c1: [0.145], c2: [0.165], c3: [0.145], c4: [0.145], c5: [0.18], S01: [0.32], S02: [0.60], S03: [0.23, 0.58], S04: [0.24, 0.62], S05: [0.28, 1.08], S06: [0.32], S07: [0.33], S08: [1.06], S09: [0.34], S10: [0.66, 1.20], U01: [1.70], U02: [0.62, 1.62], U03: [0.55, 1.52, 2.10], U04: [1.46], U05: [0.72, 1.18, 1.64, 2.46], U06: [1.32, 2.33], U07: [1.05, 1.25, 1.45, 1.65, 1.85, 2.36], U08: [0.60, 1.66], U09: [0.95, 1.57, 2.30], U10: [0.50, 0.95, 1.30, 1.65, 2.00, 2.56] };
-  const AIR = { S02: [0.16, 0.60, 1.5], S04: [0.20, 0.62, 0.95], S10: [0.14, 0.66, 2.6, 0.74, 1.20, 1.5], U01: [0.40, 1.70, 3.4], U02: [0.82, 1.35, 1.3], U06: [0.70, 1.32, 2.8], U08: [0.98, 1.66, 1.7], U09: [0.36, 2.30, 2.4] };
+  const HIT0 = { c0: [0.145], c1: [0.145], c2: [0.165], c3: [0.145], c4: [0.145], c5: [0.126], S01: [0.32], S02: [0.60], S03: [0.23, 0.58], S04: [0.24, 0.62], S05: [0.28, 1.08], S06: [0.32], S07: [0.33], S08: [1.06], S09: [0.34], S10: [0.66, 1.20], U01: [1.70], U02: [0.62, 1.62], U03: [0.55, 1.52, 2.10], U04: [1.46], U05: [0.72, 1.18, 1.64, 2.46], U06: [1.32, 2.33], U07: [1.05, 1.25, 1.45, 1.65, 1.85, 2.36], U08: [0.60, 1.66], U09: [0.95, 1.57, 2.30], U10: [0.50, 0.95, 1.30, 1.65, 2.00, 2.56] };
+  const AIR0 = { S02: [0.16, 0.60, 1.5], S04: [0.20, 0.62, 0.95], S10: [0.14, 0.66, 2.6, 0.74, 1.20, 1.5], U01: [0.40, 1.70, 3.4], U02: [0.82, 1.35, 1.3], U06: [0.70, 1.32, 2.8], U08: [0.98, 1.66, 1.7], U09: [0.36, 2.30, 2.4] };
+  const HIT = Object.assign({}, HIT0), AIR = Object.assign({}, AIR0);
   const rise = (a, u) => { const q = AIR[a]; if (!q) return 0; const s = u * dur(a); for (let i = 0; i < q.length; i += 3) if (s > q[i] && s < q[i + 1]) { const k = (s - q[i]) / (q[i + 1] - q[i]); return q[i + 2] * (k < 0.55 ? 1 - Math.pow(1 - k / 0.55, 2.2) : 1 - Math.pow((k - 0.55) / 0.45, 2.4)); } return 0; };
+
+  /* the skills, wound to the rules' beats (31ym4 DRAGOON_RULES: t, up, air, latch, back) */
+  retime('S01', [[0.20, 0.15], [0.32, 0.24], [0.56, 0.50]], 0.90); retime('S02', [[0.11, 0.12], [0.60, 0.72], [0.80, 0.92]], 1.18); retime('S03', [[0.23, 0.26], [0.50, 0.36], [0.58, 0.44]], 0.90); retime('S04', [[0.20, 0.16], [0.62, 0.66]], 1.08); retime('S05', [[0.15, 0.12], [0.28, 0.30], [0.58, 0.52]], 1.10);
+  retime('S06', [[0.32, 0.34]], 1.00); retime('S07', [[0.16, 0.10], [0.33, 0.34], [0.60, 0.66]], 1.02); retime('S08', [[0.14, 0.12], [1.06, 1.10]], 1.58); retime('S09', [[0.34, 0.36], [0.60, 0.66]], 1.12); retime('S10', [[0.14, 0.14], [0.66, 0.80], [0.74, 0.86], [1.20, 1.40]], 1.65);
 
   /* ================= the pose made into turns of the joints ================= */
   let K = null, J = null, UPPER = null; const WT = new Float32Array(64);
@@ -221,7 +229,7 @@ var DRAGOON_MOVES = (() => {
         else if (I.roll != null) { const u = cl(I.roll); key = 'roll'; pace = 0.05; if (I.somer || (I.z || 0) > 0.25) /* a whole somersault, tucked (the change of a job) */ act = but(lp(FALL, TUCK, ss(0, 0.14, u) * (1 - ss(0.80, 1, u))), { flip: TAU * ss(0.02, 0.96, u) }); else /* her dodge: low on the ice, once round, the lance close */ act = but(lp(READY, LOW, ss(0, 0.16, u) * (1 - ss(0.78, 1, u))), { tw: -TAU * ss(0.02, 0.92, u) }); }
         else if (I.smash || I.dive != null) { key = 'down'; pace = 0.05; act = but(PLUNGE, { flip: I.dive != null ? 2.45 : 2.3 }); act.keep = 1; }
         else if (I.whirl != null) { key = 'whirl'; pace = 0.04; act = but(SPIN, { tw: -TAU * ss(0, 1, cl(I.whirl)) }); }
-        else if (I.act) { key = I.act; const F = film(I.act); act = at(F[1], cl(I.u) * F[0]); }
+        else if (I.act) { key = I.act; const F = film(I.act); act = at(F[1], secs(I.act, I.u)); }
         else if (I.land != null && I.land < 0.55) { key = 'land'; pace = 0.03; const L = I.land; if (I.slam) act = L < 0.30 ? lp(KNEEL, KNEEL2, L / 0.30) : L < 0.44 ? lp(KNEEL2, PULL, ss(0.30, 0.44, L)) : lp(PULL, READY, ss(0.44, 0.55, L)); else act = lp(but(lp(KNEEL, READY, 0.45), { pl: 0, d: [0.72, 0.15, 0.68], hk: 0, h: 0.2, L: [0.06, -0.34, -0.02] }), READY, ss(0.10, 0.45, L)); }
         else if (I.z > 0.03) { key = 'air'; pace = 0.06; act = lp(FALL, LEAP, ss(-1.0, 2.2, I.vz || 0)); }
         if (key !== was) { /* from one thing into the next: what was seen last gives way (whole turns do not count) */ kF = lastP && !snap ? 0 : 1; if (lastP) { const f = lastP.flip[0], g = act ? act.flip[0] : 0, s = lastP.tw[0], e = act ? act.tw[0] : 0; body = but(lastP, { flip: f - TAU * Math.round((f - g) / TAU), tw: s - TAU * Math.round((s - e) / TAU) }); } was = key; }
@@ -236,11 +244,11 @@ var DRAGOON_MOVES = (() => {
         if (dt > 0.001) { const cm = cos(wrap(atan2(mv[1], mv[0]) - yaw)), f = spd * cm, acc = (f - vf) / dt; vf = f; lean = mix(lean, cl(acc * 0.012, -0.22, 0.18), 1 - exp(-dt * 10)); bank = mix(bank, cl(-wrap(yaw - y0) / dt * spd * 0.014, -0.26, 0.26), 1 - exp(-dt * 9)); }
         if (run > 0.05) { BD.twist(W, 'Hips', 0, 1, 0, (lean + 0.10 * ss(2, 4.5, spd)) * run); BD.twist(W, 'Hips', 1, 0, 0, -bank * run); BD.twist(W, 'Head', 0, 1, 0, -lean * 0.6 * run); wings(W, -0.35 * run, 0.12 * run * sin(ph * TAU * 2)); }
         if (I.wings) wings(W, 0.6 * I.wings, 0.5 * I.wings); if (I.talk && !act) BD.twist(W, 'Head', 1, 0, 0, 0.08 * sin(t * 3)); if (I.look != null && !act) BD.twist(W, 'Head', 0, 0, 1, cl(wrap(I.look - yaw), -0.6, 0.6));
-        let z = (I.z || 0) + hop; if (I.act && act && I.rise !== false && !(I.z > 0.001) && I.act[0] !== 'U') z += rise(I.act, cl(I.u)); if (act && act.fall) z += -0.50 * act.fall + 0.10 * sin(PI * cl(I.dead / 0.55));
+        let z = (I.z || 0) + hop; if (I.act && act && I.rise === true && !(I.z > 0.001)) z += rise(I.act, cl(I.u)); if (act && act.fall) z += -0.50 * act.fall + 0.10 * sin(PI * cl(I.dead / 0.55));
         blink -= dt; if (blink < -0.13) blink = 1.8 + 2.6 * abs(sin(tt * 91.7)); const shut = I.sleep ? 1 : blink < 0 && !I.still && !(act && /^U/.test(key)) ? sin(PI * cl(-blink / 0.13)) : 0;
         lit = mix(lit, I.lit || 0, 1 - exp(-dt * 20)); sig = mix(sig, I.sigil != null ? I.sigil : z < 0.03 && !gone && (calm || I.still || I.glad || I.show) && spd < 0.25 ? 0.85 : 0, first ? 1 : 1 - exp(-dt * 6)); A.zu = z;
         BD.pose(A, { q: W.q, tr: W.t, yaw: yaw + spin, z, flip, keep, move: mv, t, eyes: max(shut, eye), rim: I.rim || 0, ghost: I.ghost || 0, white: I.white || 0, wind: I.wind, slide, lroll: lr, wings: ws, lit, sigil: sig }, dt); her.act = act ? key : null; return A; } };
     return her; }
-  return { make, film, dur, rise, HIT, AIR, names, P: { READY, DRAW, THRUST, LEAP, TUCK, HANG, PLUNGE, KNEEL, SPRING }, FILMS: new Proxy({}, { get: (_, k) => ({ D: dur(String(k)) }), has: () => true }) };
+  return { make, film, dur, rise, retime, key, HIT, AIR, names, P: { READY, DRAW, THRUST, LEAP, TUCK, HANG, PLUNGE, KNEEL, SPRING }, FILMS: new Proxy({}, { get: (_, k) => ({ D: dur(String(k)) }), has: () => true }) };
 })();
 if (typeof window !== 'undefined') window.DRAGOON_MOVES = DRAGOON_MOVES;
