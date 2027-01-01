@@ -262,7 +262,7 @@ let devRun = null;
 const devLv = { rift: '', stages: {}, floor: 0 };   // (the last choices, for the session)
 const devPass = (k, id) => !!devRun && devRun.k === k && (id == null || devRun.id === id);
 const devLvRifts = () => RIFT_PLAN.filter(r => riftBuilt(r.id)).sort((a, b) => a.n - b.n);
-const devLvCk = id => { const Rf = RIFT_BY_ID[id], RS = riftState(); return Rf ? Math.max(0, Math.min(Rf.stages.length - 1, (riftSealed(id) ? (RS.replay || {})[id] : RS.prog[id]) || 0)) : 0; };
+const devLvCk = id => { const Rf = RIFT_BY_ID[id], RS = riftState(); return Rf ? riftOn(Rf, Math.max(0, Math.min(Rf.stages.length - 1, (riftSealed(id) ? (RS.replay || {})[id] : RS.prog[id]) || 0))) : 0; };
 function devLvCur() {
   const rifts = devLvRifts(); if (!rifts.length) return null;
   if (!rifts.some(r => r.id === devLv.rift)) devLv.rift = (rifts.find(r => r.id === riftSel) || rifts[0]).id;
@@ -281,7 +281,7 @@ function devLevelBody() {
   const { rifts, P, Rf, i } = C, sealed = riftSealed(P.id), ck = devLvCk(P.id), G = P.gate && typeof RIFT_GATES !== 'undefined' && RIFT_GATES[P.id];
   const stOf = r => riftSealed(r.id) ? 'sealed' : riftOpen(r.id) ? 'open' : 'locked';
   const rOpts = rifts.map(r => `<option value="${r.id}"${r.id === P.id ? ' selected' : ''}>Rift ${r.n} · ${esc(r.name)} (${stOf(r)})</option>`).join('');
-  const sOpts = Rf.stages.map((S, k) => `<option value="${k}"${k === i ? ' selected' : ''}>${k + 1} · ${esc(S.name)} · ${esc(riftStageLabel(Rf, k))}${k === ck ? ' · checkpoint' : ''}</option>`).join('');
+  const sOpts = riftRoute(Rf).map(k => [Rf.stages[k], k]).map(([S, k]) => `<option value="${k}"${k === i ? ' selected' : ''}>${riftNo(Rf, k)} · ${esc(S.name)} · ${esc(riftStageLabel(Rf, k))}${k === ck ? ' · checkpoint' : ''}</option>`).join('');
   const best = st.dun.best || 0, top = typeof TOWER_TOP !== 'undefined' ? TOWER_TOP : 120;
   const f = devLv.floor = Math.max(1, Math.min(top, devLv.floor || Math.min(best + 1, top)));
   const fName = n => { if (n % 10 || typeof FIENDS === 'undefined' || !FIENDS.length) return ''; const F = FIENDS[(n / 10 - 1) % FIENDS.length]; return F && F.name ? ` · Super Fiend ${F.name}` : ' · Super Fiend'; };
