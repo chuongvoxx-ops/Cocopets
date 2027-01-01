@@ -45,11 +45,11 @@ vec3 silver(S s,vec3 c,vec3 n,float nv){ vec3 F=mix(mix(c,vec3(dot(c,vec3(.34)))
   const G1 = `float pg=step(1.,s.q.x); vec2 u=vec2(s.q.x-pg,s.q.y); vec3 c=tx(pg,u),m=texture(uTx,vec3((u.x+pg)*.5,u.y,2.)).rgb; vec3 n=relief(s,u,(m.xy-.50196)*2.); s.n=n; float nv=sat(dot(n,uV)),hd=s.x.x;`;
   const MATS = {
     [HER]: G1 + `
-      { float l=dot(c,vec3(.30,.55,.15)); c=max(vec3(0.),mix(vec3(l),c,1.26))*mix(.66,1.10,sm(.005,.22,l)); } /* (his painting: deeper darks, fuller colours than the baked sheet) */
+      { float l=dot(c,vec3(.30,.55,.15)); c=max(vec3(0.),mix(vec3(l),c,1.10))*mix(.66,1.10,sm(.005,.22,l)); } /* (his painting: deeper darks, fuller colours than the baked sheet) */
       float gr=sqrt(c.g/max(c.r,.002)),br=sqrt(c.b/max(c.r,.002)),warmth=sm(.06,.16,c.r-c.b),sk=(hd<.25?warmth*sm(.56,.64,gr)*sm(.16,.30,c.r):hd<.75?warmth*sm(.60,.67,gr)*sm(.10,.20,c.r):0.)*(1.-sm(.5,.7,m.b)),hr=sm(.25,.45,hd)*(1.-sk);
       float eye=0.; bool shut=false; if(hd>.25&&s.p.x>.07&&abs(s.p.z-1.33)<.03&&abs(abs(s.p.y-.003)-.0595)<.042){ shut=lids(c,s.p); if(shut){ sk=1.; hr=0.; s.n=normalize(vN)*s.fc; } else { vec2 e=vec2(abs(s.p.y-.003)-.0595,s.p.z-1.331); eye=sm(1.05,.90,length(e/vec2(.037,.0235)))*sm(.05,.20,max(c.r,max(c.g,c.b))); } }
       float me=sm(.55,.85,m.b)*(1.-sk),gem=sm(.10,.28,m.b)*sm(.72,.45,m.b)*sm(.02,.14,min(c.g,c.b)-c.r);
-      s.a=c*mix(vec3(.60,.60,.62),vec3(.62,.47,.43),hr)*mix(vec3(1.),vec3(1.16,1.24,1.30),sk)*(1.+.36*(1.-max(sk,hr))*(1.-m.b)*sm(.02,.10,min(c.g,c.b)-c.r*1.3)); s.ro=mix(.78,.50,hr); s.sh=mix(.14,.08,max(hr,sk)); s.ri=mix(.16,.30,max(sk,hr)); if(sk+hr<.5)s.a*=mix(.74,1.06,sm(.0,.16,dot(c,vec3(.34))));
+      s.a=c*mix(vec3(.60,.60,.62),vec3(.56,.40,.41),hr)*mix(vec3(1.),vec3(1.16,1.24,1.30),sk)*(1.+.22*(1.-max(sk,hr))*(1.-m.b)*sm(.02,.10,min(c.g,c.b)-c.r*1.3)); s.ro=mix(.78,.50,hr); s.sh=mix(.14,.08,max(hr,sk)); s.ri=mix(.16,.30,max(sk,hr)); if(sk+hr<.5)s.a*=mix(.74,1.06,sm(.0,.16,dot(c,vec3(.34))));
       if(me>.01){ s.a*=1.-.30*me; s.me=.28*me; s.ro=mix(s.ro,.30,me); s.sh*=1.-me; }
       if(sk>.01){ float nl=dot(normalize(s.n),uL); s.x.w=mix(s.x.w,mix(.45,1.,s.x.w),sk); s.a*=mix(vec3(1.),mix(vec3(1.),vec3(1.05,.90,.84),sm(.35,-.25,nl)),sk); }
       vec3 k=s.a; if(eye>.01){ s.x.w=mix(s.x.w,1.,eye); s.ro=mix(s.ro,.16,eye); s.sh*=1.-eye; }
