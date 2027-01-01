@@ -107,9 +107,10 @@ G loam(vec2 p,L l){ vec2 q=p+uK.x; float b=fs(q*.83+7.),c=fb(q*2.9+1.),far=fs(q*
 `, `
 /* ---- THE MOON CASTLE ---- */
 const vec3 LAPIS=vec3(.010,.023,.095),JADE=vec3(.018,.092,.060),CARN=vec3(.235,.040,.020),ONYX=vec3(.009,.006,.014),ROSEQ=vec3(.270,.075,.130);
+/* how loud the inlay speaks: a fifth quieter where one fights (red warnings, foes and the hero stand off it), whole on parapets and edges */ float CAL=.78;
 G wmar(vec2 p,float k,float tone){ G g=nil(); float v; g.c=marble(p,k,uP[3],uP[4],uP[5],vec3(.19,.16,.27),.70,v)*tone; g.g=.80-.10*fs(p*1.3+9.)-.08*v; g.h=-.0020*v; return g; }
-void gem(inout G g,vec3 c,float k,vec2 p){ if(k<=.004)return; float n=fb(p*7.3),e=pow(1.-abs(2.*vn(p*5.)-1.),6.),fl=step(.93,vn(p*83.)); g.c=mix(g.c,c*(.45+1.15*n)+.022*e+uP[12]*.16*fl,k); g.g=mix(g.g,.90,k); g.h+=.004*k; g.k*=1.-k; g.e*=1.-k; g.m*=1.-k; }
-void gold(inout G g,float k,vec2 p){ inlay(g,k,p,.06); }
+void gem(inout G g,vec3 c,float k,vec2 p){ k*=CAL; if(k<=.004)return; float n=fb(p*7.3),e=pow(1.-abs(2.*vn(p*5.)-1.),6.),fl=step(.93,vn(p*83.)); g.c=mix(g.c,c*(.45+1.15*n)+.022*e+uP[12]*.16*fl,k); g.g=mix(g.g,.90,k); g.h+=.004*k; g.k*=1.-k; g.e*=1.-k; g.m*=1.-k; }
+void gold(inout G g,float k,vec2 p){ inlay(g,k*CAL,p,.06); }
 /* a flower of the inlayers: two rings of petals, a heart of gold; hue which stones */
 void flower(inout G g,vec2 v,float R,float hue,vec2 p){ float px=uO.z; vec3 a=hue<.34?LAPIS:hue<.67?CARN:ROSEQ,b=hue<.34?ROSEQ:hue<.67?LAPIS:JADE; vec4 f=bloom(v,8.,R,1.05),f2=bloom(rot(.3927)*v,8.,R*.62,1.0); gem(g,mix(a*1.9,a,sm(.2,.9,f.z)),f.x,p); gold(g,f.y,p); gem(g,mix(b*1.9,b,sm(.2,.9,f2.z)),f2.x,p); gold(g,max(f2.y,f2.w),p); }
 /* 0 stars and crosses */
@@ -179,7 +180,7 @@ G ground(vec2 p){ L l=land(p); vec2 q=p+uK.x; float n1=fs(q*.95+31.),n2=vn(q*3.3
     /* rock of the deep, and out of it six-sided crystals, pointed, each leaning its own way; further in only the dark rock */ { vec4 k=lump(q*1.02+5.); vec4 k2=lump(q*2.9+3.); float rise=sm(-.35,.50,w+.40*(k.y-.5)),far_=sm(1.7,3.1,l.wd); if(rise>0.){ G o=strata(q,.4); o.h=-.10+rise*(.20+.40*k.y)+dot(k.zw,vec2(h11(k.y*7.)-.5,h11(k.y*11.)-.6))*.40+.08*(k2.y-.5)-.03*sm(.05,.0,k2.x); o.h-=.22*sm(.09,.0,k.x)*rise; o.c*=(1.-.6*sm(.06,.0,k.x))*(1.-.50*far_); over(g,o,.02); }
       if(w>-.55){ G c1=spires(q,.86,3.,sm(-.45,.45,w)*(1.-.65*far_),.44),c2=spires(q+4.7,2.05,9.,sm(-.60,-.1,w)*(1.-.5*far_),.52); c2.h*=.62; if(c2.h>c1.h)c1=c2; if(c1.h>g.h){ c1.c*=1.-.45*far_; c1.e*=1.-far_; g=c1; } } }
 #else
-    /* a parapet of white marble: plinth, wall, coping of gold; little domes on it */ { float z=l.wd; g.c*=1.-.45*sm(-.45,-.05,z); if(z>-.10){ G o=wmar(p,.55,.98); float h_=.24*sm(-.10,-.06,z)+.38*sm(.06,.10,z)+.12*sm(.16,.20,z); o.h=h_-.05*sm(.03,.0,abs(z-.20)); gold(o,ln(z-.27,.030,px)+ln(z+.02,.018,px),p); if(z>.33){ vec2 u=p/.98,i=floor(u),f=(u-i-.5)*.98; float d=length(f); gem(o,LAPIS*1.2,sm(.02,.0,abs(max(abs(f.x),abs(f.y))-.40)-.022),p); if(d<.27){ float zz=sqrt(1.-d*d/.0729); o.h+=.20*zz+.10*sm(.06,.0,d); float rb=abs(sin(atan(f.y,f.x)*6.)); o.c=mix(uP[11],uP[12],.35+.6*rb*zz); o.k=.94; o.g=.86; } else o.c*=1.-.4*sm(.36,.27,d); } over(g,o,.004); } }
+    CAL=1.; /* a parapet of white marble: plinth, wall, coping of gold; little domes on it */ { float z=l.wd; g.c*=1.-.45*sm(-.45,-.05,z); if(z>-.10){ G o=wmar(p,.55,.98); float h_=.24*sm(-.10,-.06,z)+.38*sm(.06,.10,z)+.12*sm(.16,.20,z); o.h=h_-.05*sm(.03,.0,abs(z-.20)); gold(o,ln(z-.27,.030,px)+ln(z+.02,.018,px),p); if(z>.33){ vec2 u=p/.98,i=floor(u),f=(u-i-.5)*.98; float d=length(f); gem(o,LAPIS*1.2,sm(.02,.0,abs(max(abs(f.x),abs(f.y))-.40)-.022),p); if(d<.27){ float zz=sqrt(1.-d*d/.0729); o.h+=.20*zz+.10*sm(.06,.0,d); float rb=abs(sin(atan(f.y,f.x)*6.)); o.c=mix(uP[11],uP[12],.35+.6*rb*zz); o.k=.94; o.g=.86; } else o.c*=1.-.4*sm(.36,.27,d); } over(g,o,.004); } }
 #endif
   }
 #endif
@@ -190,7 +191,7 @@ G ground(vec2 p){ L l=land(p); vec2 q=p+uK.x; float n1=fs(q*.95+31.),n2=vn(q*3.3
 #elif SEC==1
     /* down in broken steps, the tide's damp on them */ float E=l.E+.52+.36*(vg(q*.55+9.)-.5)+.14*(vg(q*1.9+40.)-.5); if(E<=0.){ g=nil(); g.h=-9.; return g; } if(E<.92&&l.wd<-.3){ float TR=.30,ee=E+.10*(n2-.5),s=min(2.,floor(ee/TR)),f=ee-s*TR,dn=(3.-s)*.135; G o=strata(q*1.3+s*9.,.35); o.h=o.h*.5-dn-.03*sm(.06,.0,f); o.c=mix(o.c,uP[2]*.45,sm(.06,.02,f)*(.3+.7*n2)); o.c*=1.-.45*sm(TR*.45,.0,TR-f); vec4 k=lump(q*2.2+s*5.); if(k.y>.90){ G m=stone_(q,3.1); m.h=o.h+.06*sm(.0,.2,k.x); m.e+=.10; o=m; } o.g=max(o.g,.74); lay(g,o,1.); }
 #else
-    /* cut clean: a lip of marble, gold, lozenges of lapis; a few bays have fallen */ R r=slab(p+5.,2.1); float bay=step(.86,h11(r.k*7.)),E=l.E+.30-bay*(.16+.22*vn(q*2.7)); if(E<=0.){ g=nil(); g.h=-9.; return g; } if(E<.52&&bay<.5&&l.wd<-.3){ G o=wmar(p,.7,1.06); o.h=.105-.075*sm(.10,.0,E)-.045*sm(.04,.0,.52-E); lay(g,o,1.); float al=p.x+p.y*.93; gold(g,ln(E-.455,.022,px)+ln(E-.105,.045,px),p); float dm=abs(fract(al/.42)-.5)*2.; float dz=dm+abs(E-.28)/.105; gem(g,mod(floor(al/.42),2.)<.5?LAPIS*1.4:CARN,sm(1.02,.86,dz),p); gold(g,sm(.10,.03,abs(dz-1.08)),p); } else if(bay>.5){ g.c=mix(g.c,uP[5],sm(.03,.0,E)*.4); g.h-=.03*sm(.12,.0,E); }
+    CAL=1.; /* cut clean: a lip of marble, gold, lozenges of lapis; a few bays have fallen */ R r=slab(p+5.,2.1); float bay=step(.86,h11(r.k*7.)),E=l.E+.30-bay*(.16+.22*vn(q*2.7)); if(E<=0.){ g=nil(); g.h=-9.; return g; } if(E<.52&&bay<.5&&l.wd<-.3){ G o=wmar(p,.7,1.06); o.h=.105-.075*sm(.10,.0,E)-.045*sm(.04,.0,.52-E); lay(g,o,1.); float al=p.x+p.y*.93; gold(g,ln(E-.455,.022,px)+ln(E-.105,.045,px),p); float dm=abs(fract(al/.42)-.5)*2.; float dz=dm+abs(E-.28)/.105; gem(g,mod(floor(al/.42),2.)<.5?LAPIS*1.4:CARN,sm(1.02,.86,dz),p); gold(g,sm(.10,.03,abs(dz-1.08)),p); } else if(bay>.5){ g.c=mix(g.c,uP[5],sm(.03,.0,E)*.4); g.h-=.03*sm(.12,.0,E); }
 #endif
   }
   return g; }
