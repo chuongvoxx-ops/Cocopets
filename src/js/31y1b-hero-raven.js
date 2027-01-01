@@ -64,5 +64,5 @@ vec3 silver(S s,vec3 c,vec3 n,float nv){ vec3 F=mix(c*1.30+.02,vec3(.86,.84,1.02
     [AURA]: `s.a=vec3(0.); s.em=s.c.rgb*mix(1.35,.30,uF[1].y); s.ri=0.; s.sh=0.; s.oc=1.;` };
   for (const id in MATS) AF_ART.mat(+id, { n: 'raven' + id, g: MATS[id] });
   let dressed = false; const dress = () => { if (!dressed && D()) { dressed = true; AF_ART.dress('raven', { img: D().tex, size: 1024, lib: LIB }); } return dressed; };
-  HERO_BODY.also('a3', { range: 'raven', has: () => !!D(), load, make, dress });
+  HERO_BODY.also('a3', { range: 'raven', hang: 0.62, has: () => !!D(), load, make, dress });
 })();

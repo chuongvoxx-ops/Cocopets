@@ -13,7 +13,7 @@ def calm(v,n):   # a value spread over its neighbours
     for _ in range(n):v=(v+W@v)/dg
     return v
 op0=op;op=calm(op,14);hid=op<.05;print('hidden',hid.sum(),'area',m.mesh.area_faces[hid].sum().round(3),'of',m.mesh.area_faces.sum().round(3))
-G={'head':1.25,'deco':1.15,'pony':1.0,'bow':1.,'lockR':1.1,'lockL':1.1,'scarf':1.,'trunk':1.15,'mantR':.95,'mantL':.95,'uarmR':.9,'skinL':.9,'farmR':1.15,'farmL':1.15,'handR':1.15,'fistL':1.15,'legR':.95,'legL':.95,'skirt':.84,'blR':1.0,'blL':1.0,'skinR':.5}
+G={'head':1.25,'deco':1.15,'pony':1.0,'bow':1.,'lockR':1.1,'lockL':1.1,'scarf':1.,'trunk':1.15,'mantR':.95,'mantL':.95,'uarmR':.9,'skinL':.9,'farmR':1.15,'farmL':1.15,'handR':1.15,'fistL':1.15,'legR':.95,'legL':.95,'skirt':.84,'blR':1.0,'blL':1.0,'skinR':.5,'forL':.7,'elbL':.8}
 sc=np.array([G.get(k,1) for k in nm])[fl]
 # her face: the skin and eyes in front
 face=(fl==I['head'])&(c[:,0]>.045)&(c[:,2]>1.215)&(c[:,2]<1.415)&(np.abs(c[:,1])<.125)&(fn[:,0]>.05);sc[face]=3.0

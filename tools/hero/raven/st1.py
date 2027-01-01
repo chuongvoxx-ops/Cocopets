@@ -67,7 +67,7 @@ def even(L,it=40):
     A=np.concatenate(R_);sub=adj[A];dg_=np.asarray(sub.sum(1)).ravel()
     for _ in range(12):P[A]=P[A]*.4+.6*(sub@P)/dg_[:,None]
 P=P.astype(float)
-newP=[];newF=[];newC=[];newL=[];nb=len(P);info=[]
+newP=[];newF=[];newC=[];newL=[];RIM=[];nb=len(P);info=[]
 def fill(L,mode=None,bulge=0.,col=None,cfn=None):
     global nb
     L=np.array(L);X=P[L];c=X.mean(0)
@@ -120,12 +120,19 @@ for L in Lp:
     if not headstrip and len(L)>40 and nl!='head' and nl!='bow':even(L);c=P[L].mean(0)
     if headstrip:fill(L,'head',.004,None,strands)
     elif nl in('skinR','uarmR','legR','legL','head','farmL','handR','farmR') and len(L)>60:fill(L,None,dict(handR=.006 if c[1]>.36 else .045,uarmR=.010 if c[2]>1.03 else .03,skinR=.010 if c[2]>1.03 else .03,farmR=-.012,farmL=-.012 if c[2]>1.1 else .024).get(nl,.028),(SKC*.9 if c[2]<1.03 else SLC) if nl in('uarmR','skinR') else C[L].mean(0)*.9 if nl not in('handR','farmR','farmL') else np.array([.13,.115,.16])*(1 if nl=='handR' or (nl=='farmL' and c[2]<1.1) else .5))
-    else:fill(L)
+    else:
+        cn_=None
+        if len(L)>30 and nl in('mantL','mantR','trunk','skirt','scarf'):   # closed in the colour of what lies round it, not of what was cut off
+            o_=np.where(l==I[nl])[0];d_,_=cKDTree(P[L]).query(P[o_],distance_upper_bound=.05);o_=o_[(d_>.010)&(d_<.035)]
+            if len(o_)>20:cn_=np.median(C[o_],0);h_=(cKDTree(P[L]).query(P,distance_upper_bound=.012)[0]<.012)&(l==I[nl]);C[h_]=cn_;RIM.append(np.where(h_)[0])
+        fill(L,None,0.,cn_)
 for x in info:
     if x[1]>40:print(x)
 P2=np.concatenate([P]+newP);C2=np.concatenate([C]+newC);Fn=np.concatenate([np.array(f) for f in newF if len(f)]);F2=np.concatenate([F1,Fn]);uv=np.concatenate([UVi,np.full((len(Fn),3),-1)])
 l2=np.r_[l,np.concatenate(newL)]
-hl=[L for L in Lp if names[np.bincount(l[L],minlength=len(names)).argmax()]=='handR' and len(L)>40][0];d,_=cKDTree(P[hl]).query(P2);br=(d<.03)&(l2==I['handR']);col_=C2[br];lum=col_.mean(1);wm=(col_[:,0]>col_[:,2]*1.12)&(lum<.45);ii=np.where(br)[0][wm];print('glove repainted',len(ii));C2[ii]=C2[ii].mean(1,keepdims=True)*np.array([.85,.78,1.])*.62;mk=np.zeros(len(P2),bool);mk[ii]=1;uv[mk[F2].any(1)]=-1
+hl=[L for L in Lp if names[np.bincount(l[L],minlength=len(names)).argmax()]=='handR' and len(L)>40][0];d,_=cKDTree(P[hl]).query(P2);br=(d<.03)&(l2==I['handR']);col_=C2[br];lum=col_.mean(1);wm=(col_[:,0]>col_[:,2]*1.12)&(lum<.45);ii=np.where(br)[0][wm];print('glove repainted',len(ii));C2[ii]=C2[ii].mean(1,keepdims=True)*np.array([.85,.78,1.])*.62;mk=np.zeros(len(P2),bool);mk[ii]=1;
+for r_ in RIM:mk[r_]=1
+uv[mk[F2].any(1)]=-1
 us=np.unique(F2);mp=np.full(len(P2),-1);mp[us]=np.arange(len(us));F2=mp[F2];P2=P2[us];C2=C2[us];l2=l2[us]
 e=np.sort(np.concatenate([F2[:,[0,1]],F2[:,[1,2]],F2[:,[2,0]]]),1);_,ec=np.unique(e,axis=0,return_counts=True);print('edges',np.bincount(ec),len(P2),len(F2),'new',len(Fn))
 np.savez('/tmp/w-tripo/st1.npz',P=P2.astype(np.float32),F=F2.astype(np.int32),C=C2.astype(np.float32),uv=uv.astype(np.int32),l=l2.astype(np.int8),names=names)
