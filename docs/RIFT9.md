@@ -32,3 +32,18 @@ The decorative light must never be taken for a warning: desaturated, soft, no ed
 | G Boss 3 Gharaal | 427* | basboss3 7330-7369 |
 | H The three guards | 428* | basguard1..3 7370-7459, thirty each |
 All fork from `rift9`; the coordinator joins them. A commits the kit (materials, lights of the three lands `bas*`, hooks like MOON8.use) EARLY; the others merge `rift9-world` for it. Forbidden shapes: smooth round-ended pillars, pink fleshy tubes, rows of blank eyeballs (an eye here is carved, lidded, jewelled). Budgets, from the first version on: a boss at most 150k triangles in the fight, a guard 60k, at most 140 MB a stage at DPR 3, a stage's ground within 26 MB (ground and sky under 45), 2 GPU waits a frame aimed, 4 at worst (`tests/_v651-stack.js`), nothing baked in play. Off switch per part (`__BAS9*_OFF`), the old art behind it. Names in the shared script begin with BAS9 / CINERETH / SEPHIREL / VITRAEL.
+
+## Part A, the world (`rift9-world`): what stands and how it is used
+| File | What |
+|---|---|
+| 420 `BASIL9` | palettes, lights `bascloister bascourt bassanct` (and the bosses'), shared materials `stone()`, shared shapes `shapes()`, small lights, `use()`. Its head tells the other makers all of it |
+| 421a `BAS9_LAND` | what the ground is, in GLSL: laid floors (courts of 6 tiles, in the hall 7), marks, kerbs, walls with arcades, the three rooms of the bosses, windows' light, what wet and polished stone mirrors; meshes of small things |
+| 421b `BAS9_GROUND` | paints it behind the loading screen (8 x 8 tiles a picture), stamps props into it, names where windows throw light (`windowsOf`) and where candles burn (`candles`) |
+| 421c `BAS9_VISTA` | the three far worlds, ray-marched once: 28 tiles round, rows -12 to 14.5 |
+| 421d `BAS9_UNDER` | undersides of the islands with what hangs there, bridges (materials 7076-7078) |
+| 421e `BAS9_VOID` | lays it all: world, undersides, bridges; shafts over the windows of 421b, candles' breath, gleams, rain and its rings, smoke |
+| 421f `BAS9_LAST` | the rooms of Eshra, Thessarym and Gharaal: floor and sky in place of the old |
+
+Materials 7060-7078; 7079-7099 are free. Off: `__BAS9_GROUND_OFF`, `__BAS9_SKY_OFF`, `__BAS9_HALLS_OFF` = 1 (the old art stands behind each), `__BAS9HD = 0` all of it.
+Touched in others' files: 20zt3 (cliff, bridge, bridge's edge step aside), 20zt4 (`warm`, the old grain over a boss's floor), 20zzk3e (`garden2D`, the wash), 31a (`loaded()`: AF_ART.rest for the Basilica). The old red bands and dust (`BAS.gl.stripes`, `.motes`) are wrapped in 421e.
+Test: `tests/_bashd-world.js` (its head says how).
