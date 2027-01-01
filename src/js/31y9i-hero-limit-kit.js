@@ -1,4 +1,4 @@
-/* ---------- HERO_LIMIT · what the three Limit Breaks share (v729, docs/LIMITS.md). The films: 31y9j l1 Midnight Relay, 31y9k l2 Requiem of Ravens, 31y9l l3 Crown of Totality ----------
+/* ---------- HERO_LIMIT · what the three Limit Breaks share (v729, docs/LIMITS.md). The films: 31y9j l1 Scarlet Moonfall, 31y9k l2 Requiem of Ravens, 31y9l l3 Crown of Totality ----------
    A film is a scene of 31y9b (HERO_SCENES.add(kit => ({ l2: { .. } }))) with a few things more; `const Z = kit.lim` has everything below.
      clock   [[old, new], ..]   every moment of 31y7's limit() is written in the old time and comes at the film's. The last pair is the whole length; life must be that length. S.nite ends half a second before it: by then the
              sky must be going (Z.out(f, t) 0..1 says how far), at the end it is gone. beat: [t, t, t] when the three pets strike, in the film's time
@@ -11,12 +11,11 @@
      Z.blast(e, X, Y, r, u, o)   it goes off, u 0..1     Z.wall(e, X, Y, w, h, rise, al, o)   matter standing on its foot Y, half width w, height h     Z.pillar: the same, narrow, as high as you like
      Z.mark(e, X, Y, r, far, al, o)   what it leaves on the floor     Z.glow(e, X, Y, r, al)   Z.front(e, X, Y, R, q, sd, al, w)   a ring that runs out over the floor
      Z.bits(e, X, Y, T, u, n, v, sd, o)   pieces thrown: embers, drops, leaves, stones, crystals, sparks, prisms, rags; each with its own weight. o: { a, sp, up, life, size, r0, sq }     Z.bit(e, x, y, a, len, w, al, sd, turn, heat)   one of them
-     Z.silver(v)   0..1: how far all elements lean to the moon's silver and her violet in this film (set it each frame in sky())
-     Z.lean(v, 1)   the same, but to scarlet and white-hot (film 1)
+     Z.lean(v, w)   0..1: how far all elements lean to one palette in this film (set it each frame in sky()): w 0 the moon's silver and her violet, 1 scarlet and white-hot (film 1)
      Z.comet(e, X, Y, a, r, al)   the fire round a body that flies toward a
    MODELS  Z.atlas(name, { size, px, parts: [[key, () => items of AF_ART.live, px a unit, { pitch, light }], ..] }) at film load: painted behind the loading screen into one texture of the film's own; its program names it in tex: { S: gl => A.tex() };
              A.rect(key) -> { u0 v0 uw vh (v from the top), ax ay, k, w h }     A.put(kind, key, X, Y, s, rot, al, q3): laid with its origin there, s px a unit, the kind gets Q = [u0, v0, uw, vh] and u -1..1 over it, E = q3
-     In GLSL: burst(p, age, seed, core, hem, near, mid, deep) a great blast lit from its heart (film 1's relMass shows its use)
+     In GLSL: burst(p, age, seed, core, hem, near, mid, deep) a great blast lit from its heart (film 1's storm shows its use)
    The job's light: HERO_INK's violets (K1 K2 K3 in GLSL) are the job's own in a Limit, by themselves. Nothing is added up to white: lay light as li() does (colour, and a part of it as cover). ---------- */
 var HERO_LIMIT = (() => {
   if (typeof HERO_INK === 'undefined' || !HERO_INK || !HERO_INK.more) return null;
@@ -32,7 +31,7 @@ var HERO_LIMIT = (() => {
     [[.040, .022, .002], [.52, .28, .010], [1.0, .74, .08], [1.0, .93, .46], [1.0, 1.0, .93]],
     [[.060, .010, .035], [.55, .09, .28], [1.0, .36, .62], [1.0, .76, .86], [1.0, .98, .99]],
     [[.010, .005, .022], [.13, .045, .34], [.42, .17, .92], [.77, .58, 1.0], [.97, .94, 1.0]]];
-  /* one palette: the moon's silver and her violet. Every element leans to it a little; a film may lean them much further (Z.silver 0..1): then they are told by their form, and by a breath of their hue in the heart */
+  /* one palette: the moon's silver and her violet. Every element leans to it a little; a film may lean them much further (Z.lean): then they are told by their form, and by a breath of their hue in the heart */
   const SIL = [[.20, .16, .38], [.43, .37, .74], [.70, .64, .98], [.87, .85, 1.0], [1.0, .99, .97]]; for (const R of RAMP) for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) R[i][k] = mix(R[i][k], SIL[i][k], .18);
   const css = (e, i) => { const c = RAMP[e][i]; return '#' + c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join(''); };
   /* a job's colours as the pen's three violets */
@@ -158,7 +157,7 @@ vec4 matter(float e,vec2 p,float b,float H,float s,float ag){ int w=int(e+.5); v
 
   /* ================= what every film asks ================= */
   function make(kit) { const { H, S, me, g, M, sx, sy, M0 } = kit, X7 = M0.X7; let hp = null, ht = -1;
-    const silver = v => K.sceneX(11, v || 0, 0, 0, 0), lean = (v, w) => K.sceneX(11, v || 0, w || 0, 0, 0), begin = f => { silver(0); const L = f.lim; f.x = L.x; f.y = L.y; f.R = L.R; f.D = L.D; f.life = L.D; f.dir = L.dir; f.els = [0, 1, 2].map(j => eOf(H.e8(L.B[j]))); f.beat = f.Z.beat; f.end = L.D - 0.5; f.L0 = Object.assign(Object.create(L), { D: L.D0 }); hp = null; f.cols = f.els.map(e => css(e, 2)); /* the two upper layers have their place on the kit's sheet from the first frame: a box that grows is copied by itself (31y9a keepBox) */ const W = H.W(), h = H.Hh(); f.kb = { b: [-W * 0.05, h * 0.10, W * 1.05, h * 0.82], n: 0 }; f.ko = { b: [-W * 0.05, h * 0.04, W * 1.05, h * 0.86], n: 0 }; return f; };
+    const lean = (v, w) => K.sceneX(11, v || 0, w || 0, 0, 0), begin = f => { lean(0, 0); const L = f.lim; f.x = L.x; f.y = L.y; f.R = L.R; f.D = L.D; f.life = L.D; f.dir = L.dir; f.els = [0, 1, 2].map(j => eOf(H.e8(L.B[j]))); f.beat = f.Z.beat; f.end = L.D - 0.5; f.L0 = Object.assign(Object.create(L), { D: L.D0 }); hp = null; f.cols = f.els.map(e => css(e, 2)); /* the two upper layers have their place on the kit's sheet from the first frame: a box that grows is copied by itself (31y9a keepBox) */ const W = H.W(), h = H.Hh(); f.kb = { b: [-W * 0.05, h * 0.10, W * 1.05, h * 0.82], n: 0 }; f.ko = { b: [-W * 0.05, h * 0.04, W * 1.05, h * 0.86], n: 0 }; return f; };
     const out = (f, t) => ss(0.02, 0.47, t - f.end), old = (f, t) => f.lim.old(t);
     /* her, where 31y7 has her unless o says otherwise */
     const hero = (f, t, o) => { o = o || {}; const L = f.lim, u = old(f, t), h = X7.herAt(f.L0, min(u, L.D0 - 0.001)); if (!hp) { hp = M.make(); ht = -1; } const x = o.x == null ? h.x : o.x, y = o.y == null ? h.y : o.y, z = o.z == null ? h.z : o.z, T = H.Tz(), q = M0.unit(L.heroI), v = f.hv || { x, y }; if (g.t !== ht || !hp.A.on) { const dt = ht < 0 ? 0 : cl(g.t - ht, 0, 0.05); ht = g.t; hp.step({ t: g.t, yaw: o.yaw != null ? o.yaw : L.tier === 1 ? Math.atan2(sin(h.yaw) + 0.5, cos(h.yaw)) : h.yaw, mode: 'fight', move: [(x - v.x) * T / q, (y - v.y) * T / q], z: min(z * T / q, 0.04) /* (31y9b lifts her; this only says that she is in the air) */, vz: 0, act: o.act || 'l' + L.tier, u: o.u != null ? o.u : cl(u / L.D0, 0, 1), rim: o.rim == null ? 0.8 : o.rim }, dt); f.hv = { x, y }; } f.h = { x, y, z, s: o.s || 1 }; return Object.assign({ who: hp, main: 1, x, y, z, s: 1, al: o.al == null ? (L.hero ? 1 : min(1, t * 6) * (1 - ss(f.D - 0.25, f.D - 0.02, t))) : o.al, lit: 0.3 }, o, { x, y, z }); };
@@ -169,7 +168,7 @@ vec4 matter(float e,vec2 p,float b,float H,float s,float ag){ int w=int(e+.5); v
     const pets = (f, t) => { const L = f.lim, R = [], ld = f.Z.lead == null ? 0.30 : f.Z.lead; for (const i of L.set) { const J = [0, 1, 2].filter(j => L.B[j] === i), a = J.filter(j => t >= f.beat[j] - ld).pop(), j = a == null ? J[0] : a, k = J[J.indexOf(j) - 1]; let p = pet(f, j, t); if (!p) continue; if (k != null) { const s = f.beat[j] - ld, w = ss(s, s + ld * 0.45, t); if (w < 1) { const q = pet(f, k, t) || p; p = Object.assign({}, p, { x: mix(q.x, p.x, w), y: mix(q.y, p.y, w), z: mix(q.z || 0, p.z || 0, w) + 0.8 * sin(PI * w), s: mix(q.s || 1, p.s || 1, w) }); } } p.i = i; p.j = j; p.e = f.els[j]; R.push(p); } f.P9 = R; return R; };
     /* the light a pet gives, behind it: call in back() */ const auras = (f, t, T, k) => { for (const p of pets(f, t)) { const al = (p.al == null ? 1 : p.al) * ss(0.24, 0.36, t); glow(p.e, sx(p.x), sy(p.y) - (p.z || 0) * T - T * 0.45 * (p.s || 1), T * 1.9 * (p.s || 1), 0.75 * al * (k == null ? 1 : k)); } };
     const vista = (kind, W, Hh, al, q0, q1, q2, q3) => { const ex = hypot(W, Hh) * 0.5 + max(W, Hh) * 0.30, k = ex / (W / 2), X = W / 2, Y = Hh / 2; K.patch(kind, [X - ex, Y + ex, -k, -k], [X + ex, Y + ex, k, -k], [X + ex, Y - ex, k, k], [X - ex, Y - ex, -k, k], al, q0, q1, q2, q3); };
-    return Object.assign({ begin, silver, lean, out, old, hero, pet, pets, petOld, auras, vista }, API); }
+    return Object.assign({ begin, lean, out, old, hero, pet, pets, petOld, auras, vista }, API); }
   const API = { EL, eOf, RAMP, css, strip, wake, blast, wall, pillar: wall, mark, glow, front, bit, bits, comet, low, nn, SE };
   HERO_SCENES.add(kit => { kit.lim = kit.M0 && kit.M0.X7 ? make(kit) : null; return {}; });
   return Object.assign({ GLSL, tintOf, atlas, step, soon, ATL, letGo, mem }, API);

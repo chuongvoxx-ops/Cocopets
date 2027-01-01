@@ -27,7 +27,7 @@ var SAGE_BODY = (() => {
     let top = 0; const T = [0, 0, 0]; for (let i = 0, k = 0; i < I.length; i++) { let d = I[i]; if (d === 0) T[k] = top++; else { if (d === 255) { d = I[i + 1] | I[i + 2] << 8; i += 2; } T[k] = top - d; } if (++k === 3) { k = 0; B.tri(T[0], T[1], T[2]); } if (i % 60000 === 59999) yield; } yield; return yield* B.doneIn(6000); }
 
   /* ================= the materials: what he painted, lit by the game ================= */
-  AF_ART.dress('sage', { img: [C.iris, C.iris, C.iris], size: 512, lib: `
+  AF_ART.dress('sage', { img: [C.iris, C.iris, C.iris], size: 512, lib: `${typeof HERO_BODY !== 'undefined' && HERO_BODY && HERO_BODY.INKED || ''}
 vec3 tx(float l,vec2 u){return lin(texture(uTx,vec3(u,l)).rgb);}
 /* what polished things mirror: a tall soft window on the left, a low one behind, a warm floor, a night above (his own studio's) */
 vec3 room(vec3 r){ float up=r.z*.5+.5; vec3 e=mix(vec3(.30,.21,.17),mix(vec3(.10,.09,.15),vec3(.34,.38,.52),sm(.45,1.,up)),sm(.28,.52,up)); e+=vec3(2.5,2.3,2.05)*sm(.80,.93,dot(r,normalize(vec3(-.55,.50,.66))))+vec3(.75,.95,1.35)*sm(.86,.95,dot(r,normalize(vec3(.80,.18,.35))))+vec3(1.25,.95,.65)*sm(.93,.985,dot(r,normalize(vec3(.10,.95,-.05)))); return e; }
@@ -69,7 +69,8 @@ bool lids(inout vec3 a,vec3 p){ if(max(uF[0].x,uF[0].y)<.5||p.x<.09)return false
     /* the fish: brass and coral scales, a wet light, fins that let light through */
     11: `vec3 b=s.c.rgb; vec3 n=normalize(s.n); vec3 r=reflect(-uV,n); vec2 g=vec2(s.p.y*120.,s.p.z*150.); g.y+=.5*mod(floor(g.x),2.); float sc=length(fract(g)-.5)*fine(s,130.); s.a=b*mix(1.,.72,sm(.3,.6,sc)); s.a=mix(s.a,s.a*vec3(1.25,.66,.26),.75); s.em+=s.a*room(r)*.70+s.a*1.25; s.ro=.25; s.me=.25; s.ri=.6; s.tr=.2; s.oc=1.; s.x.w=1.;`,
   };
-  for (const k in MATS) AF_ART.mat(M0 + +k, { n: 'sage' + k, g: MATS[k], v: { 5: 1, 6: 1, 7: 1, 8: 1 }[k] ? FLUT : undefined });
+  /* v732: ink against the light (31y1 inked), the eyes burn */ const INKD = typeof HERO_BODY !== 'undefined' && HERO_BODY && HERO_BODY.INKED ? k => (k === '1' ? ' if(uF[1].z<-1.01){ s.em=vec3(3.2,.75,.12)*(.35+1.6*sat(dot(s.a,vec3(.7)))); s.a=vec3(0.); }' : ' if(uF[1].z<-1.01)inked(s);') : () => '';
+  for (const k in MATS) AF_ART.mat(M0 + +k, { n: 'sage' + k, g: MATS[k] + INKD(k), v: { 5: 1, 6: 1, 7: 1, 8: 1 }[k] ? FLUT : undefined });
   const LIGHT = { l: [-0.42, 0.56, 0.72], key: [1.22, 1.13, 1.00], sky: [0.36, 0.38, 0.50], gnd: [0.30, 0.23, 0.24], rim: [0.72, 0.78, 1.05], shade: [0.24, 0.18, 0.32], ink: [0.10, 0.05, 0.07] };
 
   /* ================= fetched, made, worn ================= */
