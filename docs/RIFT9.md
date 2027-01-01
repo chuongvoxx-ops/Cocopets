@@ -32,3 +32,9 @@ The decorative light must never be taken for a warning: desaturated, soft, no ed
 | G Boss 3 Gharaal | 427* | basboss3 7330-7369 |
 | H The three guards | 428* | basguard1..3 7370-7459, thirty each |
 All fork from `rift9`; the coordinator joins them. A commits the kit (materials, lights of the three lands `bas*`, hooks like MOON8.use) EARLY; the others merge `rift9-world` for it. Forbidden shapes: smooth round-ended pillars, pink fleshy tubes, rows of blank eyeballs (an eye here is carved, lidded, jewelled). Budgets, from the first version on: a boss at most 150k triangles in the fight, a guard 60k, at most 140 MB a stage at DPR 3, a stage's ground within 26 MB (ground and sky under 45), 2 GPU waits a frame aimed, 4 at worst (`tests/_v651-stack.js`), nothing baked in play. Off switch per part (`__BAS9*_OFF`), the old art behind it. Names in the shared script begin with BAS9 / CINERETH / SEPHIREL / VITRAEL.
+
+## Parts E and F as made (425*, 426*)
+- `4250` `BAS9_KIT12`: what both share over LIB_BOSS (4060, 4064): lights `bas9esh`, `bas9the`; materials (calcite, carved ground, scrolls, folds, panes, bronze, cast, metal, ruby, obsidian, wax, flame, glow, floss); `crust_`, the stone that grows over them at their end and falls at their entrance; a sheet of light (`sheet`), the air's dust in two passes (`airs`), `use` (stage filter).
+- Eshra: `4251` skin, `425a` body, `425b` the fight (methods of `ESHRA_GL`; `BAS.gl.pillar`, `BAS.eyeStone`). Off: `__BAS9_BOSS1_OFF = 1`.
+- Thessarym: `4261` skin, `426a` body, `426b` the fight (methods of `THESSARYM_GL`, `FIEND_DEFS.thessarym.init`). Off: `__BAS9_BOSS2_OFF = 1`. Off for both: `__BAS9HD = 0`, `__HD = 0`. The older bosses stand behind every switch and every error (three, then the old one).
+- To see them: tests/basb/* in tools/forest/art-studio.js (fight.js: a move as a strip, `{boss, act, at: [...]}`), tests/_bashd-boss.js in the game (`2 5`; `MEASURE=1`, `LOW=1`, `CALM=1`).
