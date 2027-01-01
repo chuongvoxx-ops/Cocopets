@@ -53,3 +53,8 @@ Test: `tests/_bashd-world.js` (its head says how).
 - The old minis come back with `__BAS9_GUARDS_OFF = 1`, `__BAS9HD = 0` or `__HD = 0`. One line in 20zt5 (`BAS_GUARDS.takes`) keeps the old figure from being drawn under the new one.
 - Coloured light a guard throws has no red in it (`ROS`, `s.f1.x`): red on this floor is a warning.
 - Tests: `tests/_bashd-guards.js` (node: moves, ways out, hanging, numbers, voices, every frame), `tests/_bashd-guards-play.js 0|4|6` (the game, by `RIFT=basilica`; `LOW=1`, `STILL=1`), `tests/basg/*` (studio sheets).
+## Parts E and F as made (425*, 426*)
+- `4250` `BAS9_KIT12`: what both share over LIB_BOSS (4060, 4064): lights `bas9esh`, `bas9the`; materials (calcite, carved ground, scrolls, folds, panes, bronze, cast, metal, ruby, obsidian, wax, flame, glow, floss); `crust_`, the stone that grows over them at their end and falls at their entrance; a sheet of light (`sheet`), the air's dust in two passes (`airs`), `use` (stage filter).
+- Eshra: `4251` skin, `425a` body, `425b` the fight (methods of `ESHRA_GL`; `BAS.gl.pillar`, `BAS.eyeStone`). Off: `__BAS9_BOSS1_OFF = 1`.
+- Thessarym: `4261` skin, `426a` body, `426b` the fight (methods of `THESSARYM_GL`, `FIEND_DEFS.thessarym.init`). Off: `__BAS9_BOSS2_OFF = 1`. Off for both: `__BAS9HD = 0`, `__HD = 0`. The older bosses stand behind every switch and every error (three, then the old one).
+- To see them: tests/basb/* in tools/forest/art-studio.js (fight.js: a move as a strip, `{boss, act, at: [...]}`), tests/_bashd-boss.js in the game (`2 5`; `MEASURE=1`, `LOW=1`, `CALM=1`).
