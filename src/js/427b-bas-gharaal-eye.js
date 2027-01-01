@@ -34,7 +34,7 @@
       {vec2 c=c0+dv*.12*6.;c.y+=H*.36;float r=length(c*vec2(1.5,1.));hall+=vec3(2.2,1.0,.35)*exp(-r*r*mix(260.,70.,sat(an)))*(.35+1.3*an);}
       hall=mix(hall,vec3(2.6,1.55,.70)*(1.15-.9*sm(-.10,.0,e0)),sat(hot*1.15-.05));em=mix(em,hall,pu);float ir=sm(R,R-.020,rs);be=mix(be,em,ir);ba=mix(ba,vec3(.015,.004,.004),ir);me*=1.-ir;ro=mix(ro,.045,ir);}
     /* its rim: a came of gold with a groove in it */ float ri=sm(.030,.018,abs(rs-R-.018))*step(0.,fr);float gr=sm(.008,.003,abs(rs-R-.018));ba=mix(ba,vec3(1.05,.66,.22)*(1.-.6*gr)*(.7+.5*n2),ri);be*=1.-ri;be+=vec3(1.,.36,.08)*ri*.10*an;me=max(me*(1.-ri),ri*.92);ro=mix(ro,.26,ri);
-    s.a=ba;s.me=me;s.ro=ro;s.em+=be*(1.-.96*s.f1.w);s.oc=1.;s.ri=.25;s.n=bmp(s,.085*sm(R+.02,.35,rs)*step(0.,fr)+ri*.010-gv*.004);
+    s.a=ba;s.me=me;s.ro=ro;s.em+=be*(1.-.96*s.f1.w);s.oc=1.;s.ri=.25;s.n=bmp(s,.085*sm(R+.02,.35,rs)*step(0.,fr)+ri*.010-gv*.004*sm(R-.02,R+.03,rs));
     /* wet: a window of this hall, tall and pointed, and a lamp */ {vec3 r=reflect(-s.v,s.n);vec2 e=r.xz/max(.2,-r.y+1.2);vec2 w1=(vec2(e.x,e.y)-vec2(-.36,.44))*vec2(1.,.8);float a1=sm(.105,.085,max(abs(w1.x),length(vec2(abs(w1.x)+.05,max(0.,w1.y-.06)))-.02))*sm(-.17,-.15,w1.y)*sm(.008,.018,abs(w1.x))*sm(.006,.016,abs(w1.y+.03));float l2=pow(sat(dot(r,normalize(vec3(.58,-.30,.62)))),70.);s.em+=(vec3(1.,.96,.92)*a1*.85+vec3(.65,.50,.95)*l2*.30)*(1.-.75*s.f1.w);}gloss(s,.28*(1.-.6*s.f1.w));` });
   M.EYE = 7350;
   /* the eyes of the two witnesses: amber, a slit; f0: look, wide, light; f1 as above */
