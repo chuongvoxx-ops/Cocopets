@@ -168,6 +168,8 @@ var BAS9_VOID = (() => {
   if (A.count) A.count('bas sky', () => held);
   /* is this tile a bridge of mine (20s6d, 381 ask; an avalanche's basin once it is filled) */ const owns = (x, y) => { const M = CX && CX.ctx && CX.ctx.X && CX.ctx.X.M; return !!M && !!M.G && spansIn(M).set.has(y * M.MW + x) && (M.G[y * M.MW + x] === TB()); };
   const API = { ST, SEC, secOf, on: isOn, owns, arena, mem, sky, below, spans, isles, isleLight, air, warmAll, work, pic, clear, cells, isleP, spanPic, spansIn, Q, busy: () => Q.length > 0 || !!NOW, sunAt, setFor(M, s) { CX = { sec: s, set: undefined, ctx: { X: { M } } }; return setOf(M, s); }, shafts, sheen, candles, rain, rings, smoke, arenaSet(C, s) { CX.rc = { R: C.R, x: C.x, y: C.y, f: coverAt(C, s), frame: { mx: C.x, hy: C.y } }; CX.set = under(C, s); CX.set.cover = CX.rc.f; return CX.set; }, ringFor(C, s) { CX = { sec: s, set: undefined, rc: null, ctx: { X: {} }, fiend: true }; }, get last() { return CX && CX.set; }, get share() { return RA; }, get rects() { return RN; }, get held() { return held; }, light };
+  /* the old bands of red light across the floor and the old dust (20zt3): not where this light falls */
+  if (typeof BAS !== 'undefined' && BAS.gl) for (const k of ['stripes', 'motes']) { const f0 = BAS.gl[k]; BAS.gl[k] = function () { return isOn() ? true : f0 ? f0.apply(this, arguments) : false; }; }
   /* 411b knows it by this name */ W1.BAS_FAR = { owns, on: isOn };
   return API;
 })();
