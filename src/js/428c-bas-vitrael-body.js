@@ -90,7 +90,7 @@ var VITRAEL_BODY = (() => {
     /* his tail: links of iron with glass between, along x, 1.15 long */
     tail(B) { L.skin(B, 11, 1.15); for (let i = 0; i < 11; i++) { const x = i * 0.0935, r = lerp(0.040, 0.021, i / 10); bar(B, M.GLT, [[x + 0.010, 0, 0], [x + 0.045, 0, 0], [x + 0.084, 0, 0]], t => r * (0.72 + 0.40 * sin(t * PI)), { n: 5, fr: i / 11, cap: 0 }); bar(B, M.IRN, [[x - 0.010, 0, 0], [x, 0, 0], [x + 0.012, 0, 0]], t => r * (0.8 + 0.35 * sin(t * PI)), { n: 6, fr: 0.25 }); spike(B, M.IRN, [x, 0, r * 0.8], [-0.35, 0, 1], 0.045 - 0.002 * i, 0.009, { n: 4, k: 1 }); } for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; spike(B, M.IRN, [1.03, cos(a) * 0.014, sin(a) * 0.014], [1, cos(a) * 0.42, sin(a) * 0.42], 0.245, 0.023, { n: 4, k: 4, bend: mul([0, cos(a), sin(a)], -0.28), sq: 0.6, sw: 0.6 }); } B.m(M.GLT).fr(0.5).c('#fff').ell([1.115, 0, 0], [0.085, 0.040, 0.040], { seg: 7, rings: 6 }); B.fr(0); B.bn(null); },
   };
-  const BD = L.body('vitrael', P, { light: 'basG3', raw: 1, px: 78, most: 1.0e6, slot: 'guard', ink: 0.34, q: 0.62, qs: { wings: 0.48, roseO: 0.56 }, cast: 2.4, relief: [0.018, 0.50, 0.18, 26] });
+  const BD = L.body('vitrael', P, { light: 'basG3', raw: 1, px: 78, most: 1.0e6, slot: 'guard', ink: 0.34, q: 0.56, qs: { wings: 0.48, roseO: 0.48 }, cast: 2.4, relief: [0.018, 0.50, 0.18, 26] });
 
   /* ======================= how he stands ======================= */
   const F8 = () => new Float32Array(8), FB = F8(), FR = F8(), FWg = F8(), FH = F8(), EY = [F8(), F8()], OQ = new Float32Array(8 * 48), IQ = new Float32Array(8 * 48), WQ = new Float32Array(8 * 48), DUTY = 0.62, STR = 0.66;
