@@ -3690,11 +3690,12 @@ GAMES.dungeon = {
       if (typeof AF_ART !== 'undefined' && AF_ART && AF_ART.tick) { if (rolled) AF_ART.tock(1); else AF_ART.tick(sx(0), sy(0), Tz(), c.canvas.width); }   /* v651: the live pictures of the last frame, all in one copy (30a2, the sheet) */
       DIM.reset(c); const LY = AN && AN.layers ? AN.layers() : null;   /* v665 LY: an Anima is there: the land's own ground (hedges, rims, undergrowth) first, then what the Anima lays on the floor, then every warning */
       const UV = LY ? LY.ult : 0, SOLO = LY ? LY.solo : 0 /* v677: how far a film of an ultimate has the screen to itself: the pet, the monsters and all they throw are not seen */, SAFE = me.inv > 0.35 || SOLO > 0, HV = UV > 0 && LY.all > 0.985, KEPT = HV && SAFE && SNAP.ok(), kAir = UV > 0 ? Math.max(1 - 0.88 * LY.all, SAFE ? 0 : 0.7) * (1 - SOLO) : 1;   /* v667 OV: an ultimate is on; its heavens cover the place; what the place looked like is kept; how strong sparks and light in the air are */
-      if (!KEPT) { drawWorld(c); if (FR && FR.lay) FR.lay(c); } /* FA: light and mist lying on the forest's ground, under every warning */ if (PF) PF('world');
+      /* v736: a film of hers that covers the whole picture with a place of its own: the land under it, its warnings and all that stands there are not painted (1); in a shot of its own the crowd neither (2) */ const FILMD = !(UV > 0) && HEROD && P.hero && HEROD.covers || 0; if (FILMD) { c.fillStyle = '#030816'; c.fillRect(-W * 0.2, -H * 0.2, W * 1.4, H * 1.4); }
+      if (!KEPT && !FILMD) { drawWorld(c); if (FR && FR.lay) FR.lay(c); } /* FA: light and mist lying on the forest's ground, under every warning */ if (PF) PF('world');
       if (ELEM) ELEM.draw(c, 'floor');   /* v450 MD: an elemental move's own floor (Moby Dick's ocean), under every warning, trap and pickup */
       // fog over the unexplored
       if (LY) { VEIL.begin(LY); if (RIFT && RIFT.land && !KEPT) RIFT.land(c); }
-      if (!KEPT) drawZones(c, false, LY ? 1 : 0);
+      if (!KEPT && !FILMD) drawZones(c, false, LY ? 1 : 0);
       const under = () => { if (AN && AN.drawUnder) AN.drawUnder(c); if (LY && SOLO < 0.985) { if (SOLO > 0) DIM.on(c, 1 - SOLO); drawZones(c, false, 2); if (SOLO > 0) DIM.off(c); } };   /* v646 HD: an Anima's fire, sky and rings on the floor, under every warning */
       if (!(UV > 0)) under();
       const lowDown = () => {   /* v667 OV: (what lies on the ground: over an Anima's floor in a fight, under it and in the dark while an ultimate runs) */
@@ -3715,7 +3716,7 @@ GAMES.dungeon = {
         else { GFX.blob(c, X, Y - 4, T * 0.17, p.kind === 'hp' ? '#FF5C8A' : '#5DA8F0', 2); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(X - T * 0.05, Y - 4 - T * 0.06, T * 0.05, 0, 6.283); c.fill(); } }
       };
       const groundB = () => { if (RULES) RULES.drawGround(c); if (RIFT) RIFT.drawGround(c); if (ELEM) ELEM.draw(c, true); };
-      if (!(UV > 0)) lowDown();
+      if (!(UV > 0) && !FILMD) lowDown();
       else { if (KEPT) SNAP.lay(c); else { lowDown(); groundB(); const q = LY.deep; c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = `rgba(${q[0]},${q[1]},${q[2]},${(0.80 * UV).toFixed(3)})`; c.fillRect(0, 0, W, H); c.restore(); if (HV && SAFE) SNAP.take(c); }
         under(); }
       if (PF) PF('picks');
@@ -3746,7 +3747,7 @@ GAMES.dungeon = {
       // it and every copy laid down from that, so the copies walk and move with it at no extra cost
       petSnapF = helpers.some(h => h.kind !== 'mirror') && !me.dead ? api.petSnap(   /* v483 MO: (no picture of the pet for the orb alone) */c, Tz() * 1.02 * SIZE * PET_K * (g.pw.giant ? 1.35 : 1) * (g.petK || 1), petLook()) : null;
       if (AN) AN.drawGround(c);
-      if (!(UV > 0)) groundB();
+      if (!(UV > 0) && !FILMD) groundB();
       const rollOn = rollActive();   /* v571 R13: surfaces of other orientations (Rift 13's ceilings and walls): each thing drawn upright on its own surface */
       const sf = VEIL.safe(), hush = UV > 0.6 && typeof AF_ART !== 'undefined' && AF_ART && AF_ART.hush; if (hush) AF_ART.hush(3);   /* v667 OV: (behind an ultimate a boss's live body is made anew every third frame) */
       const entK = (kind, e) => { if (kind === 4) return 1 - UV * (e.boss ? lerp(0.52, 0.58, sf) : lerp(0.60, 0.74, sf)) /* v670: (0.35 and 0.45 while the pet can be hurt: Ashkar stood bright before Leviathan) */; if (kind === 9 || kind === 10 || kind === 11) return 1 - Math.max(0.78 * UV, LY.all * lerp(0.7, 1, sf)); return kind === 6 ? 1 - 0.35 * UV : 1; };
@@ -3754,7 +3755,7 @@ GAMES.dungeon = {
       let seq; const VEILED = HEROD && (P.hero || HEROD.staged) && HEROD.veil, NIGHT = VEILED ? HEROD.night : 0, seq0 = VEILED ? ents.filter(q => !NIGHT_FRONT[q[1]]).concat([[0, 99, null]], ents.filter(q => NIGHT_FRONT[q[1]])) : ents, STANDS = !VEILED && HEROD && P.hero && HEROD.stands || null; seq = seq0;
       /* v728, the user's photo: a plant of the floor stood in the middle of Nightbloom's flower. The scenery that lies behind or in what she has raised is laid first, then that, then everybody else in their order */ if (STANDS) { const inIt = q => !NIGHT_FRONT[q[1]] && q[0] < STANDS.y + STANDS.r + 1.2 && !(q[2] && q[2].x != null && Math.abs(q[2].x - STANDS.x) > STANDS.r + 4); seq = ents.filter(inIt).concat([[0, 98, null]], ents.filter(q => !inIt(q))); }
       const dim0 = DIM.depth(); for (const [depth, kind, e] of seq) {
-        if (kind === 99) { HEROD.sky(c, api.W, api.H); continue; } if (kind === 98) { HEROD.mid(c); continue; }
+        if (kind === 99) { HEROD.sky(c, api.W, api.H); continue; } if (kind === 98) { HEROD.mid(c); continue; } if (FILMD && (!NIGHT_FRONT[kind] || FILMD > 1 && (kind === 6 || kind === 4 && !e.boss))) continue;
         let rw = false; if (rollOn) { const ex = kind === 5 ? me.x : e.x, ey = kind === 5 ? me.y : e.y; if (ex != null) { const ang = kind === 5 ? petSurf() : surfAng(ex, ey);   /* (v578) the world is already turned by -roll: a thing on surface θ turns by θ, so it stands upright once the camera has rolled onto its surface */ if (Math.abs(ang) > 1e-3) { rw = true; const X = sx(ex), Y = sy(ey); c.save(); c.translate(X, Y); c.rotate(ang); c.translate(-X, -Y); } } }
         if (SOLO >= 0.985) { if (rw) c.restore(); continue; }   /* v679: (nothing of the place is seen under the film. It has to be left here, before anything is made dim: left after that, the dimness stayed on the canvas and the heavens, Bahamut and the panels were painted all but invisible) */
         const see = LY && VEIL.of(c, kind, e, LY, depth); if (see) { if (see.a < 0.015) { if (rw) c.restore(); continue; } if (see.a < 1) DIM.on(c, see.a); }   /* v665 LY: scenery in front of an Anima or of what it does is seen through */
