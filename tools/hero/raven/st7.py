@@ -1,0 +1,52 @@
+"""stage 7: the sheets painted ready: the back's blue and pink light taken out, skin warmed, relief and metal; halved, spread past their edges"""
+import numpy as np, cv2, sys
+from PIL import Image
+from scipy.ndimage import distance_transform_edt as edt
+lo=np.load('/tmp/w-tripo/low.npz');nm=[str(x) for x in lo['names']];I={k:i for i,k in enumerate(nm)};N=np.load('/tmp/w-tripo/lowN.npy');ud=np.load('/tmp/w-tripo/uvd.npz')
+ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1));lum=lambda c:c@np.array([.30,.55,.15])
+B=[np.load('/tmp/w-tripo/bake%d.npz'%p) for p in(0,1)];B=[{k:b[k] for k in b.files} for b in B]
+# ---- her front hair's own row of colours, dark to light
+def hair(b):return np.isin(b['lab'],[I[k] for k in('head','lockR','lockL','pony')])
+S=[];
+for b in B:
+    c=b['c']/255.;h=hair(b)&(c[:,0]>c[:,1]*1.45)&(c[:,2]<c[:,1]*1.02)&(c[:,0]-c[:,2]>.08);S.append(c[h])
+S=np.concatenate(S);L=lum(S);bins=np.linspace(.05,.62,24);ramp=np.array([np.median(S[(L>=a)&(L<b_)],0) if ((L>=a)&(L<b_)).sum()>200 else [np.nan]*3 for a,b_ in zip(bins[:-1],bins[1:])]);mid=(bins[1:]+bins[:-1])/2;ok=~np.isnan(ramp[:,0]);ramp=ramp[ok];mid=mid[ok];k=np.array([.25,.5,.25]);r2=ramp.copy();r2[1:-1]=ramp[:-2]*.25+ramp[1:-1]*.5+ramp[2:]*.25;ramp=r2;print('hair ramp',mid.min().round(2),mid.max().round(2));print((ramp*255).astype(int).tolist()[::4])
+OUT=[]
+for pg,b in enumerate(B):
+    c=b['c'].astype(np.float32)/255;lab=b['lab'].astype(int);p=b['p'].astype(np.float32);l_=lum(c)
+    # hair: pink where his painter lit it from behind -> her copper, as light as it was (a little calmer)
+    h=hair(b);skin=(c[:,1]>.56*c[:,0])&(c[:,1]>c[:,2]*.99)&(l_>.22)&(lab==I['head']);grey=(np.ptp(c,1)<.10)
+    pink=ss(.96,1.10,c[:,2]/np.maximum(c[:,1],.02))*(c[:,0]>c[:,1]*1.12)*h*(~skin);l2=l_*np.where(h,1-.16*pink,1);t=np.stack([np.interp(l2,mid,ramp[:,j]) for j in range(3)],1)*np.minimum(1,l2/mid[0])[:,None];t=t*(l2/np.maximum(lum(t),.01))[:,None]**.6;c=c*(1-pink[:,None]*.92)+t*pink[:,None]*.92
+    # cloth and feathers: the pale blue of the back goes back to the deep teal and ink of the front
+    cl=np.isin(lab,[I[k] for k in('skirt','mantR','mantL','trunk')]);sat=(c.max(1)-c.min(1))/np.maximum(c.max(1),.02)
+    bl=cl*ss(.02,.16,c[:,2]-c[:,0])*ss(.28,.46,sat)*ss(.20,.36,l_)*ss(.10,-.06,p[:,0])*ss(-.02,.10,c[:,2]-c[:,1]*.96);d=np.array([.56,.74,.70]);c=c*(1-bl[:,None]*(1-d)*(.55+.45*ss(.3,.55,l_))[:,None])
+    sil=cl*ss(.34,.20,sat)*ss(.30,.5,l_)*ss(.06,-.08,p[:,0]);c=c*(1-sil[:,None]*(1-np.array([.97,.95,.88])))
+    # skin
+    sk=np.isin(lab,[I[k] for k in('head','uarmR','skinL','handR','fistL','farmR')])&(c[:,0]>c[:,2]*1.10)&(c[:,1]>.52*c[:,0])&(l_>.25)&(c[:,1]>c[:,2]*.93)
+    hand=np.isin(lab,[I['handR'],I['fistL']]);sk|=hand&(c[:,0]>.34)&(c[:,0]>c[:,1]*1.12)
+    w=sk.astype(np.float32)[:,None];sc=l_[:,None]*np.array([1.36,.96,.76]);mixk=np.where(hand,.75,.38)[:,None]*w;c=c*(1-mixk)+sc*mixk;c=c*(1+w*np.array([.10,.04,.0]))
+    # the scratches the scarf's shade left under her chin and on her jaw: gone to clean skin
+    b['sk']=sk
+    m=b['m'].astype(np.float32)/255;arm=~np.isin(lab,[I[k] for k in('head','lockR','lockL','pony','uarmR','skinL')])
+    metal=np.maximum(arm*ss(.34,.20,sat)*ss(.26,.44,l_),0)*(~sk)
+    gold=np.isin(lab,[I['blR'],I['blL']])*(c[:,0]>c[:,2]*1.25)*ss(.25,.45,l_);metal=np.maximum(metal,gold)
+    fea=np.isin(lab,[I['mantR'],I['mantL']]);metal=metal*np.where(fea,.55,1);metal=np.where(lab==I['blR'],metal*.75,metal)
+    gem=ss(.10,.22,np.minimum(c[:,1],c[:,2])-c[:,0]*1.15)*ss(.38,.55,l_)*np.isin(lab,[I[k] for k in('scarf','trunk','farmR','farmL','legR','legL','deco','skirt')])
+    R=2048;n=b['n'].astype(np.float32)/127
+    im=np.zeros((R,R,8),np.float32);im[b['yy'],b['xx']]=np.c_[np.clip(c,0,1)**2.2,n[:,0],n[:,1],metal,gem,np.ones(len(c))]
+    sk_=np.zeros((R,R),np.uint8);sk_[b['yy'],b['xx']]=(sk&(p[:,2]<1.262)&(p[:,2]>1.17)&(lab==I['head'])).astype(np.uint8)
+    # (chin: dark hairlines are lifted to the skin round them)
+    if sk_.any():
+        lm=im[...,:3]@np.array([.3,.55,.15],np.float32);hm=np.zeros((R,R),bool);hm[b['yy'],b['xx']]=(lab==I['head'])&(p[:,2]<1.262)&(p[:,2]>1.165)&(np.abs(p[:,1])<.10)&(l_>.10);k=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(31,31));mx=cv2.GaussianBlur(cv2.morphologyEx(lm*hm,cv2.MORPH_CLOSE,k),(0,0),6);bad=hm&(lm<mx*.80)&(mx>.05);print('chin dots',bad.sum())
+        fill=np.zeros_like(im[...,:3]);good=hm&~bad;idx=edt(~good,return_distances=False,return_indices=True);fl=im[idx[0],idx[1],:3];g=cv2.GaussianBlur(fl,(0,0),5);bd=cv2.GaussianBlur(cv2.dilate(bad.astype(np.float32),np.ones((5,5))),(0,0),2)[...,None]*hm[...,None];im[...,:3]=im[...,:3]*(1-bd)+g*bd
+    h2=im.reshape(1024,2,1024,2,8).sum((1,3));w=h2[...,7:];h2=np.where(w>0,h2/np.maximum(w,1e-6),0);have=w[...,0]>0;idx=edt(~have,return_distances=False,return_indices=True);h2=h2[idx[0],idx[1]]
+    OUT.append(h2)
+import io,json
+def webp(a,q,**k):s=io.BytesIO();Image.fromarray((a*255).round().clip(0,255).astype(np.uint8)).save(s,'WEBP',quality=q,method=6,**k);return s.getvalue()
+cols=[np.clip(o[...,:3],0,1)**(1/2.2) for o in OUT]
+# relief: both sheets side by side at half the width; what is not metal nor stone 0, stone .35, metal 1
+half=lambda o:o.reshape(1024,512,2,8).mean(2);R_=np.concatenate([half(OUT[0]),half(OUT[1])],1);mt=np.where(R_[...,6]*.9>R_[...,5],0,R_[...,5]);nr=np.stack([R_[...,3]*.5+.5,R_[...,4]*.5+.5,mt],-1)
+Q=int(sys.argv[1]) if len(sys.argv)>1 else 84
+W=[webp(cols[0],Q),webp(cols[1],Q),webp(nr,Q-2)];print('sheets',[len(x) for x in W])
+for i,x in enumerate(W):open('/tmp/w-tripo/sheet%d.webp'%i,'wb').write(x)
+Image.fromarray((np.concatenate([cols[0],cols[1],nr],1)*255).astype(np.uint8)).resize((1950,650),Image.LANCZOS).save('/tmp/w-tripo/sheets.jpg',quality=90)
