@@ -249,7 +249,7 @@ var BAS_SKY = (() => {
   function release() { try { if (HAS_W && window.BAS_SKY2) window.BAS_SKY2.release(); } catch (e) {} const n = CACHE.size; CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); CACHE.clear(); STATS.released += n; }
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__bsky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; } }; for (const k in od) f[k] = od[k]; f.__bsky = 1; DunWorld.dropProps = f; } catch (e) {} }
   hookRelease();
-  function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const land = P.F.fiend && MINE[P.F.fiend.id] ? MINE[P.F.fiend.id] : LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1) * DRAWK.world, T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
+  function warm(P) { if (typeof BAS9_VOID !== 'undefined' && BAS9_VOID && BAS9_VOID.on()) return []; /* Rift 9 HD (421e paints its own) */ if (off() || !P || !(P.T > 0) || !P.F) return []; const land = P.F.fiend && MINE[P.F.fiend.id] ? MINE[P.F.fiend.id] : LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1) * DRAWK.world, T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     if (S2on()) { try { return window.BAS_SKY2.warm(land, T * k, { arena: !!P.F.fiend }).map(f => () => { try { f(); } catch (e) {} }); } catch (e) { return []; } }
     job(() => rangeStrip(land, 'range2', sP(T * k))); job(() => rangeStrip(land, 'range', sP(T * k))); job(() => seaStrip(land, sP(T * k))); if (L.stars) job(() => starTile(land, sP(T * k)));
     if (L.sun) job(() => sunPic(land, pP(L.sun.r * T * k * 0.5))); if (L.weye) job(() => weyePic(land, pP(T * k * 0.5)));
@@ -267,7 +267,7 @@ var BAS_SKY = (() => {
      the land's material and light without changing what it shows */
   const LN = { eshra: 'clo', thessarym: 'crt', gharaal: 'snc' };
   function wrapGround(id) { try { const D = typeof FIEND_DEFS !== 'undefined' && FIEND_DEFS[id]; if (!D || D.__bskyg || typeof D.paintGround !== 'function') return; D.__bskyg = 1; const og = D.paintGround;
-      D.paintGround = function (c, A2) { const r = og.apply(this, arguments); if (!LN[id] || off() || !(HAS_W && window.BAS_PROPS && window.BELPROPS)) return r;
+      D.paintGround = function (c, A2) { const r = og.apply(this, arguments); if (typeof BAS9_GROUND !== 'undefined' && BAS9_GROUND && BAS9_GROUND.on()) return r; /* Rift 9 HD (421b) */ if (!LN[id] || off() || !(HAS_W && window.BAS_PROPS && window.BELPROPS)) return r;
         try { const m = c.getTransform(), P = Math.max(8, Math.min(72, Math.round(Math.hypot(m.a, m.b)))), t = window.BAS_PROPS.tex('grain:' + LN[id], P); if (!t) return r; const RX = A2.R + 1.2, RY = A2.R + 1.2;
           const pat = c.createPattern(t.cv, 'repeat'); if (!pat) return r; try { pat.setTransform(new DOMMatrix([1 / t.P, 0, 0, 1 / t.P, 0, 0])); } catch (e) { return r; }
           if (!(RX > 0 && RY > 0)) return r; c.save(); try { c.beginPath(); if (id === 'gharaal') c.rect(-RX, -RY, RX * 2, RY * 2); else c.ellipse(0, 0, RX, RY, 0, 0, TAU); c.clip(); c.fillStyle = pat; c.globalCompositeOperation = 'soft-light'; c.globalAlpha = id === 'eshra' ? 0.5 : 0.6; c.fillRect(-RX - 1, -RY - 1, RX * 2 + 2, RY * 2 + 2);
