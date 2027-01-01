@@ -217,6 +217,7 @@ vec2 gild(vec2 u){ float r=length(u),an=atan(u.y,u.x); float a4=abs(mod(an+.7854
 vec4 cell(sampler2D t,float i,vec2 p,vec2 g){vec2 q=vec2(mod(i,g.x),floor(i/g.x));return texture(t,(q+clamp(p,.006,.994))/g);} float heat(vec4 m){return dot(m.rgb/max(m.a,.02),vec3(.42,.42,.16));} vec4 lit(vec3 c,float f){return vec4(c*f+max(0.,f-1.)*.4,min(.45,f*.16));}
 void main(){ float r=length(u),an=atan(u.y,u.x); int E=k.y; vec4 c=vec4(0.); int m=k.x;
 ${Object.keys(KIND).map((n, i) => `${i ? 'else ' : ''}if(m==${i}){ ${KIND[n]} }`).join('\n')}
+ /* v728: nothing ends at its own square (ways and sheets are joined pieces: theirs stay) */ if(${['arc', 'flame', 'sheet'].map(n => 'm!=' + Object.keys(KIND).indexOf(n)).join('&&')}){ vec2 q=abs(u); c*=(1.-smoothstep(.95,1.,q.x))*(1.-smoothstep(.95,1.,q.y)); }
  o=c*al; }`;
   const FVS = `#version 300 es
 precision highp float; out vec2 v; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); v=p*.5+.5; gl_Position=vec4(p,0.,1.); }`;
