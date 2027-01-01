@@ -4,7 +4,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path');
 const FILE = () => process.env.URL || 'file://' + path.resolve(__dirname, '..', process.env.HTML || 'test-bw.html');
 async function open(o) { o = o || {};
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog'] });
+  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog', '--allow-file-access-from-files' /* (the page may read its own files: a canvas with a fetched portrait on it can be saved) */] });
   const page = await browser.newPage({ viewport: o.win || { width: 390, height: 844 }, deviceScaleFactor: o.dpr || 1, hasTouch: true });
   if (!o.noGpu) await page.addInitScript(() => { window.__NG_GL = 1; });   // (the GPU painter on SwiftShader: forced, as on a phone)
   if (o.init) await page.addInitScript(o.init);
