@@ -184,7 +184,7 @@ GAMES.dungeon = {
     function dmgText(m, dmg, color, size, crit, dot) {
       const t = m.dmgT, win = dot && t && t.dot && !SPOFF() ? 0.62 : 0.22;   /* (v439 SP: a burn's or poison's ticks (every half second) add into the tick label still up, a short-window total, as quick hits already did; the damage itself is untouched) */
       if (!crit && t && t.life > t.max - win && texts.includes(t) && (SPOFF() || !!t.dot === !!dot)) { t.n += dmg; t.s = String(Math.round(t.n)); t.size = Math.min(size + 6, t.size + 0.6); return; }
-      text(m.x, m.y - m.r - 0.25 - (m.z || 0), Math.round(dmg), color, size, crit ? { crit: true } : null);
+      /* v733: numbers that come quickly on one foe stand apart */ const k = m.dmgN = ((m.dmgN || 0) + 1) % 5, sp = SPOFF() ? 0 : 1; text(m.x + sp * [0, 0.46, -0.46, 0.24, -0.28][k], m.y - m.r - 0.25 - (m.z || 0) + sp * [0, -0.10, 0.06, 0.30, -0.34][k], Math.round(dmg), color, size, crit ? { crit: true } : null);
       m.dmgT = texts[texts.length - 1]; m.dmgT.n = dmg; if (dot) m.dmgT.dot = 1;
     }
     /* one big banner at a time; small ones stack two deep, newest at the bottom */
@@ -409,7 +409,7 @@ GAMES.dungeon = {
       const E = EL(o.el || AB.el);
       if (!o.noText && (!o.dot || dmg >= 4)) {
         const big = o.src === 'ult' || dmg > ST.atk * 4;
-        dmgText(m, dmg, crit ? '#FFE37A' : big ? '#FFB066' : o.dot ? (o.dotC || '#B6F09C') : '#FFFFFF', crit ? 21 : big ? 19 : o.dot ? 12 : 15, crit, !!o.dot);
+        const tc = o.dot && !o.el && o.dotC || FLOAT_NUM.TINT[o.el || AB.el] || FLOAT_NUM.TINT[e8Of(o.el || AB.el)] || '#FFFFFF'; /* v733: the colour of its element */ dmgText(m, dmg, crit ? '#FFE37A' : tc, crit ? 21 : big ? 20 : o.dot ? 11 : 15, crit, !!o.dot);
         const rq = o.rz && typeof RAZIEL_FX !== 'undefined' && RAZIEL_FX && RAZIEL_FX.on() || o.bl && typeof BELIAL_FX !== 'undefined' && BELIAL_FX && BELIAL_FX.on() /* v720: Belial's too (31za4) */; /* v670: Raziel's blows show themselves (31t4) */ if (!o.dot && !rq) sparks(m.x, m.y - (m.z || 0), E.color, crit ? 10 : 5, crit ? 8 : 5);
         if (crit) { if (!rq) ring(m.x, m.y, 0.1, 0.9, 0.2, '#FFE37A', 0.12); if (o.src && o.src !== 'normal' && !o.asst) hitstop(0.03); }
       }
@@ -748,6 +748,7 @@ GAMES.dungeon = {
       const seen = new Set(); for (const m of mons) { if (m.dead || m.boss) continue; const rpx = m.r * TS * SK(), key = m.type + '|' + Math.round(rpx) + '|' + m.color; if (seen.has(key)) continue; seen.add(key);
         const nf = (DunArt.NF && DunArt.NF[m.type]) || 4; for (let f = 0; f < nf; f++) for (const fl of [false, true]) jobs.push(() => { try { DunArt.monSprite(m.type, rpx, (f + 0.5) / nf, m.color, typeof m.mode === 'string' ? m.mode : '', fl); } catch (e) {} }); }
       preloadMore(c, jobs, seen);
+      jobs.push(() => FLOAT_NUM.warm(party.map(m => FLOAT_NUM.TINT[e8Of((m.kit && m.kit.kit && m.kit.kit.normal || {}).el)]).filter(Boolean).concat('#FF5C5C')));   /* v733 */
       if (typeof HFX !== 'undefined') { jobs.push(() => HFX.want()); for (let i = 0; i < 6; i++) jobs.push(() => { HFX.on(); }); if (typeof HERO_INK !== 'undefined' && HERO_INK && typeof HERO !== 'undefined' && HERO && HERO.on()) { jobs.push(() => HERO_INK.want()); for (let i = 0; i < 6; i++) jobs.push(() => { HERO_INK.on(); }); if (typeof HERO_LIMIT !== 'undefined' && HERO_LIMIT) for (let i = 0; i < 12; i++) jobs.push(() => { HERO_LIMIT.step(true); }); /* v729: what the Limits' films paint beforehand */ } /* 31y9: her own moves' pen */ }   /* v703 */
       /* v651: the reactions this party can cause, and the spikes its moves throw (36a2) */ if (self.REACT_HD) try { const els = new Set(), sp = []; for (const m of party) { const ks = m.kit && m.kit.kit || {}, e0 = e8Of(m.kit && m.kit.AB && m.kit.AB.el); els.add(e0); for (const q in ks) { const v = ks[q]; if (!v || typeof v !== 'object') continue; const e = v.el ? e8Of(v.el) : e0; els.add(e); const id = v.key; if (id === 's_spikes') sp.push('s_' + e); if (id === 'thorns') sp.push('s_thorn'); } } for (const j of REACT_HD.jobs([...els], { F, TS: () => TS }, sp)) jobs.push(j); } catch (e) { console.warn('REACT_HD', e); }
       return jobs; }
@@ -3825,9 +3826,9 @@ GAMES.dungeon = {
       { const k = (UV > 0 ? 1 - 0.9 * UV : 1) * (1 - 0.95 * NIGHT); if (k < 1) DIM.on(c, k); drawAmbient(c); if (k < 1) DIM.off(c); } if (PF) PF('ambient');
       { const k = (UV > 0 && SAFE ? 1 - 0.75 * UV : 1) * (1 - SOLO); if (k < 1) DIM.on(c, k); if (k > 0.01) { drawLasers(c); drawZones(c, true); } if (k < 1) DIM.off(c); } if (PF) PF('zones');   /* v667 OV */
       if (me.lvFx > 0 && SOLO < 0.5) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = me.lvFx / 1.6; const X = sx(me.x), Y = sy(me.y); c.translate(X, Y + TS * 0.2); c.rotate(-Math.PI / 2); blitSized(c, pillarBeamSprite('#FFE37A'), -TS * 0.3, -TS * 0.6 * SIZE, TS * 5.6, TS * 1.2 * SIZE); blitSized(c, pillarBeamSprite('#FFFFFF'), -TS * 0.2, -TS * 0.18 * SIZE, TS * 4.2, TS * 0.36 * SIZE); c.restore(); }   /* (v388 E: the level-up column melts into the floor and dissolves upward, no cut top) */
-      for (const t of texts) { const a = clamp(t.life / t.max * 1.6, 0, 1), sc = t.crit ? 1 + Math.max(0, t.life - t.max + 0.15) * 4 : 1; c.save(); c.globalAlpha = a; c.translate(sx(t.x), sy(t.y)); if (g.roll.a) c.rotate(g.roll.a); c.scale(sc, sc);
+      if (typeof window !== 'undefined' && window.__NUM === 0) { for (const t of texts) { const a = clamp(t.life / t.max * 1.6, 0, 1), sc = t.crit ? 1 + Math.max(0, t.life - t.max + 0.15) * 4 : 1; c.save(); c.globalAlpha = a; c.translate(sx(t.x), sy(t.y)); if (g.roll.a) c.rotate(g.roll.a); c.scale(sc, sc);
         // a number still climbing (hits landing on it) is written as it is; once it has held for a few frames it is a picture
-        if (t._s !== t.s || t._z !== t.size) { t._s = t.s; t._z = t.size; t._n = 0; } (++t._n > 3 ? GFX.textS : GFX.text)(c, t.crit ? t.s + '!' : t.s, 0, 0, t.size, t.color); c.restore(); }
+        if (t._s !== t.s || t._z !== t.size) { t._s = t.s; t._z = t.size; t._n = 0; } (++t._n > 3 ? GFX.textS : GFX.text)(c, t.crit ? t.s + '!' : t.s, 0, 0, t.size, t.color); c.restore(); } } else FLOAT_NUM.paint(c, texts, sx, sy, g.roll.a);   /* v733 (20b4n) */
       if (g.eclipseT > 0) { const PX = sx(me.x), PY = sy(me.y - 0.3), a2 = Math.min(1, g.eclipseT * 2) * 0.5, gr = c.createRadialGradient(PX, PY, Math.min(W, H) * 0.12, PX, PY, Math.max(W, H) * 0.7); gr.addColorStop(0, 'rgba(10,4,24,0)'); gr.addColorStop(0.5, `rgba(10,4,24,${a2 * 0.6})`); gr.addColorStop(1, `rgba(4,2,12,${a2})`); c.fillStyle = gr; c.fillRect(0, 0, W, H); }
       if (g.stopT > 0 || g.warpT > 0) { const PX = sx(me.x), PY = sy(me.y - 0.3), a2 = g.stopT > 0 ? 0.34 + 0.06 * Math.sin(g.t * 5) : 0.22, gr = c.createRadialGradient(PX, PY, Math.min(W, H) * 0.18, PX, PY, Math.max(W, H) * 0.8); gr.addColorStop(0, 'rgba(110,80,220,0)'); gr.addColorStop(0.55, `rgba(110,80,220,${a2 * 0.45})`); gr.addColorStop(1, `rgba(80,50,190,${a2})`); c.fillStyle = gr; c.fillRect(0, 0, W, H);
         c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 2; i++) { const ph = (g.t * 0.5 + i * 0.5) % 1, R3 = TS * (2 + ph * 5) / 0.86; c.globalAlpha = 0.35 * (1 - ph); blitSized(c, shockSprite('#B9A6FF'), PX - R3, PY - R3, R3 * 2, R3 * 2); } c.restore(); }
