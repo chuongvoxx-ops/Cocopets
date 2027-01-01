@@ -12,6 +12,7 @@
      Z.mark(e, X, Y, r, far, al, o)   what it leaves on the floor     Z.glow(e, X, Y, r, al)   Z.front(e, X, Y, R, q, sd, al, w)   a ring that runs out over the floor
      Z.bits(e, X, Y, T, u, n, v, sd, o)   pieces thrown: embers, drops, leaves, stones, crystals, sparks, prisms, rags; each with its own weight. o: { a, sp, up, life, size, r0, sq }     Z.bit(e, x, y, a, len, w, al, sd, turn, heat)   one of them
      Z.silver(v)   0..1: how far all elements lean to the moon's silver and her violet in this film (set it each frame in sky())
+     Z.lean(v, 1)   the same, but to scarlet and white-hot (film 1)
      Z.comet(e, X, Y, a, r, al)   the fire round a body that flies toward a
    MODELS  Z.atlas(name, { size, px, parts: [[key, () => items of AF_ART.live, px a unit, { pitch, light }], ..] }) at film load: painted behind the loading screen into one texture of the film's own; its program names it in tex: { S: gl => A.tex() };
              A.rect(key) -> { u0 v0 uw vh (v from the top), ax ay, k, w h }     A.put(kind, key, X, Y, s, rot, al, q3): laid with its origin there, s px a unit, the kind gets Q = [u0, v0, uw, vh] and u -1..1 over it, E = q3
@@ -42,9 +43,10 @@ var HERO_LIMIT = (() => {
 const vec3 PA[40]=vec3[40](${RAMP.map(r => r.map(c => `vec3(${c.map(v => v.toFixed(3)).join(',')})`).join(',')).join(',')});
 const vec3 SI[5]=vec3[5](${SIL.map(c => `vec3(${c.map(v => v.toFixed(3)).join(',')})`).join(',')});
 /* uX[11].x: how far all leans to silver and violet */
-vec3 pa(float e,int s){ float k=uX[11].x; return mix(PA[int(e+.5)*5+s],SI[s],k*(s==2?.80:1.)); }
+const vec3 SR[5]=vec3[5](vec3(.030,.0,.010),vec3(.50,.012,.020),vec3(1.,.13,.030),vec3(1.,.60,.20),vec3(1.,.97,.88)); /* uX[11].y 1: to scarlet instead */
+vec3 pa(float e,int s){ float k=uX[11].x; return mix(PA[int(e+.5)*5+s],uX[11].y>.5?SR[s]:SI[s],k*(s==2?.80:1.)); }
 /* stone and dust lean with the rest */
-vec3 pale(vec3 c){ float g=dot(c,vec3(.33)); return mix(c,vec3(g*1.50,g*1.44,g*1.90)+.03,uX[11].x); }
+vec3 pale(vec3 c){ float g=dot(c,vec3(.33)); return mix(c,uX[11].y>.5?vec3(g*1.9,g*.75,g*.62)+vec3(.03,.0,.01):vec3(g*1.50,g*1.44,g*1.90)+.03,uX[11].x); }
 /* an element's light by its heat 0..1 */
 vec3 hotE(float e,float h){h=sat(h);return h<.26?mix(pa(e,0),pa(e,1),h/.26):h<.52?mix(pa(e,1),pa(e,2),(h-.26)/.26):h<.78?mix(pa(e,2),pa(e,3),(h-.52)/.26):mix(pa(e,3),pa(e,4),(h-.78)/.22);}
 vec3 hot(float h){return hotE(E,h);}
@@ -150,13 +152,13 @@ vec4 matter(float e,vec2 p,float b,float H,float s,float ag){ int w=int(e+.5); v
   /* the stage is over: the atlases go; the next loading screen makes them again. mem(): bytes of the atlases, and of the whole art kit (which does not know of them) */
   const letGo = () => { sn = 0; for (const S of ATL) S.drop(); }, mem = () => ({ atlases: ATL.reduce((s, S) => s + S.bytes() + (S.T ? S.T.w * S.T.h * 4 : 0), 0), kit: typeof AF_ART !== 'undefined' && AF_ART.gl ? AF_ART.mem().total : 0, all: typeof AF_ART !== 'undefined' && AF_ART.gl ? AF_ART.mem() : null });
   /* behind the loading screen (20b beside HERO_INK), and a slice now and then after: true when all is there */
-  /* v730: only the films that can be set off here: the one chosen in each job that is taken along (the others' memory stays free) */ const NEED = { requiem: 2, crown: 3 }, need = S => { const t = NEED[S.name]; if (!t || typeof HERO === 'undefined' || !HERO || !HERO.limitNo) return true; try { const J = typeof HERO_JOBS !== 'undefined' && HERO_JOBS ? HERO_JOBS.ring() : [HERO.job()]; return J.some(k => HERO.limitNo(k) === t); } catch (e) { return true; } };
+  /* v730: only the films that can be set off here: the one chosen in each job that is taken along (the others' memory stays free) */ const NEED = { scarlet: 1, requiem: 2, crown: 3 }, need = S => { const t = NEED[S.name]; if (!t || typeof HERO === 'undefined' || !HERO || !HERO.limitNo) return true; try { const J = typeof HERO_JOBS !== 'undefined' && HERO_JOBS ? HERO_JOBS.ring() : [HERO.job()]; return J.some(k => HERO.limitNo(k) === t); } catch (e) { return true; } };
   /* another one chosen in the middle of a run: made ready in small slices */ let sn = 0, stm = 0; const soon = () => { sn = 300; if (stm) return; const go = () => { stm = 0; if (sn-- > 0 && !step(false)) stm = setTimeout(go, 60); }; stm = setTimeout(go, 60); };
   const step = wait => { let ok = true; for (const S of ATL) { if (!need(S)) continue; let n = 0; while (!S.step(wait)) { ok = false; if (!wait || ++n > 400) break; ok = true; } if (!S.ready() && !S.bad) ok = false; } return ok; };
 
   /* ================= what every film asks ================= */
   function make(kit) { const { H, S, me, g, M, sx, sy, M0 } = kit, X7 = M0.X7; let hp = null, ht = -1;
-    const silver = v => K.sceneX(11, v || 0, 0, 0, 0), begin = f => { silver(0); const L = f.lim; f.x = L.x; f.y = L.y; f.R = L.R; f.D = L.D; f.life = L.D; f.dir = L.dir; f.els = [0, 1, 2].map(j => eOf(H.e8(L.B[j]))); f.beat = f.Z.beat; f.end = L.D - 0.5; f.L0 = Object.assign(Object.create(L), { D: L.D0 }); hp = null; f.cols = f.els.map(e => css(e, 2)); /* the two upper layers have their place on the kit's sheet from the first frame: a box that grows is copied by itself (31y9a keepBox) */ const W = H.W(), h = H.Hh(); f.kb = { b: [-W * 0.05, h * 0.10, W * 1.05, h * 0.82], n: 0 }; f.ko = { b: [-W * 0.05, h * 0.04, W * 1.05, h * 0.86], n: 0 }; return f; };
+    const silver = v => K.sceneX(11, v || 0, 0, 0, 0), lean = (v, w) => K.sceneX(11, v || 0, w || 0, 0, 0), begin = f => { silver(0); const L = f.lim; f.x = L.x; f.y = L.y; f.R = L.R; f.D = L.D; f.life = L.D; f.dir = L.dir; f.els = [0, 1, 2].map(j => eOf(H.e8(L.B[j]))); f.beat = f.Z.beat; f.end = L.D - 0.5; f.L0 = Object.assign(Object.create(L), { D: L.D0 }); hp = null; f.cols = f.els.map(e => css(e, 2)); /* the two upper layers have their place on the kit's sheet from the first frame: a box that grows is copied by itself (31y9a keepBox) */ const W = H.W(), h = H.Hh(); f.kb = { b: [-W * 0.05, h * 0.10, W * 1.05, h * 0.82], n: 0 }; f.ko = { b: [-W * 0.05, h * 0.04, W * 1.05, h * 0.86], n: 0 }; return f; };
     const out = (f, t) => ss(0.02, 0.47, t - f.end), old = (f, t) => f.lim.old(t);
     /* her, where 31y7 has her unless o says otherwise */
     const hero = (f, t, o) => { o = o || {}; const L = f.lim, u = old(f, t), h = X7.herAt(f.L0, min(u, L.D0 - 0.001)); if (!hp) { hp = M.make(); ht = -1; } const x = o.x == null ? h.x : o.x, y = o.y == null ? h.y : o.y, z = o.z == null ? h.z : o.z, T = H.Tz(), q = M0.unit(L.heroI), v = f.hv || { x, y }; if (g.t !== ht || !hp.A.on) { const dt = ht < 0 ? 0 : cl(g.t - ht, 0, 0.05); ht = g.t; hp.step({ t: g.t, yaw: o.yaw != null ? o.yaw : L.tier === 1 ? Math.atan2(sin(h.yaw) + 0.5, cos(h.yaw)) : h.yaw, mode: 'fight', move: [(x - v.x) * T / q, (y - v.y) * T / q], z: min(z * T / q, 0.04) /* (31y9b lifts her; this only says that she is in the air) */, vz: 0, act: o.act || 'l' + L.tier, u: o.u != null ? o.u : cl(u / L.D0, 0, 1), rim: o.rim == null ? 0.8 : o.rim }, dt); f.hv = { x, y }; } f.h = { x, y, z, s: o.s || 1 }; return Object.assign({ who: hp, main: 1, x, y, z, s: 1, al: o.al == null ? (L.hero ? 1 : min(1, t * 6) * (1 - ss(f.D - 0.25, f.D - 0.02, t))) : o.al, lit: 0.3 }, o, { x, y, z }); };
@@ -167,7 +169,7 @@ vec4 matter(float e,vec2 p,float b,float H,float s,float ag){ int w=int(e+.5); v
     const pets = (f, t) => { const L = f.lim, R = [], ld = f.Z.lead == null ? 0.30 : f.Z.lead; for (const i of L.set) { const J = [0, 1, 2].filter(j => L.B[j] === i), a = J.filter(j => t >= f.beat[j] - ld).pop(), j = a == null ? J[0] : a, k = J[J.indexOf(j) - 1]; let p = pet(f, j, t); if (!p) continue; if (k != null) { const s = f.beat[j] - ld, w = ss(s, s + ld * 0.45, t); if (w < 1) { const q = pet(f, k, t) || p; p = Object.assign({}, p, { x: mix(q.x, p.x, w), y: mix(q.y, p.y, w), z: mix(q.z || 0, p.z || 0, w) + 0.8 * sin(PI * w), s: mix(q.s || 1, p.s || 1, w) }); } } p.i = i; p.j = j; p.e = f.els[j]; R.push(p); } f.P9 = R; return R; };
     /* the light a pet gives, behind it: call in back() */ const auras = (f, t, T, k) => { for (const p of pets(f, t)) { const al = (p.al == null ? 1 : p.al) * ss(0.24, 0.36, t); glow(p.e, sx(p.x), sy(p.y) - (p.z || 0) * T - T * 0.45 * (p.s || 1), T * 1.9 * (p.s || 1), 0.75 * al * (k == null ? 1 : k)); } };
     const vista = (kind, W, Hh, al, q0, q1, q2, q3) => { const ex = hypot(W, Hh) * 0.5 + max(W, Hh) * 0.30, k = ex / (W / 2), X = W / 2, Y = Hh / 2; K.patch(kind, [X - ex, Y + ex, -k, -k], [X + ex, Y + ex, k, -k], [X + ex, Y - ex, k, k], [X - ex, Y - ex, -k, k], al, q0, q1, q2, q3); };
-    return Object.assign({ begin, silver, out, old, hero, pet, pets, petOld, auras, vista }, API); }
+    return Object.assign({ begin, silver, lean, out, old, hero, pet, pets, petOld, auras, vista }, API); }
   const API = { EL, eOf, RAMP, css, strip, wake, blast, wall, pillar: wall, mark, glow, front, bit, bits, comet, low, nn, SE };
   HERO_SCENES.add(kit => { kit.lim = kit.M0 && kit.M0.X7 ? make(kit) : null; return {}; });
   return Object.assign({ GLSL, tintOf, atlas, step, soon, ATL, letGo, mem }, API);
