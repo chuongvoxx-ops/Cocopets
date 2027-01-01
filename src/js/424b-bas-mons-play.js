@@ -12,17 +12,17 @@ const BAS9_MONS = (() => {
   const PI = Math.PI, TAU = PI * 2, abs = Math.abs, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, hyp = Math.hypot, sqrt = Math.sqrt, cl = (v, a, b) => (v < a ? a : v > b ? b : v), W1 = typeof window !== 'undefined' ? window : {};
   /* a kind's actions: [steps, seconds of a loop (0: driven by a clock of the rules), facings kept (16; 8; 4: the slanted ones; 2: right or left)] */
   const ACT = {
-    leech: { idle: [6, 2.6, 4], spit: [5, 0, 8], loose: [3, 0, 8], hit: [1, 0, 2], daze: [2, 1.5, 2], fall: [5, 0, 2] },
+    leech: { idle: [4, 2.6, 4], spit: [5, 0, 4], loose: [3, 0, 4], hit: [1, 0, 2], daze: [2, 1.5, 2], fall: [5, 0, 2] },
     leech2: null, /* (its other shape: the same) */
     scarab: { idle: [4, 2.4, 4], walk: [8, 0, 4], hit: [1, 0, 2], daze: [2, 1.4, 2], fall: [5, 0, 2] },
     monst: { open: [1, 1, 16], shut: [1, 1, 8] },
-    hound: { idle: [4, 2.6, 4], walk: [8, 0, 4], lock: [4, 0, 8], brace: [3, 0, 8], dash: [4, 0, 8], skid: [2, 0, 8], hit: [1, 0, 2], daze: [2, 1.5, 2], fall: [5, 0, 2] } };
+    hound: { idle: [4, 2.6, 4], walk: [8, 0, 4], lock: [3, 0, 8], brace: [2, 0, 8], dash: [4, 0, 8], skid: [2, 0, 8], hit: [1, 0, 2], daze: [2, 1.5, 2], fall: [5, 0, 2] } };
   ACT.leech2 = ACT.leech; const TY = { calciteleech: 'leech', witnessscarab: 'scarab', brokensentinel: 'hound' }, IDS = Object.keys(ACT), AI = {}; for (const id of IDS) { AI[id] = {}; Object.keys(ACT[id]).forEach((a, i) => { AI[id][a] = i; }); }
   const TALL = { leech: 1, leech2: 1, scarab: 1, monst: 1, hound: 1 };
   /* half length and width of the soft shadow under it, in body radii */
   const FOOTP = { leech: [1.35, 1.10], leech2: [1.35, 1.10], scarab: [1.45, 1.15], hound: [1.35, 0.95] };
   const TELL = { spit: 1, loose: 1, lock: 1, brace: 1, dash: 1, skid: 1 }, NEXT = { spit: 'loose', lock: 'brace', brace: 'dash', dash: 'skid' }, LOOPS = { walk: 1, idle: 1, daze: 1, dash: 1 };
-  const PIX = new Map(), CAP = 15e6, BLANK = { cv: null, half: 1 }, BADT = {}, DEAD = [], FXL = [], LITS = []; let CX = null, COAT = 0, TICK = 0, BYTES = 0, FXB = 0, T1 = 0, LIST = [], WAS = [], WARM = 0, FIN = -1, MISS = 0;
+  const PIX = new Map(), CAP = 14e6, BLANK = { cv: null, half: 1 }, BADT = {}, DEAD = [], FXL = [], LITS = []; let CX = null, COAT = 0, TICK = 0, BYTES = 0, FXB = 0, T1 = 0, LIST = [], WAS = [], WARM = 0, FIN = -1, MISS = 0;
   const few = () => HD.low(), cap = () => CAP * (few() ? 0.5 : 1), still = () => typeof reduceMotion !== 'undefined' && !!reduceMotion, on = () => !!CX && BASIL9.on() && W1.__BAS9_MONS_OFF !== 1;
   const glow = col => (typeof glowSprite === 'function' ? glowSprite(col) : null), leadOf = m => (m.calLeader || m.elite ? 1 : 0), own = ld => (ld ? G.LIR : G.LI[COAT]);
 
@@ -30,14 +30,14 @@ const BAS9_MONS = (() => {
   const LK = [[1.16, 1.9, 1.3], [1.06, 0.80, 0.9], [1.15, 1.6, 1.3]]; let LMP = null, LMN = ''; function lamp() { const b = BASIL9.light() + COAT; if (LMP && LMN === b) return LMP; const L = AF_ART.LIGHTS[BASIL9.light()] || AF_ART.LIGHTS.lower, m = (v, k) => v.map(x => x * k), K = LK[COAT]; LMN = b; return (LMP = { l: L.l, key: m(L.key, K[0]), sky: m(L.sky, K[1]), gnd: m(L.gnd, K[2]), rim: L.rim.map(x => 0.25 + 0.90 * x), shade: L.shade, ink: L.ink }); }
 
   /* ---- the pictures ---- */
-  const SHARP = { leech: 0.96, leech2: 0.96, scarab: 0.92, monst: 0.96, hound: 0.94 };
+  const SHARP = { leech: 0.90, leech2: 0.90, scarab: 0.86, monst: 0.94, hound: 0.87 };
   const facing = (id, nd, dir) => (nd === 16 ? dir & 15 : nd === 2 ? (dir > 2 && dir < 7 ? 3 : 1) : nd === 4 ? dir | 1 : dir & 7);
   /* (four facings: a body that looks straight up, down or aside takes the slanted one on the side it last leaned to) */
   const slant = (dir, head) => (dir & 1 ? dir : dir === 0 ? (sin(head) < 0 ? 7 : 1) : dir === 4 ? (sin(head) < 0 ? 5 : 3) : dir === 2 ? (cos(head) < 0 ? 3 : 1) : cos(head) < 0 ? 5 : 7);
   function pic(id, lead, act, i, dir) { const D = G.DEF[id], a = ACT[id][act]; dir = facing(id, a[2], dir); const k = (((IDS.indexOf(id) * 2 + lead) * 16 + AI[id][act]) * 16 + i) * 16 + dir; let e = PIX.get(k); if (e) { e.t = TICK; if (!e.p.fr.length && !e.p.q) { BYTES -= e.bytes; e.bytes = 0; AF_ART.bake(e.key); } return e; }
     const n = a[0], u = LOOPS[act] ? i / n : n > 1 ? i / (n - 1) : 0.5, key = 'basmonsp:' + COAT + ':' + k, r = D.r * (lead ? 1.4 : 1), head = dir * (a[2] === 16 ? PI / 8 : PI / 4);
     e = { key, t: TICK, bytes: 0, halos: null, seat: null, orb: null, tongue: null, p: null, id }; PIX.set(k, e); const px = r * AF_ART.mres * G.BIG[id], q = (px >= 60 ? 1 : px >= 24 ? 0.78 : 0.58) * (few() ? 0.8 : 1);
-    e.at = q1 => G.solve(id, act, u, r, head, { q: q1, lead, coat: COAT }); e.p = AF_ART.bake(key, () => { const F = e.at(q); e.halos = F.halos; e.seat = F.seat; e.orb = F.orb; e.tongue = F.tongue; return F.items; }, { h: 2.2, shadow: 0, tight: 1, light: lamp(), ink: 0.60, inkW: 0.75, px: Math.round(AF_ART.mres * SHARP[id] * (lead ? 0.78 : 1) * 0.87), stay: 1, pri: TELL[act] ? 6 : id === 'monst' ? 5 : /^(hit|fall)/.test(act) ? 5 : 1 }); return e; }
+    e.at = q1 => G.solve(id, act, u, r, head, { q: q1, lead, coat: COAT }); e.p = AF_ART.bake(key, () => { const F = e.at(q); e.halos = F.halos; e.seat = F.seat; e.orb = F.orb; e.tongue = F.tongue; return F.items; }, { h: 2.2, shadow: 0, tight: 1, light: lamp(), ink: 0.60, inkW: 0.75, px: Math.round(AF_ART.mres * SHARP[id] * (lead ? 0.61 : 1) * 0.87), stay: 1, pri: TELL[act] ? 6 : id === 'monst' ? 5 : /^(hit|fall)/.test(act) ? 5 : 1 }); return e; }
   const ready = e => { const p = e && e.p; if (!p || !p.fr.length) return false; if (!e.halos) { const F = e.at(0.5); e.halos = F.halos; e.seat = F.seat; e.orb = F.orb; e.tongue = F.tongue; } /* (the kit still held its picture) */ if (!e.bytes) { for (const f of p.fr) e.bytes += f.w * f.h * 4; BYTES += e.bytes; } return true; };
   function trim() { const cap1 = cap(); if (BYTES < cap1) return; const L = [...PIX].filter(q => q[1].bytes && TICK - q[1].t > 30).sort((a, b) => a[1].t - b[1].t); for (const [k, e] of L) { if (BYTES < cap1 * 0.8) break; BYTES -= e.bytes; PIX.delete(k); AF_ART.drop(e.key); } }
 
@@ -81,7 +81,7 @@ const BAS9_MONS = (() => {
 
   /* ---- a body: where it faces, what it does, how far into it ---- */
   const angTo = (a, b) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
-  function mind(m) { const s = ((m.x * 7349 + m.y * 9151) | 0) >>> 0, id = TY[m.type] === 'leech' && (s >> 2) % 5 < 2 ? 'leech2' : TY[m.type]; return (m.hdS = { id, head: m.face < 0 ? PI - 0.5 : 0.5, dir: null, face4: null, x: m.x, y: m.y, v: 0, g: (s % 97) / 97, act: 'idle', u: 0, hp: m.hp, hit: -9, last: null, mlast: null, size: 0.94 + (s % 100) / 100 * 0.12, ph: (s % 89) / 89, was: null, blow: -9, seen: 0, pre: 0, preD: -1, fx: 0, fy: 0, gz: 2, op: 1, orb: null, see: 0 }); }
+  function mind(m) { const s = ((m.x * 7349 + m.y * 9151) | 0) >>> 0, id = TY[m.type] === 'leech' && !leadOf(m) && (s >> 2) % 5 < 2 ? 'leech2' : TY[m.type]; return (m.hdS = { id, head: m.face < 0 ? PI - 0.5 : 0.5, dir: null, face4: null, x: m.x, y: m.y, v: 0, g: (s % 97) / 97, act: 'idle', u: 0, hp: m.hp, hit: -9, last: null, mlast: null, size: 0.94 + (s % 100) / 100 * 0.12, ph: (s % 89) / 89, was: null, blow: -9, seen: 0, pre: 0, preD: -1, fx: 0, fy: 0, gz: 2, op: 1, orb: null, see: 0 }); }
   function think(m, S, dt, X) { const t = X.g.t, me = X.me, id = S.id, dx = m.x - S.x, dy = m.y - S.y, d = hyp(dx, dy); S.x = m.x; S.y = m.y; if (d < 1.5) S.v += (d / max(dt, 0.004) - S.v) * min(1, dt * 12); const mov = S.v > 0.16; let act = 'idle', u = -1, want = S.head, turn = 8; const ap = Math.atan2(me.y - m.y, me.x - m.x), k = leadOf(m) ? 1.4 : 1, since = q => (t >= q ? t - q : 99);
     if (m.hp < S.hp - 0.01) S.hit = t; S.hp = m.hp; const struck = since(S.hit) < 0.16;
     if (d > 0.002 && mov) want = Math.atan2(dy, dx);
@@ -192,7 +192,7 @@ const BAS9_MONS = (() => {
   const ALL = ['leech', 'scarab', 'monst', 'hound', 'leech2'], CALLED = { 0: ALL, 1: ALL, 3: ALL, 4: ALL, 6: ALL, 7: ALL };
   const FXOF = { leech2: [], leech: ['spat', 'bead', 'splash', 'crust', 'leechb', 'scorch'], scarab: ['scarabb', 'scorch'], hound: ['dust', 'crack', 'furrow', 'shock', 'houndb', 'scorch'] };
   function jobs(ctx, Pq) { if (!on()) return []; const J = [], X = ctx.X, seen = new Set(), all = ((Pq && Pq.mons) || X.mons || []).concat((Pq && Pq.reserve) || X.g.reserve || []), B0 = cap() * 0.94, one = (id, lead, act, i, dir) => J.push(() => { if (BYTES > B0) return; const e = pic(id, lead, act, i, dir); AF_ART.finish(e.p); ready(e); WARM++; });
-    for (const m of all) if (TY[m.type] && !m.dead) { const L = leadOf(m) ? 'L' : ''; seen.add(TY[m.type] + L); if (TY[m.type] === 'leech') seen.add('leech2' + L); if (TY[m.type] === 'scarab') seen.add('monst' + L); } for (const id of CALLED[ctx.stage] || []) seen.add(id); if (/^[046]$/.test(String(ctx.stage)) && !few()) for (const id of ALL) seen.add(id + 'L'); /* (a pack's leader is named only in play) */
+    for (const m of all) if (TY[m.type] && !m.dead) { const L = leadOf(m) ? 'L' : ''; seen.add(TY[m.type] + L); if (TY[m.type] === 'leech' && !L) seen.add('leech2'); if (TY[m.type] === 'scarab') seen.add('monst' + L); } for (const id of CALLED[ctx.stage] || []) seen.add(id); if (/^[046]$/.test(String(ctx.stage)) && !few()) for (const id of ALL) if (id !== 'leech2') seen.add(id + 'L'); /* (a pack's leader is named only in play) */
     if (typeof BAS9_GAZE !== 'undefined' && BAS9_GAZE && seen.has('scarab')) J.push(() => BAS9_GAZE.warm(0.22));
     const RND = [['open', 'idle', 'walk'], ['spit', 'lock', 'brace'], ['loose', 'dash', 'skid'], ['hit', 'fall', 'shut'], ['daze']], K = [...seen], done = new Set(), add1 = (id, lead, act) => { const key = id + lead + act; if (done.has(key)) return; done.add(key); const a = ACT[id][act], nd = a[2]; for (let i = 0; i < a[0]; i++) for (let d = 0; d < nd; d++) one(id, lead, act, i, nd === 2 ? (d ? 3 : 1) : nd === 4 ? d * 2 + 1 : d); };
     for (const lead of [0, 1]) for (const R of RND) for (const k of K) { const L = k.slice(-1) === 'L' ? 1 : 0, id = L ? k.slice(0, -1) : k; if (L !== lead) continue; for (const act of R) if (ACT[id][act]) add1(id, lead, act); }
