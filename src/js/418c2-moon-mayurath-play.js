@@ -14,7 +14,7 @@
 
   /* ======================= how it carries them ======================= */
   const LOW = t => ({ low: 0.42, up: -0.18, fan: 0.12, tilt: -0.35, dip: 0.72, nk: -0.3, wg: 0.55, wup: -0.55, bz: 0.04, shut: 0.7, hd: -0.2, fR: [0.16, 0.24, 0, 0.2], fL: [0.10, -0.24, 0, 0.2] });
-  function move(G, c, ta, b) { const k = G.k, ix = G.ix, u = G.u, t = G.t, sd = c ? side(c) : 1, h = K.phase(b), base = h === 3 ? 0.80 : h === 2 ? 0.50 : 0.25; let q = {}, o = { rate: 8 }; G.lift = 0;
+  function move(G, c, ta, b) { const k = !c && (G.k === 'tell' || G.k === 'strike') ? 'walk' : G.k /* (no cast in hand: a calm frame) */, ix = G.ix, u = G.u, t = G.t, sd = c ? side(c) : 1, h = K.phase(b), base = h === 3 ? 0.80 : h === 2 ? 0.50 : 0.25; let q = {}, o = { rate: 8 }; G.lift = 0;
     if (k === 'idle' && !b.aggro) return [{ nk: -0.55, dip: 0.10, hd: -0.45, yw: 0.5, shut: 0.85, bz: 0.08, low: 0.10, fR: [0.10, 0.10, 0.42, 1.2] }, { rate: 3 }];
     if (k === 'call') { const e = sst(0.10, 0.50, u) * (1 - sst(0.88, 1, u)); q = { fan: 1.06 * e, tilt: 0.10 * e, nk: 0.9 * e, hd: 0.30 * e, wg: 0.85 * sst(0.05, 0.35, u) * (1 - sst(0.6, 0.9, u)), wup: 0.5, bz: 0.2 + 1.1 * e, pulse: e, up: 0.10 * e }; o.rate = 7; }
     else if (k === 'threat') q = { fan: 0.75, nk: 0.5, bz: 0.7, wg: 0.4, wup: 0.2, pulse: 1 }; else if (k === 'stun' || k === 'stagger') q = { low: 0.10, nk: -0.5, dip: 0.25, yw: 0.6 * sin(t * 5), roll: 0.12 * sin(t * 5 + 1), fan: 0.35 + 0.2 * sin(t * 11), wg: 0.5, wup: -0.2, shut: 0.5, bz: 0.1, pulse: 1 };

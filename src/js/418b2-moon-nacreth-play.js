@@ -13,7 +13,7 @@
 
   /* ======================= how it carries them ======================= */
   const DOWN = t => ({ alt: 0.26, bank: 0.10, pit: 0.10, flap: 0.12, hold: -0.35, curl: 0.10, field: 0.02, spin: 0.08, beat: 0.5, shut: 0.7 }), HI = 1.22;
-  function move(G, c, ta, b) { const k = G.k, ix = G.ix, u = G.u, t = G.t, sd = c ? side(c) : 1, h = K.phase(b), base = h === 3 ? 0.55 : h === 2 ? 0.32 : 0.12, sp = h === 3 ? 2.6 : h === 2 ? 1.7 : 1; let q = {}, o = { rate: 6 }; G.lift = 0;
+  function move(G, c, ta, b) { const k = !c && (G.k === 'tell' || G.k === 'strike') ? 'walk' : G.k /* (no cast in hand: a calm frame) */, ix = G.ix, u = G.u, t = G.t, sd = c ? side(c) : 1, h = K.phase(b), base = h === 3 ? 0.55 : h === 2 ? 0.32 : 0.12, sp = h === 3 ? 2.6 : h === 2 ? 1.7 : 1; let q = {}, o = { rate: 6 }; G.lift = 0;
     /* how far the weight hangs from where the chain begins, for a place in front of it (metres, local, on the floor) */ const at = (x, y, z) => [x * 0.5 / GR, y * 0.5 / GR, z];
     if (k === 'idle' && !b.aggro) return [{ alt: 0.42, flap: 0.25, beat: 0.45, field: 0.03, spin: 0.25, shut: 0.9, hold: -0.15 }, { rate: 2.5 }];
     if (k === 'call') { const e = sst(0.08, 0.5, u) * (1 - sst(0.86, 1, u)); q = { alt: HI + 0.75 * e, pit: 0.55 * e, hold: 0.75 * e, flap: 0.5 + 0.6 * e, field: 0.1 + 1.2 * e, spin: 1 + 7 * e, beat: 1.4 }; }
