@@ -472,7 +472,7 @@ const BAS_BROOD = (() => {
     const me0 = Rf.miniEvil; Rf.miniEvil = id => { if (MINI_LOOK[id]) { try { const E = EMI(), d = miniSpec(id, BOSSES.find(b => b.id === id)); if (E && d) return E.evilOf(d); } catch (e) { /* (a random one) */ } } return me0 ? me0(id) : null; };
     for (const S of Rf.stages) { if (S.kind !== 'fight' || !MINI_LOOK[S.mini] || S.__basArm) continue; S.__basArm = 1; const ex0 = S.extra;
       S.extra = (X, self2, H) => { const xm = (ex0 ? ex0(X, self2, H) : null) || {};
-        const E = EMI(); if (!E || !E.arm || !E.layer) return xm;
+        const E = EMI(); if (!E || !E.arm || !E.layer) return xm; if (typeof BAS_GUARDS !== 'undefined' && BAS_GUARDS && BAS_GUARDS.takes(S.mini)) return xm; /* Rift 9 HD: a beast of the basilica's own stands there (428) */
         const m = X.mons.find(q => q && q.boss && q.lesser && !q.dead && q.bk && q.bk.id === S.mini && !q.calMini), d = m && miniSpec(S.mini, m.bk); if (!m || !d) return xm;
         let gm = null; try { E.arm(X, m, Object.assign({}, d, { r: m.evK ? m.r / m.evK : m.r }), { keep: true, home: { x: m.x, y: m.y }, sub: d.sub || MINI_LOOK[S.mini].sub, wakeR: 9.5 }); m.bname = d.name; gm = E.layer(X); ST.mini++; } catch (e) { if (typeof console !== 'undefined') console.warn('BAS_BROOD mini', e); return xm; }
         return Object.assign(xm, { update: (u0 => dt => { if (u0) u0(dt); gm.update(dt); })(xm.update), drawGround: (g0 => c => { if (g0) g0(c); gm.drawGround(c); })(xm.drawGround), drawOver: (o0 => c => { if (o0) o0(c); gm.drawOver(c); })(xm.drawOver) }); }; } } } catch (e) { /* (no rift) */ }

@@ -47,3 +47,9 @@ All fork from `rift9`; the coordinator joins them. A commits the kit (materials,
 Materials 7060-7078; 7079-7099 are free. Off: `__BAS9_GROUND_OFF`, `__BAS9_SKY_OFF`, `__BAS9_HALLS_OFF` = 1 (the old art stands behind each), `__BAS9HD = 0` all of it.
 Touched in others' files: 20zt3 (cliff, bridge, bridge's edge step aside), 20zt4 (`warm`, the old grain over a boss's floor), 20zzk3e (`garden2D`, the wash), 31a (`loaded()`: AF_ART.rest for the Basilica). The old red bands and dust (`BAS.gl.stripes`, `.motes`) are wrapped in 421e.
 Test: `tests/_bashd-world.js` (its head says how).
+## The three guards (428*; materials 7370-7459)
+- `428` `BAS9_G`: what the three share: the tools of their bodies (`shards`: a sculpted form broken into flat leaded or mended cells; `cames`, `pane`, `censer`, `candle`, `spike`, `pinnacle`), their materials, the sheet of effects `basg`, `fx9` (409's effects with their own smoke and stone meal; with reduced motion nothing shakes and half flies), `draws` (418's, and `G.fade`: he pales into smoke).
+- Body and play of each: `428a` `428a2` Cinereth, `428b` `428b2` Sephirel, `428c` `428c2` Vitrael. `428z` `BAS_GUARDS` hangs them at their gates (stages 0, 4, 6), with their names, voices, bestiary words; health and blows are those of veilpet, witnesspet, basaltpet.
+- The old minis come back with `__BAS9_GUARDS_OFF = 1`, `__BAS9HD = 0` or `__HD = 0`. One line in 20zt5 (`BAS_GUARDS.takes`) keeps the old figure from being drawn under the new one.
+- Coloured light a guard throws has no red in it (`ROS`, `s.f1.x`): red on this floor is a warning.
+- Tests: `tests/_bashd-guards.js` (node: moves, ways out, hanging, numbers, voices, every frame), `tests/_bashd-guards-play.js 0|4|6` (the game, by `RIFT=basilica`; `LOW=1`, `STILL=1`), `tests/basg/*` (studio sheets).
