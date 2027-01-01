@@ -1,4 +1,4 @@
-/* v735: Icicle Stance in the REAL hurtPet: node tests/dragoon-guard.js. hurtPet and the hook  are cut out of 20b and run on plain stand-ins, the guard is DRAGOON_FIGHT's own */
+/* v735: Icicle Stance in the REAL hurtPet: node tests/dragoon-guard.js. hurtPet and the hook "ward" are cut out of 20b and run on plain stand-ins, the guard is DRAGOON_FIGHT's own */
 // the real hurtPet and the real hook, cut out of 20b, run on plain stand-ins; the guard is the real DRAGOON_FIGHT's
 const fs=require('fs'),s=fs.readFileSync(__dirname+'/../src/js/20b-game-dungeon.js','utf8');
 const a=s.indexOf('function hurtPet(d, src, o) {'),b=s.indexOf('function wipeParty(why)'),body=s.slice(a,b);
