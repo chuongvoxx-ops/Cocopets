@@ -162,6 +162,8 @@ var DRAGOON_MOVES = (() => {
     const lim = (D0, tier) => { const e = D0 - 0.34; return [D0, [[0, R], [0.16, SPRING], [0.34, but(LEAP, { wi: [1.2, 0.8] }), 1], [0.60, but(tier > 1 ? U.open : HANG, { wi: [1.25, 0.9] })], [mix(0.6, e, 0.55), but(tier > 2 ? U.sky : U.top, tier > 2 ? { fL: [0.06, -0.06, 0.10, 0.8, 0], fR: [-0.05, 0.06, 0.03, 1.1, 0], wi: [1.35, 1.1] } : {}), 2], [e - 0.06, U.load], [e + 0.04, but(PLUNGE, { flip: 1.8 }), 3], [D0 - 0.13, PLUNGE, 2], [D0 - 0.07, KNEEL, 1], [D0, KNEEL, 2]]]; };
     F.l1 = lim(1.8, 1); F.l2 = lim(2.4, 2); F.l3 = lim(3.0, 3); return F;
   })();
+  /* as she stands for her picture in the menus: the lance set down beside her, the free hand open, wings out */
+  X.pose = [1, [[0, mk({ root: [0, 0.015, -0.012], pr: [0.16, -0.05, 0.03], wr: [-0.03, -0.05, -0.02], cr: [-0.05, -0.06, -0.02], nr: [-0.02, 0.05, -0.05], g: [0.13, 0.385, -0.06], d: [0.02, 0.15, 0.985], pl: -1, h: 0.2, hk: 0, L: [0.19, -0.335, -0.15], Lp: [-0.4, -0.75, -0.5], fL: [0.075, -0.115, 0, 0, -0.34], fR: [-0.03, 0.120, 0, 0, 0.36], wi: [0.35, 0.18] })], [1, D]]]; X.pose[1].length = 1;
   const CH = {}; for (let i = 0; i < 6; i++) CH['c' + i] = [CD, C['c' + i]];
   const FILM = Object.assign({}, CH, S, U, X), names = Object.keys(FILM).filter(k => Array.isArray(FILM[k]) && typeof FILM[k][0] === 'number'), ALIAS = { n0: 'c0', n1: 'c1', n2: 'c2', n3: 'c5', mark: 'S01', slip: 'S07', dv: 'S10', cross: 'U09', shade: 'S07', fan: 'c2', sweep: 'c2', tide: 'S05', engine: 'S09', call: 'U07', call2: 'S06', call3: 'S06' };
   const nm = a => (names.includes(a) ? a : ALIAS[a] || 'c0'), film = a => (a ? FILM[nm(a)] : null), RT = {};
