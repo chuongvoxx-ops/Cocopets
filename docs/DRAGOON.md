@@ -40,3 +40,10 @@ Chain: six presses, 0.34 s each: two thrusts, a sweep, two thrusts, a great lung
 Mark: one at a time, 6 s, spent by S02 and U01 for +0.70 P.
 ### C gives
 `DRAGOON_ICE`: modelled ice painted beforehand into an atlas by the kit (crystal clusters, glacier shelves, slabs, splinters, spear of ice, wyvern of ice in the poses needed, snow banks) + shaders for frosted floor with cracks, snow mist, shard spray, frost wave. Commit a first version early so that B can use it.
+
+## Part C as it stands: the ice and the ten films
+- `31ym3` DRAGOON_ICE: atlas of cut ice, pen, light; its header is the handbook. `31ym3b` DRAGOON_WYVERN: the beast (a skinned model, painted into a picture of its own; larger than the screen only its window is painted). Made only when U05 or U09 is worn.
+- `31ym6` DRAGOON_PLACES: ten landscapes; only the worn ultimate's is worked out, behind the loading screen (`wants()`). `31ym6b` DRAGOON_FILM: how a film is staged. `31ym6c`: U01 U10 U09 U05. `31ym7`: U02 U03 U04 U06 U07 U08.
+- A film is six or seven SHOTS: `cam(f, t, G)` gives for each `hz` (where the horizon stands: below 0 from above, above 1 straight up), `k`, `cx` and `cover: 1` (a shot of its own: nothing of the field is seen). The rule: close (she fills a third to half of the height), wide or low, from above, straight up, the blow over the whole picture, close. The blows fall only in shots that show the field. After `end` she stands at her own size while the place goes.
+- Darks stay dark, one white heart a blow, its echo 0.14 s later as a second, smaller one; few crystals, three sizes; ice near the eye at the picture's foot (`fore`).
+- The job's entry must name the scenes (`scenes` in 31ym9), else the films never open. Tests: `node tests/dragoon-rules.js`, `tests/_dragoon-ults.sh` (studio), `tests/_dragoon-ults-game.js` (the real game: copies, pixels, programs, hits, strips).
