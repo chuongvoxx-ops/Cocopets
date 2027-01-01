@@ -5,7 +5,7 @@
 var BAS9_KIT12 = (() => {
   'use strict';
   const L = typeof LIB_BOSS !== 'undefined' ? LIB_BOSS : null; if (!L || !L.form || !L.A.LIGHTS) return null;
-  const { A, V, form: Fo, cl, lerp, sst, rnd, spline, add, sub, mul, nrm, cross, dot, l3, arc, TAU, PI, cv0, leafP, curl } = L, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, abs = Math.abs, pow = Math.pow, hyp = Math.hypot;
+  const { A, V, form: Fo, cl, lerp, sst, rnd, spline, add, sub, mul, nrm, cross, dot, l3, arc, TAU, PI, cv0, leafP, curl } = L, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, abs = Math.abs, pow = Math.pow, hyp = Math.hypot, floor = Math.floor;
   /* the light of the two rooms: the ossuary by night, one pale shaft high on the left and embers behind ; the reliquary under a veiled white noon */
   A.LIGHTS.bas9esh = { l: [-0.58, -0.14, 0.80], key: [1.86, 1.70, 1.46], sky: [0.120, 0.120, 0.190], gnd: [0.170, 0.085, 0.055], rim: [1.95, 0.62, 0.34], shade: [0.030, 0.014, 0.026], ink: [0.022, 0.010, 0.014] };
   A.LIGHTS.bas9the = { l: [-0.56, -0.16, 0.81], key: [1.56, 1.50, 1.34], sky: [0.190, 0.245, 0.285], gnd: [0.150, 0.155, 0.115], rim: [1.30, 1.20, 0.86], shade: [0.030, 0.048, 0.052], ink: [0.020, 0.030, 0.032] };
