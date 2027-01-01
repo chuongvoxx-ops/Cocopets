@@ -29,9 +29,9 @@ var BASIL9 = (() => {
   L('basgreateye', [-0.50, -0.30, 0.81], [1.58, 1.14, 0.76], [0.26, 0.15, 0.27], [0.36, 0.09, 0.08], [1.76, 0.58, 0.34], [0.100, 0.026, 0.044], [0.030, 0.010, 0.016]);
   /* ======================= the paints ======================= */
   const PAL = [
-    { stone: '#3A3840', dark: '#121116', pale: '#857B70', white: '#D9CDB8', metal: '#C2934C', metalD: '#4E3315', iron: '#26242B', a: '#FF7A3E', b: '#FFC874', glow: '#FFB45E', flame: '#FFD48A', cloth: '#5A1E1A', dust: '#5C5350', red: '#C2372A', wax: '#E8D5AE', ruby: '#C02A22', amber: '#E8922E', sapph: '#31476E', water: '#0A0C12' },
+    { stone: '#3A3840', dark: '#121116', pale: '#857B70', white: '#D9CDB8', metal: '#C2934C', metalD: '#4E3315', iron: '#26242B', a: '#FF7A3E', b: '#FFC874', glow: '#FFB45E', flame: '#FFD48A', cloth: '#5A1E1A', dust: '#5C5350', red: '#C2372A', wax: '#B8935F', ruby: '#C02A22', amber: '#E8922E', sapph: '#31476E', water: '#0A0C12' },
     { stone: '#98A097', dark: '#3F4C49', pale: '#D6D4C4', white: '#F3EFE2', metal: '#D9B45C', metalD: '#6C5524', iron: '#3A4543', a: '#58AC98', b: '#E0BE68', glow: '#FFEFC6', flame: '#FFE3A8', cloth: '#7FA79A', dust: '#B9BAAA', red: '#C4504A', wax: '#F2E9D2', ruby: '#B8404A', amber: '#DDAA50', sapph: '#5B8FA8', water: '#9CC9B6' },
-    { stone: '#4A2229', dark: '#0C080E', pale: '#9A6A54', white: '#F0DCB4', metal: '#E0A83E', metalD: '#5E3410', iron: '#1E181E', a: '#E0304A', b: '#F2A838', glow: '#FFC264', flame: '#FFD890', cloth: '#6E1226', dust: '#6A4A44', red: '#D02A3C', wax: '#EBD3A4', ruby: '#C41630', amber: '#F09A28', sapph: '#2B55C4', water: '#0B0810' } ];
+    { stone: '#4A2229', dark: '#0C080E', pale: '#9A6A54', white: '#F0DCB4', metal: '#E0A83E', metalD: '#5E3410', iron: '#1E181E', a: '#E0304A', b: '#F2A838', glow: '#FFC264', flame: '#FFD890', cloth: '#6E1226', dust: '#6A4A44', red: '#D02A3C', wax: '#BE9560', ruby: '#C41630', amber: '#F09A28', sapph: '#2B55C4', water: '#0B0810' } ];
   /* how much of the old film (05c) lies over the land */
   const FILM = { cloister: 0.38, courtyard: 0.45, sanctuary: 0.40, eshra: 0.35, thessarym: 0.40, gharaal: 0.35 };
 
