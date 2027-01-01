@@ -32,3 +32,10 @@ The decorative light must never be taken for a warning: desaturated, soft, no ed
 | G Boss 3 Gharaal | 427* | basboss3 7330-7369 |
 | H The three guards | 428* | basguard1..3 7370-7459, thirty each |
 All fork from `rift9`; the coordinator joins them. A commits the kit (materials, lights of the three lands `bas*`, hooks like MOON8.use) EARLY; the others merge `rift9-world` for it. Forbidden shapes: smooth round-ended pillars, pink fleshy tubes, rows of blank eyeballs (an eye here is carved, lidded, jewelled). Budgets, from the first version on: a boss at most 150k triangles in the fight, a guard 60k, at most 140 MB a stage at DPR 3, a stage's ground within 26 MB (ground and sky under 45), 2 GPU waits a frame aimed, 4 at worst (`tests/_v651-stack.js`), nothing baked in play. Off switch per part (`__BAS9*_OFF`), the old art behind it. Names in the shared script begin with BAS9 / CINERETH / SEPHIREL / VITRAEL.
+
+## The three guards (428*; materials 7370-7459)
+- `428` `BAS9_G`: what the three share: the tools of their bodies (`shards`: a sculpted form broken into flat leaded or mended cells; `cames`, `pane`, `censer`, `candle`, `spike`, `pinnacle`), their materials, the sheet of effects `basg`, `fx9` (409's effects with their own smoke and stone meal; with reduced motion nothing shakes and half flies), `draws` (418's, and `G.fade`: he pales into smoke).
+- Body and play of each: `428a` `428a2` Cinereth, `428b` `428b2` Sephirel, `428c` `428c2` Vitrael. `428z` `BAS_GUARDS` hangs them at their gates (stages 0, 4, 6), with their names, voices, bestiary words; health and blows are those of veilpet, witnesspet, basaltpet.
+- The old minis come back with `__BAS9_GUARDS_OFF = 1`, `__BAS9HD = 0` or `__HD = 0`. One line in 20zt5 (`BAS_GUARDS.takes`) keeps the old figure from being drawn under the new one.
+- Coloured light a guard throws has no red in it (`ROS`, `s.f1.x`): red on this floor is a warning.
+- Tests: `tests/_bashd-guards.js` (node: moves, ways out, hanging, numbers, voices, every frame), `tests/_bashd-guards-play.js 0|4|6` (the game, by `RIFT=basilica`; `LOW=1`, `STILL=1`), `tests/basg/*` (studio sheets).
