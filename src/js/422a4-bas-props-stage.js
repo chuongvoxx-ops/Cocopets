@@ -39,7 +39,7 @@ var BAS_PROPS_HD = (() => {
   const leaf = (c, x, y, z, a, ph) => { if (!(a > 0.01)) return; const s = leafS(), g = c.globalAlpha; c.globalAlpha = g * Math.min(1, a); c.drawImage(s, ((Math.floor(ph) % 8 + 8) % 8) * 32, 0, 32, 32, x - z, y - z, z * 2, z * 2); c.globalAlpha = g; };
 
   /* ======================= the props, standing ======================= */
-  const dOf = k => DEF[k] || (k[1] === '.' ? (k[0] === 's' ? SMALL : k[0] === 'e' ? EDGE : REM)[k.slice(2)] : {});
+  const dOf = k => DEF[k] || (k[1] === '.' ? ((k[0] === 's' ? SMALL : k[0] === 'e' ? EDGE : REM)[k.slice(2)] || {}) : {});
   const FA = new WeakMap(), LT = {}, PC = {}, lit0 = (kind, v) => { const k = kind + v + SEC; return LT[k] || (LT[k] = dOf(kind).lights ? dOf(kind).lights(v, SEC) : []); };
   /* where its living flames stand: [x, y (tiles on the screen), how high], the three tallest */ const wick = (d, k, v) => { const q = k + v + SEC; return PC[q] || (PC[q] = cands(d, v).slice().sort((a, b) => b[3] - a[3]).slice(0, 3).map(p => [p[0], p[1] * 0.7193 - (p[2] + p[3]) * 0.6947, Math.min(0.30, 0.13 + 2.2 * p[4])])); };
   const behind = (p, h, x, y) => { const dx = Math.abs(x - p.x), up = p.y - y; return up > 0.05 && dx < h[0] + 0.1 && up + 0.95 > h[1] && up < h[2] - 0.15; };
