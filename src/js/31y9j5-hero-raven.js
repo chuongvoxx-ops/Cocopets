@@ -5,7 +5,7 @@
    standing off the throat, feathered thighs, scaled legs. The head is a skull with flat crown, brow and socket; beak: a deep base, the culmen straight, its last third bent to a hook.
      items(P, f, o)   what AF_ART.live draws    bones(P) -> palette    MESH    LIGHT    room(P, pitch, pad)
      P: { yaw, pitch, roll, lift [l, r] the arm in its plane, sweep [l, r] the beat (+ down, toward its breast), twist [l, r], fold [l, r], fan, lag, chest, neck [yaw, pitch, roll], head [..], jaw, tail, tailR, tailFan, legs, ruff, big }
-     f: x gathered 0..1, y light behind it, z cyan from under, w a shape of night only | x the bend of the long feathers, y its eye open, z light in the quills, w - ---------- */
+     f: x gathered 0..1, y light behind it, z cyan from under, w a shape of night only | x the bend of the long feathers, y its eye open, z light in the quills, w how much more light ---------- */
 var RAVEN_HD = (() => {
   if (typeof AF_ART === 'undefined' || !AF_ART) return null;
   const A0 = AF_ART, V = A0.V3, { sin, cos, min, max, abs, pow, hypot, sqrt, floor, atan2, PI } = Math, TAU = PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, once = f => { let m = null; return () => m || (m = f()); };
@@ -15,8 +15,8 @@ var RAVEN_HD = (() => {
   /* ================= the surface ================= */
   const GATHER = `if(f0.x<.999){ float s=x.z,t=clamp(f0.x*1.9-s*.9,0.,1.),e=1.-t*t*(3.-2.*t); float a=e*(3.2+2.2*fract(s*7.3)),c=cos(a),n=sin(a); P.xz=mat2(c,n,-n,c)*P.xz; P*=1.+e*(.25+.55*fract(s*3.7)); P.z-=e*e*(1.6+2.2*fract(s*5.1)); P.y+=e*(fract(s*11.3)-.3)*3.; }`, GONE = `if(s.f0.x<.999){float t=sat(s.f0.x*1.9-s.x.z*.9);if(t<.04){s.al=0.;return;}}`;
   /* what its gloss sees: a silver sky above, the storm's light behind it, the dark of the ground, one moon */
-  const ENV = `vec3 LK=normalize(vec3(-.46,.50,.73)),R_=reflect(-s.v,s.n);float nv=sat(dot(s.n,s.v)),up=sm(-.45,.95,R_.z);vec3 E=mix(vec3(.006,.008,.016),vec3(.30,.37,.47),up*up*up)+vec3(.13,.25,.34)*pow(sat(-R_.y*.9+.1),2.)*(.35+s.f0.y)+vec3(.01,.16,.22)*s.f0.z*sat(.2-R_.z);`;
-  const NIGHT = `{float dk=1.-s.f0.w*.95;s.a*=dk;s.em*=dk;s.ri*=dk;s.ro=mix(s.ro,1.,s.f0.w);}`;
+  const ENV = `vec3 LK=normalize(vec3(-.46,.50,.73)),R_=reflect(-s.v,s.n);float nv=sat(dot(s.n,s.v)),up=sm(-.45,.95,R_.z);vec3 E=mix(vec3(.006,.008,.016),vec3(.30,.37,.47),up*up*up)+vec3(.13,.25,.34)*pow(sat(-R_.y*.9+.1),2.)*(.35+s.f0.y)+vec3(.20,.33,.44)*s.f0.z*sat(.25-R_.z);`;
+  const NIGHT = `{float dk=1.-s.f0.w*.95;s.em*=1.+s.f1.w;s.a*=dk;s.em*=dk;s.ri*=dk;s.ro=mix(s.ro,1.,s.f0.w);}`;
   /* uv: x across (-1 .. 1, + its leading vane), y along. c: r how stiff (0 down of the breast .. 1 a pinion), g its length / 2.6, b its half width / .25; edge, along, its number, how deep it lies */
   const FEATHER = GONE + `vec3 c0=pow(s.c.rgb,vec3(.4545));float v=s.q.x,y=s.q.y,av=abs(v),sd=sign(v),big=c0.r,L_=c0.g*2.6,W_=c0.b*.25,id=s.x.z*91.;float K_=mix(150.,92.,big),ba=(y*L_-av*W_*1.05)*K_,st=floor(ba),cl_=floor(ba/13.),cf=fract(ba/13.);
     /* worn: the vane opens where its barbs have let go; its rim is frayed, downy on the soft ones */
@@ -26,9 +26,9 @@ var RAVEN_HD = (() => {
     ${ENV}vec3 H=normalize(LK+s.v);float tb=dot(bd,H),an=sqrt(max(0.,1.-tb*tb)),nl=sat(dot(s.n,LK)*.8+.2);float sh=uPx.z>.5?shT(0,s.w+s.n*.03,.004,.011):1.,lay=s.x.w*mix(.10,1.,sm(.0,mix(.62,.46,big),y))*mix(.42,1.,sh),per=.82+.36*h11(id*3.1);
     s.a=mix(vec3(.0026,.0029,.0060),vec3(.0066,.0072,.0135),q1);s.ro=1.;s.oc=lay;s.ri=.15;
     /* gloss: by the angle violet, blue, sea green; along the barbs, not across them */
-    float hu=sat(nv*1.15-.10+(q1-.5)*.16);vec3 ir=mix(mix(vec3(.34,.17,.62),vec3(.13,.20,.74),sm(.08,.50,hu)),vec3(.07,.30,.52),sm(.80,1.06,hu));float F=.030+.36*pow(1.-nv,3.2);
+    float hu=sat(nv*1.15-.10+(q1-.5)*.16);vec3 ir=mix(mix(vec3(.34,.17,.62),vec3(.13,.20,.74),sm(.08,.50,hu)),vec3(.07,.30,.52),sm(.80,1.06,hu));float F=(.030+.36*pow(1.-nv,3.2))*(1.+1.7*s.f0.z);
     s.em=E*F*mix(vec3(.90,.95,1.08),ir*2.0,.34)*per*lay;s.em+=ir*(pow(an,30.)*.070+pow(an,150.)*.20)*nl*nl*per*lay*sh*(.55+.45*fract(ba)*fk+.22*(1.-fk));s.em+=(vec3(.80,.90,1.05)*pow(sat(dot(s.n,H)),60.)*.24+vec3(.42,.55,.98)*pow(sat(dot(s.n,H)),9.)*.060)*lay*per*sh;
-    s.em+=vec3(.20,.24,.34)*rx*big*(.10+.9*nl)*lay;/* thin vanes: the storm shines through them */ float th=sm(.46,.92,y)*(.35+.65*av)*(1.-rx)*big;s.em+=vec3(.030,.066,.095)*th*(.35+s.f0.y)*lay;
+    s.em+=vec3(.0125,.0190,.0330)*s.f0.z*(.35+.9*sat(.55-s.n.z))*(.55+.45*fract(ba)*fk)*lay;s.em+=vec3(.20,.24,.34)*rx*big*(.10+.9*nl)*lay;/* thin vanes: the storm shines through them */ float th=sm(.46,.92,y)*(.35+.65*av)*(1.-rx)*big;s.em+=vec3(.030,.066,.095)*th*(.35+s.f0.y)*lay;
     /* the moon on its rim */ s.em+=vec3(.55,.68,.84)*sm(.80,.98,av)*step(0.,v)*(.02+.17*nl)*lay;s.em+=vec3(.10,.85,1.15)*s.f1.z*(rx*.8+sm(.86,1.,av)*.35)*(1.-y*.5)*lay;` + NIGHT;
   mat(6880, { n: 'contour feathers and coverts of a raven', v: GATHER, g: FEATHER });
   mat(6887, { n: 'flight feathers: as 6880, they bend under load', v: GATHER + `float b2=x.y*x.y;P.y-=b2*f1.x*(1.1+.5*b2);`, g: FEATHER });
