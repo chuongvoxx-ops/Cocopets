@@ -42,7 +42,7 @@ vec3 tx(float l,vec2 u){return lin(texture(uTx,vec3(u,l)).rgb);} vec4 nz(vec2 u)
 vec3 studio(vec3 r){ float up=r.z; vec3 c=mix(vec3(.030,.055,.130),vec3(.018,.026,.060),sm(-.70,.02,up)); c=mix(c,vec3(.34,.44,.62),sm(.02,.62,up)); c+=vec3(2.35,2.55,2.85)*sm(.78,.95,dot(r,normalize(vec3(-.55,.42,.72)))); c+=vec3(1.15,1.35,1.70)*sm(.90,.97,dot(r,normalize(vec3(.78,.52,.34)))); c+=vec3(.16,.50,.85)*sm(.72,.96,dot(r,normalize(vec3(.10,.90,-.42)))); c+=vec3(.55,.80,1.15)*sm(.90,.985,dot(r,normalize(vec3(-.92,-.10,.36)))); c*=1.-.62*sm(.13,.02,abs(up-.10)); return c; }
 /* the end of every surface of hers: the soft dark where things touch, her edge of light, and the lancer who is only ice */
 void her(inout S s){ float o=s.x.w; s.a*=mix(vec3(.30,.34,.46),vec3(1.),sm(.0,.62,o)); vec3 n=normalize(s.n); float nv=max(0.,dot(n,uV)); s.em+=vec3(.30,.72,1.25)*sm(.50,.95,1.-nv)*s.f1.x*.75;
-  if(s.f1.y>0.){ float k=s.f1.y; vec3 f=flat_(s); float fv=sat(dot(f,uV)),e=pow(1.-nv,2.2); vec4 a=nz(s.p.xz*1.3+s.p.y*.7); float cr=sm(.06,.0,abs(a.g-.06))*.5; vec3 i=mix(vec3(.012,.070,.24),vec3(.10,.40,.86),fv*fv)+vec3(.55,.95,1.25)*(e*1.15+cr*.5)+studio(reflect(-uV,f))*.30; s.em=mix(s.em,i,k); s.a*=1.-k; s.me*=1.-k; s.sh*=1.-k; s.ri*=1.-k; s.al*=mix(1.,(.42+.58*sat(e*1.4+fv*.2))*sm(-.05,.30,s.p.z+(a.r-.5)*.2),k); } }
+  if(s.f1.y>0.){ float k=s.f1.y; vec3 f=flat_(s); float fv=sat(dot(f,uV)),e=pow(1.-nv,2.2); vec4 a=nz(s.p.xz*1.3+s.p.y*.7); float cr=sm(.06,.0,abs(a.g-.06))*.5; vec3 i=mix(vec3(.012,.070,.24),vec3(.10,.40,.86),fv*fv)+vec3(.55,.95,1.25)*(e*1.15+cr*.5)+studio(reflect(-uV,f))*.30; s.em=mix(s.em,i,k); s.a*=1.-k; s.me*=1.-k; s.sh*=1.-k; s.ri*=1.-k; s.al*=mix(1.,(.42+.58*sat(e*1.4+fv*.2))*max(step(1.5,s.f0.x),sm(-.05,.30,s.p.z+(a.r-.5)*.2)),k); } }
 `;
   /* what is polished: F its colour, k how much of the lamps it shows */
   const M = {
@@ -79,7 +79,7 @@ void her(inout S s){ float o=s.x.w; s.a*=mix(vec3(.30,.34,.46),vec3(1.),sm(.0,.6
   const made = () => !!G;
 
   /* ================= the pose ================= */
-  const NB = AF_ART.MAX_BONES * 8, memory = () => ({ body: new Float32Array(NB), lance: new Float32Array(NB), sigil: new Float32Array(NB), Q: new Float32Array(44 * 4), T: new Float32Array(44 * 3), f: [0, 0, 0, 0, 0, 0, 0, 0], lf: [0, 0, 0, 0, 0, 0, 0, 0], lag: [0, 0], lv: [0, 0], fl: 0, fv: 0, air: 0, wings: 1, sig: 0, at: {}, noLance: false, on: false });
+  const NB = AF_ART.MAX_BONES * 8, memory = () => ({ body: new Float32Array(NB), lance: new Float32Array(NB), sigil: new Float32Array(NB), Q: new Float32Array(44 * 4), T: new Float32Array(44 * 3), f: [0, 0, 0, 0, 0, 0, 0, 0], lf: [2, 0, 0, 0, 0, 0, 0, 0] /* (2: it is the lance: a ghost's feet fade out, it does not) */, lag: [0, 0], lv: [0, 0], fl: 0, fv: 0, air: 0, wings: 1, sig: 0, at: {}, noLance: false, on: false });
   const Qp = [0, 0, 0, 1], MID = 0.72;
   function pose(A, P, dt) { const n = SK.n, first = !A.on; A.on = true; const par = SK.par, rel = SK.rel, Q = A.Q, T = A.T, q = P.q, t = P.tr; let root = qa(0, 0, 1, P.yaw), off = [0, 0, P.z || 0]; if (P.flip || P.tilt) { let F = root; if (P.flip) F = qx(F, qa(0, 1, 0, P.flip)); if (P.tilt) F = qx(F, qa(1, 0, 0, P.tilt)); const v = qv(F, [0, 0, MID]); off = [off[0] - v[0], off[1] - v[1], off[2] + MID - v[2]]; root = F; }
     const h = min(dt, 0.033), mv = P.move || [0, 0];
