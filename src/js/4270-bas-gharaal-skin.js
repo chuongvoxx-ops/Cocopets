@@ -42,7 +42,7 @@ vec3 ember_(float k){k=max(k,0.);return k<.35?mix(vec3(.020,.002,.003),vec3(.42,
 vec3 row_(vec2 q,float fr){float r=clamp(floor(fr*5.-.5),0.,3.);return T_(@carve,vec2(q.x,(r+clamp(q.y,.012,.988))*.25));}
 vec3 gold_(float f){return mix(vec3(.46,.21,.045),vec3(1.12,.74,.27),f);}
 /* the light of the open eye (its place in the trunk's frame), on what is near */
-vec3 eyel_(vec3 p,float k,float w){if(w<0.)return vec3(1.,.24,.070)*k*.62;vec3 d=p-vec3(3.4,0.,1.75);return vec3(1.,.19,.060)*k*(.75/(.55+dot(d,d)));}
+vec3 eyel_(vec3 p,float k,float w){if(w<0.)return vec3(1.,.24,.070)*k*.40;vec3 d=p-vec3(3.4,0.,1.75);return vec3(1.,.19,.060)*k*(.75/(.55+dot(d,d)));}
 /* stone. along byte: how deep in a crack; free byte: a frieze on it */
 void stone_(inout S s,vec3 dark,vec3 pale,float wet,float fric){if(fric<.5)s.n=normalize(mix(s.n,flat_(s),.35));vec3 p=s.p+s.f0.w*1.7,w=w3_(s.p);vec3 a=t3_(@rock,p*.42,w),b=t3_(@rock,p*1.35+.3,w),d=t3_(@rock,p*4.1+.6,w);float f=f3_(p*1.1,w),f2=f3_(p*4.3+4.,w),hu=step(.95,s.x.z),cr=s.x.y*hu,e=s.x.x,k=fine(s,22.);
   vec3 c=mix(dark,pale,sat(.18+f*.50+(a.b-.5)*.55+(b.r-.5)*.5));c*=s.c.rgb;c*=mix(1.,.50+.95*a.r,.8);c*=mix(1.,.55+.85*b.r,.85);c*=mix(1.,.70+.55*d.r,k*.8);
@@ -52,7 +52,7 @@ void stone_(inout S s,vec3 dark,vec3 pale,float wet,float fric){if(fric<.5)s.n=n
   if(s.x.z>.1&&hu<.5){vec3 r=row_(s.q,s.x.z);float wo=sm(.2,.7,r.b),hi=r.r*(1.-wo*.8);h+=hi*.030*fine(s,7.);c*=mix(.42,1.25,sm(.05,.75,hi));s.oc*=mix(.55,1.,sm(.0,.4,hi));float go=sm(.35,.7,r.g)*(1.-wo)*(1.-.8*sm(.55,.72,f2));c=mix(c,gold_(b.r),go);s.me=go*.9;s.ro=.3;}
   /* a limb laid bare: seams open all over it */ if(hu<.5&&s.f0.x>.9){float sx=abs(f3_(p*1.5+5.,w)-.5),o=sm(.9,1.7,s.f0.x);cr=max(sm(.050,.004,sx)*o,0.);}
   /* the crack: black, then his blood */ float q=sm(.05,.40,cr);c=mix(c,vec3(.010,.005,.006),q*.95);float g=s.f0.x*(1.-s.f0.z);float heat=sm(.16,.80,cr)*(.20+1.05*g)*(.72+.56*f3_(p*2.3+vec3(0.,0.,-s.t*.35),w));s.em+=ember_(heat)*sm(.12,.45,cr)*(.55+1.1*g);s.em+=vec3(.95,.13,.045)*sm(.0,.25,cr)*sm(.42,.12,cr)*(.01+.16*g);
-  s.oc*=mix(1.,.66+.34*sat(b.r*1.7),.9)*mix(1.,.5,q);s.a=c;if(s.me<.01)s.ro=mix(.90,.40,wet*sm(.30,.70,f+.3*(a.r-.5)));s.n=bmp(s,h*(1.-q));s.ri=.75;s.em+=c*s.f0.y*1.5+vec3(.10,.07,.06)*s.f0.y;s.a=mix(s.a,vec3(dot(s.a,vec3(.33)))*.9,s.f0.z*.55);s.em+=c*eyel_(s.p,s.f1.z,s.f0.w);}
+  s.oc*=mix(1.,.66+.34*sat(b.r*1.7),.9)*mix(1.,.5,q);c*=mix(.46,1.,sm(.0,2.3,s.w.z));/* (he darkens toward the ground he weighs on) */s.a=c;if(s.me<.01)s.ro=mix(.90,.40,wet*sm(.30,.70,f+.3*(a.r-.5)));s.n=bmp(s,h*(1.-q));s.ri=.75;s.em+=c*s.f0.y*1.5+vec3(.10,.07,.06)*s.f0.y;s.a=mix(s.a,vec3(dot(s.a,vec3(.33)))*.9,s.f0.z*.55);s.em+=c*eyel_(s.p,s.f1.z,s.f0.w);}
 `;
   const cut = o => { for (const k in o) o[k][1] = 'if(s.w.z<-.03)discard;' + o[k][1]; return o; };
   const M = L.skins('basboss3', 7330, [], { size: 384, layers: [['rock', ROCK], ['carve', CARVE], ['cartoon', CARTOON]], lib: LIB.replace(/@(\w+)/g, (q, k) => ({ rock: 1, carve: 2, cartoon: 3 })[k]), more: cut({
