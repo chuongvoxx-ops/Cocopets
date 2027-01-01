@@ -4,4 +4,4 @@ R=$(cd "$(dirname "$0")/.." && pwd); J=$R/src/js; L=""; for f in 31y0-hero-model
 [ -n "$BOY" ] && L="$J/31y0d-hero-boy.js $L $R/assets/hero/b1.js $R/assets/hero/b3.js $R/assets/hero/b5.js"
 # JOBS=1: the Dancer and the Sage too (job in the row)
 D=""; [ -n "$JOBS" ] && D="$J/31a-hd-stage.js $J/31yj1-hero-jobs.js $J/31yj2-party-fx.js $J/31yj3-hero-job-fight.js $J/31yj5-hero-change.js $R/assets/hero/dancer-clips.js $R/assets/hero/dancer-g5.js $R/assets/hero/sage-g5.js $(ls $J/31yk*.js $J/31yl*.js | tr '\n' ' ')"
-N=$(ls $J/31y9*-hero-*.js 2>/dev/null); SHOTS="$2" exec /home/claude/work/slot-art.sh node $R/tools/forest/art-studio.js "$1" $R/tests/_herofx-stage.js $J/02c-ability.js $R/tests/_change-pre.js $J/32a-earth-hd.js $L $N $J/31y4-hero-fight.js $D
+N=$(ls $J/31y9*-hero-*.js 2>/dev/null); SHOTS="$2" exec /home/claude/work/slot-art.sh node $R/tools/forest/art-studio.js "$1" ${SHEETJS:-$R/tests/_herofx-stage.js} $J/02c-ability.js $R/tests/_change-pre.js $J/32a-earth-hd.js $L $N $J/31y4-hero-fight.js $D
