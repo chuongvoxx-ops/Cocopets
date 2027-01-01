@@ -138,7 +138,7 @@ const MICH_MOVES = (() => {
     if (a) { a.miSz = a.miSz > 0 ? a.miSz + (size - a.miSz) * 0.08 : size; size = a.miSz; }   // (the awakened size grows in, never pops)
     if (!a) { S.alpha = o.alpha == null ? 1 : o.alpha; S.face = o.flip ? -1 : 1; } else S.alpha = (o.alpha == null ? 1 : o.alpha);
     if (o.tile) S.tile = o.tile;
-    const G = GLM(); if (G && glUsable()) { try { if (G.draw(c, x, y, size, S)) return true; } catch (e) { warnOnce('MICH_GL.draw', e); } }
+    const G = GLM(); if (G && glUsable()) { try { if (G.hd && !a) { if (G.drawAnima(c, k, x, y, size, t, o)) return true; } /* v721 HD: a menu's picture has a pose of its own; until he is made, the light stand-in below */ else if (G.draw(c, x, y, size, S)) return true; } catch (e) { warnOnce('MICH_GL.draw', e); } }
     if (typeof Anima3D !== 'undefined' && Anima3D.has('leo')) { DRAWO.inst = a; DRAWO.miS = S; DRAWO.alpha = S.alpha; DRAWO.fk = S.face; DRAWO.flip = S.face < 0; DRAWO.yaw = (S.face < 0 ? -1 : 1) * (PI / 2 - 0.62 * max(-1, min(1, S.yaw || 0)));
       DRAWO.tile = S.tile; DRAWO.blink = o.blink || 0; Anima3D.draw(c, 'leo', k, x, y, size, t, DRAWO); DRAWO.inst = null; DRAWO.miS = null; return true; }
     return false; }
@@ -545,7 +545,7 @@ const MICH_MOVES = (() => {
       let ok = false; if (UL) { try { ok = !!UL.start(a); } catch (e) { ok = false; wn('ult start', e); } }
       if (!ok) { const P0 = pwr(a); for (const m of liv()) if (hypot(m.x - a.x, m.y - a.y) < 9 + m.r) thunder(a, m, P0 * 8, { big: true, noCrit: true }); FX.pillar(a.x, a.y, 0.8, { life: 0.8 }); ab.dissolve = 1; a.hold = false; a.st = 'leave'; a.lv = 0; } }
     /* ---- the loop (every frame, from 20g's update) ---- */
-    function update(dt, dtReal) {
+    function update(dt, dtReal) { if (STG && STG.tail) H2.stage.step(STG.t + dtReal, dtReal); /* v721 HD */
       const L = list();
       for (const a of L) { const ab = stOf(a); a.feet = true;
         if (a.st === 'enter' && a.en >= 0) { if (ab.en < 0) { ab.en = 0; entranceStart(a); } ab.en += dtReal; a.dropZ = 0; a.scale = 1; a.alpha = 1; entranceBeats(a); }
@@ -565,7 +565,7 @@ const MICH_MOVES = (() => {
     }
     function cleanup() { for (const s of STORMS.slice()) stormFin(s, true); STORMS.length = 0; for (const b of DB) { b.on = 0; b.a = null; b.A = null; } FX.clear(); freeGL(); }
     function freeGL() { const G = GLM(); if (G && G.release) try { G.release(); } catch (e) {} }
-    function stop() { for (const a of S.list) if (a.id === 'leo') { interrupt(a); a.hold = false; a.judg = false; a.jA = 1; } if (UL) try { UL.stop(); } catch (e) {} cleanup(); released = true; }
+    function stop() { for (const a of S.list) if (a.id === 'leo') { interrupt(a); a.hold = false; a.judg = false; a.jA = 1; } if (UL) try { UL.stop(); } catch (e) {} stageOff(); cleanup(); released = true; try { if (typeof MICHAEL_HD !== 'undefined' && MICHAEL_HD) MICHAEL_HD.release(WHO); } catch (e) {} /* v721 HD */ }
     /* the allied empowerment (20g's outK: every allied blow, the pet's included; Michael's own blows are not counted twice) */
     const outK = () => (BUFF.t > g.t && !OWN ? 1 + BUFF.k : 1);
 
@@ -574,7 +574,7 @@ const MICH_MOVES = (() => {
        electricity through it all, the roar and the serpent's cry, a circular shockwave; combat-ready, and the 30 s begin ================= */
     function descent(a) { const ab = stOf(a); ab.en = 0; ab.ready = false; ab.beats = {}; a.feet = true; a.dropZ = 0; a.scale = 1; a.life = CFG.life; ab.assemble = 0; ab.ex0 = a.x; ab.ey0 = a.y; ab.vx = ab.vy = 0; ab.body.x = a.x; ab.body.y = a.y;
       entranceStart(a); X.light && X.light(a.x, a.y, 4, 1); SND.storm();
-      setTimeout(() => { try { const G = GLM(); if (G && G.warm && glUsable()) G.warm(); } catch (e) {} }, 300); }   // (v614: each summon re-warms the model: the last dismissal released its GPU buffers)
+      setTimeout(() => { try { const G = GLM(); if (G && G.warm && glUsable()) G.warm(WHO); } catch (e) {} }, 300); }   // (v614: each summon re-warms the model: the last dismissal released its GPU buffers)
     function entranceStart(a) { const ab = a.mi; if (ab.seal) return; ab.seal = 1; ab.enT0 = g.t; }
     function entranceBeats(a) { const ab = a.mi, e = ab.en, B = ab.beats, once = (n, at, f) => { if (!B[n] && e >= at) { B[n] = 1; f(); } }, T2 = ab.T;
       ab.assemble = cl((e - 1.3) / 2.6);
@@ -601,7 +601,21 @@ const MICH_MOVES = (() => {
     const Tq = () => T();
     const enDim = () => { let dim = 0; for (const a of list()) if (a.mi && a.mi.en >= 0 && a.mi.en < CFG.enter + 1) dim = max(dim, 0.4 * sstep(0, 1.0, a.mi.en) * (1 - sstep(CFG.enter - 0.5, CFG.enter + 0.4, max(0, a.mi.en)))); return dim; };
     /* the floor layer: the Leo constellation (entrance), the storm fields, the empowerment under the pet, the authority ring, the last five seconds */
-    function drawGround(c) {
+    /* ---------- v721 HD: with the new body the same records are drawn by MICH_HDFX (31m4), and Heavenly Judgment by its stage (31m6): what is SEEN. They get the moment and the place and never give a
+       rule anything; without them the pictures below stand ---------- */
+    const WHO = H.who || 'party', HFX = () => { try { return typeof MICH_HDFX !== 'undefined' && MICH_HDFX && MICH_HDFX.on() ? MICH_HDFX : null; } catch (e) { return null; } }, NONE = [], AHD = { x: 0, y: 0, z: 0 };
+    const EH = { list: NONE, storms: NONE, pools: null, buff: BUFF, me, CFG, T: 40, t: 0, sx, sy, sizeT: a => sizeT(a), rm: false, anchor: (a, n) => (anW(a, n, AHD) ? AHD : null) };
+    function hdDraw(c, air) { const F = HFX(); if (!F) return false; const L = list(); if (!L.length && !FX.count() && !STORMS.length && !buffOn() && !STG) return true; if (STG) return true; EH.list = L; EH.storms = STORMS; EH.pools = FX.pools(); EH.T = T(); EH.t = g.t; EH.rm = rmo(); try { F[air ? 'air' : 'ground'](c, EH); } catch (e) { wn('HD effects', e); } return true; }
+    let STG = null; const HJ = () => { try { return HFX() && typeof MICH_JUDGE !== 'undefined' && MICH_JUDGE && MICH_JUDGE.can() ? MICH_JUDGE : null; } catch (e) { return null; } }, staged = a => !!(STG && STG.a === a && MICH_JUDGE.shown(STG.X));
+    function stageOff() { if (STG) { try { MICH_JUDGE.free(STG.X); } catch (e) {} STG = null; } }
+    const stageBad = (n, e) => { wn('Heavenly Judgment ' + n, e); stageOff(); };
+    H2.stage = { on(J) { stageOff(); const G = HJ(); if (!G) return false; try { STG = { a: J.a, t: 0, X: G.begin({ x: J.cx, y: J.cy, a: J.a, boss: J.boss, seed: J.seed, dir: J.dir || 1, calm: rmo(), sfx, snd: SND, shake: shk, light: (x, y, r, k) => { if (X.light) X.light(x, y, r, k); }, near: () => liv().filter(m => hypot(m.x - J.cx, m.y - J.cy) < 10 + m.r) }) }; return true; } catch (e) { stageBad('begin', e); return false; } },
+      step(t, dt, J) { if (!STG) return; if (!HJ()) { stageOff(); return; } STG.t = t; try { MICH_JUDGE.step(STG.X, t, dt, J); } catch (e) { stageBad('step', e); return; } if (t >= STG.X.end) stageOff(); }, hit(n, x, y) { if (STG) try { MICH_JUDGE.hit(STG.X, n, x, y); } catch (e) {} }, off: done => { if (done && STG) STG.tail = true; else stageOff(); }, get live() { return !!STG; } };
+    function stageDraw(c, air) { if (STG) try { MICH_JUDGE[air ? 'air' : 'ground']({ c, sx, sy, T: T(), W: X.W ? X.W() : 390, H: X.H ? X.H() : 844, me }, STG.X); } catch (e) { stageBad('draw', e); } return !!STG; }
+    /* what of it lies on the floor now, for 20g layers(): add(x, y, how far to each side, how far up the screen), in tiles */
+    function floor2(add) { if (!HFX() || STG) return; const D = FX.pools(); for (let i = 0; i < D.FC; i++) { const j = i * D.FF, F = D.FD; if (F[j + 2] < F[j + 3] * 0.9) add(F[j], F[j + 1], F[j + 4], F[j + 4] * 0.62 + 0.4); } for (let i = 0; i < D.PC; i++) { const j = i * D.PF; add(D.PD[j], D.PD[j + 1], 1.8, 6); } for (let i = 0; i < D.LC; i++) { const j = i * D.LF; add(D.LD[j], D.LD[j + 1], D.LD[j + 6] * 1.2, D.LD[j + 6] + 0.8); } for (const s of STORMS) add(s.x, s.y, s.R * 1.2, 5.6); }
+    let laid = false; function drawUnder(c) { if (!HFX()) return; drawGround(c); laid = true; }
+    function drawGround(c) { if (laid) { laid = false; return; } if (hdDraw(c, false)) { stageDraw(c, false); return; }   /* v721 HD */
       const L = list(); if (!L.length && !FX.count() && !STORMS.length && !ulOn() && !buffOn()) return;
       if (!gpu()) { FX.draw2D(c, 0); ground2D(c, L); if (UL) try { UL.drawGround(c, null); } catch (e) { wn('ult ground 2D', e); } return; }
       const Tz = Tq(), Q = fgOpen(c), P = FX.P;
@@ -631,7 +645,7 @@ const MICH_MOVES = (() => {
       if (buffOn()) { c.globalAlpha = 0.5; c.strokeStyle = COL.gold; c.lineWidth = 2; c.beginPath(); c.ellipse(sx(me.x), sy(me.y), Tz * 0.85, Tz * 0.85 * FSY, 0, 0, TAU); c.stroke(); }
       c.restore(); }
     /* the air layer: the powers' streams, the storms' crowns, clouds and pillars, the pools; the ultimate's own */
-    function drawFx(c) {
+    function drawFx(c) { if (HFX()) { hdDraw(c, true); stageDraw(c, true); return; }   /* v721 HD */
       const L = list(); if (UL && UL.tint) try { UL.tint(c); } catch (e) { wn('ult tint', e); }
       if (!gpu()) { FX.draw2D(c, 1); air2D(c); if (UL) try { UL.drawFx(c, null); } catch (e) { wn('ult drawFx 2D', e); } return; }
       if (!L.length && !FX.count() && !STORMS.length && !ulOn() && !buffOn()) return;
@@ -678,12 +692,12 @@ const MICH_MOVES = (() => {
       for (const s of STORMS) { const X0 = sx(s.x), Y0 = sy(s.y) - 3.6 * Tz, R = s.R * Tz * 0.7; c.globalAlpha = 0.7; c.strokeStyle = COL.gold; c.lineWidth = max(1.5, Tz * 0.1); c.beginPath(); c.ellipse(X0, Y0, R, R * 0.3, 0, 0, TAU); c.stroke(); c.globalAlpha = 0.35; blitSized(c, glowSprite(COL.gold), X0 - R * 0.5, Y0 - R * 0.5, R, R); }
       c.restore(); }
     /* over the body: the newest crown node's flare, the reactor's pulse (light only, small: the model reads on its own) */
-    function drawBodyFx(c, a) { const ab = a.mi; if (!ab || !gpu() || !(ab.daT > 0.05)) return; const Q = fgOpen(c), Tz = Tq(); anW(a, 'crown', AW); const [x, y] = FX.W2S(AW.x, AW.y, AW.z), al = a.alpha == null ? 1 : a.alpha;
+    function drawBodyFx(c, a) { if (HFX()) return; /* v721 HD */ const ab = a.mi; if (!ab || !gpu() || !(ab.daT > 0.05)) return; const Q = fgOpen(c), Tz = Tq(); anW(a, 'crown', AW); const [x, y] = FX.W2S(AW.x, AW.y, AW.z), al = a.alpha == null ? 1 : a.alpha;
       Q.glow(x, y, Tz * 0.8, COL.pale, 0.7 * ab.daT * al); Q.ring(x, y, Tz * (0.4 + 0.9 * (1 - ab.daT)), COL.gold, ab.daT * al, Tz * 0.05, 0.4); fgClose(c); }
     /* screen space: the entrance's gathering storm; the ultimate's own */
     function drawCine(c, W, Hh) {
-      const dim = enDim(); if (dim > 0.005) { c.save(); const gr = c.createLinearGradient(0, 0, 0, Hh * 0.5); gr.addColorStop(0, `rgba(14,10,4,${dim * (gpu() ? 0.6 : 1.4)})`); gr.addColorStop(1, 'rgba(14,10,4,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, Hh * 0.5); c.restore(); }
-      if (UL) try { UL.drawCine(c, W, Hh); } catch (e) { wn('ult drawCine', e); }
+      const dim = HFX() ? 0 : enDim(); if (dim > 0.005) { c.save(); const gr = c.createLinearGradient(0, 0, 0, Hh * 0.5); gr.addColorStop(0, `rgba(14,10,4,${dim * (gpu() ? 0.6 : 1.4)})`); gr.addColorStop(1, 'rgba(14,10,4,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, Hh * 0.5); c.restore(); }
+      if (UL && !STG) try { UL.drawCine(c, W, Hh); } catch (e) { wn('ult drawCine', e); }
     }
     /* the summon button: the time left (a golden arc) and the six crown nodes of Divine Authority (blazing in Coronation) */
     function drawBtn(c, b) {
@@ -701,8 +715,8 @@ const MICH_MOVES = (() => {
       CAMP.k = camK; return CAMP; }
     // (a power on demand, aimed as the mind would aim it: for showcases and tests)
     function cast(a, kind, tg) { const ab = stOf(a); ab.ready = true; ab.assemble = 1; if (ab.act) interrupt(a); if (!H.near(a.x, a.y, 11).length && !tg) return false; start(a, kind, tg); return true; }
-    return { tick, fin, cast, choose, update, stop, outK, empower: (k, dur) => setBuff(null, k, dur), descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, gain, consume, thunder, CFG, FX, SND, BUFF, buffOn, inField,
-      camFocus: () => { try { if (UL && UL.active()) return UL.cam ? UL.cam() : null; return camPow(); } catch (e) { return null; } },
+    return { floor: floor2, drawUnder, staged: a => staged(a), covers: () => { if (!STG) return 0; try { return MICH_JUDGE.covers(STG.X); } catch (e) { return 0; } }, skyLit: () => { if (!STG) return 0; try { return MICH_JUDGE.lit(STG.X); } catch (e) { return 0; } }, hd: () => !!HFX(), /* v721 HD */ tick, fin, cast, choose, update, stop, outK, empower: (k, dur) => setBuff(null, k, dur), descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, gain, consume, thunder, CFG, FX, SND, BUFF, buffOn, inField,
+      camFocus: () => { try { if (STG) return MICH_JUDGE.focus(STG.X, me); if (UL && UL.active()) return UL.cam ? UL.cam() : null; return camPow(); } catch (e) { return null; } },
       glBody: () => glUsable(), get ul() { return UL; }, get storms() { return STORMS; }, get blades() { return DB.filter(b => b.on).length; }, anW, seed: v => { RS = (abs(v | 0) % 2147483646) + 1; } };
   }
   return { create, CFG, BIG, COL, newPose, idlePose, rig, rigAnchor, proj, drawBody };

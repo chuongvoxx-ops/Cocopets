@@ -51,15 +51,16 @@ const MICH_ULT = (() => {
       const c = H.crowd(me.x, me.y, 10, 3), cx = c ? lerp(me.x, c.x, 0.6) : lerp(me.x, a.x, 0.5) + (a.mi ? a.mi.face : 1) * 1.5, cy = c ? lerp(me.y, c.y, 0.6) : lerp(me.y, a.y, 0.5);
       const boss = !!(g.boss && !g.boss.dead && g.boss.act !== 'sleep') || X.mons.some(m => m.boss && !m.dead && hypot(m.x - me.x, m.y - me.y) < 16);
       UL = { a, t: 0, k: H.kOf(a), cx, cy, ax0: a.x, ay0: a.y, hx: lerp(a.x, cx, 0.45), hy: lerp(a.y, cy, 0.45) - 0.6, seed: Math.random() * 1000, boss, da: a.mi ? a.mi.da : 0, daUsed: -1, dmg: 0, stT: 0, n: 0, bolts: 0, sw: 0, swId: 0, arcT: 0 };
+      UL.dir = a.mi && a.mi.face < 0 ? -1 : 1; UL.beasts = BEASTS; UL.hd = !!(H.stage && H.stage.on(UL));   /* v721 HD: Heavenly Judgment's own stage (31m6) shows it all; every rule below stays */
       if (!boss) { g.cineT = max(g.cineT || 0, UT.p6); me.inv = max(me.inv || 0, UT.p6 + 0.5); }
-      SND.turbine(1); SND.choir(147, 2.2); if (X.warmView) try { X.warmView((boss ? CFG.zoomBoss : CFG.zoom) / max(0.3, g.zoomP || 1), null, null, 2.5); } catch (e) {}
+      SND.turbine(1); SND.choir(147, 2.2); if (X.warmView && !UL.hd) try { X.warmView((boss ? CFG.zoomBoss : CFG.zoom) / max(0.3, g.zoomP || 1), null, null, 2.5); } catch (e) {}
       return true;
     }
     const active = () => !!UL;
     const pw = J => H.P(J.a) * CFG.formK[J.k - 1];
     function hitAll(J, x, y, R, k, core, coreK, o) { let n = 0; const P0 = pw(J); for (const m of H.liv()) { const d = hypot(m.x - x, m.y - y); if (d > R + m.r) continue; const r = H.thunder(J.a, m, P0 * k * (1 - 0.35 * cl(d / R)) * (d < core ? 1 + coreK : 1), o); J.dmg += r || 0; n++; } return n; }
     function update(dt, dtReal) {
-      warmT -= dtReal; if (warmT <= 0 && UL && X.warmView) { warmT = 1; try { X.warmView((UL.boss ? CFG.zoomBoss : CFG.zoom) / max(0.3, g.zoomP || 1), null, null, 2.5); } catch (e) {} }
+      warmT -= dtReal; if (warmT <= 0 && UL && !UL.hd && X.warmView) { warmT = 1; try { X.warmView((UL.boss ? CFG.zoomBoss : CFG.zoom) / max(0.3, g.zoomP || 1), null, null, 2.5); } catch (e) {} }
       if (!UL) return; const J = UL, a = J.a;
       if (me.dead || !H.S.list.includes(a) || !a.mi) { end(false); return; }
       const t0 = J.t; J.t += dtReal; const t = J.t, cross = x => t0 < x && t >= x;
@@ -67,11 +68,11 @@ const MICH_ULT = (() => {
       if (!J.boss) { if (t < UT.p6) { g.cineT = max(0.02, UT.p6 - t); me.inv = max(me.inv || 0, 0.4); } else if (t0 < UT.p6) g.cineT = 0; }
       // the camera: back to take in the storm and the crown, a punch at the impact, home
       const zf = J.boss ? CFG.zoomBoss : CFG.zoom, zp = t < UT.p2 ? lerp(1, lerp(1, zf, 0.4), sstep(0.2, UT.p2, t)) : t < UT.p6 ? lerp(lerp(1, zf, 0.4), zf, sstep(UT.p2, UT.p3, t)) - (rmo() ? 0 : 0.04 * bump(t, UT.imp - 0.05, UT.imp, UT.imp + 0.1, UT.imp + 0.6)) : lerp(zf, 1, sstep(UT.p6 + 0.8, UT.len - 0.2, t));
-      g.zoomP = zp; g.zoomT = t < UT.len - 0.05 ? 0.25 : 0;
+      if (J.hd && !(H.stage && H.stage.live)) J.hd = false; if (J.hd) H.stage.step(t, dtReal, J); /* v721 HD */ g.zoomP = J.hd ? 1 : zp; g.zoomT = t < UT.len - 0.05 && !J.hd ? 0.25 : 0;
       motion(J, a, dtReal, t, cross);
       // events: the sound, the blows (each at the moment it is seen)
       if (cross(0.15)) { SND.crackle(1.5); SND.turbine(0.8); } if (cross(0.9)) SND.brass(110, 1.4); if (cross(1.3)) SND.chime();
-      if (cross(UT.roar1)) { SND.roar(1.2); SND.cry(); SND.clap(0.9); hitAll(J, a.x, a.y, CFG.R * 0.9, CFG.roar, 0, 0, { kb: 1.5, stun: 0.3 }); FX.ring(a.x, a.y, CFG.R * 0.9, { life: 1.1, sty: 2, k: 1.2 }); FX.ring(a.x, a.y, 4, { life: 0.6, sty: 0, k: 1 }); H.shk(9, 0.4); FX.flash(0.12, '#FFF1C2'); }
+      if (cross(UT.roar1)) { if (J.hd) H.stage.hit('roar'); SND.roar(1.2); SND.cry(); SND.clap(0.9); hitAll(J, a.x, a.y, CFG.R * 0.9, CFG.roar, 0, 0, { kb: 1.5, stun: 0.3 }); FX.ring(a.x, a.y, CFG.R * 0.9, { life: 1.1, sty: 2, k: 1.2 }); FX.ring(a.x, a.y, 4, { life: 0.6, sty: 0, k: 1 }); H.shk(9, 0.4); FX.flash(0.12, '#FFF1C2'); }
       if (cross(UT.beat)) { SND.wings(); FX.ring(a.x, a.y, 2.6, { life: 0.5, sty: 0, k: 0.9 }); FX.feathers(a.x, a.y, 1.5, 10, 1.6, 1); }
       if (cross(UT.launch)) { SND.rush(); FX.fract(a.x, a.y, 2.4, { life: 1.4 }); FX.sparks(a.x, a.y, 0.2, 16, 5, 4); H.shk(6, 0.3); }
       if (cross(UT.p2)) { SND.storm(); SND.choir(165, 2.6); try { if (typeof music !== 'undefined' && music.duck) music.duck(0.7, UT.hush - UT.p2); } catch (e) {} }
@@ -88,16 +89,16 @@ const MICH_ULT = (() => {
       // the hush: the world goes quiet for a breath before the strike
       if (cross(UT.hush)) { try { if (X.sfx && X.sfx.duck) X.sfx.duck(0.04, UT.imp - UT.hush + 0.1); if (typeof music !== 'undefined' && music.duck) music.duck(0.08, UT.imp - UT.hush + 0.35); } catch (e) {} }
       if (cross(UT.dive)) { SND.rush(); SND.roar(0.7); }
-      if (cross(UT.imp)) judgment(J);
-      for (let i = 1; i < UT.claps.length; i++) if (cross(UT.claps[i])) { SND.clap(1 - i * 0.15); H.shk(10 - i * 2, 0.3); FX.ring(J.cx, J.cy, 4 + i * 2.5, { life: 0.8, sty: 2, k: 1.1 }); }
-      if (cross(UT.last)) { hitAll(J, J.cx, J.cy, CFG.lastR, CFG.last, 0, 0, { kb: 6, big: true }); FX.ring(J.cx, J.cy, CFG.lastR, { life: 1.1, sty: 0, k: 1.3 }); FX.ring(J.cx, J.cy, CFG.lastR * 0.8, { life: 1.0, sty: 1, k: 0.9 }); SND.impact(1.2); SND.clap(1); H.shk(12, 0.5); if (!gpu()) X.ring(J.cx, J.cy, 0.5, CFG.lastR, 0.8, COL.gold, 0.35); }
+      if (cross(UT.imp)) { judgment(J); if (J.hd) H.stage.hit('imp'); }
+      for (let i = 1; i < UT.claps.length; i++) if (cross(UT.claps[i])) { if (J.hd) H.stage.hit('clap'); SND.clap(1 - i * 0.15); H.shk(10 - i * 2, 0.3); FX.ring(J.cx, J.cy, 4 + i * 2.5, { life: 0.8, sty: 2, k: 1.1 }); }
+      if (cross(UT.last)) { if (J.hd) H.stage.hit('last'); hitAll(J, J.cx, J.cy, CFG.lastR, CFG.last, 0, 0, { kb: 6, big: true }); FX.ring(J.cx, J.cy, CFG.lastR, { life: 1.1, sty: 0, k: 1.3 }); FX.ring(J.cx, J.cy, CFG.lastR * 0.8, { life: 1.0, sty: 1, k: 0.9 }); SND.impact(1.2); SND.clap(1); H.shk(12, 0.5); if (!gpu()) X.ring(J.cx, J.cy, 0.5, CFG.lastR, 0.8, COL.gold, 0.35); }
       if (t > UT.imp && t < UT.imp + 0.5) { J.arcT -= dtReal; if (J.arcT <= 0) { J.arcT = 0.03; impactArcs(J, 3); } }
       if (cross(UT.p6)) SND.choir(147, 2.0); if (cross(UT.roarF)) { SND.roar(0.9); SND.cry(); } if (cross(UT.diss)) { SND.chime(); SND.choir(262, 1.4); } if (cross(UT.cc)) SND.chime();
       if (t >= UT.len) end(true);
     }
     function stormStrike(J) { const tg = H.liv().filter(m => hypot(m.x - J.cx, m.y - J.cy) < CFG.R + m.r); let x, y, m = null;
       if (tg.length && Math.random() < 0.8) { m = tg[floor(Math.random() * tg.length)]; x = m.x; y = m.y; } else { const an = Math.random() * TAU, d = CFG.R * Math.sqrt(Math.random()) * 0.9; x = J.cx + cos(an) * d; y = J.cy + sin(an) * d * 0.8; }
-      FX.bolt(J.cx + (Math.random() - 0.5) * 3, J.cy, CFG.crownZ, x, y, 0, { life: 0.42, w: 0.11, br: 7, grow: 0.06 }); FX.flare(x, y, 0.1, 0.3, 1.2, 1.1); FX.fract(x, y, 1.2, { life: 0.8, k: 0.8 }); FX.sparks(x, y, 0.1, 6, 4, 3);
+      if (J.hd) H.stage.hit('strike', x, y); FX.bolt(J.cx + (Math.random() - 0.5) * 3, J.cy, CFG.crownZ, x, y, 0, { life: 0.42, w: 0.11, br: 7, grow: 0.06 }); FX.flare(x, y, 0.1, 0.3, 1.2, 1.1); FX.fract(x, y, 1.2, { life: 0.8, k: 0.8 }); FX.sparks(x, y, 0.1, 6, 4, 3);
       if (m) { for (const q of tg) if (hypot(q.x - x, q.y - y) < CFG.strikeR + q.r) J.dmg += H.thunder(J.a, q, pw(J) * CFG.strike, { kb: 0.5, stun: 0.15 }) || 0; }
       SND.crackle(1); if (J.n++ % 2 === 0) SND.clap(0.4 + 0.3 * Math.random()); }
     /* III: the eight beasts form round Michael (one by each wing) and charge out across the field, through the enemies */
@@ -110,7 +111,7 @@ const MICH_ULT = (() => {
       for (const b of BEASTS) { if (!b.on) continue; const u = cl((t - b.t0) / 1.25), e = u < 0.5 ? 2 * u * u : 1 - pow(-2 * u + 2, 2) / 2; const px = b.x, py = b.y; b.x = lerp(b.sx, b.ex, e); b.y = lerp(b.sy, b.ey, e); b.z = lerp(b.z, 0, ex(4, dt)); b.ph += dt * (6 + 10 * (1 - abs(0.5 - u) * 2)); b.a = sstep(UT.form, UT.run, t) * (1 - sstep(UT.p4 - 0.1, UT.p4 + 0.4, t));
         if (u > 0 && u < 1) { if ((b.ph * 3 | 0) % 2 === 0 && Math.random() < 0.35) FX.bolt(px, py, 0.6, b.x - cos(b.dir) * 1.4, b.y - sin(b.dir) * 1.1, 0.1, { life: 0.3, w: 0.05, br: 4, ground: true });
           for (const m of H.liv()) { if (m.miUB === b.id) continue; if (hypot(m.x - b.x, m.y - b.y) < CFG.beastR + m.r) { m.miUB = b.id; J.dmg += H.thunder(J.a, m, P0 * CFG.beast, { kb: 2 }) || 0; b.hit++; FX.sparks(m.x, m.y, 0.6, 6, 4, 3); } } }
-        if (u >= 1 && !b.burst) { b.burst = 1; let n = 0; for (const m of H.liv()) if (hypot(m.x - b.x, m.y - b.y) < CFG.burstR + m.r) { J.dmg += H.thunder(J.a, m, P0 * CFG.burst, { kb: 3 }) || 0; n++; }
+        if (u >= 1 && !b.burst) { b.burst = 1; if (J.hd) H.stage.hit('burst', b.x, b.y); let n = 0; for (const m of H.liv()) if (hypot(m.x - b.x, m.y - b.y) < CFG.burstR + m.r) { J.dmg += H.thunder(J.a, m, P0 * CFG.burst, { kb: 3 }) || 0; n++; }
           FX.ring(b.x, b.y, CFG.burstR * 1.2, { life: 0.5, sty: 2, k: 1 }); FX.flare(b.x, b.y, 0.4, 0.3, 1.4, 1); FX.fract(b.x, b.y, 1.6, { life: 1 }); FX.sparks(b.x, b.y, 0.3, 10, 5, 4); SND.clap(0.45); if (!gpu()) X.ring(b.x, b.y, 0.3, CFG.burstR, 0.4, COL.gold, 0.3); void n; } } }
     /* III: the serpent's sweeping stream of lightning from its jaws across the field (its own line hits, once a monster a sweep) */
     function serpentStream(J, t, dt) { const a = J.a; if (!H.anW(a, 'serpentMouth', AW)) return; const u = sstep(6.4, 7.7, t), an = atan2(J.cy - a.y, J.cx - a.x) + (u - 0.5) * 2.2, L = 7.5, ex2 = AW.x + cos(an) * L, ey2 = AW.y + sin(an) * L * 0.8;
@@ -211,9 +212,9 @@ const MICH_ULT = (() => {
       const ds = bump(t, UT.dive, UT.dive + 0.08, UT.imp + 0.05, UT.imp + 0.3); if (ds > 0.01 && J.dvx != null && H.anW(a, 'heart', AW4)) { const p0 = W(J.dvx, J.dvy, J.dvz), x0 = p0[0], y0 = p0[1], p1 = W(AW4.x, AW4.y, AW4.z);
         Q.rbeam(x0, y0, p1[0], p1[1], Tz * 0.42, COL.gold, 0.4 * ds, 0.2, 1); Q.rbeam(x0, y0, p1[0], p1[1], Tz * 0.12, '#FFFFFF', 0.75 * ds, 0.1, 1); } }
     const NM = ['clawFL', 'clawFR', 'hornTipL', 'hornTipR', 'wing0L', 'wing1R', 'wing2L', 'wing3R', 'serpentMouth', 'maneTop'];
-    function end(clean) { const J = UL; if (!J) return; const a = J.a; UL = null; a.judg = false; a.hold = false; a.jA = 1; a.miuOn = false; g.zoomT = 0; if (!J.boss && g.cineT > 0) g.cineT = 0; for (const b of BEASTS) b.on = 0; void clean; }
+    function end(clean) { const J = UL; if (!J) return; if (H.stage) H.stage.off(clean); /* v721 HD */ const a = J.a; UL = null; a.judg = false; a.hold = false; a.jA = 1; a.miuOn = false; g.zoomT = 0; if (!J.boss && g.cineT > 0) g.cineT = 0; for (const b of BEASTS) b.on = 0; void clean; }
     function stop() { if (UL) end(false); }
-    function warm() { try { if (typeof MICH_GL !== 'undefined' && MICH_GL.warm) MICH_GL.warm(); } catch (e) {} try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }
+    function warm() { try { if (typeof MICH_GL !== 'undefined' && MICH_GL.warm && !MICH_GL.hd /* v721 HD */) MICH_GL.warm(); } catch (e) {} try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }
     const CAM = { x: 0, y: 0, k: 0 };
     function cam() { const J = UL; if (!J) return null; const k = (J.boss ? 0.4 : 0.85) * bump(J.t, 0.2, 1.8, UT.p6 + 0.8, UT.len - 0.3); if (k < 0.01) return null; CAM.x = J.cx; CAM.y = J.cy - 1.6 * sstep(0.4, UT.p2, J.t) * (1 - sstep(UT.imp, UT.p6 + 0.5, J.t)); CAM.k = k; return CAM; }
 

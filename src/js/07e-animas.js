@@ -54,6 +54,7 @@ function animaWarm(id, k) {
   if (id === 'cancer' && (!k || canAscend(id)) && typeof ABADDON_HD !== 'undefined' && ABADDON_HD) ABADDON_HD.keep(() => ascending || animaShown('cancer'));   // v669 HD: and for Abaddon (31v2)
   if (id === 'scorpio' && (!k || canAscend(id)) && typeof ASMODEUS_HD !== 'undefined' && ASMODEUS_HD) ASMODEUS_HD.keep(() => ascending || animaShown('scorpio'));   // v671 HD: and for Asmodeus (31w2)
   if (id === 'aquarius' && (!k || canAscend(id)) && typeof JORM_HD !== 'undefined' && JORM_HD) JORM_HD.keep(() => ascending || animaShown('aquarius'));   // v720 HD: and for Jormungandr (31z2)
+  if (id === 'leo' && (!k || canAscend(id)) && typeof MICHAEL_HD !== 'undefined' && MICHAEL_HD) MICHAEL_HD.keep(() => ascending || animaShown('leo'));   // v721 HD: and for Michael (31m2)
   if (id === 'ophiuchus' && (!k || canAscend(id)) && typeof BAHAMUT_HD !== 'undefined' && BAHAMUT_HD) BAHAMUT_HD.keep(() => ascending || animaShown('ophiuchus'));   // v675 HD: and for Bahamut (31x2)
   if (id === 'taurus' && (!k || canAscend(id)) && typeof BELIAL_HD !== 'undefined' && BELIAL_HD) BELIAL_HD.keep(() => ascending || animaShown('taurus'));   // v720 HD: and for Belial (31za2)
 }

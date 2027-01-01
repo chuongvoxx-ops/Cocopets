@@ -511,14 +511,18 @@ const MICH_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0; const OWN = new Set();
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Michael GL: ' + String(e && e.message || e)); } catch (e2) {} };
   const flag = k => { try { return typeof window !== 'undefined' ? window[k] : null; } catch (e) { return null; } };
-  function usable() {
+  /* v721 HD: with the new body (31m1, 31m2) this door shows him; the rules go on asking anchor() and bounds(), which the old solver answers */
+  const HDX = () => { const h = typeof MICHAEL_HD !== 'undefined' ? MICHAEL_HD : null; return h && h.on() ? h : null; };
+  function usable() { return !!HDX() || usable0(); }
+  function usable0() {
     if (NOGL || (RETRY && nowMs() < RETRY) || flag('__MI_GL') === 0 || typeof GLM === 'undefined' || !GLM.ok()) return false;
     return !(GLM.soft && !(flag('__MI_GL') === 1 || flag('__NG_GL') === 1));
   }
   let IDLE = 0;
   /* warm(): build both mesh sets in idle-time slices, upload them and compile the shader paths (one tiny pass with every mesh) */
-  function warm() {
-    if (!usable()) return false; const a = data(true), b = data(false); if ((a.up && b.up) || IDLE) return true; IDLE = 1;
+  function warm(who) { const h = HDX(); if (h) return who ? h.warm(who) : true; /* (with the new body on, the old one, its two sets and its painter are never made for nothing: that was 9 s of a slow GPU behind every loading screen) */ return warm0(); }
+  function warm0() {
+    if (!usable0()) return false; const a = data(true), b = data(false); if ((a.up && b.up) || IDLE) return true; IDLE = 1;
     const go = () => { const run = ms => { try { const lo = !a.up; if (!step(ms, lo)) return go(); upload(lo); if (!(a.up && b.up)) return go(); } catch (e) { fail(e); } IDLE = 0; };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(dl => run(dl.didTimeout ? 3 : max(1, min(8, dl.timeRemaining() - 1))), { timeout: 200 }); else setTimeout(() => run(3), 30); };
     go(); return true;
@@ -528,7 +532,8 @@ const MICH_GL = (() => {
     GLM.render(4, 4, { px: [1, 0, 0], py: [0, 1, 0], pd: [0, 0, 1], cl: [1, 0, 1, 0], v: [0, 0, 1], lk: [0, 0, 1], ls: [0, 0, 1], lr: [1, 0, 0], up: [0, 0, 1], low: lowFx(), t: 0 }, items); d.up = true; }
   function ensure(lo) { if (!usable()) return false; const d = data(lo); if (!d.ready) { try { step(1e9, lo); } catch (e) { fail(e); return false; } } return d.ready; }
   /* release(): free every GPU buffer (meshes keep their arrays: a later draw or warm uploads them again) */
-  function release() { let n = 0; const fr = m => { if (m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }; for (const d of [D, DL]) { if (!d || !d.M) continue; eachOf(d.M, fr); d.up = false; } OWN.forEach(fr); OWN.clear(); BM.clear(); BQ.clear(); return n; }
+  function release(who) { if (typeof who === 'string' && typeof MICHAEL_HD !== 'undefined' && MICHAEL_HD) MICHAEL_HD.release(who); return release0(); }
+  function release0() { let n = 0; const fr = m => { if (m.gl) { n++; if (typeof GLM !== 'undefined' && GLM.free) GLM.free(m); else m.gl = null; } }; for (const d of [D, DL]) { if (!d || !d.M) continue; eachOf(d.M, fr); d.up = false; } OWN.forEach(fr); OWN.clear(); BM.clear(); BQ.clear(); return n; }
   const gpuCount = () => { let n = 0; for (const d of [D, DL]) if (d && d.M) eachOf(d.M, m => { if (m.gl) n++; }); OWN.forEach(m => { if (m.gl) n++; }); return n; };
 
   /* ================= the pose ================= */
@@ -1005,7 +1010,7 @@ const MICH_GL = (() => {
   function solve(x, y, size, S, opts) { try { return solve0(S, x, y, size, opts || {}, NOPUT, !!(opts && opts.lod)); } catch (e) { return null; } }
   /* the contract: draw(c, X, Y, size, S [, opts]) -> true when drawn, else false (the moves then draw the 2D fallback); the solved anchors object of
      the last pose: out(S) (screen anchors as <name>P, the feet with their step times, the turbines, the extents) */
-  function draw(c, X, Y, size, S, opts) { if (!S || !usable()) return false; opts = opts || {}; const sh = opts.shadow !== false; if (sh && S._mi && S._mi.out) groundShadow(c, S, X, Y, size);
+  function draw(c, X, Y, size, S, opts) { if (!S || !usable()) return false; opts = opts || {}; { const h = HDX(), r = h ? h.draw(c, X, Y, size, S, { alpha: opts.alpha == null ? (S.alpha == null ? 1 : S.alpha) : opts.alpha, tile: opts.tile || S.tile, still: !!opts.still, frozen: !!opts.frozen, shadow: opts.shadow !== false }) : null; if (r) { if (!opts.still) try { solve0(S, X, Y, size, { tile: opts.tile || S.tile }, NOPUT, true); } catch (e) {} return true; } S._mr = null; if (h) { try { solve0(S, X, Y, size, { tile: opts.tile || S.tile }, NOPUT, true); } catch (e) {} return false; } /* (his new body is not there yet: the light stand-in for a moment, never the old painter, whose one great program stops a page at its first use) */ } /* v721 HD */ if (!usable0()) return false; const sh = opts.shadow !== false; if (sh && S._mi && S._mi.out) groundShadow(c, S, X, Y, size);
     const r = pass(c, S, X, Y, size, opts); if (r && opts.glow !== false && size >= 40) glows2D(c, r, S, opts.alpha == null ? 1 : opts.alpha); return !!r; }
   const lastOut = S => (S && S._mi && S._mi.out) || null;
   /* (v612 MM, optional) the ultimate's spectral celestial lions: a low-detail lion silhouette (about 2.5k triangles: body, head, jaw, neck, limbs, paws, the 36
@@ -1013,7 +1018,7 @@ const MICH_GL = (() => {
      additively. drawSpectral(c, X, Y, size, S [, form]) one beast; drawSpectrals(c, [{ X, Y, size, S, alpha }]) any number in ONE pass (eight cost
      about one model's pass). S: the same pose fields (each beast its own S, its springs on S._mi); S.alpha fades it */
   const SPMAP = { tor1: 'spBody', skull: 'spHead', jaw: 'spJaw', nk: 'spNeck', fup: 'spUp', hup: 'spUp', flo: 'spLo', hlo: 'spLo', hmt: 'spLo', pawF: 'spPaw', pawH: 'spPaw', mb: 'spBlade', hseg: 'spHorn', htip: 'spTip' };
-  function drawSpectrals(c, list, opts) { if (!usable() || !list || !list.length) return false; const L = list.filter(E => E && E.S && E.size > 0); if (!L.length) return false; const E0 = L[0];
+  function drawSpectrals(c, list, opts) { if (!usable0() || !list || !list.length) return false; const L = list.filter(E => E && E.S && E.size > 0); if (!L.length) return false; const E0 = L[0];
     if (!ensure(true)) return false; return !!pass(c, E0.S, E0.X, E0.Y, E0.size, Object.assign({ spec: true, multi: L, lod: true, comp: 'lighter', tile: E0.S.tile || E0.size / 2.6 }, opts || {})); }
   function drawSpectral(c, X, Y, size, S, form) { if (!S) return false; if (form != null) S.form = form; return drawSpectrals(c, [{ X, Y, size, S }]); }
   /* anchor(name, size, S, out): a named point's screen offset from X, Y (out.x, out.y px; out.z a depth hint, larger = nearer the camera), from the
@@ -1049,12 +1054,12 @@ const MICH_GL = (() => {
   /* AnimaArt's entry (02f-anima-art, wired by the moves): o.inst.miS the live pose, else a still per form */
   const STILLS = {};
   function drawAnima(c, k, x, y, size, t, o) {
-    o = o || {}; if (!usable()) return false; const ip = o.inst && o.inst.miS; let S = ip;
+    o = o || {}; if (!usable()) return false; const ip = o.inst && o.inst.miS; let S = ip; { const h = ip ? null : HDX(); if (h && h.draw(c, x, y, size, h.idle(k, t, o), { alpha: o.alpha == null ? 1 : o.alpha, still: true, frozen: !o.live })) return true; if (!ip && (h || !usable0())) return false; /* (a menu waits for him with its own stand-in; the old model is not built for it) */ } /* v721 HD */
     if (!S) { const key = 'k' + k; S = STILLS[key] || (STILLS[key] = idle(k - 1, 0)); S.t = t || 0; S.face = o.flip ? -1 : 1; }
     const r = draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, full: !ip, bloom: ip ? 0 : 0.6, shadow: !!ip });
     if (o.inst && ip) o.inst.miOut = r ? lastOut(S) : null; return r;
   }
-  return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, LODPX, PAIRS: PAIR.map(p => p.n), NMAJ, ANCH, census, solve, hq, ok: usable, usable, warm, ensure, step, upload, ready: () => !!(D && D.ready) || !!(DL && DL.ready),
+  return { get hd() { return !!HDX(); }, jobs(who) { const h = HDX(); return h ? h.jobs(who) : [() => warm0()]; } /* v721 HD: for a loading screen */, API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, LODPX, PAIRS: PAIR.map(p => p.n), NMAJ, ANCH, census, solve, hq, ok: usable, usable, warm, ensure, step, upload, ready: () => !!(D && D.ready) || !!(DL && DL.ready),
     draw, anchor, bounds, release, free: release, gpuCount, out: lastOut, drawSpectral, drawSpectrals, idle, idlePose: idle, drawAnima, kOf, parts: S => census(S || idle(0, 1)).parts,
     get nv() { return D ? D.nv : 0; }, get nt() { return D ? D.nt : 0; }, get ntL() { return DL ? DL.nt : 0; }, get off() { return NOGL; }, get up() { return !!(D && D.up) && !!(DL && DL.up); }, meshes: lo => { const d = lo ? DL : D; return (d && d.M) || null; } };
 })();

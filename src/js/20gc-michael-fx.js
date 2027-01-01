@@ -86,6 +86,7 @@ const MICH_FX = (() => {
     }
     function clear() { for (let i = 0; i < NB; i++) { BRA[i] = null; BRB[i] = null; } BC = RC = FC = LC = FLC = PC = SC = 0; flashT = 0; }
     const count = () => BC + RC + FC + LC + FLC + PC + SC;
+    const PO = { BD, BF, BC: 0, BRA, BRB, RD, RF, RC: 0, FD, FF, FC: 0, LD, LF, LC: 0, FLD, LFF, FLC: 0, PD, PF, PC: 0, SD, SF, SC: 0 }, pools = () => { PO.BC = BC; PO.RC = RC; PO.FC = FC; PO.LC = LC; PO.FLC = FLC; PO.PC = PC; PO.SC = SC; return PO; };   // v721 HD: what is in them now, for 31m4
 
     /* ===== the painter's pictures (Q an open FGFX batch; screen px) ===== */
     const P = {
@@ -157,7 +158,7 @@ const MICH_FX = (() => {
         for (let i = 0; i < FLC; i++) { const j = i * LFF, u = FLD[j + 3] / FLD[j + 4], [X0, Y0] = W2S(FLD[j], FLD[j + 1], FLD[j + 2]), R = FLD[j + 5] * Tz; c.globalAlpha = 0.7 * (1 - u) * FLD[j + 6]; blitSized(c, glowSprite('#FFD447'), X0 - R, Y0 - R, R * 2, R * 2); }
         for (let i = 0; i < SC; i++) { const j = i * SF, u = SD[j + 6] / SD[j + 7], X0 = sx(SD[j]), Y0 = sy(SD[j + 1]) - SD[j + 2] * Tz, s = Tz * 0.08 * SD[j + 8] + 1; c.globalAlpha = 0.8 * (1 - u); c.fillStyle = SD[j + 9] === 2 ? '#F7F2E6' : '#FFE58A'; c.fillRect(X0 - s / 2, Y0 - s / 2, s, s); } }
       c.restore(); }
-    return { bolt, chain, strike, ring, fract, blade, flare, pillar, sparks, feathers, frags, bead, flash, update, clear, count, drawGround, drawAir, draw2D, P, COL, K, resolve, W2S, rnd,
+    return { bolt, chain, strike, ring, fract, blade, flare, pillar, sparks, feathers, frags, bead, flash, update, clear, count, pools, drawGround, drawAir, draw2D, P, COL, K, resolve, W2S, rnd,
       get bolts() { return BC; }, get sparksN() { return SC; }, get rings() { return RC; }, get maxBranches() { let m = 0; for (let i = 0; i < BC; i++) m = max(m, BD[i * BF + 10]); return m; }, NB, NS, bolt2D };
   }
   return { create, COL, K };
