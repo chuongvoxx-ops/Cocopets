@@ -173,7 +173,7 @@ AF.mod('map', (X, made) => {
       m.moving = m.kind === 'trail' && hyp(m.x - m.x0, m.y - m.y0) > 1e-3; list.push(m); }
     S.bosses = list; S.clash = null; if (H && H.clash) { try { S.clash = H.clash(); } catch (e) {} }
     /* ore: the 144 seams, where they stand (the survey), whether each can be mined now (the economy's getter; ready until it lands) */
-    const E = eco(), sites = typeof AF_ECON !== 'undefined' && AF_ECON.sites ? AF_ECON.sites() : AF.sites(); S.way = made.way && made.way.marks ? made.way.marks() : null; if (!S.ore) S.ore = sites.map(s => ({ ix: s.ix, x: s.x, y: s.y, d: s.d, col: M.EL[s.el] || '#FFFFFF', rich: s.rich, ready: true, dueAt: 0 }));
+    const E = eco(), sites = typeof AF_ECON !== 'undefined' && AF_ECON.sites ? AF_ECON.sites() : AF.sites(); S.way = made.way && made.way.marks ? made.way.marks() : null; S.trials = made.trials && made.trials.marks ? made.trials.marks() : null; /* (30t3) */ if (!S.ore) S.ore = sites.map(s => ({ ix: s.ix, x: s.x, y: s.y, d: s.d, col: M.EL[s.el] || '#FFFFFF', rich: s.rich, ready: true, dueAt: 0 }));
     if (E && E.site) for (const o of S.ore) { try { const q = E.site(o.ix); if (q) { o.ready = q.ready !== false; o.dueAt = q.dueAt || 0; } } catch (e) {} }
     S.camps = AF.camps ? AF.camps.list.map(cp => ({ d: cp.d, x: cp.x, y: cp.y, name: cp.name, seen: !!AF.camps.seen(cp.d) })) : [];
     S.h = AF_HUD.height(me, World); try { S.where = World && World.where ? World.where(me.x, me.y) : null; } catch (e) { S.where = null; }
@@ -191,6 +191,7 @@ AF.mod('map', (X, made) => {
     if (pic) { const q = M.miniCut(me.x - patch.x, me.y - patch.y, span, mm, x0, y0, PN, PN); if (q) { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(pic, q.sx, q.sy, q.sw, q.sh, q.dx, q.dy, q.dw, q.dh); c.imageSmoothingEnabled = sm; } }
     if (S.ore) for (const o of S.ore) if (inside(o.x, o.y)) M.drawOre(c, X0(o.x), Y0(o.y), 3.2, o.col, o.ready, o.rich);
     if (S.way) for (const o of S.way) if (inside(o.x, o.y)) M.drawFind(c, X0(o.x), Y0(o.y), o.rare ? 3.8 : 2.5, o.col, o.ready, o.rare);   /* (v636 WAY) */
+    if (S.trials) for (const o of S.trials) if (inside(o.x, o.y)) made.trials.mark(c, o, X0(o.x), Y0(o.y), 4.2, t);   /* (30t3: the challenges) */
     for (const cp of S.camps) { const e = M.edge(X0(cp.x), Y0(cp.y), x0, y0, mm, mm - 15, 6); if (!e[2] || cp.seen) { c.globalAlpha = e[2] ? 0.7 : 1; M.drawCamp(c, e[0], e[1], e[2] ? 3.4 : 4.6, cp.seen); c.globalAlpha = 1; } }
     for (const m of S.bosses) {
       if (m.kind === 'search' && m.glow) { c.save(); c.globalAlpha = 0.2 + (calm() ? 0 : 0.08 * Math.sin(t * 3)); c.fillStyle = m.col; c.beginPath(); c.arc(X0(m.glow.x), Y0(m.glow.y), m.glow.r * k, 0, 6.283); c.fill(); c.restore(); }
@@ -298,6 +299,8 @@ AF.mod('map', (X, made) => {
     if (S.ore && v.s >= 1.5) { const r = clamp(v.s * 1.3, 3, 7); for (const o of S.ore) { const p = P(o.x, o.y); if (vis(p, 10)) M.drawOre(c, p[0], p[1], r, o.col, o.ready, o.rich); } }
     /* (v636 WAY: the finds of the passages; of a rare one the big map tells the place, not whether today it holds anything) */
     if (S.way && v.s >= 1.5) { const r = clamp(v.s * 1.1, 2.6, 6); for (const o of S.way) { const p = P(o.x, o.y); if (vis(p, 10)) M.drawFind(c, p[0], p[1], o.rare ? r * 1.4 : r, o.col, o.rare ? false : o.ready, o.rare); } }
+    /* (30t3) the challenges: their marks, and how many of each kind are cleared, at the foot of the page */
+    if (S.trials) { const r = clamp(v.s * 2.2, 4.4, 10); for (const o of S.trials) { const p = P(o.x, o.y); if (vis(p, 14)) made.trials.mark(c, o, p[0], p[1], o.kind === 'chest' ? r * 0.8 : r, t); } }
     for (const cp of S.camps) { const p = P(cp.x, cp.y); if (!vis(p, 12)) continue; M.drawCamp(c, p[0], p[1], clamp(v.s * 3, 7, 12), cp.seen); if (cp.seen && v.s >= 1.2) label(c, cp.name, p[0], p[1] + clamp(v.s * 3, 7, 12) + 9, 11); }
     const laid = [];   /* (AF-int: a challenger on its way to an arena that is held stands on the same spot as its holder: its mark goes beside, its words below) */
     for (const m of S.bosses) {
@@ -311,6 +314,7 @@ AF.mod('map', (X, made) => {
     }
     { const p = P(me.x, me.y), r = clamp(v.s * 3.2, 8, 12); if (!cm) { c.save(); c.globalAlpha = 0.5 * (1 - (t * 0.8) % 1); c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.beginPath(); c.arc(p[0], p[1], r + ((t * 0.8) % 1) * 16, 0, 6.283); c.stroke(); c.restore(); }
       M.drawPet(c, p[0], p[1], r, heading); label(c, S.h.text, p[0], p[1] - r - 9, 11); }
+    if (S.trials) made.trials.tally(c, 12, 46, vw - 24);   /* (over the names that pass under it) */
     /* a controller's aim: a cross at the middle while its stick is in use */
     if (ms - sheet.crossT < 2500) { c.strokeStyle = '#FFE37A'; c.lineWidth = 2; c.beginPath(); c.moveTo(vw / 2 - 12, vh / 2); c.lineTo(vw / 2 + 12, vh / 2); c.moveTo(vw / 2, vh / 2 - 12); c.lineTo(vw / 2, vh / 2 + 12); c.stroke(); }
     stats.dynDraws++; stats.dynMs += now() - t0;

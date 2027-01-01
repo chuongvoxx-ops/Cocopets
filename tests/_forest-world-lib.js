@@ -10,7 +10,7 @@ const ROOT = path.resolve(__dirname, '..'), rd = f => fs.readFileSync(path.join(
 const AF = vm.runInNewContext(rd('30a-forest-data.js') + '\n' + rd('30b-forest-core.js') + '\n;AF', { console });
 async function open(opts) {
   opts = opts || {};
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'].concat(opts.args || []) });
+  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--allow-file-access-from-files', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'].concat(opts.args || []) });
   const page = await browser.newPage({ viewport: opts.viewport || { width: 390, height: 844 }, deviceScaleFactor: process.env.SHOTS ? 2 : 1, hasTouch: true });
   if (opts.route) await opts.route(page); const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push('console: ' + m.text().slice(0, 400)); });   /* (a stage that fails to build is reported on the console, not thrown) */
@@ -37,4 +37,6 @@ async function open(opts) {
 }
 // a ground route between two pads as the list of oriented centre-lines: [{ ref, rev }]
 function routeRefs(a, b) { const r = AF.route(a.ix, b.ix); if (!r) return null; return r.edges.map((e, i) => ({ ref: e.ref, rev: e.a !== r.nodes[i], len: e.len, kind: e.kind })); }
-module.exports = { open, AF, routeRefs };
+/* the forest's ground packs (assets/forest), which a page opened from a file may not fetch: open({ route: packs.route, inject: packs.inject + ... }) */
+const packs = { inject: 'window.__FOREST_DIR = "http://forest.test/"; ', route: page => page.route('http://forest.test/**', r => { const f = path.join(ROOT, 'assets/forest', path.basename(decodeURIComponent(new URL(r.request().url()).pathname))), h = { 'access-control-allow-origin': '*' }; return fs.existsSync(f) ? r.fulfill({ status: 200, headers: Object.assign({ 'content-type': f.endsWith('.json') ? 'application/json' : 'application/octet-stream' }, h), body: fs.readFileSync(f) }) : r.fulfill({ status: 404, headers: h, body: '' }); }) };
+module.exports = { open, AF, routeRefs, packs };

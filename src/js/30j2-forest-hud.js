@@ -3,8 +3,8 @@
 
    THE INTERACT BUTTON   One contextual action, apart from Jump: Mine, Gather, Examine a print, a camp's services, a bonus
      prop. It is NOT the Jump button and never goes through JUMP.offer, so mining can never take a hop away and a hop can
-     never start a strike. Touch: its own button, low on the left of the right thumb's cluster (beside Switch, as far from
-     Jump as the cluster goes), a rounded square where every other action is a disc. Keyboard: G. Controller: X.
+     never start a strike. Touch: its own button over JUMP (JUMP itself becomes TRAVERSE by a device, so both can be there), the
+     same round glass as every button of the fight (SLEEK). Keyboard: G. Controller: X.
      (12-arcade binds both to the key 'act'.)
      Who offers:   a module REGISTERS a provider once
                      hud.offer({ id, label, icon, kind, col, can(), act() }) -> off()
@@ -35,23 +35,27 @@ const AF_HUD = (() => {
   /* the engine's own action buttons as 20b lays them out (btnU, btnSs, btnSw, btnD, Jump above Dodge on a tall screen):
      every Strong layout at once, so one place for the interact button is clear of all of them whatever the pet carries */
   function cluster(W, H) {
-    const HB = H - BOT, U = { k: 'ult', x: W - 60, y: HB - 48, r: 38 }, out = [U, { k: 'switch', x: W - 218, y: HB - 16, r: 22 }];
+    const HB = H - BOT, U = { k: 'ult', x: W - 60, y: HB - 48, r: 38 }, out = [U, { k: 'switch', x: W - 218, y: HB - 16, r: 22 }, { k: 'job', x: W - 202, y: HB - 85, r: 22 } /* (20b btnJob: the battle's change of job) */];
     const ANG = [[200], [196, 142], [193, 149, 108]], R = [30, 28, 26];
     ANG.forEach((A, n) => A.forEach((deg, i) => { const a = deg * Math.PI / 180; out.push({ k: 'strong' + (n + 1) + '.' + (i + 1), x: U.x + Math.cos(a) * 90, y: U.y - Math.sin(a) * 90, r: R[n] }); }));
     for (const D of [{ x: W - 37, y: HB - 166, r: 30 }, { x: W - 52, y: HB - 138, r: 31 }]) { out.push({ k: 'dodge', x: D.x, y: D.y, r: D.r }); out.push({ k: 'jump', x: D.x, y: D.y - 82, r: 30 }); }
     out.push({ k: 'anima', x: 58, y: H - 272, r: 30 });
     return out;
   }
-  const R_BTN = 26, GAP = 6;                        /* a 52 px target; 6 px of air to any other button's rim */
-  /* where the interact button goes: the first place that is clear of every other button (and of Jump where the engine last
-     drew it, if given), on the screen, and out from under the minimap */
+  const R_BTN = 26, GAP = 6, WORD = 15;             /* a 52 px target; 6 px of air to any other button's rim; its word stands under it */
+  /* where the interact button goes: over JUMP, the top of the thumb's column (JUMP itself turns into TRAVERSE by a device, so the two never lie on one another); on a low
+     screen beside it, or the free place nearest to it. Clear of every other button and its word, on the screen, and out from under the minimap and the objectives */
+  let plK = '', plB = null;
   function place(W, H, jump) {
-    const HB = H - BOT, others = cluster(W, H); if (jump) others.push({ k: 'jump*', x: jump.x, y: jump.y, r: jump.r });
-    const mm = Math.min(88, W * 0.24);
-    const ok = q => q.x - q.r > 6 && q.x + q.r < W - 6 && q.y - q.r > mm + 24 && q.y + q.r < H - 6 && others.every(o => hyp(q.x - o.x, q.y - o.y) >= q.r + o.r + GAP);
-    const C = [{ x: W - 205, y: HB - 88 }, { x: W - 216, y: HB - 76 }, { x: W - 232, y: HB - 84 }, { x: W - 250, y: HB - 60 }, { x: W - 196, y: HB - 150 }];
-    for (const p of C) { const q = { x: p.x, y: p.y, r: R_BTN }; if (ok(q)) return q; }
-    return { x: Math.max(R_BTN + 8, W - 205), y: HB - 88, r: R_BTN };
+    const key = W + '|' + H + '|' + (jump ? jump.x + '|' + jump.y + '|' + jump.r : ''); if (key === plK) return { x: plB.x, y: plB.y, r: plB.r };
+    const others = cluster(W, H).filter(o => !jump || o.k !== 'jump'); if (jump) others.push({ k: 'jump*', x: jump.x, y: jump.y, r: jump.r });   /* (where JUMP was drawn last, or both places it can have) */
+    const mm = Math.min(88, W * 0.24), J = jump || others.find(o => o.k === 'jump'), r = R_BTN;
+    const word = (a, b) => { const y = Math.max(a.y + a.r + 2, Math.min(b.y, a.y + a.r + WORD)), x = Math.max(a.x - 26, Math.min(b.x, a.x + 26)); return hyp(x - b.x, y - b.y) >= b.r; };   /* a's word clear of b */
+    const ok = q => q.x - q.r > 6 && q.x + q.r < W - 6 && q.y - q.r > (q.x + q.r > W - mm - 30 ? Math.min(mm + 76, H * 0.36) : 24) && q.y + q.r + WORD < H - 6 && others.every(o => hyp(q.x - o.x, q.y - o.y) >= q.r + o.r + GAP && word(q, o) && word(o, q));
+    let best = null; const C = [{ x: J.x, y: J.y - J.r - r - WORD - 9 }, { x: J.x - J.r - r - 16, y: J.y - 6 }, { x: J.x - J.r - r - 16, y: J.y - 30 }];
+    for (const p of C) { const q = { x: p.x, y: p.y, r }; if (ok(q)) { best = q; break; } }
+    if (!best) { let bd = 1e9; for (let y = 60; y < H - 30; y += 6) for (let x = W * 0.36; x < W - 30; x += 6) { const d = hyp(x - J.x, y - J.y); if (d < bd && ok({ x, y, r })) { bd = d; best = { x, y, r }; } } }
+    plK = key; plB = best || { x: J.x, y: Math.max(r + 8, J.y - J.r - r - WORD - 9), r }; return { x: plB.x, y: plB.y, r };
   }
   /* the pet's height and floor, for both maps */
   function height(me, world) {
@@ -128,7 +132,7 @@ const AF_HUD = (() => {
       current() { return cur ? { key: cur.key, by: cur.by, kind: cur.o.kind || 'use', label: cur.label, icon: cur.icon, col: cur.col, d: cur.d, ready: cur.ready, note: cur.note, at: cur.at } : null; },
       /* a fresh press (the button, G, a controller's X): the shown offer acts once. true = there was a button to press */
       press(src) {
-        stats.presses++; const e = cur; if (!e || blocked() || e.fr < fr - 1) return false;
+        stats.presses++; const e = cur;  if (!e || blocked() || e.fr < fr - 1) return false;
         if (!e.ready) { stats.refused++; refT = t; refNote = e.note || 'Not now'; try { if (env.sfx && env.sfx.wrong) env.sfx.wrong(); } catch (_) {} if (env.say) env.say(refNote); return true; }
         let r; try { r = e.prov && e.o === e.prov.tmp ? e.prov.p.act(src) : e.o.go(src); } catch (err) { r = false; try { console.warn('AF hud act', e.key, err); } catch (_) {} }
         if (r === false) { stats.refused++; refT = t; try { if (env.sfx && env.sfx.wrong) env.sfx.wrong(); } catch (_) {} } else { stats.acts++; popT = t; try { if (env.sfx && env.sfx.boop) env.sfx.boop(); } catch (_) {} }
@@ -136,19 +140,19 @@ const AF_HUD = (() => {
       },
       /* where it is on the screen */
       btn() { const b = place(env.W(), env.H(), env.jump ? env.jump() : null); b.shown = !!cur; return b; },
-      hit(x, y) { if (!cur) return false; const b = H.btn(); return Math.abs(x - b.x) <= b.r + 6 && Math.abs(y - b.y) <= b.r + 6; },
+      hit(x, y) { if (!cur) return false; const b = H.btn(); return hyp(x - b.x, y - b.y) <= b.r + 7; },
       /* the button, over the engine's HUD (screen space) */
       draw(c) {
         if (alpha <= 0 || !cur && alpha < 0.05) return; const e = cur; if (!e) return;
-        const b = H.btn(), calm = !!env.calm && env.calm(), pop = calm ? 0 : Math.max(0, 1 - (t - popT) / 0.22), s = 1 + pop * 0.14, r = b.r * s, dim = e.ready ? 1 : 0.5, shake = !calm && t - refT < 0.25 ? Math.sin((t - refT) * 60) * 3 : 0;
-        const font = typeof arcFont !== 'undefined' ? arcFont : 'sans-serif';
-        c.save(); c.translate(b.x + shake, b.y); c.globalAlpha = Math.min(1, alpha) * (0.55 + 0.45 * dim);
-        const rr = (x, y, w, h, q) => { c.beginPath(); c.moveTo(x + q, y); c.arcTo(x + w, y, x + w, y + h, q); c.arcTo(x + w, y + h, x, y + h, q); c.arcTo(x, y + h, x, y, q); c.arcTo(x, y, x + w, y, q); c.closePath(); };
-        rr(-r, -r, r * 2, r * 2, r * 0.36); c.fillStyle = 'rgba(12,9,26,.78)'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = e.col; c.stroke();
-        rr(-r + 4, -r + 4, r * 2 - 8, r * 2 - 8, r * 0.26); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.28)'; c.stroke();
-        c.strokeStyle = e.col; c.fillStyle = e.col; c.lineWidth = 2.6; c.lineCap = 'round'; c.lineJoin = 'round'; c.save(); c.translate(0, -5); ICONS[e.icon](c, r * 0.95); c.restore();
-        c.font = `800 9px ${font}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)'; c.fillStyle = '#FFFFFF'; c.strokeText(e.label, 0, r - 9); c.fillText(e.label, 0, r - 9);
-        if (env.keyHint && env.keyHint()) { c.globalAlpha *= 0.9; rr(r - 12, -r - 6, 18, 16, 4); c.fillStyle = '#EFE6D6'; c.fill(); c.fillStyle = '#1A1426'; c.font = `800 10px ${font}`; c.fillText('G', r - 3, -r + 2.5); }
+        const b = H.btn(), calm = !!env.calm && env.calm(), pop = calm ? 0 : Math.max(0, 1 - (t - popT) / 0.26), s = 1 + 0.18 * Math.sin(pop * Math.PI), dim = e.ready ? 1 : 0.5, shake = !calm && t - refT < 0.25 ? Math.sin((t - refT) * 60) * 3 : 0;
+        const font = typeof arcFont !== 'undefined' ? arcFont : 'sans-serif', S = typeof SLEEK !== 'undefined' ? SLEEK : null;
+        c.save(); c.globalAlpha = Math.min(1, alpha); c.translate(b.x + shake, b.y); c.scale(s, s);
+        /* the same round glass as every button of the fight (SLEEK, 20b4), its rim in the offer's own light */
+        if (S) { S.btn(c, { x: 0, y: 0, r: b.r }, { slot: 'afi', col: e.col, ready: e.ready, cd: 0, cdMax: 1, noText: true, pulse: true, dim: e.ready ? undefined : 0.75, glyph: 'af-' + e.icon, glyphFn: (x, cx, cy, r, al, glow) => { x.save(); x.translate(cx, cy); x.globalAlpha = al; if (glow) { x.shadowColor = glow; x.shadowBlur = r * 0.3; } x.fillStyle = '#FFFFFF'; ICONS[e.icon](x, r * (e.icon === 'hand' ? 1.3 : 0.92)); x.restore(); } });
+          S.label(c, [[e.label, e.ready ? e.col : 'rgba(255,255,255,.72)']], 0, b.r + 9, { size: 10.5, weight: 800 }); }
+        else { c.beginPath(); c.arc(0, 0, b.r, 0, 6.2832); c.fillStyle = 'rgba(22,16,46,.72)'; c.fill(); c.lineWidth = 2; c.strokeStyle = e.col; c.stroke(); c.save(); c.fillStyle = '#FFFFFF'; ICONS[e.icon](c, b.r * 0.92); c.restore();
+          c.font = `800 10.5px ${font}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = e.col; c.strokeText(e.label, 0, b.r + 9); c.fillText(e.label, 0, b.r + 9); }
+        if (env.keyHint && env.keyHint()) { c.beginPath(); c.arc(b.r * 0.74, -b.r * 0.74, 8, 0, 6.2832); c.fillStyle = 'rgba(18,14,38,.9)'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = e.col; c.stroke(); c.fillStyle = '#FFFFFF'; c.font = `800 10px ${font}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('G', b.r * 0.74, -b.r * 0.74 + 0.5); }
         c.restore();
         /* a small mark over the thing itself, so the button and the object read as one */
         if (e.at && env.sx && env.sy) { const X0 = env.sx(e.at.x), Y0 = env.sy(e.at.y) - (env.Tz ? env.Tz() : 40) * 0.9, bob = calm ? 0 : Math.sin(t * 5) * 2.5; c.save(); c.globalAlpha = 0.9 * dim; c.fillStyle = e.col; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 2; c.beginPath(); c.moveTo(X0 - 7, Y0 - 8 + bob); c.lineTo(X0 + 7, Y0 - 8 + bob); c.lineTo(X0, Y0 + 2 + bob); c.closePath(); c.stroke(); c.fill(); c.restore(); }

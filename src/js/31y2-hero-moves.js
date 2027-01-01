@@ -165,6 +165,6 @@ var HERO_MOVES = (() => {
         /* the face */
         blink -= dt; if (blink < -0.13) blink = 1.8 + 2.6 * abs(sin(tt * 91.7)); const shut = I.dead != null ? ss(0.1, 0.4, I.dead) : I.sleep ? 1 : blink < 0 ? 1 : 0, P = S; P.yaw = yaw + tw; P.move = mv; P.z = z; P.vz = I.vz || 0; P.t = t; P.flip = flip; P.wind = I.wind; P.spin = tws; P.wings = I.wings || 0; P.bare = kCalm > 0.5 && !act; P.eyes = I.still ? 0 : shut; P.glad = I.glad && !shut ? 1 : 0; P.cut = I.whirl != null ? [0.9, 0.9] : I.smash ? [0.8, 0.8] : light(act, cl(I.u)); P.rim = I.rim; P.shade = I.shade || 0; HERO_BODY.pose(A, P, dt); return A; } };
     return her; }
-  return { make, CUT, CROSS, CHITS, RAIN, CX, END, GONE, MOON, MARK_S, SLIP_S, SLIP_GONE, SLIP_CUT, FILMS, HITS8, light };
+  return { /* (31y9b writes its own films with these words) */ SOLO, CUTS, kit: { mk, lp, mir, secs, LUN, GUARD, KNEEL, SLAM, STOOP, TUCK }, make, CUT, CROSS, CHITS, RAIN, CX, END, GONE, MOON, MARK_S, SLIP_S, SLIP_GONE, SLIP_CUT, FILMS, HITS8, light };
 })();
 if (typeof window !== 'undefined') window.HERO_MOVES = HERO_MOVES;

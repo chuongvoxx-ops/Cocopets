@@ -293,7 +293,7 @@ function hubAnimWalker(e, dt, moving) {
 function hubSyncParty(force) {
   const party = fieldParty() /* v682 HERO: she leads, the pets trail her */, sig = party.map(p => p.uid || 'me').join(',');
   if (!force && sig === hub.partySig) return;
-  hub.partySig = sig; hub.lead = party[0] || st;   /* v682 HERO */
+  hub.partySig = sig; hub.lead = party[0] || st;   /* v682 HERO */ if (typeof HERO_JOBS !== 'undefined' && HERO_JOBS) HERO_JOBS.check();   /* v723: what an old save has earned already */
   const old = new Map(hub.followers.map(f => [f.p.uid, f]));
   hub.followers = party.slice(1).map((p, i) => old.get(p.uid) || { p, x: hub.pet.x - 30 * (i + 1), y: hub.pet.y + 8 * (i + 1), lv: hub.pet.lv, face: 1, walk: 0, bob: 0, z: 0, idle: null, idleT: rand(6, 12), stuck: 0 });
   hub.followers.forEach(f => { if (HUB_PT && !f.at) { const q = PT_LAND.beside(hub.pet.x, hub.pet.y, f.x, f.y); f.x = q[0]; f.y = q[1]; f.at = 1; } /* v720 PT */ if (!hubWalkable(f.x, f.y, f.lv)) { f.x = hub.pet.x; f.y = hub.pet.y; f.lv = hub.pet.lv; } hubSpritesFor(f.p); });
