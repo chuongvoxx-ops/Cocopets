@@ -76,6 +76,8 @@ var REQUIEM = (() => {
   const MESH = [bodyM, wingM(-1), wingM(1)], UNIT = F8 => F8;
   /* P the pose, f: the eight floats; o.only: 'l' 'r' one wing alone, 'b' all but what o.no says */
   function items(P, f, o) { const B = bones(P, o && o.pal || PAL[0]), L = [], w = o && o.only; if (!w || w === 'b') L.push({ g: bodyM(), bones: B, f }); if (!w || w === 'l') L.push({ g: MESH[1](), bones: B, f }); if (!w || w === 'r') L.push({ g: MESH[2](), bones: B, f }); return L; }
+  /* how much room a pose takes on the picture: [left, top, right, bottom] in units (the kit's own guess for a thing with bones is far too wide) */
+  function room(P, pitch, pad) { const B = bones(P, new Float32Array(384)), s = sin(pitch * PI / 180), c = cos(pitch * PI / 180), r = [1e9, 1e9, -1e9, -1e9], rot = (o, x, y, z) => qr([B[o], B[o + 1], B[o + 2], B[o + 3]], [x * B[o + 7], y * B[o + 7], z * B[o + 7]]); for (const m of MESH) { const g = m(), F = new Float32Array(g.v), U = new Uint8Array(g.v); for (let i = 0; i < g.n; i += 2) { const x = F[i * 10], y = F[i * 10 + 1], z = F[i * 10 + 2], a = U[i * 40 + 36] * 8, b = U[i * 40 + 37] * 8, w = U[i * 40 + 38] / 255, p = rot(a, x, y, z), q = w > 0 ? rot(b, x, y, z) : p, X = mix(p[0] + B[a + 4], q[0] + B[b + 4], w), Y = mix(p[1] + B[a + 5], q[1] + B[b + 5], w), Z = mix(p[2] + B[a + 6], q[2] + B[b + 6], w), v = s * Y - c * Z; if (X < r[0]) r[0] = X; if (X > r[2]) r[2] = X; if (v < r[1]) r[1] = v; if (v > r[3]) r[3] = v; } } const k = pad || 0.1; return [r[0] - k, r[1] - k, r[2] + k, r[3] + k]; }
   const LIGHT = LIGHT0();
   /* ================= the drowned cathedral: one broken rose window, a pier with its rib, low arches far off; stones; a feather as a blade ================= */
   /* 6884 wet stone. c.r how much of it is carved (pale edges), free byte its number. f0.x lightning on it, f0.y a shape of night only, f0.z cyan from under */
@@ -141,7 +143,7 @@ float rose(vec2 g){ float r=length(g); if(r>1.06)return 0.; float a=atan(g.y,g.x
           ac=ac+s1*(1.-ac.a); } }
         float ct=uX[7].z; c=ac*sm(1.,.94,abs(u.x))*sm(1.,.9,v)*sm(ct+.06,ct-.16,v+(wb.b-.5)*.20);`,
       /* a piece of the atlas. Q its place there; E: whole part / 8 how far it is a shape of night, the rest its light */
-      rqPic: `vec4 t=pic(S,u); float dk=floor(E)/8.,lt=fract(E)*1.02,A=max(t.a,.02); vec3 x=t.rgb/A; float ax=pic(S,u+vec2(.022,.022)*vec2(1.)).a; x=x*(.70+1.1*lt)+CY*(1.-ax)*t.a*(.10+1.0*lt); x=mix(x,ND+CY*(1.-ax)*.35,dk); c=vec4(x*t.a,t.a); vec2 e=sm(vec2(1.),vec2(.985),abs(u)); c*=e.x*e.y;`,
+      rqPic: `vec4 t=pic(S,u); float dk=floor(E)/8.,lt=fract(E)*1.02,A=max(t.a,.02); vec3 x=t.rgb/A; float ax=pic(S,u+vec2(.022,.022)*vec2(1.)).a; x=x*(.70+1.1*lt)+CY*(1.-ax)*t.a*(.10+1.0*lt); x=mix(x,ND+CY*(1.-ax)*.35,dk); c=vec4(x*t.a,t.a); c*=sm(1.,.985,abs(u.x))*sm(1.,.985,abs(u.y));`,
       /* the same, standing in the floor: its foot melts into it. (u.y as in the whole picture) */
       rqStand: `vec4 t=pic(S,u); float lt=fract(E)*1.02,dk=floor(E)/8.,A=max(t.a,.02); vec3 x=t.rgb/A; float ax=pic(S,u+vec2(.03,.01)).a,bx=pic(S,u-vec2(.03,-.01)).a; x=x*(.75+1.3*lt)+mix(CY,CW,lt)*((1.-ax)*.9+(1.-bx)*.35)*(.22+1.5*lt); x+=CY*exp(-(u.y+1.)*2.4)*lt*.55; x=mix(x,ND,dk); c=vec4(x*t.a,t.a);`,
       /* AIR CUT by a wing of ten blades: an arc of its own circle (r 1 its border). Q0 where its head is, Q1 the way, Q2 how long, Q3 seed; al how fresh */
@@ -162,16 +164,16 @@ float rose(vec2 g){ float r=length(g); if(r>1.06)return 0.; float a=atan(g.y,g.x
       rqBeam: `float y=u.y*.5+.5; float a=u.x/mix(Q.z,1.,y); vec4 n=tl(vec2(a*.62+Q.x,T*.02+.3),1.5),m=tl(vec2(a*2.1+Q.x,.7-T*.03),1.); float f=sm(.40,.74,n.r*.62+m.r*.46)*sm(1.,.45,abs(a))*exp(-y*1.5)*sm(0.,.06,y)*sm(1.,.6,y)+exp(-sq(a*5.))*exp(-y*1.1)*.55*sm(1.,.5,y); f*=(1.-Q.y); vec3 x=mix(CY,CW,sat(f*.8))*f; c=vec4(x*.95,f*.42);`,
     } });
     /* the pieces, painted once behind the loading screen */
-    const LT = { px: 90, pitch: 6, light: LIGHT0(), ink: 0.25, ss: 2 }, ftr = [1, 0.35, 0.10, 0, 0, 1, 0.5, 0], wet = [0.55, 0, 0.5, 0, 0, 0, 0, 0]; const P = [];
-    P.push(['pier', () => [{ g: pier(), f: [0.35, 0, 0.6, 0, 0, 0, 0, 0] }], 104, Object.assign({}, LT, { ink: 0.5, pitch: 3 })], ['rose', () => [{ g: roseM(), f: [0.62, 0, 0.5, 0, 0, 0, 0, 0] }], 168, Object.assign({}, LT, { ink: 0.5, pitch: 2 })], ['arch', () => [{ g: archM(), f: [0.3, 0, 0.5, 0, 0, 0, 0, 0] }], 62, Object.assign({}, LT, { pitch: 2 })]);
+    const LT = { pitch: 6, light: LIGHT0(), ink: 0.25, ss: 2 }, ftr = [1, 0.35, 0.10, 0, 0, 1, 0.5, 0], wet = [0.55, 0, 0.5, 0, 0, 0, 0, 0]; const P = [];
+    P.push(['pier', () => [{ g: pier(), f: [0.35, 0, 0.6, 0, 0, 0, 0, 0] }], 88, Object.assign({}, LT, { ink: 0.5, pitch: 3 })], ['rose', () => [{ g: roseM(), f: [0.62, 0, 0.5, 0, 0, 0, 0, 0] }], 168, Object.assign({}, LT, { ink: 0.5, pitch: 2 })], ['arch', () => [{ g: archM(), f: [0.3, 0, 0.5, 0, 0, 0, 0, 0] }], 62, Object.assign({}, LT, { pitch: 2 })]);
     for (let v = 0; v < 2; v++) for (let a = 0; a < 5; a++) P.push(['blade' + v + a, () => [{ g: bladeM[v](), rz: (a - 2) * 0.62 + v * 0.3, f: ftr }], 104, Object.assign({}, LT, { pitch: 16 })]);
     for (let a = 0; a < 5; a++) P.push(['plume' + a, () => [{ g: plumeM(), rz: (a - 2) * 0.66, rx: 0.15 * (a - 2), f: [1, 0.25, 0.1, 0, 0, 1, 0.12, 0] }], 118, LT]);
     for (let v = 0; v < 3; v++) for (let a = 0; a < 3; a++) P.push(['stone' + v + a, () => [{ g: stoneM[v](), rz: a * 1.1 + v, rx: a * 0.8, f: wet }], 88, Object.assign({}, LT, { pitch: 24 })]);
     /* small ones of its kind: six moments of a beat, coming at us (c) and going by (s) */
-    for (const w of ['c', 's']) for (let i = 0; i < 6; i++) P.push(['bird' + w + i, () => { const u = i / 6 * TAU, b = sin(u), l = sin(u - 0.9); return items({ pitch: w === 'c' ? -1.05 : -1.22, yaw: w === 'c' ? 0.2 : 1.15, roll: w === 'c' ? 0.1 : 0, lift: [b * 0.95 - 0.25, b * 0.95 - 0.25], lag: -l * 1.6, neck: [0, 0.35], head: [0, 0.55, 0], jaw: 0.5, big: 1.25, tail: 0.1, tw: 0, sweep: [0, 0] }, [1, 0.5, 0.15, 0, -l * 0.25, 1, 0.1, 0]); }, 25, Object.assign({}, LT, { pitch: 10, ink: 0.2 })]);
-    ATLAS = KL.atlas('requiem', { size: 1280, piece: 640, parts: P }); }
+    for (const w of ['c', 's']) for (let i = 0; i < 6; i++) { const u = i / 6 * TAU, b = sin(u), l = sin(u - 0.9), q = { pitch: w === 'c' ? -1.05 : -1.22, yaw: w === 'c' ? 0.2 : 1.15, roll: w === 'c' ? 0.1 : 0, lift: [b * 0.95 - 0.25, b * 0.95 - 0.25], lag: -l * 1.6, neck: [0, 0.35], head: [0, 0.55, 0], jaw: 0.5, big: 1.25, tail: 0.1 }; P.push(['bird' + w + i, () => items(q, [1, 0.5, 0.15, 0, -l * 0.25, 1, 0.1, 0]), 25, Object.defineProperty(Object.assign({}, LT, { pitch: 10, ink: 0.2 }), 'box', { enumerable: true, get: () => room(q, 10, 0.12) })]); }
+    ATLAS = KL.atlas('requiem', { size: 1280, piece: 704, parts: P }); }
   function LIGHT0() { return { l: [-0.50, 0.46, 0.73], key: [0.95, 1.06, 1.30], sky: [0.030, 0.046, 0.085], gnd: [0.004, 0.030, 0.046], rim: [0.20, 0.40, 0.56], shade: [0.05, 0.07, 0.16], ink: [0.004, 0.006, 0.014] }; }
-  return { ATLAS, RANGE, MESH, items, bones, roseM, pier, archM, stoneM, bladeM, plumeM, LIGHT, J, NB, qr, get tris() { return MESH.map(m => m().i.length / 3); } };
+  return { ATLAS, RANGE, room, MESH, items, bones, roseM, pier, archM, stoneM, bladeM, plumeM, LIGHT, J, NB, qr, get tris() { return MESH.map(m => m().i.length / 3); } };
 })();
 if (typeof window !== 'undefined') window.REQUIEM = REQUIEM;
 
