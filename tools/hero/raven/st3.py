@@ -15,15 +15,18 @@ SL=np.array([.060,.118,.170]);nm+=['elbL','forL']
 for s,lab in(('R','uarmR'),('L','skinL')):
     a,b=AT['UpperArm_'+s],AT['Forearm_'+s];d=nr(b-a);h_=AT['Hand_'+s];ax_=nr(nr(h_-b)+d);k=np.where(l==I[lab])[0];q=P[k]-b;t_=q@d;pr=q-t_[:,None]*d;rg=(t_<-.030)&(t_>-.045)&(C[k][:,0]>.4);c0=(pr[rg].max(0)+pr[rg].min(0))/2;rr=np.linalg.norm(pr[rg]-c0,axis=1);print(s,'arm',np.percentile(rr,[10,50,90]).round(3),'off',c0.round(3))
     if s=='L':   # her left elbow bends far in the guard: its skin is two smooth limbs that share one ball (the old skin is drawn in behind it)
-        m_=(t_>-.050)&(C[k][:,0]>C[k][:,2]*1.05)|(t_>-.036);P[k[m_]]=b+np.minimum(t_[m_],-.040)[:,None]*d+c0+(pr[m_]-c0)*.45;r0=float(np.median(rr))*1.02;SKN=np.median(C[k][C[k][:,0]>.5],0)
-        def limb(p0,p1,ra,rb,lb_):
+        m_=t_>-.100;P[k[m_]]=b+np.minimum(t_[m_],-.040)[:,None]*d+c0+(pr[m_]-c0)*.45;r0=float(np.median(rr))*1.02;SKN=np.median(C[k][C[k][:,0]>.5],0)
+        def limb(p0,p1,ra,rb,lb_,cl_=None):
             z=nr(p1-p0);x_=nr(np.cross(z,[1,.1,0]));y_=np.cross(z,x_);L_=np.linalg.norm(p1-p0);nu,w=36,[];
             for v in np.linspace(-np.pi/2,0,9)[:-1]:w.append((np.sin(v)*ra,np.cos(v)*ra))
             for v in np.linspace(0,1,10):w.append((v*L_,ra+(rb-ra)*v))
             for v in np.linspace(0,np.pi/2,9)[1:]:w.append((L_+np.sin(v)*rb,np.cos(v)*rb))
-            u=np.arange(nu)/nu*2*np.pi;pp=np.array([p0+z*t+x_*(r*np.cos(u))[:,None]+y_*(r*np.sin(u))[:,None] for t,r in w]).reshape(-1,3);i,j=np.meshgrid(np.arange(nu),np.arange(len(w)-1));a_=(j*nu+i).ravel();b2=(j*nu+(i+1)%nu).ravel();g=np.concatenate([np.c_[a_,a_+nu,b2],np.c_[b2,a_+nu,b2+nu]]);add(pp,outward(pp,g),SKN*.97,nm.index(lb_))
+            u=np.arange(nu)/nu*2*np.pi;pp=np.array([p0+z*t+x_*(r*np.cos(u))[:,None]+y_*(r*np.sin(u))[:,None] for t,r in w]).reshape(-1,3);i,j=np.meshgrid(np.arange(nu),np.arange(len(w)-1));a_=(j*nu+i).ravel();b2=(j*nu+(i+1)%nu).ravel();g=np.concatenate([np.c_[a_,a_+nu,b2],np.c_[b2,a_+nu,b2+nu]]);add(pp,outward(pp,g),SKN*.97 if cl_ is None else cl_,nm.index(lb_))
+        limb(b-d*.112+c0*.5,b-d*.056+c0,.0385,r0*1.13,'elbL',SL)
+        # the sleeve's hem: a neat band of cloth
+        x_=nr(np.cross(d,[1,.1,0]));y_=np.cross(d,x_);nu=44;v_=np.linspace(0,2*np.pi,15)[:-1];cs_=np.sign(np.cos(v_))*np.abs(np.cos(v_))**.6;sn_=np.sign(np.sin(v_))*np.abs(np.sin(v_))**.6;u=np.arange(nu)/nu*2*np.pi;pp=np.array([b-d*.052+c0+d*(t*.0105)+(x_*np.cos(u)[:,None]+y_*np.sin(u)[:,None])*(r0*1.13+r*.0062) for t,r in zip(cs_,sn_)]).reshape(-1,3);i,j=np.meshgrid(np.arange(nu),np.arange(14));a_=(j*nu+i).ravel();b2=(j*nu+(i+1)%nu).ravel();c2=(((j+1)%14)*nu+i).ravel();d2=(((j+1)%14)*nu+(i+1)%nu).ravel();g=np.concatenate([np.c_[a_,c2,b2],np.c_[b2,c2,d2]]);add(pp,outward(pp,g),np.array([.085,.150,.205]),nm.index('elbL'))
         limb(b-d*.080+c0,b,r0*1.02,r0,'elbL');limb(b,b+nr(h_-b)*.045,r0,r0*.98,'forL')
-    p,f=ell(a+d*.040+np.array([0,0,-.004]),[.046,.046,.072],d);add(p,outward(p,f),SL,I[lab])
+    p,f=ell(a+d*.040+np.array([0 if s=='L' else -.012,0,-.004]),[.046,.046,.072] if s=='L' else [.037,.037,.066],d);add(p,outward(p,f),SL,I[lab])
 for s in 'RL':   # a wrist: a ball of glove leather where the hand turns against the cuff
     nm.append('wr'+s);h_=AT['Hand_'+s];x_=nr(h_-AT['Forearm_'+s]);p,f=ell(h_+x_*.004,[.0285,.0285,.030],x_,36,24);add(p,outward(p,f),np.array([.115,.10,.145]),nm.index('wr'+s))
 I={k:i for i,k in enumerate(nm)}

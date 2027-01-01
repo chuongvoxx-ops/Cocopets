@@ -43,8 +43,18 @@ k=Lb('skirt');Q[k]=Hips(P[k]);t=Lb('trunk')&(z<.93);
 def shoulder(lab,sg):
     k=Lb(lab);p=Chest(P[k]);o=(p[:,1]*sg)
     return k,p,o
-k,p,o=shoulder('mantR',1);w=ss(.07,.20,o)*ss(-.16,.02,p[:,0])
-T=UA(P[k]);print('R shoulder out',np.percentile(o,[5,50,95]).round(3));Q[k]=p*(1-w[:,None]*.75)+T*(w[:,None]*.75)
+# v736b: where the collar ends and the plates begin is told by the colour (purple or slate), calmed over the surface: a plate is never cut in two
+import scipy.sparse as sp
+e_=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]);W_g=sp.coo_matrix((np.ones(len(e_)),(e_[:,0],e_[:,1])),(len(P),)*2).tocsr();W_g=W_g+W_g.T;dg_=np.asarray(W_g.sum(1)).ravel()+1e-9
+pu=ss(1.45,1.95,C[:,2]/np.maximum(C[:,1],.03))
+for _ in range(60):pu=(pu+(W_g@pu)/dg_)/2
+pc=Chest(P);o_=np.abs(pc[:,1]);rr=np.hypot(pc[:,0],pc[:,1]);col=Lb('scarf','mantR','mantL');side=np.where(pc[:,1]>0,I['mantR'],I['mantL'])
+on_=(pc[:,2]>1.170)&(rr<.1385+.25*np.clip(pc[:,2]-1.185,0,.03));plate=col&(pu<.5)&(o_>.085)&(pc[:,2]>1.115)&~on_;under=Lb('scarf')&(o_>.075)&(pc[:,2]<=1.115)&(pc[:,0]<.045);scf=Lb('mantR','mantL')&(((pu>=.5)&(rr<.15))|on_)&(pc[:,2]>1.125)
+l[plate]=side[plate];l[under]=I['trunk'];l[scf]=I['scarf'];
+# the plates stay whole: a turn about one hinge at the collar's edge, its angle growing smoothly outward (never a blend with the arm)
+for lb_,g_,A_ in(('mantR',1,-9),('mantL',-1,0)):
+    k=Lb(lb_);p=Q[k];r_=np.hypot(p[:,0],p[:,1]);a=np.radians(A_)*ss(.115,.215,r_)*ss(.02,.10,p[:,1]*g_);hg=np.array([0,.115*g_,1.150]);c_,s_=np.cos(a),np.sin(a);d_=p-hg
+    Q[k]=np.stack([p[:,0],hg[1]+d_[:,1]*c_-d_[:,2]*s_,hg[2]+d_[:,1]*s_+d_[:,2]*c_],1)
 # legs
 fin={}
 for s,yw,hp,kn,an in(('R',0,[.155,-.005,.78],[.148,.178,.440],[.128,.284,.140]),('L',-45,[.085,-.165,.78],[-.043,-.262,.440],[-.122,-.330,.140])):

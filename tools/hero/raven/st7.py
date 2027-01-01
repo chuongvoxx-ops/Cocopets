@@ -30,6 +30,10 @@ for pg,b in enumerate(B):
         cu=b['m'][:,2].astype(np.float32)/255;rim=ss(.60,.76,cu);pit=ss(.47,.33,cu);side=(lab==I['mantR'])*ss(.05,.12,p[:,1])*ss(.055,.015,p[:,0])*ss(-.14,-.08,p[:,0]);side=np.minimum(side,1)*fea;dk=c*(.62-.34*pit)[:,None];lt=np.maximum(c,np.array([.66,.66,.76]));t_=dk*(1-rim[:,None])+lt*rim[:,None]*.9;c=c*(1-side[:,None])+t_*side[:,None];l_=lum(c);print('curve',np.percentile(cu[fea],[5,25,50,75,95]).round(2))
     sil=cl*ss(.34,.20,sat)*ss(.30,.5,l_)*ss(.06,-.08,p[:,0]);c=c*(1-sil[:,None]*(1-np.array([.97,.95,.88])))
     c=np.where(fea[:,None],c*np.array([.93,.94,1.03]),c)
+    # the collar: pale stains where a lock lay on it
+    sc_=(lab==I['scarf'])&(p[:,0]<.085)&(p[:,2]>1.10);st=(c.max(1)-c.min(1))/np.maximum(c.max(1),.02);w_=np.maximum(ss(.46,.36,st),ss(1.65,1.42,c[:,2]/np.maximum(c[:,1],.02)))*sc_*ss(.085,.055,p[:,0]);l2=np.minimum(lum(c),.235);pu=np.array([.92,.70,1.75]);c=c*(1-w_[:,None])+l2[:,None]*pu*w_[:,None];l_=lum(c)
+    # under the arms: cloth, not the collar's purple
+    o_=np.abs(p[:,1]);u_=np.isin(lab,[I['trunk'],I['mantR'],I['mantL']])&(o_>.070)&(p[:,2]<1.118)&(p[:,2]>1.02)&(p[:,0]>-.07)&(p[:,0]<.055);w_=ss(1.35,1.7,c[:,2]/np.maximum(c[:,1],.02))*u_;c=c*(1-w_[:,None])+np.array([.065,.115,.165])*(lum(c)/.13).clip(.6,1.4)[:,None]*w_[:,None];l_=lum(c)
     # skin
     sk=np.isin(lab,[I[k] for k in('head','uarmR','skinL','handR','fistL','farmR','forL','elbL','neck')])&(c[:,0]>c[:,2]*1.10)&(c[:,1]>.52*c[:,0])&(l_>.25)&(c[:,1]>c[:,2]*.93)
     hand=np.isin(lab,[I['handR'],I['fistL']]);sk|=hand&(c[:,0]>.34)&(c[:,0]>c[:,1]*1.12)

@@ -24,7 +24,7 @@ put(k,np.where(root,b_['Head'],b_['Tail_1']+i),np.where(root,b_['Tail_1'],b_['Ta
 k=L('trunk','scarf');lowr=z<.992;put(k&lowr,b_['Hips'],b_['Spine'],ss(.935,.992,z));put(k&~lowr,b_['Spine'],b_['Chest'],ss(.992,1.06,z));k=L('scarf')&(z>1.10);put(k,b_['Chest'],b_['Neck'],.40*ss(1.14,1.225,z))
 # the feathered mantle: shoulders go with the arms, its back lifts late (the chains her scarf's ends had)
 for s,g in(('R',1),('L',-1)):
-    k=L('mant'+s);o=y*g;wa=ss(.060,.130,o);wb=.50*ss(1.10,.93,z)*ss(-.02,-.10,x)*ss(.066,.040,o)
+    k=L('mant'+s);o=y*g;wa=ss(.118,.200,np.hypot(x,y))*ss(.035,.085,o);wb=.50*ss(1.10,.93,z)*ss(-.02,-.10,x)*ss(.040,.020,o)
     arm=wa>=wb;put(k&arm,b_['Chest'],b_['Clavicle_'+s],wa);put(k&~arm,b_['Chest'],b_['Scarf_%s_2'%s],wb)
 # arms
 for s,la in(('R',('uarmR','farmR','handR')),('L',('skinL','farmL','fistL'))):
