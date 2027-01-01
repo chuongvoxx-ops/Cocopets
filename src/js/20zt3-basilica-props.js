@@ -499,7 +499,7 @@ var BAS_PROPS = (() => {
     splitmonolith: { col: ROSE, dust: '#3A3C58', n: [['shard', '#3A3C58', 14], ['shard', '#A7A4C8', 6], ['spark', '#FFB0A0', 8], ['smoke', 'rgba(90,90,120,', 6]] } };
   const HPK = {}; for (const k of KINDS) HPK[k] = DEF[k].hp;
   const BURSTS = [];
-  function basBreak(X, p) { const D = DEBRIS[p.kind]; if (!D || !X || !X.part) return; STATS.breaks++; const lf = lowFx(), k = lf ? 0.3 : 0.5, R = Math.random, h = Math.min(1.2, Math.max(0.5, -(DEF[p.kind].box(0)[1]) * 0.3));   // (small, short, local: about the prop's footprint, gone in about half a second)
+  function basBreak(X, p) { const D = DEBRIS[p.kind]; if (!D || !X || !X.part) return; if (typeof BAS_PROPS_HD !== 'undefined' && BAS_PROPS_HD && BAS_PROPS_HD.broke(X, p)) { STATS.breaks++; return; } /* Rift 9 in HD (422a4) */ STATS.breaks++; const lf = lowFx(), k = lf ? 0.3 : 0.5, R = Math.random, h = Math.min(1.2, Math.max(0.5, -(DEF[p.kind].box(0)[1]) * 0.3));   // (small, short, local: about the prop's footprint, gone in about half a second)
     for (const [kind, col, n] of D.n) for (let i = 0; i < Math.round(n * k); i++) { const a = R() * TAU, v = 0.8 + R() * 1.4, x = p.x + (R() - 0.5) * 0.6, y = p.y - 0.15 - R() * h;
       if (kind === 'smoke') X.part({ kind: 'smoke', x, y: p.y - 0.2, vx: (R() - 0.5) * 0.5, vy: -0.2 - R() * 0.2, life: 0.5, max: 0.5, size: 0.2 + R() * 0.15, color: col });
       else if (kind === 'spore') X.part({ kind: 'glow', x, y, vx: Math.cos(a) * v * 0.3, vy: -0.4 - R() * 0.4, drag: 1, life: 0.5, max: 0.5, size: 0.08 + R() * 0.05, color: col });
@@ -557,7 +557,7 @@ var BAS_PROPS = (() => {
     const DCOL = { clo: ['#F0EBDB', '#E8DCC4', '#E08A7E'], crt: ['#E4E2F4', LAV, OCH_HI], snc: ['#E08A7E', '#F0EBDB', '#BF675D'] }[L];
     const onScreen = () => { const T = X.Tz(), W = X.W(), Hh = X.H(); for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y); if (Xs > -T * 4 && Xs < W + T * 4 && Ys > -T * 3 && Ys < Hh + T * 6) return true; } return false; };
     return { X, L,
-      update(dt) { t += dt; burstsTick(dt); if (!glows) { collect(); toughen(X.props); } if (QL.length > 500) QL.length = 0; if (QO.length > 500) QO.length = 0;
+      update(dt) { t += dt; burstsTick(dt); if (!glows) { collect(); toughen(X.props); } if (typeof BAS_PROPS_HD !== 'undefined' && BAS_PROPS_HD && BAS_PROPS_HD.on()) { if (glows.length) glows = []; dust.length = 0; return; } /* Rift 9 in HD: (422a4: the new models carry their own light ; 421e has the dust) */ if (QL.length > 500) QL.length = 0; if (QO.length > 500) QO.length = 0;
         const me = X.me, want = fiend ? 6 : LF() ? 6 : 16;
         if (dust.length < want && Math.random() < dt * 6) { const W = X.W() / X.Tz(), Hh = X.H() / X.Tz(); dust.push({ x: me.x + (Math.random() - 0.5) * W * 1.1, y: me.y + (Math.random() - 0.3) * Hh * 0.9, vx: (Math.random() - 0.5) * 0.18, vy: -0.05 - Math.random() * 0.12, t: 0, life: 4 + Math.random() * 5, s: 0.4 + Math.random() * 0.9, ph: Math.random() * 6, col: DCOL[Math.floor(Math.random() * DCOL.length)] }); }
         for (const e of dust) { e.t += dt; e.x += (e.vx + Math.sin(e.t * 0.7 + e.ph) * 0.1) * dt; e.y += (e.vy + Math.cos(e.t * 0.5 + e.ph) * 0.04) * dt; } for (let i = dust.length - 1; i >= 0; i--) if (dust[i].t > dust[i].life) dust.splice(i, 1); },
@@ -586,7 +586,7 @@ var BAS_PROPS = (() => {
   const LIVEBIO = () => LIVE && LIVE.X && LIVE.X.F && BIO_L[LIVE.X.F.biome] ? LIVE.X.F.biome : null;
   // a laser's warning (20b: its line, then the beam): a thin line of eye-light kindling from its ends inward as the strike nears, a bead of
   // light scanning along it, a lid-shaped glow at each end (BE-FX 753; no dashed box)
-  function lineTell(x, y, a, len, w, life) { if (off() || !LIVEBIO() || !gpuOK()) return undefined; const t0 = now(), X = LIVE.X;
+  function lineTell(x, y, a, len, w, life) { const h9 = typeof BAS_TRAPS_HD !== 'undefined' && BAS_TRAPS_HD && BAS_TRAPS_HD.beam(x, y, a, len, w, life); if (h9) return h9; /* Rift 9 in HD (422b) */ if (off() || !LIVEBIO() || !gpuOK()) return undefined; const t0 = now(), X = LIVE.X;
     return () => { if (!gpuOK() || !LIVE || LIVE.X !== X) return false; const u = clamp((now() - t0) / 1000 / (life || 1), 0, 1), T = X.Tz(), ax = X.sx(x), ay = X.sy(y), bx = X.sx(x + Math.cos(a) * len), by = X.sy(y + Math.sin(a) * len), col = '#FF7A6A';
       const dx = (bx - ax) / 2, dy = (by - ay) / 2, l = Math.hypot(dx, dy) || 1, ww = T * w * (0.9 + 0.5 * u);
       ql('quad', 753, ax + dx, ay + dy, dx, dy, -dy / l * ww, dx / l * ww, col, 0.6 + 0.4 * u, Math.floor(x * 7 + y * 3) % 97, u, l * 2 / Math.max(1, ww * 2));
