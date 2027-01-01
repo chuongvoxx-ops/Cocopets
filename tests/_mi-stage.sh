@@ -1,0 +1,3 @@
+#!/bin/bash
+# tests/_mi-stage.sh OUT.png   (SHOTS in the environment): Michael's stage sheet in the studio
+cd "$(dirname "$0")/.."; exec /home/claude/work/slot-art.sh node tools/forest/art-studio.js "$1" tests/_mi-stage.js src/js/30g1a-forest-thornwake-gl.js src/js/31b6-bel-varkul.js src/js/32a-earth-hd.js src/js/31t1-raziel-hd.js src/js/02f7-raziel-model.js src/js/02fb-michael-model.js src/js/31m1-mich-hd.js src/js/31m1b-mich-stuff.js src/js/31m2-mich-hd-draw.js src/js/31m3-mich-pen.js src/js/31m4-mich-hd-fx.js src/js/31m5-mich-film.js src/js/31m6-mich-judgment.js src/js/20gc-michael-fx.js src/js/20gb-michael-ultimate.js src/js/20ga-michael-moves.js
