@@ -1,13 +1,13 @@
 /* ---------- The Basilica of the Unveiled Eye in HD (Rift 9), parts B and C: what its props, traps, trials and crossings are made of (BASP_KIT) ----------
-     M      the sixteen shared stones of BASIL9 in our range (basprops 7100-7115) and eight of our own: IRIS a jewelled eye (cells of ruby and amber between gold wires, a black slit), VEIL cloth that turned to stone (light comes through its folds,
-            a hem of script, an eye woven in it), PETR petrified bark, OAK, WATER (black, milk-green, wine), DRIFT (ash, petals, soot lying at a foot; blend), SHADE (a pool of light or dark, blend), ENAM enamel and gold on a flat thing
+     M      the sixteen shared stones of BASIL9 in our range (basprops 7100-7115) and nine of our own: IRIS a jewelled eye (cells of ruby and amber between gold wires, a black slit), VEIL cloth that turned to stone (light comes through its folds,
+            a hem of script, an eye woven in it), PETR petrified bark, OAK, WATER (black, milk-green, wine), DRIFT (ash, petals, soot lying at a foot; blend), SHADE (a pool of light or dark, blend), ENAM enamel and gold on a flat thing, PLUSH worn velvet
      S(D)   BASIL9's shared shapes in land D (0 cloister, 1 courtyard, 2 sanctuary)
      Shapes of our own: eyelids (an eye that opens, folded lids, lashes of thorn), veil, pier (a bundle of basalt), blk (a dressed stone with broken corners), plinth, gleaf, vine, tree, wisteria, lily, beast (curled asleep round an eye stone), rayRing, drape
      Measures: tiles; x east, y to the viewer, z up. D the land. A mesh of 423 uses these same numbers (basmech 7160-7199: its own). ---------- */
 var BASP_KIT = (() => {
   if (typeof BASIL9 === 'undefined' || !BASIL9 || typeof MOONP_KIT === 'undefined' || !MOONP_KIT) return null;
   const A = AF_ART, G8 = MOONP_KIT, V = A.V3, PI = Math.PI, TAU = PI * 2, { cl, lerp, rnd, hsh } = A, sst = G8.sst, nz = G8.nz, PAL = BASIL9.PAL, sin = Math.sin, cos = Math.cos, pow = Math.pow, abs = Math.abs;
-  const M = BASIL9.stone('basprops', 7100); ['IRIS', 'VEIL', 'PETR', 'OAK', 'WATER', 'DRIFT', 'SHADE', 'ENAM'].forEach((k, i) => { M[k] = 7116 + i; });
+  const M = BASIL9.stone('basprops', 7100); ['IRIS', 'VEIL', 'PETR', 'OAK', 'WATER', 'DRIFT', 'SHADE', 'ENAM', 'PLUSH'].forEach((k, i) => { M[k] = 7116 + i; });
   /* (wet basalt in what stands: fewer pits than the ground's, its water running down) */ A.mat(M.BASALT, { n: 'basp BASALT', g: BASIL9.STONE.BASALT.replace('*step(.5,b)', '*step(.63,b)*.7') });
   /* (porphyry of what stands: a finer grain, deeper wine) */ A.mat(M.PORPH, { n: 'basp PORPH', g: BASIL9.STONE.PORPH.replace('*13.).x', '*29.).x').replace('vec3(.56,.38,.34),sp*.42', 'vec3(.40,.21,.17),sp*.30').replace('vn(p*61.)', 'vn(p*83.)') });
   const mat = (k, g) => A.mat(M[k], { n: 'basp ' + k, g });
@@ -24,6 +24,8 @@ float lost=sm(.50,.74,fb(p*3.3+4.)+.25*s.x.x);go*=1.-.80*lost;float th=pow(1.-nv
   mat('DRIFT', `float d_=length(s.q);vec3 p=s.p+s.f0.z;float b=fb(p*2.4),g=vn(p*41.),w=vn(vec2(p.x*3.+b*3.,p.y*9.+b*2.));s.a=s.a*(.56+.6*b+.22*(g-.5))*(.88+.24*w);float hot=step(.93,vn(p*19.+2.))*s.x.z;s.em=vec3(1.,.34,.08)*hot*.9;s.ro=.95;s.n=bmp(s,w*.014+g*.004);s.sh=.3;s.oc=.8+.2*b;s.ri=.7;s.al=sm(1.02,.66,d_+.34*(fb(s.p*3.7)-.5));`);
   mat('SHADE', `float r=length(s.q);s.em=s.a*s.x.z;s.a=vec3(0.);s.al=pow(sat(1.-r),1.7)*.55;s.ro=.9;s.ri=0.;`);
   mat('ENAM', `vec2 q=s.q;vec3 p=s.p+s.f0.z;float b=fb(p*3.),x=abs(fract(q.x)-.5)*2.,y=abs(q.y),k=s.x.z,d=9.;if(k<.4){vec2 v=vec2(fract(q.x)-.5,q.y*.5);float r=length(v),a=atan(v.x,v.y);float pe=.30+.12*cos(a*8.);d=min(abs(r-pe),min(abs(r-.13),abs(max(abs(v.x),abs(v.y))-.465)));}else d=min(abs(x+y-1.),min(abs(x+y-.5),abs(y-.94)));float w=sm(.040,.018,d);vec3 c=s.a*(.6+.6*b);if(k<.4){vec2 v=vec2(fract(q.x)-.5,q.y*.5);float r=length(v);if(r<.13)c=vec3(.55,.03,.03);else if(r>.42)c=vec3(.03,.05,.12);}vec3 go=vec3(.82,.53,.18)*(.6+.7*b);float lost=sm(.66,.80,fb(p*2.6+8.));s.a=mix(c*(1.-.6*lost),go,w*(1.-.6*lost));s.me=w*.9*(1.-lost);s.ro=mix(mix(.14,.6,lost),.26,w);s.n=bmp(s,w*.006-lost*.004);s.oc=.8+.2*b;s.ri=1.1;shine(s,(.35+.5*w)*(1.-.7*lost));`);
+
+  mat('PLUSH', `vec3 p=s.p+s.f0.z;float b=fb(p*3.1),g=vn(p*57.),w=sm(.55,.80,fb(p*1.7+3.)+.4*s.x.x);s.a=s.a*(.55+.6*b+.25*(g-.5))*(1.+.7*w);s.sh=1.;s.ro=.85;s.n=bmp(s,b*.012+g*.003);s.oc=.75+.25*b;s.ri=1.2;`);
 
   /* ======================= paint by the land ======================= */
   const SH = [0, 1, 2].map(D => BASIL9.shapes(M, D)), S = D => SH[D];
