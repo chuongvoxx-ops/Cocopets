@@ -27,7 +27,7 @@ for pg,b in enumerate(B):
     if fea.any():   # the feathers' sides came grey and soft out of his pictures: ink between, silver on each rim (told by the form)
         cu=b['m'][:,2].astype(np.float32)/255;rim=ss(.60,.76,cu);pit=ss(.47,.33,cu);side=(lab==I['mantR'])*ss(.05,.12,p[:,1])*ss(.055,.015,p[:,0])*ss(-.14,-.08,p[:,0]);side=np.minimum(side,1)*fea;dk=c*(.62-.34*pit)[:,None];lt=np.maximum(c,np.array([.66,.66,.76]));t_=dk*(1-rim[:,None])+lt*rim[:,None]*.9;c=c*(1-side[:,None])+t_*side[:,None];l_=lum(c);print('curve',np.percentile(cu[fea],[5,25,50,75,95]).round(2))
     sil=cl*ss(.34,.20,sat)*ss(.30,.5,l_)*ss(.06,-.08,p[:,0]);c=c*(1-sil[:,None]*(1-np.array([.97,.95,.88])))
-    c=np.where(fea[:,None],c*np.array([.90,.89,1.10]),c)
+    c=np.where(fea[:,None],c*np.array([.93,.94,1.03]),c)
     # skin
     sk=np.isin(lab,[I[k] for k in('head','uarmR','skinL','handR','fistL','farmR','forL','elbL','neck')])&(c[:,0]>c[:,2]*1.10)&(c[:,1]>.52*c[:,0])&(l_>.25)&(c[:,1]>c[:,2]*.93)
     hand=np.isin(lab,[I['handR'],I['fistL']]);sk|=hand&(c[:,0]>.34)&(c[:,0]>c[:,1]*1.12)

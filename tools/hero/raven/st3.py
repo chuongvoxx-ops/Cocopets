@@ -24,6 +24,9 @@ for s,lab in(('R','uarmR'),('L','skinL')):
             u=np.arange(nu)/nu*2*np.pi;pp=np.array([p0+z*t+x_*(r*np.cos(u))[:,None]+y_*(r*np.sin(u))[:,None] for t,r in w]).reshape(-1,3);i,j=np.meshgrid(np.arange(nu),np.arange(len(w)-1));a_=(j*nu+i).ravel();b2=(j*nu+(i+1)%nu).ravel();g=np.concatenate([np.c_[a_,a_+nu,b2],np.c_[b2,a_+nu,b2+nu]]);add(pp,outward(pp,g),SKN*.97,nm.index(lb_))
         limb(b-d*.080+c0,b,r0*1.02,r0,'elbL');limb(b,b+nr(h_-b)*.045,r0,r0*.98,'forL')
     p,f=ell(a+d*.040+np.array([0,0,-.004]),[.046,.046,.072],d);add(p,outward(p,f),SL,I[lab])
+for s in 'RL':   # a wrist: a ball of glove leather where the hand turns against the cuff
+    nm.append('wr'+s);h_=AT['Hand_'+s];x_=nr(h_-AT['Forearm_'+s]);p,f=ell(h_+x_*.004,[.0285,.0285,.030],x_,36,24);add(p,outward(p,f),np.array([.115,.10,.145]),nm.index('wr'+s))
+I={k:i for i,k in enumerate(nm)}
 k=np.where((l==I['head'])&(P[:,2]<1.235)&(np.hypot(P[:,0]+.01,P[:,1])<.10)&(C[:,0]>C[:,2]*1.05))[0];kk=k[(P[k][:,2]>1.222)];nc_=(P[kk][:,:2].max(0)+P[kk][:,:2].min(0))/2;nr_=np.median(np.linalg.norm(P[kk][:,:2]-nc_,axis=1));print('neck',nc_.round(3),nr_.round(3))
 w_=np.clip((1.228-P[k][:,2])/.02,0,1)[:,None];v_=P[k][:,:2]-nc_;rn=np.linalg.norm(v_,axis=1)[:,None];P[k,:2]=nc_+v_*(1-w_+w_*np.minimum(1,nr_*.90/np.maximum(rn,1e-6)));PP[0]=P
 NS=np.median(C[kk],0)
@@ -73,7 +76,7 @@ a=np.linalg.norm(np.cross(op[of[:,1]]-op[of[:,0]],op[of[:,2]]-op[of[:,0]]),axis=
 # a point's part is asked only of the piece it belongs to (a hand at rest touches the skirt)
 import scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components
-GR=dict(head='H',lockR='H',lockL='H',bow='H',pony='H',deco='D',scarf='T',trunk='T',mantR='T',mantL='T',skirt='T',uarmR='AR',farmR='AR',handR='FR',farmL='AL',legR='LR',legL='LL',skinL='SL',skinR='SL',fistL='FL',blR='BR',blL='BL',elbL='EL',forL='EF',neck='NK',handL='x',dagL='x',dagR='x',uarmL='x');gn=sorted(set(GR.values()));gl=np.array([gn.index(GR[k]) for k in nm])
+GR=dict(head='H',lockR='H',lockL='H',bow='H',pony='H',deco='D',scarf='T',trunk='T',mantR='T',mantL='T',skirt='T',uarmR='AR',farmR='AR',handR='FR',farmL='AL',legR='LR',legL='LL',skinL='SL',skinR='SL',fistL='FL',blR='BR',blL='BL',elbL='EL',forL='EF',neck='NK',wrR='WR',wrL='WL',handL='x',dagL='x',dagR='x',uarmL='x');gn=sorted(set(GR.values()));gl=np.array([gn.index(GR[k]) for k in nm])
 t=cKDTree(P);dd,ix=t.query(op);nc,cc=connected_components(sp.coo_matrix((np.ones(2*len(of)),(np.r_[of[:,0],of[:,1]],np.r_[of[:,1],of[:,2]])),(len(op),)*2),False);ll=np.zeros(len(op),int);ix=ix.copy();trees={}
 for c_ in range(nc):
     q=np.where(cc==c_)[0];g=np.bincount(gl[l[ix[q]]]).argmax()

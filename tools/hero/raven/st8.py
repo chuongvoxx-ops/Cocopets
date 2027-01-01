@@ -28,7 +28,7 @@ for s,g in(('R',1),('L',-1)):
     arm=wa>=wb;put(k&arm,b_['Chest'],b_['UpperArm_'+s],wa);put(k&~arm,b_['Chest'],b_['Scarf_%s_2'%s],wb)
 # arms
 for s,la in(('R',('uarmR','farmR','handR')),('L',('skinL','farmL','fistL'))):
-    a,e,h=AT['UpperArm_'+s],AT['Forearm_'+s],AT['Hand_'+s];t=(P-e)@nr(nr(h-e)+nr(e-a));k=L(la[1]);put(k,b_['Forearm_'+s],b_['Forearm_'+s],0.);k=L(la[0])|(L(la[1])&(lc[:,0]>.34)&(lc[:,0]>lc[:,2]*1.18)&(t<.012)&(s=='R'));put(k,b_['UpperArm_'+s],b_['Forearm_'+s],ss(-.048,.008,t));put(L('neck'),b_['Neck'],b_['Chest'],ss(1.215,1.150,z));put(L('elbL'),b_['UpperArm_L'],b_['UpperArm_L'],0.);put(L('forL'),b_['Forearm_L'],b_['Forearm_L'],0.);k=L(la[2]);put(k,b_['Hand_'+s],b_['Hand_'+s],0.)
+    a,e,h=AT['UpperArm_'+s],AT['Forearm_'+s],AT['Hand_'+s];t=(P-e)@nr(nr(h-e)+nr(e-a));k=L(la[1]);put(k,b_['Forearm_'+s],b_['Forearm_'+s],0.);k=L(la[0])|(L(la[1])&(lc[:,0]>.34)&(lc[:,0]>lc[:,2]*1.18)&(t<.012)&(s=='R'));put(k,b_['UpperArm_'+s],b_['Forearm_'+s],ss(-.048,.008,t));put(L('neck'),b_['Neck'],b_['Chest'],ss(1.215,1.150,z));[put(L('wr'+s),b_['Hand_'+s],b_['Hand_'+s],0.) for s in 'RL'];put(L('elbL'),b_['UpperArm_L'],b_['UpperArm_L'],0.);put(L('forL'),b_['Forearm_L'],b_['Forearm_L'],0.);k=L(la[2]);put(k,b_['Hand_'+s],b_['Hand_'+s],0.)
 # legs
 for s in 'RL':
     k=L('leg'+s);kn,an,toe=AT['Shin_'+s],AT['Foot_'+s],AT['Toe_'+s];up=z>.30;put(k&up,b_['Thigh_'+s],b_['Shin_'+s],ss(.565,.480,z));put(k&~up,b_['Shin_'+s],b_['Foot_'+s],ss(.185,.120,z));k2=k&(x>.055)&(z<.12);put(k2,b_['Foot_'+s],b_['Toe_'+s],ss(.055,.115,x))
