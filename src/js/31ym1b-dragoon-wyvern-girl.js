@@ -42,5 +42,5 @@ void her(inout S s){ float o=mix(s.x.w,1.,small(s)*.45); s.a*=mix(vec3(.34,.38,.
   const build = function* () { const F = L.data(), B = AF_ART.builder(1), h = hangs(); yield* unpack(F.body, M0, B, h); yield* unpack(F.wing, M0 + 1, B, h); const body = yield* B.doneIn(900); body.skin = true; return { body }; };
   const Z = keeper('dragoon g5', L, LIBD, build, ['body']);
   const at = n => N0().names.indexOf(n); let PV = null; const pivots = () => PV || (PV = { [at('Wing_R')]: [-0.13, 0.09, 1.10], [at('WingTip_R')]: [-0.2962, 0.382, 1.3819], [at('Wing_L')]: [-0.13, -0.09, 1.10], [at('WingTip_L')]: [-0.2962, -0.382, 1.3819] });
-  DRAGOON_BODY.also('g5', { key: 'dragoon g5', range: L.range, data: L.data, has: Z.has, load: Z.load, mesh: () => Z.mesh().body, rest: Z.rest, get pivots() { return pivots(); }, fists: { R: [0.03489, 0.19069, 0.98103], L: [-0.6392, -0.7690, 0] } /* where the thumb's side of each fist looks at rest */ });
+  DRAGOON_BODY.also('g5', { key: 'dragoon g5', range: L.range, data: L.data, has: Z.has, load: Z.load, mesh: () => Z.mesh().body, rest: Z.rest, get pivots() { return pivots(); }, lift: 0.46 /* how much more the skirt goes up with a thigh */, fists: { R: [0.03489, 0.19069, 0.98103], L: [-0.6392, -0.7690, 0] } /* where the thumb's side of each fist looks at rest */ });
 })();
