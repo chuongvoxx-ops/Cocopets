@@ -74,7 +74,7 @@ ${L.metal}
   /* ================= the looks ================= */
   const SILVER = `vec3 silver(S s,vec3 c,vec3 n,float nv){ vec3 F=mix(mix(c,vec3(dot(c,vec3(.34))),.70)*vec3(1.50,1.46,1.44)+.02,vec3(.86,.84,1.02),pow(1.-nv,4.)); return F*studio(reflect(-uV,n)); }`;
   const LOOKS = {
-    /* v741 rank I: one sheet of colour, no light round her */
+    /* v742 rank I: one sheet of colour, no light round her */
     a1: { data: () => W1.HERO_NOVA, file: 'a1.js?v=1', range: 'nova', m: 5420, one: 1, behind: 1, push: 0.16, lid: { at: ['.003', '.0655', '1.326'], mid: '.880,.510,.420', out: '-.045,-.070,-.060', up: '-.045,-.050,-.045', tone: '1.0,1.0,1.0' }, mantle: 0.5, eye: ['.0020', '.0618', '1.3260', '1.33', '.002', '1.3260', '.0345,.0315'], metal: SILVER, glow: 's.c.rgb', stone: '*sm(.02,.14,min(c.g,c.b)-c.r)', cloth: ' s.ri*=mix(1.,.40,hr); s.ro=mix(s.ro,.60,hr); s.sh*=1.-.9*hr;', hair: 'vec3(.485,.470,.415)', skin: 'vec3(1.16,1.24,1.30)', fire: 'vec3(.60,1.35,1.45)', tone: '{ float l=dot(c,vec3(.30,.55,.15)); c=max(vec3(0.),mix(vec3(l),c,1.10))*mix(1.30,1.10,sm(.005,.22,l)); }' },
     a3: { data: () => W1.HERO_RAVEN, file: 'a3.js?v=2', range: 'raven', m: 5410, lid: { at: ['.003', '.0595', '1.330'], mid: '.740,.365,.250', out: '-.060,-.070,-.055', up: '-.050,-.050,-.040', tone: '1.08,1.10,1.10' }, hang: 0.62, mantle: 0.5, eye: ['.0030', '.0595', '1.3300', '1.33', '.003', '1.331'], metal: SILVER, glow: 's.c.rgb', stone: '*sm(.02,.14,min(c.g,c.b)-c.r)', hair: 'vec3(.56,.40,.41)', skin: 'vec3(1.16,1.24,1.30)', fire: 'vec3(.60,1.35,1.45)', tone: '{ float l=dot(c,vec3(.30,.55,.15)); c=max(vec3(0.),mix(vec3(l),c,1.10))*mix(.66,1.10,sm(.005,.22,l)); }' },
     /* gold for silver, violet stones; her blades and the halo behind her float */
