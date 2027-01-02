@@ -35,7 +35,7 @@ bool lids(inout vec3 a,vec3 p){ if(max(uF[0].x,uF[0].y)<.5||lz<.01)return false;
   a=mix(a,mix(k,vec3(.035,.014,.020),sm(w+.0009,w-.0003,abs(d))*sm(1.07,1.0,abs(x))),lz); return true; }`;
   const PRE = L => `vec3 ln=vec3(0.,0.,1.); if(max(uF[0].x,uF[0].y)>.5)ln=turned(s,normalize(vec3(1.,s.p.y*5.,(s.p.z-1.31)*1.5+.12))); if(hd>.25&&s.p.z<1.40&&s.p.x>.05){ lz=sm(.07,.27,m.b); m.b=0.; }`;
   const LIB = L => `
-vec3 tx(float l,vec2 u){return lin(texture(uTx,vec3(u,l)).rgb);}
+vec3 tx(float l,vec2 u){ vec3 c=texture(uTx,vec3(u,l)).rgb; return c*c*(.305306*c+.682171)+.012523*c; }
 ${HERO_BODY.INKED}
 /* a studio of soft lamps round her: a tall window left, a strip right, violet from behind and under, a dark band at the horizon (that is what makes silver read as silver) */
 vec3 studio(vec3 r){ float up=r.z; vec3 c=mix(vec3(.060,.045,.110),vec3(.022,.020,.050),sm(-.70,.02,up)); c=mix(c,vec3(.36,.38,.52),sm(.02,.62,up)); c+=vec3(2.45,2.40,2.50)*sm(.78,.95,dot(r,normalize(vec3(-.55,.42,.72)))); c+=vec3(1.25,1.20,1.50)*sm(.90,.97,dot(r,normalize(vec3(.78,.52,.34)))); c+=vec3(.42,.22,.85)*sm(.72,.96,dot(r,normalize(vec3(.10,.90,-.42)))); c+=vec3(.70,.62,1.05)*sm(.90,.985,dot(r,normalize(vec3(-.92,-.10,.36)))); c*=1.-.60*sm(.13,.02,abs(up-.10)); return c; }
@@ -49,7 +49,8 @@ ${LIDS(L)}
 float small(S s){ return sm(300.,100.,s.px); }
 ${L.metal}
 `;
-  const G1 = `float pg=step(1.,s.q.x); vec2 u=vec2(s.q.x-pg,s.q.y); vec3 c=tx(pg,u),m=texture(uTx,vec3((u.x+pg)*.5,u.y,2.)).rgb; vec3 n=relief(s,u,(m.xy-.50196)*2.); s.n=n; float nv=sat(dot(n,uV)),hd=s.x.x;`;
+  /* v743: under 200 pixels a unit (the stage, the town) the relief is not seen and not worked out; up to 270 it comes in */
+  const G1 = `float pg=step(1.,s.q.x); vec2 u=vec2(s.q.x-pg,s.q.y); vec3 c=tx(pg,u),m=texture(uTx,vec3((u.x+pg)*.5,u.y,2.)).rgb; float big=sm(200.,270.,s.px); vec3 n=s.n; if(big>0.)n=relief(s,u,(m.xy-.50196)*2.*big); else n=normalize(n)*s.fc; s.n=n; float nv=sat(dot(n,uV)),hd=s.x.x;`;
   const G1S = G1.replace('float pg=step(1.,s.q.x); vec2 u=vec2(s.q.x-pg,s.q.y); vec3 c=tx(pg,u),m=texture(uTx,vec3((u.x+pg)*.5,u.y,2.)).rgb;', 'vec2 u=s.q; vec3 c=tx(0.,u),m=texture(uTx,vec3(u,1.)).rgb;'); /* (one sheet of colour, one of relief as fine as it) */
   const MATS = (L, M0) => ({
     [M0]: (L.one ? G1S : G1) + `${PRE(L)}
@@ -66,7 +67,7 @@ ${L.metal}
         if(hr>.01){ vec3 T=normalize(cross(n,vec3(.25,.95,.15))),h=normalize(uL+uV); float th=dot(T,h),an=pow(sqrt(max(0.,1.-th*th)),34.)*sm(-.2,.45,dot(n,uL)); em+=hr*(k*.06+(k*1.6+vec3(.10,.030,.016))*an*.34*mix(.25,1.,s.x.w)); }
         if(me>.01)em+=me*silver(s,c,n,nv)*mix(.22,1.,sm(.1,.75,s.x.w))*.60;
         if(gem>.01){ em+=gem*(c*${L.fire}*(.42+.95*pow(nv,2.5))+studio(reflect(-uV,normalize(mix(n,flat_(s),.5))))*.30); }
-        float cl=(1.-sk)*(1.-hr)*(1.-me)*(1.-eye); em+=cl*(k*pow(1.-nv,2.2)*vec3(.9,.85,1.35)+studio(reflect(-uV,n))*mix(k,vec3(.06,.07,.14),.15)*.10+(k*.34+vec3(.002,.004,.010))*small(s)); s.em+=em*(uF[1].z<0.?1.+uF[1].z:1.)*live; }
+        float cl=(1.-sk)*(1.-hr)*(1.-me)*(1.-eye); em+=cl*(k*pow(1.-nv,2.2)*vec3(.9,.85,1.35)+(big>0.?studio(reflect(-uV,n)):vec3(.30,.30,.42))*mix(k,vec3(.06,.07,.14),.15)*.10+(k*.34+vec3(.002,.004,.010))*small(s)); s.em+=em*(uF[1].z<0.?1.+uF[1].z:1.)*live; }
       else if(uF[1].z<-1.01&&eye>.3)s.em=mix(vec3(3.4,.55,.06),vec3(3.2,1.7,.55),uF[1].w)*(.35+1.6*sat(dot(c,vec3(.9))))*eye;
       if(uF[1].y>0.)s.em+=vec3(.75,.45,1.)*uF[1].y*eye;`,
     [M0 + 1]: (L.one ? G1S : G1) + `float me=sm(.45,.85,m.b); s.a=c*(.68-.12*me); s.ro=mix(.52,.30,me); s.me=.25*me; s.sh=.16*(1.-me); s.ri=.5; vec3 k=s.a; hero(s); if(uF[1].z>=-1.01)s.em+=(k*.07+k*pow(1.-nv,2.)*vec3(.8,.75,1.2)*.8+silver(s,c,n,nv)*mix(.10,.42,me))*(1.-uF[1].y)*(uF[1].z<0.?1.+uF[1].z:1.);`,
@@ -76,6 +77,8 @@ ${L.metal}
   const LOOKS = {
     /* v742 rank I: one sheet of colour, no light round her */
     a1: { data: () => W1.HERO_NOVA, file: 'a1.js?v=1', range: 'nova', m: 5420, one: 1, behind: 1, push: 0.16, lid: { at: ['.003', '.0655', '1.326'], mid: '.880,.510,.420', out: '-.045,-.070,-.060', up: '-.045,-.050,-.045', tone: '1.0,1.0,1.0' }, mantle: 0.5, eye: ['.0020', '.0618', '1.3260', '1.33', '.002', '1.3260', '.0345,.0315'], metal: SILVER, glow: 's.c.rgb', stone: '*sm(.02,.14,min(c.g,c.b)-c.r)', cloth: ' s.ri*=mix(1.,.40,hr); s.ro=mix(s.ro,.60,hr); s.sh*=1.-.9*hr;', hair: 'vec3(.485,.470,.415)', skin: 'vec3(1.16,1.24,1.30)', fire: 'vec3(.60,1.35,1.45)', tone: '{ float l=dot(c,vec3(.30,.55,.15)); c=max(vec3(0.),mix(vec3(l),c,1.10))*mix(1.30,1.10,sm(.005,.22,l)); }' },
+    /* v743 rank I, the boy */
+    b1: { data: () => W1.HERO_NOVAB, file: 'boy1.js?v=1', range: 'novab', m: 5425, one: 1, behind: 1, push: 0.16, thigh: 0.084, lid: { at: ['.0065', '.0745', '1.329'], mid: '.890,.600,.495', out: '-.045,-.070,-.060', up: '-.045,-.050,-.045', tone: '1.0,1.0,1.0' }, mantle: 0.5, eye: ['.0065', '.0760', '1.3310', '1.33', '.0065', '1.3310', '.0375,.0290'], metal: SILVER, glow: 's.c.rgb', stone: '*sm(.02,.14,min(c.g,c.b)-c.r)', cloth: ' s.ri*=mix(1.,.40,hr); s.ro=mix(s.ro,.60,hr); s.sh*=1.-.9*hr;', hair: 'vec3(.37,.385,.37)', skin: 'vec3(1.16,1.24,1.30)', fire: 'vec3(.60,1.35,1.45)', tone: '{ float l=dot(c,vec3(.30,.55,.15)); c=max(vec3(0.),mix(vec3(l),c,1.10))*mix(1.30,1.10,sm(.005,.22,l)); }' },
     a3: { data: () => W1.HERO_RAVEN, file: 'a3.js?v=2', range: 'raven', m: 5410, lid: { at: ['.003', '.0595', '1.330'], mid: '.740,.365,.250', out: '-.060,-.070,-.055', up: '-.050,-.050,-.040', tone: '1.08,1.10,1.10' }, hang: 0.62, mantle: 0.5, eye: ['.0030', '.0595', '1.3300', '1.33', '.003', '1.331'], metal: SILVER, glow: 's.c.rgb', stone: '*sm(.02,.14,min(c.g,c.b)-c.r)', hair: 'vec3(.56,.40,.41)', skin: 'vec3(1.16,1.24,1.30)', fire: 'vec3(.60,1.35,1.45)', tone: '{ float l=dot(c,vec3(.30,.55,.15)); c=max(vec3(0.),mix(vec3(l),c,1.10))*mix(.66,1.10,sm(.005,.22,l)); }' },
     /* gold for silver, violet stones; her blades and the halo behind her float */
     a5: { data: () => W1.HERO_ECLIPSE, file: 'a5.js?v=1', range: 'eclipse', m: 5430, hang: 0.62, coat: 1.0, mantle: 0.5, eye: ['.0010', '.0550', '1.3300', '1.33', '.001', '1.330'], metal: `vec3 silver(S s,vec3 c,vec3 n,float nv){ vec3 F=mix(c*vec3(1.72,1.52,1.02)+vec3(.02,.013,.004),vec3(1.10,.86,.50),pow(1.-nv,4.))*mix(.42,1.,sm(.85,.40,c.b/max(c.r,.02))),e=studio(reflect(-uV,n)); return F*mix(e,vec3(dot(e,vec3(.34)))*vec3(1.06,.98,.86),.75); }`, glow: '(s.c.b<s.c.r*.5?max(s.c.rgb,vec3(.55,.34,.10))*vec3(1.30,1.04,.64):s.c.rgb)', stone: '', lid: { at: ['.001', '.0575', '1.3315'], mid: '.673,.364,.304', out: '-.083,-.130,-.127', up: '-.075,-.069,-.080', tone: '.920,.900,.935' }, cloth: ' s.a*=mix(1.,.70,(1.-max(sk,hr))*(1.-me)*(1.-sat(gem))*sm(.04,.15,dot(c,vec3(.34))));', hair: 'vec3(.58,.48,.49)', skin: 'vec3(1.16,1.20,1.24)', fire: 'vec3(1.05,.75,1.35)', tone: '{ float l=dot(c,vec3(.30,.55,.15)); c=max(vec3(0.),mix(vec3(l),c,1.10))*mix(1.45,.96,sm(.004,.10,l)); }',
@@ -88,6 +91,6 @@ ${L.metal}
     let LD = null, WM = null, gave = false; let lit = false; const painted = () => { dress(); lit = true; return gave || !AF_ART.holders.length || AF_ART.ready(L.range, false); };
     const warm = () => WM || (WM = (async () => { try { while (!some(5)) await new Promise(r => setTimeout(r, 4)); for (let i = 0; i < 400 && !painted(); i++) await new Promise(r => setTimeout(r, 25)); if (!painted()) gave = true; return true; } catch (e) { IT = null; try { console.warn('hero: ' + e.message); } catch (q) {} return false; } finally { WM = null; } })());
     const load = () => (D() ? warm() : LD || (LD = (async () => { const go = u => new Promise(r => { const s = document.createElement('script'); s.src = u + L.file; s.onload = () => { s.remove(); r(!!D()); }; s.onerror = () => { s.remove(); r(false); }; document.head.appendChild(s); }), ok = (await go('hero/')) || (await go('assets/hero/')); LD = null; return ok ? warm() : false; })()));
-    HERO_BODY.also(key, { range: L.range, hang: L.hang, mantle: L.mantle, coat: L.coat, behind: L.behind, push: L.push, has: () => !!D() && !!MESH && painted(), load, *make() { some(1e9); return MESH; }, dress,
+    HERO_BODY.also(key, { range: L.range, hang: L.hang, mantle: L.mantle, coat: L.coat, behind: L.behind, push: L.push, thigh: L.thigh, has: () => !!D() && !!MESH && painted(), load, *make() { some(1e9); return MESH; }, dress,
       /* another look is worn now: her sheets go (taken: she wore this one; else it was only made ready) */ rest(taken) { if (taken) { lit = false; AF_ART.release('hero look ' + key); return; } if (!lit || WM) return; lit = false; if (AF_ART.holders.length) { AF_ART.hold('hero look ' + key, { ranges: [L.range], res: 90, cap: 6e6 }); AF_ART.release('hero look ' + key); } } }); }
 })();
