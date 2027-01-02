@@ -382,6 +382,19 @@ Old art: `__MOON8HD = 0` (all of Rift 8), `__MOON_GROUND`, `__MOON_VOID`, `__MOO
 2. In a file of your own that sorts after 31b11: `HAZ_HD.land('<rift>', '<land = ctx.land, the biome; or *>', { W, H, cells: { name: [x, y, w, h, (w, h) => (x, y, i, j) => [r, g, b, a]] }, kinds: { icicle: { L: seconds it stays after the blow, up: seconds anything stands, floor(D, q), back(D, q), front(D, q), snd } } })`. q.u 0..1 the warning, q.a seconds since the blow (-1 before), q.sd a seed; D.put / D.turn in tiles from the middle, y up is minus, D.add() light, D.lay() stuff, D.few(n) for loose pieces, D.calm(). Ready painters: `HAZ_HD.P` (soft, cloud, ringOf, burst, shardOf, splinters, dust, motes). Short examples: 343h (stuff thrown up), 373c (light that falls). The rift must be an `HD.rift`; no jobs, start or leave of yours: the sheet is painted behind the loading screen and let go by the kit.
 3. Look at it with `node tests/haz-studio.js out.jpg <rift> <land> <kind>` (no browser, 1.5 s; FILES=your file), then `RIFT=.. KIND=.. HTML=test.html OUT=.. slot-side.sh node tests/_haz-shots.js <stage>` (COST=1 counts). The red area is painted by the rift's own brood file (335b / 345b / 375b `warns`, which read `X.zones`: 20b's RIFTX hands it over only to the rifts named there: ADD YOURS) and stays whole under your signs: lines, never a filled disc; at the blow at most half a screen of paint, whoever stands in the area stands in front of the light.
 
+## The Gate of Aries (v756)
+The same pattern as the two gates below (GATE_PEN, GATE_STONE, one still picture for a floor, `M.ownChunk`). Rules stay in 20zza and 20zza2. Materials 4690-4729 (`gatearies`).
+| What | File | Holds |
+|---|---|---|
+| Cataclysm Altar | 31zb1-aries-arena.js (`ARIES_ARENA`) | floor (fire channels, iron band, black glass heart, basalt columns), lake, crater wall, sky, dying sun, stacks; horn monument, columns, hanging stones; `behind`, `picture`, `jobs`, `mood.heat` |
+| What lies about | 31zb2-aries-dress.js (`ARIES_DRESS`) | crags, chimneys, the rim's posts and chains, an army's and a foundry's leavings, laid once into the two floors |
+| Light and the fight | 31zb3-aries-light.js (`ARIES_LIGHT`) | the pen: running fire (`flow`, `melt`), flames, and Samael's warnings (`lane`, `fan`, `mark`, `wake`, `surge`, `doom`), safe places (`safe`, `spring`), coming and fall |
+| Ember Switchyard | 31zb4-aries-yard.js (`ARIES_HD`) | floor, walls, the three yards' channels (a picture each), crucible, furnaces, levers, kiln, trough, braziers, pillars, the great door; `rails`, `under`, `over` |
+
+- Warnings: rose = a blow lands; cool and pale = safe, or the bared heart. Gold is no sign here: everything burns gold. A floor that burns (the Overdrive, a charge's trail) is fire with a rose rim.
+- `fan` draws all of a volley's paths in one picture from the rules' own numbers (pdFan, pdSlots, pdHalf): change those in 20zza2 and the three constants in `fan` have to follow. `doom` cuts out the refuges of the Wrath (refR 1.35).
+- The channels go dark where a refuge is (`ARIES_BOSS.cold()`).
+
 ## The zodiac gates of Cancer and Scorpio (v678)
 Floors: `gstone(p, jd, id)` and `gtone(...)` of 31v0a make any slab (give it the distance inside its joint and a number of its own); dressing goes through `CANCER_DRESS.jobs` / `SCORPIO_DRESS.jobs`, three things a job behind the loading screen, and its pictures are let go after.
 | What | File | Holds |
