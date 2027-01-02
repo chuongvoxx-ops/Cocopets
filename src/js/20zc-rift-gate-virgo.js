@@ -31,7 +31,7 @@
   const HDU = () => { try { return !!(typeof VIRGO_HD !== 'undefined' && VIRGO_HD && VIRGO_HD.usable()); } catch (e) { return false; } };
   /* in HD the gate stands in a land of its own (the Ascent's, without its pink wash, its pale fog and its far temples): what is seen past the floor is 31zd3's sky */
   try { W_.GAP_EXT = W_.GAP_EXT || {}; W_.GAP_EXT.vgsky = { base: '#2A1C34', paint(c, Sz) { c.fillStyle = '#2A1C34'; c.fillRect(0, 0, Sz, Sz); }, back(c, o) { const H9 = LIVE && LIVE.X9 ? HD9() : null; if (H9) { const X = LIVE.X9, T = X.Tz(); H9.behind(c, { W: o.W, H: o.H, T, cx: (o.W / 2 - X.sx(0)) / T, cy: (o.H / 2 - X.sy(0)) / T, t: o.t }); } else { c.fillStyle = '#2A1C34'; c.fillRect(0, 0, o.W, o.H); } } };
-    BIOMES.vgdawn = Object.assign({}, BIOMES.archive, { name: 'The Oracle\'s Hall', gap: 'vgsky', grade: null, bg: '#1C1228', fog: '#1C1228', darkRGB: '28,18,40' }); DARK_COL.vgdawn = '28,18,40'; } catch (e) {}
+    BIOMES.vgdawn = Object.assign({}, BIOMES.archive, { gap: 'vgsky', grade: null, bg: '#1C1228', fog: '#1C1228', darkRGB: '28,18,40' }); DARK_COL.vgdawn = '28,18,40'; } catch (e) {}
   const PINK = '#FF6FB5', ROSE = '#FF9BD2', BLUSH = '#FFD3EA', MAG = '#FF2E9A', GOLD = '#FFC86B', GOLD_HI = '#FFF0B8', PEARL = '#FFF4FA', WHITE = '#FFFFFF', INK = '#2A1E3A';
   const fgx = () => { try { if (W_.__VG_GL === 0 || W_.__DUN_GL === 0) return null; const F = W_.NIDHOGG_MOVES && W_.NIDHOGG_MOVES.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } };
   const FXPv = () => { try { return typeof GABRIEL_MOVES !== 'undefined' && GABRIEL_MOVES.FXP ? GABRIEL_MOVES.FXP : null; } catch (e) { return null; } };

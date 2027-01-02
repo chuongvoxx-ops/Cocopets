@@ -2551,7 +2551,7 @@ GAMES.dungeon = {
       }
       // gaps from another land (a lava pool on a sky floor) get their own look
       let gs = null;
-      for (let ty = Math.max(0, y0); ty <= Math.min(MH - 1, y1); ty++) for (let tx = Math.max(0, x0); tx <= Math.min(MW - 1, x1); tx++) {
+      if (!OPEN_SKY /* (one sky all round) */) for (let ty = Math.max(0, y0); ty <= Math.min(MH - 1, y1); ty++) for (let tx = Math.max(0, x0); tx <= Math.min(MW - 1, x1); tx++) {
         const kk = ty * MW + tx; if (G[kk] !== T_GAP) continue;
         const gb = BIOMES[BIOME_ORDER[M.BI[kk]]]; if (gb.gap === PB.gap) continue;
         if (!gs || gs.kind !== gb.gap) { gs = DunWorld.gapStyle(c, gb.gap, cam.x, cam.y, T, W, H); gs.kind = gb.gap; }

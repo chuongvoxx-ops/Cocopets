@@ -28,6 +28,6 @@ vec3 hu(float x,float h){return x<.5?AM(h):x<1.5?ST(h):x<2.5?PG(h):x<3.5?DG(h):x
     orb: `float d=sat(1.-r*r*1.9),z=sqrt(d); vec4 n=tn(u*.16*(1.6-z)+vec2(T*.03,Q.x)); float sh=sm(.0,.10,d),co=pow(z,2.)*(.5+.9*n.r); float ha=exp(-r*3.1)*(1.-sm(.75,1.,r)); c=vec4((hu(H,.42)*(1.-z)+hu(H,.55+.42*co)*co)*sh+hu(H,.45)*ha*.62,sh*.72+ha*.16);` };
   const PEN = GATE_PEN.make({ name: 'zodiac gate', head: HEAD, kinds: KINDS, round: ['glow', 'ray', 'fog', 'star', 'orb', 'dust', 'mark', 'whirl'], MAXQ: 1600 });
   /* how the light of one frame goes down: k how sharp, max px at most */
-  return Object.assign({ HEAD, LOW: { k: 0.55, max: 4.2e5 }, AIR: { k: 0.7, max: 4.6e5 }, FIGHT: { k: 0.38, max: 1.5e5 } }, { PEN });
+  return Object.assign({ HEAD, LOW: { k: 0.55, max: 4.2e5 }, AIR: { k: 0.7, max: 4.6e5 }, FIGHT: { k: 0.38, max: 1.5e5 }, FINE: { k: 0.55, max: 2.8e5 } /* (a fight whose boss lays fewer pictures of its own) */ }, { PEN });
 })();
 if (typeof window !== 'undefined') window.GATE_LIGHT = GATE_LIGHT;

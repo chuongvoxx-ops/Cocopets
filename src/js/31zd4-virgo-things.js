@@ -84,7 +84,7 @@ float feather(vec2 p,float l,float w){ float k=sat(p.x/l); float ww=w*sqrt(max(0
       /* the petals breathe, one after another */ for (let i = 0; i < 8; i++) { const a = i * PI / 4, cx = BA.x + cos(a) * 5.95, cy = BA.y + sin(a) * 5.95; if (!see(o, cx, cy, 3.4)) continue; const k = 0.5 + 0.5 * sin(t * 0.8 - i * PI / 4); P.quad('glow', sx(cx), sy(cy), cos(a) * T * 3.4, sin(a) * T * 3.4, -sin(a) * T * 1.9, cos(a) * T * 1.9, (boss ? 0.16 : 0.24) + 0.16 * k * q, ROS, 0.44); }
       if (!boss) { P.box('glow', x, y, T * 2.6, T * 2.6, 0.24 + 0.06 * sin(t * 1.1), PGO, 0.44); if (!lf) for (let i = 0; i < 6; i++) { const a = -PI + (i + 0.5) / 6 * TAU + sin(t * 0.06 + i) * 0.1, fx = BA.x + cos(a) * 10.2, fy = BA.y + sin(a) * 10.2; if (see(o, fx, fy, 3)) P.box('fog', sx(fx), sy(fy), T * 2.9, T * 1.2, 0.34, ROS, i * 2.3, 0); } } }
     if (boss && typeof GABRIEL_LIGHT !== 'undefined' && GABRIEL_LIGHT) try { GABRIEL_LIGHT.under(P, o); } catch (e) { oops(e); }
-    P.flush(c, t, 'virgo gate under', boss ? GL().FIGHT : GL().LOW); }
+    P.flush(c, t, 'virgo gate under', boss ? GL().FINE : GL().LOW); }
   let said = 0; const oops = e => { if (!said++ && typeof console !== 'undefined') console.warn('VIRGO_HD light', e); };
   function over(c, o) { const { X, S, P: R, T, t, lf, boss, me } = o, sx = x => X.sx(x), sy = y => X.sy(y), P = GL().PEN, op = ez(S.open); P.open();
     if (!boss) { const a = R.beamA, n = o.n, H1 = T * 1.46; if (see(o, HC.x, HC.y, 17)) {
@@ -100,7 +100,7 @@ float feather(vec2 p,float l,float w){ float k=sat(p.x/l); float ww=w*sqrt(max(0
     else if (see(o, BA.x, 26.5, 3)) { /* shut behind the pet: a curtain of light across the bridge */ P.curtain('beam', 10, u => { P.PT[0] = sx(20 + 4 * u); P.PT[1] = sy(26.9); }, () => T * 1.7, 0.45, ROS, 5, 2, 1); P.box('glow', sx(BA.x), sy(26.6), T * 2.6, T * 1.2, 0.4, ROS, 0.5); }
     if (see(o, BA.x, BA.y, 12) && !lf && !boss) { P.box('dust', sx(BA.x), sy(BA.y) - T, T * 9.5, T * 8.5, 0.75, PGO, 5, 11, 0.2); P.quad('shaft', sx(BA.x - 2.5), sy(BA.y - 1.5), T * 1.9, -T * 1.0, T * 3.2, T * 6.4, 0.20, PEA, 2.2, 0); P.quad('shaft', sx(BA.x + 3), sy(BA.y - 0.5), T * 1.5, -T * 0.8, T * 3.2, T * 6.4, 0.16, PEA, 5.2, 0); }
     if (boss && typeof GABRIEL_LIGHT !== 'undefined' && GABRIEL_LIGHT) try { GABRIEL_LIGHT.over(P, o); } catch (e) { oops(e); }
-    P.flush(c, t, 'virgo gate over', boss ? GL().FIGHT : GL().AIR); }
+    P.flush(c, t, 'virgo gate over', boss ? GL().FINE : GL().AIR); }
   const pow8 = x => { x = max(0, x); x *= x; x *= x; return x * x; };
   const bytes = () => [FS, FH].concat(SK.D.th, Object.values(PIC)).reduce((a, p) => a + (p && p.cv ? p.cv.width * p.cv.height * 4 : 0), 0) + (SK.D.sea ? SK.D.sea.width * SK.D.sea.height * 4 : 0) + (typeof GABRIEL_LIGHT !== 'undefined' && GABRIEL_LIGHT ? GABRIEL_LIGHT.bytes() : 0); if (A0.count) A0.count('virgo gate', bytes);
   return { jobs, ready, release, chunk, draw, under, over, bytes, shot, src, hsrc, DEF, ENG, WARM, usable, behind: (c, o) => SK.back(c, o), get PIC() { return PIC; }, get FH() { return FH; }, get FS() { return FS; }, get why() { return why || SK.why; }, SA, HA, SK };
