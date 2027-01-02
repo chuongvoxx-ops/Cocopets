@@ -109,7 +109,7 @@ vec3 pale(vec3 a){ return a*mix(1.,.78,sm(.45,.85,dot(a,vec3(.3,.55,.15)))); }  
       for (let i = 0; i < NK; i++) { const a = i / NK * TAU, c = cos(a), q = sin(a), T1 = N.thR, T2 = N.thL, push = (T, g) => { const near1 = ss(-0.45, 0.65, q * g + 0.10); return max(0, c * (T[0] + 0.05)) * (0.80 + SP) * near1 + max(0, q * g * T[1]) * 0.80; }; let w = max(push(T1, 1), push(T2, -1)) - c * vx * 0.95 - q * vy + fall + swirl - pit * c * 0.55 + 0.035 * sin(t * 1.9 + i * 1.7) + 0.06 * abs(vx) * sin(t * 13 + i * 2); w = cl(w, -0.10, 1.15);
         A.skv[i] += (w - A.sk[i]) * 230 * h1; A.skv[i] *= Math.exp(-14 * h1); A.sk[i] = first ? w : A.sk[i] + A.skv[i] * h1; let out = A.sk[i] * (HG && c < 0.3 ? HG : 1) - (CO && c < 0 ? CO * cl(pit, 0, 1.1) * -c : 0) /* (a long coat hangs when she bows) */; if (CO && c < 0) out = heel(i, c, q, out);
         bone('Skirt_' + i, mm(pr, rotA([-q, c, 0], -out)), add(po, mv(pr, sub(AT['Skirt_' + i], AT.Hips)))); } }
-    if (worn[1] !== '1') put(body, 47, mm(rZ(P.yaw * 0), rZ(t * 0.35)), [off[0], off[1], max(0, off[2]) + 0.012], [0, 0, 0], 1);
+    if (worn[1] > '1') put(body, 47, mm(rZ(P.yaw * 0), rZ(t * 0.35)), [off[0], off[1], max(0, off[2]) + 0.012], [0, 0, 0], 1);
     /* the hair: five bones on springs */
     const hp = p => add(ho, mv(hr0, sub(p, AT.Head))); if (!first) { for (const q of A.pt || []) q.p = sub(q.p, mul(dm, 0.55)); for (const k of ['sc0', 'sc1']) for (const q of A[k] || []) q.p = sub(q.p, mul(dm, 0.85)); }
     const wd = P.wind == null ? 1 : P.wind, gust = i => [0.5 * wd * sin(t * 1.3 + i * 0.6), 0.35 * wd * sin(t * 1.7 + i * 0.8 + 1), 0.4 * wd * sin(t * 1.1 + i * 0.5)];
