@@ -1,0 +1,34 @@
+"""stage 7 (rank I): the sheet painted ready: his colours; what is silver, gold, stone; where her lids close. One sheet of colour, one of relief, 1024"""
+import numpy as np, cv2, sys, io
+from PIL import Image
+from scipy.ndimage import distance_transform_edt as edt
+from lid import A1 as lidmask,still
+W_='/tmp/w-nova/';lo=np.load(W_+'low.npz');nm=[str(x) for x in lo['names']];I={k:i for i,k in enumerate(nm)}
+ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1));lum=lambda c:c@np.array([.30,.55,.15])
+b=np.load(W_+'bake0.npz');c=b['c'].astype(np.float32)/255;lab=b['lab'].astype(int);p=np.nan_to_num(b['p'].astype(np.float32));l_=lum(c);L=lambda *q:np.isin(lab,[I[k] for k in q if k in I]);mn,mx=c.min(1),c.max(1);rr=np.maximum(c[:,0],.02)
+# her skin round the eyes, for the lids
+a=np.abs(p[:,1]-.003)-.067;q=L('head')&(p[:,0]>.05)&(np.hypot(a/.05,(p[:,2]-1.328)/.038)>1.0)&(np.hypot(a/.05,(p[:,2]-1.328)/.038)<1.5)&(p[:,2]<1.33)&(c[:,0]>.75)&(c[:,1]/rr>.6);A_=np.stack([np.ones(q.sum()),a[q]/.05,(p[q,2]-1.328)/.04],1);print('skin round the eyes: mid, outward, up',np.linalg.lstsq(A_,c[q]**2.2,rcond=None)[0].round(3).tolist(),q.sum())
+# the plumes' inner side lies in no painted shade
+pl=L('pauR','pauL');t=np.maximum(l_,.55*l_+.085);c=np.where(pl[:,None]&(l_<.18)[:,None],c*(t/np.maximum(l_,.02))[:,None],c);l_=lum(c);mn,mx=c.min(1),c.max(1)
+# the caps of her boots are cream, not skin
+to=L('legR','legL')&(p[:,2]<.17)&(l_>.45);c[to]=(l_[to][:,None]*np.array([1.045,1.0,.985])).clip(0,1);l_=lum(c);mn,mx=c.min(1),c.max(1);rr=np.maximum(c[:,0],.02)
+# pale light painted on the hair (it would be taken for skin): auburn again, a little lighter where it was light
+a=np.abs(p[:,1]-.003);hz=L('pony','lockR','lockL')|(L('head')&((p[:,2]>1.455)|(p[:,0]<-.078)|(a>.152)|((p[:,0]>.125)&(p[:,2]>1.345))));AU=np.array([.64,.315,.25]);t=.9*ss(.49,.62,c[:,1]/rr)*hz*ss(.10,.2,l_);l2=np.where(l_>.33,.33+(l_-.33)*.42,l_);c=c*(1-t[:,None])+np.clip(AU*(l2/lum(AU))[:,None],0,1)*t[:,None];print('pale hair',int((t>.5).sum()));l_=lum(c);mn,mx=c.min(1),c.max(1);rr=np.maximum(c[:,0],.02)
+hairs=L('pony','lockR','lockL')|(L('head')&(c[:,1]<c[:,0]*.62));skin=(c[:,0]>c[:,2]*1.12)&(c[:,1]>c[:,2]*.88)&(c[:,0]>.5)&L('head','trunk','legR','legL','handR','handL','eupR','eupL','efoR','efoL','neck','scarf')
+sat=(mx-mn)/np.maximum(mx,.02);gold=ss(.72,.56,c[:,2]/rr)*ss(.52,.62,c[:,1]/rr)*ss(.34,.50,c[:,0])
+toe=L('legR','legL')&(p[:,2]<.16)&(p[:,0]>.02);brooch=L('scarf','trunk')&(p[:,0]>.045)&(np.abs(p[:,1])<.055)&(p[:,2]>1.04)&(p[:,2]<1.19)
+gold=np.where(brooch|L('blR','blL'),gold,0)
+# silver: the pale trims and buckles on leather and plumes
+silver=ss(.34,.20,sat)*ss(.30,.46,l_)*L('trunk','skirt','farmR','farmL','legR','legL','bow','pauR','pauL')*(~skin);silver=np.where(L('pauR','pauL'),silver*.7,silver);silver=np.where(to&(p[:,2]<.085),0,silver)
+blade=np.where(L('blR')&(sat<.2)&(l_>.45),.45,0);guard=L('blR','blL')&(c[:,0]>c[:,2]*1.15)&(l_>.25);metal=np.maximum(np.maximum(gold,silver),np.maximum(blade,guard*.9))
+gem=ss(.06,.16,np.minimum(c[:,1],c[:,2])-c[:,0]*1.02)*ss(.30,.5,l_)*brooch;metal=metal*(gem<.3);metal=np.where(hairs,0,metal)
+R=2048;n=b['n'].astype(np.float32)/127;im=np.zeros((R,R,8),np.float32);im[b['yy'],b['xx']]=np.c_[np.clip(c,0,1)**2.2,n[:,0],n[:,1],metal,gem,np.ones(len(c))]
+v_=np.zeros(len(p),np.float32);h_=L('head','lockR','lockL');v_[h_]=lidmask(p[h_].astype(float),c[h_].astype(float));print('lids on',{nm[k]:int(x) for k,x in zip(*np.unique(lab[v_>.5],return_counts=True))})
+Z=np.zeros((R,R),np.float32);Z[b['yy'],b['xx']]=v_;H_=np.zeros((R,R),bool);H_[b['yy'],b['xx']]=1;ix=edt(~H_,return_distances=False,return_indices=True);Z=still(Z[ix[0],ix[1]]);EZ=Z.reshape(1024,2,1024,2).mean((1,3))
+h2=im.reshape(1024,2,1024,2,8).sum((1,3));w=h2[...,7:];h2=np.where(w>0,h2/np.maximum(w,1e-6),0);ix=edt(~(w[...,0]>0),return_distances=False,return_indices=True);O=h2[ix[0],ix[1]]
+def webp(a,q):s=io.BytesIO();Image.fromarray((a*255).round().clip(0,255).astype(np.uint8)).save(s,'WEBP',quality=q,method=6);return s.getvalue()
+col=np.clip(O[...,:3],0,1)**(1/2.2);mt=np.where(O[...,6]>O[...,5]*1.1,.35*ss(.25,.6,O[...,6]),np.where(O[...,5]>.3,.5+.5*O[...,5],0));mt=np.where(EZ>0,.34*EZ,mt);nr=np.stack([O[...,3]*.5+.5,O[...,4]*.5+.5,mt],-1)
+Q=int(sys.argv[1]) if len(sys.argv)>1 else 86
+W=[webp(col,Q),webp(nr,Q-6)];print('sheets',[len(x) for x in W])
+for i,x in enumerate(W):open(W_+'sheet%d.webp'%i,'wb').write(x)
+Image.fromarray((np.concatenate([col,nr,np.repeat(mt[...,None],3,2)],1)*255).astype(np.uint8)).resize((1950,650),Image.LANCZOS).save(W_+'sheets.jpg',quality=90)
