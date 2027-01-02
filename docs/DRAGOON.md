@@ -99,3 +99,13 @@ The measure: the other six-star Strongs of ice, Heart of Absolute Winter and Sno
 - **The pet** has one cast at a time; a second one's ice goes alone (the lance slides or dives by itself), as after switching out. Dodged or jumped out of: the stance falls and thrusts nothing, the others go on. It falls: nothing more strikes.
 - **Old pets.** `extraSkillStrongs` (02d) shuffles the pool by seed each time and is never written down: it leaves out what joined after the pet's birth too.
 - `tests/_pet-lance-strong.js`: the real game, three pets and the Dragoon, each move with and without its pictures (real copies, resizes, programs), then joined; the studio sheet takes `wind`, `block`, `cold`.
+
+## The boy's own walk and run (v752: 31y2b `MAN_GAIT`, 31ym2 `goes`, `legs`, `stands`)
+The user, 2027-01-02: "it currently run rather femininely, it's fine for female but wouldn't fit a male character". Boys only, all ranks, town and fight; the girls' poses are the same number for number and so are all films (`tests/hero-man.js`).
+* What read as a woman's: feet on one line (0.09 of a tile apart, now 0.19), the free hand held out open with a bent wrist, a high bounce (0.17, now 0.05), quick short strides (1.9 a second, now 1.45), the lance held up before the chest, a standing foot that slid.
+* What makes it a man's: the shoulders turn (36 degrees in all), the hips hardly (8) and never tip; a small lean; the heel lands first; the free arm swings heavy from the shoulder, the elbow out, a fist; the lance low at the trail, its point a little down ahead (point up, its shaft ran through the long coats).
+* `MAN_GAIT.of(his measures)` has the words of 31y2's `GAIT`; `MAN_GAIT.feet` nails a standing foot to the ground gone by and steps at starts, stops and turns. In a fight the legs go where he goes, the chest looks where he looks; past 2 radians the stride is wound backward.
+* His stand in peace is her clip with the left arm hanging (`stands`). The first bodies' open left hand is rolled up into a fist in the mesh (`MAN_GAIT.fist`, called in 31ym1 `build`); a newer body brings fists of its own.
+* Other men: `HERO_MOVES.man = true` gives it to the Assassin boy in the town (off: nobody has asked). `DRAGOON_MOVES.boys = false` gives the Dragoon boy her run back (tests).
+* Tests: `BEFORE=<older src/js> node tests/hero-man.js`; `tests/hero-man.sh out.png 'a:{"rows":[[0,230],[90,230]]}'` (studio; `OLD=` a folder with the older files); `slot-side.sh node tests/hero-man-game.js`.
+
