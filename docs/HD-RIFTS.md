@@ -413,7 +413,7 @@ A place is ONE body of distances here (31v0b): floor, walls, rim, what hangs bel
 - One call of `map()` a loop: two call sites doubled the time the shader takes to build (19 s against 3 s in the stand-in).
 - A filler distance that is always near ("nothing here, .02") stops every ray: give the distance to the plane where the thing begins.
 - Amber and gold light loses its warmth as it fades (dim yellow is green): a light's hue goes down toward orange with its strength.
-- Virgo has a land of its own in HD (`vgdawn`: the Ascent's without its pink wash); `RIFT_GATES[id].openSky` takes the fog of war off a gate whose sky lies open round it.
+- Virgo has a land of its own in HD (`vgdawn`: the Ascent's without its pink wash); `RIFT_GATES[id].openSky` takes the fog of war off a gate whose sky lies open round it. It also lets the backdrop reach behind the solid tiles and skips the engine's "gaps from another land" fill, which laid a dark flat colour over the sky beside the walls.
 - Danger: one soft red in the shape that strikes, with a breath of dark under it on Virgo's bright glass; the spared petals of Eden Reborn shine gold.
 - Low effects, `__HD = 0`, no WebGL2: the old pictures.
 
