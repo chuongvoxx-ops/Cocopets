@@ -98,3 +98,14 @@ For the core and the others:
 * `PT_GUIDE.hide(s)`, `whirl()`, `circle(x, y)`, `lead(x, y, how far, s)` for whoever stages something in the field.
 * While `PT_LIFE.home()` is false there is no light; once `PT_STORY.here()` is false the notebook's notes stand in the same caption, and the Settings row is named after it.
 * Tests: `node tests/_pt-guide.js`; `slot-art.sh node tests/_pt-guide-sheet.js` (her, enlarged); `slot-side.sh node tests/_pt-guide-game.js`.
+
+## How the hero goes through the town (v739, `31y2` GAIT, `stroll`, `goTown`)
+What was wrong (v738), so that it does not come back: the legs took a fixed 1.78 units a stride, so the town's speed (230 px/s = 4.0 of her units) made 2.3 strides a second and a dash 5.2; trunk and arms swung to the middle of a stand, not to the leg's reach, a quarter of a stride out of step, and went through springs that lagged (by reckoning) up to 75 degrees behind the feet; the foot rolled about the ankle, so the ball slid (7 % of a stride) and sank under the ground; the forward leg locked; the body was turned 24 degrees off the way and, up and across, the legs pointed up to 23 degrees off the way on the screen; at a stop the legs froze for 0.17 s in mid stride, then slid together.
+* `HERO_MOVES.stroll(T, x, y, t, U)` turns the town's pixels into her own space for EVERY job (she is seen from 24 degrees, the town is flat: across is steeper in her space). It keeps the length of the way; `pace` (up to 1.25 straight up or down) is the Assassin's alone.
+* `GAIT.at(v, run)`: faster = a longer flight, never longer legs. 1.6 strides a second at a run, 2.1 at a dash, 0.5 to 1.6 at a walk; walk below 1.3 units a second, run above 3.
+* A standing foot is nailed by its ball to the ground gone by (`FT`), whatever the gait says; too far off, it takes a quick small step. At a stop the foot in the air comes down, then the other is brought up.
+* The gait goes over the pose AFTER the springs: never put a cyclic motion through a spring.
+* Straight up and down a foot still moves over the picture of the ground (her 24 degrees against the town's flat ground): that is the camera's, not the gait's.
+* The fight's run is untouched (bit for bit, `mode: 'fight'`).
+* Tests: `node tests/hero-gait.js` (numbers on the bones; give it an old src/js to compare), `tests/hero-gait.sh out.png 'a:{"rows":[[0,230],[90,230]]}'` (studio strips and films), `slot-side.sh node tests/hero-gait-town.js` (the real town on a clock of our own).
+
