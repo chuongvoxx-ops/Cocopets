@@ -175,7 +175,7 @@ var TAURUS_PROPS = (() => {
     sun: { light: 'dusk', box: () => [-1.02, -1.02, 1.02, 1.02], paint: paintSun } };
   const CACHE = new Map(); let BASE = 0, budT = 0, budMs = 0;
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  function paint(name, v, P) { const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
+  function paint(name, v, P) { if (typeof TAURUS_HD !== 'undefined' && TAURUS_HD) { const h = TAURUS_HD.picture(name, v, P); if (h) { STATS.painted++; return h; } }   /* HD: modelled, not painted (31zc4) */ const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
     try { S = K.surface(b[0], b[1], b[2], b[3], P); lit(K, D.light, () => { D.paint(K, S, v); S.unlock(); }); } catch (e) { if (typeof console !== 'undefined') console.warn('TAURUS_PROPS', name, e); if (S) S.cv.width = S.cv.height = 1; return null; }
     const cv = document.createElement('canvas'); cv.width = S.w; cv.height = S.h; cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1;   // (the work canvas, read back often, given back at once)
     const ms = now() - t0; STATS.painted++; STATS.paintMs += ms; budMs += ms; return { cv, ax: S.ax, ay: S.ay, P }; }

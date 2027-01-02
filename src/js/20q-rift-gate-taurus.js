@@ -36,6 +36,7 @@
   // (the boss; tests may stand one in, window.__TG_BOSS, or leave it out, window.__TG_NOBOSS = 1)
   const TB = () => { const w = typeof window !== 'undefined' ? window : {}; if (w.__TG_BOSS) return w.__TG_BOSS; if (w.__TG_NOBOSS === 1) return null; return typeof TAURUS_BOSS !== 'undefined' && TAURUS_BOSS ? TAURUS_BOSS : null; };
   const fgx = () => { try { if (typeof window !== 'undefined' && (window.__TG_GL === 0 || window.__DUN_GL === 0)) return null; const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } };
+  const HD9 = () => (typeof TAURUS_HD !== 'undefined' && TAURUS_HD && TAURUS_HD.ready() ? TAURUS_HD : null);   /* HD: the vault, the court, the sky and all that stands there, modelled (31zc1 - 31zc4); without them, what is below */
   const GOLD = '#FFD36B', INK = '#2B2433', DIM = 'rgba(200,210,255,.45)', PALE = '#DCE8FF', AMBER = '#FFB04A', DUSK = '#FFC98A', VIOLET = '#B98BE0';
 
   /* ======================= the plan (world tiles: a layout cell (i, j) is world tile (i + 1, j + 1)) ======================= */
@@ -52,7 +53,7 @@
   const ARCH = { x: 16.5, y: 6.0, piers: [[13, 5], [19, 5]] };
   const PIERS = [[-138, 1], [-42, -1]].map(([d, m]) => { const a = d * Math.PI / 180, p = spt(a), tx = Math.floor(AC.x + p[0] * ARX * 0.9), ty = Math.floor(AC.y + p[1] * ARY * 0.9); return { tx, ty, x: tx + 0.5 + m * 3.0, y: ty + 0.98, m }; });
   const COLS = [[8, 23], [24, 23], [8, 27], [24, 27], [9, 31], [23, 31]], BRAZ = [[12, 22], [20, 22]];
-  const HOLES = [{ x: 9.3, y: 10.6, s: 1 }, { x: 23.8, y: 14.3, s: 2 }, { x: 12.2, y: 17.2, s: 3 }, { x: 21.0, y: 7.6, s: 4 }];   // (stones the pull has lifted out of the court's floor)
+  const HOLES = [{ x: 8.1, y: 14.3, s: 1 }, { x: 19.4, y: 18.3, s: 2 }, { x: 13.5, y: 7.4, s: 3 }, { x: 25.2, y: 14.2, s: 4 }];   // (stones the pull has lifted out of the court's floor)
   const LAYOUT = (() => { const rows = []; const at = new Map(); const mark = (x, y, ch) => at.set(x + ',' + y, ch);
     RUINS.forEach(([x, y]) => mark(x, y, 'P')); COLS.forEach(([x, y]) => mark(x, y, 'C'));
     mark(16, 21, 'D'); mark(15, 21, 'd'); mark(17, 21, 'd'); mark(16, 12, 'A'); mark(16, 33, 'S');
@@ -199,7 +200,7 @@
     paint(c, S, R) { c.fillStyle = '#3A2640'; c.fillRect(0, 0, S, S); const wrap = f => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) f(ox, oy); };
       for (let i = 0; i < 12; i++) { const x = R() * S, y = R() * S, w = 40 + R() * 80, col = R() < 0.6 ? '255,170,90' : '210,110,150', a = 0.06 + R() * 0.08; wrap((ox, oy) => { c.save(); c.translate(x + ox, y + oy); c.scale(1, 0.4); const g = c.createRadialGradient(0, 0, 0, 0, 0, w); g.addColorStop(0, `rgba(${col},${a.toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(-w, -w, w * 2, w * 2); c.restore(); }); }
       for (let i = 0; i < 90; i++) { const x = R() * S, y = R() * S, z = R(), s = z > 0.92 ? 1.6 : 1; c.fillStyle = `rgba(${z > 0.7 ? '255,230,180' : '230,210,255'},${(0.2 + z * 0.55).toFixed(2)})`; c.fillRect(x, y, s, s); } },
-    back(c, o) { const { pat, grad, pattern, k, P, W, H, t, wx, wy, bigGlow } = o; grad('#1E1636', '#B06A3A');
+    back(c, o) { const { pat, grad, pattern, k, P, W, H, t, wx, wy, bigGlow } = o; if (HD9() && CUR && CUR.X) { const X = CUR.X, T = X.Tz(); HD9().behind(c, { W, H, T, cx: (W / 2 - X.sx(0)) / T, cy: (H / 2 - X.sy(0)) / T, t }); return; } grad('#1E1636', '#B06A3A');
       c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45; bigGlow(c, P, '#E08A3A', W * 0.3 - W * 0.9 - (wx * 0.06) % (W * 0.5), H * 0.35 - (wy * 0.05) % (H * 0.3), W * 1.9); c.globalAlpha = 0.22; bigGlow(c, P, '#8A4A9A', W * 0.4 - (wx * 0.1) % W, H * 0.05 - (wy * 0.08) % (H * 0.4), W * 1.2); c.restore();
       pat(pattern('tgsky', k), 0.26, t * 0.5, 0);
       const C = CUR, T = C && C.X ? C.X.Tz() : 48, Rs = T * (TP() ? TP().SUN_R : 2.6), par = 0.5, mx = W / 2 + (SUNW.x * T - wx) * par, my = H / 2 + (SUNW.y * T - wy) * par;
@@ -224,7 +225,7 @@
     layout: LAYOUT,
     legend: { A: {}, D: { tile: T_SOLID }, d: { tile: T_SOLID }, P: { prop: 'tgruin' }, C: { prop: 'tgcolumn' } },
     // (the loading screen paints every picture at the floor's sharpness: nothing is painted mid-play)
-    preload(P) { const tp = TP(), out = tp && P && P.T ? tp.warm(P.T * (P.k || 1)) : [];   /* (v447 K: and the boss's 3D model, built and on the GPU before the fight, not as it starts) */
+    preload(P) { const tp = TP(), out = []; try { if (P && typeof TAURUS_HD !== 'undefined' && TAURUS_HD) out.push(...TAURUS_HD.jobs()); } catch (e) {} if (tp && P && P.T) out.push(...tp.warm(P.T * (P.k || 1))); out.push(() => { try { if (typeof GATE_PEN !== 'undefined' && GATE_PEN) GATE_PEN.letGo(); } catch (e) {} });   /* (v447 K: and the boss's 3D model, built and on the GPU before the fight, not as it starts) */
       try { if (P && typeof BELIAL_GL !== 'undefined' && (BELIAL_GL.hd || P.gl) && BELIAL_GL.usable()) { const L = BELIAL_GL.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); L[0](); /* v720 HD: (as the other gates': asked for now, not as a job) */ out.push(...L.slice(1)); } } catch (e) {} return out; },
     make(X, self, H) {
       const M = X.M, me = X.me, g = X.g, MW = M.MW, MH = M.MH;
@@ -234,6 +235,7 @@
       // the lands: the court's tiles its own, the rest the vault's; the court's edge laid over every ground chunk it crosses; the void all round
       { const li = BIOME_ORDER.indexOf('taurcourt'), ni = BIOME_ORDER.indexOf('meadow'); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) M.BI[y * MW + x] = y <= 20 ? li : ni; }
       if (M.decalsByChunk && typeof DunWorld !== 'undefined') { const CHn = DunWorld.CH || 8; for (let cy = 0; cy <= Math.floor((WALLY + 1) / CHn); cy++) for (let cx = 0; cx <= Math.floor((MW - 1) / CHn); cx++) { const key = cx + ',' + cy, L = M.decalsByChunk.get(key) || []; L.push({ kind: 'tgedge', x: 0, y: 0, s: 1, rot: 0, cx, cy, n: CHn }); M.decalsByChunk.set(key, L); } }
+      M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* HD */
       M.fill = T_GAP; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (x === 0 || y === 0 || x === MW - 1 || y === MH - 1) X.setTile(x, y, T_GAP);
       // the braziers and the arch's piers stand solid (tiles held by a prop that draws nothing: never a wall)
       for (const [x, y] of BRAZ.concat(ARCH.piers, PIERS.map(p => [p.tx, p.ty]))) { X.setTile(x, y, T_SOLID); M.props.set(y * MW + x, 'tgnone'); }
@@ -318,7 +320,8 @@
         const fwd = tr.from === l.a, sx = fwd ? x0 : x1, sy = fwd ? y0 : y1, ex = fwd ? x1 : x0, ey = fwd ? y1 : y0, u = ease((R.t - tr.t0) / 0.4), mx = lerp(sx, ex, u), my = lerp(sy, ey, u);
         Q.beam(sx, sy, mx, my, T * 0.55, AMBER, 0.2); Q.beam(sx, sy, mx, my, T * 0.14, GOLD, 0.85); Q.beam(sx, sy, mx, my, T * 0.04, '#FFFFFF', 0.7);
         if (u < 1) Q.glow(mx, my, T * 0.5, '#FFF2C8', 0.8); else if (!lf) { const v = ((t * 0.4 + l.i * 0.29) % 1); Q.glow(lerp(sx, ex, v), lerp(sy, ey, v), T * 0.3, '#FFF2C8', 0.45 * Math.sin(v * Math.PI)); } }
-      function lightGround(c) { const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
+      const hdo = () => ({ X, S, R, K, stars, lines, at, end, awake, brz, props: X.props, mono: MONO, holes: HOLES, me, T: X.Tz(), t: g.t, W: X.W(), H: X.H(), lf: lowFx(), boss: S.phase === 'boss', GEO: TP() && TP().GEO });
+      function lightGround(c) { { const G9 = HD9(); if (G9) { G9.under(c, hdo()); return; } } const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
         // the vault: the star chart's running light, a faint shimmer of the sky in its stone, the lines, pools of starlight under the daises, the braziers' warmth
         if (onScr(FC.x, FC.y, 8)) { const Q2 = q(), fx = X.sx(FC.x), fy = X.sy(FC.y);
           if (!lf) { Q2.quad(136, fx, fy, T * 5.8, 0, 0, T * 5.8, '#7F98FF', 0.32 + 0.12 * (S.lit / 3), 1.3, 0); Q2.caustic(fx, fy, T * 6.5, '#6F86FF', 0.05, 4.1, 1); }
@@ -338,7 +341,7 @@
           for (const h of HOLES) Q2.glow(X.sx(h.x), X.sy(h.y), T * 1.0, '#FF9A40', 0.22 + 0.06 * Math.sin(t * 1.7 + h.s), 0.6);
           for (const p of X.props || []) if (p.kind === 'tgruin' && !p.broken) Q2.glow(X.sx(p.x), X.sy(p.y), T * 1.3, DUSK, 0.08, 0.45); }
         if (Q) F.flush(c); }
-      function lightOver(c) { const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
+      function lightOver(c) { { const G9 = HD9(); if (G9) { G9.over(c, hdo()); return; } } const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
         // the stars (always: they are the puzzle's own light) and the thread from the last one to the pet
         if (K && onScr(FC.x, FC.y, 8)) { const Q2 = q(), fa = ease((R.t - R.loadT) / 0.5);
           stars.forEach((s, i) => { const Xs = X.sx(s.x), Ys = X.sy(s.y) - T * SL, isEnd = end() === i, inPath = R.path.includes(i), dark = !awake(i), bright = K.start === i, br = 0.5 + 0.5 * Math.sin(t * 2 + i * 1.3);
@@ -388,8 +391,9 @@
         const e = end(); if (e >= 0 && R.mode === 'play') { const s = stars[e], x0 = X.sx(s.x), y0 = X.sy(s.y) - T * 0.3, x1 = X.sx(me.x), y1 = X.sy(me.y) - T * 0.6; c.save(); c.globalAlpha = 0.5 + 0.2 * Math.sin(R.t * 5); c.strokeStyle = GOLD; c.lineWidth = 2; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo((x0 + x1) / 2, Math.min(y0, y1) - T * 0.5, x1, y1); c.stroke(); c.restore(); } }
 
       /* ---- the stage's turn ---- */
-      function update(dt) { R.t += dt; S.t += dt; S.dt = dt; if (R.flashT > 0) R.flashT -= dt;
+      function update(dt) { if (S.flat && HD9()) { S.flat = 0; try { X.retile(); } catch (e) {} } R.t += dt; S.t += dt; S.dt = dt; if (R.flashT > 0) R.flashT -= dt;
         { const tp = TP(); if (tp && !tp.base && tp.setBase) tp.setBase(X.Tz() / (g.zoom || 1) * Math.min(2, (typeof arc !== 'undefined' && arc.dpr) || 1)); }   // (no loading pass ran: the floor's sharpness, once)
+        if (typeof TAURUS_SKY !== 'undefined' && TAURUS_SKY) { const b = S.phase === 'boss' && g.boss && !g.boss.dead ? g.boss : null, h = b ? 0.15 + 0.85 * (1 - Math.max(0, b.hp) / (b.maxhp || 1)) : 0, M9 = TAURUS_SKY.mood; M9.heat += (h - M9.heat) * Math.min(1, dt * 1.5); }   /* (the court's works run hotter as he weakens) */
         for (const o of starObjs) { const s = stars[o.i]; if (s) { o.x = s.x; o.y = s.y; o.used = o.used && Math.hypot(me.x - s.x, me.y - s.y) < 1.4; } else { o.x = -9; o.y = -9; } }
         if (S.phase === 'opening') { S.openT += dt; const u = S.openT;
           if (u > 0.8 && u - dt <= 0.8) { X.shake(4, 0.6); note(98, 2.6, 'sine', 0.32); note(49, 3.0, 'sine', 0.22); note(147, 1.6, 'sine', 0.12); }
@@ -428,7 +432,7 @@
   /* ---- letting go: when the dungeon game closes (its destroy) and whenever a new stage is made (BEL.releaseStale) the gate's
      boss is stopped, its buttons removed and every picture given back ---- */
   let LIVE = null;
-  function release() { const m = LIVE; LIVE = null; CUR = null; if (m) { try { m.teardown(); } catch (e) {} } const tp = TP(); if (tp) { try { tp.release(); } catch (e) {} } }
+  function release() { const m = LIVE; LIVE = null; CUR = null; if (m) { try { m.teardown(); } catch (e) {} } const tp = TP(); if (tp) { try { tp.release(); } catch (e) {} } if (typeof TAURUS_HD !== 'undefined' && TAURUS_HD) try { TAURUS_HD.release(); } catch (e) {} }
   try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(() => { if (LIVE || CUR) release(); }); } catch (e) {}
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__tgRel) { const c0 = GD.create; GD.__tgRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { if (LIVE) release(); return d0.apply(this, arguments); }; } return api; }; } } catch (e) {}
   if (typeof window !== 'undefined') window.TAURUS_GATE = { get live() { return LIVE; }, release, LAYOUT, RUINS, MONO, HOLES, AC, ARX, ARY, SEN, WALLY, DOORX, DOORY, OX, OY, SKIES };
