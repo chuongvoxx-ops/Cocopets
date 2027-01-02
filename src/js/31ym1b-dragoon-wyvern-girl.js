@@ -2,7 +2,7 @@
    Each lies beside the page (assets/hero/dragoon-girl5.js, dragoon-girl3.js, fetched when first worn) and is a look of DRAGOON_BODY (31ym1 `also`): every film of 31ym2 plays on her unchanged. Lance and seal are those of the look before (range `dragoon`); dragoon-g5.js and dragoon-g3.js stay for when the new file cannot be had.
    Painted as the Assassins' new bodies are (31y1b `paint`): two sheets of colour (rank III: one), one of relief (normal x, normal y; blue: 0 cloth, .07 .. .27 her lids, .35 cut stone, .5 to 1 steel). A point: x.x 0 clothes, .5 her head, 1 her tail of hair; x.z how loosely it hangs; x.w where things touch.
    Rank III has no wings (the user: "No need for wings for rank 3 dragoon"): where a film spreads them, the two long ribbons at her hips go up instead.
-   Materials: 7460 rank V, 7461 her wings; 7465 rank III. ---------- */
+   Materials: 7460 rank V, 7461 her wings; 7465 rank III; the boy: 7475 rank III, 7480 rank V, 7481 his wings. ---------- */
 (() => {
   if (typeof DRAGOON_BODY === 'undefined' || !DRAGOON_BODY || !DRAGOON_BODY.also || typeof HERO_BODY === 'undefined' || !HERO_BODY || !HERO_BODY.paint || typeof AF_ART === 'undefined') return;
   const W1 = typeof window !== 'undefined' ? window : {}, { keeper, unpack, LIB, PRE, G1, G1S } = HERO_BODY.paint, cl = v => (v < 0 ? 0 : v > 1 ? 1 : v), ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -19,7 +19,10 @@
       par: () => { const p = N0().parent.slice(); for (const s of ['R', 'L']) p[at('Sash_' + s + '_1')] = at('Hips'); return p; } /* (hers hang from the hips, not from the shoulders) */, ribbons: () => both((o, s) => { o[s] = [[at('Sash_' + s + '_1'), 0.55], [at('Sash_' + s + '_2'), 0.30], [at('Sash_' + s + '_3'), 0.15]]; }) },
     /* v752 the boy, rank III: no wings; two long ribbons of ice from between his shoulder blades */
     b3: { data: () => (W1.HERO_DRAGOON || {}).b3n, file: 'dragoon-boy3.js?v=1', range: 'dragoonb3', m: 7475, one: 1, rose: 1, lid: { at: ['.0030', '.0760', '1.326'], mid: '.895,.590,.485', out: '-.050,-.110,-.100', up: '-.020,-.040,-.040', tone: '1.0,1.0,1.0' }, eye: ['.0030', '.0750', '1.3260', '1.33', '.0030', '1.3260', '.0430,.0330'], skinAt: '(' + HANDS + '*step(.85,s.p.z)+step(1.12,s.p.z)*(1.-step(.064,abs(s.p.y))))' /* (and his throat in the open collar) */, lift: 0.46,
-      pivots: () => both((o, s, k) => { o[at('Sash_' + s + '_1')] = [-0.105, 0.050 * k, 1.040]; o[at('Sash_' + s + '_2')] = [-0.276, 0.220 * k, 0.860]; o[at('Sash_' + s + '_3')] = [-0.415, 0.395 * k, 0.690]; }), ribbons: () => both((o, s) => { o[s] = [[at('Sash_' + s + '_1'), 0.35], [at('Sash_' + s + '_2'), 0.25], [at('Sash_' + s + '_3'), 0.15]]; }) } };
+      pivots: () => both((o, s, k) => { o[at('Sash_' + s + '_1')] = [-0.105, 0.050 * k, 1.040]; o[at('Sash_' + s + '_2')] = [-0.276, 0.220 * k, 0.860]; o[at('Sash_' + s + '_3')] = [-0.415, 0.395 * k, 0.690]; }), ribbons: () => both((o, s) => { o[s] = [[at('Sash_' + s + '_1'), 0.35], [at('Sash_' + s + '_2'), 0.25], [at('Sash_' + s + '_3'), 0.15]]; }) },
+    /* v753 the boy, rank V: wings of ice, scaled tail (the joints of the girl's) */
+    b5: { data: () => (W1.HERO_DRAGOON || {}).b5n, file: 'dragoon-boy5.js?v=1', range: 'dragoonb5', m: 7480, rose: 1, lid: { at: ['.0080', '.0680', '1.322'], mid: '.895,.590,.485', out: '-.050,-.110,-.100', up: '-.020,-.040,-.040', tone: '1.0,1.0,1.0' }, eye: ['.0080', '.0680', '1.3220', '1.33', '.0080', '1.3220', '.0430,.0330'], skinAt: '(' + HANDS + '*step(.85,s.p.z)+step(1.14,s.p.z)*(1.-step(.045,abs(s.p.y))))', lift: 0.46,
+      pivots: () => both((o, s, k) => { o[at('Wing_' + s)] = [-0.088, 0.042 * k, 1.11]; o[at('WingTip_' + s)] = [-0.2305, 0.3802 * k, 1.3461]; }) } };
   /* (this body's numbers: uF[0] shut, flare, lag; uF[1] rim, a lancer of ice, -, air) */
   const own = t => t.replace(/uF\[0\]\.y/g, '0.'), LIBD = L => own(LIB(L)).replace('vec3(.42,.22,.85)', 'vec3(.16,.50,.85)').replace(/vec3\(\.060,\.045,\.110\),vec3\(\.022,\.020,\.050\)/, 'vec3(.030,.055,.130),vec3(.018,.026,.060)') + `
 void her(inout S s){ float o=mix(s.x.w,1.,small(s)*.45); s.a*=mix(vec3(.34,.38,.50),vec3(1.),sm(.0,.62,o)); vec3 n=normalize(s.n); float nv=max(0.,dot(n,uV)); s.em+=vec3(.30,.72,1.25)*sm(.50,.95,1.-nv)*s.f1.x*.75;
@@ -47,7 +50,7 @@ void her(inout S s){ float o=mix(s.x.w,1.,small(s)*.45); s.a*=mix(vec3(.34,.38,.
       else if(s.f1.z<-1.01&&eye>.3)s.em=vec3(3.2,.75,.12)*(.35+1.6*sat(dot(c,vec3(.5))))*eye;
       if(s.f1.y>0.)s.em+=vec3(1.2,2.6,3.4)*s.f1.y*eye;` });
   /* the skins of her wings: thin ice, the light behind comes through; their bones are steel */
-  if (key === 'g5') AF_ART.mat(M0 + 1, { n: L.range + '1', v: V, g: own(G1) + `float me=sm(.55,.85,m.b),pale=sm(.25,.75,c.r); s.a=c*mix(.50,.60,pale); s.ro=mix(.30,.28,me); s.me=.20*me; s.sh=.05*(1.-me); s.ri=.35; float back=pow(sat(dot(-uV,uL)*.5+.55),1.3)+sat(-dot(n,uL))*.7; vec3 k=s.a; her(s);
+  if (/5$/.test(key)) AF_ART.mat(M0 + 1, { n: L.range + '1', v: V, g: own(G1) + `float me=sm(.55,.85,m.b),pale=sm(.25,.75,c.r); s.a=c*mix(.50,.60,pale); s.ro=mix(.30,.28,me); s.me=.20*me; s.sh=.05*(1.-me); s.ri=.35; float back=pow(sat(dot(-uV,uL)*.5+.55),1.3)+sat(-dot(n,uL))*.7; vec3 k=s.a; her(s);
       if(s.f1.z>=-1.01)s.em+=((1.-me)*(c*vec3(.55,.95,1.20)*(.16+.50*back)+c*c*vec3(.5,.9,1.1)*(.14+.05*sin(s.t*1.3+s.p.z*5.))+(big>0.?studio(reflect(-uV,n)):vec3(.3,.34,.46))*mix(.05,.30,pow(1.-nv,2.)))+me*silver(s,c,n,nv)*.48+k*.12*small(s))*(1.-s.f1.y);` });
   /* how loosely a point hangs (as tools/hero/pack-dragoon.py has it): along the chain of joints it belongs to */
   const HANG = { Sash: ['', 0.70, 0.90], Ponytail: ['Ponytail_1', 0.55, 0.55], Tail: ['Tail_1', 0.70, 0.55], Train: ['Train', 0.62, 0.95], Tasset: ['Tasset_', 0.50, 0.62] };
