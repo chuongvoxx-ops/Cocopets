@@ -2540,7 +2540,7 @@ GAMES.dungeon = {
       let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
       const box = (ax, ay, bx, by) => { if (ax < bx0) bx0 = ax; if (ay < by0) by0 = ay; if (bx > bx1) bx1 = bx; if (by > by1) by1 = by; };
       if (x0 < 0) box(x0, y0, -1, y1); if (x1 >= MW) box(MW, y0, x1, y1); if (y0 < 0) box(x0, y0, x1, -1); if (y1 >= MH) box(x0, MH, x1, y1);
-      const hdO = typeof HD !== 'undefined' && HD.on() && HD.open && HD.open();   /* v642 HD: (the sea is seen behind the walls too) */
+      const hdO = OPEN_SKY || (typeof HD !== 'undefined' && HD.on() && HD.open && HD.open());   /* v642 HD: (the sea is seen behind the walls too) */
       for (let ty = Math.max(0, y0); ty <= Math.min(MH - 1, y1); ty++) for (let tx = Math.max(0, x0); tx <= Math.min(MW - 1, x1); tx++) if (G[ty * MW + tx] === T_GAP || (hdO && G[ty * MW + tx] === T_SOLID) || (FR && FR.open && FR.open(tx, ty)) /* FA: ground the forest does not paint, though it stops a walker */) box(tx, ty, tx, ty);
       const open = bx1 >= bx0;
       if (open) {
