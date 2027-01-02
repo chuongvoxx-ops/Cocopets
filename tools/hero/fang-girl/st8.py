@@ -128,4 +128,4 @@ body,_=pack(np.ones(len(f),bool));print('all triangles',len(f))
 # lance and seal: those of the look before
 G=old5.body('g3')['meta'];tex=['data:image/webp;base64,'+base64.b64encode(open('/tmp/w-g3/sheet%d.webp'%i,'rb').read()).decode() for i in range(int(pg.max())+2)]
 S_=dict(bones=[D['names'].index(q) for q in OB],new=1,tip=G['tip'],butt=G['butt'],body=body,lance=G['lance'],sigil=G['sigil'],tex=tex)
-s='/* v748 HERO: the Dragoon, rank III, the girl: the user\'s own model (tools/hero/fang-girl) */\nwindow.HERO_DRAGOON=window.HERO_DRAGOON||{};window.HERO_DRAGOON.g3n='+json.dumps(S_,separators=(',',':'))+';\n';o=sys.argv[1] if len(sys.argv)>1 else '/home/claude/wt-hero/assets/hero/dragoon-girl3.js';open(o,'w').write(s);print('file',len(s))
+s='/* v749 HERO: the Dragoon, rank III, the girl: the user\'s own model (tools/hero/fang-girl) */\nwindow.HERO_DRAGOON=window.HERO_DRAGOON||{};window.HERO_DRAGOON.g3n='+json.dumps(S_,separators=(',',':'))+';\n';o=sys.argv[1] if len(sys.argv)>1 else '/home/claude/wt-hero/assets/hero/dragoon-girl3.js';open(o,'w').write(s);print('file',len(s))
