@@ -49,10 +49,10 @@
     U10: ['hg_avalanche', 5, 'The Last Avalanche', 'g_avalanche', 65, 20, 'Drive your lance through a glacier. Four shelves of ice roll down the lane and push the pack ahead. The last one buries the whole path. Two hits each.'],
   };
   const RULES = typeof DRAGOON_RULES !== 'undefined' && DRAGOON_RULES ? DRAGOON_RULES : null, moves = {}; for (const c in WORDS) { const [key, rank, name, glyph, mp, cd, words] = WORDS[c], R = RULES && RULES[c] || {}, u = c[0] === 'U'; moves[R.key || key] = [u ? 'ult' : 'strong', R.rank || rank, R.name || name, glyph, u ? 65 : R.mp || mp, u ? 20 : R.cd || cd, words, 'frost']; }
-  const B = DRAGOON_BODY, dir = () => HERO_JOBS.dir(), V = () => '?v=' + B.VER, key = (look, boy) => 'g' + (boy ? 'b' : 'g') + look[1], own = k => k.slice(1);
+  const B = DRAGOON_BODY, dir = () => HERO_JOBS.dir(), V = () => '?v=2' /* (the pictures': v747 the rank V girl's new ones) */, key = (look, boy) => 'g' + (boy ? 'b' : 'g') + look[1], own = k => k.slice(1);
   /* her body, as 31yj1 asks for one. Behind the loading screen: the file, the mesh, her programs, and the ice of her powers, a step a call */
   let things = null; const ICE = () => (typeof DRAGOON_ICE !== 'undefined' && DRAGOON_ICE ? DRAGOON_ICE : null);
-  const body = { key, has: k => B.has(own(k)), load: k => B.load(own(k)), made: () => B.made() && things === true, wear: k => { B.wear(own(k)); return body.worn; }, get worn() { return B.worn ? 'g' + B.worn : null; }, LIGHT: B.LIGHT, own: ['dragoon'], ranges: ['dragoon'],
+  const body = { key, has: k => B.has(own(k)), load: k => B.load(own(k)), made: () => B.made() && things === true, wear: k => { B.wear(own(k)); return body.worn; }, get worn() { return B.worn ? 'g' + B.worn : null; }, LIGHT: B.LIGHT, own: ['dragoon'], kept: ['dragoon'], get ranges() { return ['dragoon'].concat(B.ranges || []); } /* (v747: a newer body's own sheets: it holds them itself) */,
     make(all) { if (!B.make(all)) return false; if (things === true) return true; const I = ICE(); if (!I) return (things = true); if (!things) { things = { n: 0 }; I.want(); } if (I.step(!!all) || ++things.n > 4000) things = true; return things === true; },
     drop() { B.drop(); things = null; const I = ICE(); if (I) I.letGo(); } };
   HERO_JOBS.add('dragoon', { name: 'Dragoon', role: 'Ice lancer', el: 'frost', els: ['ice'], power: 1.5, col: { main: '#5CB8FF', pale: '#E4F6FF', deep: '#1A3AA0', ink: '#050B22', ui: ['#D4E6F6', '#2C62DA', '#35C8C4'] }, weapon: { fam: 'sp', word: 'Lance', line: 'Lance or spear' }, unlock: { rift: 6 },
