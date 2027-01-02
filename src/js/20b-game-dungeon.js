@@ -404,7 +404,7 @@ GAMES.dungeon = {
       if (RX && !m.fobj && !flat && (!o.wsec || o.asst === 1 /* v693 PS */)) { RX.onDirectHit(m, dmg, o); RX.followUps(m, dmg, o); RX.onHit(m, dmg, o); }   /* (v561 WP: a weapon's secondary effect starts nothing) */
       if (!m.aggro && !o.noAggro) aggroPack(m); if (PFX && !o.dot && !o.wsec && !o.react && !o.viaProxy && (!o.src || o.src === 'normal')) PFX.onNormal(m);   /* v723 */
       // MP is earned, not regenerated: every hit of a normal attack gives a little
-      if (!o.dot && (!o.src || o.src === 'normal')) gainMP(ST.regen * (crit ? 2 : 1) * (g.buff.arcane > 0 ? 3 : 1));
+      if (!o.dot && (!o.src || o.src === 'normal')) gainMP(ST.regen * (crit ? 2 : 1) * (g.buff.arcane > 0 ? 3 : 1) * (o.mpK || 1) /* v746: a slow, heavy blow earns what the quick ones earned in its time */);
       if (g.pw.vampire && !o.dot && !flat && !o.wsec) heal(dmg * 0.02 * g.pw.vampire, true);
       const E = EL(o.el || AB.el);
       if (!o.noText && (!o.dot || dmg >= 4)) {
@@ -984,14 +984,14 @@ GAMES.dungeon = {
     const jumpAir = () => !!(me.jump && me.jump.z > 0.2);
     const jumpShown = () => !g.trialLock && !(RIFT && RIFT.hud && RIFT.hud());
     function jumpCleared() { JUMP.stats.cleared++; if (g.t - (g.jClrT == null ? -9 : g.jClrT) > 0.8) { g.jClrT = g.t; text(me.x, me.y - 1.6, 'Cleared!', '#BFFFE6', 12); sparks(me.x, me.y + 0.1, '#BFFFE6', jLow() ? 3 : 6, 3); } }
-    function jumpBusy(hopOk) { return me.dead || (HEROD && HEROD.staged) || g.won || g.over || me.ride || (me.jump && !(hopOk && me.jump.kind === 'hop')) || me.dodge || me.dash || me.ank /* v604 AK */ || me.leap || me.spin || me.cspin || me.beam || me.swIn || me.castT > 0 || (!me.jump && ((me.z || 0) > 0.01 || me.hopDX || me.hopLean)) /* v491 JB */ || g.intro > 1.9 || g.bossIntro > 0.6 || g.exitIn || g.cineT > 0 || (AN && AN.S.cine); }
+    function jumpBusy(hopOk) { return me.dead || (HEROD && HEROD.staged) || g.won || g.over || me.ride || (me.jump && !(hopOk && me.jump.kind === 'hop')) || me.dodge || me.dash || me.ank /* v604 AK */ || me.leap || me.spin || me.cspin || me.beam || me.swIn || me.castT > 0 || (!me.jump && (((me.z || 0) > 0.01 && !me.cz) /* v746: (cz: up in a chain of her own, she may jump out of it) */ || me.hopDX || me.hopLean)) /* v491 JB */ || g.intro > 1.9 || g.bossIntro > 0.6 || g.exitIn || g.cineT > 0 || (AN && AN.S.cine); }
     function jumpPuff(k, ring2) {
       const n = jLow() ? 4 : 9, s = 0.8 + 0.25 * SIZE;
       for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random() * 0.5, v = (1.5 + Math.random() * 1.5) * k; part({ kind: 'smoke', x: me.x + Math.cos(a) * 0.18, y: me.y + 0.12 + Math.sin(a) * 0.08, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.42 - 0.15, life: 0.4, max: 0.4, size: (0.13 + Math.random() * 0.1) * s, color: 'rgba(236,236,255,' }); }
       if (ring2) ring(me.x, me.y + 0.06, 0.15, 0.55 + 0.2 * SIZE, 0.24, '#FFFFFF', 0.12);
     }
     function jumpStart(o) {
-      me.jump = Object.assign({ kind: 'hop', t: 0, dur: JHOP.dur, h: JHOP.h, z: 0, z0: 0, z1: 0, q: null }, o);
+      me.jump = Object.assign({ kind: 'hop', t: 0, dur: JHOP.dur, h: JHOP.h, z: me.cz || 0, z0: me.cz || 0, z1: 0, q: null }, o);
       me.hopSq = 0.42; g.jLand = 0; g.movedOnce = true; jumpPuff(0.7, false);
       if (api.sfx.jump) api.sfx.jump();
     }
@@ -2109,7 +2109,7 @@ GAMES.dungeon = {
         if (g.roll.a && (mx || my)) { const ca = Math.cos(g.roll.a), sa = Math.sin(g.roll.a), qx = mx * ca - my * sa; my = mx * sa + my * ca; mx = qx; }   /* v571 R13: the stick and the keys in the screen's directions, whatever the camera's roll */
         if (K.dodge && !g.dodgeHeld) { g.dodgeHeld = true; dodge(); } else if (!K.dodge) g.dodgeHeld = false;
       }
-      swapUpdate(dt);
+      swapUpdate(dt); g.stX = mx; g.stY = my; /* v746: where the stick points, also while a move carries her (the Dragoon's dive is led by it) */
       if (HLOCK()) mx = my = 0;   /* v682 HERO: a move carries her */
       mxIn = mx; myIn = my;
       const tile = tileAt(Math.floor(me.x), Math.floor(me.y));
