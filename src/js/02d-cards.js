@@ -108,7 +108,7 @@ function extraStrongs(AB, p) {
 function extraSkillStrongs(p) {
   if (!p || !p.dna || typeof skillPool !== 'function') return [];
   const t = skillTier(p); if (t < 5) return [];
-  const own = petSkills(p).strong.id, pool = skillPool(t, petElement(p), 'strong').slice();
+  const own = petSkills(p).strong.id, pool = skillPool(t, petElement(p), 'strong').filter(id => !(typeof ELEM_JOINED !== 'undefined' && ELEM_JOINED[id] > (p.poolV | 0))); /* vNEXT PL: (these are not written down: a pet born before a move joined shuffles the pool of its day) */
   const R = mulberry32((Math.imul((p.dna.seed || 7) | 0, 2654435761 | 0) ^ 0x57A0E2) >>> 0);
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   return pool.filter(id => id !== own).slice(0, 2);

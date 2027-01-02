@@ -26,7 +26,7 @@
     growth: `vec2 s=vec2(Q.y*.37,Q.y*.71); vec4 n=tn(u*.52+s),n2=tn(u*1.5+s.yx),n3=tn(u*4.1+s); vec2 p=u*1.03+(n.rb-.5)*.17+(n2.rb-.5)*.060; float l=length(p),a=atan(p.y,p.x)+.22*(n.b-.5); float k1=floor((a+.5236)/1.0472); k1=k1<-2.5?3.:k1; float hh=h1(k1*3.7+Q.y),L=.66+.36*hh,g=sat(Q.x*1.35-.35*h1(k1*5.1+Q.y)); vec2 q=vec2(cos(a),sin(a))*l/L; float d=flakeD(q,g)*L; float w=(.007+.026*sq(1.-l*.8))*(.55+.95*n2.r); float co=sm(w*1.5,w*.45,d),fe=sm(.085,.0,d+(n3.r-.5)*.050+(n2.b-.5)*.060)*sm(.34,.62,n3.b*.6+n2.r*.5)*sm(g*L+.06,g*L-.10,l),s2=exp(-d*mix(22.,13.,n.r))*sm(g*L+.10,g*L-.12,l); float ht=exp(-l*l*3.6); float lt=.35+.65*sat(dot(normalize(vec3(n2.r-.5,n2.b-.5,.35)),LD)); vec3 x=mix(mix(vec3(.16,.40,.76),vec3(.80,.94,1.),lt),C4,ht*(.22+.26*Q.z)); float A1=max(co*.96,fe*.74)*sm(Q.w*1.2-.2,Q.w*1.2+.08,n.r*.6+n2.b*.4+.03)*sm(1.,.93,r); c=pm(x*(.60+.38*lt+.22*ht*Q.z),A1); c.rgb+=ice(.50+.14*ht)*s2*(.12+.26*ht)*(.4+.7*Q.z)*(1.-Q.w)*sm(1.,.8,r);` };
   let ok = false; try { I.more('skill', { kinds: KIND, open: ['blade'] }); I.LATE.push({ need: () => true, step: w => I.linked('skill', w) }); ok = true; } catch (e) { try { console.warn('dragoon show: ' + e.message); } catch (q) {} } if (!ok) return;
 
-  DRAGOON_PARTS.push(D => {
+  const PART = D => {
     const { ctx } = D, { H, S, me, g } = ctx, her = ctx.her, L = [], MAX = 16; let T = 47, seed = 1, U = 1, last = -1; I.bind({ low: ctx.low, calm: ctx.calm }); if (I.want) I.want();
     const nn = I.nn, low = () => ctx.low(), calm = () => ctx.calm(), X = x => H.sx(x), Y = y => H.sy(y), P3 = (x, y, z) => [X(x), Y(y) - (z || 0) * CZ * T];
     const unit = () => { try { return H.unit(H.cur()) * HERO.UNIT; } catch (e) { return T; } };
@@ -195,6 +195,8 @@
       under(c, t_, t) { T = t_; if (!I.on()) { if (I.want) I.want(); return; } I.dark(); starUnder(); draw('under', c, t); I.flush(c, 'dgu', t); shades(); },
       over(c, Q, t_, t) { T = t_; if (!I.on()) return; C = c; I.dark(); draw('over', c, t); starOver(); I.flush(c, 'dgo', t); },
       off(why) { TR.length = GH.length = 0; if (why === 'end') L.length = 0; else for (let i = L.length - 1; i >= 0; i--) if (!KP(L[i].k)) L.splice(i, 1); }, home() { TR.length = GH.length = 0; },
+      /* vNEXT (31ym8c, a pet's cast): queued, not flushed */ queue(w, c, t_, t) { T = t_; draw(w, c, t); },
       get live() { return L.length > 0 || GH.length > 0; }, scenes: L, SC, shade, I };
-  });
+  };
+  DRAGOON_PARTS.push(PART); I.SHOW = PART; /* vNEXT: the same scenes for a pet that fights with her strong attacks (31ym8c) */
 })();
