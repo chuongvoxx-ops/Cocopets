@@ -625,7 +625,7 @@ GAMES.dungeon = {
       if (RULES) d *= 1 - RULES.defK();
       if (AN) { d *= AN.inK(src); AN.onHurt(d, o && o.dot); }
       if (god) { ring(me.x, me.y, 0.5, 1, 0.15, '#FFE37A', 0.08); return false; }
-      for (const w of petWards.slice()) { d = w(d, src, o); if (!(d > 0)) { me.inv = 0.3; return false; } }   /* (the added wards, above) */
+      for (const w of petWards.slice()) { d = w(d, src, o, wornBy /* vNEXT: whose shot or ground it is, where no one is named */); if (!(d > 0)) { me.inv = 0.3; return false; } }   /* (the added wards, above) */
       if (petWard) { d = petWard(d, src, o); if (!(d > 0)) { me.inv = 0.3; return false; } }   /* (Love Sanctuary's ward, above) */
       if (PFX) { d = PFX.absorb(d); if (!(d > 0)) { me.inv = 0.3; return false; } }   /* v723: a shield of hers on who is played */
       if (g.guardHP > 0) { const s = Math.min(g.guardHP, d); g.guardHP -= s; d -= s; ring(me.x, me.y, 0.7, 1.1, 0.2, '#8FE3F0', 0.12); if (g.guardHP <= 0) { text(me.x, me.y - 1.2, 'Shield gone!', '#8FE3F0', 13); sparks(me.x, me.y, '#8FE3F0', 12, 5); } if (d <= 0) { me.inv = 0.3; return false; } }
