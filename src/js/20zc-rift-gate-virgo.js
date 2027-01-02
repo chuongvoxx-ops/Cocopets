@@ -28,8 +28,10 @@
   const ss = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   const lowFx = () => !!(typeof st !== 'undefined' && st && st.lowFx);
   const HD9 = () => (typeof VIRGO_HD !== 'undefined' && VIRGO_HD && VIRGO_HD.ready() ? VIRGO_HD : null);   /* HD: the hall, the sanctum, the sky and all that stands there, modelled (31zd1 - 31zd4); without them, what is below */
-  /* the sky of Rift 07's third land, which this hall borrows: round this gate it is the gate's own */
-  function skyOwn() { try { const E = (W_.GAP_EXT || {})[BIOMES.archive.gap]; if (!E || E.__vg || typeof E.back !== 'function') return; const b0 = E.back; E.__vg = 1; E.back = function (c, o) { const H9 = LIVE && LIVE.X9 ? HD9() : null; if (H9) { const X = LIVE.X9, T = X.Tz(); H9.behind(c, { W: o.W, H: o.H, T, cx: (o.W / 2 - X.sx(0)) / T, cy: (o.H / 2 - X.sy(0)) / T, t: o.t }); return; } return b0.apply(this, arguments); }; } catch (e) {} }
+  const HDU = () => { try { return !!(typeof VIRGO_HD !== 'undefined' && VIRGO_HD && VIRGO_HD.usable()); } catch (e) { return false; } };
+  /* in HD the gate stands in a land of its own (the Ascent's, without its pink wash, its pale fog and its far temples): what is seen past the floor is 31zd3's sky */
+  try { W_.GAP_EXT = W_.GAP_EXT || {}; W_.GAP_EXT.vgsky = { base: '#2A1C34', paint(c, Sz) { c.fillStyle = '#2A1C34'; c.fillRect(0, 0, Sz, Sz); }, back(c, o) { const H9 = LIVE && LIVE.X9 ? HD9() : null; if (H9) { const X = LIVE.X9, T = X.Tz(); H9.behind(c, { W: o.W, H: o.H, T, cx: (o.W / 2 - X.sx(0)) / T, cy: (o.H / 2 - X.sy(0)) / T, t: o.t }); } else { c.fillStyle = '#2A1C34'; c.fillRect(0, 0, o.W, o.H); } } };
+    BIOMES.vgdawn = Object.assign({}, BIOMES.archive, { name: 'The Oracle\'s Hall', gap: 'vgsky', grade: null, bg: '#1C1228', fog: '#1C1228', darkRGB: '28,18,40' }); DARK_COL.vgdawn = '28,18,40'; } catch (e) {}
   const PINK = '#FF6FB5', ROSE = '#FF9BD2', BLUSH = '#FFD3EA', MAG = '#FF2E9A', GOLD = '#FFC86B', GOLD_HI = '#FFF0B8', PEARL = '#FFF4FA', WHITE = '#FFFFFF', INK = '#2A1E3A';
   const fgx = () => { try { if (W_.__VG_GL === 0 || W_.__DUN_GL === 0) return null; const F = W_.NIDHOGG_MOVES && W_.NIDHOGG_MOVES.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } };
   const FXPv = () => { try { return typeof GABRIEL_MOVES !== 'undefined' && GABRIEL_MOVES.FXP ? GABRIEL_MOVES.FXP : null; } catch (e) { return null; } };
@@ -111,7 +113,7 @@
   /* ======================= the stage ======================= */
   let LIVE = null;
   defGate('library', {
-    name: 'The Oracle\'s Light', biome: 'archive', goal: 'Turn the crystal mirrors to carry the Heart\'s light into the Bound Book, then face Gabriel beyond the door',
+    name: 'The Oracle\'s Light', get biome() { return HDU() && BIOMES.vgdawn ? 'vgdawn' : 'archive'; }, openSky: HDU, goal: 'Turn the crystal mirrors to carry the Heart\'s light into the Bound Book, then face Gabriel beyond the door',
     how: 'A heart lantern throws a beam of light across the hall. Stand beside a gold-framed mirror for a moment to turn it (/ or \\); silver mirrors are fixed, veils of shadow swallow the light, and every lotus lamp must be lit on the way. Bring the light out of the lattice northward, into the Bound Book. Three pages, each with one true path. From the second page Gabriel judges you: a ring of light closes where you stand, then a column falls; move out of it. Standing in the beam heals you. When the book opens, walk through the door to face Gabriel, The Sacred Oracle.',
     layout: LAYOUT,
     legend: (k => ({ D: { tile: T_SOLID }, P: { prop: k('vgpost', 'platpillar') }, A: { prop: k('vgangel', 'angelstatue') }, C: { prop: k('vgcandle', 'censer') }, H: { prop: k('vgarmil', 'harp') }, R: { prop: k('vgpylon', 'haloarch') } }))((n, old) => (typeof VIRGO_HD !== 'undefined' && VIRGO_HD ? n : old)),
@@ -120,7 +122,7 @@
       const M = X.M, me = X.me, g = X.g;
       const S = { phase: 'puzzle', t: 0, open: 0, openT: 0, sealT: 0, passable: false, bookK: 0 };
       const P = { st: 'intro', stT: 0, trial: -1, state: [], flips: 0, path: null, solved: [false, false, false], judge: [], judgeT: 0, healAcc: 0, healed: 0, hits: 0, log: [], beamA: 0, fromCk: false, msgT: 0 };
-      skyOwn(); M.openSky = typeof VIRGO_HD !== 'undefined' && VIRGO_HD && VIRGO_HD.usable() ? 1 : 0; M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* HD */
+      M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* HD */
       M.fill = T_GAP; for (let y = 0; y < MH; y++) for (let x = 0; x < M.MW; x++) if (x === 0 || y === 0 || x === M.MW - 1 || y === MH - 1) X.setTile(x, y, T_GAP);
       if (typeof DunWorld !== 'undefined' && DunWorld.PROPS && !DunWorld.PROPS.vgnone) DunWorld.PROPS.vgnone = () => {};
       for (const [x, y] of DOOR) { X.setTile(x, y, T_SOLID); M.props.set(y * M.MW + x, 'vgnone'); }
