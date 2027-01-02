@@ -15,7 +15,7 @@ if (typeof DRAGOON_FILM !== 'undefined' && DRAGOON_FILM) (() => {
 
   /* the circle on the floor, and the light that stands on its rim. r px, sq how flat; k how far drawn; part 0 the floor and what is behind her, 1 before her */
   const circle = (X, Y, r, sq, t, k, light, gone) => I.quad('mage', X, Y, r, 0, 0, -r * sq, 1, k, t * 0.55, light, gone || 0);
-  const wall = (X, Y, r, sq, h, t, light, front) => { const P = []; for (let i = 0; i <= 44; i++) { const a = (front ? 0 : PI) + i / 44 * PI; P.push([X + cos(a) * r, Y + sin(a) * r * sq]); } I.stand('curtain', P, h, 1, front ? 0.37 : 0.11, light); };
+  const wall = (X, Y, r, sq, h, t, light, front) => { const P = []; for (let i = 0; i <= 44; i++) { const a = (front ? 0 : PI) + i / 44 * PI; P.push([X + cos(a) * r, Y + sin(a) * r * sq]); } I.stand('uplight', P, h, 1, front ? 0.37 : 0.11, light); };
   /* a ring in the sky: across the way w (radians), r px, sq how far it is turned from the eye */
   const ring = (X, Y, r, sq, w, o) => { const c = cos(w), s = sin(w); r *= 1.06; I.ext(o.n || 22, o.sd || 1, o.haze || 0, (o.near == null ? 1 : o.near) * (1 - sq)); I.quad('halo', X, Y, c * r, s * r, s * r * sq, -c * r * sq, o.al, o.turn, o.lit || 0, o.out || 0, o.half || 0); I.ext(); };
   /* motes of aether: they lift off it along its fire, others are drawn in to it from farther out. half: as the ring's */

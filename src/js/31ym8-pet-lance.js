@@ -18,7 +18,7 @@ var PET_LANCE = (() => {
     /* dk: on the level of the other six-star Strongs of ice (Heart of Absolute Winter 2.6, Snowfall 2.6, Rimecoil 2.5 DK at the same 10 s), and as theirs a little more at Adept and Celestial (UP). cold, jet: what comes on top, when it does */
     tailthrust: { slot: 'strong', from: 'S07', name: 'Tailwind Thrust', dk: 2.4, p: [1.65], t: [0.34], echo: 0.09, lane: [6.8, 2.2], find: 6.2, range: 1.9, go: 3.6, win: 2, jet: { dk: 1.15, t: 0.50, lane: [9, 3.4] }, end: 1.6 },
     iciclestance: { slot: 'strong', from: 'S08', name: 'Icicle Stance', dk: 2.8, p: [1.55], t: [1.10], echo: 0.10, lane: [8, 2.4], brace: 1, dr: 55, half: 1.25, freeze: 1.5, end: 3.1 },
-    permafrost: { slot: 'strong', from: 'needle' /* (the scene of 31ym5; hers till vNEXT, when Coldplay took its place) */, name: 'Permafrost Needle', dk: 2.6, p: [1.85], t: [0.36], echo: 0.12, lane: [9, 1.8], cold: 1.05, s: 3, end: 1.5 },
+    permafrost: { slot: 'strong', from: 'needle' /* (the scene of 31ym5; hers till v752, when Coldplay took its place) */, name: 'Permafrost Needle', dk: 2.6, p: [1.85], t: [0.36], echo: 0.12, lane: [9, 1.8], cold: 1.05, s: 3, end: 1.5 },
     highdive: { slot: 'strong', from: 'S10', name: 'High Dive', dk: 3.2, p: [2.25], t: [0.80], echo: 0.13, up: 0.14, air: 0.66, lock: 0.52, go: 5.4, r: 3.8, h: 3.3, back: 0.60, hb: 2.3, s: 4, end: 5.4 },
   };
   const UP = evo => (evo >= 7 ? 1.15 : evo >= 4 ? 1.07 : 1), strong = E => E.R.slot === 'strong';
