@@ -1,0 +1,6 @@
+# The Dragoon, rank V, the girl (v746): the user's Tripo model in a T, made into assets/hero/dragoon-girl5.js
+The road of ../eclipse-boy and ../nova (READMEs there), but into the DRAGOON's joints (assets/hero/dragoon-clips.js), so that every film of 31ym2 plays on her. Scratch in /tmp/w-goon; order: load5, s4, seg, n1, n2, `n3.py 54000`, `st4b.py 450 440 2`, st5, front, st7, st7b, st8, `pics.py <scratch> --write`.
+1. `n1.py`: the model is one skin and two wings. Cut: head, tail of hair, trunk with skirt, shoulder heads, arms, hands, legs, tail; every hole closed. Round her eyes the sculpted rims are smoothed away (the line of a shut lid broke on them); `front.py` + `st7.py` lay the eyes as seen from ahead on the smooth skin.
+2. `n2.py`: body, legs, tail and hair stand as they are in the model (they fit his joints); arms laid from joint to joint, hands closed round the shaft (`hand.py`), wings turned 9 degrees up, .95 as large. What the skirt hides of her legs is slim.
+3. `n3.py`: sleeves, elbows, wrists, thighs, neck made new; then the light model. The right wing only: the left is its mirror (`st8.py`).
+4. `st8.py`: joints: fists on the grips (31ym1 `fists` turns them to the shaft), skirt between hips, tassets and train, wings with pivots of their own (31ym1b). Lance and seal are taken from dragoon-g5.js (the model has no lance).
