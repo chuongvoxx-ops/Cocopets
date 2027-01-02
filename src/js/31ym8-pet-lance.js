@@ -1,5 +1,5 @@
 /* ---------- PET_LANCE: four ultimates of the Dragoon's ice for six-star ICE PETS (the user, 2027-01-02: "adapt 4 of these ults (rank 4 and 5 ults) for 6 stars ice pets ... just do it in real time, don't need a cutscene. Use same assets and animation") ----------
-   Falling Constellation (constellation, from U07), Frostbite Horizon (horizon, U08), Winter Wyvern (winterwyvern, U09), The Last Avalanche (lastavalanche, U10): rows in ELEM_MOVES.ice.ult and ELEM_SIX.ice.ult (20k1), cast like every elemental
+   Falling Constellation (constellation, from U07), Frostbite Horizon (horizon, U08), Winter Wyvern (winterwyvern, U09), The Last Avalanche (lastavalanche, her U10 till v754): rows in ELEM_MOVES.ice.ult and ELEM_SIX.ice.ult (20k1), cast like every elemental
    ultimate (ELEM_IMPL.ice.ult[key](C, H)). Live on the stage's own ground: no place, no cuts, no held controls but while the pet itself leaps. The same crystals (31ym3), the same wyvern (31ym3b), the same times (31ym4: t, echo), areas and doubled blows.
    This file: the numbers, loading and letting go, the clock of a cast, the pet's poses, the two layers, sounds, what stands in without WebGL 2. 31ym8b: the four moves and their pictures.
      RULES[key]  { from, dk (the whole of it on one monster, in DK = base x K x (1 + .08 (evo - 1)), as Ice Age's 16), p (the blows' shares), t (s), echo, lane [length, width] | r, r2 (tiles), freeze, end }     every blow is a pair, half and half
@@ -14,7 +14,7 @@ var PET_LANCE = (() => {
     constellation: { from: 'U07', name: 'Falling Constellation', dk: 18, p: [0.8, 0.8, 0.8, 0.8, 0.8, 1.65], t: [1.05, 1.25, 1.45, 1.65, 1.85, 2.35], echo: 0.09, r: 2.4, r2: 4.4, end: 3.55 },
     horizon: { from: 'U08', name: 'Frostbite Horizon', dk: 17, p: [1.5, 3.3], t: [0.66, 1.72], echo: 0.14, lane: [9, 10], freeze: 2, end: 3.0 },
     winterwyvern: { from: 'U09', name: 'Winter Wyvern', dk: 20, p: [1.6, 1.6, 3], t: [0.95, 1.57, 2.30], echo: 0.14, lane: [9, 3.6], r: 5.2, end: 3.55 },
-    lastavalanche: { from: 'U10', name: 'The Last Avalanche', dk: 20, p: [1, 1, 1, 1, 1.75], t: [0.95, 1.30, 1.65, 2.00, 2.56], echo: 0.14, lane: [9, 6], push: 0.75, end: 3.85 },
+    lastavalanche: { from: 'avalanche' /* (her U10 till v754, when Heavensward took its place: all that is left of it is here and in 31ym8b) */, name: 'The Last Avalanche', dk: 20, p: [1, 1, 1, 1, 1.75], t: [0.95, 1.30, 1.65, 2.00, 2.56], echo: 0.14, lane: [9, 6], push: 0.75, end: 3.85 },
     /* dk: on the level of the other six-star Strongs of ice (Heart of Absolute Winter 2.6, Snowfall 2.6, Rimecoil 2.5 DK at the same 10 s), and as theirs a little more at Adept and Celestial (UP). cold, jet: what comes on top, when it does */
     tailthrust: { slot: 'strong', from: 'S07', name: 'Tailwind Thrust', dk: 2.4, p: [1.65], t: [0.34], echo: 0.09, lane: [6.8, 2.2], find: 6.2, range: 1.9, go: 3.6, win: 2, jet: { dk: 1.15, t: 0.50, lane: [9, 3.4] }, end: 1.6 },
     iciclestance: { slot: 'strong', from: 'S08', name: 'Icicle Stance', dk: 2.8, p: [1.55], t: [1.10], echo: 0.10, lane: [8, 2.4], brace: 1, dr: 55, half: 1.25, freeze: 1.5, end: 3.1 },
