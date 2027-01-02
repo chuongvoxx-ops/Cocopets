@@ -65,7 +65,7 @@ var AF_ART = (() => {
   RANGES.push([6850, 6879, 'limit1'], [6880, 6904, 'limit2'], [6905, 6929, 'limit3']);   /* v729: what the three Limit Breaks paint beforehand (31y9i-31y9l) */
   RANGES.push([6930, 6949, 'dragoon'], [6950, 6999, 'dragoonfx'], [7000, 7059, 'dragoonult']);   /* v735: the Dragoon: her body (31ym1), her skills (31ym5), her ultimates and the ice they share (31ym3, 31ym6, 31ym7) */
   RANGES.push([7060, 7099, 'basworld'], [7100, 7159, 'basprops'], [7160, 7199, 'basmech'], [7200, 7249, 'basmons'], [7250, 7289, 'basboss1'], [7290, 7329, 'basboss2'], [7330, 7369, 'basboss3'], [7370, 7399, 'basguard1'], [7400, 7429, 'basguard2'], [7430, 7459, 'basguard3']);   /* v736 HD: Rift 9, the Basilica (42*): docs/RIFT9.md */
-  RANGES.push([5410, 5429, 'raven'], [5430, 5439, 'eclipse']);   /* v736: Ravenveil's new body (31y1b): made only while she wears it */
+  RANGES.push([5410, 5419, 'raven'], [5420, 5429, 'nova'], [5430, 5439, 'eclipse']);   /* v736: Ravenveil's new body (31y1b): made only while she wears it */
   RANGES.push([6120, 6179, 'herofx']);   /* v722: the Assassin's skills made again (31y9*) */
   RANGES.push([5440, 5499, 'jorm'], [5500, 5559, 'belial'], [5560, 5599, 'ptland'], [5600, 5669, 'ptbuild'], [5670, 5739, 'ptfolk']);   /* v720: the two Animas made again; Pocket Town */
   RANGES.push([5040, 5079, 'yugworld'], [5080, 5139, 'yugprops'], [5140, 5179, 'yugmech'], [5180, 5219, 'yugmons'], [5220, 5254, 'yugboss1'], [5255, 5289, 'yugboss2'], [5290, 5329, 'yugguard1'], [5330, 5369, 'yugguard2'], [5370, 5409, 'yugguard3']);   /* v719 HD: Rift 6, the Yuggoth Engine (39*) */
