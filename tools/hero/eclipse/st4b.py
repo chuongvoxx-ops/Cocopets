@@ -14,7 +14,7 @@ def calm(v,n):   # a value spread over its neighbours
     for _ in range(n):v=(v+W@v)/dg
     return v
 op0=op;op=calm(op,14);hid=op<.05;print('hidden',hid.sum(),'area',m.mesh.area_faces[hid].sum().round(3),'of',m.mesh.area_faces.sum().round(3))
-G={'head':1.25,'crown':1.2,'pony':1.0,'bow':1.,'lockR':1.1,'lockL':1.1,'scarf':1.05,'trunk':1.15,'pauR':1.05,'pauL':1.05,'mantR':.85,'mantL':.85,'farmR':1.1,'farmL':1.1,'handR':1.1,'fistL':1.1,'legR':.95,'legL':.95,'skirt':.84,'blR':1.0,'blL':1.0,'slvR':.8,'slvL':.8,'eupR':.5,'eupL':.5,'efoR':.5,'efoL':.5,'wrR':.5,'wrL':.5,'neck':.8,'wing':.85,'wing1':.85,'wing2':.85,'halo':.30}
+G={'head':1.25,'crown':1.2,'pony':1.0,'bow':1.,'lockR':1.1,'lockL':1.1,'scarf':1.05,'trunk':1.15,'pauR':1.05,'pauL':1.05,'mantR':.85,'mantL':.85,'farmR':1.1,'farmL':1.1,'handR':1.1,'fistL':1.1,'legR':.95,'legL':.95,'skirt':.84,'blR':1.0,'blL':1.0,'slvR':.95,'slvL':.95,'eupR':.5,'eupL':.5,'efoR':.5,'efoL':.5,'wrR':.7,'wrL':.7,'wfR':.7,'wfL':.7,'neck':.8,'wing':.85,'wing1':.85,'wing2':.85,'halo':.30}
 sc=np.array([G.get(k,1) for k in nm])[fl]
 # her face: the skin and eyes in front
 face=(fl==I['head'])&(c[:,0]>.045)&(c[:,2]>1.215)&(c[:,2]<1.415)&(np.abs(c[:,1])<.125)&(fn[:,0]>.05);sc[face]=3.0
@@ -145,6 +145,7 @@ for i in order:
     if not bst:fail+=1;place.append((i,0,np.zeros_like(u)));continue
     _,page,x,y,q,M_=bst;occ[page][y:y+M_.shape[0],x:x+M_.shape[1]]|=M_;place.append((i,page,(q+[x,y])/G_))
 print('packed in',round(time.time()-t),'s, left over',fail,'full',[round(float(o.mean()),2) for o in occ],'height',[int(np.where(o.any(1))[0].max())+1 if o.any() else 0 for o in occ])
+assert fail==0,'%d islands found no place: lower TPU'%fail
 np.savez('/tmp/w-raven5/face.npz',sc=sc,op=op)
 VV=[];UU=[];FF=[];PG=[];k=0
 for i,page,u in place:

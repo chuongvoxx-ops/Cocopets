@@ -50,4 +50,4 @@ gr=np.array(D['grip']['R']);HA=X(fr(nr(D['dir']['R']),nr(gr-AT['Hand_R']))@np.di
 m=np.array([1,-1,1.]);sel=Lb('mantR','pauR','farmR','handR');fa=sel[F].all(1);us=np.unique(F[fa]);mp=np.full(len(P),-1);mp[us]=np.arange(len(us))+len(P);MIR=dict(mantR='mantL',pauR='pauL',farmR='farmL',handR='fistL');nmz=nm+['fistL'];I2={k:i for i,k in enumerate(nmz)};l2=np.array([I2[MIR[nm[x]]] for x in l[us]])
 F2=mp[F[fa]][:,::-1];uv2=uv[fa][:,::-1];n0=len(P);Q=np.concatenate([Q,Q[us]*m]);C=np.concatenate([C,C[us]]);l=np.r_[l,l2];F=np.concatenate([F,F2]);uv=np.concatenate([uv,uv2])
 print('all',Q.min(0).round(3),Q.max(0).round(3),len(F))
-np.savez('/tmp/w-raven5/st2.npz',P=Q.astype(np.float32),F=F.astype(np.int32),C=C.astype(np.float32),uv=uv.astype(np.int32),l=l.astype(np.int8),names=nmz,mir=n0)
+np.savez('/tmp/w-raven5/st2.npz',P=Q.astype(np.float32),F=F.astype(np.int32),C=C.astype(np.float32),uv=uv.astype(np.int32),l=l.astype(np.int8),names=nmz,mir=n0,hw=HA(np.array([[.180,.398,.822],[.190,.408,.806]])),fw=FA(np.array([[.176,.392,.830]])))

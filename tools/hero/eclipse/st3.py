@@ -26,25 +26,31 @@ def limb(a,b,prof,nu,col,lab,rip=None):   # prof [(along 0..1 or beyond in units
 def cap(r0,t0,up,L_,n=9):return [(t0+(np.sin(v) if up else -np.sin(v))*r0/L_,np.cos(v)*r0+1e-5) for v in np.linspace(0,np.pi/2,n)[1:]]
 hi=np.load('/tmp/w-raven5/hi.npz');dg=np.load('/tmp/w-raven5/dag.npz');V,T_,FV,FT=tripo();HC_=hi['C'];lab0=np.load('/tmp/w-raven5/hl.npy')
 import seg as _s
-n_=list(_s.names);um=lab0==n_.index('uarmR');sk_=(HC_[:,0]>HC_[:,2]*1.08)&(HC_.mean(1)>.40);SK=np.median(HC_[um&sk_],0) if (um&sk_).sum()>50 else np.array([.74,.57,.51]);SL=np.median(HC_[um&~sk_&(hi['P'][:,2]<1.06)&(hi['P'][:,0]>.07)],0);print('skin',SK.round(2),'sleeve',SL.round(2))
+n_=list(_s.names);um=lab0==n_.index('uarmR');sk_=(HC_[:,0]>HC_[:,2]*1.08)&(HC_.mean(1)>.40);SK=np.median(HC_[um&sk_],0) if (um&sk_).sum()>50 else np.array([.74,.57,.51]);SL=np.median(HC_[um&~sk_&(hi['P'][:,2]<1.06)&(hi['P'][:,0]>.07)],0);SL=SL*np.array([1.02,.98,1.16]);print('skin',SK.round(2),'sleeve',SL.round(2))
 SK=np.array([.76,.58,.52])*.5+SK*.5
 for s in 'RL':
     a,b,h=(AT[q+s] for q in('UpperArm_','Forearm_','Hand_'));La=np.linalg.norm(b-a);g=1 if s=='R' else -1;off_=np.array([-.006,0,-.004])
     # the sleeve: round over the shoulder, folds that gather at its hem, the hem turned up
-    fold=lambda t,u,g=g:.045*ss(.15,.75,t)*np.sin(3*u+t*9*g+np.sin(2*u)*1.3)*np.cos(t*17+u*g)+.030*np.sin(t*40+2*u*g)*ss(.45,.8,t)
-    hem=.800;pr=[(t,r) for t,r in cap(.041,.06,False,La)][::-1]+[(t,np.interp(t,[.06,.35,.6,hem],[.041,.0395,.0350,.0325])) for t in np.linspace(.06,hem-.07,34)]
-    pr+=[(hem-.066,.0335),(hem-.060,.0362),(hem-.050,.0372),(hem-.012,.0368),(hem-.002,.0352),(hem+.002,.0328),(hem-.006,.0300),(hem-.03,.0285)]
-    limb(a+off_,b,pr,64,lambda t:SL*(1.18 if t>hem-.061 else .95),'slv'+s,fold)
+    fold=lambda t,u,g=g:0*u if .40<t<.545 or t>.735 else (.085*ss(.10,.30,t)*np.sin(2*u+t*14*g+np.sin(3*u)*.9)*np.sin(t*26+u*g)+.045*np.sin(t*58+2.4*np.sin(u*g+1))*(ss(.52,.60,t)+.5))*(1-.8*ss(.69,.735,t))*(1-.9*ss(.37,.40,t)*(t<.5))
+    hem=.800;base=lambda t:np.interp(t,[.06,.35,.6,hem],[.041,.0395,.0355,.0330]);pr=[(t,r) for t,r in cap(.041,.06,False,La)][::-1]+[(t,base(t)) for t in np.linspace(.06,.398,26)]
+    pr+=[(.402,.0398),(.404,.0424),(.414,.0430),(.424,.0424),(.427,.0408)]+[(t,.0406+.0010*np.sin((t-.43)/.088*np.pi)) for t in np.linspace(.430,.516,9)]+[(.519,.0404),(.522,.0416),(.532,.0420),(.542,.0412),(.545,.0380)]
+    pr+=[(t,base(t)) for t in np.linspace(.552,.730,20)]+[(.735,.0340),(.737,.0368),(.745,.0376),(.753,.0370),(.755,.0356),(.785,.0358),(.787,.0370),(.796,.0376),(.804,.0368),(.806,.0330),(.795,.0300),(.77,.0285)]
+    GOLD,BAND=np.array([.82,.62,.36]),np.array([.50,.13,.34])
+    scol=lambda t:GOLD if (.4025<t<.426 or .5205<t<.5445 or .736<t<.7545 or .7865<t<.8065) else BAND if (.426<=t<=.5205 or .7545<=t<=.7865) else SL
+    limb(a+off_,b,pr,72,scol,'slv'+s,fold)
     # the bare arm: two limbs that share one ball at the elbow
     r0=.0262;ec=lambda t:SK*np.array([1.,.97,.96]) if t>.9 else SK
     limb(b-nr(b-a)*.075,b,[(0.,.0268),(.3,.0272),(.6,.0268),(.85,.0263),(1.,r0)]+cap(r0,1.,True,.075),40,ec,'eup'+s);fd=nr(h-b);limb(b,b+fd*.055,cap(r0,0,False,.055)[::-1]+[(0,r0),(.35,r0*1.02),(.7,r0*1.0),(1.,r0*.96)],40,SK,'efo'+s)
-    x_=nr(h-b);d,x,y=frame(x_);u=np.arange(36)/36*2*np.pi;rows=[h+x_*(.002+.029*np.sin(v))+(x*np.cos(u)[:,None]+y*np.sin(u)[:,None])*(.0262*np.cos(v)+1e-5) for v in np.linspace(-np.pi/2,np.pi/2,17)];p,f=turned(rows,36);add(p,outward(p,f),np.median(C[(l==I['handR'])&(C.mean(1)<.35)],0),'wr'+s)
-# the neck goes whole into the collar: skin, his choker with its thin gold edge, dark cloth
-k=np.where((l==I['head'])&(P[:,2]<1.262)&(np.hypot(P[:,0]-.009,P[:,1]-.004)<.052))[0];kk=k[(P[k][:,2]>1.236)&(P[k][:,2]<1.255)&(C[k].mean(1)>.35)];nc=(P[kk][:,:2].max(0)+P[kk][:,:2].min(0))/2;nr_=np.median(np.linalg.norm(P[kk][:,:2]-nc,axis=1));NS=np.median(C[kk],0);print('neck',nc.round(3),nr_.round(3),NS.round(2))
-w_=np.clip((1.240-P[k][:,2])/.016,0,1)[:,None];v_=P[k][:,:2]-nc;rn=np.linalg.norm(v_,axis=1)[:,None];P[k,:2]=nc+v_*(1-w_+w_*np.minimum(1,nr_*.88/np.maximum(rn,1e-6)));PP[0]=P;gone=np.zeros(len(P),bool);gone[(l==I['head'])&(P[:,2]<1.224)&(np.hypot(P[:,0]-.0,P[:,1]-.0)<.090)]=1;kf=~gone[FF[0]].any(1);FF[0]=FF[0][kf];UU[0]=UU[0][kf]   # (the old neck's end is inside the new one: away)
-vz=np.r_[1.262,np.linspace(1.255,1.2165,10),1.2160,1.2150,1.2135,1.2125,np.linspace(1.212,1.1975,6),1.1970,1.1955,1.1945,np.linspace(1.193,1.11,14)];ch=(vz<=1.2150)&(vz>=1.1950);ed=((vz<=1.2155)&(vz>=1.2128))|((vz<=1.1972)&(vz>=1.1950));u=np.arange(56)/56*2*np.pi
-rz=nr_*np.where(vz>1.2155,.985,np.where(vz>1.1945,1.035,1.0+.75*np.clip((1.194-vz)/.08,0,1)**1.7))+np.where(ed,.0012,0);rz[0]*=.90;nx=np.interp(vz,[1.11,1.24],[nc[0]-.010,nc[0]]);rows=[np.c_[x0+r*np.cos(u),nc[1]+r*np.sin(u),np.full(56,z0)] for x0,r,z0 in zip(nx,rz,vz)]
-nc_=np.where(ed[:,None],[.60,.45,.29],np.where(ch[:,None],[.13,.09,.14],np.where(vz[:,None]>1.215,NS*.97,np.array([.16,.08,.16]))));p,f=turned(rows,56);add(p,outward(p,f),np.concatenate([np.repeat(nc_,56,0),nc_[:1],nc_[-1:]]),'neck')
+    zz=np.load('/tmp/w-raven5/st2.npz');m_=np.array([1,g,1.]);hw,hi2=zz['hw'][0]*m_,zz['hw'][1]*m_;fw=zz['fw'][0]*m_;GLV=np.median(C[(l==I['handR'])&(C.mean(1)<.45)&(C[:,2]>C[:,1]*1.2)],0);pl=lambda t,u:.040*np.sin(t*23+.8*np.sin(2*u))
+    # a tube of glove from the fist back to the joint, a soft ball there, and a short one out of the bracer: one glove, pleated at the bend
+    dh=nr(hi2-h);Lh=np.linalg.norm(hi2-h)+.012;limb(h-dh*.004,h+dh*Lh,[(0,.0205),(.15,.0222),(.45,.0232),(.8,.0236),(1.,.0225)],44,GLV,'wr'+s,pl)
+    d,x,y=frame(nr(h-b));u=np.arange(44)/44*2*np.pi;rows=[h+d*(.0225*np.sin(v))+(x*np.cos(u)[:,None]+y*np.sin(u)[:,None])*(.0226*np.cos(v)*(1+.030*np.sin(v*9))+1e-5) for v in np.linspace(-np.pi/2,np.pi/2,25)];p,f=turned(rows,44);add(p,outward(p,f),GLV*.96,'wr'+s)
+    limb(h-d*.030,h+d*.004,[(0,.0236),(.3,.0236),(.6,.0230),(.85,.0226),(1.,.0205)],44,GLV,'wf'+s,pl)
+# the neck is his, as far as his choker; there a new one closes over it and goes on into the collar
+hd_=(l==I['head']);k=np.where(hd_&(P[:,2]<1.236)&(P[:,2]>1.222)&(np.hypot(P[:,0]-.006,P[:,1])<.058)&(C.mean(1)>.30))[0];nc=(P[k][:,:2].max(0)+P[k][:,:2].min(0))/2;v_=P[k][:,:2]-nc;ph=np.arctan2(v_[:,1],v_[:,0]);rn=np.linalg.norm(v_,axis=1);u=np.arange(72)/72*2*np.pi;rs=np.array([np.median(rn[np.abs(np.angle(np.exp(1j*(ph-q))))<.14]) if (np.abs(np.angle(np.exp(1j*(ph-q))))<.14).sum()>2 else np.nan for q in u]);ok=~np.isnan(rs);rs=np.interp(u,u[ok],rs[ok],period=2*np.pi);rs=np.convolve(np.r_[rs[-6:],rs,rs[:6]],np.ones(13)/13,'valid');print('neck',nc.round(3),rs.min().round(3),rs.max().round(3),ok.mean().round(2))
+gone=hd_&(P[:,2]<1.2215)&(np.hypot(P[:,0],P[:,1])<.090);kf=~gone[FF[0]].any(1);FF[0]=FF[0][kf];UU[0]=UU[0][kf]
+pz=[(1.2270,.955,0),(1.2274,1.045,1),(1.2262,1.072,1),(1.2246,1.070,1),(1.2236,1.045,1)]+[(t,1.050,2) for t in np.linspace(1.2232,1.2052,7)]+[(1.2048,1.045,1),(1.2038,1.072,1),(1.2022,1.070,1),(1.2012,1.040,1)]+[(t,1.02+.80*np.clip((1.198-t)/.085,0,1)**1.7,3) for t in np.linspace(1.199,1.110,15)];NC=np.array([[.30,.18,.16],[.74,.55,.32],[.15,.09,.16],[.19,.09,.19]])
+rows=[np.c_[nc[0]-.010*np.clip((1.20-z_)/.09,0,1)+rs*q*np.cos(u),nc[1]+rs*q*np.sin(u),np.full(72,z_)] for z_,q,_ in pz];nc_=NC[[q[2] for q in pz]];p,f=turned(rows,72);add(p,outward(p,f),np.concatenate([np.repeat(nc_,72,0),nc_[:1],nc_[-1:]]),'neck')
 # ---- the daggers on their own grips, his pommel on both
 def piece(f,fi):
     k_,cc=connected_components(sp.coo_matrix((np.ones(2*len(f)),(np.r_[f[:,0],f[:,1]],np.r_[f[:,1],f[:,2]])),(len(hi['P']),)*2),False);z=np.bincount(cc[f[:,0]]);o=cc[f[:,0]]==z.argmax();return f[o],fi[o]
@@ -55,7 +61,7 @@ for s,ax,wd,c in(('L',[.578,-.568,-.586],[.806,.508,.302],[.223,-.312,1.09]),('R
     f1,fi1=piece(f[fl],fi[fl]);us=np.unique(f1);q=loc(HX[us]);ctr=q[q[:,0]<q[:,0].min()+.03][:,1:].mean(0);mp=np.full(len(HX),-1);mp[us]=np.arange(len(us));q[:,1:]-=ctr
     if s=='L':
         pf=(tt[f]<tg-.035).all(1);f2,fi2=piece(f[pf],fi[pf]);u2=np.unique(f2);q2=loc(HX[u2]);m2=np.full(len(HX),-1);m2[u2]=np.arange(len(u2));q2[:,1:]-=q2[:,1:].mean(0);PM=(q2,m2[f2],hi['C'][u2],FT[fi2]);print('pommel',len(f2),q2.min(0).round(3),q2.max(0).round(3))
-    gp,d,w=np.array(D['grip'][s]),np.array(D['dir'][s]),np.array(D['wide'][s]);n=np.cross(d,w);put=lambda q:gp+q[:,:1]*d+q[:,1:2]*w+q[:,2:]*n;add(put(q),mp[f1],hi['C'][us],'bl'+s,FT[fi1]);print(s,'dagger',q.min(0).round(3),q.max(0).round(3),len(f1));DG[s]=(put,q[:,0].min())
+    gp,d,w=np.array(D['grip'][s]),np.array(D['dir'][s]),np.array(D['wide'][s]);n=np.cross(d,w);put=lambda q,gp=gp,d=d,w=w,n=n:gp+q[:,:1]*d+q[:,1:2]*w+q[:,2:]*n;add(put(q),mp[f1],hi['C'][us],'bl'+s,FT[fi1]);print(s,'dagger',q.min(0).round(3),q.max(0).round(3),len(f1));DG[s]=(put,q[:,0].min())
 for s in 'LR':
     put,g0=DG[s];q2,f2,c2,t2=PM;add(put(q2),f2,c2,'bl'+s,t2);a0=q2[:,0].max()-.006;t=np.linspace(a0,g0+.012,110);u=np.arange(30)/30*2*np.pi;r=.0118+.0014*np.abs(np.sin(t*300));p,f=turned([put(np.c_[np.full(30,x),q*np.cos(u),q*np.sin(u)]) for x,q in zip(t,r)],30);cc=np.array([.25,.14,.22])*(.62+.55*np.abs(np.sin(t*300)))[:,None];add(p,outward(p,f),np.concatenate([np.repeat(cc,30,0),cc[:1],cc[-1:]]),'bl'+s)
 # ---- what floats behind her: his three blades of the right side and their mirror, his halo drawn clean

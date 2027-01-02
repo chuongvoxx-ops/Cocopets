@@ -14,7 +14,7 @@ def along(Q,X):
     return o
 # head, tail, ribbon, locks (L of a part he has not: nothing)
 k=L('head','crown','bow','lockR','lockL');put(k,b_['Head'],b_['Neck'],0.)
-k=L('neck');put(k,b_['Neck'],b_['Chest'],ss(1.215,1.150,z));k=L('neck')&(z>1.215);put(k,b_['Head'],b_['Neck'],ss(1.258,1.222,z));k=L('head')&(z<1.258)&(np.hypot(x-.009,y)<.052);put(k,b_['Head'],b_['Neck'],ss(1.258,1.222,z))
+k=L('neck');put(k,b_['Neck'],b_['Chest'],ss(1.200,1.140,z));k=L('neck')&(z>1.200);put(k,b_['Head'],b_['Neck'],ss(1.250,1.212,z));k=L('head')&(z<1.250)&(np.hypot(x-.006,y)<.056);put(k,b_['Head'],b_['Neck'],ss(1.250,1.212,z))
 k=L('bow')&(z<1.53)&(y<-.05);put(k,b_['Head'],b_['Ribbon'],ss(1.52,1.38,z)*.95)
 for s,g in(('R',1),('L',-1)):
     k=L('head','lockR','lockL')&(y*g>.088)&(x>.045)&(z<1.325);put(k,b_['Head'],b_['Lock_'+s],ss(1.320,1.225,z)*.9);k=L('lock'+s);put(k,b_['Head'],b_['Lock_'+s],ss(1.320,1.225,z)*.9)
@@ -26,7 +26,7 @@ k=L('trunk','scarf');lowr=z<.992;put(k&lowr,b_['Hips'],b_['Spine'],ss(.935,.992,
 for s in 'RL':k=L('pau'+s,'mant'+s);put(k,b_['Clavicle_'+s],b_['Scarf_%s_2'%s],.26*ss(1.00,.86,z)*ss(-.04,-.14,x)*(l!=I['pau'+s]))
 for s in 'RL':
     a,e,h=AT['UpperArm_'+s],AT['Forearm_'+s],AT['Hand_'+s]
-    for q,b in(('slv','UpperArm_'),('eup','UpperArm_'),('efo','Forearm_'),('farm','Forearm_'),('wr','Hand_')):put(L(q+s),b_[b+s],b_[b+s],0.)
+    for q,b in(('slv','UpperArm_'),('eup','UpperArm_'),('efo','Forearm_'),('farm','Forearm_'),('wr','Hand_'),('wf','Forearm_')):put(L(q+s),b_[b+s],b_[b+s],0.)
 put(L('handR'),b_['Hand_R'],b_['Hand_R'],0.);put(L('fistL'),b_['Hand_L'],b_['Hand_L'],0.)
 # legs
 for s in 'RL':
@@ -34,7 +34,8 @@ for s in 'RL':
 # the coat: panels in a ring of eight, belted to her hips
 k=L('skirt');an=(np.arctan2(y/1.2,x)/(2*np.pi)*8)%8;i=np.floor(an).astype(int)%8;near=np.round(an).astype(int)%8;w=an-np.floor(an);top=ss(.905,.825,z);hi=z>.825
 put(k&hi,b_['Hips'],b_['Skirt_0']+near,top);put(k&~hi,b_['Skirt_0']+i,b_['Skirt_0']+(i+1)%8,w)
-put(L('wing','wing1','wing2','halo'),b_['Chest'],b_['Chest'],0.)
+put(L('halo'),0,0,0.)   # (bones of their own: 31y1 `wing`)
+for j,q in enumerate(('wing','wing1','wing2')):k=L(q);put(k,np.where(y>0,1+2*j,2+2*j),np.where(y>0,1+2*j,2+2*j),0.)
 for s,j in(('R',0),('L',1)):k=L('bl'+s);put(k,j,j,0.)
 sw=W>.5;A[sw],B[sw]=B[sw],A[sw].copy();W=np.where(sw,1-W,W);W=np.round(W*63)/63;B=np.where(W<=0,A,B)
 # ---- the soft dark where things touch

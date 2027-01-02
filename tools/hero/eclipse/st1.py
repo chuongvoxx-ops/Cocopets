@@ -24,6 +24,7 @@ for s_,a_,b_ in(('R',(.13,.18,.70),(.118,.262,.44)),('L',(.065,-.07,.70),(.008,-
 skin=(C[:,0]>C[:,2]*1.08)&(C.mean(1)>.40)&(C[:,1]>C[:,2]*.90)
 red=(C[:,0]>C[:,2]*1.22)&(C[:,1]<C[:,0]*.50)&(C[:,0]>.26);l[L_('pauR','mantR')&red&(off(P,(.05,.085,1.0),(.05,.085,1.3))<.175)&(P[:,2]>1.10)]=I['scarf']
 axd=np.array([.456,.581,-.675]);axd/=np.linalg.norm(axd);l[L_('handR')&(((P-np.array([.321,.572,.637]))@axd)>-.199)]=I['dagR']   # (the handle between fist and guard is made new, whole)
+mid_=((P-np.array([.05,.082,1.]))@np.array([.342,.940,0]));l[L_('mantR')&(mid_<.034)]=I['deco'];l[L_('pauR')&(mid_<.012)]=I['deco']
 elb=(L_('uarmR','farmR'))&skin&(np.linalg.norm(P-np.array(ELR),axis=1)<.062)&(off(P,SHR,ELR)<.036)
 names.append('elbR');I['elbR']=len(names)-1;l[elb]=I['elbR']
 grow(['halo'],['pony','scarf','pauR','pauL','head'],.004);grow(['deco'],['pony'],.014);grow(['handL'],['pony','scarf','head','lockL'],.003);grow(['farmL','uarmL'],['mantL','pauL'],.003);grow(['dagR'],['handR'],.003);grow(['dagL'],['pony'],.003)
