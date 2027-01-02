@@ -13,7 +13,7 @@ const uidGen = () => 'i' + Math.random().toString(36).slice(2, 9);
 const PET_KEYS = ['uid', 'name', 'dna', 'forms', 'rarity', 'hatchedAt', 'food', 'joy', 'energy', 'clean', 'asleep', 'ageH', 'stage', 'xp',
   'streak', 'bestStreak', 'lastFedDay', 'meals', 'pats', 'kicks', 'pops', 'catches', 'digs', 'baths', 'seeks', 'tricks', 'digWait', 'evoResets', 'paid', 'dlv', 'dxp', 'deck', 'fusedFrom', 'gen', 'abOv', 'acc', 'skills', 'wep', 'wepLeg'];   // (v561 WP: wep, the weapon it carries; wepLeg, the legacy minimum from its old Ring)   // (v391 K: skills, the pet's own Strong and Ult, 20k1s-skills.js)
 /* v391 K: the skills rules' version. A save from before it is re-rolled once under the new rules (migrateSkills) */
-const SKILL_POOL_V = 3;   // v736 PL (2: v742, four Strongs of ice): the age of the skill pools a newly born pet rolls from (ELEM_JOINED, 20k1)
+const SKILL_POOL_V = 3;   // v736 PL (2: v742, four Strongs of ice; 3: v755): the age of the skill pools a newly born pet rolls from (ELEM_JOINED, 20k1)
 const SKILLS_V = 2;   // (v392 K: 2, the element tags; a v1 save re-rolls only the slots whose move is now wrong for its pet's element)
 const MAX_PETS = 50;
 const petUid = () => 'p' + Math.random().toString(36).slice(2, 9);

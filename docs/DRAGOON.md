@@ -100,6 +100,7 @@ The user, 2027-01-02: "Can you include 4 of dragoon strong attacks skills, the o
 | Icicle Stance `iciclestance` (S08) | 1.10 | 2.8 DK | 55% less from the front for 1 s; blocked: freezes 1.5 s | lane 8 x 2.4 | 26, 7 (11.9) s |
 | Permafrost Needle `permafrost` (S09) | 0.36 | 2.6 DK | 1.05 DK on what was slowed or frozen before; slows 3 s | lane 9 x 1.8 | 26, 3 (10) s |
 | High Dive `highdive` (S10) | 0.80, back at 1.40 | 3.2 DK | its patch slows 4 s | circle 3.8 | 28, 6.5 (11.05) s |
+| Coldplay `coldplay` (S09, v755) | 0.34, 0.80, one hit each | 2.6 DK | 1.05 DK on what was slowed or frozen before; slows 3 s | circle 5.2 | 28, 6.5 (11.05) s |
 
 The measure: the other six-star Strongs of ice, Heart of Absolute Winter and Snowfall 2.6, Rimecoil 2.5 DK at 10 s, x 1.07 at Adept, x 1.15 at Celestial (`UP`), which these have too.
 - **Her pictures are run, not copied.** `I.SHOW` (31ym5) is the part that draws her scenes; a cast makes one for a small fighter of its own (`begin`: clock, place, points of hand, tip, butt, hips from the pet's height) and queues scene S07 to S10 from it (`queue`). Change a scene there and the pets' changes with it. The pet's lance is ice (`spearOf`): it grows in its hands and goes after the blow.
