@@ -33,7 +33,7 @@ Ad=sp.coo_matrix((np.ones(3*len(F)),(np.r_[F[:,0],F[:,1],F[:,2]],np.r_[F[:,1],F[
 for _ in range(900):xx[ei]=xx[ei]*.1+.9*(Se@xx)/dg_
 P[ei,0]=xx[ei];print('moved',np.abs(xx[ei]-x0_).max().round(4))
 # the limbs' own planes
-arm=(z>1.03)&(z<1.19);YS_,YB,YH=.205,.378,.586
+arm=(z>1.03)&(z<1.19);YS_,YB,YH=.205,.358,.583   # (between the band on her arm and the lower rim of the bracer; behind the bracer)
 for g,s_ in((1,'R'),(-1,'L')):
     q=arm&(y*g>0)&~L_('pau'+s_,'head','pony');l[q&(ay>YH)]=I['hand'+s_];l[q&(ay>YB)&(ay<=YH)]=I['farm'+s_];l[q&(ay>YS_)&(ay<=YB)]=I['arm'+s_];l[q&(ay>.122)&(ay<=YS_)&(off(P,(-.012,0,1.103),(-.012,g*.1,1.103))<.066)]=I['gone']
     l[L_('hand'+s_,'farm'+s_,'arm'+s_)&(ay<=YS_)]=I['gone']

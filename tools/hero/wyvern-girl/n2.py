@@ -1,6 +1,7 @@
 """stage 2: from the T into the rest of the Dragoon's own skeleton (assets/hero/dragoon-clips.js): body, legs, tail, tail of hair stand as they are; arms are laid from joint to joint, hands closed round the shaft, wings a little higher"""
 from lib import *
 import os, old5, hand
+import scipy.sparse as sp
 E=lambda k,d:float(os.environ.get(k,d))
 d=np.load('/tmp/w-goon/st1.npz');P,F,C,l,uv=d['P'].astype(float),d['F'],d['C'].astype(float),d['l'].astype(int),d['uv'];nm=[str(x) for x in d['names']]
 for s in 'RL':nm.append('wing'+s)
@@ -18,6 +19,14 @@ RT=np.array([-.13,.09,1.10]);HUB=np.array([-.305,.44,1.345]);WA,WS=E('WA',9),E('
 YS_,YB,YH=.205,.378,.586;AX=np.array([-.010,0,1.103])
 qz=D['rest']['13'];x,y,z,w_=qz;LD=np.array([2*(x*z+y*w_),2*(y*z-x*w_),1-2*(x*x+y*y)]);print('lance at rest',LD.round(3))
 HW={}
+dark=(C.max(1)<.50)|((C[:,2]>C[:,0]*1.45)&(C.max(1)<.62))
+def tuck(k,at,to,c,only=None,d=.030,by=.42):   # the cloth of a cut end is drawn in, so that it goes into the sleeve and not over it
+    i=np.where(k)[0] if only is None else np.where(k&only)[0];t=ss(to,at,np.abs(P[i,1]));f_=1-by*t;P[i,0]=c[0]+(P[i,0]-c[0])*f_;P[i,2]=c[1]+(P[i,2]-c[1])*f_
+for s in 'RL':
+    # (the root of the thumb, cut off with the bracer, stood out of her wrist as a fin; a splinter at the elbow)
+    i=np.where(Lb('farm'+s)&(np.abs(P[:,1])>.548))[0];dx,dz=P[i,0]+.002,P[i,2]-1.094;an=np.degrees(np.arctan2(dz,dx))%360;rr_=np.hypot(dx,dz);lim=np.where((an>262)|(an<12),.0285,9.);f_=np.minimum(1,lim/rr_);P[i,0]=-.002+dx*f_;P[i,2]=1.094+dz*f_
+    i=np.where(Lb('arm'+s)&(np.abs(P[:,1])>.340))[0];dx,dz=P[i,0]+.010,P[i,2]-1.103;f_=np.minimum(1,.056/np.hypot(dx,dz));P[i,0]=-.010+dx*f_;P[i,2]=1.103+dz*f_
+    tuck(Lb('arm'+s),.358,.335,(-.010,1.103),dark);tuck(Lb('arm'+s),.358,.350,(-.010,1.103),None,by=.30);tuck(Lb('arm'+s),.205,.235,(-.010,1.105),dark);tuck(Lb('farm'+s),.358,.366,(-.008,1.100),None,by=.25);tuck(Lb('farm'+s),.583,.560,(-.004,1.096),dark);tuck(Lb('hand'+s),.583,.606,(-.004,1.094),None,by=.40)
 for g,s in((1,'R'),(-1,'L')):
     m=np.array([1,g,1.]);S,Ej,H,G=(AT[q+s]*m for q in('UpperArm_','Forearm_','Hand_','Grip_'))
     # the upper arm, its band and plates

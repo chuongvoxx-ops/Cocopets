@@ -134,4 +134,4 @@ body,_=pack(~isw);wing,_=pack(isw);print('all triangles',len(f))
 # lance and seal: those of the look before
 G=old5.body()['meta'];tex=['data:image/webp;base64,'+base64.b64encode(open('/tmp/w-goon/sheet%d.webp'%i,'rb').read()).decode() for i in range(int(pg.max())+2)]
 S_=dict(bones=[D['names'].index(q) for q in OB],new=1,tip=G['tip'],butt=G['butt'],body=body,wing=wing,lance=G['lance'],sigil=G['sigil'],tex=tex)
-s='/* v746 HERO: the Dragoon, rank V, the girl: the user\'s own model (tools/hero/wyvern-girl) */\nwindow.HERO_DRAGOON=window.HERO_DRAGOON||{};window.HERO_DRAGOON.g5n='+json.dumps(S_,separators=(',',':'))+';\n';o=sys.argv[1] if len(sys.argv)>1 else '/home/claude/wt-hero/assets/hero/dragoon-girl5.js';open(o,'w').write(s);print('file',len(s))
+s='/* v747 HERO: the Dragoon, rank V, the girl: the user\'s own model (tools/hero/wyvern-girl) */\nwindow.HERO_DRAGOON=window.HERO_DRAGOON||{};window.HERO_DRAGOON.g5n='+json.dumps(S_,separators=(',',':'))+';\n';o=sys.argv[1] if len(sys.argv)>1 else '/home/claude/wt-hero/assets/hero/dragoon-girl5.js';open(o,'w').write(s);print('file',len(s))

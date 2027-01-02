@@ -1,4 +1,4 @@
-/* ---------- v746 HERO · the Dragoon, rank V, the girl: the user's own model (Tripo, 1.1 million triangles), taken apart, brought into the Dragoon's own joints and packed by tools/hero/wyvern-girl (README there) ----------
+/* ---------- v747 HERO · the Dragoon, rank V, the girl: the user's own model (Tripo, 1.1 million triangles), taken apart, brought into the Dragoon's own joints and packed by tools/hero/wyvern-girl (README there) ----------
    It lies beside the page (assets/hero/dragoon-girl5.js, fetched when first worn) and is a look of DRAGOON_BODY (31ym1 `also`): every film of 31ym2 plays on her unchanged. Lance and seal are those of the look before (range `dragoon`); dragoon-g5.js stays for when the new file cannot be had.
    Painted as the Assassins' new bodies are (31y1b `paint`): two sheets of colour, one of relief (normal x, normal y; blue: 0 cloth, .07 .. .27 her lids, .35 cut stone, .5 to 1 steel). A point: x.x 0 clothes, .5 her head, 1 her tail of hair; x.z how loosely it hangs; x.w where things touch.
    Materials: 7460 she, 7461 her wings. ---------- */

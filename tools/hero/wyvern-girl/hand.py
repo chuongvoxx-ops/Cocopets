@@ -5,7 +5,7 @@ def rod(p,o,ax,a):
     ax=np.array(ax,float);ax/=np.linalg.norm(ax);q=p-o;c=np.cos(a)[:,None];s=np.sin(a)[:,None];return q*c+np.cross(np.tile(ax,(len(q),1)),q)*s+ax*((q@ax)[:,None])*(1-c)+o
 HR,FH=.0175,.0102       # the shaft's half width, a finger's half thickness
 Y0,ZM=.640,1.099        # where the fingers begin to roll; how high their middle lies
-def close(p,A=(52,58,30),TP=(.040,.604,1.082)):
+def close(p,seam=False):
     """p: her right hand in the T (fingers +y, palm down, thumb ahead +x). The shaft then lies along x through bar()"""
     x,y,z=p.T;q=p.copy();zm=np.interp(x,[-.055,-.045,-.035,-.02,-.005,.01,.035],[1.0950,1.0950,1.0980,1.1000,1.1030,1.1020,1.1000])
     th=ss(.036,.048,x-.10*np.clip(y-.62,-.1,.05))*ss(.590,.606,y)*ss(1.100,1.092,z)      # how much a point is thumb
@@ -17,7 +17,8 @@ def close(p,A=(52,58,30),TP=(.040,.604,1.082)):
     dd=np.stack([np.interp(sv,S,d[:,i]) for i in range(3)],1);dd/=np.linalg.norm(dd,axis=1)[:,None]
     ux=np.cross(np.cross(dd,np.tile([-.35,.94,.25],(len(p),1))),dd)*1.;ux/=np.linalg.norm(ux,axis=1)[:,None];b_=ss(0,.016,sv)[:,None];u1=np.tile(u0,(len(p),1));u1=u1-dd*(u1*dd).sum(1)[:,None];u1/=np.linalg.norm(u1,axis=1)[:,None]+1e-9;u=u1*(1-b_)+ux*b_;u/=np.linalg.norm(u,axis=1)[:,None];v=np.cross(dd,u)
     t=np.stack([np.interp(sv,S,c1[:,i]) for i in range(3)],1)+u*(w@u0)[:,None]+v*(w@v0)[:,None]+dd*(w@n0)[:,None]*(sv<=0)[:,None]
-    return q*(1-th[:,None])+t*th[:,None]
+    r=q*(1-th[:,None])+t*th[:,None]
+    return (r,(th>.02)&(th<.98)&(y>.592)) if seam else r
 def bar():return np.array([-.008,Y0,ZM-HR-FH])
 if __name__=='__main__':
     from lib import *
