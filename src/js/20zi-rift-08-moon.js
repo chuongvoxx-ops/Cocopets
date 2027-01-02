@@ -348,7 +348,7 @@ const MOON = { INK: '#1E2030', REG: '#B9BCC6', REG_D: '#8C909E', REG_HI: '#E4E6E
     ease: 0.55, monEase: 0.5,
     id: 'moon', n: 8, name: 'The Hollow Moon', lvl: 80, sigil: 'Weight', biome: 'mare', aff: ['cosmic', 'water'], region: 'the lunar islands',
     blurb: 'The moon over the islands is hollow, and something in it has begun to pull. Weigh down its scales, outrun its tide, and hold the light against the black sun.', gate: { anima: 'pisces', name: 'The Silverline Basin' },
-    mons: ['mooncalf', 'craterwisp', 'dustwraith'], sealing: SEALING,
+    mons: ['mooncalf', 'craterwisp', 'dustwraith'], mobsOnly: true /* v744 HD: the moon's own brood only */, sealing: SEALING,
     stages: riftSections([
       { biome: 'mare', pattern: ['fight', 'trial', 'boss'], mods: ['random'], fights: ['The Ash Fields'], minis: ['craterpet'], miniHp: 0.6, extra: geodesExtra, trials: [ST.WEIGHING || placeholder('The Weighing', 'Weigh down the three scales')], boss: 'tsukimochi', bossName: 'Regolith, the Moon Titan', bossRoom: 'The Great Crater' },   /* v476 HB: the Moon Titan (its id kept) */
       { biome: 'shafts', pattern: ['trial', 'fight', 'boss'], mods: ['random'], fights: ['The Moonstone Deep'], minis: ['gravpet'], miniHp: 0.6, extra: geodesExtra, trials: [ST.TIDERUN || placeholder('The Tide Run', 'Outrun the tide')], boss: 'selenarch', bossName: 'The Selenarch, the Weighing Engine', bossRoom: 'The Balance Hall' },
