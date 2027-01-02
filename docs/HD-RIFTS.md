@@ -399,6 +399,24 @@ Floors: `gstone(p, jd, id)` and `gtone(...)` of 31v0a make any slab (give it the
 - A warning never asks `GQ.ease()`; embers, motes and fog do (the pen's sharpness goes with it as well).
 - The gaze is drawn from the stone's own ray table, so its edge is exactly where the rules stop it; the next heading of a stone that steps shows as a broken violet outline.
 - Low effects, `__HD = 0`, no WebGL2: everything as in v675, the new attacks with the old kind of mark.
+## The zodiac gates of Taurus and Virgo (v756)
+A place is ONE body of distances here (31v0b): floor, walls, rim, what hangs below and what lies about are modelled together in one `map()` and ray-marched once into a still behind the loading screen, so every ledge throws its real shade on what lies under it. Nothing of it is drawn again in play but the picture.
+| What | File | Holds |
+|---|---|---|
+| Modelling | 31v0b-gate-deep.js (`GATE_DEEP`) | `scene({head, map, mat, joint, lit, post, view, top, bot, steps, catch...})` gives the shader's text; `paint(src, R, px, n, B)` its jobs; `thing(src, B, box, px)` one prop or piece; `clouds({...})` a sea of cloud; `L` the words of its language |
+| Live light | 31v0c-gate-light.js (`GATE_LIGHT`) | one pen for both gates: `glow glow2 flow beam rim ray star fire fog shaft dust orb whirl mark tail`, hues 0 amber 1 starlight 2 pale gold 3 danger 4 rose 5 pearl; laid as one picture under the bodies and one over them |
+| Taurus | 31zc1 court, 31zc2 vault, 31zc3 sky, 31zc4 things and light (`TAURUS_HD`), 31zc5 (`BELIAL_LIGHT`) | the court of the World Pillar, the star vault, the dusk, the great door, the light of Belial's powers |
+| Virgo | 31zd1 sanctum, 31zd2 hall, 31zd3 sky, 31zd4 things and light (`VIRGO_HD`), 31zd5 (`GABRIEL_LIGHT`) | the sanctum of eight glass petals, the hall of the Bound Book, daybreak, mirrors, lotuses, lanterns, the book, the winged door; Gabriel's wheel of petals, star spear, crystal heart, cage and crystals, modelled, and their light |
+
+- 20q, 20zc, 20q2, 20zc2 keep every rule, place, time and number; they ask `HD9()` / `HG()` before their old pictures. The two fights' light goes into the gates' own two pictures (`under`, `over`), so a power costs no copy from the GPU of its own.
+- Floors look with `view: [1, .72]`, standing things with `[.5, 1]`; `catch: 1` lays a floor at z = 0 for what stands (it cuts whatever is below), never for what flies.
+- One call of `map()` a loop: two call sites doubled the time the shader takes to build (19 s against 3 s in the stand-in).
+- A filler distance that is always near ("nothing here, .02") stops every ray: give the distance to the plane where the thing begins.
+- Amber and gold light loses its warmth as it fades (dim yellow is green): a light's hue goes down toward orange with its strength.
+- Virgo has a land of its own in HD (`vgdawn`: the Ascent's without its pink wash); `RIFT_GATES[id].openSky` takes the fog of war off a gate whose sky lies open round it.
+- Danger: one soft red in the shape that strikes, with a breath of dark under it on Virgo's bright glass; the spared petals of Eden Reborn shine gold.
+- Low effects, `__HD = 0`, no WebGL2: the old pictures.
+
 ## Rift 8, Regolith, the Moon Titan (415*, materials 6640-6679 `moonboss1`)
 - 415a skins (`REGOLITH_SKIN`), 415b the body (`REGOLITH_BODY`: `strew`, `crag`, `lay` break any 4064 form into plates over silver; `rain` strikes craters), 415b1 his mass (`slabs`: FEW great plates laid by hand over a gross form, flat faces, broken bevels, `river(x, y, z)` says where the silver runs wide; `grit` only along the breaks), 415ba maul, mortar, boulder and the three bodies (`BD` all of him, `BM` the mortar alone, `BR` the boulders), 415c the bones (`REGOLITH_RIG.hang(q)`), 415d the motion (`REGOLITH_MOVES.stand(FX, m, M)` reads 20zk's memory and writes only `M.rg`), 415e the play (`REGOLITH`).
 - 20zk is untouched. It asks `MOONTITAN_GL` (20zka) for all that is seen; 415e answers in its place while it is on, and the old titan answers when it is not. Off: `__MOONB1HD = 0`, `__MOON8HD = 0`, `__HD = 0`.
