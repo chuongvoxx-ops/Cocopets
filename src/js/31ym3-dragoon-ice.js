@@ -54,7 +54,7 @@ vec3 glass(S s,vec3 n,float h,float e,vec3 tone,float br,float ao,float sh){
   float w=fwidth(e)+1e-5,ln=sm(2.6,.7,(1.-e)/w); c+=mix(vec3(.10,.38,.74),vec3(.95,1.,1.05),sm(-.35,.6,dl))*ln*.52;
   /* where it broke: a skin of white frost, its grain */
   float g=fb(s.p*9.)*.6+vn(s.p*46.)*.4; float ft=sat(br*1.15-.25+(g-.45)*1.1)*step(.02,br); vec3 sn=mix(vec3(.055,.20,.52),vec3(.86,.95,1.03),sat(dl*.85+.26+(g-.5)*.7)*mix(.40,1.,sh)); c=mix(c,sn,sm(.18,.72,ft)*.94);
-  c*=mix(.34,1.,ao); float lu=dot(c,vec3(.2,.6,.2)); /* (vNEXT: less of a sweet blue: its thick parts dark and nearly grey, its light ones pale; a mild veil of frost over the whole, thicker low down) */ c=max(vec3(0.),mix(vec3(lu)*vec3(.72,1.02,1.34),c,.84)); c.g=max(c.g,(c.r+c.b)*.40); c.r*=mix(.62,1.,sm(.05,.55,lu)); c*=mix(.60,1.22,sm(.03,.50,lu)); float vl=sm(.46,.80,fb(s.p*3.3+7.))*(.30+.55*sm(.55,.0,h)); return mix(c,sn*.82,vl*.55); }
+  c*=mix(.34,1.,ao); float lu=dot(c,vec3(.2,.6,.2)); /* (vNEXT: less of a sweet blue: its thick parts dark and nearly grey, its light ones pale; a mild veil of frost over the whole, thicker low down) */ c=max(vec3(0.),mix(vec3(lu)*vec3(.66,1.0,1.55),c,1.0)); c.g=max(c.g,(c.r+c.b)*.33); c.r*=mix(.62,1.,sm(.05,.55,lu)); c*=mix(.64,1.26,sm(.03,.46,lu)); float vl=sm(.46,.80,fb(s.p*3.3+7.))*(.30+.55*sm(.55,.0,h)); return mix(c,sn*.82,vl*.34); }
 `; A.dress('dragoonult', { lib: GLSL });
   const OPEN = `float sh=uPx.z>.5?shT(0,s.w+s.n*.02,.004,.011):1.,ao=skyV(s.w+s.n*.03,s.n);`;
   /* c: three numbers of a facet; edge 0 middle .. 1 rim; along: height 0..1; free: broken 0..1 */
