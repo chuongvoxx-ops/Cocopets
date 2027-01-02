@@ -120,7 +120,7 @@
       const M = X.M, me = X.me, g = X.g;
       const S = { phase: 'puzzle', t: 0, open: 0, openT: 0, sealT: 0, passable: false, bookK: 0 };
       const P = { st: 'intro', stT: 0, trial: -1, state: [], flips: 0, path: null, solved: [false, false, false], judge: [], judgeT: 0, healAcc: 0, healed: 0, hits: 0, log: [], beamA: 0, fromCk: false, msgT: 0 };
-      skyOwn(); M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* HD */
+      skyOwn(); M.openSky = typeof VIRGO_HD !== 'undefined' && VIRGO_HD && VIRGO_HD.usable() ? 1 : 0; M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* HD */
       M.fill = T_GAP; for (let y = 0; y < MH; y++) for (let x = 0; x < M.MW; x++) if (x === 0 || y === 0 || x === M.MW - 1 || y === MH - 1) X.setTile(x, y, T_GAP);
       if (typeof DunWorld !== 'undefined' && DunWorld.PROPS && !DunWorld.PROPS.vgnone) DunWorld.PROPS.vgnone = () => {};
       for (const [x, y] of DOOR) { X.setTile(x, y, T_SOLID); M.props.set(y * M.MW + x, 'vgnone'); }

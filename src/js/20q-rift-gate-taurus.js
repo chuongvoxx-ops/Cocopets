@@ -235,7 +235,7 @@
       // the lands: the court's tiles its own, the rest the vault's; the court's edge laid over every ground chunk it crosses; the void all round
       { const li = BIOME_ORDER.indexOf('taurcourt'), ni = BIOME_ORDER.indexOf('meadow'); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) M.BI[y * MW + x] = y <= 20 ? li : ni; }
       if (M.decalsByChunk && typeof DunWorld !== 'undefined') { const CHn = DunWorld.CH || 8; for (let cy = 0; cy <= Math.floor((WALLY + 1) / CHn); cy++) for (let cx = 0; cx <= Math.floor((MW - 1) / CHn); cx++) { const key = cx + ',' + cy, L = M.decalsByChunk.get(key) || []; L.push({ kind: 'tgedge', x: 0, y: 0, s: 1, rot: 0, cx, cy, n: CHn }); M.decalsByChunk.set(key, L); } }
-      M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* HD */
+      M.openSky = typeof TAURUS_HD !== 'undefined' && TAURUS_HD && TAURUS_HD.usable() ? 1 : 0; M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* HD */
       M.fill = T_GAP; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (x === 0 || y === 0 || x === MW - 1 || y === MH - 1) X.setTile(x, y, T_GAP);
       // the braziers and the arch's piers stand solid (tiles held by a prop that draws nothing: never a wall)
       for (const [x, y] of BRAZ.concat(ARCH.piers, PIERS.map(p => [p.tx, p.ty]))) { X.setTile(x, y, T_SOLID); M.props.set(y * MW + x, 'tgnone'); }

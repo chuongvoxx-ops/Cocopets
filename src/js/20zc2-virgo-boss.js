@@ -542,7 +542,10 @@ const VIRGO_BOSS = (() => {
   // the 2D under-picture the painter keeps: the Eden petals' slices (the exact area, soft) and nothing else
   function sector2D(c) { const T = Tz(); for (const h of S.haz) { if (h.kind !== 'sector' || h.t < 0) continue; const u = cl(h.t / Math.max(0.01, h.tell)), live = h.t >= h.tell, out = h.t > h.tell + h.act ? 1 - cl((h.t - h.tell - h.act) / h.fade) : 1, R = AR.R * T;
     c.save(); for (let i = 0; i < 8; i++) { const safe = !(h.mask & (1 << i)); pie(c, i, R); if (safe) { c.globalAlpha = 0.45 * out; c.fillStyle = hexA(COL.gold, 0.25); c.fill(); c.strokeStyle = COL.gold; c.lineWidth = 2.5; c.stroke(); } else { c.globalAlpha = (live ? 0.7 : 0.2 + 0.35 * u) * out; c.fillStyle = live ? hexA(COL.blush, 0.5) : hexA(COL.pink, 0.35); c.fill(); c.strokeStyle = hexA(COL.rose, 0.8); c.lineWidth = 1.5; c.stroke(); } } c.restore(); } }
-  function drawGroundLayer(c) { const F = gpu() ? NMv().FGFX : null; if (!F) return drawGround2D(c); sector2D(c); gpuGround(c, F); }
+  /* HD: in the gate's new graphics the powers are modelled pieces and the gate's own light (31zd5, GABRIEL_LIGHT); every rule, place, time and blow stays here */
+  const HG = () => (typeof GABRIEL_LIGHT !== 'undefined' && GABRIEL_LIGHT && typeof VIRGO_HD !== 'undefined' && VIRGO_HD && VIRGO_HD.ready() && GABRIEL_LIGHT.ready() ? GABRIEL_LIGHT : null), VW = { bez, sx, sy, AR, TUNE }, GV = () => { VW.S = S; VW.DEF = DEF; VW.T = Tz(); VW.t = S.t; VW.lf = lowFx(); return VW; };
+  function partBars(c, T) { for (const P of S.parts) { const m = P.m; if (!m || !m.maxhp) continue; const X0 = sx(P.x), Y0 = sy(P.y) - T * 0.9, w = T * 0.9; c.save(); c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(X0 - w / 2, Y0 - T * 1.05, w, 3); c.fillStyle = COL.rose; c.fillRect(X0 - w / 2, Y0 - T * 1.05, w * cl(m.hp / m.maxhp), 3); c.restore(); } }
+  function drawGroundLayer(c) { const G9 = HG(); if (G9) { G9.ground(c, GV()); return; } const F = gpu() ? NMv().FGFX : null; if (!F) return drawGround2D(c); sector2D(c); gpuGround(c, F); }
 
   function gpuSky(c, F) {
     const T = Tz(), K = LU(), FX = FXP(), lo = lowFx(), t = S.t;
@@ -584,7 +587,7 @@ const VIRGO_BOSS = (() => {
     // the crystal hearts' health (2D, small)
     for (const P of S.parts) { const m = P.m; if (!m || !m.maxhp) continue; const X0 = sx(P.x), Y0 = sy(P.y) - T * 0.9, w = T * 0.9; c.save(); c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(X0 - w / 2, Y0 - T * 1.05, w, 3); c.fillStyle = COL.rose; c.fillRect(X0 - w / 2, Y0 - T * 1.05, w * cl(m.hp / m.maxhp), 3); c.restore(); }
   }
-  function drawSkyLayer(c) { const F = gpu() ? NMv().FGFX : null; if (!F) return drawSky2D(c); gpuSky(c, F); }
+  function drawSkyLayer(c) { const G9 = HG(); if (G9) { G9.air(c, GV()); partBars(c, Tz()); return; } const F = gpu() ? NMv().FGFX : null; if (!F) return drawSky2D(c); gpuSky(c, F); }
 
   /* ================= the HUD: the stacked bars (36), their count, the phase pips, as the other gates' ================= */
   const BARCOL = ['#FF6FB5', '#FFC86B', '#FF9BD2', '#C9A8FF', '#FF2E9A', '#FFE2B0', '#FFB8DA', '#A8D8FF'];
