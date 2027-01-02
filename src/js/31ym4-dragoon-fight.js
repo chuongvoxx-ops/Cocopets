@@ -53,9 +53,10 @@ var DRAGOON_CHAIN = (() => {
     { k: 'thrust', t: 0.44, hit: [0.21], p: [0.42], len: 5.6, w: 1.9, go: 0.60 },
     { k: 'thrust', t: 0.50, hit: [0.27], p: [0.48], len: 5.8, w: 1.9, go: 0.60 },
     { k: 'sweep', t: 0.54, hit: [0.28], p: [0.54], r: 4.6, half: 1.35, go: 0.50 },
-    { k: 'pierce', t: 0.60, hit: [0.36], p: [0.62], r: 2.6, at: 2.6, go: 1.00, z: way([[0, same], [0.13, same], [0.31, 1.5, 1], [0.40, 1.5], [0.60, 1.38]]) },
-    { k: 'crest', t: 0.52, hit: [0.30], p: [0.52], r: 4.4, go: 0.40, z: way([[0, same], [0.22, z => Math.max(z, 1.56), 1], [0.34, 1.54], [0.52, 1.36]]) },
-    { k: 'wheel', t: 0.70, hit: [0.20, 0.46], p: [0.36, 0.40], r: 4.4, go: 0.40, z: way([[0, same], [0.08, z => Math.max(z + 0.05, 0.25)], [0.20, z => Math.max(z * 0.82, 0.55)], [0.46, 0, 2], [0.70, 0]]) },
+    { k: 'pierce', t: 0.60, hit: [0.36], p: [0.62], r: 2.6, at: 2.6, go: 1.00, z: way([[0, same], [0.13, same], [0.31, 1.5, 1], [0.40, 1.5], [0.55, 0, 2], [0.60, 0]]) },
+    /* (both sweeps stand on the ground, the user: "She needs to land on the ground first, the sweeping arc she does from the ground just twirling it higher up instead of lower on the ground like the follow up". No z: she is down) */
+    { k: 'crest', t: 0.52, hit: [0.30], p: [0.52], r: 4.4, go: 0.40 },
+    { k: 'wheel', t: 0.70, hit: [0.20, 0.46], p: [0.36, 0.40], r: 4.4, go: 0.40 },
     { k: 'uppercut', t: 0.50, hit: [0.22], p: [0.50], len: 4.8, w: 2.2, go: 0.50, z: way([[0, same], [0.13, 0], [0.34, 1.7, 1], [0.50, 1.64]]) },
     { k: 'dive', t: 0.96, hit: [0.62], p: [0.92], r: 4.0, go: 3.0, lock: 0.46, z: way([[0, same], [0.06, z => Math.max(0, z - 0.10)], [0.34, 3.9, 1], [0.46, 3.86], [0.62, 0, 2]]) }];
   const V = 1.3; for (const c of C) { c.t /= V; c.hit = c.hit.map(x => x / V); c.p = c.p.map(x => x / V); if (c.lock) c.lock /= V; if (c.z) { const z = c.z; c.z = (x, z0) => z(x * V, z0); } }
