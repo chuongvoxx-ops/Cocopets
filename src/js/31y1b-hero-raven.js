@@ -1,14 +1,12 @@
-/* ---------- v736 HERO · the girl Assassin's third rank, Ravenveil, in a new body: the user's own model (Tripo, 1.3 million triangles), taken apart, brought out of its pose into the bones of 31y0 and packed by tools/hero/raven (README there) ----------
-   It lies beside the page (assets/hero/a3.js, fetched when it is first worn) and is one of HERO_BODY's looks (31y1 `also`): her bones, clips, blades' places and A.at are the same as every other look's.
-   { body, blade } two meshes (31y1b `unpack`: a small binary coder, the other half of st8.py), aura (the seal on the floor, the wisps), tex: two sheets of colour and one of relief (both sheets' halves side by side: normal x, normal y; blue: 0 cloth, .35 cut stone, 1 silver).
-   A point's bytes: x.x 0 clothes, .5 her head (skin or hair, told by the colour), 1 hair; x.w where things touch. Materials 5410 her, 5411 her daggers, 5412 the aura's light (range `raven`). uF as in 31y1. ---------- */
+/* ---------- v736, v739 HERO · the girl Assassin's third and fifth rank, Ravenveil and Eclipse Sovereign, in new bodies: the user's own models (Tripo, 1.3 and 1.7 million triangles), taken apart, brought out of their poses into the bones of 31y0 and packed by tools/hero/raven and tools/hero/eclipse (a README each) ----------
+   They lie beside the page (assets/hero/a3.js, a5.js, fetched when first worn) and are looks of HERO_BODY (31y1 `also`): bones, clips, blades' places and A.at are the same as every other look's.
+   { body, blade, wing } meshes (`unpack`: a small binary coder, the other half of st8.py), aura (the seal on the floor, the wisps), tex: two sheets of colour and one of relief (both sheets' halves side by side: normal x, normal y; blue: 0 cloth, .35 cut stone, .5 to 1 metal).
+   A point's bytes: x.x 0 clothes, .5 her head (skin or hair, told by the colour), 1 hair (of a wing: which of the three); x.w where things touch. uF as in 31y1.
+   Materials of a look, from its first number (M0): + 0 her, 1 her daggers, 2 the aura's light, 3 what floats behind her. a3: range `raven`, 5410; a5: range `eclipse`, 5430.
+   v739: a look is unpacked before it is worn, a few ms at a time (`warm`), and its mesh kept: to put it on is then a change of one mesh for another. ---------- */
 (() => {
   if (typeof HERO_BODY === 'undefined' || !HERO_BODY || !HERO_BODY.also || typeof AF_ART === 'undefined') return;
-  const W1 = typeof window !== 'undefined' ? window : {}, HER = 5410, FEATHER = 5411, AURA = 5412, VER = 1, D = () => W1.HERO_RAVEN || null, abs = Math.abs, hyp = Math.hypot;
-  /* ================= the file ================= */
-  let LD = null, gave = false; /* she may be put on when her sheets are read and her program is made: till then the look before stays (no moment without her). gave: it took too long, she comes as she is */
-  const ready = () => { dress(); return gave || !AF_ART.holders.length || AF_ART.ready('raven', false); }, warm = async () => { for (let i = 0; i < 400 && !ready(); i++) await new Promise(r => setTimeout(r, 25)); if (!ready()) gave = true; return true; };
-  const load = () => (D() ? warm() : LD || (LD = (async () => { const go = u => new Promise(r => { const s = document.createElement('script'); s.src = u + 'a3.js?v=' + VER; s.onload = () => { s.remove(); r(!!D()); }; s.onerror = () => { s.remove(); r(false); }; document.head.appendChild(s); }), ok = (await go('hero/')) || (await go('assets/hero/')); if (!ok) LD = null; else await warm(); return ok; })()));
+  const W1 = typeof window !== 'undefined' ? window : {}, abs = Math.abs, hyp = Math.hypot;
   const bytes = d => { const s = atob(d), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return b; };
   /* ================= the mesh: triangles told from edge to edge, a new point from the two before it and the one across ================= */
   function* unpack(M, mat, B) { const b = bytes(M.d); yield; let o = 1, rg = 0xffffffff, cd = 0; for (let i = 0; i < 4; i++) cd = ((cd << 8) | b[o++]) >>> 0;
@@ -25,11 +23,9 @@
     if (o > b.length + 8 || nc !== n) throw new Error('hero a3: the file is damaged'); yield;
     const base = B.nv || 0; for (let v = 0; v < n; v++) { const p = at[v], q = p * 3; let x = N[p * 2] / 127, y = N[p * 2 + 1] / 127; const z = 1 - abs(x) - abs(y); if (z < 0) { const r = x; x = (1 - abs(y)) * (x >= 0 ? 1 : -1); y = (1 - abs(r)) * (y >= 0 ? 1 : -1); } const l = hyp(x, y, z) || 1; B.m(mat).c([1, 1, 1]).oc(O[p] / 63).fr(0).bn(BA[p], BB[p], W[p] / 63); const sh = X[v * 2] >> 12; B.vert([M.lo[0] + P[q] * M.s, M.lo[1] + P[q + 1] * M.s, M.lo[2] + P[q + 2] * M.s], [x / l, y / l, z / l], sh + (X[v * 2] & 4095) / 4095, X[v * 2 + 1] / 4095, H[p] / 2, 0); if (v % 4000 === 3999) yield; }
     for (let i = 0; i < I.length; i += 3) B.tri(base + I[i], base + I[i + 1], base + I[i + 2]); B.nv = base + n; }
-  function aura(M, B) { const b = bytes(M.d).buffer, n = M.n, P = new Uint16Array(b, 0, n * 3), I = new Uint16Array(b, n * 6, M.t * 3), C = new Uint8Array(b, n * 6 + M.t * 6, n * 3), Q = new Uint8Array(b, n * 9 + M.t * 6, n * 2), base = B.nv || 0, f = (a, k) => M.lo[k] + (M.hi[k] - M.lo[k]) * a / 65535; for (let i = 0; i < n; i++) { const j = i * 3; B.m(AURA).c([C[j] / 255, C[j + 1] / 255, C[j + 2] / 255]).oc(1).fr(0).bn(Q[i * 2], Q[i * 2 + 1], 0); B.vert([f(P[j], 0), f(P[j + 1], 1), f(P[j + 2], 2)], [0, 0, 1], 0, 0, 0, 0); } for (let i = 0; i < I.length; i += 3) B.tri(base + I[i], base + I[i + 1], base + I[i + 2]); B.nv = base + n; }
-  function* make() { const F = D(), B = AF_ART.builder(1), L = AF_ART.builder(1); yield* unpack(F.body, HER, B); aura(F.aura, B); yield; const body = B.done(); body.skin = true; yield; yield* unpack(F.blade, FEATHER, L); const blade = L.done(); blade.skin = true; return { body, blade }; }
-
+  function aura(M, B, AURA) { const b = bytes(M.d).buffer, n = M.n, P = new Uint16Array(b, 0, n * 3), I = new Uint16Array(b, n * 6, M.t * 3), C = new Uint8Array(b, n * 6 + M.t * 6, n * 3), Q = new Uint8Array(b, n * 9 + M.t * 6, n * 2), base = B.nv || 0, f = (a, k) => M.lo[k] + (M.hi[k] - M.lo[k]) * a / 65535; for (let i = 0; i < n; i++) { const j = i * 3; B.m(AURA).c([C[j] / 255, C[j + 1] / 255, C[j + 2] / 255]).oc(1).fr(0).bn(Q[i * 2], Q[i * 2 + 1], 0); B.vert([f(P[j], 0), f(P[j + 1], 1), f(P[j + 2], 2)], [0, 0, 1], 0, 0, 0, 0); } for (let i = 0; i < I.length; i += 3) B.tri(base + I[i], base + I[i + 1], base + I[i + 2]); B.nv = base + n; }
   /* ================= her surface ================= */
-  const LIB = `
+  const LIB = L => `
 vec3 tx(float l,vec2 u){return lin(texture(uTx,vec3(u,l)).rgb);}
 ${HERO_BODY.INKED}
 /* a studio of soft lamps round her: a tall window left, a strip right, violet from behind and under, a dark band at the horizon (that is what makes silver read as silver) */
@@ -39,19 +35,19 @@ vec3 relief(S s,vec2 u,vec2 m){ vec3 N=normalize(s.n)*s.fc,a=dFdx(s.w),b=dFdy(s.
 /* (the same words as 31y1's hero: her shadows, a violet rim, a shade of ink, a blow's light, black in the white) */
 void hero(inout S s){ float o=s.x.w; s.a*=mix(.62,1.,sm(.0,.55,o)); float nv=max(0.,dot(normalize(s.n),uV)),r=sm(.55,.92,1.-nv); s.em+=vec3(.55,.22,1.)*r*uF[1].x; float k=uF[1].y; if(k>0.){ float rr=pow(1.-nv,1.6); s.a=mix(s.a,vec3(.014,.006,.034),k); s.em=mix(s.em,vec3(.34,.10,.80)*rr*1.3+vec3(.030,.010,.075),k); s.ri*=1.-k; s.sh*=1.-k; s.me*=1.-k; } float bl=uF[1].z; if(bl>0.){ float q=max(0.,dot(normalize(s.n),normalize(vec3(.40,-.35,-.25)))),e=pow(1.-nv,3.); s.em+=(s.a*1.1+.03)*mix(vec3(.62,.30,1.35),vec3(.85,.92,1.15),uF[1].w)*(q*q*1.5+e*.8)*bl; } else if(bl<-1.01){ inked(s); } else if(bl<0.){ s.a*=1.+bl*.93; s.em*=1.+bl; s.sh*=1.+bl; s.ri*=1.+bl; } }
 /* her eyes shut: skin over them and one dark line, low for a blink, arched for joy */
-bool lids(inout vec3 a,vec3 p){ if(max(uF[0].x,uF[0].y)<.5||p.x<.07)return false; vec2 e=vec2(abs(p.y-.0030)-.0595,p.z-1.3300); e.y-=.10*e.x; float l=length(e/vec2(.0400,.0280)); if(l>1.)return false; float x=e.x/.036,y=uF[0].y>.5?.008-.019*x*x:-.014+.010*x*x; a=mix(a,mix(vec3(.78,.385,.255),vec3(.030,.013,.020),sm(.0036,.0020,abs(e.y-y))*sm(1.04,.90,abs(x))),sm(1.,.84,l)); return true; }
+bool lids(inout vec3 a,vec3 p){ if(max(uF[0].x,uF[0].y)<.5||p.x<.07)return false; vec2 e=vec2(abs(p.y-${L.eye[0]})-${L.eye[1]},p.z-${L.eye[2]}); e.y-=.10*e.x; float l=length(e/vec2(.0400,.0280)); if(l>1.)return false; float x=e.x/.036,y=uF[0].y>.5?.008-.019*x*x:-.014+.010*x*x; a=mix(a,mix(vec3(.78,.385,.255),vec3(.030,.013,.020),sm(.0036,.0020,abs(e.y-y))*sm(1.04,.90,abs(x))),sm(1.,.84,l)); return true; }
 /* (small on the map the dark cloth would close up to one dark mass: it lights up a little) */
 float small(S s){ return sm(300.,100.,s.px); }
-vec3 silver(S s,vec3 c,vec3 n,float nv){ vec3 F=mix(mix(c,vec3(dot(c,vec3(.34))),.70)*vec3(1.50,1.46,1.44)+.02,vec3(.86,.84,1.02),pow(1.-nv,4.)); return F*studio(reflect(-uV,n)); }
+${L.metal}
 `;
   const G1 = `float pg=step(1.,s.q.x); vec2 u=vec2(s.q.x-pg,s.q.y); vec3 c=tx(pg,u),m=texture(uTx,vec3((u.x+pg)*.5,u.y,2.)).rgb; vec3 n=relief(s,u,(m.xy-.50196)*2.); s.n=n; float nv=sat(dot(n,uV)),hd=s.x.x;`;
-  const MATS = {
-    [HER]: G1 + `
-      { float l=dot(c,vec3(.30,.55,.15)); c=max(vec3(0.),mix(vec3(l),c,1.10))*mix(.66,1.10,sm(.005,.22,l)); } /* (his painting: deeper darks, fuller colours than the baked sheet) */
+  const MATS = (L, M0) => ({
+    [M0]: G1 + `
+      ${L.tone} /* (his painting: deeper darks, fuller colours than the baked sheet) */
       float gr=sqrt(c.g/max(c.r,.002)),br=sqrt(c.b/max(c.r,.002)),warmth=sm(.06,.16,c.r-c.b),sk=(hd<.25?warmth*sm(.56,.64,gr)*sm(.16,.30,c.r):hd<.75?warmth*sm(.60,.67,gr)*sm(.10,.20,c.r):0.)*(1.-sm(.5,.7,m.b)),hr=sm(.25,.45,hd)*(1.-sk);
-      float eye=0.; bool shut=false; if(hd>.25&&s.p.x>.07&&abs(s.p.z-1.33)<.03&&abs(abs(s.p.y-.003)-.0595)<.042){ shut=lids(c,s.p); if(shut){ sk=1.; hr=0.; s.n=normalize(vN)*s.fc; } else { vec2 e=vec2(abs(s.p.y-.003)-.0595,s.p.z-1.331); eye=sm(1.05,.90,length(e/vec2(.037,.0235)))*sm(.05,.20,max(c.r,max(c.g,c.b))); } }
-      float me=sm(.55,.85,m.b)*(1.-sk),gem=sm(.10,.28,m.b)*sm(.72,.45,m.b)*sm(.02,.14,min(c.g,c.b)-c.r);
-      s.a=c*mix(vec3(.60,.60,.62),vec3(.56,.40,.41),hr)*mix(vec3(1.),vec3(1.16,1.24,1.30),sk)*(1.+.22*(1.-max(sk,hr))*(1.-m.b)*sm(.02,.10,min(c.g,c.b)-c.r*1.3)); s.ro=mix(.78,.50,hr); s.sh=mix(.14,.08,max(hr,sk)); s.ri=mix(.16,.30,max(sk,hr)); if(sk+hr<.5)s.a*=mix(.74,1.06,sm(.0,.16,dot(c,vec3(.34))));
+      float eye=0.; bool shut=false; if(hd>.25&&s.p.x>.07&&abs(s.p.z-${L.eye[3]})<.03&&abs(abs(s.p.y-${L.eye[4]})-${L.eye[1]})<.042){ shut=lids(c,s.p); if(shut){ sk=1.; hr=0.; s.n=normalize(vN)*s.fc; } else { vec2 e=vec2(abs(s.p.y-${L.eye[4]})-${L.eye[1]},s.p.z-${L.eye[5]}); eye=sm(1.05,.90,length(e/vec2(.037,.0235)))*sm(.05,.20,max(c.r,max(c.g,c.b))); } }
+      float me=sm(.55,.85,m.b)*(1.-sk),gem=sm(.10,.28,m.b)*sm(.72,.45,m.b)${L.stone};
+      s.a=c*mix(vec3(.60,.60,.62),${L.hair},hr)*mix(vec3(1.),${L.skin},sk)*(1.+.22*(1.-max(sk,hr))*(1.-m.b)*sm(.02,.10,min(c.g,c.b)-c.r*1.3)); s.ro=mix(.78,.50,hr); s.sh=mix(.14,.08,max(hr,sk)); s.ri=mix(.16,.30,max(sk,hr)); if(sk+hr<.5)s.a*=mix(.74,1.06,sm(.0,.16,dot(c,vec3(.34))));${L.cloth || ''}
       if(me>.01){ s.a*=1.-.30*me; s.me=.28*me; s.ro=mix(s.ro,.30,me); s.sh*=1.-me; }
       if(sk>.01){ float nl=dot(normalize(s.n),uL); s.x.w=mix(s.x.w,mix(.45,1.,s.x.w),sk); s.a*=mix(vec3(1.),mix(vec3(1.),vec3(1.05,.90,.84),sm(.35,-.25,nl)),sk); }
       vec3 k=s.a; if(eye>.01){ s.x.w=mix(s.x.w,1.,eye); s.ro=mix(s.ro,.16,eye); s.sh*=1.-eye; }
@@ -59,13 +55,27 @@ vec3 silver(S s,vec3 c,vec3 n,float nv){ vec3 F=mix(mix(c,vec3(dot(c,vec3(.34)))
         vec3 em=k*mix(vec3(.050,.052,.060),vec3(.13,.070,.048),sk); em=mix(em,k*.44,eye);
         if(hr>.01){ vec3 T=normalize(cross(n,vec3(.25,.95,.15))),h=normalize(uL+uV); float th=dot(T,h),an=pow(sqrt(max(0.,1.-th*th)),34.)*sm(-.2,.45,dot(n,uL)); em+=hr*(k*.06+(k*1.6+vec3(.10,.030,.016))*an*.34*mix(.25,1.,s.x.w)); }
         if(me>.01)em+=me*silver(s,c,n,nv)*mix(.22,1.,sm(.1,.75,s.x.w))*.60;
-        if(gem>.01){ em+=gem*(c*vec3(.60,1.35,1.45)*(.42+.95*pow(nv,2.5))+studio(reflect(-uV,normalize(mix(n,flat_(s),.5))))*.30); }
+        if(gem>.01){ em+=gem*(c*${L.fire}*(.42+.95*pow(nv,2.5))+studio(reflect(-uV,normalize(mix(n,flat_(s),.5))))*.30); }
         float cl=(1.-sk)*(1.-hr)*(1.-me)*(1.-eye); em+=cl*(k*pow(1.-nv,2.2)*vec3(.9,.85,1.35)+studio(reflect(-uV,n))*mix(k,vec3(.06,.07,.14),.15)*.10+(k*.34+vec3(.002,.004,.010))*small(s)); s.em+=em*(uF[1].z<0.?1.+uF[1].z:1.)*live; }
       else if(uF[1].z<-1.01&&eye>.3)s.em=mix(vec3(3.4,.55,.06),vec3(3.2,1.7,.55),uF[1].w)*(.35+1.6*sat(dot(c,vec3(.9))))*eye;
       if(uF[1].y>0.)s.em+=vec3(.75,.45,1.)*uF[1].y*eye;`,
-    [FEATHER]: G1 + `float me=sm(.45,.85,m.b); s.a=c*(.68-.12*me); s.ro=mix(.52,.30,me); s.me=.25*me; s.sh=.16*(1.-me); s.ri=.5; vec3 k=s.a; hero(s); if(uF[1].z>=-1.01)s.em+=(k*.07+k*pow(1.-nv,2.)*vec3(.8,.75,1.2)*.8+silver(s,c,n,nv)*mix(.10,.42,me))*(1.-uF[1].y)*(uF[1].z<0.?1.+uF[1].z:1.);`,
-    [AURA]: `s.a=vec3(0.); s.em=s.c.rgb*mix(1.35,.30,uF[1].y); s.ri=0.; s.sh=0.; s.oc=1.;` };
-  for (const id in MATS) AF_ART.mat(+id, { n: 'raven' + id, g: MATS[id] });
-  let dressed = false; const dress = () => { if (!dressed && D()) { dressed = true; AF_ART.dress('raven', { img: D().tex, size: 1024, lib: LIB }); } return dressed; };
-  HERO_BODY.also('a3', { range: 'raven', hang: 0.62, mantle: 0.5, has: () => !!D() && ready(), load, make, dress });
+    [M0 + 1]: G1 + `float me=sm(.45,.85,m.b); s.a=c*(.68-.12*me); s.ro=mix(.52,.30,me); s.me=.25*me; s.sh=.16*(1.-me); s.ri=.5; vec3 k=s.a; hero(s); if(uF[1].z>=-1.01)s.em+=(k*.07+k*pow(1.-nv,2.)*vec3(.8,.75,1.2)*.8+silver(s,c,n,nv)*mix(.10,.42,me))*(1.-uF[1].y)*(uF[1].z<0.?1.+uF[1].z:1.);`,
+    [M0 + 2]: `s.a=vec3(0.); s.em=${L.glow}*mix(1.35,.30,uF[1].y); s.ri=0.; s.sh=0.; s.oc=1.;` });
+  /* ================= the looks ================= */
+  const SILVER = `vec3 silver(S s,vec3 c,vec3 n,float nv){ vec3 F=mix(mix(c,vec3(dot(c,vec3(.34))),.70)*vec3(1.50,1.46,1.44)+.02,vec3(.86,.84,1.02),pow(1.-nv,4.)); return F*studio(reflect(-uV,n)); }`;
+  const LOOKS = {
+    a3: { data: () => W1.HERO_RAVEN, file: 'a3.js?v=1', range: 'raven', m: 5410, hang: 0.62, mantle: 0.5, eye: ['.0030', '.0595', '1.3300', '1.33', '.003', '1.331'], metal: SILVER, glow: 's.c.rgb', stone: '*sm(.02,.14,min(c.g,c.b)-c.r)', hair: 'vec3(.56,.40,.41)', skin: 'vec3(1.16,1.24,1.30)', fire: 'vec3(.60,1.35,1.45)', tone: '{ float l=dot(c,vec3(.30,.55,.15)); c=max(vec3(0.),mix(vec3(l),c,1.10))*mix(.66,1.10,sm(.005,.22,l)); }' },
+    /* gold for silver, violet stones; her blades and the halo behind her float */
+    a5: { data: () => W1.HERO_ECLIPSE, file: 'a5.js?v=1', range: 'eclipse', m: 5430, hang: 0.62, mantle: 0.5, eye: ['.0010', '.0550', '1.3300', '1.33', '.001', '1.330'], metal: `vec3 silver(S s,vec3 c,vec3 n,float nv){ vec3 F=mix(c*vec3(1.72,1.52,1.02)+vec3(.02,.013,.004),vec3(1.10,.86,.50),pow(1.-nv,4.)),e=studio(reflect(-uV,n)); return F*mix(e,vec3(dot(e,vec3(.34)))*vec3(1.06,.98,.86),.75); }`, glow: '(s.c.b<s.c.r*.5?max(s.c.rgb,vec3(.55,.34,.10))*vec3(1.30,1.04,.64):s.c.rgb)', stone: '', cloth: ' s.a*=mix(1.,.70,(1.-max(sk,hr))*(1.-me)*(1.-sat(gem))*sm(.04,.15,dot(c,vec3(.34))));', hair: 'vec3(.58,.48,.49)', skin: 'vec3(1.16,1.20,1.24)', fire: 'vec3(1.05,.75,1.35)', tone: '{ float l=dot(c,vec3(.30,.55,.15)); c=max(vec3(0.),mix(vec3(l),c,1.10))*mix(1.45,.96,sm(.004,.10,l)); }',
+      wing: { v: `if(aU.x<1.9||aU.y<.98){ float k=floor(x.x*2.+.5),g=P.y<0.?-1.:1.,a=sin(uTm*(.95+k*.13)+k*1.9)*.050; vec2 r=vec2(.37*g,k<.5?1.25:k<1.5?1.17:1.08),q=P.yz-r; a*=g; P.yz=r+vec2(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a)); P.z+=sin(uTm*1.25+k*2.3)*.009; }`,
+        g: G1 + `bool ha=s.q.x>1.9&&s.q.y>.98; float me=sm(.45,.85,m.b); s.a=c*(ha?.55:.62-.10*me); s.ro=mix(.50,.28,me); s.me=.25*me; s.sh=.10*(1.-me); s.ri=.35; vec3 k=s.a; hero(s); if(uF[1].z>=-1.01){ float fe=(1.-me)*(.5+.5*sin(s.t*1.6+s.x.x*4.)); s.em+=(k*.10+c*c*vec3(1.5,1.1,1.9)*(1.-me)*(.34+.16*fe)+k*pow(1.-nv,2.)*vec3(.9,.6,1.3)+silver(s,c,n,nv)*mix(.06,.58,me)+(ha?c*vec3(.50,.40,.22):vec3(0.)))*(1.-uF[1].y)*(uF[1].z<0.?1.+uF[1].z:1.); }` } } };
+  for (const key in LOOKS) { const L = LOOKS[key], M0 = L.m, D = () => L.data() || null, MT = MATS(L, M0); for (const id in MT) AF_ART.mat(+id, { n: L.range + id, g: MT[id] }); if (L.wing) AF_ART.mat(M0 + 3, { n: L.range + (M0 + 3), v: L.wing.v, g: L.wing.g });
+    let dressed = false; const dress = () => { if (!dressed && D()) { dressed = true; AF_ART.dress(L.range, { img: D().tex, size: 1024, lib: LIB(L) }); } return dressed; };
+    /* her meshes, a step at a time */ let MESH = null, IT = null; const build = function* () { const F = D(), B = AF_ART.builder(1), C = AF_ART.builder(1); yield* unpack(F.body, M0, B); if (F.wing) yield* unpack(F.wing, M0 + 3, B); aura(F.aura, B, M0 + 2); yield; const body = B.done(); body.skin = true; yield; yield* unpack(F.blade, M0 + 1, C); const blade = C.done(); blade.skin = true; return { body, blade }; };
+    const some = ms => { if (MESH) return true; if (!IT) IT = build(); const t0 = performance.now(); let r; do r = IT.next(); while (!r.done && performance.now() - t0 < ms); if (r.done) { MESH = r.value; IT = null; } return !!MESH; };
+    /* she may be put on when her meshes are made, her sheets read and her program linked: till then the look before stays (no moment without her). gave: the paint took too long, she comes as she is */
+    let LD = null, WM = null, gave = false; const painted = () => { dress(); return gave || !AF_ART.holders.length || AF_ART.ready(L.range, false); };
+    const warm = () => WM || (WM = (async () => { try { while (!some(5)) await new Promise(r => setTimeout(r, 4)); for (let i = 0; i < 400 && !painted(); i++) await new Promise(r => setTimeout(r, 25)); if (!painted()) gave = true; return true; } catch (e) { IT = null; try { console.warn('hero: ' + e.message); } catch (q) {} return false; } finally { WM = null; } })());
+    const load = () => (D() ? warm() : LD || (LD = (async () => { const go = u => new Promise(r => { const s = document.createElement('script'); s.src = u + L.file; s.onload = () => { s.remove(); r(!!D()); }; s.onerror = () => { s.remove(); r(false); }; document.head.appendChild(s); }), ok = (await go('hero/')) || (await go('assets/hero/')); LD = null; return ok ? warm() : false; })()));
+    HERO_BODY.also(key, { range: L.range, hang: L.hang, mantle: L.mantle, has: () => !!D() && !!MESH && painted(), load, *make() { some(1e9); return MESH; }, dress }); }
 })();
