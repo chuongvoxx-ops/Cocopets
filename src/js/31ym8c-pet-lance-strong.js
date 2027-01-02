@@ -1,4 +1,4 @@
-/* ---------- vNEXT PET_LANCE, the four STRONG attacks (the clock, layers, loading: 31ym8; the ultimates: 31ym8b) ----------
+/* ---------- v742 PET_LANCE, the four STRONG attacks (the clock, layers, loading: 31ym8; the ultimates: 31ym8b) ----------
    The user, 2027-01-02: "Can you include 4 of dragoon strong attacks skills, the ones from rank Iv and V and adapt it for the 6 stars ice Cocopets". Her rules 31ym4 S07 to S10, told again for a pet: the same times, echoes, lanes, circle. Her pictures 31ym5: not copied but run again
    (I.SHOW, the part that draws her scenes, given a small fighter of the pet's own: a clock, a place, the points where a hand, a point, a butt of the lance are). What the pet has not got, the lance, is ice here: it grows in its hands and breaks when the blow is done.
    While its body does something else (it was switched out, it dodges out of it, another cast has it) the ice goes on alone: the lance slides, drills or dives by itself.

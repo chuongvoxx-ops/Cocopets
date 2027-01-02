@@ -195,8 +195,8 @@
       under(c, t_, t) { T = t_; if (!I.on()) { if (I.want) I.want(); return; } I.dark(); starUnder(); draw('under', c, t); I.flush(c, 'dgu', t); shades(); },
       over(c, Q, t_, t) { T = t_; if (!I.on()) return; C = c; I.dark(); draw('over', c, t); starOver(); I.flush(c, 'dgo', t); },
       off(why) { TR.length = GH.length = 0; if (why === 'end') L.length = 0; else for (let i = L.length - 1; i >= 0; i--) if (!KP(L[i].k)) L.splice(i, 1); }, home() { TR.length = GH.length = 0; },
-      /* vNEXT (31ym8c, a pet's cast): queued, not flushed */ queue(w, c, t_, t) { T = t_; draw(w, c, t); },
+      /* v742 (31ym8c, a pet's cast): queued, not flushed */ queue(w, c, t_, t) { T = t_; draw(w, c, t); },
       get live() { return L.length > 0 || GH.length > 0; }, scenes: L, SC, shade, I };
   };
-  DRAGOON_PARTS.push(PART); I.SHOW = PART; /* vNEXT: the same scenes for a pet that fights with her strong attacks (31ym8c) */
+  DRAGOON_PARTS.push(PART); I.SHOW = PART; /* v742: the same scenes for a pet that fights with her strong attacks (31ym8c) */
 })();

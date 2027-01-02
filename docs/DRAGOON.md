@@ -68,7 +68,7 @@ DK = base x K x (1 + .08 (evo - 1)), as in the other elemental ultimates: Ice Ag
 - **Old pets keep what they have.** A pet's skills are written down at its first save and loading; until then they follow from seed and the pool's LENGTH, so a longer pool would have changed them. `p.poolV` (04-state `SKILL_POOL_V`) is the age of the pools at its birth, `ELEM_JOINED` (20k1) says with which age a move came; `rollSkills` leaves the younger ones out. Whoever adds a move to a pool: a line in `ELEM_JOINED`, `SKILL_POOL_V` + 1.
 - Tests: `node tests/pet-lance-rules.js`; `tests/_pet-lance.sh out.png '{"mv":"horizon","ts":[..]}'` (studio); `tests/_pet-lance-game.js` (the real game), `tests/_pet-lance-copies.js` (their own copies, told apart from the fight's).
 
-### Her strong attacks of ranks IV and V, worn by pets (vNEXT): `31ym8`, `31ym8c`
+### Her strong attacks of ranks IV and V, worn by pets (v742): `31ym8`, `31ym8c`
 The user, 2027-01-02: "Can you include 4 of dragoon strong attacks skills, the ones from rank Iv and V and adapt it for the 6 stars ice Cocopets? It'll be in their possible skill sets for rank 6." Ranks IV and V hold exactly four Strongs. Rows of `ELEM_MOVES.ice.strong` and `ELEM_SIX.ice.strong`, pool age 2 in `ELEM_JOINED`.
 
 | | blow (a pair) at s | whole, one monster | on top | area (tiles) | MP, cooldown (after the balance) |

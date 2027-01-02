@@ -183,7 +183,7 @@ const ELEM_MOVES = {
     ['dominoes', 'Polar Dominoes', 'twin', 26, 2.8, 'A line of ice plates rises toward the aim and topples in a chain of shattering blows.'],
     ['hoarfrost', 'Hoarfrost Halo', 'spin', 26, 2.8, 'A ring of ice blades turns once round you, then expands outward.'],
     ['absolutewinter', 'Heart of Absolute Winter', 'snow', 28, 3, 'A faceted ice heart beats above the aim, each pulse frosting the ground and raising crystals; it opens on a core that releases the last wave.'],
-    /* vNEXT PL: four strong attacks of the Dragoon's ice for pets (31ym8, 31ym8c PET_LANCE; six-star only, ELEM_SIX; new to the pool: ELEM_JOINED) */
+    /* v742 PL: four strong attacks of the Dragoon's ice for pets (31ym8, 31ym8c PET_LANCE; six-star only, ELEM_SIX; new to the pool: ELEM_JOINED) */
     ['tailthrust', 'Tailwind Thrust', 'g_tail', 26, 3, 'Your pet slides up to the nearest monster and thrusts a lance of ice through everything behind it. Within 2 s of landing a jump attack or High Dive, the point erupts for a second, wider blast. Every blow hits twice.'],
     ['iciclestance', 'Icicle Stance', 'g_stance', 26, 7, 'Your pet braces behind a wall of ice blades for 1 s and takes 55% less damage from the front, then thrusts down the line. If it blocked a hit, the line also freezes for 1.5 s (bosses are only slowed). Every blow hits twice.'],
     ['permafrost', 'Permafrost Needle', 'g_needle', 26, 3, 'A worm of clear ice drills down a tight line. Monsters that are already slowed or frozen take about 40% more. All it hits are slowed for 3 s. Every blow hits twice.'],
@@ -238,7 +238,7 @@ const ELEM_LIST = {}; for (const e in ELEM_MOVES) { ELEM_LIST[e] = {}; for (cons
 const ELEM_SIX = {
   fire: { strong: ['mandala', 'cinderfan', 'furnaceseed'], ult: ['nidhogg', 'apocalypse', 'armageddon', 'snakeflame' /* v450 SF */] },
   water: { strong: ['whirlpool', 'pearlburst', 'waterwheel'], ult: ['jaws', 'mayhem', 'aquaillusion', 'mobydick' /* v450 MD */] },
-  ice: { strong: ['absolutewinter', 'rimecoil', 'snowfall', 'tailthrust', 'iciclestance', 'permafrost', 'highdive' /* vNEXT PL */], ult: ['iceage', 'fenrir', 'catastrophe', 'constellation', 'horizon', 'winterwyvern', 'lastavalanche' /* v736 PL */] },
+  ice: { strong: ['absolutewinter', 'rimecoil', 'snowfall', 'tailthrust', 'iciclestance', 'permafrost', 'highdive' /* v742 PL */], ult: ['iceage', 'fenrir', 'catastrophe', 'constellation', 'horizon', 'winterwyvern', 'lastavalanche' /* v736 PL */] },
   thunder: { strong: ['sparkstep', 'staticblossom', 'stormthread'], ult: ['beastmachine', 'ragnarok', 'thunderstorm', 'tiamat' /* v451 TM */] },   // (Ragnarok here is Thunder's Ult, not the 5★ star-pool Ragnarok)
   wind: { strong: ['cyclone', 'seedburst', 'windblades'], ult: ['belladonna', 'pandemonium', 'terribletornado', 'goldeneagle' /* v451 GE */] },
   earth: { strong: ['rebuttal', 'godshand'], ult: ['genbu', 'coronation', 'rocky'] },   // (v417: God's Hand 6-star only; Quarry/Rosary replaced by Ball Crusher/Rapid Fire in the normal pool, the user 2026-11-19)
@@ -248,7 +248,7 @@ const ELEM_SIX = {
 for (const e in ELEM_SIX) for (const s of ['strong', 'ult']) ELEM_SIX[e][s].forEach(k => { if (!ELEM_LIST[e] || !ELEM_LIST[e][(s === 'ult' ? 'ey_' : 'ex_') + k]) console.warn('ELEM_SIX: no ' + e + ' ' + s + ' "' + k + '"'); });
 /* v736 PL: moves that joined a pool after pets had been rolled from it, and with which age of the pools (SKILL_POOL_V, 04-state). A pet's skills are written down at its first save and loading, but until then they follow from its seed
    and the pool's length: one born before (p.poolV less than the move's) still rolls from the pool it was born under (rollSkills, 20k1s) */
-const ELEM_JOINED = { 'e:ice:constellation': 1, 'e:ice:horizon': 1, 'e:ice:winterwyvern': 1, 'e:ice:lastavalanche': 1, /* vNEXT */ 'e:ice:tailthrust': 2, 'e:ice:iciclestance': 2, 'e:ice:permafrost': 2, 'e:ice:highdive': 2 };
+const ELEM_JOINED = { 'e:ice:constellation': 1, 'e:ice:horizon': 1, 'e:ice:winterwyvern': 1, 'e:ice:lastavalanche': 1, /* v742 */ 'e:ice:tailthrust': 2, 'e:ice:iciclestance': 2, 'e:ice:permafrost': 2, 'e:ice:highdive': 2 };
 const elemId = (el, key) => `e:${el}:${key}`;
 /* (v370) moves replaced in place: an old key reads as the move now in its row, so a pet that had it equipped keeps the slot */
 const ELEM_ALIAS = { earth: { rosary: 'rapidfire', quarry: 'ballcrusher', geode: 'godshand', basalt: 'mercuryhammer' },   // (v417)
