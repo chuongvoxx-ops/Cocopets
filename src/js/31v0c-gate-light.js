@@ -2,7 +2,8 @@
    One pen (31v0) for both: what runs in the channels of a floor, what burns, shines, drifts. A frame gathers what it needs and lays it down as one picture under the bodies and one over them.
    Hues: 0 amber, 1 starlight, 2 pale gold, 3 danger, 4 rose, 5 pearl.
      glow (Q.x how hot)   flow: light running along a channel (Q: how long in tiles, speed, its number, how full 0 .. 1)   beam: a strand of solid light (Q: long, number, thick 0 .. 1)   rim: a ring's edge   ray: a wheel's light turning (Q: spokes, turn)
-     star: a star's flare (Q.x its turn, Q.y how many long points)   fire (Q: number, height)   fog (Q.x number, Q.y how hot)   shaft: light falling (Q.x number)   dust: many motes on one sheet (Q: number, how many, rise)   orb ---------- */
+     star: a star's flare (Q.x its turn, Q.y how many long points)   fire (Q: number, height)   fog (Q.x number, Q.y how hot)   shaft: light falling (Q.x number)   dust: many motes on one sheet (Q: number, how many, rise)   orb
+     mark: where a blow will fall: one soft red, no line round it, filling from its middle as the time runs out (Q.x) ---------- */
 var GATE_LIGHT = (() => {
   if (typeof GATE_PEN === 'undefined' || !GATE_PEN) return null;
   const HEAD = `vec3 AM(float h){return ra(vec3(.030,.008,.002),vec3(.360,.095,.014),vec3(1.,.430,.080),vec3(1.,.760,.330),vec3(1.,.965,.860),h);} vec3 ST(float h){return ra(vec3(.006,.008,.040),vec3(.050,.085,.420),vec3(.230,.420,1.),vec3(.620,.780,1.),vec3(.960,.980,1.),h);} vec3 PG(float h){return ra(vec3(.028,.016,.006),vec3(.330,.170,.040),vec3(1.,.690,.260),vec3(1.,.890,.600),vec3(1.,.985,.930),h);}
@@ -19,8 +20,9 @@ vec3 hu(float x,float h){return x<.5?AM(h):x<1.5?ST(h):x<2.5?PG(h):x<3.5?DG(h):x
     fog: `vec2 s=vec2(Q.x*.173,Q.x*.317); vec4 n=tn(u*.11+s+vec2(T*.010,0.)),m=tn(u*.27+s.yx+(n.rb-.5)*.22-vec2(T*.016,0.)); float d=sm(1.,.10,r+(.5-m.r)*.7)*sm(.30,.72,n.r*.5+m.b*.5); c=vec4(mix(hu(H,.16+.2*Q.y),hu(H,.40+.24*Q.y),m.r)*d*.62,d*.34);`,
     shaft: `float y=u.y*.5+.5; vec4 n=tn(vec2(u.x*.30+Q.x+T*.012,.2+y*.05)),m=tn(vec2(u.x*.8+Q.x-T*.026,.7+y*.08)); float s=sm(.40,.74,n.r*.6+m.g*.4),wd=1.-sm(.45,1.,abs(u.x)); float A=(.16+.84*s)*wd*sm(0.,.30,y)*sm(1.,.80,y); c=vec4(hu(H,.62)*A*.7,A*.16);`,
     dust: `float N1=Q.y; vec2 p=u*N1; p.y-=T*Q.z; vec3 e=vec3(0.); float A=0.; for(int k=0;k<2;k++){ vec2 g=p*(1.+.6*float(k))+float(k)*17.3+Q.x*3.1,i=floor(g),f=g-i; float s=h2(i+Q.x),z=h2(i+5.7); if(s>.50){ vec2 o1=.5+.34*vec2(sin(T*.7*(.4+z)+s*40.),cos(T*.5*(.4+z)+z*40.)); float d=length(f-o1),tw=.35+.65*sq(sin(T*(.7+1.6*z)+s*60.)); float b=exp(-d*d*(260.+420.*z))+.16*exp(-d*13.); b*=tw; e+=hu(H,.80)*b; A+=b; } } float m=sm(1.,.55,r); c=vec4(e,A*.3)*m;`,
+    mark: `float in1=1.-sm(.955,1.,r),f=sm(Q.x+.02,Q.x-.05,r); vec4 n=tn(u*.22+Q.y+T*.01); float a=in1*(.34+.10*n.r+.20*f); c=vec4(vec3(.86,.050,.075)*a*(.55+.5*f),a*.62);`,
     orb: `float d=sat(1.-r*r*1.9),z=sqrt(d); vec4 n=tn(u*.16*(1.6-z)+vec2(T*.03,Q.x)); float sh=sm(.0,.10,d),co=pow(z,2.)*(.5+.9*n.r); float ha=exp(-r*3.1)*(1.-sm(.75,1.,r)); c=vec4((hu(H,.42)*(1.-z)+hu(H,.55+.42*co)*co)*sh+hu(H,.45)*ha*.62,sh*.72+ha*.16);` };
-  const PEN = GATE_PEN.make({ name: 'zodiac gate', head: HEAD, kinds: KINDS, round: ['glow', 'ray', 'fog', 'star', 'orb', 'dust'], MAXQ: 1600 });
+  const PEN = GATE_PEN.make({ name: 'zodiac gate', head: HEAD, kinds: KINDS, round: ['glow', 'ray', 'fog', 'star', 'orb', 'dust', 'mark'], MAXQ: 1600 });
   /* how the light of one frame goes down: k how sharp, max px at most */
   return Object.assign({ HEAD, LOW: { k: 0.55, max: 4.2e5 }, AIR: { k: 0.7, max: 4.6e5 }, FIGHT: { k: 0.38, max: 1.5e5 } }, { PEN });
 })();

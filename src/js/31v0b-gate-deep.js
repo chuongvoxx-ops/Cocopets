@@ -7,6 +7,7 @@
          map   float map(vec3 q): put(d, id) for every part, return Dm     mat   void mat(float id, vec3 q, vec3 n, inout Mt m)
          joint float joint(float id, vec3 q, vec3 n, out vec2 uv, out float s): how far inside its slab's joint (31v0a), 9. where there is none      lit   vec3 lit(vec3 q, vec3 n, float ao): lamps of its own
          catch 1: no floor of its own: what stands there only casts its shade on the ground z = 0, as far as uB.w tiles (0: none, it floats)
+     GATE_DEEP.clouds(o) -> the text of a sea of cloud, seen from over it (its words below)
      GATE_DEEP.paint(src, R, px, n, B) -> { cv, jobs, ok }   R = { x, y, w, h } the picture's corner and size in the scene's own tiles; n strips; B four numbers (uB)
      GATE_DEEP.thing(src, B, box, px) -> { cv, ax, ay, k }   a thing that stands: box = { x0, x1, y0, y1 } on the picture, its foot at 0, 0
      GATE_DEEP.L   the words of the field: bx rb cy cap tor rg ex pm sn, bull star gear, and the stuffs: stone gold bronze iron glow ---------- */
@@ -77,9 +78,20 @@ ${o.catch ? `  if(!hit||q.z<0.){ if(uB.w<.01)return vec4(0.); t=ZT/-D.z; q=o0+D*
   c+=min(sp,7.)*fr*KEY*df; vec3 rr=reflect(D,n); c+=env(rr)*fr*ao*ao*mix(1.,.35,m.ro)*(m.me>.5?1.5:.8); c+=lit(q,n,ao)*(alb*(1.-.5*m.me)+m.me*alb*.9); c+=m.e;
   vec4 r=vec4(c,1.); ${o.post || ''} r.rgb=r.rgb/(1.+.14*r.rgb); return vec4(pow(max(r.rgb,0.),vec3(1./2.2))*r.a,r.a); }
 void main(){ vec2 p=uA.xy+u*uA.zw,k=uA.zw/uP.xy; ${f(o.aa, 4) === 1 ? 'o=shade(p);' : 'const vec2 J[4]=vec2[4](vec2(-.125,-.375),vec2(.375,-.125),vec2(.125,.375),vec2(-.375,.125)); vec4 c=vec4(0.); for(int i=0;i<4;i++)c+=shade(p+k*J[i]); o=c*.25;'} }`; }
+  /* a sea of cloud far under a gate, one picture (uA: its corner and size in tiles). Each colour a pair: the north's, the south's: lt what the low sun lights, md what the sky does, sd the shade, up the light that comes through from under, dp what is under it all, vn its veins; stars where the south is; sd1 another sea */
+  function clouds(o) { const P = (a, x, y) => `mix(${v3(a[0])},${v3(a[1])},sm(${n1(x)},${n1(y)},v))`, K = n1(f(o.seed, 0)); return `uniform vec4 uA; const float TH=3.4;
+/* one noise in three ways: slices of the picture's own noise, one melting into the next */
+float n3(vec2 p,float z,float f){ float k=floor(z),w=z-k; w=w*w*(3.-2.*w); vec2 a=vec2(.371,.613); return mix(t0(p*f+k*a).r,t0(p*f+(k+1.)*a).r,w); }
+float cover(vec2 p){ return sm(${n1(f(o.c0, 0.36))},${n1(f(o.c1, 0.70))},t0(p*.0125+.21+${K}).r*.66+t0(p*.033+.6+${K}).r*.40); }
+float dens(vec3 q){ float h=q.z,c=cover(q.xy); q.xy+=${K}*31.; float b=n3(q.xy,h*2.2,.036)*.60+n3(q.xy+9.,h*5.,.098)*.29+n3(q.xy+3.,h*11.,.27)*.13+n3(q.xy,h*17.,.71)*.05; float lim=mix(.86,.36,c)+.34*h*h-.10*(1.-h); return sat((b-lim)*5.5); }
+void main(){ vec2 p=uA.xy+u*uA.zw; float v=sat(u.y); vec3 L=normalize(${v3(o.sun || [-0.62, -0.50, 0.52])}),acc=vec3(0.); float tr=1.; const int N1=46;
+  vec3 lt=${P(o.lt, 0.26, 0.80)},md=${P(o.md, 0.24, 0.78)},sd=${P(o.sd, 0.22, 0.76)},up=${P(o.up, 0.25, 0.70)};
+  float j=h2(floor(u*uP.xy))*.9; for(int i=0;i<N1;i++){ float z=1.-(float(i)+j)/float(N1); vec3 q=vec3(p+vec2(0.,.60*z*TH),z); float d=dens(q); if(d>.004){ float s=0.; for(int k=1;k<6;k++){ float t=.055*float(k*k)*.72; vec3 w=q+vec3(L.xy*t*TH,L.z*t); if(w.z<1.)s+=dens(w)*(.55+.2*float(k)); } float li=exp(-s*1.55)+.10*exp(-s*.35),am=.10+.90*q.z*q.z; float a=1.-exp(-d*.62); vec3 c=mix(sd,md,am*.8)+lt*li*(.30+.70*q.z); c+=up*.55*sq(1.-q.z); acc+=c*a*tr; tr*=1.-a; if(tr<.01)break; } }
+  vec3 dp=${P(o.dp, 0.18, 0.66)}; float n=t0(p*.021).r*.7+t0(p*.07+.4).r*.4; dp*=.45+1.1*n; dp+=${P(o.vn, 0.2, 0.7)}*sq(sm(.40,.85,t0(p*.027+.7).b*.6+t0(p*.011+.2).r*.5))*.9; vec2 g=p*5.; float st=h2(floor(g)); dp+=vec3(1.,.95,1.1)*step(.965,st)*sm(.20,.03,length(fract(g)-.5-.3*(vec2(h2(floor(g)+2.),h2(floor(g)+5.))-.5)))*sm(${n1(f(o.st0, 0.3))},${n1(f(o.st0, 0.3) + 0.3)},v)*(.25+1.6*sq(h2(floor(g)+3.)));
+  vec3 c=acc+dp*tr; c*=${n1(f(o.lum, 0.36))}*(1.-.30*sm(.25,.5,abs(u.x-.5))); o=vec4(pow(max(c/(1.+.20*c),0.),vec3(1./2.2)),1.); }`; }
   const set = (R, B) => (g, l) => { g.uniform4f(l('uA'), R.x, R.y, R.w, R.h); const b = l('uB'); if (b) g.uniform4f(b, B ? B[0] : 0, B ? B[1] || 0 : 0, B ? B[2] || 0 : 0, B ? B[3] || 0 : 0); };
   function paint(src, R, px, n, B) { const P = { cv: null, R, px, ok: 0, why: '' }, W = Math.round(R.w * px), H = Math.round(R.h * px); P.jobs = [() => { const c = (P.cv = document.createElement('canvas')); c.width = W; c.height = H; }]; for (let i = 0; i < n; i++) P.jobs.push(() => { if (P.why || !P.cv) return; const w = G.still(P.cv.getContext('2d'), src, W, H, Math.round(H * i / n), Math.round(H * (i + 1) / n), set(R, B)); if (w) P.why = w; else if (i === n - 1) P.ok = 1; }); P.drop = () => { if (P.cv) P.cv.width = P.cv.height = 1; P.cv = null; P.ok = 0; }; return P; }
   function thing(src, B, b, px) { const W = Math.ceil((b.x1 - b.x0) * px), H = Math.ceil((b.y1 - b.y0) * px), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const w = G.still(cv.getContext('2d'), src, W, H, 0, H, set({ x: b.x0, y: b.y0, w: W / px, h: H / px }, B)); return w ? { why: w } : { cv, ax: -b.x0 * px, ay: -b.y0 * px, k: px }; }
-  return { scene, paint, thing, L };
+  return { scene, clouds, paint, thing, L };
 })();
 if (typeof window !== 'undefined') window.GATE_DEEP = GATE_DEEP;

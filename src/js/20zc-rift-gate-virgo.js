@@ -27,6 +27,9 @@
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, cl = v => clamp(v, 0, 1), lerp = (a, b, k) => a + (b - a) * k;
   const ss = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   const lowFx = () => !!(typeof st !== 'undefined' && st && st.lowFx);
+  const HD9 = () => (typeof VIRGO_HD !== 'undefined' && VIRGO_HD && VIRGO_HD.ready() ? VIRGO_HD : null);   /* HD: the hall, the sanctum, the sky and all that stands there, modelled (31zd1 - 31zd4); without them, what is below */
+  /* the sky of Rift 07's third land, which this hall borrows: round this gate it is the gate's own */
+  function skyOwn() { try { const E = (W_.GAP_EXT || {})[BIOMES.archive.gap]; if (!E || E.__vg || typeof E.back !== 'function') return; const b0 = E.back; E.__vg = 1; E.back = function (c, o) { const H9 = LIVE && LIVE.X9 ? HD9() : null; if (H9) { const X = LIVE.X9, T = X.Tz(); H9.behind(c, { W: o.W, H: o.H, T, cx: (o.W / 2 - X.sx(0)) / T, cy: (o.H / 2 - X.sy(0)) / T, t: o.t }); return; } return b0.apply(this, arguments); }; } catch (e) {} }
   const PINK = '#FF6FB5', ROSE = '#FF9BD2', BLUSH = '#FFD3EA', MAG = '#FF2E9A', GOLD = '#FFC86B', GOLD_HI = '#FFF0B8', PEARL = '#FFF4FA', WHITE = '#FFFFFF', INK = '#2A1E3A';
   const fgx = () => { try { if (W_.__VG_GL === 0 || W_.__DUN_GL === 0) return null; const F = W_.NIDHOGG_MOVES && W_.NIDHOGG_MOVES.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } };
   const FXPv = () => { try { return typeof GABRIEL_MOVES !== 'undefined' && GABRIEL_MOVES.FXP ? GABRIEL_MOVES.FXP : null; } catch (e) { return null; } };
@@ -111,12 +114,13 @@
     name: 'The Oracle\'s Light', biome: 'archive', goal: 'Turn the crystal mirrors to carry the Heart\'s light into the Bound Book, then face Gabriel beyond the door',
     how: 'A heart lantern throws a beam of light across the hall. Stand beside a gold-framed mirror for a moment to turn it (/ or \\); silver mirrors are fixed, veils of shadow swallow the light, and every lotus lamp must be lit on the way. Bring the light out of the lattice northward, into the Bound Book. Three pages, each with one true path. From the second page Gabriel judges you: a ring of light closes where you stand, then a column falls; move out of it. Standing in the beam heals you. When the book opens, walk through the door to face Gabriel, The Sacred Oracle.',
     layout: LAYOUT,
-    legend: { D: { tile: T_SOLID }, P: { prop: 'platpillar' }, A: { prop: 'angelstatue' }, C: { prop: 'censer' }, H: { prop: 'harp' }, R: { prop: 'haloarch' } },
-    preload(P) { const out = []; try { const B = AB(); if (B && typeof B.preload === 'function') out.push(...(B.preload(P) || [])); else if (B && typeof B.warm === 'function') out.push(() => { try { B.warm(); } catch (e) {} }); } catch (e) {} return out; },
+    legend: (k => ({ D: { tile: T_SOLID }, P: { prop: k('vgpost', 'platpillar') }, A: { prop: k('vgangel', 'angelstatue') }, C: { prop: k('vgcandle', 'censer') }, H: { prop: k('vgarmil', 'harp') }, R: { prop: k('vgpylon', 'haloarch') } }))((n, old) => (typeof VIRGO_HD !== 'undefined' && VIRGO_HD ? n : old)),
+    preload(P) { const out = []; try { if (P && typeof VIRGO_HD !== 'undefined' && VIRGO_HD) out.push(...VIRGO_HD.jobs((P.T || 56) * (P.k || 1) * 1.1)); } catch (e) {} try { const B = AB(); if (B && typeof B.preload === 'function') out.push(...(B.preload(P) || [])); else if (B && typeof B.warm === 'function') out.push(() => { try { B.warm(); } catch (e) {} }); } catch (e) {} return out; },
     make(X, self, H) {
       const M = X.M, me = X.me, g = X.g;
       const S = { phase: 'puzzle', t: 0, open: 0, openT: 0, sealT: 0, passable: false, bookK: 0 };
       const P = { st: 'intro', stT: 0, trial: -1, state: [], flips: 0, path: null, solved: [false, false, false], judge: [], judgeT: 0, healAcc: 0, healed: 0, hits: 0, log: [], beamA: 0, fromCk: false, msgT: 0 };
+      skyOwn(); M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* HD */
       M.fill = T_GAP; for (let y = 0; y < MH; y++) for (let x = 0; x < M.MW; x++) if (x === 0 || y === 0 || x === M.MW - 1 || y === MH - 1) X.setTile(x, y, T_GAP);
       if (typeof DunWorld !== 'undefined' && DunWorld.PROPS && !DunWorld.PROPS.vgnone) DunWorld.PROPS.vgnone = () => {};
       for (const [x, y] of DOOR) { X.setTile(x, y, T_SOLID); M.props.set(y * M.MW + x, 'vgnone'); }
@@ -136,6 +140,7 @@
       for (const p of PL) { const o = H.obj({ x: p.x, y: p.y, kind: 'vgPlinth', r: 0.7, h: 1.9, label: '', use: null, draw: (c, Xs, Ys, T2) => drawPlinth(c, p, Xs, Ys, T2) }); o.pl = p; p.o = o; }
       for (const L of LANT) H.obj({ x: L.x, y: L.y, kind: 'vgLantern', r: 0.1, h: 2.2, label: '', draw: (c, Xs, Ys, T2) => drawLantern(c, L, Xs, Ys, T2) });
       H.obj({ x: BOOK.x, y: BOOK.y, kind: 'vgBook', r: 0.1, h: 2.4, label: '', draw: (c, Xs, Ys, T2) => drawBook(c, Xs, Ys, T2) });
+      /* HD: the sanctum's door: a halo on two columns, a pair of wings that shut it and lift as it opens */ S.fade = 1; H.obj({ x: BA.x, y: 28.98, kind: 'vgDoor', r: 0, h: 7, label: '', draw: (c, Xs, Ys, T2) => { const G9 = HD9(); if (!G9) return; const op = S.phase === 'boss' || S.phase === 'won' ? 0 : ss(0, 1, S.open), a = S.fade; for (const s of ['l', 'r']) { const d = s === 'l' ? -1 : 1; G9.draw(c, 'wing', s, Xs + d * T2 * 2.08, Ys - T2 * 3.55 - T2 * 0.35 * op, T2, { rot: d * 1.15 * op, sx: 1 - 0.30 * op, alpha: a }); } G9.draw(c, 'door', 0, Xs, Ys, T2, { alpha: a }); } });
       // the ground layer (the lattice's rings of light, the beam's pool, the judgement) and the air (the beam itself), drawn in depth with the rest
       H.obj({ x: 22, y: 40, dy: -1e5, kind: 'vgGround', r: 0, label: '', draw: c => { try { drawGroundFx(c); } catch (e) {} } });
       H.obj({ x: 22, y: 40, dy: 1e5, kind: 'vgAir', r: 0, label: '', draw: c => { try { drawAirFx(c); } catch (e) {} } });
@@ -191,7 +196,8 @@
       function inBeam(x, y) { const n = beamPts(); for (let i = 1; i < n; i++) if (segD(x, y, BP[i - 1], BP[i]) < CFG.beamW) return true; return false; }
 
       /* ---- the turn ---- */
-      function update(dt) { S.t += dt; P.stT += dt; P.msgT -= dt;
+      function update(dt) { S.t += dt; P.stT += dt; P.msgT -= dt; if (S.flat && HD9()) { S.flat = 0; try { X.retile(); } catch (e) {} }
+        if (HD9()) { const hid = (q, w) => q && q.y < 28.8 && q.y > 21 && Math.abs(q.x - BA.x) < w, b = g.boss && !g.boss.dead ? g.boss : null, f = hid(me, 3.4) || (S.phase === 'boss' && (hid(b, 4) || me.y > 19)) ? 0.30 : 1; S.fade += (f - S.fade) * Math.min(1, dt * 6); const M9 = VIRGO_SKY.mood, h = b && S.phase === 'boss' ? 0.15 + 0.85 * (1 - Math.max(0, b.hp) / (b.maxhp || 1)) : 0; M9.heat += (h - M9.heat) * Math.min(1, dt * 1.5); }
         for (const p of PL) { p.up += ((p.want ? 1 : 0) - p.up) * Math.min(1, dt * (p.want ? 2.2 / CFG.rise : 2.4 / CFG.sink)); if (p.up < 0.003) p.up = 0; p.ang += (p.angT - p.ang) * Math.min(1, dt / CFG.flipT * 3); p.spin = Math.max(0, p.spin - dt * 2); p.glow += ((p.lit ? 1 : 0) - p.glow) * Math.min(1, dt * 6);
           if (p.o) p.o.use = p.ch === 'M' && p.up > 0.9 && P.st === 'play' ? useMirror : null;
           // a raised plinth is solid: the pet is pushed out of its base
@@ -214,7 +220,7 @@
       function heartPath(c, x, y, s) { c.beginPath(); c.moveTo(x, y + s * 0.9); c.bezierCurveTo(x - s * 1.4, y + s * 0.05, x - s * 0.9, y - s * 1.0, x, y - s * 0.35); c.bezierCurveTo(x + s * 0.9, y - s * 1.0, x + s * 1.4, y + s * 0.05, x, y + s * 0.9); c.closePath(); }
       function marble(c, x, y, w, h, T) { const gr = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0); gr.addColorStop(0, '#CFC6B4'); gr.addColorStop(0.45, '#FFFBF0'); gr.addColorStop(1, '#BDB29E'); c.fillStyle = gr; c.fillRect(x - w / 2, y - h, w, h);
         c.fillStyle = '#E2B64A'; c.fillRect(x - w / 2 - T * 0.05, y - h - T * 0.07, w + T * 0.1, T * 0.09); c.fillRect(x - w / 2 - T * 0.05, y - T * 0.06, w + T * 0.1, T * 0.08); }
-      function drawPlinth(c, p, Xs, Ys, T) { if (p.up <= 0.01 || p.ch === '.') return; const u = p.up, h = T * 0.7 * u, w = T * 0.8;
+      function drawPlinth(c, p, Xs, Ys, T) { if (p.up <= 0.01 || p.ch === '.') return; { const G9 = HD9(); if (G9) { const fx = p.ch === 'f' ? 10 : p.ch === 'b' ? 9 : p.ch === 'M' ? Math.round((p.ang / (PI / 4) + 1) * 4) : 0; G9.draw(c, p.ch === '#' ? 'veil' : p.ch === 'L' ? 'lotus' : 'mirror', p.ch === '#' ? 0 : p.ch === 'L' ? Math.round(cl(p.glow) * 4) : clamp(fx, 0, 10), Xs, Ys, T, { up: ss(0, 1, p.up), h: 2.7 }); return; } } const u = p.up, h = T * 0.7 * u, w = T * 0.8;
         c.save(); c.globalAlpha = Math.min(1, u * 1.4); c.fillStyle = 'rgba(40,20,40,.22)'; c.beginPath(); c.ellipse(Xs, Ys + T * 0.04, w * 0.85, T * 0.2, 0, 0, TAU); c.fill(); marble(c, Xs, Ys, w, h, T);
         const top = Ys - h - T * 0.05;
         if (p.ch === '#') { // a veil of shadow: a dark obelisk wrapped in drifting ink
@@ -233,13 +239,13 @@
         if (fixed) { c.fillStyle = '#7E8898'; c.beginPath(); c.arc(Xs, top - T * 0.08, T * 0.07, 0, TAU); c.fill(); }
         else if (P.st === 'play' && Math.hypot(me.x - p.x, me.y - p.y) < 1.6) { c.globalAlpha = 0.6 + 0.3 * Math.sin(S.t * 6); c.strokeStyle = GOLD_HI; c.lineWidth = 2; c.beginPath(); c.arc(Xs, cy, rr * 1.25, 0, TAU); c.stroke(); }
         c.restore(); }
-      function drawLantern(c, L, Xs, Ys, T) { const T2 = TRIALS[P.trial], on = !!(T2 && T2.sr === L.r && S.phase === 'puzzle' && P.st !== 'intro'), k = on ? P.beamA : 0;
+      function drawLantern(c, L, Xs, Ys, T) { const T2 = TRIALS[P.trial], on = !!(T2 && T2.sr === L.r && S.phase === 'puzzle' && P.st !== 'intro'), k = on ? P.beamA : 0; { const G9 = HD9(); if (G9) { G9.draw(c, 'lantern', 0, Xs, Ys, T); if (k > 0.01) G9.draw(c, 'lantern', 1, Xs, Ys, T, { alpha: k }); return; } }
         c.save(); c.fillStyle = 'rgba(40,20,40,.22)'; c.beginPath(); c.ellipse(Xs, Ys + T * 0.04, T * 0.5, T * 0.18, 0, 0, TAU); c.fill(); marble(c, Xs, Ys, T * 0.7, T * 0.9, T);
         const hy = Ys - T * 1.45 + Math.sin(S.t * 1.6 + L.r) * T * 0.06, s = T * 0.34; const gr = c.createRadialGradient(Xs - s * 0.3, hy - s * 0.3, s * 0.1, Xs, hy, s * 1.3); gr.addColorStop(0, on ? '#FFFFFF' : '#F4E4EC'); gr.addColorStop(0.5, on ? PINK : '#C7A2B6'); gr.addColorStop(1, on ? MAG : '#7E5A6E'); c.fillStyle = gr; heartPath(c, Xs, hy, s); c.fill();
         c.strokeStyle = '#E2B64A'; c.lineWidth = Math.max(1, T * 0.04); heartPath(c, Xs, hy, s * 1.08); c.stroke();
         if (on && !fgx()) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 * k; c.fillStyle = PINK; c.beginPath(); c.arc(Xs, hy, T * 0.9, 0, TAU); c.fill(); }
         c.restore(); }
-      function drawBook(c, Xs, Ys, T) { const k = S.bookK, op = S.phase === 'puzzle' ? 0 : ss(0.2, 2.5, S.phase === 'opening' ? S.openT : 9);
+      function drawBook(c, Xs, Ys, T) { const k = S.bookK, op = S.phase === 'puzzle' ? 0 : ss(0.2, 2.5, S.phase === 'opening' ? S.openT : 9); { const G9 = HD9(); if (G9) { const sh = P.st === 'done' && P.trial === 2 && op < 0.1 ? Math.sin(S.t * 30) * T * 0.02 * k : 0; G9.draw(c, 'book', Math.round(op * 4), Xs + sh, Ys, T); return; } }
         c.save(); c.fillStyle = 'rgba(40,20,40,.25)'; c.beginPath(); c.ellipse(Xs, Ys + T * 0.05, T * 1.0, T * 0.3, 0, 0, TAU); c.fill();
         marble(c, Xs, Ys, T * 0.5, T * 1.0, T); const ty = Ys - T * 1.1; c.fillStyle = '#F4EEDF'; c.beginPath(); c.moveTo(Xs - T * 0.95, ty + T * 0.12); c.lineTo(Xs + T * 0.95, ty + T * 0.12); c.lineTo(Xs + T * 0.8, ty - T * 0.15); c.lineTo(Xs - T * 0.8, ty - T * 0.15); c.closePath(); c.fill(); c.strokeStyle = '#E2B64A'; c.lineWidth = Math.max(1, T * 0.04); c.stroke();
         // the book: closed and chained (its cover rose leather with three gold seals: one lights per page), then open
@@ -250,7 +256,8 @@
         else { const w = T * 0.95, h = T * 0.55; for (const s2 of [-1, 1]) { c.fillStyle = '#FFF8EC'; c.beginPath(); c.moveTo(Xs, by); c.quadraticCurveTo(Xs + s2 * w * 0.5, by - h * 0.3, Xs + s2 * w, by - h * 0.1); c.lineTo(Xs + s2 * w, by - h * 0.95); c.quadraticCurveTo(Xs + s2 * w * 0.5, by - h * 1.15, Xs, by - h * 0.85); c.closePath(); c.fill(); }
           c.strokeStyle = 'rgba(200,140,170,.6)'; c.lineWidth = 1; for (let i = 0; i < 4; i++) for (const s2 of [-1, 1]) { const yy = by - h * (0.3 + i * 0.13); c.beginPath(); c.moveTo(Xs + s2 * w * 0.15, yy - h * 0.15); c.lineTo(Xs + s2 * w * 0.85, yy); c.stroke(); } }
         c.restore(); }
-      function drawGroundFx(c) { if (S.phase === 'boss' || S.phase === 'won') return; const F = fgx(), T = T0(), FX = FXPv(), lo = lowFx(), n = beamPts();
+      const hdo = () => ({ X, S, P, PL, LANT, BOOK, CFG, TR: TRIALS[P.trial], pts: BP, n: beamPts(), me, T: X.Tz(), t: g.t, W: X.W(), H: X.H(), lf: lowFx(), boss: S.phase === 'boss' || S.phase === 'won', fade: S.fade });
+      function drawGroundFx(c) { { const G9 = HD9(); if (G9) { G9.under(c, hdo()); return; } } if (S.phase === 'boss' || S.phase === 'won') return; const F = fgx(), T = T0(), FX = FXPv(), lo = lowFx(), n = beamPts();
         if (F && onScr(22, 40, 18)) { const Q = F.begin(c, null);
           // the plinths' rings of light (rose on the path), the lit lantern's pool, the book's seal
           for (const p of PL) { if (p.up < 0.05 || p.ch === '.') continue; const Xs = sx(p.x), Ys = sy(p.y), k = p.up; Q.ring(Xs, Ys, T * 0.7, p.ch === '#' ? '#6A4A8A' : p.glow > 0.5 ? PINK : GOLD, 0.35 * k + 0.25 * p.glow, T * 0.08); if (p.glow > 0.05 && p.ch !== '#') Q.glow(Xs, Ys, T * 1.2, PINK, 0.16 * p.glow); }
@@ -267,7 +274,7 @@
         for (const p of PL) { if (p.up < 0.05 || p.ch === '.') continue; c.strokeStyle = p.ch === '#' ? 'rgba(106,74,138,.5)' : p.glow > 0.5 ? 'rgba(255,111,181,.6)' : 'rgba(255,200,107,.4)'; c.lineWidth = 2; c.beginPath(); c.arc(sx(p.x), sy(p.y), T * 0.7, 0, TAU); c.stroke(); }
         for (const j of P.judge) { const u = cl(j.t / CFG.judgeTell); c.strokeStyle = j.t < CFG.judgeTell ? `rgba(255,111,181,${0.4 + 0.5 * u})` : 'rgba(255,255,255,.8)'; c.lineWidth = 3; c.beginPath(); c.arc(sx(j.x), sy(j.y), CFG.judgeR * T, 0, TAU); c.stroke(); if (j.t < CFG.judgeTell) { c.beginPath(); c.arc(sx(j.x), sy(j.y), CFG.judgeR * T * (2.2 - 1.2 * u), 0, TAU); c.stroke(); } }
         c.restore(); }
-      function drawAirFx(c) { if (S.phase === 'boss' || S.phase === 'won') return; const T = T0(), F = fgx(), n = beamPts(), a = P.beamA, hgt = T * 1.4;   // (the beam runs at the mirrors' height)
+      function drawAirFx(c) { { const G9 = HD9(); if (G9) { G9.over(c, hdo()); return; } } if (S.phase === 'boss' || S.phase === 'won') return; const T = T0(), F = fgx(), n = beamPts(), a = P.beamA, hgt = T * 1.4;   // (the beam runs at the mirrors' height)
         const endY = i => i === n - 1 && P.path && P.path.end.why === 'book' ? T * 1.4 : hgt;
         if (F && a > 0.01 && n > 1) { const Q = F.begin(c, null);
           for (let i = 1; i < n; i++) { const x0 = sx(BP[i - 1][0]), y0 = sy(BP[i - 1][1]) - hgt, x1 = sx(BP[i][0]), y1 = sy(BP[i][1]) - endY(i);
@@ -279,7 +286,7 @@
         for (const j of P.judge) if (j.t >= CFG.judgeTell && j.t < CFG.judgeTell + 0.6) { const v = cl((j.t - CFG.judgeTell) / 0.6); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,220,240,${0.6 * (1 - v)})`; c.fillRect(sx(j.x) - CFG.judgeR * T * (1 - 0.5 * v), sy(j.y) - T * 9, CFG.judgeR * T * 2 * (1 - 0.5 * v), T * 9); c.restore(); } }
 
       const mod = {
-        S, P, geo: { BA, BR, BOOK, DOOR, SEALT, START, CKPT, OX, OY, SP, C, R, LANT, HALL }, TRIALS, PL,
+        X9: X, S, P, geo: { BA, BR, BOOK, DOOR, SEALT, START, CKPT, OX, OY, SP, C, R, LANT, HALL }, TRIALS, PL,
         solveTrial, trace: (i, s) => trace(TRIALS[i], s || P.state), flip, inBeam, beamPts: () => { const n = beamPts(); return BP.slice(0, n).map(q => q.slice()); },
         solve: () => { for (let i = 0; i < 3; i++) P.solved[i] = true; P.judge.length = 0; P.trial = 2; for (const p of PL) p.want = 0; startOpen(); },
         skipTo: n => { for (let i = 0; i < n; i++) P.solved[i] = true; startTrial(n); },
@@ -305,7 +312,7 @@
     },
   });
   /* ---- letting go: when the dungeon game closes and whenever a new stage is made, the boss is stopped ---- */
-  function release() { const m = LIVE; LIVE = null; if (m) { try { m.teardown(); } catch (e) {} } try { STANDIN.stop(); } catch (e) {} }
+  function release() { const m = LIVE; LIVE = null; if (m) { try { m.teardown(); } catch (e) {} } if (typeof VIRGO_HD !== 'undefined' && VIRGO_HD) try { VIRGO_HD.release(); } catch (e) {} try { STANDIN.stop(); } catch (e) {} }
   try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(() => { if (LIVE) release(); }); } catch (e) {}
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__vgRel) { const c0 = GD.create; GD.__vgRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { if (LIVE) release(); return d0.apply(this, arguments); }; } return api; }; } } catch (e) {}
   if (typeof window !== 'undefined') window.VIRGO_GATE = { get live() { return LIVE; }, release, LAYOUT, TRIALS, solveTrial, trace, BA, BR, BOOK, DOOR, CFG, STANDIN, MW, MH };
