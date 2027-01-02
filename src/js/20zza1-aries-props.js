@@ -255,12 +255,13 @@ var ARIES_PROPS = (() => {
     eclipse: { box: () => [-1.9, -1.9, 1.9, 1.9], paint: paintEclipse } };
   const CACHE = new Map(); let BASE = 0, budT = 0, budMs = 0;
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  function paint(name, v, P) { const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
+  const HDP = () => typeof ARIES_HD !== 'undefined' && !!ARIES_HD && ARIES_HD.usable();
+  function paint(name, v, P) { if (HDP()) { const h = ARIES_HD.picture(name, v, P); if (h) { STATS.painted++; return h; } } /* HD: modelled, not painted (31zb4, 31zb1) */ const B = BP(); if (!B) return null; const K = B.kit, D = DEFS[name], b = D.box(v), t0 = now(); let S = null;
     try { S = K.surface(b[0], b[1], b[2], b[3], P); const go = () => { D.paint(K, S, v); S.unlock(); }; if (D.light) lit(K, D.light, go); else go(); } catch (e) { if (typeof console !== 'undefined') console.warn('ARIES_PROPS', name, e); if (S) S.cv.width = S.cv.height = 1; return null; }
     const cv = document.createElement('canvas'); cv.width = S.w; cv.height = S.h; cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1;   // (the work canvas, read back often, given back at once)
     const ms = now() - t0; STATS.painted++; STATS.paintMs += ms; budMs += ms; return { cv, ax: S.ax, ay: S.ay, P }; }
   const keyOf = (name, v, P) => name + '|' + v + '|' + P;
-  function sprite(name, v, P, force) { if (!DEFS[name] || !BP()) return null; P = Math.max(6, Math.round(P || BASE || 48)); const key = keyOf(name, v, P); let s = CACHE.get(key); if (s) return s;
+  function sprite(name, v, P, force) { if (!DEFS[name] || !(BP() || HDP())) return null; P = Math.max(6, Math.round(P || BASE || 48)); const key = keyOf(name, v, P); let s = CACHE.get(key); if (s) return s;
     const t = now(); if (t - budT > 30) { budT = t; budMs = 0; } if (!force && budMs > 12) return null;   // (a painting budget: what does not fit waits a frame)
     s = paint(name, v, P); if (s) CACHE.set(key, s); return s; }
   // (the sky's pictures are drawn smaller than the floor and capped: the cliffs at 3/4 of a tile's sharpness, the sun at a radius of 2.4 tiles)
@@ -271,8 +272,8 @@ var ARIES_PROPS = (() => {
     c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(Xs, Ys); if (o.rot) c.rotate(o.rot); if (sx !== 1 || sy !== 1) c.scale(sx, sy); c.drawImage(s.cv, -s.ax * f, -s.ay * f, s.cv.width * f, s.cv.height * f); c.restore(); return true; }
   const WARM = [['crucible', 0], ['furnace', 0], ['lever', 0], ['handle', 0], ['ramsw', 0], ['rhorns', 0], ['kiln', 0], ['trough', 0], ['brazier', 0], ['door', 0], ['leaf', 'l'], ['leaf', 'r'], ['bar', 0],
     ['hornarch', 0], ['shard', 0], ['shard', 1], ['shard', 2], ['spire', 0], ['spire', 1], ['spire', 2], ['cliff', 0], ['cliff', 1], ['eclipse', 0]];
-  function warm(P) { if (!BP() || !(P > 2)) return []; BASE = Math.round(P * DRAWK.world); return WARM.map(([n, v]) => () => { sprite(n, v, SKY_P[n] ? SKY_P[n](BASE) : BASE, true); }); }
-  function release() { CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STATS.released += CACHE.size; CACHE.clear(); BASE = 0; }
+  function warm(P) { if (!(BP() || HDP()) || !(P > 2)) return []; BASE = Math.round(P * DRAWK.world); return (HDP() ? WARM.filter(q => !SKY_P[q[0]]) : WARM).map(([n, v]) => () => { sprite(n, v, SKY_P[n] ? SKY_P[n](BASE) : BASE, true); }); }
+  function release() { if (typeof ARIES_HD !== 'undefined' && ARIES_HD) ARIES_HD.release(); CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STATS.released += CACHE.size; CACHE.clear(); BASE = 0; }
 
   /* ======================= the engine's props (breakable): painted straight into the engine's prop cache ======================= */
   const PROP_OF = { agpillar: ['pillar', 2], agruin: ['ruin', 4] };

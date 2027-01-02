@@ -374,11 +374,11 @@ const ARIES_BOSS = (() => {
     const k = kOf(), me = S.me, m = S.m, B = S.B; let A = null;
     if (kind === 'charge') { A = { kind, t: 0, n: TUNE.chN[k], seg: 0, t0: 0, go: false, wind: TUNE.chWind[k] }; if (!aimCharge(A, A.wind)) return null; sfx('hum'); }
     else if (kind === 'perd') { A = { kind, t: 0, n: TUNE.pdN[k], wind: TUNE.pdWind, gap: TUNE.pdGap[k], vols: [], cross: S.phase >= 3 }; A.last = A.wind + (A.n - 1) * A.gap; A.dur = A.last + (A.cross ? 0.45 + TUNE.crossTell + 0.55 : 0.75); B.yawT = clampYaw(Math.atan2(me.y - m.y, me.x - m.x)); sfx('hum');
-      say('perd', 'HORNS OF PERDITION', 'Fans of crescents: slip through the dark gap in each', COL.hot, 2.2); }
+      say('perd', 'HORNS OF PERDITION', 'Fans of crescents: slip through the open gap in each', COL.hot, 2.2); }
     else if (kind === 'over') { if (S.over > 0) return null; A = { kind, t: 0, wind: TUNE.ovWind }; A.dur = A.wind + 0.7; sfx('hum'); note(98, 1.2, 'sawtooth', 0.08, 196); }
     else if (kind === 'impact') { const p = clampA(me.x, me.y, TUNE.pad - 0.6); A = { kind, t: 0, n: TUNE.imWaves[k], t1: TUNE.imCr, sx: m.x, sy: m.y, tx: p.x, ty: p.y, lock: false, landed: false };
       A.t2 = A.t1 + TUNE.imRise; A.t3 = A.t2 + TUNE.imHang[k]; A.t4 = A.t3 + TUNE.imDive; A.wEnd = A.t4 + 0.15 + (A.n - 1) * TUNE.imGap; A.volc = S.phase >= 3 ? A.wEnd + TUNE.volcAt : 0; A.dur = (A.volc || A.wEnd) + 0.9; B.yawT = clampYaw(Math.atan2(p.y - m.y, p.x - m.x)); sfx('hum');
-      say('impact', 'FIRST IMPACT', 'It leaps: leave the glowing spot; stand in the rings\' dark gaps or behind a spire', COL.hot, 2.2); }
+      say('impact', 'FIRST IMPACT', 'It leaps: leave the glowing spot; stand in the rings\' gaps or behind a spire', COL.hot, 2.2); }
     else if (kind === 'roar') { A = { kind, t: 0, dur: 1.5 }; }
     if (!A) return null; S.stat[kind] = (S.stat[kind] || 0) + 1; S.acts.push(A); return A;
   }
@@ -686,7 +686,17 @@ const ARIES_BOSS = (() => {
   const sx = x => S.X.sx(x), sy = y => S.X.sy(y), Tz = () => S.X.Tz();
   /* the ground: the hush, its shadow, the Anima's ground effects, then the tells (lanes, fans, the corona, the landing spot, the
      cross's mark, the volcano's reach, burning ground, the vent's heart arc, the Wrath's refuges), then the rings with their gaps */
+  /* HD: what the fight looks like now (31zb3); everything after `return` here is as it was, for low effects and no WebGL2 */
+  const HDG = () => { try { return typeof ARIES_LIGHT !== 'undefined' && ARIES_LIGHT && gpu() && ARIES_LIGHT.on() ? ARIES_LIGHT : null; } catch (e) { return null; } };
+  const hdD = () => ({ S, TUNE, UT: UTo(), AR, sx, sy, T: Tz(), W: S.X.W(), H: S.X.H(), front: frontOf, FALL: FALL(), stg: !!(S.inst && S.inst.staged && S.inst.staged(S.B)) });
+  function hdGround(c, L) { const B = S.B, D = hdD(), r = B.smOut && B.smOut.r, al = B.alpha * (1 - (B.smP ? B.smP.dis || 0 : 0)); L.under(c, D);
+    if (S.inst) { S.inst.ult = S.wr && !D.stg ? { t: S.wr.t, a: B } : null; try { S.inst.drawGround(c); } catch (e) {} }
+    const G = GLS(); if (G && G.under && r && al > 0.02 && !D.stg) { c.save(); G.under(c, { X: sx(B.x), Y: sy(B.y) - (B.z || 0) * D.T, K: D.T * TUNE.size / G.HEIGHT[3], P: B.smP, k: 3, inst: B, alpha: al }); c.restore(); }
+    L.ground(c, D); }
+  /* the floor's fire where a refuge is: gone cold (20zza asks) */
+  const cold = () => { if (!S || !S.wr) return null; const UT = UTo(), t = S.wr.t, a = S.wr.refs.filter(r => r.kind === 'cool').map(r => r.a); return { a, k: sstep(0.5, 1.5, t) * (1 - sstep(UT.hit + 0.3, UT.hit + 1.4, t)) }; };
   function drawGroundLayer(c) {
+    { const L = HDG(); if (L) { hdGround(c, L); return; } }
     const T = Tz(), B = S.B, on = gpu(), X = S.X, W = X.W(), Hh = X.H(), UT = UTo();
     let dim = 0; if (S.mode === 'intro') dim = 0.42 * (1 - sstep(3.4, 5.6, S.introT)); if (S.mode === 'dead' && !(S.inst && S.inst.staged && S.inst.staged(S.B))) dim = 0.25 * (1 - sstep(2.6, FALL(), S.deadT));
     if (S.wr && !S.wr.sg) { const t = S.wr.t; dim = Math.max(dim, 0.55 * sstep(0, 1.2, t) * (1 - sstep(UT.hit, UT.hit + 0.4, t)) + 0.2 * sstep(UT.hit, UT.hit + 0.4, t) * (1 - sstep(UT.p5 - 0.6, UT.p5, t))); }
@@ -809,8 +819,9 @@ const ARIES_BOSS = (() => {
     { const st2 = B.smOut && B.smOut.r && B.smOut.r.steps; if (st2 && st2.length) S.steps = (S.steps || []).concat(st2).slice(-8); }   // (the model's own settling and landing steps: a puff of dust each, next frame)
     const r = B.smOut && B.smOut.r;
     if (S.inst && r && gpu()) try { S.inst.bodyLight(c, r, B.smP, al * (1 - dis * 0.8), B.at); } catch (e) {}
+    const L9 = HDG(); if (L9) L9.body(c, hdD(), al);
     // the bared heart (a vent), and the reactor that lingers last as it dissolves
-    if (r && gpu() && (S.vent || (S.mode === 'dead' && dis > 0.5))) { const Q = fgOpen(c), pul = 0.5 + 0.5 * Math.sin(S.g.t * 6), k = S.vent ? sstep(0, 0.3, S.vent.t) * (1 - sstep(S.vent.dur - 0.3, S.vent.dur, S.vent.t)) : (1 - sstep(0.85, 1, dis)) * sstep(0.5, 0.8, dis);
+    if (!L9 && r && gpu() && (S.vent || (S.mode === 'dead' && dis > 0.5))) { const Q = fgOpen(c), pul = 0.5 + 0.5 * Math.sin(S.g.t * 6), k = S.vent ? sstep(0, 0.3, S.vent.t) * (1 - sstep(S.vent.dur - 0.3, S.vent.dur, S.vent.t)) : (1 - sstep(0.85, 1, dis)) * sstep(0.5, 0.8, dis);
       Q.glow(r.core[0], r.core[1], r.unit * (2.4 + 1.2 * pul + (S.heartT > 0 ? 1.6 : 0)), COL.pale, (0.25 + 0.15 * pul + (S.heartT > 0 ? 0.3 : 0)) * k); Q.star(r.core[0], r.core[1], r.unit * (1.2 + 0.6 * pul), 0.6 * k, COL.white); fgClose(c); }
     if (S.m.flash > 0 && S.mode === 'fight') { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16; const s2 = size * 0.4; blitSized(c, glowSprite('#FFFFFF'), X0 - s2, Y0 - size * 0.45 - s2, s2 * 2, s2 * 2); c.restore(); }
   }
@@ -819,7 +830,7 @@ const ARIES_BOSS = (() => {
   function drawSkyLayer(c) {
     const T = Tz(), on = gpu(), B = S.B, UT = UTo();
     if (S.inst) try { S.inst.drawFx(c); } catch (e) {}
-    if (!on) return;
+    if (!on) return; { const L = HDG(); if (L) { L.sky(c, hdD()); if (S.cata > 0 && S.mode === 'fight') { const r = B.smOut && B.smOut.r; if (r) { const Q = fgOpen(c); Q.shimmer(r.core[0], r.core[1] - r.unit * 2, r.unit * 6, 0.22, 1, '#FFB070'); fgClose(c); } } return; } }
     const Q = fgOpen(c);
     if (S.wr) { const J = S.wr, t = J.t, on2 = sstep(0.6, 1.8, t) * (1 - sstep(UT.hit + 0.3, UT.hit + 1.2, t)), hot = sstep(UT.hit - 2.0, UT.hit, t);
       if (on2 > 0.01) for (const r of J.refs) { const px = sx(r.x), py = sy(r.y); Q.shafts(px, py - T * 6, px, py, T * TUNE.refR * 0.9, COL.cool, (0.4 + 0.35 * hot) * on2, r.x * 10);
@@ -864,6 +875,6 @@ const ARIES_BOSS = (() => {
   };
   // (the gate asks these: 20zza forwards its update, ground, over, camera, goal, HUD and boss death to them while the fight is on)
   const cam = () => (S && S.mode !== 'over' ? camOf() : null), goal = () => (S ? goalText() : ''), hideHud = () => false, onBossDeath = mm => !!(S && mm === S.m && (fall(false), true));
-  return { begin, active, stop, update, drawGround() {}, drawOver() {}, cam, goal, hideHud, onBossDeath, TUNE, test };
+  return { begin, active, stop, update, drawGround() {}, drawOver() {}, cam, goal, hideHud, onBossDeath, cold, TUNE, test };
 })();
 if (typeof self !== 'undefined') self.ARIES_BOSS = ARIES_BOSS;

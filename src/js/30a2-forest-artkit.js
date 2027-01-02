@@ -49,6 +49,7 @@ var AF_ART = (() => {
   RANGES.push([4770, 4809, 'asmodeus'], [4810, 4849, 'asmodeusfx']);   /* v671 HD: the Scorpio Anima (31w1) and the light of the powers (31w3) */
   RANGES.push([4850, 4889, 'bahamut'], [4890, 4929, 'bahamutfx']);   /* v675 HD: the Ophiuchus Anima (31x1) and the matter of his powers (31x3) */
   RANGES.push([4960, 4979, 'gatecancer'], [4980, 4999, 'gatescorpio']);   /* v678 HD: what stands at the Cancer gate (31v9) and at the Scorpio gate (31w8): each made only when its gate is entered */
+  RANGES.push([4690, 4729, 'gatearies']);   /* the Gate of Aries (31zb1, 31zb2, 31zb4): made only when it is entered */
   RANGES.push([5000, 5039, 'hero']);   /* v682 HERO: the girl Assassin (31y1): made only while she is in the party */
   RANGES.push([3640, 3679, 'raziel']);   /* v664 HD: the Gemini Anima (31t1) and his effects (31t3) */
   RANGES.push([3700, 3739, 'earthgh'], [3740, 3779, 'earthmh'], [3780, 3819, 'earthcc']);   /* v647 HD: the Earth skills God's Hand, Mercury's Hammer, Crystal Coronation (32a..32d, docs/EARTH-HD.md): each made only for a pet that wears it */
@@ -108,12 +109,12 @@ var AF_ART = (() => {
       vert, tri,
       quad(a, b, c, d, n, uv) { n = n || V.nrm(V.cross(V.sub(b, a), V.sub(d, a))); const i = vert(a, n, uv ? uv[0] : 0, uv ? uv[1] : 0, 0, 0), j = vert(b, n, uv ? uv[2] : 1, uv ? uv[1] : 0, 0, 0), k = vert(c, n, uv ? uv[2] : 1, uv ? uv[3] : 1, 0, 1), l = vert(d, n, uv ? uv[0] : 0, uv ? uv[3] : 1, 0, 1); I.push(i, j, k, i, k, l); return self; },
       face(pts, n, uvk) { n = n || V.nrm(V.cross(V.sub(pts[1], pts[0]), V.sub(pts[2], pts[0]))); const k = uvk || 1, id = pts.map(p => vert(p, n, p[0] * k, (p[1] + p[2]) * k, 0, 0)); for (let i = 1; i < id.length - 1; i++) I.push(id[0], id[i], id[i + 1]); return self; },
-      /* a surface: fn(u, v) -> point, nu x nv cells, smooth normals. o: { cu, cv (closed), e(u, v), a(u, v), uk, vk (uv scale), flip, uv(u, v) } */
-      grid(fn, nu, nv, o) { o = o || {}; nu = Math.max(1, nu | 0); nv = Math.max(1, nv | 0); const Q = [], w = nv + 1, base = P.length / 3;
+      /* a surface: fn(u, v) -> point, nu x nv cells, smooth normals. o: { cu, cv (closed), e(u, v), a(u, v), uk, vk (uv scale), flip, uv(u, v), occ(u, v) how open it lies there 0..1 } */
+      grid(fn, nu, nv, o) { o = o || {}; nu = Math.max(1, nu | 0); nv = Math.max(1, nv | 0); const Q = [], w = nv + 1, base = P.length / 3; const oc0 = coc, oc1 = typeof coc === 'number' ? coc : 1;
         for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) Q.push(fn(i / nu, j / nv));
         const g = (i, j) => { if (o.cu) i = (i + nu) % nu; else i = cl(i, 0, nu); if (o.cv) j = (j + nv) % nv; else j = cl(j, 0, nv); return Q[i * w + j]; };
         for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { let n = V.cross(V.sub(g(i + 1, j), g(i - 1, j)), V.sub(g(i, j + 1), g(i, j - 1))); if (V.len(n) < 1e-9) { const i2 = i === 0 ? 1 : i === nu ? nu - 1 : i; n = V.cross(V.sub(g(i2 + 1, j), g(i2 - 1, j)), V.sub(g(i2, j + 1), g(i2, j - 1))); } n = V.nrm(n); if (o.flip) n = V.mul(n, -1);
-          const u = i / nu, v = j / nv, uv = o.uv ? o.uv(u, v) : [u * (o.uk || 1), v * (o.vk || 1)]; vert(Q[i * w + j], n, uv[0], uv[1], o.e ? o.e(u, v) : 0, o.a ? o.a(u, v) : u); }
+          const u = i / nu, v = j / nv, uv = o.uv ? o.uv(u, v) : [u * (o.uk || 1), v * (o.vk || 1)]; if (o.occ) coc = o.occ(u, v) * oc1; vert(Q[i * w + j], n, uv[0], uv[1], o.e ? o.e(u, v) : 0, o.a ? o.a(u, v) : u); } if (o.occ) coc = oc0;
         for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = base + i * w + j, b = a + w; if (o.flip) I.push(a, a + 1, b + 1, a, b + 1, b); else I.push(a, b, b + 1, a, b + 1, a + 1); }
         return self; },
       /* a tube along points: r a number, [r0, r1] or fn(t, angle) ; o: { seg, cap: 'round' | 'flat' | 0, squash, uk } uv = (along in units, round 0..1) */

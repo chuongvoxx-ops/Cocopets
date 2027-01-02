@@ -234,10 +234,11 @@
   /* the backdrop: the lake of fire far below (the Caldera's own molten crust, darkened and slow), obsidian spires rising from
      it, and past the altar's north rim the caldera's far wall (its lavafalls on the GPU) under an ember sky, the dying sun on
      its crest, the Ram's stars in the smoke: all of it fixed in the world (screen = world - camera) */
+  const HD9 = () => { try { return typeof ARIES_HD !== 'undefined' && ARIES_HD && ARIES_HD.ready() ? ARIES_HD : null; } catch (e) { return null; } };   /* HD: the switchyard (31zb4) and the altar (31zb1) as they are now; without them, what is below */
   window.GAP_EXT = window.GAP_EXT || {};
   GAP_EXT.agsky = { base: '#1A0604',
     paint(c, S, R) { const src = GAP_EXT.calderalavafar || GAP_EXT.calderalava; if (src && src.paint) src.paint(c, S, R); else { c.fillStyle = '#3A0E06'; c.fillRect(0, 0, S, S); } c.fillStyle = 'rgba(14,3,2,.58)'; c.fillRect(0, 0, S, S); },   /* (the Caldera's lake, softened and darkened: far below) */
-    back(c, o) { const { pat, pattern, k, P, W, H, t, wx, wy, bigGlow } = o; const C = CUR, T = C && C.X ? C.X.Tz() : 48, lf = lowFx(), sx = x => W / 2 + x * T - wx, sy = y => H / 2 + y * T - wy;
+    back(c, o) { const { pat, pattern, k, P, W, H, t, wx, wy, bigGlow } = o; if (HD9() && CUR && CUR.X) { const X = CUR.X, T = X.Tz(); ARIES_ARENA.mood.heat = CUR.S.heatK; ARIES_ARENA.behind(c, { W, H, T, cx: (W / 2 - X.sx(0)) / T, cy: (H / 2 - X.sy(0)) / T, t }); return; } const C = CUR, T = C && C.X ? C.X.Tz() : 48, lf = lowFx(), sx = x => W / 2 + x * T - wx, sy = y => H / 2 + y * T - wy;
       c.fillStyle = '#1A0604'; c.fillRect(0, 0, W, H); pat(pattern('agsky', k), 1, W / 2 + t * 1.6, H / 2 + t * 0.8);
       c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = lf ? 0.1 : 0.12 + 0.05 * Math.sin(t * 0.9); { const PX = Math.max(W, H) * 2.4; bigGlow(c, P, '#FF5A1E', md(PX * 0.3 - wx, PX) - PX * 0.5 + W * 0.2, md(PX * 0.2 - wy, PX) - PX * 0.5 + H * 0.3, W * 0.9); } c.restore();
       const tp = AP(), F = !lf ? fgx() : null; let Q = null; const q = () => Q || (Q = F ? F.begin(c, null) : null);
@@ -287,13 +288,14 @@
     legend: { A: {}, D: { tile: T_SOLID }, d: { tile: T_SOLID }, P: { prop: 'agruin' }, C: { prop: 'agpillar' } },
     // (the loading screen paints every picture at the floor's sharpness: nothing is painted mid-play)
     preload(P) { const tp = AP(), out = tp && P && P.T ? tp.warm(P.T * (P.k || 1)) : [];   /* (v447 K: and the boss's 3D model, built and on the GPU before the fight, not as it starts) */
-      try { if (P && typeof SAMAEL_GL !== 'undefined' && (SAMAEL_GL.hd || P.gl) /* (P.gl asks for the old models' painter, which his new body does not need) */ && SAMAEL_GL.usable()) { const L = SAMAEL_GL.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); L[0](); /* (asked for now, not as a job: a slow phone's loading screen runs out of time before its last jobs, and he is then made in idle slices while the switchyard is played) */ out.push(...L.slice(1)); } } catch (e) {} return out; },
+      try { if (P && typeof SAMAEL_GL !== 'undefined' && (SAMAEL_GL.hd || P.gl) /* (P.gl asks for the old models' painter, which his new body does not need) */ && SAMAEL_GL.usable()) { const L = SAMAEL_GL.jobs('gate').map(j => () => { try { j(); } catch (e) {} }); L[0](); /* (asked for now, not as a job: a slow phone's loading screen runs out of time before its last jobs, and he is then made in idle slices while the switchyard is played) */ out.push(...L.slice(1)); } if (P && typeof ARIES_ARENA !== 'undefined' && ARIES_ARENA) { out.push(...ARIES_ARENA.jobs()); if (typeof ARIES_HD !== 'undefined' && ARIES_HD) out.push(...ARIES_HD.jobs()); } } catch (e) {} return out; },
     make(X, self, H) {
       const M = X.M, me = X.me, g = X.g, MW = M.MW, MH = M.MH;
       const R = { yard: 0, Y: null, t: 0, mode: 'intro', el: null, run: null, fails: [0, 0, 0], pours: 0, hinted: false, fadeT: 9, prevY: null, lastFail: null, msgT: 0 };
       const S = { cruFade: 1, phase: 'puzzle', t: 0, open: 0, bar: 0, lit: 0, litK: [0, 0, 0], climb: 0, openT: 0, sealT: 0, passable: false, mist: [], fade: 1, archFade: 1, dt: 0.016, furn: { W: 0, E: 0 }, furnK: { W: 0, E: 0 }, heat: 1, heatK: 1, steam: [] };
       { const li = BIOME_ORDER.indexOf('agaltar'), ni = BIOME_ORDER.indexOf('agyard'); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) M.BI[y * MW + x] = y <= 20 ? li : ni; }
       if (M.decalsByChunk && typeof DunWorld !== 'undefined') { const CHn = DunWorld.CH || 8; for (let cy = 0; cy <= Math.floor((WALLY + 1) / CHn); cy++) for (let cx = 0; cx <= Math.floor((MW - 1) / CHn); cx++) { const key = cx + ',' + cy, L = M.decalsByChunk.get(key) || []; L.push({ kind: 'agedge', x: 0, y: 0, s: 1, rot: 0, cx, cy, n: CHn }); M.decalsByChunk.set(key, L); } }
+      M.ownChunk = (c, cx, cy, n, T) => { const G9 = HD9(); if (!G9) { S.flat = 1; return false; } return G9.chunk(c, cx, cy, n, T); };   /* HD */
       M.fill = T_GAP; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (x === 0 || y === 0 || x === MW - 1 || y === MH - 1) X.setTile(x, y, T_GAP);
       for (const [x, y] of SOLID.concat(ARCH.piers)) { X.setTile(x, y, T_SOLID); M.props.set(y * MW + x, 'agnone'); }
       const doorTiles = [[15, WALLY], [16, WALLY], [17, WALLY]];
@@ -400,7 +402,7 @@
         const d = [deb(0), deb(1)]; for (const e of d) if (e.dz < 0) tp.draw(c, 'shard', 2, e.x, e.y, sc * 0.7);
         tp.draw(c, 'shard', q.v, Xs, Ys - lift, sc, { rot: Math.sin(t * 0.3 + q.ph) * 0.08 });
         for (const e of d) if (e.dz >= 0) tp.draw(c, 'shard', 2, e.x, e.y, sc * 0.7); } }));
-      H.obj({ x: AC.x, y: 1e6, kind: 'aglight', r: 0, label: '', draw(c) { if (fgx()) lightOver(c); else over2D(c); } });
+      H.obj({ x: AC.x, y: 1e6, kind: 'aglight', r: 0, label: '', draw(c) { if (HD9() || fgx()) lightOver(c); else over2D(c); } });
       X.after(2.6, () => { if (R.mode === 'intro' || R.mode === 'play') X.banner('THE EMBER SWITCHYARD', 'Set the levers, then pour the ember from the crucible', LAVA_HI, 2.4, true, true); });
 
       /* ---- the channels (drawn every frame in 2D: they are the puzzle; the GPU adds their light) ---- */
@@ -437,7 +439,9 @@
       const hintNode = () => { if (!R.hinted || R.run || R.mode !== 'play') return null; return junctions().find(n => n.cur !== n.sol) || null; };
 
       /* ---- the GPU light ---- */
-      function lightGround(c) { const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
+      /* HD: what 31zb4 asks for to light the stage */
+      const hdo = () => { const T = X.Tz(); return { X, S, R, T, t: g.t, W: X.W(), H: X.H(), me, seen: onScr, Y: R.Y, fade: ease(R.fadeT / 0.6), run: R.run, hint: hintNode(), DV, POUR_T, CRU, FURN, DOOR: { x: DOORX, y: DOORY }, SHARDS, ARCH, kilns, brazs, troughs, goal: S.phase === 'puzzle' && R.Y && R.mode !== 'won' ? YARDS[R.yard].goal : '' }; };
+      function lightGround(c) { { const G9 = HD9(); if (G9) { const T = X.Tz(), B = AB(), cold = S.phase === 'boss' && B && B.cold ? B.cold() : null; if (onScr(AC.x, AC.y, 6.4)) ARIES_LIGHT.channels(c, { sx: X.sx, sy: X.sy, T, W: X.W(), H: X.H(), t: g.t, heat: S.heatK, cold: cold && cold.a, coldK: cold ? cold.k : 0 }); G9.under(c, hdo()); return; } } const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
         // the yard: the channels' faint life, the junctions' tongues, the trail's molten light, the crucible's warmth, the furnaces, the kiln and the braziers
         if (R.Y && onScr(16.5, 28, 10)) { const Q2 = q(), Y = R.Y, fa = ease(R.fadeT / 0.6);
           if (!lf) for (const e of Y.edges) for (let k = 1; k < e.pts.length; k++) { const a = e.pts[k - 1], b = e.pts[k]; Q2.beam(X.sx(a[0]), X.sy(a[1]), X.sx(b[0]), X.sy(b[1]), T * 0.32, LAVA, 0.07 * fa); }
@@ -461,7 +465,7 @@
           if (!lf) for (let i = 0; i < 10; i++) { const a = -Math.PI + (i + 0.5) / 10 * TAU + Math.sin(t * 0.06 + i) * 0.1, p = spt(a), mx = AC.x + p[0] * ARX * 0.97, my = AC.y + p[1] * ARY * 0.97; if (my > WALLY - 1) continue; Q2.glow(X.sx(mx), X.sy(my) + T * 0.4, T * 2.2, LAVA, 0.12, 0.5); }
           for (const p of X.props || []) if (p.kind === 'agruin' && !p.broken) Q2.glow(X.sx(p.x), X.sy(p.y), T * 1.3, EMBER, 0.08, 0.45); }
         if (Q) F.flush(c); }
-      function lightOver(c) { const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
+      function lightOver(c) { { const G9 = HD9(); if (G9) { G9.over(c, hdo()); labels(c); return; } } const F = fgx(); if (!F) return; const lf = lowFx(), T = X.Tz(), t = g.t; let Q = null; const q = () => Q || (Q = F.begin(c, null));
         // the ember, the pour, the kiln's and the braziers' fire, steam from a quench
         const run = R.run; if (run && R.Y) { const Q2 = q(); if (run.pourT < POUR_T && !run.done) { const u = run.pourT / POUR_T, px = X.sx(CRU.x), top = X.sy(CRU.y) - T * 0.9, bot = X.sy(CRU.y) - T * 0.05; Q2.firebeam(px, top, px, lerp(top, bot, ease(u * 1.6)), T * 0.16, 0.9, 0.9, 2.3, 5); Q2.glow(px, bot, T * 0.9 * ease(u), LAVA_HI, 0.6); }
           if (run.pourT >= POUR_T * 0.7 && !(run.dead && R.t - run.endT > 0.25) && !(run.done && !run.dead && R.t - run.endT > 0.5)) { const Xs = X.sx(run.x), Ys = X.sy(run.y) - T * 0.25, hot = run.kindled ? 1.3 : 1;
@@ -494,7 +498,7 @@
         if (Q) F.flush(c); labels(c); }
 
       /* ---- the stage's turn ---- */
-      function update(dt) { R.t += dt; S.t += dt; S.dt = dt; R.fadeT += dt;
+      function update(dt) { R.t += dt; S.t += dt; S.dt = dt; if (S.flat && HD9()) { S.flat = 0; try { X.retile(); } catch (e) {} } R.fadeT += dt;
         { const tp = AP(); if (tp && !tp.base && tp.setBase) tp.setBase(X.Tz() / (g.zoom || 1) * Math.min(2, (typeof arc !== 'undefined' && arc.dpr) || 1)); }   // (no loading pass ran: the floor's sharpness, once)
         for (const fu of ['W', 'E']) S.furnK[fu] += ((S.furn[fu] ? 1 : 0) - S.furnK[fu]) * Math.min(1, dt * 2.5);
         S.heatK += (S.heat - S.heatK) * Math.min(1, dt * 2);
@@ -513,9 +517,9 @@
         for (const m of S.mist) { m.life += dt; m.x += m.vx * dt; m.y += m.vy * dt; m.vy *= 1 - dt * 0.3; m.r += dt * 0.35; m.a = 0.35 * Math.sin(Math.min(1, m.life / m.max) * Math.PI); } for (let i = S.mist.length - 1; i >= 0; i--) if (S.mist[i].life >= S.mist[i].max) S.mist.splice(i, 1);
         // the door and the monument grow faint while something stands behind them
         const B = AB(), boss = g.boss && !g.boss.dead ? g.boss : null, behind = (x, y, w) => y < DOORY - 0.2 && y > DOORY - 5.8 && Math.abs(x - DOORX) < w, behindA = (x, y, w) => y < ARCH.y - 0.1 && y > ARCH.y - 7 && Math.abs(x - ARCH.x) < w;
-        const hid = behind(me.x, me.y, 3.6) || (boss && behind(boss.x, boss.y, 3.6 + (boss.r || 1))); S.fade += ((hid ? 0.42 : 1) - S.fade) * Math.min(1, dt * 6);
+        const hid = behind(me.x, me.y, 3.6) || (boss && behind(boss.x, boss.y, 3.6 + (boss.r || 1))); S.fade += ((hid ? (S.phase === 'boss' && HD9() ? 0.2 : 0.42) : 1) - S.fade) * Math.min(1, dt * 6);
         const hidC = me.y < CRU.y - 0.2 && me.y > CRU.y - 3.8 && Math.abs(me.x - CRU.x) < 2.0; S.cruFade += ((hidC ? 0.42 : 1) - S.cruFade) * Math.min(1, dt * 6);   // (the crucible too)
-        const hidA = behindA(me.x, me.y, 4.4) || (boss && behindA(boss.x, boss.y, 4.4 + (boss.r || 1))); S.archFade += ((hidA ? 0.42 : 1) - S.archFade) * Math.min(1, dt * 6);
+        const hidA = behindA(me.x, me.y, 4.4) || (boss && behindA(boss.x, boss.y, 4.4 + (boss.r || 1))); S.archFade += ((hidA ? (HD9() ? 0.3 : 0.42) : 1) - S.archFade) * Math.min(1, dt * 6);
         if (S.phase === 'boss' && B && typeof B.update === 'function') { try { B.update(dt); } catch (e) { if (typeof console !== 'undefined') console.error(e); } } }
       const doorHint = { x: DOORX, y: DOORY - 0.4, h: 4.6, label: 'The great door' };
       const crucibleHint = { x: CRU.x, y: CRU.y, h: 3.4, label: 'Pour the ember' };
@@ -527,7 +531,7 @@
         cam() { if (S.phase === 'opening') return { x: DOORX, y: DOORY - 1.4, k: 0.9 }; if (S.phase === 'boss') { const B = AB(); if (B && typeof B.cam === 'function') { try { return B.cam(); } catch (e) {} } } return null; },
         hideHud() { const B = AB(); return S.phase === 'boss' && B && typeof B.hideHud === 'function' ? !!B.hideHud() : false; },
         onBossDeath(m) { const B = AB(); return S.phase === 'boss' && B && typeof B.onBossDeath === 'function' ? !!B.onBossDeath(m) : false; },
-        drawGround(c) { if (R.Y) { if (R.prevY && R.fadeT < 0.6) railsPath(c, R.prevY, 1 - ease(R.fadeT / 0.6)); railsPath(c, R.Y, ease(R.fadeT / 0.6)); trail2D(c); } if (fgx()) lightGround(c); const B = AB(); if (S.phase === 'boss' && B && typeof B.drawGround === 'function') { try { B.drawGround(c); } catch (e) {} } },
+        drawGround(c) { const G9 = HD9(); if (R.Y && G9) { if (R.prevY && R.fadeT < 0.6) G9.rails(c, X, YARDS.indexOf(R.prevY.def), 1 - ease(R.fadeT / 0.6)); G9.rails(c, X, R.yard, ease(R.fadeT / 0.6)); } else if (R.Y) { if (R.prevY && R.fadeT < 0.6) railsPath(c, R.prevY, 1 - ease(R.fadeT / 0.6)); railsPath(c, R.Y, ease(R.fadeT / 0.6)); trail2D(c); } if (G9 || fgx()) lightGround(c); const B = AB(); if (S.phase === 'boss' && B && typeof B.drawGround === 'function') { try { B.drawGround(c); } catch (e) {} } },
         drawOver(c) { const B = AB(); if (S.phase === 'boss' && B && typeof B.drawOver === 'function') { try { B.drawOver(c); } catch (e) {} }
           if (!R.Y || self.done || R.mode === 'won' || S.phase !== 'puzzle') return; const W = X.W(), bw = Math.min(280, W - 130), Y = YARDS[R.yard]; c.save(); c.fillStyle = 'rgba(0,0,0,.45)'; GFX.rr(c, 10, 124, bw, 52, 8); c.fill(); c.font = `800 10.5px ${arcFont}`; c.textAlign = 'left'; c.fillStyle = '#FFFFFF';
           c.fillText('Set the levers, then pour. The ember rolls', 18, 139); c.fillText('by itself; from a side branch it runs to the stem.', 18, 151); c.fillStyle = LAVA_HI; c.fillText(`${Y.name} · ${Y.need === 'kiln' ? 'kindle it in the kiln first' : Y.need === 'braz' ? 'both braziers, then the door' : 'the west furnace'}`, 18, 165); c.restore(); },
@@ -543,7 +547,7 @@
   /* ---- letting go: when the dungeon game closes (its destroy) and whenever a new stage is made (BEL.releaseStale) the gate's
      boss is stopped, its button removed and every picture given back ---- */
   let LIVE = null;
-  function release() { const m = LIVE; LIVE = null; CUR = null; if (m) { try { m.teardown(); } catch (e) {} } try { STANDIN.stop(); } catch (e) {} const tp = AP(); if (tp) { try { tp.release(); } catch (e) {} } }
+  function release() { const m = LIVE; LIVE = null; CUR = null; if (m) { try { m.teardown(); } catch (e) {} } try { STANDIN.stop(); } catch (e) {} const tp = AP(); if (tp) { try { tp.release(); } catch (e) {} } if (typeof ARIES_ARENA !== 'undefined' && ARIES_ARENA) try { ARIES_ARENA.release(); } catch (e) {} }
   try { if (typeof BEL !== 'undefined' && BEL && Array.isArray(BEL.onRelease)) BEL.onRelease.push(() => { if (LIVE || CUR) release(); }); } catch (e) {}
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__agRel) { const c0 = GD.create; GD.__agRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { if (LIVE) release(); return d0.apply(this, arguments); }; } return api; }; } } catch (e) {}
   if (typeof window !== 'undefined') window.ARIES_GATE = { get live() { return LIVE; }, release, LAYOUT, RUINS, SHARDS, AC, ARX, ARY, SEN, WALLY, DOORX, DOORY, YARDS, RINGS, GLYPH, STANDIN, buildYard };
